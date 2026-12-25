@@ -172,13 +172,16 @@ infra/                 Compose files, Caddy, backups
 | D50 | Several model providers, routes per task, a decision model | [03](03-agents.md) §10 |
 | D52 to D54 | Closed source, internal use for now, the domain | §6 |
 | D55 | English, with locale support from the start | [05](05-apps.md) §7 |
+| D56 | Hosting for the internal phase | §6 |
+| D57 | Models per task are tuned over time | [03](03-agents.md) §10.5 |
 
 ## 6. Hosting for the internal phase
 
 **Decided:** the source is closed (D52), SuperSEO is for the owner's internal use for now
 (D53), and the domain is `superseo.codonic.dev` (D54). The stack runs on Hetzner (D37).
 
-The owner asked for a recommendation on where to host it. This is it, and it is **Proposed**.
+The owner asked for a recommendation on where to host it, and accepted this one (**Decided**,
+D56).
 
 | Piece | Recommendation | Why |
 |---|---|---|

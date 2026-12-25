@@ -62,6 +62,8 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 53 | For now SuperSEO is for the owner's internal use. Pricing and plans, the brand, and whether the runner's source is published are deferred | Decided. The app's language was settled afterwards (decision 55) |
 | 54 | The domain is `superseo.codonic.dev` | Decided. The design recommends where to host it: [00-overview.md](../design/00-overview.md) §6 |
 | 55 | The app is in English, with support for several locales built in from the very beginning, so that languages are added as needed | Decided. [05-apps.md](../design/05-apps.md) §7 |
+| 56 | Hosting for the internal phase: one Hetzner server of its own for the platform, a runner on the owner's own Mac mini for signed-in browsing, files and backups in R2, one stack at first, and an admin app that is not on the public internet | Decided. [00-overview.md](../design/00-overview.md) §6 |
+| 57 | Which model each task uses is not fixed in advance. It is defined and refined as the system is planned, built and observed | Decided. [03-agents.md](../design/03-agents.md) §10 |
 
 ## 2. Working assumptions  (Decided)
 
@@ -113,9 +115,6 @@ Deferred by the owner while SuperSEO is for internal use (decision 53):
 - Pricing and plans for customers.
 - The brand.
 - Whether the browser runner's source is published.
-
-Not discussed yet: which model each task uses. The owner named the providers (decision 50) and
-no models.
 
 ## 5. Facts checked in the research
 

@@ -76,12 +76,10 @@ Decided after that:
 Deferred by the owner (D53): pricing and plans, the brand, and whether the runner's source is
 published. The app is in English with locale support from the start (D55).
 
-Still to settle:
+Decided last: the hosting of [00-overview.md](00-overview.md) §6 (D56), and that the model for
+each task is tuned as the system is built and observed, with no list fixed in advance (D57).
 
-| # | Question |
-|---|---|
-| 1 | Which model each task starts on. The providers are named, the models are not |
-| 2 | The hosting recommendation in [00-overview.md](00-overview.md) §6 |
+Nothing is waiting for the owner.
 
 The companion file on marks and overlays has not been supplied. InAction's implementation is
 the reference meanwhile.

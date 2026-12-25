@@ -212,4 +212,19 @@ from the one that wrote the text, since a model grades its own work too kindly.
 - Subagents cost several times a single chat in tokens. The supervisor starts one only where
   the work is separable: research, an audit, a draft.
 
-Which model each task starts on has not been discussed. The owner named the providers only.
+### 10.5 Choosing the models  (Decided, D57, with proposed detail)
+
+**Decided:** which model each task uses is not fixed in advance. It is defined and refined as
+the system is planned, built and observed.
+
+**Proposed** way to make that practical:
+
+- Every task ships with a starting route, so the system runs from the first day. The starting
+  pairs are a guess and are marked as such in the admin app.
+- The admin app shows, per task and per pair: calls, cost, time, failures, how often a
+  fallback took over, and the quality signals the platform already collects, such as how much
+  the user rewrote a draft and how often the reviewer sent text back.
+- A candidate pair can run in shadow beside the current one on real requests, with its output
+  kept and never used, so two pairs are compared before a switch.
+- Changing a route is one edit in the admin app, with a version and a rollback. It needs no
+  release.
