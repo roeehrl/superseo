@@ -25,7 +25,7 @@ every phase, since a feature is not done until its route has a registry line.
 
 | Phase | Contents | Done when |
 |---|---|---|
-| 0. Foundation | The server and addresses of [00-overview.md](00-overview.md) §6, the repository, the provider interface with the Anthropic and Gemini adapters, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
+| 0. Foundation | The server and addresses of [00-overview.md](00-overview.md) §6, the repository, the provider interface with the Anthropic and Gemini adapters, the string catalog with English as its one locale, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
 | 1. Understand and plan | Products and sources, the GitHub App, the learner, researcher, auditor and planner, the knowledge base seeded from the report, the first rulebook entries, chats, the run timeline | MrFix, Pad and hopsesh each have a profile and a plan with reasons (D51) |
 | 2. Draft and follow through | Campaigns, the daily queue, the drafter and reviewer, the guardrails, approvals, placements by hand, tagged links, reminders, push notifications, the phone app | The owner works the queue for two weeks, from the app and from a coding agent |
 | 3. Measure | Connections and collectors for Search Console, Analytics, GitHub, both stores and the Chrome Web Store, samples of search results and AI answers, insights and revisions | Each product has its funnel, and one revision was proposed from data |
@@ -73,8 +73,8 @@ Decided after that:
 | D51 | The first products: MrFix, Pad and hopsesh |
 | D52 to D54 | Closed source in a private repository, internal use for now, the domain `superseo.codonic.dev` |
 
-Deferred by the owner (D53): pricing and plans, the app's languages, the brand, and whether the
-runner's source is published.
+Deferred by the owner (D53): pricing and plans, the brand, and whether the runner's source is
+published. The app is in English with locale support from the start (D55).
 
 Still to settle:
 

@@ -99,3 +99,21 @@ One service sends push, email and in-app notices from the event hub. The ones th
 most: an approval is waiting, a hand-off is waiting, a lead replied, a task is due, a mailbox
 paused itself, a connection lost health. An approval can be given from the notification after
 the phone's own unlock, and it shows the exact payload first.
+
+## 7. Languages  (Decided, D55, with proposed detail)
+
+**Decided:** the app is in English, and support for several locales is built in from the very
+beginning, so that a language can be added when it is needed.
+
+**Proposed** way to hold to that from the first screen:
+
+| Topic | Design |
+|---|---|
+| Strings | No user-facing text is written in a component. Every string has a key in `packages/i18n`, with English as the first catalog. A lint rule refuses literal text in screens, and a test fails when a locale lacks a key |
+| Adding a language | One new catalog and its entry in the locale list. No code changes |
+| Direction | Layout uses start and end, never left and right, so a right-to-left language such as Hebrew works when it is added |
+| Formatting | Dates, numbers, currencies and plurals go through the locale's formatter |
+| Server text | Notifications, emails the platform sends to its own users, refusals and the screen list's sentences come from the same catalogs, in the person's locale |
+| The person's locale | A setting per person, defaulting to the device's |
+| MCP | Tool names, descriptions and operation sentences stay in English. Refusal reasons follow the person's locale only where the text is meant for the person |
+| Content is separate | The language of a draft, an email or a store listing belongs to the campaign and its audience, and has nothing to do with the app's locale. Agents write in the campaign's language |

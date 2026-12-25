@@ -120,6 +120,7 @@ apps/
 packages/
   api-contract/        Zod schemas of every route, the operation registries, the screen manifests
   api-client/          typed client
+  i18n/                the string catalogs per locale, formatting and direction helpers
   ui/                  tokens, components, layout shells
   screens/             shared screen engine: agent bar, marks overlay, unsaved-edits signal
   mcp/                 the shared connector library: catalog, call, wait, watch, show hints
@@ -170,6 +171,7 @@ infra/                 Compose files, Caddy, backups
 | D49, D51 | The phase plan, and MrFix, Pad and hopsesh as the first products | [06](06-phases.md) §2 |
 | D50 | Several model providers, routes per task, a decision model | [03](03-agents.md) §10 |
 | D52 to D54 | Closed source, internal use for now, the domain | §6 |
+| D55 | English, with locale support from the start | [05](05-apps.md) §7 |
 
 ## 6. Hosting for the internal phase
 

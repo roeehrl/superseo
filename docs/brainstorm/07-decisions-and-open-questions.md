@@ -59,8 +59,9 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 50 | Several model providers and models can be set up, starting with Anthropic and Gemini. The provider code is modular, so that another provider can be written and plugged in at any time. Each task uses its own (provider, model) pair. A decision model may route between models, and may also be used for making decisions | Decided. [03-agents.md](../design/03-agents.md) §10 |
 | 51 | The first three products are MrFix, Pad and hopsesh | Decided. A business platform, a store app and an open-source project |
 | 52 | The source is closed at the start, in a private repository on the owner's GitHub account | Decided |
-| 53 | For now SuperSEO is for the owner's internal use. Pricing and plans, the app's languages, the brand, and whether the runner's source is published are deferred | Decided |
+| 53 | For now SuperSEO is for the owner's internal use. Pricing and plans, the brand, and whether the runner's source is published are deferred | Decided. The app's language was settled afterwards (decision 55) |
 | 54 | The domain is `superseo.codonic.dev` | Decided. The design recommends where to host it: [00-overview.md](../design/00-overview.md) §6 |
+| 55 | The app is in English, with support for several locales built in from the very beginning, so that languages are added as needed | Decided. [05-apps.md](../design/05-apps.md) §7 |
 
 ## 2. Working assumptions  (Decided)
 
@@ -110,7 +111,6 @@ Answered since the first version of these notes:
 Deferred by the owner while SuperSEO is for internal use (decision 53):
 
 - Pricing and plans for customers.
-- The languages of the app.
 - The brand.
 - Whether the browser runner's source is published.
 
