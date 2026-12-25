@@ -12,6 +12,7 @@ what the owner asked for apart from what was only suggested.
 | **Proposed** | Suggested during the brainstorm. The owner has neither confirmed nor rejected it. |
 | **Assumed** | A reading of what the owner meant, carried forward until corrected. |
 | **Verify** | A fact recalled from memory. The research must confirm it before the design relies on it. |
+| **Research** | A finding of the research. The owner has not yet reviewed what it changes. |
 
 A heading that carries a label applies it to the whole section. Where a section mixes labels,
 each item carries its own.
@@ -71,6 +72,7 @@ The owner wants two things, in this order:
 
 ## What happens next
 
-The research has not started. The owner first wanted to be sure the idea was understood, and
-will say when to begin. After the research come the starting knowledge base, the design and a
-phased build.
+The research was done on 2026-12-25. Its report is in `reports/`, and
+[07-decisions-and-open-questions.md](07-decisions-and-open-questions.md) §5 and §6 record what it
+confirmed and what it changed. Next come the starting knowledge base, the design and a phased
+build.

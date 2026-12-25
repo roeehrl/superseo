@@ -156,7 +156,9 @@ own machine and not in the cloud.
 
 - Sites may challenge or block sign-ins and traffic that come from cloud addresses. The
   self-hosted runner is the answer where they do.
-- Many sites' terms restrict automated access, even by the account's own holder.
+- Many sites' terms restrict automated access, even by the account's own holder. This one is
+  not researched: legal questions are left to the owner's lawyer
+  ([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decision 29).
 - A site may treat several copies of one signed-in session as suspicious.
 
 **Proposed:** the community rulebook also says, for each site, what the browser may do there:

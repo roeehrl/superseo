@@ -35,6 +35,7 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 26 | Writing in the browser needs no approval, as long as it is not done inside a signed-in user's web app scope | Decided. [08-browser-control.md](08-browser-control.md) §6 |
 | 27 | A deployable SuperSEO VM or container, so that the browser runs on the user's own machine and not in the cloud | [08-browser-control.md](08-browser-control.md) §7 |
 | 28 | Once the user has approved the text, the platform may itself submit a post or a comment in a community, through the browser signed in as the user. It never posts text the user has not approved | Decided. [08-browser-control.md](08-browser-control.md) §6 |
+| 29 | Legal questions are not part of the research or the design work. The owner's lawyer audits the whole system once it is ready. Until then the system is in testing and the owner is its only user | Decided |
 
 ## 2. Working assumptions  (Assumed or Proposed)
 
@@ -80,38 +81,55 @@ Answered since the first version of these notes:
 - Hosting, backend and database.
 - Which AI providers and models to start with.
 - The languages of the app.
-- Legal and compliance work: privacy law, email law, each provider's terms.
 - The scope of the first phase in detail.
 - The domain and the brand.
 - Whether the source is open or closed.
 
-## 5. Facts to verify in the research  (Verify)
+## 5. Facts checked in the research
 
-These were recalled from memory during the brainstorm. Each one shapes the design, so each must
-be checked against a current source.
+These were recalled from memory during the brainstorm and checked on 2026-12-25. The sources are
+in the [research report](../../reports/SuperSEO%20discovery%20and%20outreach%20research.md) and
+in the notes behind it, under `research_notes/`.
 
-| # | Claim | Affects |
+| # | Claim | Verdict | What the research found |
+|---|---|---|---|
+| 1 | Hacker News has no API for posting | Confirmed | The official API is read-only |
+| 2 | X and Reddit restrict API access for outside apps and charge for it | Confirmed | X is pay-per-use only. Reddit is closing its public API: new access ended in October 2026 and all public access ends in March 2027. The Reddit part rests on press reports, because Reddit's own pages could not be read |
+| 3 | Google requires a security review of any public app that reads mail | Partly | Reading mail needs a restricted scope, which brings verification and, by most of Google's pages, a yearly security assessment. Sending alone needs only a lighter verification. An app that only the owner's own account authorizes needs none |
+| 4 | The rules for unsolicited business email differ by country | Not researched | Left to the owner's lawyer (decision 29) |
+| 5 | Apple needs an API key created by an admin of the developer account. Google needs a service account invited into Play Console. Neither offers a simple "sign in and allow" | Partly | Apple: access needs a key issued inside the account, but any user can generate an individual key. Only an admin key can switch on the analytics reports. Google: a service account is the recommended route, and signing in as an individual user is also documented |
+| 6 | The store consoles do not report keyword rankings or competitor data | Partly | Neither reports a rank per search term. Both show anonymous peer benchmarks, never a named competitor |
+| 7 | Both stores hide small numbers for privacy | Confirmed | Apple omits values from fewer than 5 users. Google does not publish its thresholds |
+| 8 | Both stores accept a campaign tag on a link | Confirmed | Apple shows a campaign after 5 first-time downloads. Google reports the source and the campaign |
+| 9 | GitHub keeps only two weeks of traffic data | Confirmed | The API exposes the last 14 days, and only the top 10 referrers and paths |
+| 10 | Which MCP clients can show a person a confirmation prompt that comes from the server | Confirmed, with a caveat | Several can, including Claude's apps, Claude Code and VS Code Copilot. A prompt inside a coding agent is not proof that a person answered it, because a hook can answer in their place |
+| 11 | Sites may challenge or block sign-ins and traffic that come from cloud addresses | Confirmed | Cloud and hosting addresses are scored as higher risk by firewalls and sign-in systems |
+| 12 | Many sites' terms restrict automated access, even by the account's own holder | Not researched | Left to the owner's lawyer (decision 29) |
+| 13 | A site may treat several copies of one signed-in session as suspicious | Confirmed | One large site documents detecting it, and a cloud browser vendor warns that sites may force a log-out |
+
+## 6. What the research changed  (Research)
+
+Proposals in these notes that the research overturned or sharpened. The owner has not yet reviewed
+these.
+
+| Where | Earlier proposal | What the research says |
 |---|---|---|
-| 1 | Hacker News has no API for posting | What "connect" means there |
-| 2 | X and Reddit restrict API access for outside apps and charge for it | The cost and reach of the social providers |
-| 3 | Google requires a security review of any public app that reads mail | Cost and lead time of the Gmail connection |
-| 4 | The rules for unsolicited business email differ by country | The email guardrails |
-| 5 | Apple needs an API key created by an admin of the developer account. Google needs a service account invited into Play Console. Neither offers a simple "sign in and allow" | How store consoles are connected |
-| 6 | The store consoles do not report keyword rankings or competitor data | Whether the platform must measure rankings itself |
-| 7 | Both stores hide small numbers for privacy | How useful the early data is for an app with few users |
-| 8 | Both stores accept a campaign tag on a link | Attribution from a post to an install |
-| 9 | GitHub keeps only two weeks of traffic data | Whether the platform must save it continuously |
-| 10 | Which MCP clients can show a person a confirmation prompt that comes from the server | How the release rule works inside a coding agent |
-| 11 | Sites may challenge or block sign-ins and traffic that come from cloud addresses | Which sites need the self-hosted runner in place of the cloud browser |
-| 12 | Many sites' terms restrict automated access, even by the account's own holder | What the browser may do on each site |
-| 13 | A site may treat several copies of one signed-in session as suspicious | Whether sessions can run side by side on one account |
+| [08-browser-control.md](08-browser-control.md) §2 and §3 | Several sessions can use one account at once, each from a copy of the master profile | Keep one live session per account profile, and finish the write-back before the next session starts |
+| [08-browser-control.md](08-browser-control.md) §7 | A connected account can run in the cloud or on a runner | Plan a fresh sign-in when a profile moves between them. Chrome on Windows now binds Google session cookies to the device. A Linux container is not affected today |
+| [03-agents-and-release-rule.md](03-agents-and-release-rule.md) §3 | Where the client supports it, the MCP server shows a confirmation prompt inside the coding agent | Take a confirmation only through a link that opens the platform's own approval page under the person's signed-in session, or a tap on a phone notification |
+| [08-browser-control.md](08-browser-control.md) §6 and decision 28 | An approved post may be submitted through the browser | The decision stands. Choose the route per site: the official API where one exists, and hand-posting by default on sites whose rules suspend accounts for automating the website, Reddit and Hacker News above all. Approval alone does not protect an account, so each site also needs pacing rules |
+| [01-product.md](01-product.md) §4 | The platform encourages the user to rewrite a draft | On Hacker News, some subreddits and curated lists, generated text is banned outright. There the rewrite is required |
+| [02-connections.md](02-connections.md) §4 | A warm-up period for a new mailbox | Do not use warm-up tools: Google forced the ones connected through its API to shut down. Ramp the volume slowly |
+| [02-connections.md](02-connections.md) §5 | Play Console search terms and click numbers come through the connection | Search terms come only from a monthly export file that needs an account-level permission. Click metrics are on the console screen only for now |
+| [02-connections.md](02-connections.md) §6 | The Chrome Web Store as a source of exposure numbers | Its API now returns installs, uninstalls, impressions and page views, so the browser is not needed there |
+| [01-product.md](01-product.md) §7 | AI-answer visibility: ask the engines and track whether the product is named | A single answer is noise. Sample each question several times and report a share, not a rank |
 
-## 6. Next steps
+## 7. Next steps
 
-1. The owner says when to start the research.
-2. Research best practice for each product type and each channel, and what each provider's API
-   and terms allow.
-3. Write the findings as a report and seed the knowledge base from it.
+1. Done: the research. See the
+   [report](../../reports/SuperSEO%20discovery%20and%20outreach%20research.md).
+2. The owner reviews what the research changed (§6).
+3. Seed the knowledge base from the report.
 4. Design the system: the operations registry, the data model, the agents, the connectors and
    the two apps.
 5. Agree a phase plan and build the first loop.

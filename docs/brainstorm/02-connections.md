@@ -67,7 +67,9 @@ Who releases an outgoing email is covered in
 
 - Google requires a security review of any public app that reads mail, which adds cost and lead
   time.
-- The rules for unsolicited business email differ by country.
+- The rules for unsolicited business email differ by country. This one is not researched: legal
+  questions are left to the owner's lawyer
+  ([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decision 29).
 
 ## 5. Store consoles  (Owner)
 
