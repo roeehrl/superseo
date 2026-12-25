@@ -57,6 +57,11 @@ user. It never posts text the user has not approved. The user can still post by 
 platform then tracks and reminds as above. See [08-browser-control.md](08-browser-control.md)
 §6.
 
+**Decided** after the research: the route is chosen per site. An official API is used where one
+exists. On X replies, Reddit, Hacker News and Product Hunt the default is posting by hand, and
+the organization's admin can override it per site
+([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decision 30).
+
 Email is different, because the platform itself sends it. See
 [02-connections.md](02-connections.md) §4 for the mailbox and
 [03-agents-and-release-rule.md](03-agents-and-release-rule.md) §3 for who releases a message.

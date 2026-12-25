@@ -7,10 +7,12 @@ How people and their coding agents reach the platform. Status labels are explain
 
 The system is built with React Native, so that it works on the web and as native mobile apps.
 
+**Decided** (decision 37): the stack is the one of the owner's InAction product, hosted on
+Hetzner. It already meets this requirement: Expo, one route tree per app, and the web build
+serving as the desktop app.
+
 **Proposed:**
 
-- Reuse the stack of the owner's InAction product, which already meets this requirement: Expo,
-  one route tree per app, and the web build serving as the desktop app.
 - A daily queue with push notifications is the main reason for the native app
   ([01-product.md](01-product.md) §7).
 - Graph and diagram views are for wide screens. The phone gets a condensed live status with
@@ -29,11 +31,72 @@ The system is built with React Native, so that it works on the web and as native
 |---|---|
 | One registry | Every capability is one registered operation. The app and the MCP server are both thin surfaces over it. A parity test fails the build if they drift. This is the rule the owner already uses in NimerProxy |
 | The platform's own agents | They go through the same operations, so permissions and the audit log are identical whoever acts |
-| GUI only | A short, explicit list: connecting accounts and granting permissions, entering sign-in secrets, enrolling a browser runner, billing, members and roles, deleting or exporting data, and issuing the MCP tokens themselves |
+| GUI only | **Decided** since (decision 34, §2.3): credentials, issuing tokens, enrolling a runner, changing members and roles, and giving an approval. The earlier proposal also listed billing and deleting or exporting data |
 | Untrusted text | Anything from outside reaches the coding agent marked as data ([03-agents-and-release-rule.md](03-agents-and-release-rule.md) §5) |
 | Observability | Anything a user can see or tune in the UI is an operation the coding agent can reach too ([05-observability.md](05-observability.md) §4) |
 | Chat | A coding agent can message a supervisor (§5) |
 | Releasing messages | See [03-agents-and-release-rule.md](03-agents-and-release-rule.md) §3 |
+
+### 2.1 The MCP guidelines  (Owner)
+
+The owner supplied guidelines for the connector on 2026-12-25, with the requirement that the
+whole system has a robust MCP. They are kept verbatim in
+[mcp-server-guidelines.md](../guidelines/mcp-server-guidelines.md) and the design follows them.
+In short:
+
+- **Parity, one implementation, show the work.** An agent can do everything a person can do in
+  the page. A tool ends in the same API route the page calls, in-process, as the same caller.
+  The agent acts through tools and shows its work in the person's open tab, and showing never
+  blocks the work.
+- **A registry derived from the routes.** One line per API route with a name, an effect (`READ`,
+  `WRITE`, `DANGER`) and one sentence. Everything else is read from the route table. A parity
+  test fails the build when a route, a front-end call, a tool or a screen is not covered.
+- **Two layers of tools.** A catalog tool and a call tool reach everything. A few high-level
+  tools cover the common work: overview, workflows, wait, watch, files, authoring.
+- **Sign-in.** OAuth with an approval page that offers levels, bound to one organization. API
+  tokens for scripts. A list of agent logins the person can end.
+- **Two servers.** One per app, with distinct tool prefixes and no gateway over both.
+- **The page.** A declared screen list, view state in the address, one unsaved-edits signal,
+  pushed updates, then views, intents, the agent bar, marks and reading.
+
+The guidelines mention a companion file, `GUI_SHOW_YOUR_WORK_GUIDELINES.md`, with a fuller
+treatment of marks and overlays. It has not been supplied.
+
+### 2.2 Where the guidelines change the earlier proposals  (mixed)
+
+| Topic | Earlier proposal (§2 and §3.1) | With the guidelines |
+|---|---|---|
+| Source of the registry | Every capability is a registered operation, and the app and the connector are surfaces over it | The API route table is the source. The registry adds only a name, an effect and a sentence per route. The platform's own agents call the same routes in-process |
+| Things only the GUI does | A fixed list of seven | Every capability still gets a route and a registry line. Exceptions are named per operation, and the agent is told where the person does it. Credentials stay in the browser: connecting an account, sign-in secrets, the runner's enrolment code, issuing tokens. **Decided** (decision 34): changing members and roles and giving an approval also stay with the person. Billing changes and deleting data wait for a person's approval, and exporting data is an ordinary operation |
+| Confirming a dangerous call | InAction's two steps: the first call returns a token bound to the exact arguments | **Decided** (decision 33): `confirm: true` on a dangerous call that stays inside the platform, as the guidelines say. A person's approval in the app for anything that goes out in the user's name, for billing changes and for deleting data. The two-step token is dropped |
+| The call tool | Not discussed | **Decided** (decision 32): three call tools split by effect, read, write and act, where the guidelines have one. The assistant directories reject a tool that mixes safe and unsafe operations |
+| Native apps | The agent bar "so the app follows along" | The guidelines describe a web page in a browser tab. **Decided** (decision 36): steering, marks and reading are built for the web build, and the phone apps take no part at first |
+| Screens | Expo's route tree per app | One declared screen list is the source, with a test that the route tree matches it |
+| "View as" | Available to the platform's owner role | Never offered to an agent |
+
+Two points stay as they were. Driving other websites through the browser runner
+([08-browser-control.md](08-browser-control.md)) is unaffected: "never by operating the page"
+is about SuperSEO's own page. And connecting the organization's own MCP server as a data source
+([05-observability.md](05-observability.md) §5) is a separate matter, where SuperSEO is the
+client.
+
+### 2.3 The guidelines' ten decisions  (mixed)
+
+The guidelines list ten decisions for the owner. The owner has decided three of them, marked
+below. The design carries the other seven answers until the owner changes them.
+
+| # | Decision | Working answer |
+|---|---|---|
+| 1 | Shape | Two servers with their own sign-ins and tool prefixes, `superseo_` and `superseoadmin_`, as InAction has for its admin and HR apps. The admin server is reachable only where the admin app is. No gateway. The main server never describes admin operations |
+| 2 | Parity | Everything the page can do, with named exceptions |
+| 3 | Levels and lifetimes | Main server: Read only, Operate, and Administer for an organization's admins. Read only and Operate last 30 days and renew. Administer lasts 8 hours. Admin server: Read only and Administer, 8 hours each |
+| 4 | Never available to an agent | **Decided** (decision 34): anything that takes or hands out a credential, issuing tokens, enrolling a runner, changing members and roles, and giving an approval. Outside that decision, from the guidelines and the walls: "View as", and whatever the walls already keep from the platform team |
+| 5 | Danger | **Decided** (decision 33): `confirm: true` for `DANGER` operations. A person's approval in the app for anything that goes out in the user's name (email, a post, a signed-in browser write), for billing changes and for deleting an organization's data. The call answers "waiting for approval" with a link, as NimerPay's live server does. This replaces the two-step token |
+| 6 | Tenants | The person picks one organization on the approval page. A person in two organizations approves twice |
+| 7 | Pairing | The owner's InAction answer: the agent connects to the focused tab with no prompt, and the bar is the notice |
+| 8 | After Stop | The owner's InAction answer: Stop pauses the showing in that tab until the person presses Resume, and the work continues. In a new or reloaded tab the agent may connect again. Stopping the work is a separate operation: pausing the organization's agents |
+| 9 | Reading | **Decided** (decision 35): content in the main app. In the admin app, controls only, as the guidelines suggest. InAction allows content in both |
+| 10 | Showing | `checkpoints` by default. The run timeline and the queue are the jobs panel |
 
 ## 3. The super admin app  (Owner)
 
@@ -50,7 +113,7 @@ The system is built with React Native, so that it works on the web and as native
 | Platform roles: owner, admin, scoped admin, read-only support. Scope filters what a person sees and never removes features | The same four roles |
 | "View as": owner only, fresh sign-in, typed reason, 30-minute limit, read-only by default, a banner that cannot be dismissed, full audit | The same, for opening a customer's workspace |
 | Walls: some data has no admin route at all | Mailbox contents, private repository code, chat history, browser sessions and connected-account credentials stay unreadable to the platform team, even in "View as" |
-| One MCP connector per app, a parity test, written exemptions, two-step confirmation, a call log that includes refused calls | A customer connector and a separate super admin connector. A token for one is refused on the other. Outward messages keep the stronger human release |
+| One MCP connector per app, a parity test, written exemptions, two-step confirmation, a call log that includes refused calls | A customer connector and a separate super admin connector. A token for one is refused on the other. Outward messages keep the stronger human release, and `confirm: true` replaces the two-step confirmation (decision 33) |
 | Agent bar: a connected assistant's work shows in the person's open tab, with Stop | The same, so the app follows along while a coding agent works |
 | AI screen: providers with write-only keys and a live check, a primary and a fallback model per job, prices kept as data, budgets and allowances per organization, evaluations that gate a change, a shadow run before promotion | The same, where the jobs are the agent roles (orchestrator, supervisor, researcher, drafter and so on) |
 

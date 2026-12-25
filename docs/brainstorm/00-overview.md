@@ -74,5 +74,6 @@ The owner wants two things, in this order:
 
 The research was done on 2026-12-25. Its report is in `reports/`, and
 [07-decisions-and-open-questions.md](07-decisions-and-open-questions.md) §5 and §6 record what it
-confirmed and what it changed. Next come the starting knowledge base, the design and a phased
-build.
+confirmed and what it changed. A first version of the design is in
+[docs/design/](../design/00-overview.md). Next come the starting knowledge base, the owner's
+review of the design and a phased build.

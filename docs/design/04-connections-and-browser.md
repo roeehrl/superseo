@@ -1,0 +1,145 @@
+# 04 — Connections and the browser
+
+What the platform connects to, how numbers are collected, how a post leaves, and how the
+browser runs. The facts about providers come from the
+[research report](../../reports/SuperSEO%20discovery%20and%20outreach%20research.md), dated
+2026-12-25. Everything is **Proposed** unless marked.
+
+## 1. One connector interface
+
+Each provider is an adapter in `packages/connectors` with the same four parts, so the rest of
+the system does not know providers by name.
+
+| Part | Meaning |
+|---|---|
+| Connect | The provider-specific steps a person takes in the app, and what is stored where |
+| Capabilities | What this connection can do: listen, read numbers, post, reply, read back |
+| Limits | Quotas, costs per call, small-number thresholds, how long the provider keeps data |
+| Health | A live check, and the date of any announced change |
+
+A connection asks for the least access that does the job. Credentials are write-only. A
+connection screen is specific to its provider, because the steps differ too much to share.
+
+## 2. Product sources  (Owner, D5)
+
+| Source | How |
+|---|---|
+| A link to a landing page, a store page or a public repository | Fetched, and read through the browser where fetching is not enough |
+| A private repository | The SuperSEO GitHub App, installed by the user on chosen repositories with read access. The same app opens pull requests with fixes. Reading traffic needs the Administration permission, which the connection screen has to explain |
+
+Every file an agent reads is written to the customer's access log.
+
+## 3. Connections for numbers
+
+| Provider | Connect | Gives | Gaps |
+|---|---|---|---|
+| Google Search Console | Google sign-in and consent | Clicks, impressions and position by query, page, country and device | Grouped AI queries are on screen only |
+| Google Analytics | Google sign-in and consent | All report data, including the AI assistant channel | Visits with no referrer |
+| Bing Webmaster Tools | An API key | Query, page and crawl data | AI citations are on screen only |
+| App Store Connect | A key issued inside the developer account, with one step by an account admin to switch on the analytics reports. A team key covers every app | Impressions, page views and downloads by source, territory and campaign. Reviews | Search terms and rank. Values under five |
+| Google Play | A service account invited into Play Console, with an account-level permission for the bulk reports | Listings, reviews, monthly report files by search term and campaign | Listing clicks, benchmarks and experiment results are on screen only |
+| Chrome Web Store | Google sign-in | Impressions, page views, installs, uninstalls by campaign and source | Replying to reviews |
+| GitHub | The GitHub App | Views and clones for 14 days, top referrers, stars, release downloads | Older traffic |
+| Package managers | None, public | Download counts from npm, PyPI, crates.io and Homebrew | |
+
+## 4. Networks: listening and the route of a post  (Decided, D30)
+
+The rulebook holds, for each network and each action, one of three routes: official API,
+browser, or by hand. It also holds the text tier and the pacing. The platform fills it from the
+research and re-verifies each entry on a schedule. An organization's admin can override a
+route per site.
+
+| Network | Listening | An approved original post | An approved reply | Default |
+|---|---|---|---|---|
+| X | Official API, paid per read | Official API | By hand | API for posts, hand for replies |
+| Reddit | Reddit's own keyword monitor read through the browser, or a paid alert service. No API for new apps | By hand | By hand | Hand |
+| Hacker News | Official API and search, free | By hand, in the maker's words | By hand | Hand, brief only |
+| Product Hunt | Official API, read-only | By hand | By hand | Hand |
+| LinkedIn | None | Official API | Official API for a known post | API |
+| Bluesky, Mastodon | Official API | Official API | Official API | API |
+| YouTube | Official API, within quota | Official API | Official API | API |
+| GitHub issues and discussions | Official API | Official API | Official API | API |
+| dev.to | Official API | Official API | By hand | API for articles |
+| Discord, Slack, Telegram, Stack Overflow, Lobsters and similar | Feeds or the browser | By hand | By hand | Hand |
+| Directories and forms with no sign-in | | Browser, within guardrails | | Browser |
+
+For a task that goes out by hand, the platform prepares the text or the brief, opens the right
+page, and records the placement when the person reports it or when the listener sees it live.
+It reminds the person if not.
+
+**Dated changes the planner tracks:** Reddit's public API closing in March 2027, the Chrome
+Web Store API v1 ending on 30 June 2027, the next MCP revision on 30 March 2027.
+
+## 5. Collectors
+
+Scheduled jobs, with no model involved. Nothing arrives by webhook for store reviews or
+analytics, so the platform polls.
+
+| Source | Why a schedule matters |
+|---|---|
+| GitHub traffic | Kept for 14 days. Collected daily |
+| Apple report files | Deleted after 35 days, and the report request stops if left unread |
+| Chrome Web Store statistics | Kept for 2 months |
+| Package download counters | Rolling windows |
+| Search Console, Analytics, store numbers | Recent days are revised, so the last days are collected again |
+| Console numbers that exist only on screen | Read through the browser as the signed-in user, less often |
+| Samples of search results and AI answers | Each question is asked several times per engine, from the consumer interface through the browser. Stored as a share with a range, dated and tagged with the setting |
+
+Every value keeps its source, its fetch time and the raw response. Small numbers are shown as
+counts and ranges. Campaign tokens for stores are minted per channel, so they clear the
+stores' thresholds, and tagged links for the web are minted per placement.
+
+## 6. Email through Gmail  (Owner, D15)
+
+| Topic | Design |
+|---|---|
+| Mailbox | The platform recommends a mailbox kept for outreach, on a domain separate from the organization's newsletters, and the user connects that one |
+| Access | Sending needs only a light scope. Reading replies needs a restricted scope, which for a public service brings Google's verification and a yearly assessment. While the owner is the only user, the Google app is a personal or internal one. A self-hosted installation with the customer's own Google client avoids the assessment later |
+| Check before the first send | That the domain's mail authentication is set up |
+| Ramp | No warm-up tools. A slow ramp of real mail to a ceiling of 20 to 50 a day |
+| What a message carries | No tracking pixel and no rewritten links. An opt-out in every message |
+| Who is written to | Small, hand-approved lists. Defaults per kind of lead, from the research: one short message and one follow-up for journalists, two or three short messages over two weeks for buyers. Open-source maintainers are reached through their project's own channels, never by harvested email |
+| Replies | Sorted by the sorter, attached to the lead, answered with a draft that a person releases |
+| Counting | Bounces and complaints are counted, not only rated, because one complaint at 30 messages a day is over the limit. Sending pauses itself at a threshold |
+| Suppression | One list per organization, applied to every campaign |
+| Sign-in codes | A code a site sends to this mailbox is never read by the platform. It goes to the user as a hand-off |
+
+## 7. The browser  (Owner, D24 to D26)
+
+The broker follows NimerPAM, with an automation channel added so an agent can read the
+rendered page and act in it.
+
+| Topic | Design |
+|---|---|
+| Browser | Headful Chromium, undisguised, driven over its internal debugging channel. A CAPTCHA or bot check goes to the user as a hand-off |
+| What the agent sees | The page's accessibility tree with element identifiers. Screenshots only for visual content and as evidence |
+| Two kinds of session | Open-web sessions carry no sign-in and hold no private data. Signed-in sessions carry one account's profile. They are never mixed |
+| One session per account | A lock per account. Parallel work is tabs in that one browser. Rotated cookies are written back before the next session starts, and a session that crashed after a rotation has a recovery step: a fresh sign-in |
+| Where a profile lives | Pinned to one place: the cloud broker or one runner. Moving it is a fresh sign-in, because session cookies are becoming bound to the device |
+| Signing in | From the vault, typed as real key presses, after checking that the page's origin matches the vault entry. Google sign-in is a person's hand-off by default. The organization's admin can switch platform sign-in off, and then the user signs in through the live view (D25) |
+| Allow-list | Per task. A session cannot open an address outside it |
+| Writing | A flag on the session says whether it is signed in for the site being written to. If it is, a state-changing action stops at a `person` release. If not, it passes the guardrails and is recorded (D26) |
+| Hand-off | The session is held. The user gets a notification, opens the live view, completes the step and hands it back. An input gate gives the browser to one of them at a time |
+| Record | Every session is recorded with an action log. The customer can watch live and replay |
+| Measured, not assumed | The challenge rate per site, from the cloud and from a runner, and false completions as well as successes |
+
+Order of preference stays: an official API, then plain fetching, then the browser. A browser
+operation is a registered operation like any other, so a coding agent reaches it over MCP
+under the same rules.
+
+## 8. The runner  (Owner, D27)
+
+| Topic | Design |
+|---|---|
+| What it is | The same broker and browser, as a container image and a VM image |
+| Connection | One outbound connection to the platform, signed with the runner's own key. It carries job assignment, the automation channel and the relayed live view. No inbound port |
+| Sessions | Each is opened with a short-lived, single-use signed pass |
+| What stays on the machine | Profiles and cookies, the vault, recordings. The platform holds labels and health only |
+| What the platform can ask | Browser operations within the allow-list. Never a command on the machine |
+| When it is the default | For accounts on sites that score sign-ins hard, since sites then see the user's own address |
+| Availability | Work waits in a queue while the machine is off, and the app shows the runner's state |
+| Updates | Signed releases that install themselves and roll back after a failed check. A runner too far behind is refused work |
+| Enrolment | A one-time code from the app. It is one of the named exceptions to parity |
+
+No vendor documents a runner of this kind on a customer's machine, so this part has no
+reference outside NimerPAM's own design and needs an early prototype.

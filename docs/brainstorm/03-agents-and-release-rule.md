@@ -20,8 +20,8 @@ acts ([04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2).
 | Kind of action | Rule | Status |
 |---|---|---|
 | Research, audits, planning, preparing drafts | The platform does it | Owner |
-| Anything posted in public in the user's name | Drafted first. Once the user approves the text, the user posts it or the platform submits it through the browser ([01-product.md](01-product.md) §4) | Owner, then Decided |
-| Email from the outreach mailbox | The platform sends it ([02-connections.md](02-connections.md) §4) | Owner |
+| Anything posted in public in the user's name | Drafted first. Once the user approves the text, the user posts it or the platform submits it, by the route chosen for that site ([01-product.md](01-product.md) §4) | Owner, then Decided |
+| Email from the outreach mailbox | The platform sends it, once a person has released it ([02-connections.md](02-connections.md) §4, and §3 below) | Owner, then Decided |
 | Reversible changes inside the customer's own property, such as a pull request with SEO fixes | The platform may act alone | Assumed |
 | Reading a website through the browser | The platform does it ([08-browser-control.md](08-browser-control.md)) | Owner |
 | Signing in to a site through the browser | The platform does it as needed, unless the organization's admin has switched that off ([08-browser-control.md](08-browser-control.md) §5) | Decided |
@@ -31,34 +31,29 @@ acts ([04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2).
 **Assumed:** "execute" follows the rule the owner already uses in another product, NimerProxy:
 agents stage, a person applies.
 
-## 3. The release rule  (Proposed, carried forward as the working rule)
+## 3. The release rule  (Decided)
 
 Email is the first channel where the platform itself sends, so it needs a rule for who releases
-a message.
+a message. This was a proposal until the owner decided it on 2026-12-25
+([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decision 33).
 
 - **Agents stage, a person releases.** This applies to the platform's agents and to the user's
-  coding agent working over MCP.
-- **The confirmation comes from the person, not from the agent.** Where the MCP client supports
-  it, the MCP server shows the person a prompt inside the coding agent. Otherwise it is one tap
-  on a phone notification.
-- **A whole sequence can be approved in advance,** so follow-ups go out on schedule within the
-  daily caps.
+  coding agent working over MCP. A coding agent cannot send email by itself.
+- **The approval is given in the app.** Anything that goes out in the user's name waits for a
+  person's approval under their own signed-in session: in the app, by a tap on a phone
+  notification, or on the platform's own approval page. The call that asked for it answers
+  "waiting for approval". A prompt inside the coding agent is not the approval, because the
+  research found that a script can answer one in the person's place.
 - **The same release approves a browser write** inside a signed-in user's web app scope
   ([08-browser-control.md](08-browser-control.md) §6).
+- **Billing changes and deleting data** wait for the same approval.
+- **A dangerous call that stays inside the platform** takes `confirm: true` on the call, as the
+  MCP guidelines say. This replaces the two-step token of the owner's InAction connector, where
+  a first call returns a token bound to the exact arguments and only a second call runs.
 
-Status: the owner was asked directly whether a coding agent should be able to send email with no
-confirmation, and has not answered. The rule above stands as the working rule until the owner
-says otherwise. It is listed as an open question in
-[07-decisions-and-open-questions.md](07-decisions-and-open-questions.md).
-
-The owner's later decision on browser writes points the same way without settling it: a write
-made as the signed-in user needs approval ([08-browser-control.md](08-browser-control.md) §6).
-An email sent from the user's mailbox is a write of that kind.
-
-For comparison, the owner's InAction connector uses a two-step confirmation for destructive,
-outward-facing and power actions. The first call does nothing and returns a token bound to the
-exact arguments. Only a second call with that token runs. The proposal keeps that for
-destructive and power actions, and keeps the stronger human release for messages that go out.
+**Proposed** detail: a whole sequence can be approved in advance, so follow-ups go out on
+schedule within the daily caps. The approval holds the exact text and recipient, and what is
+sent must match it ([01-operations-and-mcp.md](../design/01-operations-and-mcp.md) §3).
 
 ## 4. Guardrails  (Proposed)
 

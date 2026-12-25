@@ -119,6 +119,12 @@ Writing needs no approval, as long as it is not done inside a signed-in user's w
 in a community. The platform never posts text the user has not approved
 ([01-product.md](01-product.md) §4).
 
+**Decided** after the research: the browser is not the default route for a post. An official API
+is used where one exists. On X replies, Reddit, Hacker News and Product Hunt the default is
+posting by hand: the platform prepares the text, opens the right page and tracks whether the
+user posted. The organization's admin can override the default per site
+([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decision 30).
+
 ## 7. Where the browser runs  (Owner)
 
 The platform allows deploying a SuperSEO VM or container, so that the browser runs on the user's

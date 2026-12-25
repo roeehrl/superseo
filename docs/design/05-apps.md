@@ -1,0 +1,101 @@
+# 05 — The apps
+
+The screens of the main app and the admin app, chats, and how the observability level is
+applied. Everything is **Proposed** unless marked.
+
+## 1. Shape  (Owner, D3 and D19)
+
+- Two Expo apps on shared packages. The main app runs on the web, iOS and Android. The admin
+  app runs on the web.
+- One route tree per app and three width classes. The web build at wide width is the desktop
+  app.
+- Every screen is declared once in the app's screen list, with its address parameters
+  ([01-operations-and-mcp.md](01-operations-and-mcp.md) §11). View state lives in the address.
+- The page never holds a capability of its own. Whatever it does, it does through a route.
+- The phone is for the daily queue, approvals, hand-off alerts, replies and a condensed live
+  status. Graphs, diagrams and the run timeline are for wide screens.
+
+## 2. Main app screens
+
+| Screen | Shows | Mode |
+|---|---|---|
+| Today | The daily queue: tasks with their draft or brief, the venue's rules and where to post. Approvals waiting. Hand-offs waiting | Simple |
+| Products | All products with type and status | Simple |
+| Product | Profile and open questions, sources, plan with reasons, campaigns, numbers | Simple |
+| Campaign | Audience, venues, tasks, schedule, results, proposed revisions | Simple |
+| Draft | The editor with versions and authors, the guardrail results, the venue's text tier, "discuss this" | Simple |
+| Approvals | Each request with its exact payload, and the history | Simple |
+| Placements | What went out, where, by which route, whether it is live, what it brought | Simple |
+| Leads | The CRM: people and organizations, stages, each with its mail threads and events | Simple |
+| Inbox | Replies sorted by kind, with draft answers | Simple |
+| Numbers | Per product: the funnel for its type, each value with its source and date | Simple |
+| Insights | What was noticed, with evidence | Simple |
+| Chats | Threads with the orchestrator and the supervisors | Simple |
+| Connections | Each provider with health, scopes and its own connect steps | Simple |
+| Accounts and browser | Connected accounts with standing, sessions, the live view, recordings, runners | Simple |
+| Rulebook | Each venue's rules, route, text tier and pacing, with the organization's overrides | Simple |
+| Agents | The live map: orchestrator, supervisors, subagents, what each is doing and what it has cost | Power |
+| Runs | The run timeline with steps, inputs and outputs, replay and fork. This is also the jobs panel that running work is shown on | Power |
+| Instructions | The assembled prompt coloured by layer, layered editing, versions, the test bench | Power |
+| Knowledge | Tactics with sources and dates, pin or veto, and the learning ledger | Power |
+| Diagrams | Strategy map, flow, relationship graph, keyword and community maps | Power |
+| Control | The autonomy table, breakpoints, budgets and the cost ledger, queues and quotas | Power |
+| Data | Read-only queries, exports, webhooks, trace export | Power |
+| Settings | Members and roles, agent logins and tokens, the showing level, notifications, billing, the access log | Simple |
+
+In simple mode every card has a "show work" link into the same trace. The command palette
+reaches every operation from the keyboard, and each button can show the call a coding agent
+would make for it.
+
+## 3. Admin app screens
+
+| Screen | Shows |
+|---|---|
+| Customers | Organizations, plans, limits, feature switches, the observability ceiling for each (D22) |
+| AI | Providers with write-only keys and a live check, a primary and fallback model per agent type, prices, budgets and allowances, evaluations, shadow runs |
+| Instructions and playbooks | The platform's base instructions, product-type playbooks and locked safety layers, versioned and gated by evaluations |
+| Knowledge review | The queue of what research and learning want to add or retire, with approve, reject and rollback |
+| Rulebook | Venues, routes, text tiers and pacing, with the date each was last verified |
+| Connectors | The platform's own app credentials per provider, quota use and health |
+| Operations | Jobs, queues, failures, and kill switches for one customer's agents or for all outbound sending |
+| Runners | Version and health of customers' runners, never their contents |
+| Abuse | Bounce and complaint counts per customer, suspension |
+| Support | "View as": owner only, fresh sign-in, a typed reason, 30 minutes, read-only by default, a banner that cannot be dismissed. Each session is written to the customer's access log |
+| Records | The audit log, agent logins and calls, "View as" history, app releases |
+
+The walls in [02-data-model.md](02-data-model.md) §3 hold on every one of these screens.
+
+## 4. Observability levels  (Decided, D22)
+
+- The platform sets a ceiling per organization: Outcomes, Summaries, Read or Full, with a
+  per-subject override. Power-user mode is the user's own switch inside that ceiling.
+- The ceiling covers only what the platform owns: its instructions, playbooks, shared
+  knowledge and cross-customer learning. An organization's own material is always visible to
+  it.
+- **Where it is applied:** in the route, after the handler. Each registry line names the
+  subject its answer belongs to. A block above the caller's level is replaced by a labelled
+  placeholder. So the page, both MCP servers, exports, the query console and chat cannot
+  differ.
+- Recording never changes with the level.
+- An agent's chat answer is checked for leaks of a hidden platform prompt. This deters and
+  does not guarantee.
+
+## 5. Chats  (Owner, D20)
+
+| Topic | Design |
+|---|---|
+| With whom | The orchestrator across products, a supervisor for its product, and in power-user mode a chosen subagent |
+| Threads | Several per agent, titled and searchable, kept on the server. A long thread is summarised and continued |
+| Anchored | "Discuss this" on a draft, plan item, insight or lead opens a thread with that item loaded |
+| Acting | The agent in a chat acts through routes under the same release rule, and shows its work inline with the same `show` hints |
+| Two-way | An agent opens a thread when it needs something from the user, with a notification |
+| Memory | What an agent learns in a chat is saved as an editable note on the product |
+| Over MCP | `superseo_ask` sends a message and returns the reply |
+| Privacy | Private to their owner unless shared. No admin route reads them |
+
+## 6. Notifications
+
+One service sends push, email and in-app notices from the event hub. The ones that matter
+most: an approval is waiting, a hand-off is waiting, a lead replied, a task is due, a mailbox
+paused itself, a connection lost health. An approval can be given from the notification after
+the phone's own unlock, and it shows the exact payload first.
