@@ -40,7 +40,8 @@ restates a decision. The numbers in brackets, such as (D16), point to the decisi
 
 **Decided** (D37): InAction's stack, hosted on Hetzner. The owner already runs it, and it
 already carries the two-app split, the connector and the agent bar. Three rows are outside
-that decision and stay proposed: the browser, billing, and the choice of model provider.
+that decision: the browser, which stays proposed, billing through NimerPay, which was decided
+later (D47), and the choice of model provider, which is open.
 
 | Area | Choice |
 |---|---|
@@ -162,3 +163,7 @@ infra/                 Compose files, Caddy, backups
 | D34 | What stays out of an agent's reach | [01](01-operations-and-mcp.md) §4 |
 | D35, D36 | Screen reading per app, and no steering in the phone apps at first | [01](01-operations-and-mcp.md) §11 |
 | D37 | InAction's stack on Hetzner | §2 |
+| D38 to D44 | The remaining MCP decisions | [01](01-operations-and-mcp.md) §5, §7 and §11 |
+| D45 | Who may approve a release | [02](02-data-model.md) §2 |
+| D48 | Observability presets, support access, chats, sign-in codes | [05](05-apps.md) §3 to §5, [04](04-connections-and-browser.md) §6 |
+| D49 | The phase plan | [06](06-phases.md) §2 |

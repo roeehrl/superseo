@@ -80,12 +80,13 @@ is about SuperSEO's own page. And connecting the organization's own MCP server a
 ([05-observability.md](05-observability.md) §5) is a separate matter, where SuperSEO is the
 client.
 
-### 2.3 The guidelines' ten decisions  (mixed)
+### 2.3 The guidelines' ten decisions  (Decided)
 
-The guidelines list ten decisions for the owner. The owner has decided three of them, marked
-below. The design carries the other seven answers until the owner changes them.
+The guidelines list ten decisions for the owner. The owner decided all ten on 2026-12-25, as
+below ([07-decisions-and-open-questions.md](07-decisions-and-open-questions.md), decisions 33
+to 35 and 38 to 44).
 
-| # | Decision | Working answer |
+| # | Decision | Answer |
 |---|---|---|
 | 1 | Shape | Two servers with their own sign-ins and tool prefixes, `superseo_` and `superseoadmin_`, as InAction has for its admin and HR apps. The admin server is reachable only where the admin app is. No gateway. The main server never describes admin operations |
 | 2 | Parity | Everything the page can do, with named exceptions |

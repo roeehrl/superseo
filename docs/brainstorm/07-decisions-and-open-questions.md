@@ -44,11 +44,23 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 35 | An agent may read screen content in the main app, and only labels in the admin app | Decided. Differs from InAction, which allows content in both |
 | 36 | The phone apps take no part in steering, marks or screen reading at first. Those are built for the web build | Decided |
 | 37 | The stack is InAction's, hosted on Hetzner | Decided. [00-overview.md](../design/00-overview.md) §2 |
+| 38 | Two MCP servers with their own sign-ins and tool prefixes, `superseo_` and `superseoadmin_`. The admin server is reachable only where the admin app is. No gateway. The main server never describes admin operations | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 39 | Parity is everything the page can do, with the named exceptions of decision 34 | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 40 | Agent login levels. Main server: Read only, Operate, and Administer for an organization's admins. Read only and Operate last 30 days and renew, Administer lasts 8 hours. Admin server: Read only and Administer, 8 hours each | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 41 | An agent login is bound to one organization, picked on the approval page. A person in two organizations approves twice | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 42 | An agent connects to the person's focused tab with no prompt. The agent bar is the notice | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 43 | Stop pauses the showing in that tab until the person presses Resume, and the work continues. In a new or reloaded tab the agent may connect again. Stopping the work is a separate operation | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 44 | The showing level is `checkpoints` by default. The run timeline and the queue are where running work is shown | Decided. [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 45 | Any member may approve a release. An organization can narrow this to admins, or to the member who owns the connected account | Decided. [02-data-model.md](../design/02-data-model.md) §2 |
+| 46 | Every change the research proposed is accepted (§6) | Decided |
+| 47 | The working assumptions are confirmed (§2) | Decided |
+| 48 | Four observability presets with a per-subject override, and the default for a new organization follows its plan. A customer is told in their own access log when the platform team opens their workspace. Chat threads are private by default and can be shared. The platform never reads a sign-in code from the outreach mailbox: it goes to the user as a hand-off | Decided. These were open questions with working answers |
+| 49 | The phase plan is adopted, with the proposed additions and power-user features in the phases it gives them. The first products are one store app, one open-source project and one business product | Decided. [06-phases.md](../design/06-phases.md) §2. Which three products is still open |
 
-## 2. Working assumptions  (Assumed or Proposed)
+## 2. Working assumptions  (Decided)
 
-The owner has read these and moved on without objecting. None is confirmed, except where a row
-says it has since been decided.
+The owner confirmed all of these on 2026-12-25 (decision 47). They keep their numbers here
+because other notes refer to them.
 
 | # | Assumption | Where |
 |---|---|---|
@@ -69,14 +81,9 @@ says it has since been decided.
 
 | # | Question | Working answer |
 |---|---|---|
-| 1 | Are four observability presets right, and what is the default for a new organization? | Four presets with a per-subject override. The default follows the plan |
-| 2 | Is a customer told when the platform team opens their workspace? | Yes, in the customer's own access log |
-| 3 | Are chat threads private to one person or shared with the team? | Private by default, shareable |
-| 4 | Which of the proposed additions and power-user features are wanted, and in which phase? | Not answered |
-| 5 | What can "connect" mean for each social network? | Depends on the research |
-| 6 | May the platform read a sign-in code that a site sends by email from the connected outreach mailbox? | No. It goes to the user as a hand-off |
-| 7 | Is the browser runner's source published, so that a customer can see what runs on their machine? | Undecided |
-| 8 | The guidelines' MCP decisions that are still open: shape, parity, levels and login lifetimes, tenants, pairing, Stop, showing | Working answers in [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3 |
+| 1 | Is the browser runner's source published, so that a customer can see what runs on their machine? | Undecided. No recommendation was made |
+| 2 | Which model provider and models to start with? | Not chosen |
+| 3 | Which three products go first? | Not chosen. Decision 49 fixes only their types |
 
 Answered since the first version of these notes:
 
@@ -88,6 +95,12 @@ Answered since the first version of these notes:
 - Three of the ten decisions the MCP guidelines put to the owner: danger (decision 33), what an
   agent may never do (decision 34) and reading (decision 35).
 - Whether the phone apps take part in steering, marks and reading. Not at first (decision 36).
+- The other seven of the MCP guidelines' decisions (decisions 38 to 44).
+- The observability presets, telling a customer about support access, the privacy of chat
+  threads, and sign-in codes in the outreach mailbox (decision 48).
+- Which additions and power-user features are wanted, and in which phase (decision 49).
+- What "connect" means for each social network. The research answered it, and the route table
+  is in [04-connections-and-browser.md](../design/04-connections-and-browser.md) §4.
 
 ## 4. Not discussed yet
 
@@ -120,11 +133,10 @@ in the notes behind it, under `research_notes/`.
 | 12 | Many sites' terms restrict automated access, even by the account's own holder | Not researched | Left to the owner's lawyer (decision 29) |
 | 13 | A site may treat several copies of one signed-in session as suspicious | Confirmed | One large site documents detecting it, and a cloud browser vendor warns that sites may force a log-out |
 
-## 6. What the research changed  (Research)
+## 6. What the research changed  (Decided)
 
-Proposals in these notes that the research overturned or sharpened. The owner has reviewed the
-row on posting, which became decision 30, and the row on capturing a confirmation, which became
-decision 33. The other rows are not yet reviewed.
+Proposals in these notes that the research overturned or sharpened. The owner accepted all of
+them on 2026-12-25 (decision 46).
 
 | Where | Earlier proposal | What the research says |
 |---|---|---|
@@ -142,9 +154,7 @@ decision 33. The other rows are not yet reviewed.
 
 1. Done: the research. See the
    [report](../../reports/SuperSEO%20discovery%20and%20outreach%20research.md).
-2. The owner reviews the rest of what the research changed (§6), and the seven working answers
-   to the MCP guidelines' decisions that are still open
-   ([04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2.3).
+2. Done: the owner accepted what the research changed and closed the MCP decisions.
 3. Seed the knowledge base from the report.
 4. In progress: the system design. A first version is in [docs/design/](../design/00-overview.md).
    It covers the operations registry, the two MCP servers, the data model, the agents, the

@@ -174,5 +174,5 @@ read only, how often, and whether it may ever write.
 
 | # | Question | Working answer |
 |---|---|---|
-| 1 | May the platform read a sign-in code that a site sends by email from the connected outreach mailbox? | No. It goes to the user as a hand-off |
+| 1 | May the platform read a sign-in code that a site sends by email from the connected outreach mailbox? | No. It goes to the user as a hand-off. Decided (decision 48) |
 | 2 | Is the runner's source published, so that a customer can see what runs on their machine? | Undecided |

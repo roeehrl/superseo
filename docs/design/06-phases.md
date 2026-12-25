@@ -55,13 +55,24 @@ Decided on 2026-12-25, after the first version of this design was read:
 | D36 | The phone apps take no part in steering, marks or reading at first |
 | D37 | InAction's stack, on Hetzner |
 
-Still open:
+Decided later the same day, when the owner closed the remaining decisions as recommended:
 
-| # | Question | Working answer carried by the design |
-|---|---|---|
-| 1 | Seven of the guidelines' MCP decisions: shape, parity, levels and login lifetimes, tenants, pairing, Stop, showing | [04-apps-mcp-and-chat.md](../brainstorm/04-apps-mcp-and-chat.md) §2.3 |
-| 2 | Who may approve a release | Any member, changeable per organization |
-| 3 | Which model provider and models to start with | Not chosen |
-| 4 | Which three products go first | Not chosen. One store app, one open-source project and one business product would cover the most ground |
-| 5 | The rows of the research review that are still open | [07-decisions-and-open-questions.md](../brainstorm/07-decisions-and-open-questions.md) §6 |
-| 6 | The companion file on marks and overlays | Not supplied yet. InAction's implementation is the reference meanwhile |
+| Decision | What |
+|---|---|
+| D38 to D44 | The other seven MCP decisions: two servers, parity with named exceptions, login levels and lifetimes, one organization per login, pairing with no prompt, Stop pauses the showing only, `checkpoints` by default |
+| D45 | Any member may approve a release, and an organization can narrow it |
+| D46, D47 | Every change the research proposed, and the working assumptions, billing through NimerPay among them |
+| D48 | Four observability presets, support access shown in the customer's access log, chats private by default, no reading of sign-in codes from the mailbox |
+| D49 | The phase plan in §2, starting with one store app, one open-source project and one business product |
+
+Still open, because no recommendation was made:
+
+| # | Question |
+|---|---|
+| 1 | Which model provider and models to start with |
+| 2 | Which three products go first |
+| 3 | Whether the runner's source is published |
+| 4 | What was never discussed: pricing and plans, the app's languages, the domain and brand, open or closed source |
+
+The companion file on marks and overlays has not been supplied. InAction's implementation is
+the reference meanwhile.
