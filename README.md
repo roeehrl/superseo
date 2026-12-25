@@ -1,0 +1,38 @@
+# SuperSEO
+
+SuperSEO is a planned platform that gets an organization's products discovered. An organization
+registers its products. The platform learns what each one is, works out who would want it and
+where those people are, prepares the work, and then tracks whether the work was done and what it
+produced.
+
+It covers search engines, AI answers, app stores, open-source discovery, community outreach and
+email outreach. It treats a free app, a paid app, an open-source project and a security product
+as different problems with different plans.
+
+## Status
+
+**Brainstorm, as of 2026-12-25.** Nothing is built. The notes in `docs/brainstorm/` record what
+the owner asked for, what the owner decided, and what has only been proposed so far.
+
+The planned order of work:
+
+1. Research current best practice for SEO, AI-answer visibility, app store search and outreach,
+   for each type of product.
+2. Turn that research into the platform's starting knowledge base.
+3. Design the system.
+4. Build it in phases, starting with one complete loop on the owner's own products.
+
+The research has not started. The owner will say when.
+
+## Notes
+
+| File | What it holds |
+|---|---|
+| [00-overview.md](docs/brainstorm/00-overview.md) | The idea on one page, the terms, and how to read the status labels |
+| [01-product.md](docs/brainstorm/01-product.md) | What the platform does: products, plans, campaigns, drafts, follow-through, learning |
+| [02-connections.md](docs/brainstorm/02-connections.md) | Everything the platform connects to, and what each connection gives |
+| [03-agents-and-release-rule.md](docs/brainstorm/03-agents-and-release-rule.md) | The AI agents, what they may do alone, and who releases outgoing messages |
+| [04-apps-mcp-and-chat.md](docs/brainstorm/04-apps-mcp-and-chat.md) | The main app, the MCP connector, the super admin app and the chats |
+| [05-observability.md](docs/brainstorm/05-observability.md) | Power-user mode and the observability levels per organization |
+| [06-first-customer.md](docs/brainstorm/06-first-customer.md) | The owner's own products, which the platform will be tried on first |
+| [07-decisions-and-open-questions.md](docs/brainstorm/07-decisions-and-open-questions.md) | Decisions, working assumptions, open questions, facts to verify |
