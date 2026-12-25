@@ -29,7 +29,7 @@ The system is built with React Native, so that it works on the web and as native
 |---|---|
 | One registry | Every capability is one registered operation. The app and the MCP server are both thin surfaces over it. A parity test fails the build if they drift. This is the rule the owner already uses in NimerProxy |
 | The platform's own agents | They go through the same operations, so permissions and the audit log are identical whoever acts |
-| GUI only | A short, explicit list: connecting accounts and granting permissions, billing, members and roles, deleting or exporting data, and issuing the MCP tokens themselves |
+| GUI only | A short, explicit list: connecting accounts and granting permissions, entering sign-in secrets, enrolling a browser runner, billing, members and roles, deleting or exporting data, and issuing the MCP tokens themselves |
 | Untrusted text | Anything from outside reaches the coding agent marked as data ([03-agents-and-release-rule.md](03-agents-and-release-rule.md) §5) |
 | Observability | Anything a user can see or tune in the UI is an operation the coding agent can reach too ([05-observability.md](05-observability.md) §4) |
 | Chat | A coding agent can message a supervisor (§5) |
@@ -49,7 +49,7 @@ The system is built with React Native, so that it works on the web and as native
 | Separate apps on shared packages. The session carries the app, and a role counts only in its own app | Two apps: the main app for customer organizations, and a super admin app for the platform team. An admin who opens the main app is an ordinary user there |
 | Platform roles: owner, admin, scoped admin, read-only support. Scope filters what a person sees and never removes features | The same four roles |
 | "View as": owner only, fresh sign-in, typed reason, 30-minute limit, read-only by default, a banner that cannot be dismissed, full audit | The same, for opening a customer's workspace |
-| Walls: some data has no admin route at all | Mailbox contents, private repository code, chat history and connected-account credentials stay unreadable to the platform team, even in "View as" |
+| Walls: some data has no admin route at all | Mailbox contents, private repository code, chat history, browser sessions and connected-account credentials stay unreadable to the platform team, even in "View as" |
 | One MCP connector per app, a parity test, written exemptions, two-step confirmation, a call log that includes refused calls | A customer connector and a separate super admin connector. A token for one is refused on the other. Outward messages keep the stronger human release |
 | Agent bar: a connected assistant's work shows in the person's open tab, with Stop | The same, so the app follows along while a coding agent works |
 | AI screen: providers with write-only keys and a live check, a primary and a fallback model per job, prices kept as data, budgets and allowances per organization, evaluations that gate a change, a shadow run before promotion | The same, where the jobs are the agent roles (orchestrator, supervisor, researcher, drafter and so on) |
@@ -63,6 +63,7 @@ The system is built with React Native, so that it works on the web and as native
 | Shared knowledge base | A review queue for what the ongoing research wants to add or retire |
 | Connector registry | The platform's own app credentials for Google, X, Reddit and GitHub, with quota use and health per provider |
 | Operations | Jobs, queues, failures, and kill switches for one customer's agents or for all outbound sending |
+| Browser runners | The version and health of customers' own runners, never their contents ([08-browser-control.md](08-browser-control.md) §7) |
 | Abuse and compliance | Bounce and complaint rates per customer, suspension, and data export or deletion requests |
 | Records | The audit log, MCP connections and calls, "View as" history, app releases |
 | Observability levels | The level each organization is allowed ([05-observability.md](05-observability.md) §3). This one is **Decided** |

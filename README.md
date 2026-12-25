@@ -36,3 +36,4 @@ The research has not started. The owner will say when.
 | [05-observability.md](docs/brainstorm/05-observability.md) | Power-user mode and the observability levels per organization |
 | [06-first-customer.md](docs/brainstorm/06-first-customer.md) | The owner's own products, which the platform will be tried on first |
 | [07-decisions-and-open-questions.md](docs/brainstorm/07-decisions-and-open-questions.md) | Decisions, working assumptions, open questions, facts to verify |
+| [08-browser-control.md](docs/brainstorm/08-browser-control.md) | The browser the agents use, in the cloud or on the user's own machine, modelled on NimerPAM |

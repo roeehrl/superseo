@@ -95,6 +95,7 @@ plan.
 | Live agent map | The orchestrator, each product's supervisor and their subagents as a live graph. Each node shows what it is doing, whether it is waiting on the user, and what it has cost |
 | Run timeline | Every run as a tree of steps (model calls, searches, tool calls, handoffs) with time and cost per step. Opening a step shows exactly what went in and what came out, including the brief one agent gave another |
 | Replay and fork | Step through a past run, or rerun it from any step with changed inputs |
+| Live browser view | Watch an agent's browser session as it happens, take it over, or replay its recording ([08-browser-control.md](08-browser-control.md)) |
 
 ### See and refine the instructions
 

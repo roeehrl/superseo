@@ -20,9 +20,13 @@ acts ([04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2).
 | Kind of action | Rule | Status |
 |---|---|---|
 | Research, audits, planning, preparing drafts | The platform does it | Owner |
-| Anything posted in public in the user's name | Draft only. The user rewrites and posts it ([01-product.md](01-product.md) §4) | Owner |
+| Anything posted in public in the user's name | Drafted first. Once the user approves the text, the user posts it or the platform submits it through the browser ([01-product.md](01-product.md) §4) | Owner, then Decided |
 | Email from the outreach mailbox | The platform sends it ([02-connections.md](02-connections.md) §4) | Owner |
 | Reversible changes inside the customer's own property, such as a pull request with SEO fixes | The platform may act alone | Assumed |
+| Reading a website through the browser | The platform does it ([08-browser-control.md](08-browser-control.md)) | Owner |
+| Signing in to a site through the browser | The platform does it as needed, unless the organization's admin has switched that off ([08-browser-control.md](08-browser-control.md) §5) | Decided |
+| Writing in the browser outside a signed-in user's web app scope | No approval needed ([08-browser-control.md](08-browser-control.md) §6) | Decided |
+| Writing in the browser inside a signed-in user's web app scope | Needs approval ([08-browser-control.md](08-browser-control.md) §6) | Decided |
 
 **Assumed:** "execute" follows the rule the owner already uses in another product, NimerProxy:
 agents stage, a person applies.
@@ -39,11 +43,17 @@ a message.
   on a phone notification.
 - **A whole sequence can be approved in advance,** so follow-ups go out on schedule within the
   daily caps.
+- **The same release approves a browser write** inside a signed-in user's web app scope
+  ([08-browser-control.md](08-browser-control.md) §6).
 
 Status: the owner was asked directly whether a coding agent should be able to send email with no
 confirmation, and has not answered. The rule above stands as the working rule until the owner
 says otherwise. It is listed as an open question in
 [07-decisions-and-open-questions.md](07-decisions-and-open-questions.md).
+
+The owner's later decision on browser writes points the same way without settling it: a write
+made as the signed-in user needs approval ([08-browser-control.md](08-browser-control.md) §6).
+An email sent from the user's mailbox is a write of that kind.
 
 For comparison, the owner's InAction connector uses a two-step confirmation for destructive,
 outward-facing and power actions. The first call does nothing and returns a token bound to the

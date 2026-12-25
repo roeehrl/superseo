@@ -38,20 +38,22 @@ The owner wants two things, in this order:
    it, from the code. It asks for more information when it needs it.
 3. It knows what type of product it is dealing with and builds the plan of action that fits.
    One product can have several campaigns, each aimed at one defined audience.
-4. It executes the plan. For anything posted in public it only drafts: the user rewrites the
-   draft in their own words and posts it, and the platform tracks whether that happened, reminds
-   the user if not, and monitors the result. Email it sends itself, from a mailbox dedicated to
-   outreach.
+4. It executes the plan. For anything posted in public it drafts first: the user rewrites the
+   draft in their own words and approves it. Then the user posts it, or the platform submits it
+   through the browser. The platform tracks whether it went out, reminds the user if not, and
+   monitors the result. Email it sends itself, from a mailbox dedicated to outreach.
 5. It connects to the user's accounts and consoles: social and community accounts, website
    analytics, a Gmail mailbox, Google Play Console and App Store Connect.
-6. It keeps a CRM over all of this, reports insights as data comes in, and proposes revisions
+6. It has a real browser, in the cloud or on the user's own machine. With it the platform reads
+   websites through their own pages, signs in where needed, and clicks and types where needed.
+7. It keeps a CRM over all of this, reports insights as data comes in, and proposes revisions
    to campaigns.
-7. It improves its own knowledge from results and keeps researching best practices and markets.
-8. It is driven by AI agents: one orchestrator for the organization, one supervisor per
+8. It improves its own knowledge from results and keeps researching best practices and markets.
+9. It is driven by AI agents: one orchestrator for the organization, one supervisor per
    product, and subagents as needed.
-9. It is reached through a React Native app (web, iOS, Android), an MCP connector with the same
-   capabilities as the app, and chats with the agents. A power-user mode shows the AI's work in
-   full. A separate super admin app runs the platform.
+10. It is reached through a React Native app (web, iOS, Android), an MCP connector with the
+    same capabilities as the app, and chats with the agents. A power-user mode shows the AI's
+    work in full. A separate super admin app runs the platform.
 
 ## Terms
 
@@ -63,7 +65,7 @@ The owner wants two things, in this order:
 | Organization | A customer of the platform. It owns products |
 | Product | One thing an organization wants discovered |
 | Campaign | A plan of action for one product, aimed at one defined audience |
-| Draft | Text the platform prepares for a person to rewrite and post themselves |
+| Draft | Text the platform prepares for a person to rewrite and approve before it is posted |
 | Release | A person's approval that lets a staged message go out |
 | Super admin | The platform's own team, working in a separate app |
 

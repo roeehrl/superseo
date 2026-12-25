@@ -38,7 +38,7 @@ portfolio during the brainstorm. It is **Proposed** as a starting classification
 - As data is gathered and monitored, the platform provides insights and may propose revisions
   to a product's campaigns.
 
-## 4. Drafts, not posts  (Owner)
+## 4. Drafts first, and nothing posted unapproved  (Owner)
 
 The owner's reason: it is highly recommended not to have an AI post on a person's behalf. So for
 anything posted in public:
@@ -50,6 +50,12 @@ anything posted in public:
 5. It then monitors what was posted.
 
 The same rule covers comments the platform proposes on other people's posts.
+
+**Decided** later in the brainstorm, with browser control: once the user has approved the text,
+the platform may submit the post or the comment itself, through the browser signed in as the
+user. It never posts text the user has not approved. The user can still post by hand, and the
+platform then tracks and reminds as above. See [08-browser-control.md](08-browser-control.md)
+§6.
 
 Email is different, because the platform itself sends it. See
 [02-connections.md](02-connections.md) §4 for the mailbox and

@@ -22,7 +22,7 @@ provider.
   YC accounts "and much more".
 - The purpose is to let the platform explore on the user's behalf and propose posts, or comments
   on other people's posts.
-- The platform does not post. See [01-product.md](01-product.md) §4.
+- The platform posts nothing the user has not approved. See [01-product.md](01-product.md) §4.
 
 **Assumed:** "YC accounts" means Hacker News.
 
@@ -34,6 +34,9 @@ provider.
 If these hold, "connect" means something different for each network. For some it is reading and
 monitoring through an API. For others it is only watching public pages and checking that the
 user posted. The research must establish this network by network.
+
+Where a network has no usable API, the browser is the other route: the platform reads the
+network as the signed-in user sees it ([08-browser-control.md](08-browser-control.md)).
 
 ## 3. Website analytics  (Owner)
 
@@ -91,6 +94,9 @@ Connect, to get statistics on the app's exposure.
   are coarse.
 - Both stores accept a campaign tag on a link.
 
+**Proposed:** numbers that a console shows on screen but no API returns can be read through the
+browser ([08-browser-control.md](08-browser-control.md) §4).
+
 ## 6. Other consoles, by product type  (Proposed)
 
 The same idea as the store consoles, applied to the other product types:
@@ -108,6 +114,8 @@ The same idea as the store consoles, applied to the other product types:
   connector. It is on the short list of things only the GUI does
   ([04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §2).
 - Keys and tokens are write-only. No agent can read them.
+- The same holds for the passwords and code seeds the platform uses to sign in to sites through
+  the browser ([08-browser-control.md](08-browser-control.md) §5).
 - Each connection asks for the least access that does the job, read-only by default.
 - The customer has an access log: which agent read which repository file or email, and when.
 

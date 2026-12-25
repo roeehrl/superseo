@@ -88,5 +88,6 @@ continuously, tracks follow-through and learns from results.
 |---|---|
 | InAction | Separate apps with roles that count only in their own app, "View as", an MCP connector with a parity test, the agent bar, the AI screen. See [04-apps-mcp-and-chat.md](04-apps-mcp-and-chat.md) §3 and §4 |
 | NimerProxy | Every admin capability is a registered operation reached only through one dispatcher. Agents and people stage changes, and a person applies them. Secrets are write-only |
+| NimerPAM | Brokered browser sessions: a signed-in master profile with a private copy per session, the write-back rule, vault sign-in typed as key presses, hand-off to a person, the input gate, the locked browser, recordings. Also the box on the customer's machine: one outbound relay, signed passes, signed releases that update themselves. See [08-browser-control.md](08-browser-control.md) |
 | NimerPay | The console and the MCP connector share one operations registry |
 | Kolframe | Every planning decision carries a written rationale that a reviewer can read, dispute and revise. A cost ledger with budgets. One command registry behind the CLI, the MCP server and the web command palette |
