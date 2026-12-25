@@ -56,6 +56,11 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 47 | The working assumptions are confirmed (§2) | Decided |
 | 48 | Four observability presets with a per-subject override, and the default for a new organization follows its plan. A customer is told in their own access log when the platform team opens their workspace. Chat threads are private by default and can be shared. The platform never reads a sign-in code from the outreach mailbox: it goes to the user as a hand-off | Decided. These were open questions with working answers |
 | 49 | The phase plan is adopted, with the proposed additions and power-user features in the phases it gives them. The first products are one store app, one open-source project and one business product | Decided. [06-phases.md](../design/06-phases.md) §2. Which three products is still open |
+| 50 | Several model providers and models can be set up, starting with Anthropic and Gemini. The provider code is modular, so that another provider can be written and plugged in at any time. Each task uses its own (provider, model) pair. A decision model may route between models, and may also be used for making decisions | Decided. [03-agents.md](../design/03-agents.md) §10 |
+| 51 | The first three products are MrFix, Pad and hopsesh | Decided. A business platform, a store app and an open-source project |
+| 52 | The source is closed at the start, in a private repository on the owner's GitHub account | Decided |
+| 53 | For now SuperSEO is for the owner's internal use. Pricing and plans, the app's languages, the brand, and whether the runner's source is published are deferred | Decided |
+| 54 | The domain is `superseo.codonic.dev` | Decided. The design recommends where to host it: [00-overview.md](../design/00-overview.md) §6 |
 
 ## 2. Working assumptions  (Decided)
 
@@ -79,11 +84,7 @@ because other notes refer to them.
 
 ## 3. Open questions
 
-| # | Question | Working answer |
-|---|---|---|
-| 1 | Is the browser runner's source published, so that a customer can see what runs on their machine? | Undecided. No recommendation was made |
-| 2 | Which model provider and models to start with? | Not chosen |
-| 3 | Which three products go first? | Not chosen. Decision 49 fixes only their types |
+None is open. The topics the owner deferred are listed in §4.
 
 Answered since the first version of these notes:
 
@@ -101,15 +102,20 @@ Answered since the first version of these notes:
 - Which additions and power-user features are wanted, and in which phase (decision 49).
 - What "connect" means for each social network. The research answered it, and the route table
   is in [04-connections-and-browser.md](../design/04-connections-and-browser.md) §4.
+- Which model providers to start with (decision 50), and which three products go first
+  (decision 51).
 
-## 4. Not discussed yet
+## 4. Deferred
+
+Deferred by the owner while SuperSEO is for internal use (decision 53):
 
 - Pricing and plans for customers.
-- Which AI providers and models to start with.
 - The languages of the app.
-- The scope of the first phase in detail.
-- The domain and the brand.
-- Whether the source is open or closed.
+- The brand.
+- Whether the browser runner's source is published.
+
+Not discussed yet: which model each task uses. The owner named the providers (decision 50) and
+no models.
 
 ## 5. Facts checked in the research
 

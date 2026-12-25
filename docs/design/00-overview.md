@@ -41,7 +41,7 @@ restates a decision. The numbers in brackets, such as (D16), point to the decisi
 **Decided** (D37): InAction's stack, hosted on Hetzner. The owner already runs it, and it
 already carries the two-app split, the connector and the agent bar. Three rows are outside
 that decision: the browser, which stays proposed, billing through NimerPay, which was decided
-later (D47), and the choice of model provider, which is open.
+later (D47), and the model providers, decided later too (D50).
 
 | Area | Choice |
 |---|---|
@@ -53,12 +53,12 @@ later (D47), and the choice of model provider, which is open.
 | Jobs | graphile-worker. A job is queued in the same transaction as the change that causes it |
 | Sign-in | Better Auth behind an interface: Google sign-in and an emailed link |
 | Files | Cloudflare R2: screenshots, exports, cloud browser recordings, raw API responses |
-| Models | Behind one `LlmClient` interface. The model for each agent role is data in the admin app, with a primary and a fallback. The starting provider and models are not chosen yet |
+| Models | **Decided** (D50): several providers behind one interface in `packages/llm`, starting with Anthropic and Gemini. Each task has a route of (provider, model) pairs, kept as data. A decision model can choose between them ([03-agents.md](03-agents.md) §10) |
 | MCP | The official SDK, stateless streamable HTTP, revision 2026-07-28 with older revisions served from the same endpoint |
 | Browser | Headful Chromium driven over its internal debugging channel by a broker adapted from NimerPAM, in the cloud and in the runner image (D24, D27) |
 | Push | The platform's own notification service, through Expo's push service at first |
 | Billing | NimerPay |
-| Hosting | Hetzner hosts, Docker Compose, Caddy at the edge, Cloudflare for DNS and R2. A staging and a production stack |
+| Hosting | Hetzner, Docker Compose, Caddy at the edge, R2 for files. The recommendation for the internal phase is in §6 |
 | Code rules | InAction's: factories and one composition root per program, every outside edge an injected interface with a fake |
 
 ## 3. Services
@@ -124,6 +124,7 @@ packages/
   screens/             shared screen engine: agent bar, marks overlay, unsaved-edits signal
   mcp/                 the shared connector library: catalog, call, wait, watch, show hints
   agents/              agent roles, prompt assembly, the run engine
+  llm/                 the provider interface, one adapter per provider, routes, the decision model
   guardrails/          the checks run on every draft
   connectors/          one adapter per provider behind one interface
   browser-protocol/    messages between the platform and a broker or runner
@@ -166,4 +167,33 @@ infra/                 Compose files, Caddy, backups
 | D38 to D44 | The remaining MCP decisions | [01](01-operations-and-mcp.md) §5, §7 and §11 |
 | D45 | Who may approve a release | [02](02-data-model.md) §2 |
 | D48 | Observability presets, support access, chats, sign-in codes | [05](05-apps.md) §3 to §5, [04](04-connections-and-browser.md) §6 |
-| D49 | The phase plan | [06](06-phases.md) §2 |
+| D49, D51 | The phase plan, and MrFix, Pad and hopsesh as the first products | [06](06-phases.md) §2 |
+| D50 | Several model providers, routes per task, a decision model | [03](03-agents.md) §10 |
+| D52 to D54 | Closed source, internal use for now, the domain | §6 |
+
+## 6. Hosting for the internal phase
+
+**Decided:** the source is closed (D52), SuperSEO is for the owner's internal use for now
+(D53), and the domain is `superseo.codonic.dev` (D54). The stack runs on Hetzner (D37).
+
+The owner asked for a recommendation on where to host it. This is it, and it is **Proposed**.
+
+| Piece | Recommendation | Why |
+|---|---|---|
+| The platform | One Hetzner cloud server of its own, running the whole Compose stack: `api`, `admin api`, `worker`, PostgreSQL, Redis, Caddy. Start at about 4 cores and 8 GB | One user needs no more. The MCP sign-in needs a public HTTPS address that assistants can reach, so a machine at home alone will not do. A server of its own keeps SuperSEO's secrets and mailbox data apart from the owner's other products |
+| The browser | A runner on the owner's own Mac mini, as the default for every signed-in account. The cloud broker on the Hetzner server only for open-web reading | Sites score a cloud address as higher risk, and the runner was to be prototyped early anyway. This also makes the owner the first user of the self-hosted path |
+| Files and backups | Cloudflare R2, with a nightly database backup to it | As in InAction |
+| Environments | One stack at first. A staging stack is added before anyone else is let in | One user, and data that can be rebuilt from providers |
+| Admin | Not on the public internet: reachable only over the owner's private network or behind an access gate at the edge | The guidelines say the admin MCP endpoint must be no more reachable than the admin app |
+
+| Address | Serves |
+|---|---|
+| `superseo.codonic.dev` | The main app's web build |
+| `api.superseo.codonic.dev` | The main API, `/mcp`, the approval page and the OAuth documents |
+| `admin.superseo.codonic.dev` | The admin app, private |
+| `admin-api.superseo.codonic.dev` | The admin API and its `/mcp`, private |
+| `runner.superseo.codonic.dev` | Where runners dial in |
+
+Two things to check when this is set up: where the DNS of `codonic.dev` is managed, and
+whether a certificate for the two-level names is issued per name by Caddy, which needs no
+wildcard.

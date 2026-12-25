@@ -143,10 +143,73 @@ How it changes:
   same ledger, and so does every dated change the planner must track, such as an API closing.
 - What other customers' results taught is shown only in aggregate.
 
-## 10. Models and cost
+## 10. Models, providers and routing  (Decided, D50, with proposed detail)
 
-- The model for each agent type is data: a primary and a fallback, set in the admin app.
-- Prices are data, so the cost ledger is recomputed from tokens.
-- Budgets exist per organization, product, campaign and agent, with an allowance per plan.
+**Decided:** several providers and models, starting with Anthropic and Gemini. Provider code is
+modular, so that another provider can be written and plugged in. Each task uses its own
+(provider, model) pair. A decision model may route between models and may make decisions.
+
+The rest of this section is the **proposed** way to build that.
+
+### 10.1 Providers as plug-ins
+
+`packages/llm` holds one interface and one adapter per provider. Nothing outside it imports a
+provider's SDK.
+
+| Part of the interface | Meaning |
+|---|---|
+| `generate` | One call: messages, tools, an optional output schema, and settings. Streaming is a flag |
+| `capabilities` | What this provider and model can do: tool calls, structured output, images, prompt caching, a context size, a thinking setting |
+| `count` and `price` | Tokens in and out, mapped to cost through the price table |
+| `check` | A live check that the key works, shown in the admin app |
+| Errors | Each adapter maps its provider's errors to one set: rate limited, overloaded, refused, too long, bad request |
+
+The platform's own format for messages, tool calls and results is neutral. Each adapter
+translates it, so a run can change provider between steps and a fallback can take over inside
+a run. Adding a provider is one adapter, its entry in the registry, and the shared test suite
+that every adapter must pass. The first two adapters are `anthropic` and `gemini`.
+
+### 10.2 Tasks and routes
+
+A **task** is a named kind of model work, finer than an agent type: for example
+`drafter.write`, `reviewer.check`, `sorter.classify`, `planner.plan`, `chat.reply`,
+`decide.route`, `decide.judge`. Every model call names its task.
+
+A **route** is data, set in the admin app: for one task, an ordered list of (provider, model)
+pairs with their settings.
+
+| Kind of route | How the pair is chosen |
+|---|---|
+| Fixed | The first pair, and the next one when a call fails or the provider is down |
+| By rule | Conditions on the request: its size, whether it has images, the organization's plan, the budget left |
+| By decision model | A small, cheap model reads a short description of the request and picks one pair from the route's list |
+
+Rules for all three:
+
+- A pair is only offered if its capabilities cover what the task needs.
+- The trace records which pair ran, which kind of route chose it, and the decision model's
+  stated reason. The cost of the routing call is charged to the same step.
+- A route change is gated by the evaluation cases for that task, and can run in shadow first.
+- An organization can be given its own route for a task. Without one it uses the platform's.
+
+### 10.3 The decision model
+
+Two uses, each an ordinary task with its own route, so the decision model is itself
+replaceable.
+
+| Task | What it decides | Limits |
+|---|---|---|
+| `decide.route` | Which pair handles a request, as above | It picks only from the route's list. If it fails or is slow, the first pair is used |
+| `decide.judge` | A judgement an agent needs: whether an opportunity is worth a task, which of two drafts is better, whether a reply is interested, whether a run should stop | It returns a choice from a closed list, with a reason and a confidence. It never releases anything outward: the release rule still needs a person |
+
+Where two providers are set up, the reviewer and the grader default to a different provider
+from the one that wrote the text, since a model grades its own work too kindly.
+
+### 10.4 Cost
+
+- Prices are data per (provider, model), so the cost ledger is recomputed from tokens.
+- Budgets exist per organization, product, campaign and agent.
 - Subagents cost several times a single chat in tokens. The supervisor starts one only where
   the work is separable: research, an audit, a draft.
+
+Which model each task starts on has not been discussed. The owner named the providers only.

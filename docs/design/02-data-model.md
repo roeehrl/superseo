@@ -136,7 +136,7 @@ each intent writes one audit row.
 |---|---|
 | `events` | The hub's source: every change, numbered per organization |
 | `notifications`, `devices` | What was sent to whom, and push tokens |
-| `ai_providers`, `model_routes`, `prices` | Providers with write-only keys, a primary and fallback model per agent role, prices as data |
+| `ai_providers`, `models`, `model_routes`, `prices` | Providers with write-only keys, each model with its capabilities, a route of (provider, model) pairs per task with its kind (fixed, by rule, by decision model), prices as data |
 | `evaluations`, `eval_runs` | The saved cases that gate a change to a platform instruction |
 | `feature_switches`, `plan_limits` | Switches and limits per organization |
 | `provider_apps` | The platform's own app credentials at Google, GitHub, X and others, with quota use |

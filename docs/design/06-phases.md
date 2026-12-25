@@ -25,8 +25,8 @@ every phase, since a feature is not done until its route has a registry line.
 
 | Phase | Contents | Done when |
 |---|---|---|
-| 0. Foundation | The repository, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
-| 1. Understand and plan | Products and sources, the GitHub App, the learner, researcher, auditor and planner, the knowledge base seeded from the report, the first rulebook entries, chats, the run timeline | Three of the owner's products of different types each have a profile and a plan with reasons |
+| 0. Foundation | The server and addresses of [00-overview.md](00-overview.md) §6, the repository, the provider interface with the Anthropic and Gemini adapters, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
+| 1. Understand and plan | Products and sources, the GitHub App, the learner, researcher, auditor and planner, the knowledge base seeded from the report, the first rulebook entries, chats, the run timeline | MrFix, Pad and hopsesh each have a profile and a plan with reasons (D51) |
 | 2. Draft and follow through | Campaigns, the daily queue, the drafter and reviewer, the guardrails, approvals, placements by hand, tagged links, reminders, push notifications, the phone app | The owner works the queue for two weeks, from the app and from a coding agent |
 | 3. Measure | Connections and collectors for Search Console, Analytics, GitHub, both stores and the Chrome Web Store, samples of search results and AI answers, insights and revisions | Each product has its funnel, and one revision was proposed from data |
 | 4. Outreach | The Gmail connection, leads, sequences with `person` release, the sorter, the inbox, suppression, mail health | One small hand-approved list was mailed, and the replies were handled |
@@ -65,14 +65,23 @@ Decided later the same day, when the owner closed the remaining decisions as rec
 | D48 | Four observability presets, support access shown in the customer's access log, chats private by default, no reading of sign-in codes from the mailbox |
 | D49 | The phase plan in §2, starting with one store app, one open-source project and one business product |
 
-Still open, because no recommendation was made:
+Decided after that:
+
+| Decision | What |
+|---|---|
+| D50 | Several model providers behind one interface, starting with Anthropic and Gemini, a (provider, model) route per task, and a decision model |
+| D51 | The first products: MrFix, Pad and hopsesh |
+| D52 to D54 | Closed source in a private repository, internal use for now, the domain `superseo.codonic.dev` |
+
+Deferred by the owner (D53): pricing and plans, the app's languages, the brand, and whether the
+runner's source is published.
+
+Still to settle:
 
 | # | Question |
 |---|---|
-| 1 | Which model provider and models to start with |
-| 2 | Which three products go first |
-| 3 | Whether the runner's source is published |
-| 4 | What was never discussed: pricing and plans, the app's languages, the domain and brand, open or closed source |
+| 1 | Which model each task starts on. The providers are named, the models are not |
+| 2 | The hosting recommendation in [00-overview.md](00-overview.md) §6 |
 
 The companion file on marks and overlays has not been supplied. InAction's implementation is
 the reference meanwhile.
