@@ -42,6 +42,7 @@ Everything is **Proposed** unless a line says **Decided**. Lifetimes, limits and
 | A platform agent that read hostile text | Will try whatever its tools allow |
 | A member of the platform team | Has the admin app |
 | Someone with a stolen runner key, or on the runner's machine | Can speak the runner's protocol |
+| Someone who has taken over the server | Holds what the server holds, the cloud profiles and the cloud broker's key included (§10, D58) |
 | A hostile website or email sender | Writes text meant for an agent |
 
 Four layers stand between any caller and harm, and each holds if the one before it fails: the
@@ -257,6 +258,8 @@ can be read is a label, a kind, when it was set and when it was last used.
 | Secret | Where it lives | Who can use it |
 |---|---|---|
 | A site password or a code seed for the browser | `vault_entries`, sealed to the public key of the place that will type it: the cloud broker or one runner. On a runner the platform keeps only a label (D47) | That broker or runner, at the moment of typing |
+| A cloud browser profile (D58) | An encrypted file in the broker's own volume, one per account. Its key is in `browser_profiles.wrapped_key` (new), wrapped with the organization's data key | The broker, inside one session's container, for the length of that session. The API unwraps the key and sends it with the session's pass |
+| The cloud broker's own key, which opens vault entries sealed to it | A file on the server, given to the `broker` container only | The broker, at the moment of typing |
 | A customer's provider token | `connection_secrets`, encrypted with the organization's data key | The connector, inside the worker |
 | A model provider's key | `provider_keys`, encrypted with the platform's data key | `packages/llm`, inside the worker |
 | The platform's own app credentials at Google, GitHub, X and others | `provider_apps`, encrypted the same way | The connectors |
@@ -391,9 +394,11 @@ This builds on [04-connections-and-browser.md](04-connections-and-browser.md) §
 |---|---|
 | Sessions kept apart | Each session runs under its own system user, in its own directory, on its own display. The cloud broker is on a network with no path to the database or Redis. The browser's own sandbox is on |
 | Private profile copies | A signed-in session starts from a private copy of its account's profile. The copy is written back only under the write-back rule of 08 §2, and the write-back finishes before the lock is released |
-| One live session for an account | A lock on the account's `browser_profiles` row (D46). Parallel work is tabs in that one browser |
+| One live session for an account | A lock on the account's row in `accounts`, so it holds across the account's two places, the runner and the cloud (D46, D58). Parallel work is tabs in that one browser |
 | A crash after cookies changed | The profile is marked stale. The next session starts with a fresh sign-in, as a hand-off |
-| A profile's home | One place: the cloud broker or one runner. Moving it is a fresh sign-in, never a file copy (D46) |
+| A profile's home | The place where it was made: the cloud broker or one runner. An account may have one in each, each made by its own sign-in (D58). Another place is a fresh sign-in, never a file copy (D46). The protocol has no message that carries a profile |
+| A cloud profile at rest | A file encrypted with a key of its own. The file is in the broker's volume, which no other container mounts. The key is in the database, wrapped with the organization's data key, and the broker has no path to the database. The broker gets the key with a session's pass, opens the profile in that session's own directory in memory, writes it back encrypted at close, and forgets the key (Proposed, D58) |
+| Where a session runs | `accounts.runs_on`, decided by the broker when the session starts ([04](04-connections-and-browser.md) §7.1). The Operator and the task cannot choose the place. A session that runs is never moved |
 | The allow-list | Set by the engine for the task, never by the Operator. Enforced twice: by the browser's own policy, which blocks every address except the list, and by the broker, which checks every request on the control channel: redirects, frames, new tabs and pop-ups included |
 | Never allowed, whatever the task | Webmail hosts. The platform's own addresses. Private and local network addresses. Local files and the browser's internal pages |
 | A locked browser | No downloads. No upload except a file the task attached. No printing, developer tools, extensions or private windows |
@@ -465,6 +470,33 @@ typed like a password. It is not a code that was read.
 - Watching or replaying one writes a row in the access log. No admin route reaches them (02
   §3).
 
+**Signed-in sessions in the cloud** (Decided, D58, with proposed detail). Signed-in sessions
+run in the cloud as well as on the runner, so an account that is signed in in the cloud has
+its sign-in state on the server. What holds for it:
+
+- **Who can never read it.** No agent: there is no operation that returns a profile, a cookie
+  or a vault value, and `browser.vault_set` is write-only. No admin screen: `browser_profiles`,
+  `vault_entries` and `recordings` are walled tables with no grant for the admin role and no
+  admin route (§2, §12), and the admin API does not mount the broker's volume. "View as" does
+  not show them. No model: a secret is typed by the broker outside any model's context.
+- **Who can use it.** The broker, for one session at a time, inside that session's container,
+  under the account's lock and the task's allow-list. The same write rule, hand-offs and
+  recording hold as on a runner.
+- **What someone who took over the server would get.** The master key, the broker's key and
+  the profile files are all on that machine. So they could open the cloud profiles and the
+  cloud vault entries, and act as the person on the sites those accounts are signed in to.
+  This is stated plainly: encryption at rest protects against a stolen database, backup, log
+  or volume, and not against a taken server. They would not get a runner's profiles or a
+  runner's vault, which are not on the server.
+- **What bounds it.** An account set to "Runner only" has no sign-in state on the server. The
+  switch `cloud_signed_in` turns cloud sign-in off for an organization. `browser.profile_reset`
+  deletes a cloud profile's file and key at once, and the person then signs out the other
+  sessions on the site itself.
+- **The walls are tested** on every change: the planted-secret test with a marker in a cloud
+  vault entry and in a cloud profile's cookie, the admin role refused on the walled tables, and
+  the broker's volume absent from every other container
+  ([26-testing.md](26-testing.md) §9 and §13).
+
 **Fetching without a browser.** `browser.fetch` resolves the name itself, refuses private,
 local and cloud-metadata addresses and the platform's own names, connects to the address it
 checked, and checks every redirect again, five at most. It reads only, takes text only, stops
@@ -475,7 +507,9 @@ request a second to a host.
 
 The runner is the broker and browser on the customer's machine
 ([04-connections-and-browser.md](04-connections-and-browser.md) §8). In the internal phase it is
-the owner's Mac mini (D56).
+the owner's Mac mini (D56). It is the first place for signed-in work and no longer the only
+one: an account may also be signed in in the cloud, and works there when the runner is off
+(D58, §10).
 
 | Topic | Design |
 |---|---|
@@ -483,7 +517,7 @@ the owner's Mac mini (D56).
 | One outbound connection | The runner dials `runner.superseo.codonic.dev` on port 443 and opens no port of its own. It proves its key by signing a value the platform sends. Job assignment, the control channel and the relayed live view all travel on that one connection |
 | Each session | Opened with a pass: signed by the platform, for one session, naming the account and the allow-list, good for 60 seconds, usable once. The runner checks the signature against the platform key it was given at enrolment |
 | What the platform can ask | A closed list of messages in `packages/browser-protocol`: open a session, read, act, hand off, close, report health, check for an update. There is no message that runs a command, reads a file or opens a shell |
-| What stays on the machine | Profiles and cookies, the vault, recordings. The platform holds labels and health only |
+| What stays on the machine | The runner's own profiles and cookies, its vault, its recordings. The platform holds labels and health only. Nothing of these is copied to the cloud: an account's cloud profile is made by its own sign-in there (D58) |
 | The local limit | A file on the machine lists the sites the runner will ever open. The person sets it when they connect an account. A pass that names a site outside it is refused, whoever signed it |
 | Releases | Each release is signed with a key that is not on the server. The runner checks the signature before installing, checks itself after, and returns to the previous release if the check fails. The updater lives outside the stack it updates (08 §2) |
 | Falling behind | The platform refuses work to a runner more than two releases or 30 days behind, and the app says why. The browser inside is updated on the same schedule, since the runner now carries its security fixes. The oldest release that still gets work, and the timings, are one policy for every runner: read with `runner.policy_get`, and changed only by the platform owner, with `runner.policy_set` and `confirm` |
@@ -494,7 +528,9 @@ Two limits, stated plainly. A stolen runner key lets someone speak the protocol 
 they receive passes for that organization's queued sessions, and nothing else. Revoking the key
 ends it. And a platform that was itself taken over could drive enrolled runners, within each
 runner's local list of sites. The local list bounds it, and the recording on the machine shows
-it.
+it. A third came with D58: the runner keeps an account's sign-in state off the server only
+for an account that has no cloud profile. "Runner only" is the setting for an account whose
+sign-in state should never be on the server.
 
 ## 12. The admin app  (Decided, D56, with proposed detail)
 
@@ -579,6 +615,9 @@ them safe:
   backup from being deleted or overwritten before its age, so a stolen server key cannot erase
   them. Whether R2's rule does exactly this is to be checked when the bucket is made.
 - Vault entries in a backup are sealed to a broker's or a runner's key, and stay sealed.
+- Cloud profile files are in no backup (D58, [25-running-it.md](25-running-it.md) §8). A
+  backup holds only a profile's wrapped key, which opens nothing without the file and the
+  master key. A lost profile is a fresh sign-in.
 - A restore is rehearsed every month, into a scratch database, and its result is checked.
 - Deleting an organization removes its rows and files at once (02 §5). Its rows leave the
   backups as the backups age out, 35 days at the longest.
@@ -605,6 +644,7 @@ them safe:
 | A draft claims something untrue | The Fact sheet check, the Reviewer on another provider, and the person's release (03 §5) | `guardrail_checks`, and defects found after a pass |
 | A secret leaks through a log, a trace or an answer | Secret fields are removed in the pipeline. Secrets are never in a prompt (§8) | The planted-secret test. A token-shaped string in a log raises an alert |
 | The database or a backup is stolen | Secrets are encrypted with keys that are not in it. Vault entries are sealed to another machine. Backups are encrypted to a key that is off the server | An unknown read of the bucket in R2's own log |
+| The server itself is taken over | Not stopped for what the server holds: cloud profiles and cloud vault entries can be opened there (§10). Runner profiles and runner vaults are not on it, and an account set to "Runner only" has nothing there. Afterwards: `browser.profile_reset` on every cloud profile, sign out the other sessions on each site, change the passwords, the master key and the broker's key | The alerts of [25-running-it.md](25-running-it.md) §9. A site's own notice of a new sign-in |
 | The platform reads a sign-in code | The mail reader fetches only its own threads. Webmail is blocked. The broker hands off (§10) | A hand-off appears where a code is asked for |
 | Two sessions use one account at once and the site logs it out | The lock per account, and the write-back before release | Sign-outs and challenges per site are counted |
 | A phishing page gets a password typed into it | The broker checks the page's origin against the vault entry before typing | A refused fill in the action log |
@@ -627,7 +667,7 @@ them safe:
 | 2 | Approvals: the payload, the hash, `approval.give`, the check at sending. The phone's unlock before an approval |
 | 3 | `connection_secrets` and the organization's data keys. The broker's isolation and the allow-list twice over, for open-web sessions |
 | 4 | The mail reader's own-threads rule. The check of the do-not-contact list at sending |
-| 5 | Signed-in sessions, the vault sealed in the page, the write rule, hand-offs and recordings. Then the runner: enrolment, passes, the local list, signed releases |
+| 5 | Signed-in sessions in the cloud: the vault sealed in the page, the encrypted profile files and their keys, the write rule, hand-offs and recordings. Then the runner: enrolment, passes, the local list, signed releases. Then the placement of a session by `runs_on` and the lock across both places (D58) |
 | 7 | The admin app on the private network, its database role, "view as", the customer's access log for support |
 | 9 | A second review of every limit and lifetime here, before anyone else is let in |
 

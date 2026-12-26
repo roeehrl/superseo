@@ -122,15 +122,15 @@ rendered page and act in it.
 | Browser | Headful Chromium, undisguised, driven over its internal debugging channel. A CAPTCHA or bot check goes to the user as a hand-off |
 | What the agent sees | The page's accessibility tree with element identifiers. Screenshots only for visual content and as evidence |
 | Two kinds of session | Open-web sessions carry no sign-in and hold no private data. Signed-in sessions carry one account's profile. They are never mixed |
-| One session per account | A lock per account. Parallel work is tabs in that one browser. Rotated cookies are written back before the next session starts, and a session that crashed after a rotation has a recovery step: a fresh sign-in |
-| Where a profile lives | Pinned to one place: the cloud broker or one runner. Moving it is a fresh sign-in, because session cookies are becoming bound to the device |
-| Signing in | From the vault, typed as real key presses, after checking that the page's origin matches the vault entry. Google sign-in is a person's hand-off by default. The organization's admin can switch platform sign-in off, and then the user signs in through the live view (D25) |
+| One session per account | A lock per account, across both places (D58). Parallel work is tabs in that one browser. Rotated cookies are written back before the next session starts, and a session that crashed after a rotation has a recovery step: a fresh sign-in |
+| Where a profile lives | In the place where it was made: the cloud broker or one runner. An account may have one in each (§7.1, D58). A profile is never copied or moved. Another place means a fresh sign-in there, because session cookies are becoming bound to the device |
+| Signing in | The first sign-in of a profile is done by a person in the live view, in the place where the profile will live (§7.1). Later sign-ins are typed from the vault as real key presses, after checking that the page's origin matches the vault entry. Google sign-in is a person's hand-off by default. The organization's admin can switch platform sign-in off, and then the user signs in through the live view every time (D25) |
 | Allow-list | Per task. A session cannot open an address outside it |
 | Writing | A flag on the session says whether it is signed in for the site being written to. If it is, a state-changing action stops at a `person` release. If not, the text was approved once by a person, and each submission is `browser.act` with `confirm`: it passes the guardrails and is recorded (D26) |
 | Hand-off | The session is held. The user gets a notification, opens the live view, completes the step and hands it back. An input gate gives the browser to one of them at a time. A member can give a waiting hand-off to a named person with `browser.handoff_assign`. Nobody is waited for without end: the person is reminded at 5 and at 20 minutes, and a hand-off that nobody takes lapses after 60 minutes. The session is then closed and the task returns to the queue as needing a person ([21-state-machines.md](21-state-machines.md) §14) |
 | A code, on a phone | The live view is small on a phone, so a hand-off may show a field for a code beside it. What the person types there goes straight to the focused field of the session. It is kept nowhere: not stored, not logged, not in a trace. The platform still never reads a code (D48): this is the person typing ([24-security.md](24-security.md) §10) |
 | Record | Every session is recorded with an action log. The customer can watch live and replay |
-| Measured, not assumed | The challenge rate per site, from the cloud and from a runner, and false completions as well as successes |
+| Measured, not assumed | The challenge rate per site and per profile, from the cloud and from a runner, and false completions as well as successes |
 
 Order of preference stays: an official API, then plain fetching, then the browser. Agents
 find pages with a web search operation, `browser.search`
@@ -141,6 +141,26 @@ under the same rules.
 One gap is known: a read may follow a plain link that changes state on a badly built site
 ([24-security.md](24-security.md) §10).
 
+### 7.1 Two places, and how a session is placed  (Decided, D58, with proposed detail)
+
+**Decided** (D58): signed-in sessions run in the cloud as well as on the owner's runner,
+already in the internal phase, so that the work goes on when the local machine is off. The
+rest of this section is **Proposed**.
+
+| Topic | Design |
+|---|---|
+| Two places, two profiles | An account can be signed in on a runner, in the cloud, or both. Each place has its own row in `browser_profiles` and its own profile, made by its own sign-in. Nothing is copied between them |
+| Making a profile | A member starts a sign-in session in one place: `browser.session_open` with `sign_in_at`, which is `cloud` or a runner's id. Its allow-list is the site's sign-in pages. The session opens as a hand-off, and a person signs in through the live view. When they hand it back the profile is saved in that place. A profile is made this way and no other |
+| One live session per account | The lock is on the account, not on a profile. A session in the cloud and a session on the runner for one account never run together |
+| The setting | `accounts.runs_on` (new), changed with `account.update`: `runner_first` ("Runner first, cloud when it is off"), `cloud_only` ("Cloud only") or `runner_only` ("Runner only"). The default is `runner_first`. A place with no profile is skipped, so an account with one profile runs where that profile is |
+| Runner first | A session goes to the runner while the runner is online, or has been offline for less than 5 minutes (**Assumed**). After 5 minutes offline, a session that is still `queued` and every new one go to the cloud profile. The first session opened after the runner is back goes to the runner again |
+| Never moved | A session that has started stays where it started. If its place is lost in the middle, the session fails and its task is tried again, in the place the rule then gives |
+| The two profiles drift | Each has its own cookies. A site may sign one out and not the other. A profile that needs a sign-in (`browser_profiles.state`, new: `signing_in`, `ready`, `needs_sign_in`) is skipped like a missing one, and a task for a fresh sign-in is queued for a person |
+| A site may trust the cloud less | A challenge is a hand-off, as everywhere. Challenges are counted per profile over the last 28 days. When a cloud profile was challenged in more than 30% of its sessions (**Assumed**), `Accounts` suggests "Runner only" for that account. The person decides |
+| Room | The cloud broker runs at most 2 sessions at once in the internal phase, signed-in and open-web together. More wait in the queue ([25-running-it.md](25-running-it.md) §2) |
+| The platform's switch | "Signed-in sessions in the cloud" is a feature switch per organization, `cloud_signed_in`, set in the admin app with `switch.set`. It is on for the internal organization (D58). While it is off, a cloud sign-in is refused and every account behaves as `runner_only` |
+| Keeping a cloud profile | Encrypted on the server under the organization's own key, and opened only inside the session's container. Its sign-in secrets are in `vault_entries`, write-only. No agent and no admin screen reads either. Recordings of cloud sessions go to file storage for 30 days ([24-security.md](24-security.md) §10) |
+
 ## 8. The runner  (Owner, D27)
 
 | Topic | Design |
@@ -148,10 +168,10 @@ One gap is known: a read may follow a plain link that changes state on a badly b
 | What it is | The same broker and browser, as a container image and a VM image |
 | Connection | One outbound connection to the platform, signed with the runner's own key. It carries job assignment, the automation channel and the relayed live view. No inbound port |
 | Sessions | Each is opened with a short-lived, single-use signed pass |
-| What stays on the machine | Profiles and cookies, the vault, recordings. The platform holds labels and health only |
+| What stays on the machine | The runner's own profiles and cookies, its vault, its recordings. The platform holds labels and health only. An account's cloud profile is a different profile, made by its own sign-in, and is kept on the server (§7.1) |
 | What the platform can ask | Browser operations within the allow-list. Never a command on the machine |
-| When it is the default | For accounts on sites that score sign-ins hard, since sites then see the user's own address |
-| Availability | Work waits in a queue while the machine is off, and the app shows the runner's state |
+| When it is the default | Whenever an account has a profile on it and is not set to "Cloud only" (§7.1), since sites then see the user's own address |
+| Availability | While the machine is off, an account that also has a cloud profile works in the cloud after 5 minutes (§7.1, D58). An account set to "Runner only", or with no cloud profile, waits in a queue. The app shows the runner's state |
 | Updates | Signed releases that install themselves and roll back after a failed check. A runner too far behind is refused work |
 | Enrolment | A one-time code from the app. It is one of the named exceptions to parity |
 

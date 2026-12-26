@@ -509,7 +509,7 @@ Each chapter states its own failures. These are the ones that cross chapters.
 | An account's standing drops | Tasks for that account stop. The supervisor asks the person and proposes a pause for that place | `Accounts`, `Chats` |
 | A mailbox passes its bounce or complaint level | It pauses itself. Its sequences stop where they are | `Mailboxes`, a notification |
 | The daily budget is spent | Runs stop and say so. What was not prepared is listed | `Main`, `Control` |
-| The runner is off | Signed-in browser work waits in its queue. Open-web reading goes on in the cloud | `Accounts` |
+| The runner is off | After 5 minutes, signed-in work for an account that has a cloud profile goes on in the cloud (D58). Accounts set to "Runner only", or with no cloud profile, wait in their queue. Open-web reading goes on in the cloud | `Accounts` |
 | A site challenges the browser | The session is held and handed to the person. The challenge is counted per site | `BrowserSession`, `PhoneHandoff` |
 | The payload changed after it was approved | The sender refuses it. A new approval is asked | `Approvals` |
 | A rule of a place changed | The rulebook entry is re-verified on a schedule. A changed entry re-checks every waiting draft for that place | `Rulebook`, `VenueDetail` |
@@ -561,3 +561,4 @@ Chapters 00 to 06 were corrected in place. Each row names the chapter with the f
 | 06 §2 | Admin routes in phase 7 | The first in phase 0, behind `ops` | [25](25-running-it.md) §5 |
 | 06 §2 | GitHub traffic in phase 3. No phase for the Orchestrator, Listener, Analyst | Traffic in phase 1. Orchestrator in 2, the others in 3 | [12](12-engine-open-source.md) §13, [22](22-agent-specs.md) §18 |
 | 06 §2 | Every browser in phase 5 | Open-web browser and samples with no sign-in in phase 3 | [10](10-engine-ai-answers.md) §13 |
+| 00 §6, 04 §7 and §8, 06 §3 | Signed-in sessions only on the owner's runner in the internal phase. One profile per account, pinned to one place. With the runner off, signed-in work waits | Signed-in sessions also in the cloud (D58). A profile in each place, each made by its own sign-in, one live session per account across both, and `accounts.runs_on` says where a session runs. With the runner off, work goes on in the cloud | [04](04-connections-and-browser.md) §7.1, [24](24-security.md) §10 and §11, [25](25-running-it.md) §2 |

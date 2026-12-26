@@ -131,7 +131,8 @@ pastes it into the console.
 | Publish a build | Never done by the platform | Never | Never |
 
 "Console only" actions are By hand until the browser phase. After it they
-use the Browser route as the signed-in user on the runner, and every write there stops at a
+use the Browser route as the signed-in user, in the place the account's `runs_on` names
+([04-connections-and-browser.md](04-connections-and-browser.md) §7.1, D58), and every write there stops at a
 person's release (D26). The Chrome Web Store's "dashboard" actions stay By hand.
 
 ### 4.3 Collectors
@@ -148,7 +149,7 @@ sends a webhook for reviews or analytics, so the platform polls.
 | Reviews | Each store's API | Every four hours (**Assumed**) | Play's API forgets a review a week after it was written, and a reply through the API is only possible in that week | Free |
 | The listing as the store shows it | The API, and the public page for stores with no connection | Daily, and every hour after a change is sent until it is live | | Free |
 | Ratings | The public listing per territory on Apple, the ratings file on Play, the API on the Chrome Web Store | Daily | Apple's rating can be reset with a new version | Free |
-| Numbers that exist only on a screen: Play's listing clicks and benchmarks, both stores' experiment results | The browser, as the signed-in user, on the runner | Weekly, and on the day an experiment may be read | | Browser minutes |
+| Numbers that exist only on a screen: Play's listing clicks and benchmarks, both stores' experiment results | The browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | Weekly, and on the day an experiment may be read | | Browser minutes |
 | Keyword readings | The public store search for Play and the Chrome Web Store, through a fetch or an open-web session. The App Store has no public search page, so its readings come from a rank-tracking vendor's API | Twice a week per term and storefront | A reading is a sample, never a fact | Vendors start near 10 dollars a month and reach a few hundred for an API ([apple] §7). Which vendor is chosen at build time (**Assumed**) |
 
 When a collector misses a day on a source that expires, an alert is raised on the first missed
@@ -353,7 +354,7 @@ outreach engines. Effort is the person's time and is **Assumed**.
 | `stores.custom_page` | A page for one audience or set of terms | API on Apple. By hand on Play | Draft ok | `person` | Apple reviews each page | A confirmed audience. Assets for it | 10 min | The page's own traffic, once past 5 first-time downloads |
 | `stores.marketplace_entry` | An entry in a plugin marketplace or another store with no API | By hand | Brief only where the place asks for the maker in person, as KVR does. Draft ok for plain product data | The person submits it | The marketplace's own review | A developer account there | 30 to 45 min | The entry's address is recorded as a placement. Nothing more is measured |
 | `stores.store_code_fix` | A change in the product's repository: where it asks for a rating, an extension's name and summary, release scripts moved to the new Chrome Web Store API, a capture script | Pull request | Draft ok | No person's approval to open, as in [12-engine-open-source.md](12-engine-open-source.md) §5.2. Merging stays with the customer | The customer's release cycle | The GitHub App is installed on the repository | The time to review a pull request | It is merged, and the next version is live |
-| `stores.console_read` | A number that exists only on a console screen is read | Browser as the signed-in user, on the runner | None | `none` | Weekly | The runner is online | None | A snapshot with a screenshot as evidence |
+| `stores.console_read` | A number that exists only on a console screen is read | Browser as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | None | `none` | Weekly | A place with the account's profile can be reached | None | A snapshot with a screenshot as evidence |
 
 ## 7. The numbers
 

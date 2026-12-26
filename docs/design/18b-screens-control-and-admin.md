@@ -523,10 +523,10 @@ removes one, and manages the vault, profiles, recordings, runners and the sign-i
 
 | Part | What it shows | Fed by |
 |---|---|---|
-| Accounts | One row per account: the place, the handle, its owner, its age, its standing, its promotional share against the limit, the pacing left, and the runner it signs in from | `account.list`, `account.get` |
+| Accounts | One row per account: the place, the handle, its owner, its age, its standing, its promotional share against the limit, the pacing left, the places it is signed in (a runner, the cloud), and where it runs: "Runner first, cloud when it is off", "Cloud only" or "Runner only" (D58) | `account.list`, `account.get` |
 | Sessions | Browser sessions with account, task, state and place, filtered by "needs you", running, finished and stopped | `browser.session_list` |
 | Recordings | The recording of each finished session | `browser.recording_list` |
-| Signed-in profiles | One profile per account, pinned to one place: the cloud broker or one runner | `browser.profile_list` |
+| Signed-in profiles | At most one profile per account in each place, the cloud broker or a runner (D58). For each: its place, whether it is ready or needs a sign-in, when it last ran, and how often it was challenged in the last 28 days. An account whose cloud profile was challenged in more than 30% of its sessions (Assumed) carries the suggestion "Runner only" | `browser.profile_list` |
 | The vault | Entries by label and origin, with when each was set and last used. Never a value | `browser.vault_list` |
 | Runners | Each runner with its label, version, health, when it was last seen, the accounts it holds and its queue | `runner.list`, `runner.get` |
 | Sign-in by the platform | Whether the platform may type a sign-in from the vault (D25) | `settings.get` |
@@ -535,6 +535,8 @@ removes one, and manages the vault, profiles, recordings, runners and the sign-i
 |---|---|---|---|
 | Add an account | `account.add` | WRITE, none. Member | The account by its handle. No credential is asked for |
 | Change the label, owner or note | `account.update` | WRITE, none. Member | The row changes |
+| Set where the account runs | `account.update` with `runs_on` | WRITE, none. Member | "Runner first, cloud when it is off", "Cloud only" or "Runner only". It holds from the next session. A session that runs is not moved ([04](04-connections-and-browser.md) §7.1, Proposed) |
+| Sign the account in, on a runner or in the cloud | `browser.session_open` with `sign_in_at` | WRITE, none. Member | `BrowserSession` opens as a hand-off in that place, and the person signs in through the live view. Handing it back saves that place's profile. Refused for the cloud while the platform's switch "Signed-in sessions in the cloud" is off (Proposed, D58) |
 | Read the standing again | `account.standing_check` | WRITE, none. Member | A fresh reading of age and standing |
 | Record what happened to an account | `account.standing_report` | WRITE, none. Member | A warning, a hold or a restriction, on the account's history |
 | Pause, and resume | `account.pause`, `account.resume` | WRITE, none. DANGER, confirm. Member | All work for the account stops, or goes on |
@@ -551,8 +553,12 @@ removes one, and manages the vault, profiles, recordings, runners and the sign-i
 **States:** Standing reads `good`, `new`, `limited`, `restricted` or `unknown` (21 §25). A
 session reads as chapter 21 §14 gives it: "waiting" with what for, "starting", running,
 "paused for a hand-off", "finishing", finished, "stopped" or "failed" with the reason. When
-a runner is offline, the sessions of its accounts wait and say "waiting for the runner".
-With no runner enrolled, signed-in work stays by hand and the card says how to enrol one. A
+a runner has been offline for 5 minutes, an account with a cloud profile that is not set to
+"Runner only" goes on in the cloud, and its row says "in the cloud: runner offline since …"
+(D58). The sessions of the other accounts wait and say "waiting for the runner". The next
+session after the runner is back runs on the runner again.
+With no runner enrolled and no cloud profile, signed-in work stays by hand and the card says
+how to enrol a runner or sign in in the cloud. A
 recording past its retention reads "no longer kept".
 
 **Agent in the page:** Screen `Accounts`, parameters `account` and `sessions`. Marks:
@@ -581,7 +587,7 @@ stop it.
 | What the Operator did | Each step: what it read, typed or pressed, with the cost | `browser.session_get` |
 | Whose hands are on the keyboard | The Operator, the person, or nobody | `browser.session_get` |
 | The task and the sites | The task this session serves, and the sites it may touch. The task fixes that list, and nothing in the session can widen it | `browser.session_get`, `task.get` |
-| Session facts | The account, the place it runs (the cloud broker or a runner), when it started, its deadline | `browser.session_get` |
+| Session facts | The account, the place it runs (the cloud broker or a runner), and when it runs in the cloud because the runner is off, that reason (D58). When it started, its deadline | `browser.session_get` |
 
 | Control | Operation | Effect, release | What the person sees next |
 |---|---|---|---|
@@ -1267,7 +1273,7 @@ The starting level, deleting an organization and deciding a request need the Own
 | One organization | Its plan, use against each limit, its switches, its notes and its health. Never content | `customer.get` |
 | What it sees | The ceiling (Outcomes, Summaries, Read or Full) and the override for each of the eight subjects of 16 §13.2 (D22, D48) | `level.get` |
 | Plan and limits | The plan, and each limit with its use now | `plan.list`, `customer.get` |
-| Feature switches | Each switch, for the platform and for this organization | `switch.list` |
+| Feature switches | Each switch, for the platform and for this organization. One of them is "Signed-in sessions in the cloud" (`cloud_signed_in`, Proposed), which is on for the internal organization (D58) | `switch.list` |
 | Changes | The audit rows that name this organization | `audit.list` |
 | Requests that wait | The requests that a `person` line of the admin registry waits on, for this organization: the operation, who asked and why, its state, and what happens when it is approved. Never content | `approval.list`, `approval.get` |
 
@@ -1425,13 +1431,13 @@ withdrawing a release, and changing the rules for every runner, need the Owner.
 | Runners | Each with its organization, version, health and when it was last seen | `runner.list` |
 | One runner | Its heartbeats over the range, its sessions as counts and times, its update channel, and the signed release it runs with the result of the signature check | `runner.get` |
 | Runner releases | Each release, the channel it is offered on, and how many runners run it | `release.list` |
-| What the platform holds | A table of what is held by the platform (a label, a public key, a version) and what stays on the machine (the profile, the cookies, the secrets) | Fixed text (D47) |
+| What the platform holds | A table of what is held by the platform for a runner (a label, a public key, a version) and what stays on the machine (the runner's profile, cookies and secrets). A line under it says that an account's cloud profile is a different one: it is kept on the server, encrypted, and no admin route reads it (D58, 24 §10) | Fixed text (D47) |
 | Rules for every runner | The oldest release that still gets work, and the timings | `runner.policy_get` |
 
 | Control | Operation | Effect, release | What the person sees next |
 |---|---|---|---|
 | Set the update channel | `runner.channel_set` | WRITE, none. Admin | The runner follows that channel |
-| Give it no work, or lift that | `runner.refuse` | DANGER, confirm. Admin | Sessions for its accounts wait. The customer sees why on Accounts |
+| Give it no work, or lift that | `runner.refuse` | DANGER, confirm. Admin | Sessions for its accounts wait, or run in the cloud where the account has a cloud profile and is not set to "Runner only" (D58). The customer sees why on Accounts |
 | Publish a signed release on a channel | `release.runner_publish` | DANGER, confirm. Owner | The release is offered. It is signed off the server: the signing key is never here |
 | Withdraw a release | `release.runner_withdraw` | DANGER, confirm. Owner | Runners are no longer offered it |
 | Change the rules for every runner | `runner.policy_set` | DANGER, confirm. Owner | The confirm dialog says how many runners would stop getting work. A runner on an older release gets no work until it updates |

@@ -825,7 +825,7 @@ finished. The others are **new** and are shown as "starting" or "finished" with 
 
 | State | Meaning | What a person sees |
 |---|---|---|
-| `queued` | It waits for the account's lock, for the runner, or for a switch | `Accounts`: "waiting", with what for |
+| `queued` | It waits for the account's lock, for a place (the runner, or one of the cloud broker's 2 slots), or for a switch | `Accounts`: "waiting", with what for |
 | `starting` | The pass was issued and the profile is being copied | `BrowserSession`: "starting" |
 | `running` | The Operator is working inside its allow-list | `BrowserSession`: the live view, the action log, the allow-list, Take over, Stop the session |
 | `handoff` | Held for a person | `BrowserSession`, `PhoneHandoff`: "paused for a hand-off", why, until when, who was asked to take it, Take over, then Hand back. `Main` in the group Unblock. A notification, and a reminder at 5 and at 20 minutes |
@@ -837,9 +837,9 @@ finished. The others are **new** and are shown as "starting" or "finished" with 
 | From | To | Cause | Who | Operation | Event | Refused when |
 |---|---|---|---|---|---|---|
 | | `queued` | A task needs a browser | Supervisor, Job | `browser.session_open` | `session.queued` | The allow-list is empty, or names webmail, the platform's own addresses or a private address. `kill.browser` is on |
-| `queued` | `starting` | The account's lock is free and its place is reachable | Broker | | `session.starting` | |
+| `queued` | `starting` | The account's lock is free and the place the account's `runs_on` gives can be reached (§14.1) | Broker | | `session.starting` | |
 | `starting` | `running` | The browser is up and, for a signed-in session, signed in | Broker | | `session.running` | |
-| `starting` | `failed` | The runner refused the pass, or the browser did not start | Broker | | `session.failed` | |
+| `starting` | `failed` | The runner refused the pass, the cloud profile's file did not open, or the browser did not start | Broker | | `session.failed` | |
 | `starting`, `running` | `handoff` | A CAPTCHA, a device approval, a passkey, a sign-in code, or an action outside the approved payload | Broker, Supervisor | `browser.handoff_open` | `handoff.opened` | |
 | `handoff` | `handoff`, assigned | A member names the member who should take it. That person is told, and the reminders go to them | Member | `browser.handoff_assign` | `handoff.assigned` | The person named is a Viewer or not a member. The hand-off is already taken |
 | `handoff` | `handoff` | Nobody has taken it after 5 minutes, and again after 20 | Job | | `handoff.reminded` | |
@@ -848,7 +848,7 @@ finished. The others are **new** and are shown as "starting" or "finished" with 
 | `handoff` | `closing` | Nobody took it in 60 minutes, or the person who took it was idle for 10 | Job | | `handoff.lapsed` | |
 | `running` | `closing` | The goal's check passed, the Operator closed it, a person stopped it, 3 minutes passed with no progress, the 15-minute deadline or the budget was reached, or a switch came on | Broker, Member | `browser.session_close` | `session.closing` | |
 | `closing` | `finished`, `stopped` | The profile is written back and the lock released | Broker | | `session.finished`, `session.stopped` | |
-| `running`, `handoff` | `failed` | A crash | Broker | | `session.failed` | |
+| `running`, `handoff` | `failed` | A crash, or the session's place was lost. A session is never moved to the other place: its task is tried again (§14.1) | Broker | | `session.failed` | |
 
 The hand-off itself, `handoffs.state` (**new values**): `open`, `taken`, `returned`, `lapsed`,
 `cancelled`.
@@ -877,7 +877,9 @@ Timers and notes:
   and the run waits (§15). After the approval a new session does exactly that payload.
 - After a crash the profile is marked stale, and the next session starts with a fresh sign-in
   as a hand-off (D46).
-- With the runner off, a session stays `queued`. Open-web sessions go on in the cloud.
+- With the runner off, a session of an account that has a cloud profile starts in the cloud
+  after 5 minutes (§14.1, D58). A session of an account set to "Runner only", or with no cloud
+  profile, stays `queued`. Open-web sessions go on in the cloud.
 
 ```mermaid
 stateDiagram-v2
@@ -897,6 +899,50 @@ stateDiagram-v2
   stopped --> [*]
   failed --> [*]
 ```
+
+### 14.1 Profile and place  (Decided, D58, with proposed detail)
+
+**Decided** (D58): signed-in sessions run in the cloud as well as on the runner. The states
+and the rule below are **Proposed**.
+
+A profile is a row of `browser_profiles`. It has a place, `cloud` or one runner, for its whole
+life. An account has at most one profile in each place.
+
+`browser_profiles.state` (**new**):
+
+| State | Meaning | What a person sees |
+|---|---|---|
+| `signing_in` | A sign-in session for this place is open, as a hand-off | `BrowserSession`: the live view. `Accounts`: "signing in" |
+| `ready` | Signed in. Sessions may start from it | `Accounts`: the place, and when it last ran |
+| `needs_sign_in` | The site signed it out, a crash left it stale, or it was reset | `Accounts`: "needs a sign-in", and a task in the group Unblock |
+
+| From | To | Cause | Who | Operation | Event | Refused when |
+|---|---|---|---|---|---|---|
+| | `signing_in` | A person starts a sign-in in one place | Member | `browser.session_open` with `sign_in_at` | `session.queued` | The place is the cloud and the switch `cloud_signed_in` is off. The runner named is not the organization's. The account already has a session |
+| `signing_in` | `ready` | The person signed in and handed the session back | A person only | `browser.handoff_return` | `handoff.returned` | |
+| `signing_in` | `needs_sign_in` | The hand-off lapsed or the session failed. A profile that was never signed in is removed instead | Job | | `handoff.lapsed`, `session.failed` | |
+| `ready` | `needs_sign_in` | A crash after cookies changed, a session that found itself signed out, or a reset | Broker, Admin | `browser.profile_reset` | `session.failed` | |
+| `needs_sign_in` | `signing_in` | A person starts the sign-in again | Member | `browser.session_open` with `sign_in_at` | `session.queued` | As above |
+
+**Where a session starts.** The broker decides when the session leaves `queued`, from
+`accounts.runs_on` (**new**) and the places whose profile is `ready`:
+
+| `runs_on` | The runner is online, or offline for less than 5 minutes | The runner has been offline for 5 minutes or more |
+|---|---|---|
+| `runner_first`, the default | The runner. If it is offline, the session waits | The cloud profile. With none `ready`, the session waits |
+| `runner_only` | The runner. If it is offline, the session waits | The session waits |
+| `cloud_only` | The cloud | The cloud |
+
+- A place with no `ready` profile is skipped. With `runner_first` and only a cloud profile,
+  the session starts in the cloud at once.
+- Going back needs no step: the first session that leaves `queued` after the runner is online
+  again starts on the runner.
+- A session that has started is never moved. If its place is lost it becomes `failed`, and
+  its task is tried again under the same table.
+- The lock is on the account, so the two profiles of one account are never in use together.
+- The cloud broker starts at most 2 sessions at once, signed-in and open-web together
+  ([25-running-it.md](25-running-it.md) §2).
+- The 5 minutes are **Assumed**, and are one of the timings read with `runner.policy_get`.
 
 ## 15. Run and step
 
@@ -1321,7 +1367,7 @@ stateDiagram-v2
 | Mail thread | Poll, full check | 10 minutes, nightly | From 14 §4.1 |
 | Sequence | Soft bounce retries, out-of-office hold | 3 in 72 hours, the return date or 7 days | From 14 |
 | Mailbox | Sending checks, ramp step, the wait before a resume after Gmail's daily limit | Daily, weekly, 24 hours | From 14 §4 |
-| Browser session | Pass, no progress, session, hand-off reminders, hand-off pick-up, idle person | 60 seconds, 3 minutes, 15 minutes of working time, at 5 and at 20 minutes, 60 minutes, 10 minutes | From 22 §1.6 and 24 §11. The reminders and the 60 minutes are Proposed. The last is Assumed |
+| Browser session | Pass, no progress, session, hand-off reminders, hand-off pick-up, idle person, the runner offline before a session goes to the cloud | 60 seconds, 3 minutes, 15 minutes of working time, at 5 and at 20 minutes, 60 minutes, 10 minutes, 5 minutes | From 22 §1.6 and 24 §11. The reminders and the 60 minutes are Proposed. The last two are Assumed (§14.1, D58) |
 | Run | Wait deadline | The awaited approval's expiry, else 7 days | Proposed |
 | Connection | Health check, unfinished consent, consent ending | Hourly, 10 minutes, a task 2 days before | Proposed |
 | Agent login | Code, access token, renewal, Administer | 60 seconds, 15 minutes, 30 days, 8 hours | Decided (D40), detail from 24 §5 |

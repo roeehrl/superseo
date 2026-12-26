@@ -36,7 +36,7 @@ every phase, since a feature is not done until its route has a registry line.
 | 2. Draft and follow through | Campaigns, the daily queue, the orchestrator, the drafter and reviewer, the guardrails, approvals, placements by hand, tagged links, reminders, push notifications, the phone app | The owner works the queue for two weeks, from the app and from a coding agent |
 | 3. Measure | Connections and collectors for Search Console, Analytics, the rest of GitHub, both stores and the Chrome Web Store, an early cloud browser for the open web only, samples of search results and of AI answers read with no sign-in or through an engine's API ([10-engine-ai-answers.md](10-engine-ai-answers.md) §13), the listener and the analyst, insights and revisions | Each product has its funnel, and one revision was proposed from data |
 | 4. Outreach | The Gmail connection, leads, sequences with `person` release, the sorter, the inbox, suppression, mail health | One small hand-approved list was mailed, and the replies were handled |
-| 5. Browser | Signed-in sessions, the vault, hand-offs, recordings, the operator, screen-only numbers, signed-in sampling of AI answers, then the runner | A screen-only number is collected on its schedule, and a signed-in write went out after a release |
+| 5. Browser | Signed-in sessions in the cloud, the vault, hand-offs, recordings, the operator, screen-only numbers, signed-in sampling of AI answers, then the runner, with the setting of where each account runs and the fall-back to the cloud when the runner is off (D58) | A screen-only number is collected on its schedule, a signed-in write went out after a release, and signed-in work went on with the runner switched off |
 | 6. Show the work | Build steps 6 to 9: views, the agent bar, marks, reading, show hints | A coding agent's work is followed live in the open tab |
 | 7. Admin | The admin app, which takes over from `ops`, and its MCP server, the AI screen, observability levels, the knowledge review queue, kill switches, "View as" | A second organization runs at a lower level than the owner's |
 | 8. Learning and power tools | The learning ledger with comparisons, the remaining power-user screens, own subagents, the organization's own MCP data source | A lesson from results changed an instruction after winning its comparison |
@@ -84,16 +84,19 @@ published. The app is in English with locale support from the start (D55).
 
 Decided last: the hosting of [00-overview.md](00-overview.md) §6 (D56), and that the model for
 each task is tuned as the system is built and observed, with no list fixed in advance (D57).
+And that signed-in browser sessions run in the cloud as well as on the owner's runner,
+already in the internal phase, so that the work goes on when the local machine is off (D58).
+This was question 1 of the list below. The recommendation was the runner only, and the owner
+decided the other way. The design that follows from it is in
+[04-connections-and-browser.md](04-connections-and-browser.md) §7.1 and
+[24-security.md](24-security.md) §10 and §11.
 
-Three questions wait for the owner. Each has a recommendation. For questions 2 and 3 the
-chapters are already written to the recommendation, and they change if the owner says
-otherwise. For question 1 the design allows both places
-([04-connections-and-browser.md](04-connections-and-browser.md) §7), and the recommendation
-is a setting for the internal phase.
+Two questions wait for the owner. Each has a recommendation. The chapters are already
+written to the recommendation, and they change if the owner says otherwise. They keep their
+numbers, 2 and 3: question 1 was decided by D58 and is no longer in the list.
 
 | # | Question | Recommended | Where it shows |
 |---|---|---|---|
-| 1 | In the internal phase, do signed-in browser sessions run only on the owner's own runner, or also in the cloud? | The runner only, so that signed-in profiles never leave the owner's machine. The cloud browser stays for the open web, with no sign-in | [04-connections-and-browser.md](04-connections-and-browser.md) §7 and §8, [24-security.md](24-security.md) §10 and §11 |
 | 2 | May an agent ever resume a mailbox, or lift a do-not-contact entry? | Never. A mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an admin. An agent may pause a mailbox and add an entry. Both lines are `agents: never`, as two rows added to the named exceptions of D34 | [20-operation-catalog.md](20-operation-catalog.md) §6, [14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7 |
 | 3 | Should saving a newer version of a draft cancel an open approval request? | No. The request stays bound to its exact version and fingerprint, and says that a newer version exists. Asking for approval of the newer version withdraws it. An unfinished edit that fails a check then does not destroy a valid request, and the approver still sees the exact text that would leave | [21-state-machines.md](21-state-machines.md) §6 |
 

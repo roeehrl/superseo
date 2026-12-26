@@ -106,7 +106,7 @@ polls.
 | **Chrome Web Store** | Daily, one call for each dimension | The last 5 days | **After 2 months** | Free |
 | Package counters: npm, PyPI, crates.io, Homebrew | Daily | | PyPI 180 days, crates.io 90 days per version, Homebrew rolling 30, 90 and 365 days | Free |
 | Site logs through a CDN's analytics API | Daily | | 31 days at the CDN the research read | Free on its basic plan |
-| Numbers that exist only on a screen | Weekly, and on reading days. Through the browser, as the signed-in user, on the runner | | Bing's AI report shows about 3 months | A browser session, and now and then a hand-off |
+| Numbers that exist only on a screen | Weekly, and on reading days. Through the browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | | Bing's AI report shows about 3 months | A browser session, and now and then a hand-off |
 | Web rank readings | Weekly for each target query. Daily for up to 10 queries, for 14 days around a change | A changed reading is taken again the next day | | About $0.0012 for a first results page at one vendor's standard rate (measurement note §8) |
 | Store rank readings | Weekly for each keyword and country | The same | | About the same for a Google Play results page |
 | AI answer samples | A weekly sampling day for each product: each prompt twice on each engine, at least 6 hours apart, through the consumer interface in the browser. The work of one sampling day is a round ([10-engine-ai-answers.md](10-engine-ai-answers.md) §4.2) | A failed run is tried once more inside the round | | Browser time and one model reading per answer |
@@ -656,7 +656,7 @@ Tied to [06-phases.md](06-phases.md) §2.
 | 1 | With the GitHub App: the GitHub traffic collector and the package counters, storing from the first day although no screen shows them yet. The phase plan puts these two ahead of the other collectors, because 14 days of memory cannot be bought back |
 | 2 | `links`, `link.mint`, tags in drafts, `placement.visits` from tagged sessions, `mechanism_checks` for placements |
 | 3 | `metric_defs`, the collectors for Search Console, Analytics, both stores and the Chrome Web Store, `metric.get` with lineage, Numbers, NumberLineage and ProductNumbers. Then samples with ranges, rank readings, tests, readings, the Analyst, Insights and Revision. Done when each product has its funnel and one revision was proposed from data |
-| 5 | Numbers that exist only on a screen, through the runner |
+| 5 | Numbers that exist only on a screen, through a signed-in browser session |
 | 7 | The platform's view of collector health across organizations, in the admin app's Operations |
 | 8 | Readings, rejected revisions and mechanism counts feed the learning ledger |
 

@@ -158,9 +158,16 @@ holds. These are the fields of an answer, as this engine needs them.
   say that memory, location and custom instructions can change the searches they write (G1),
   so the account has memory switched off and no custom instructions. The person's
   own history stays out of the answers, and the sampling stays out of the person's history.
-  Each account is a row in `accounts` with its own browser profile, pinned to one place, with
-  one live session at a time.
-- **Where the browser runs.** Signed-in engines run on the runner (D56). Engines read with no
+  Each account is a row in `accounts` with its own browser profile in each place it is signed
+  in, and one live session at a time across them.
+- **Where the browser runs.** Signed-in engines run where the account's `runs_on` says: by
+  default on the runner, and in the cloud when the runner is off (D58,
+  [04-connections-and-browser.md](04-connections-and-browser.md) §7.1). The place of
+  every answer is known from its session (`browser_sessions.place`), beside the country. A
+  cloud answer leaves from another country
+  than the runner's, so it is tagged with its own setting and never put in one share with the
+  runner's answers. An organization that wants one unbroken series sets the sampling account
+  to "Runner only" or "Cloud only" (**Proposed**). Engines read with no
   sign-in start on the cloud broker and move to the runner when their measured challenge rate
   there passes 10%. **Assumed**, until test 5 of [06-phases.md](06-phases.md) §1 is done. The
   country the browser leaves from is stored with every answer. An answer is the answer for
@@ -245,7 +252,7 @@ The engines themselves report a little. It costs nothing, and it is the check on
 |---|---|---|
 | The engines' own plans for the sampling accounts | A fixed monthly price for each account, paid by the organization to the engine | Outside the platform's budget |
 | Reading the answers | **Assumed:** a planning figure of about 0.7 cents an answer, inside a range of half a cent to 2 cents by the engine and the model that reads it. For MrFix, 56 prompts, 2 runs and 4 engines are 448 answers a round, about $3.10, and about $12.40 a window | Charged to the product's budget. Prices are data ([03-agents.md](03-agents.md) §10.4) |
-| Browser time | About a minute a conversation. At the pacing above, one pass of 56 prompts takes about 3 hours on one account, so the two passes of a round fit in one day | The runner has to be on |
+| Browser time | About a minute a conversation. At the pacing above, one pass of 56 prompts takes about 3 hours on one account, so the two passes of a round fit in one day | The runner has to be on, or the account needs a cloud profile (D58) |
 | An API reading | The engine's own price for a call | `sample.estimate` shows it first |
 | A trial of a coding agent | **Assumed:** stopped at $2.00 | §5.6 |
 
@@ -744,7 +751,7 @@ supervisor gives the reason.
 | An engine's interface changed | The canary fails. The engine is skipped for the round with `interface_changed`, and the platform team sees it on AdminConnectors. No figure is made from an adapter that failed its canary |
 | A challenge, or a forced sign-out | The run fails. After three in a row the engine pauses, and one hand-off goes to the person. The challenge rate of each engine is recorded |
 | The plan's limit is reached, or the engine answers with a smaller model | `rate_limited` pauses that engine for an hour. `setting_mismatch` repeats the run later in the round. If it still differs, the answer is stored and kept out of the headline |
-| The runner is off | The round waits. It closes after 48 hours with what it has, and the window is shown as incomplete |
+| The runner is off | After 5 minutes a sampling account with a cloud profile goes on in the cloud, and those answers carry the cloud's setting ([04-connections-and-browser.md](04-connections-and-browser.md) §7.1). An account set to "Runner only", or with no cloud profile, waits: the round closes after 48 hours with what it has, and the window is shown as incomplete |
 | A cell is thin, with fewer than 6 answers | It is shown as a count, with no percentage, and stays out of pooled figures |
 | The reader fails, or disagrees with the plain match | Pass 1 stands. The answer is flagged (§5.2) |
 | An engine ships a new model | The platform writes an `engine_release` annotation, also when the model's name in the interface changes. A new baseline starts for that engine, and it is not compared across the break |
@@ -767,7 +774,7 @@ Tied to [06-phases.md](06-phases.md) §2.
 | 2. Draft and follow through | Pages of the product's own and documentation fixes as pull requests. Listings, community answers and directory submissions by hand |
 | 3. Measure | Prompt sets, rounds, the reader, the share with its range, sources and gaps, the first-hand sources that have an API, the install trial |
 | 4. Outreach | Notes to authors and requests for reviews as released emails |
-| 5. Browser | Signed-in sampling on the runner with the release of the prompt set. The screen-only sources. Listings through forms |
+| 5. Browser | Signed-in sampling, in the place the account's `runs_on` names, with the release of the prompt set. The screen-only sources. Listings through forms |
 | 7. Admin | The adapters and their canaries on AdminConnectors, pacing on AdminRulebook, the trial agents on AdminAI |
 | 8. Learning and power tools | The pick trial. Lessons about which tasks moved a share |
 

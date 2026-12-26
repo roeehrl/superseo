@@ -422,7 +422,7 @@ Connected accounts and their standing.
 | `account.list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists accounts with venue, age, standing, promotional share and pacing left. |
 | `account.get` | `READ` | `none` | yes | Viewer | `Accounts` | Returns one account with its history, sessions and placements. |
 | `account.add` | `WRITE` | `none` | yes | Member | `Accounts` | Records an account the person holds at a venue, by its handle. No credential is given. |
-| `account.update` | `WRITE` | `none` | yes | Member | `Accounts` | Changes an account's label, owner or note. |
+| `account.update` | `WRITE` | `none` | yes | Member | `Accounts` | Changes an account's label, owner or note, or where its signed-in sessions run (`runs_on`: runner first, cloud only or runner only). |
 | `account.standing_check` | `WRITE` | `none` | yes | Member | `Accounts` | Asks for a fresh reading of an account's age and standing. |
 | `account.standing_report` | `WRITE` | `none` | yes | Member | `Accounts` | Records what a person saw happen to an account: a warning, a hold, a restriction. |
 | `account.pause` | `WRITE` | `none` | yes | Member | `Accounts` | Pauses all work for one account. |
@@ -648,7 +648,7 @@ Browser sessions, hand-offs, recordings, the vault.
 |---|---|---|---|---|---|---|
 | `browser.session_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists sessions with account, task, state and place. |
 | `browser.session_get` | `READ` | `none` | yes | Viewer | `BrowserSession` | Returns one session: state, allow-list, action log and any hand-off. |
-| `browser.session_open` | `WRITE` | `none` | yes | Member | `BrowserSession` | Opens a session for one task with the allow-list the task fixes. |
+| `browser.session_open` | `WRITE` | `none` | yes | Member | `BrowserSession` | Opens a session for one task with the allow-list the task fixes. With `sign_in_at`, opens a sign-in session on a runner or in the cloud, where a person signs in and that place's profile is made. |
 | `browser.session_close` | `WRITE` | `none` | yes | Member | `BrowserSession` | Closes a session. The broker writes the profile back first. |
 | `browser.search` | `READ` | `none` | yes | Member | `RunDetail` | Searches the open web and returns addresses with short extracts as outside text. |
 | `browser.fetch` | `READ` | `none` | yes | Member | `RunDetail` | Fetches a public address without a browser and returns its text as outside text. |
@@ -666,7 +666,7 @@ Browser sessions, hand-offs, recordings, the vault.
 | `browser.vault_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists vault entries by label and origin, never a value. |
 | `browser.vault_set` | `WRITE` | `none` | never: Accounts | Admin | `Accounts` | Stores or changes a sign-in secret for one origin. Write-only. |
 | `browser.vault_remove` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Deletes a vault entry. |
-| `browser.profile_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists browser profiles with their place and state. |
+| `browser.profile_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists browser profiles with their place, their state and how often each was challenged. |
 | `browser.profile_reset` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Deletes a profile's cookies. The next session needs a fresh sign-in. |
 
 ### `runner`

@@ -179,7 +179,7 @@ the five onboarding screens: Register, Learn, Confirm, Plan, Connect.
 | 9b | Member | Disputes an item, with a reason. A chat opens on it and the Planner answers (§18) | `plan.item_dispute` (W, none), `chat.thread_open` (W, none) | Item `disputed` | *plan_item.disputed* | `Onboard4Plan`, `Chats` |
 | 10 | Supervisor | Proposes a campaign for each accepted item, and lists what each needs: a connection, an account, a mailbox | `campaign.save` (W, none) | Campaign `proposed` | *campaign.proposed* | `Onboard5Connect` |
 | 11 | Admin, in person | Connects each provider through the provider's own consent page | `connection.connect` (W, none, never an agent) | Connection `connecting`, then `healthy` | *connection.started*, *connection.healthy* | `Onboard5Connect`, `Connections` |
-| 12 | Member, Admin | Adds the accounts that will post, as handles with no credential. For signed-in browser work an admin fills the vault and enrols a runner | `account.add` (W, none), `browser.vault_set` (W, none, never an agent), `runner.enroll_start` (W, none, never an agent) | Account row. Vault entry. Runner | | `Accounts` |
+| 12 | Member, Admin | Adds the accounts that will post, as handles with no credential. For signed-in browser work an admin fills the vault and enrols a runner, and a member signs each account in on the runner, in the cloud, or both (D58) | `account.add` (W, none), `browser.vault_set` (W, none, never an agent), `runner.enroll_start` (W, none, never an agent) | Account row. Vault entry. Runner | | `Accounts` |
 | 13 | Member | Confirms each audience, then each campaign | `audience.confirm` (W, none), `campaign.confirm` (W, none) | Campaign `active` | *campaign.confirmed* | `Campaign` |
 | 14 | Supervisor | Builds the first queue. A task that needs a missing connection waits | `task.create` (W, none), `task.update` (W, none) | Item `running`. Tasks `scheduled`, or `held` with the reason | *task.created*, *plan_item.started*, *task.held* | `Main`, `Calendar` |
 
@@ -510,8 +510,10 @@ callers, and no admin route of the platform reads it.
 
 ## 10. A browser session and its hand-off
 
-**Status.** The write rule (D26), the runner (D27), the per-site route (D30) and "sign-in
-codes are never read" (D48) are **Decided**. The times are **Assumed** where marked.
+**Status.** The write rule (D26), the runner (D27), the per-site route (D30), "sign-in
+codes are never read" (D48) and signed-in sessions in the cloud as well as on the runner
+(D58) are **Decided**. How a session is placed is **Proposed**
+([04](04-connections-and-browser.md) §7.1). The times are **Assumed** where marked.
 
 **What starts it.** A task or a job needs a browser: a number that exists only on a screen, a
 form on a site with no API, a sampling round, a check that a placement is live.
@@ -525,8 +527,10 @@ back, its lock is released and its recording is kept.
 | # | Who | What happens | Operation | Record and state | Event | Screen |
 |---|---|---|---|---|---|---|
 | 1 | Admin, in person, once | Puts the account's sign-in in the vault. Enrols a runner on a computer of their own, with a code that lasts 10 minutes, if signed-in work must come from there | `browser.vault_set` (W, none, never an agent), `runner.enroll_start` (W, none, never an agent) | Vault entry, write-only. Runner | | `Accounts` |
+| 1a | Member, in person, once for each place | Signs the account in where it will run: on the runner, in the cloud, or both. A sign-in session opens in that place as a hand-off, and the person signs in through the live view. Each place gets a profile of its own, and nothing is copied between them (D58) | `browser.session_open` with `sign_in_at` (W, none), `browser.handoff_take`, `browser.handoff_return` (W, none, never an agent) | Profile `signing_in`, then `ready` | *session.queued*, *handoff.opened* | `Accounts`, `BrowserSession` |
+| 1b | Member | May set where the account runs. The default is the runner first, and the cloud when the runner is off | `account.update` with `runs_on` (W, none) | `accounts.runs_on` | | `Accounts` |
 | 2 | Supervisor, or a Job | Asks for a session, with an allow-list of sites that the engine sets for this task | `browser.session_open` (W, none) | Session `queued` | *session.queued* | `BrowserSession` |
-| 3 | Broker | Waits for the account's lock: one session per account. Finds the place the profile is pinned to, the cloud broker or one runner, and gives it a signed pass, good for 60 seconds and one use | Job | Session `starting` | *session.starting* | `BrowserSession` |
+| 3 | Broker | Waits for the account's lock: one session per account. Finds the place by the account's `runs_on` (D58): the runner while it is online or has been offline for less than 5 minutes, the cloud profile after that, and only the one place for an account set to "Runner only" or "Cloud only". The cloud broker also waits for one of its 2 slots. It gives that place a signed pass, good for 60 seconds and one use | Job | Session `starting` | *session.starting* | `BrowserSession` |
 | 4 | Broker, or the runner | Starts an undisguised browser on a private copy of the profile. For a signed-in session it types the vault's values as key presses, after checking the page's origin | Job | Session `running` | *session.running* | `BrowserSession`: the live view |
 | 5 | Operator | Reads pages inside the allow-list. A read needs no release | `browser.read` (R, none) | Action log | | `BrowserSession` |
 | 6a | Operator | A write outside any signed-in scope goes ahead with `confirm`, inside the checks | `browser.act` (D, confirm) | Action log. The work's own record | The work's event | `BrowserSession` |
@@ -542,6 +546,7 @@ back, its lock is released and its recording is kept.
 **Where a person decides.**
 
 - What is in the vault, and which computer is a runner (1).
+- Where an account is signed in, and where it runs (1a, 1b).
 - Every write inside a signed-in scope (7).
 - Everything at a challenge (10). No agent types in a hand-off.
 - An admin may tighten: turn the platform's sign-in off (`settings.signin_switch_set`, D,
@@ -561,7 +566,9 @@ back, its lock is released and its recording is kept.
 | The approval expires | The stored write is never done. The task becomes `not_posted` | `Approvals` under Expired |
 | The page changed after approval | The new session cannot find the approved control or fields. It does nothing and opens a hand-off | `BrowserSession`: "this is not the page that was approved" |
 | The site refuses the submission | Nothing is recorded. The task returns to `needs_person` | What the site said, with the recording |
-| The runner is off | The session stays `queued`. Open-web sessions go on in the cloud | `Accounts`: "runner offline since …" |
+| The runner is off | For 5 minutes the session stays `queued`. Then, where the account has a cloud profile and is not set to "Runner only", it starts in the cloud (D58). The next session after the runner is back runs on the runner. A session that was running on the runner when it went off is `failed`, and its task is tried again in the place the rule then gives. An account with no cloud profile, or set to "Runner only", waits. Open-web sessions go on in the cloud | `Accounts`: "in the cloud: runner offline since …", or "waiting for the runner" |
+| Both cloud slots are taken | The session stays `queued` until one of the 2 is free. Signed-in and open-web sessions share them | `Accounts`: "waiting for a free browser" |
+| The cloud profile keeps being challenged | Each challenge is a hand-off. Challenges are counted per profile, and over 30% of its sessions in 28 days (Assumed) the account carries a suggestion | `Accounts`: "Runner only" suggested |
 | The browser crashes | Session `failed`. The profile is marked stale and the next session starts with a fresh sign-in as a hand-off | `Accounts`: "needs a sign-in" |
 | The stop switch for browsers is on | `browser.session_open` is refused and open sessions close | `Control`, and `held: paused` on the tasks |
 
@@ -579,7 +586,9 @@ gets frames, not a keyboard.
 - A page that asks for a code produces a hand-off, and no code appears in any log or recording.
 - A request to a site outside the allow-list is blocked at the browser and at the broker.
 - A lapsed hand-off leaves the task in Unblock, and opening it resumes at the same step.
-- Two sessions for one account never run at once.
+- Two sessions for one account never run at once, with one asked for on the runner and one in the cloud.
+- With the fake runner off for 5 minutes, a queued session of an account with both profiles starts in the cloud. After the runner is back the next session runs on it. An account set to "Runner only" waits throughout.
+- A session that is running is never moved to the other place.
 
 ## 11. A coding agent signs in and works
 
@@ -683,7 +692,7 @@ Google's AI Overviews are sampled too and shown apart, never pooled with the fou
 | 5 | A person | Approves once. The prompts will be typed into each engine under a signed-in sampling account | `approval.give` (D, confirm, never an agent) | Approval `approved`. Prompt set `released`. Prompts `active` | *approval.approved* | `ApprovalDetail` |
 | 6 | Job | Each Monday at 00:00 UTC plans a round | Job | Round `planned` | *round.planned* | `ProductAIAnswers` |
 | 7 | Job | Opens it, if the version is released, the budget covers it and a sampling account is healthy | Job | Round `open` | *round.opened* | `ProductAIAnswers` |
-| 8 | Collector, through the browser | Asks the canary, then every prompt twice on each engine, on the interface people use. The two runs are at least 6 hours apart, and each has 180 seconds. Signed-in engines run on the runner | Job, under the release of step 5. `browser.session_open` (W, none) | Samples `ok`, or `retrying` then `failed` with a reason | | `AnswerPrompt` |
+| 8 | Collector, through the browser | Asks the canary, then every prompt twice on each engine, on the interface people use. The two runs are at least 6 hours apart, and each has 180 seconds. Signed-in engines run in the place the account's `runs_on` names (D58) | Job, under the release of step 5. `browser.session_open` (W, none) | Samples `ok`, or `retrying` then `failed` with a reason | | `AnswerPrompt` |
 | 9 | Answer reader | Reads each answer: first by code, for the names, then by a reader model with no tools. Records whether the product is named, who else is, and which sources are cited | Job | Sample fields. Sources | | `AnswerPrompt`, `AnswerSources` |
 | 10 | Job | Closes the round when every run is done or failed for good, or after 48 hours | Job | Round `closed` | *round.closed* | `ProductAIAnswers` |
 | 11 | Job | After four rounds, computes the share: answers that name the product, over answers. Its 90% range comes from resampling the needs 2,000 times, with the seed stored | Job, read with `sample.share` (R, none) | Metric rows | | `ProductAIAnswers` |
@@ -717,7 +726,7 @@ Google's AI Overviews are sampled too and shown apart, never pooled with the fou
 | The engine's interface changed | The canary fails. That engine's runs are `failed` with `interface_changed`, and no share is given for it this round | `ProductAIAnswers`: "not read this week", for that engine |
 | Too many answers are missing | The cell is "thin" and has no range | "thin: 5 of 8" |
 | The budget is reached | Before a round: `skipped`. During one: `stopped`, and what was read is kept | `Control`: the budget line |
-| The runner is off | Signed-in engines wait. At 48 hours the round closes with those runs `failed` | `Accounts`: "runner offline" |
+| The runner is off | A sampling account with a cloud profile goes on in the cloud after 5 minutes, and those answers carry the cloud's setting ([10-engine-ai-answers.md](10-engine-ai-answers.md) §4.1). The other signed-in engines wait. At 48 hours the round closes with those runs `failed` | `Accounts`: "runner offline" |
 | An answer tells the reader what to do | Nothing. The reader has no tools and returns fixed fields | Nothing |
 
 **Through a coding agent.** `superseo_read` returns the set, the rounds, the samples and
@@ -875,7 +884,7 @@ where the post could have been let out, whichever door the request came in by.
 | The budget is reached | The model call is refused before it is made. The run ends as `stopped_budget` | `Control` |
 | The provider refuses the send | No placement. The task returns to `needs_person` | `Main`: what the provider said |
 | A row of another organization is asked for | The database returns nothing. The answer is `refused`, reason `not_found` | "Not found" |
-| The runner is off | Sessions for it stay `queued` | `Accounts` |
+| The runner is off | Sessions go to the cloud for accounts that have a cloud profile (D58). The others stay `queued` | `Accounts` |
 
 **Through a coding agent.** The agent enters at `/mcp` on `api`, and its tool call becomes an
 in-process request to the same route the page calls. Nothing else differs but the frame: a

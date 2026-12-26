@@ -94,11 +94,11 @@ each intent writes one audit row.
 |---|---|
 | `venues` | The rulebook, owned by the platform: network and community, self-promotion rules, the route for each action, the text tier, pacing, gates, when it was last verified |
 | `org_venue_overrides` | The organization admin's per-site route override, and stricter pacing |
-| `accounts` | A connected account on a network: age, standing, promotional share, recent activity |
+| `accounts` | A connected account on a network: age, standing, promotional share, recent activity, and `runs_on` (new, D58): where its signed-in sessions run, `runner_first`, `cloud_only` or `runner_only` ([04-connections-and-browser.md](04-connections-and-browser.md) §7.1) |
 | `connections` | A provider connection: kind, scopes, health, where its credential lives |
-| `vault_entries` | Encrypted sign-in secrets for cloud sessions, write-only. On a runner they stay on the machine and the platform holds only a label |
+| `vault_entries` | Encrypted sign-in secrets for cloud sessions, write-only, sealed to the cloud broker's key (D58). On a runner they stay on the machine and the platform holds only a label |
 | `connection_secrets`, `provider_keys`, `org_keys` | A connection's credential, the model providers' keys, and each organization's data key that encrypts its secrets, all write-only ([24-security.md](24-security.md) §8) |
-| `browser_profiles`, `browser_sessions`, `recordings`, `handoffs` | One profile per account pinned to one place, sessions with their task and allow-list, recordings, and steps waiting for a person |
+| `browser_profiles`, `browser_sessions`, `recordings`, `handoffs` | Profiles, at most one per account in each place (D58): `place` is `cloud` or `runner`, with the runner's id. A profile is made by a sign-in in its place and is never copied or moved. A cloud profile is an encrypted file on the server, and its row holds the file's wrapped key (`wrapped_key`, new). Sessions with their task, allow-list and the place they ran in, recordings, and steps waiting for a person |
 | `runners` | Enrolled machines: version, health, last seen |
 
 ### CRM and mail

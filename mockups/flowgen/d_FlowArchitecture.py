@@ -36,7 +36,7 @@ def build():
     d.card("pg", gm - CW // 2, y3, CW, CH, "stored", ["<b>PostgreSQL</b>", "every row belongs to one", "organization. The events and", "the job queue live here too"])
     d.card("r2", gm - 116, y0, 232, CH, "stored", ["<b>R2 file storage</b>", "screenshots, exports, cloud", "recordings, raw responses"])
     d.card("worker", xw, y1, CW, TH, "platform", ["<b>worker</b>", "agent runs, the collectors,", "mail, notifications, exports.", "An agent’s tool call is a route", "call as that agent"])
-    d.card("broker", xb, y1, CW, TH, "platform", ["<b>browser broker</b>", "cloud browser sessions, at first", "for reading the open web only.", "It speaks the runner’s protocol"])
+    d.card("broker", xb, y1, CW, TH, "platform", ["<b>browser broker</b>", "cloud browser sessions: the open", "web, and signed-in work when the", "runner is off. It speaks the", "runner’s protocol"])
     d.card("web", xo, y1 + 10, OW, CH, "outside", ["<b>Websites</b>", "read, and written to where", "the rulebook allows"])
     d.card("runner", xo, y0, OW, CH, "platform", ["<b>runner</b>", "the same broker and browser.", "It dials out, and opens no port"])
     d.card("llm", xo, y3, OW, CH, "outside", ["<b>Model providers</b>", "Anthropic and Gemini, behind", "one interface. Each task has", "its own route to a model"])

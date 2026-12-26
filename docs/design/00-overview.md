@@ -199,6 +199,7 @@ infra/                 Compose files, Caddy, backups
 | D55 | English, with locale support from the start | [05](05-apps.md) §7 |
 | D56 | Hosting for the internal phase | §6, [25](25-running-it.md) |
 | D57 | Models per task are tuned over time | [03](03-agents.md) §10.5, [22](22-agent-specs.md) §16.8 |
+| D58 | Signed-in browser sessions also run in the cloud | §6, [04](04-connections-and-browser.md) §7.1, [24](24-security.md) §10 and §11, [25](25-running-it.md) §2 |
 
 ## 6. Hosting for the internal phase
 
@@ -206,12 +207,13 @@ infra/                 Compose files, Caddy, backups
 (D53), and the domain is `superseo.codonic.dev` (D54). The stack runs on Hetzner (D37).
 
 The owner asked for a recommendation on where to host it, and accepted this one (**Decided**,
-D56).
+D56). The row "The browser" was then changed by the owner (**Decided**, D58): signed-in
+sessions run in the cloud as well as on the runner. Its detail is **Proposed**.
 
 | Piece | Recommendation | Why |
 |---|---|---|
 | The platform | One Hetzner cloud server of its own, running the whole Compose stack: `api`, `admin api`, `worker`, PostgreSQL, Redis, Caddy. Start at about 4 cores and 8 GB | One user needs no more. The MCP sign-in needs a public HTTPS address that assistants can reach, so a machine at home alone will not do. A server of its own keeps SuperSEO's secrets and mailbox data apart from the owner's other products |
-| The browser | A runner on the owner's own Mac mini, as the default for every signed-in account. The cloud broker on the Hetzner server only for open-web reading, at most 2 sessions at once on 8 GB ([25-running-it.md](25-running-it.md) §2) | Sites score a cloud address as higher risk, and the runner was to be prototyped early anyway. This also makes the owner the first user of the self-hosted path |
+| The browser | Two places (D58). A runner on the owner's own Mac mini, and the cloud broker on the Hetzner server. An account can be signed in on either or on both, each with a profile of its own, and its setting `runs_on` says where its sessions run: by default on the runner, and in the cloud when the runner is off. The cloud broker also does the open-web reading. It runs at most 2 sessions at once on 8 GB, signed-in and open-web together ([25-running-it.md](25-running-it.md) §2, [04-connections-and-browser.md](04-connections-and-browser.md) §7.1) | The work goes on when the local machine is off (D58). Sites score a cloud address as higher risk, so the runner stays the first choice, and it was to be prototyped early anyway. This also makes the owner the first user of the self-hosted path |
 | Files and backups | Cloudflare R2, with a nightly database backup to it | As in InAction |
 | Environments | One stack at first. A staging stack is added before anyone else is let in | One user, and data that can be rebuilt from providers |
 | Admin | Not on the public internet: reachable only over the owner's private network or behind an access gate at the edge | The guidelines say the admin MCP endpoint must be no more reachable than the admin app |

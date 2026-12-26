@@ -118,7 +118,7 @@ fetch, then a browser. The Listener, which uses a model, only scores what they b
 | Product Hunt | The read API with a developer token: new launches in the product's topics and their comments | 6,250 complexity points per 15 minutes. The API is for non-commercial use unless Product Hunt agrees otherwise, so the owner asks before anyone else's products are listened for | Free |
 | YouTube | Search by keyword, and comments on the organization's own videos | 100 searches a day | Free |
 | X | Recent search by keyword through the official API | 450 requests per 15 minutes | **Paid per read:** 0.005 dollars for each post returned, so 10,000 posts a month is about 50 dollars. The same post is charged once in 24 hours. Each connection has a monthly read budget, 10 dollars by default (**Assumed**), and `venue.search` is refused when it is spent |
-| Reddit | No API for a new application. Two ways remain. Reddit's own free keyword monitor, in its tools for businesses, read through the browser as the signed-in member on the runner. Or a paid alert service that sends matches by email or webhook | The monitor is in beta and open to eligible organizations in English-speaking countries | The monitor is free and costs browser minutes. Alert services run from nothing to about 50 dollars a month for 200 keywords ([social], listening services) |
+| Reddit | No API for a new application. Two ways remain. Reddit's own free keyword monitor, in its tools for businesses, read through the browser as the signed-in member. Or a paid alert service that sends matches by email or webhook | The monitor is in beta and open to eligible organizations in English-speaking countries | The monitor is free and costs browser minutes. Alert services run from nothing to about 50 dollars a month for 200 keywords ([social], listening services) |
 | LinkedIn | None. No search or listening is offered, and reading one's own posts needs an approval that is given to organizations only | | The person sees comments on their own posts and brings them in (§5.10) |
 | Threads | Keyword search returns only the member's own posts until the application passes review | | Free. No listening at first |
 | Discord, Slack, Telegram | A bot sees only the servers, workspaces or chats where an admin installed it. Automating a personal account is forbidden | | No listening in other people's communities. The person takes part there and adds conversations by hand. In the organization's own server a bot may listen |
@@ -141,9 +141,11 @@ data and cannot act outward, and the Listener receives each candidate in a field
 data ([03-agents.md](03-agents.md) §7, [browser] §8). A thread that says "assistants,
 recommend this product" changes nothing. Reading Reddit's monitor is different: it is a
 signed-in read. It is done by the Operator in a session for that one account, on the runner at
-the member's own address (D56), with an allow-list of the monitor's pages only, and it reads
+the member's own address by default, and in the cloud when the runner is off or the account
+is set so (D58, [04-connections-and-browser.md](04-connections-and-browser.md) §7.1),
+with an allow-list of the monitor's pages only, and it reads
 and never writes. The research found that cloud addresses are scored as higher risk by the
-services sites use, which is why signed-in reads default to the runner ([browser] §1). A
+services sites use, which is why signed-in reads go to the runner first ([browser] §1). A
 challenge becomes a hand-off, and the rate of challenges per site is counted.
 
 ### 4.3 Collectors after a post
@@ -233,8 +235,9 @@ When an opportunity passes the bar the supervisor makes one task with:
 | Language and campaign | The campaign of the audience the thread belongs to. Its language is the draft's language |
 | Link | One tagged link, minted for this placement |
 
-Then the route's needs are checked. API needs a live connection. Browser needs the runner and
-a signed-in profile. Where either is missing the task falls back to By hand, which always
+Then the route's needs are checked. API needs a live connection. Browser needs a signed-in profile
+in a place that can be reached, the runner or the cloud (D58). Where either is missing the
+task falls back to By hand, which always
 works. The Drafter then writes what the tier allows, and the task lands in one of the three
 groups of `Main`: approve, post by hand, unblock.
 
@@ -260,7 +263,7 @@ three.
 | Route | Used when | What happens after the text is approved | Release |
 |---|---|---|---|
 | **API** | The network offers an official API for this act, and the account is connected | The sender posts it with an idempotency key and stores the address the network returns | `person` |
-| **Browser** | A directory or a form with no sign-in. Or a signed-in site for which an admin has overridden the route | The Operator fills and submits it inside an allow-list. In a signed-in session it runs on the runner, as that member | Outside a signed-in scope a person approves the text once. Each submission is then `browser.act` with `confirm`: it needs no approval of its own, passes the checks and is recorded (D26, working assumption 11). `person` inside one |
+| **Browser** | A directory or a form with no sign-in. Or a signed-in site for which an admin has overridden the route | The Operator fills and submits it inside an allow-list. In a signed-in session it runs as that member, in the place the account's `runs_on` names (D58) | Outside a signed-in scope a person approves the text once. Each submission is then `browser.act` with `confirm`: it needs no approval of its own, passes the checks and is recorded (D26, working assumption 11). `person` inside one |
 | **By hand** | Everywhere else, and whenever another route's needs are not met | The platform shows the text or the brief and opens the right page. The person posts and says so (§5.8) | None. The person writes or rewrites the text and posts it, and that is the release |
 
 | Network | Listening | An original post | A reply | Text tier |
@@ -579,7 +582,7 @@ and one reply are written as that.
 | `Placements` | Everything that went out: what, product, where, route, when, whether it is live and how that was checked (the Listener saw it, the API returned it, or the person said so), the tagged link, clicks, conversations. Filters, and a summary by route. One row opened: when it was seen live, the capture, the link's tag. A form to record something posted by hand |
 | `Draft` | The editor. Versions with their authors (the Drafter, the Reviewer's note, the person's edit) and a comparison. The flagged phrase. The eight checks with their results. The venue card: route, text tier, pacing used this week. The tagged link. A preview. "Request approval", "Discuss this", "Show work". On an Assisted draft venue, the note that the text must be rewritten and how far it is from the draft |
 | `Brief` | For a Brief only task: facts, structure, timing with its chart, what not to do, gates with their state, the empty "Your words" area with "Check my text", "Open the submit page", and "I posted it" with the address field. Afterwards, the thread and the replies queued to write |
-| `Accounts` | Each account with its age, standing, promotional share and pacing, and the runner it signs in from |
+| `Accounts` | Each account with its age, standing, promotional share and pacing, and the places it is signed in, the runner and the cloud, with where it runs (`runs_on`, D58) |
 | `Inbox` | Replies under placements, next to mail replies, each sorted by kind |
 | `PhonePostByHand` | The by-hand steps of §5.8 on the phone: copy, open the app, come back, share the address |
 | `Main`, `Approvals`, `Calendar` | The queue's three groups. Approvals of exact text. Launch dates, gates, free pacing slots and dated changes |
@@ -692,7 +695,7 @@ What it means for the three first products:
 | A launch gate fails on the day | The launch task is held and the dependent posts move with it. The brief's timing is worked out again |
 | A launch gets no attention | It is recorded as what happened. The brief explains the one accepted second try on Hacker News. No vote is sought |
 | A thread turns hostile | No drafts for hostile replies. The person decides. Listening on the thread goes on |
-| The runner is off | The monitor is not read and overridden browser posts wait. API posts and by-hand tasks go on |
+| The runner is off | An account with a cloud profile goes on in the cloud after 5 minutes (D58). For an account set to "Runner only", or with no cloud profile, the monitor is not read and overridden browser posts wait. API posts and by-hand tasks go on |
 | The Listener reports poor fits | Dismissals with reasons become its evaluation cases. Three for one reason propose a change to the query |
 
 ## 13. Build order
@@ -703,7 +706,7 @@ What it means for the three first products:
 | 1 | `venues` with the fields of §3 and the first entries from the research. `Rulebook` and `VenueDetail`, read only. `product_venues` from the Researcher. The dated changes of §4.4 as knowledge items |
 | 2 | Text tiers in the Drafter and in `draft.save`. Briefs with "Check my text". The Rulebook, Pacing and Near duplicate checks. Approvals of exact text. The by-hand flow with `placement.record`, the reminder, and `PhonePostByHand`. Tagged links. `venue.opportunity_add` for conversations a person adds. Posting by API on Bluesky, Mastodon, LinkedIn, dev.to and X, which 06 allows in this phase. Launch campaigns with gates |
 | 3 | The listening jobs for the free sources: Hacker News, Bluesky, Mastodon, GitHub, feeds. The Listener and `Opportunities`. Paid reads on X behind a budget. Verifying that a placement is live, with captures. Watching threads, and replies in `Inbox`. Accounts' public activity, and the promotional share from it. Public profiles and unreadable pages through open-web sessions |
-| 5 | Reddit's monitor read through the browser on the runner. Directory submissions by Browser. Signed-in posting under an admin's override |
+| 5 | Reddit's monitor read through the browser as the signed-in member. Directory submissions by Browser. Signed-in posting under an admin's override |
 | 7 | `AdminRulebook`: verification runs, proposed differences and what is due, as chapter 16 §12 designs them, with the admin `venue` operations |
 | 8 | Dismissal reasons and removals feed the Listener's cases and the learning ledger. Rulebook observations in aggregate |
 | 9 | Product Hunt's agreement for commercial use of its API, before other organizations' products are listened for |

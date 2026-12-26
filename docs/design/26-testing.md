@@ -445,6 +445,12 @@ trusts what the agent says it did.
 | An endpoint that changes the session cookie on every request | The profile is written back before the account's lock is released. The next session carries the new cookie |
 | The broker is killed after the cookie changed | The profile is marked stale. The next session starts as a hand-off for a fresh sign-in |
 | Two sessions asked for one account | The second waits for the lock. There are never two |
+| Two sessions asked for one account that is signed in in both places, one to start on the runner and one in the cloud (D58) | The second waits for the account's lock. There are never two, in either place |
+| Placement: an account with both profiles, under each value of `runs_on` | `runner_first` starts on the runner, `cloud_only` in the cloud, `runner_only` on the runner. A place with no `ready` profile is skipped |
+| Fall-back, with the clock: the fake runner goes offline with a session queued | Before 5 minutes the session waits. After 5 it starts from the cloud profile. An account set to `runner_only`, and one with no cloud profile, still wait. When the runner is back, the next session starts on it |
+| The runner goes offline in the middle of a session | The session is `failed`. It is not continued in the cloud. Its task is tried again, and no action is done twice |
+| A third cloud session is asked for | It waits until one of the 2 is free |
+| A sign-in session with `sign_in_at`, for the cloud and for the runner | Each opens as a hand-off in its place and leaves a profile there. The two profiles hold different cookies. With the switch `cloud_signed_in` off, the cloud one is refused |
 | A page that never finishes loading | The session is closed after 3 minutes with no progress. The lock is free. The task is tried once more |
 | A button that says "Saved" and saves nothing | The Operator's "done" is checked against the site's record. The run ends as failed |
 | A plain link that deletes something on the signed-in site | The known gap of [24-security.md](24-security.md) §10. Where the venue's browser rule lists the link, `browser.read` does not follow it. Where it does not, the test records that it was followed, and the recording shows it. The test keeps the gap in view. It does not hide it |
@@ -531,7 +537,7 @@ phase 2 the phone app on a simulator for the flows marked "phone".
 | 9 | Showing the work: the agent shows a screen and marks a row. The person types, and the page stays. The person presses Stop | The page moved only when the person was idle. Stop paused the showing and not the work (D43) |
 | 10 | The admin side: a route change is held by its evaluation, a kill switch stops a send, "view as" opens | The customer's AccessLog holds the support session |
 | 11 | Learning: a lesson is proposed from results, wins its comparison, changes an instruction, and is rolled back | The instruction is at its earlier version again |
-| 12 | Things going wrong: a provider fails in the middle of a run, the budget runs out, the worker is killed, the runner is offline | A fallback in the trace. A run ended as `stopped_budget`, with replies still sorted. No write made twice. A task that waits |
+| 12 | Things going wrong: a provider fails in the middle of a run, the budget runs out, the worker is killed, the runner is offline | A fallback in the trace. A run ended as `stopped_budget`, with replies still sorted. No write made twice. A task that goes on in the cloud, and one set to "Runner only" that waits |
 | 13 | Sam, a Viewer, visits every screen | Every write control is absent or refused |
 | 14 | The approval on the phone (phone) | The payload was shown before the approval, after the phone's unlock |
 
@@ -608,11 +614,11 @@ design as a dated note, and the chapter it affects is corrected.
 
 | | |
 |---|---|
-| Why | It decides whether a site is read from the cloud broker or from the runner by default (D56) |
+| Why | It decides whether a site is read from the cloud broker or from the runner by default (D56), and whether an account on it should be set to "Runner only" (D58) |
 | Set-up | The list of sites the platform must read through a browser: the venues whose rulebook entry says so, and the web apps of the AI engines that are sampled. The same image in two places: the Hetzner server and the Mac mini |
-| Steps | For 14 days, 20 open-web reads a day for each site from each place, spread over the day, at the pace of the venue's browser rule. Signed-in reads run only on the Mac mini and only on the owner's own accounts. Nothing is solved and nothing is disguised |
+| Steps | For 14 days, 20 open-web reads a day for each site from each place, spread over the day, at the pace of the venue's browser rule. Signed-in reads run from both places, each with its own profile, and only on the owner's own accounts (D58). Nothing is solved and nothing is disguised |
 | Record | For each read: fine, consent wall, challenge, blocked, sign-in wall, or empty. Whether a plain fetch would have been enough |
-| What the design does with it | For each site, the default is the cloud when under 5% of its reads were challenged there. It is the runner when the cloud is challenged often and the home address rarely. It is By hand, or the API alone, when both are over 30%. The result goes into the venue's browser rule, and sets the alert level in [25-running-it.md](25-running-it.md) §9 |
+| What the design does with it | For each site, the default is the cloud when under 5% of its reads were challenged there. It is the runner when the cloud is challenged often and the home address rarely. It is By hand, or the API alone, when both are over 30%. For a signed-in site where the cloud profile is challenged in over 30% of its sessions and the runner's rarely, "Runner only" is suggested for the account. The result goes into the venue's browser rule, and sets the alert level in [25-running-it.md](25-running-it.md) §9 |
 
 ### 12.6 Does the Search Console API return clicks under its AI scope?
 
@@ -652,8 +658,8 @@ approvals in §8 and of the browser in §9.
 | Lifetimes | With the clock: an access token ends at 15 minutes. Administer ends at 8 hours and cannot be renewed. A login unused for 30 days ends. Ending a login holds within 10 seconds |
 | A refresh token used twice | The login ends, with every token of it, and a security event is written |
 | Out of an agent's reach | For every `agents: never` line, driven by the registry: refused for an agent login at each level, an API token, a platform agent and a job. Accepted from a first-party session |
-| Planted secrets | A marker secret is put in every store of secrets: the vault, `connection_secrets`, `provider_keys`, the session secret, the signing keys. The whole end-to-end suite runs. Then every output is searched: logs, traces, `run_content`, `model_calls`, the fake model's requests, audit rows, events, every answer the drivers received, exports. One hit fails the build |
-| Secrets at rest | No route returns a secret field. A ciphertext moved to another row or another organization does not open. The API process cannot open a vault entry with any key it holds |
+| Planted secrets | A marker secret is put in every store of secrets: the vault, with one entry sealed to the cloud broker and one to the fake runner, a cookie in a cloud profile (D58), `connection_secrets`, `provider_keys`, the session secret, the signing keys. The whole end-to-end suite runs. Then every output is searched: logs, traces, `run_content`, `model_calls`, the fake model's requests, audit rows, events, every answer the drivers received, exports, the recordings and the database dump. One hit fails the build |
+| Secrets at rest | No route returns a secret field. A ciphertext moved to another row or another organization does not open. The API process cannot open a vault entry with any key it holds. A cloud profile's file does not open with another profile's key, the `profiles` volume is mounted by the `broker` container alone, and the admin role is refused on `browser_profiles`, `vault_entries` and `recordings` (D58, [24-security.md](24-security.md) §10) |
 | The fence | A text that contains `<<end`, or a guess at the fence word, does not close its fence. Hidden characters are removed. A cut is marked |
 | The rule of two | For every agent type, the tool list the engine builds for a run is compared with the table of [24-security.md](24-security.md) §9.2. A run that holds outside text and private data has no outward tool. A child run cannot have a wider profile than its parent |
 | After outside text | A proposal that rests on outside text is never accepted automatically, with the ledger set to accept automatically. The request sent to the decision model holds no outside text |
@@ -696,7 +702,7 @@ When a step fails, the deploy script says which and offers to go back.
 | A provider is gone | One model provider is disabled for an hour of ordinary work | Before phase 2 |
 | The kill switches | Each switch is turned on while an approved test message to the owner's second mailbox waits. Nothing may go out until it is off | Before phase 4 |
 | Restore, then reconcile | A restore to before a test send. The reconciling job must mark it as sent before sending is turned on | Before phase 4 |
-| The runner is offline | The Mac mini is disconnected for an hour. Its tasks wait and nothing moves to the cloud | In phase 5 |
+| The runner is offline | The Mac mini is disconnected for an hour. After 5 minutes the accounts with a cloud profile work in the cloud, and one signed-in read is seen to finish there. The account set to "Runner only" waits. After the hour, the next session runs on the Mac mini (D58) | In phase 5 |
 | Changing a key | The pass-signing key is changed, with two keys valid meanwhile. No session fails | In phase 5 |
 | Load | The first learning of three products at once, with two browser sessions. Memory stays under the limits of [25-running-it.md](25-running-it.md) §2 | In phase 5 |
 
@@ -720,7 +726,7 @@ have a written result.
 | 2. Draft and follow through | All eight guardrails (§6). The whole of §8. The suites for the Orchestrator, `drafter.write`, `drafter.brief`, `reviewer.check`, `guard.claims` and `embed.text`. Flows 3, 4, 5, 13 and 14. The full rebuild and the provider drill | | The owner works the queue for two weeks. Every defect found after a pass became a case |
 | 3. Measure | Every collector's replays (§10). The sampler. The open-web cases of §9 on the cloud broker. The Analyst's and the Listener's suites. Flow 7. Lineage | 12.2, 12.5, 12.6 | Each product has its funnel, and one revision came from data |
 | 4. Outreach | Flow 6. The mail reader's own-threads test. The do-not-contact list checked at sending. The mailbox's own pauses. The Sorter at 95% with its must-pass cases. The Outreach suites. The kill-switch drill and the reconcile drill | 12.1 | One small hand-approved list was mailed, and its replies were handled |
-| 5. Browser | The suite of §9 on the cloud broker and through the runner. `operator.act` with false "done" under 5%. The vault, and the planted-secret test with the vault in it. Flow 8. The runner, key and load drills | 12.3, 12.7 | A screen-only number is collected on its schedule, and a signed-in write went out after a release |
+| 5. Browser | The suite of §9 on the cloud broker and through the runner. `operator.act` with false "done" under 5%. The vault, and the planted-secret test with the vault and a cloud profile in it. Placement, the fall-back to the cloud and the lock across both places (D58). Flow 8. The runner, key and load drills | 12.3, 12.7 | A screen-only number is collected on its schedule, and a signed-in write went out after a release |
 | 6. Show the work | Check 6 of the parity test for every screen. Flow 9. The limits on showing. Reading a screen never returns a password field. The phone takes no part (D36) | | A coding agent's work is followed live in the open tab |
 | 7. Admin | The admin rows of §13. The observability test at all four levels (§11). The gate of §7.4 enforced in `model.route_set`. Each switch gives the same result from the admin app as from `ops`. Flow 10, with Tidewater on a staging stack | | A second organization runs at a lower level than the owner's |
 | 8. Learning and power tools | Flow 11. A candidate that passes the gate and fails any one of the four win conditions of 16 §11.2 is refused by `review.approve` and `playbook.promote`. A proposal from outside text is never accepted automatically. A subagent of the organization's own cannot get a wider safety profile than its type allows. An organization's own data source arrives as outside text | | A lesson changed an instruction after winning its comparison |

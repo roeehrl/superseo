@@ -64,6 +64,7 @@ The state of the brainstorm on 2026-12-25. Status labels are explained in
 | 55 | The app is in English, with support for several locales built in from the very beginning, so that languages are added as needed | Decided. [05-apps.md](../design/05-apps.md) §7 |
 | 56 | Hosting for the internal phase: one Hetzner server of its own for the platform, a runner on the owner's own Mac mini for signed-in browsing, files and backups in R2, one stack at first, and an admin app that is not on the public internet | Decided. [00-overview.md](../design/00-overview.md) §6 |
 | 57 | Which model each task uses is not fixed in advance. It is defined and refined as the system is planned, built and observed | Decided. [03-agents.md](../design/03-agents.md) §10 |
+| 58 | Signed-in browser sessions run in the cloud as well as on the owner's runner, already in the internal phase, so that the work goes on when the local machine is off | Decided on 2026-12-26. [04-connections-and-browser.md](../design/04-connections-and-browser.md) §7 and §8, [24-security.md](../design/24-security.md) §10 and §11 |
 
 ## 2. Working assumptions  (Decided)
 

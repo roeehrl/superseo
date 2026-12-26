@@ -199,7 +199,7 @@ venue.listing_check|W|n|y|Member|AnswerSources|Reads a listing again and compare
 account.list|R|n|y|Viewer|Accounts|Lists accounts with venue, age, standing, promotional share and pacing left.
 account.get|R|n|y|Viewer|Accounts|Returns one account with its history, sessions and placements.
 account.add|W|n|y|Member|Accounts|Records an account the person holds at a venue, by its handle. No credential is given.
-account.update|W|n|y|Member|Accounts|Changes an account's label, owner or note.
+account.update|W|n|y|Member|Accounts|Changes an account's label, owner or note, or where its signed-in sessions run (`runs_on`: runner first, cloud only or runner only).
 account.standing_check|W|n|y|Member|Accounts|Asks for a fresh reading of an account's age and standing.
 account.standing_report|W|n|y|Member|Accounts|Records what a person saw happen to an account: a warning, a hold, a restriction.
 account.pause|W|n|y|Member|Accounts|Pauses all work for one account.
@@ -353,7 +353,7 @@ connection.disconnect|D|c|y|Admin|Connections|Removes a connection and deletes i
 ## browser|Browser sessions, hand-offs, recordings, the vault
 browser.session_list|R|n|y|Viewer|Accounts|Lists sessions with account, task, state and place.
 browser.session_get|R|n|y|Viewer|BrowserSession|Returns one session: state, allow-list, action log and any hand-off.
-browser.session_open|W|n|y|Member|BrowserSession|Opens a session for one task with the allow-list the task fixes.
+browser.session_open|W|n|y|Member|BrowserSession|Opens a session for one task with the allow-list the task fixes. With `sign_in_at`, opens a sign-in session on a runner or in the cloud, where a person signs in and that place's profile is made.
 browser.session_close|W|n|y|Member|BrowserSession|Closes a session. The broker writes the profile back first.
 browser.search|R|n|y|Member|RunDetail|Searches the open web and returns addresses with short extracts as outside text.
 browser.fetch|R|n|y|Member|RunDetail|Fetches a public address without a browser and returns its text as outside text.
@@ -371,7 +371,7 @@ browser.recording_delete|D|c|y|Admin|Accounts|Deletes a recording before its ret
 browser.vault_list|R|n|y|Viewer|Accounts|Lists vault entries by label and origin, never a value.
 browser.vault_set|W|n|n:Accounts:secret|Admin|Accounts|Stores or changes a sign-in secret for one origin. Write-only.
 browser.vault_remove|D|c|y|Admin|Accounts|Deletes a vault entry.
-browser.profile_list|R|n|y|Viewer|Accounts|Lists browser profiles with their place and state.
+browser.profile_list|R|n|y|Viewer|Accounts|Lists browser profiles with their place, their state and how often each was challenged.
 browser.profile_reset|D|c|y|Admin|Accounts|Deletes a profile's cookies. The next session needs a fresh sign-in.
 ## runner|Runners on the customer's machines
 runner.list|R|n|y|Viewer|Accounts|Lists runners with version, health and when each was last seen.

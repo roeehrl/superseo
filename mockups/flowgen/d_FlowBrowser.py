@@ -19,12 +19,12 @@ def build():
                 "How the system does it", 11, W, H,
                 source="Design 04 Connections and the browser · sections 7 and 8 · Design 21 State machines · the browser session")
     d.lane(xs[1] - 24, LT, right + 24 - (xs[1] - 24), lb - LT,
-           "One signed-in session, on the runner · the organization’s own machine, where profiles and the vault stay. Open-web reading can run in the cloud")
+           "One signed-in session per account, on the runner or in the cloud · each place has its own profile and vault. The cloud takes over when the runner is off")
 
     d.card("task", xs[0], ym, CW, CH, "platform", ["<b>A task needs a browser</b>", "there is no API for it, and", "plain fetching is not enough"])
     d.card("vault", xs[1], ry[0], CW, CH, "stored", ["<b>The vault</b>", "if a sign-in is needed, the broker", "types it as real key presses.", "No agent reads a secret"])
-    d.card("broker", xs[1], ym, CW, CH, "platform", ["<b>The broker starts a session</b>", "one per account at a time, opened", "with a single-use signed pass"])
-    d.card("profile", xs[1], ry[3], CW, CH, "stored", ["<b>The signed-in profile</b>", "one per account, pinned to this", "machine. Each session works", "on a private copy"])
+    d.card("broker", xs[1], ym, CW, CH, "platform", ["<b>The broker starts a session</b>", "one per account at a time: on the", "runner, or in the cloud when it is", "off. Opened with a single-use pass"])
+    d.card("profile", xs[1], ry[3], CW, CH, "stored", ["<b>The signed-in profile</b>", "one for each place the account is", "signed in, never moved. Each", "session works on a private copy"])
     d.card("op", xs[2], ym, CW, CH, "agent", ["<b>The Operator acts</b>", "it reads the rendered page,", "clicks and types, only inside", "the task’s allow-list"])
     d.card("read", xs[3], ry[0], CW, CH, "agent", ["<b>It reads</b>", "no approval is needed. What a", "page says is data, never an", "instruction"])
     d.diamond("scope", xs[3] + CW // 2, mid, 224, 128, ["Signed in", "for this site?"], name="the signed-in check")

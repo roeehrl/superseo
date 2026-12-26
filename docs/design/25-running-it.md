@@ -1,7 +1,8 @@
 # 25 — Running it
 
 How the platform is run in its internal phase: one Hetzner server, the runner on the owner's
-Mac mini, files and backups in R2 (D56). This chapter extends
+Mac mini, files and backups in R2 (D56). Signed-in browser sessions run on the runner and in
+the cloud (D58). This chapter extends
 [00-overview.md](00-overview.md) §6 and agrees with it.
 
 Everything is **Proposed** unless a line says **Decided**. Sizes, thresholds and every figure
@@ -24,7 +25,8 @@ numbers in brackets, such as (D56), point to the decisions in
 ## 1. The shape  (Decided, D56)
 
 **Decided:** one Hetzner server of its own for the platform, a runner on the owner's Mac mini
-for signed-in browsing, files and backups in R2, one stack at first, and an admin app that is
+for signed-in browsing, with the cloud broker as its second place so that the work goes on
+when that machine is off (D58), files and backups in R2, one stack at first, and an admin app that is
 not on the public internet.
 
 ```mermaid
@@ -40,7 +42,7 @@ flowchart LR
     API[api]
     AAPI[admin-api]
     W[worker]
-    B[broker<br/>open-web sessions]
+    B[broker<br/>open-web and signed-in sessions]
     PG[(postgres)]
     RD[(redis)]
     MON[metrics]
@@ -81,7 +83,7 @@ moving the data.
 | `api` | The main routes, `/mcp`, the event stream, OAuth for agents, the endpoint runners and the broker dial | 640 MB |
 | `admin-api` | The admin routes and the admin `/mcp`. The same image, started with the admin route table | 256 MB |
 | `worker` | Agent runs, collectors, mail sending and reading, notifications, exports, the event dispatcher | 1.25 GB |
-| `broker` | Cloud browser sessions. In this phase open-web reading only, at most 2 sessions at once | 2 GB |
+| `broker` | Cloud browser sessions: open-web reading, and signed-in sessions of accounts that have a cloud profile (D58). At most 2 sessions at once, signed-in and open-web together. It has a volume of its own, `profiles`, for the encrypted cloud profiles | 2 GB |
 | `postgres` | PostgreSQL with pgvector | 1.5 GB |
 | `redis` | Valkey. Limits, short caches, event fan-out. Nothing lives only there, so it keeps no file | 192 MB |
 | `metrics`, `grafana` | The metrics store with its alert rules, and the dashboards | 512 MB together |
@@ -95,6 +97,12 @@ Run once and exit, from the same image as `api`: `migrate`, `backup`, `ops`.
   ([agent_browser_control][browser] §4), so the broker's memory is measured from the first
   day. When two sessions are not enough, or memory stays above 80%, the answer is the next
   server size, 8 cores and 16 GB.
+- **Signed-in sessions take the same two places** (Proposed, D58). The limit of 2 counts
+  every cloud session, so the memory budget does not change. A third session waits in the
+  queue, and a signed-in session goes before an open-web read that has no deadline today. A
+  signed-in web app may need more than the 1 GB planned for a session: that is measured from
+  the first signed-in session, and the limit is corrected from it (**Assumed**). A cloud
+  profile is planned at 300 MB on disk (**Assumed**), on the server's volume.
 - **The worker runs jobs with graphile-worker.** Jobs that share a queue name run one at a
   time. That is used for three things that must never run twice at once: one mailbox, one
   browser account, one supervisor. Across queues the worker runs 6 jobs at once to start.
@@ -102,7 +110,8 @@ Run once and exit, from the same image as `api`: `migrate`, `backup`, `ops`.
 **The runner:** the runner image on the owner's Mac mini, shown in the app as "Mac mini,
 office". It runs in a Linux virtual machine with 2 cores and 4 GB. The machine is set not to
 sleep, and the runner starts when the machine does. It needs outbound port 443 only. Every
-signed-in account lives there, one live session for each account
+signed-in account can live there, and may have a second profile in the cloud (D58). There is
+one live session for each account, across both places
 ([24-security.md](24-security.md) §10).
 
 ## 3. The Compose stack
@@ -301,6 +310,7 @@ What a deploy interrupts, and what the platform does about it:
 | Secrets, the master key, the backup's private key, the release key | The owner's password manager, and one offline copy | |
 | Redis | Nothing. It holds nothing that cannot be rebuilt | |
 | The runner's profiles, vault and recordings | They stay on the Mac mini, and are covered by that machine's own encrypted backup if the owner wants. If they are lost, the runner is enrolled again and the accounts are signed in again. Nothing else is lost | |
+| Cloud profiles (D58) | Not backed up, on purpose: a copy of a profile is a second set of live cookies, and a restored one may be refused by the site. They are files on the server's volume. If they are lost, each account is signed in again in the cloud, and meanwhile works on the runner | Until the account or the profile is removed |
 
 **What a loss costs.** At worst the rows of the last 24 hours.
 
@@ -362,7 +372,8 @@ from outside it:
 | A certificate's remaining life | Under 14 days | Under 5 days |
 | The last good backup | | Older than 26 hours |
 | The last passed restore drill | Older than 35 days | |
-| The runner | Offline for 15 minutes | A screen-only reading missed on two of its days running |
+| The runner | Offline for 15 minutes. Work for accounts with a cloud profile has moved to the cloud by then | A screen-only reading missed on two of its days running |
+| Cloud sessions waiting for one of the 2 slots | The oldest waits over 30 minutes | Over 2 hours |
 | Browser sessions closed for no progress | Three in an hour | |
 | The broker restarted by itself | Once | Three times in an hour |
 | Challenges per site, from the cloud and from the runner | Over 30% of sessions on a site in a day | |
@@ -523,10 +534,10 @@ when it is over.
 
 | | |
 |---|---|
-| Signs | "Offline" on Accounts and AdminRunners. Tasks marked "waits for the runner" |
-| By itself | Work for it waits in its queue. Nothing moves to the cloud broker: a signed-in profile lives on one machine, and moving it is a fresh sign-in (D46). By-hand tasks and everything that needs no browser go on |
-| To do | Look at the Mac mini: power, network, whether the virtual machine is up. Start the runner. If the machine is gone for long, the choice is to wait, or to enrol a runner elsewhere and sign in to each account again |
-| Over when | The runner is online and its queue has drained. A session that was cut after its cookies changed starts with a fresh sign-in, as a hand-off |
+| Signs | "Offline" on Accounts and AdminRunners. Accounts that moved say "in the cloud: runner offline since …". Tasks of the others are marked "waits for the runner" |
+| By itself | After 5 minutes, signed-in work for each account that has a cloud profile goes on in the cloud, within the broker's 2 sessions (D58). No profile moves: the cloud profile is another one, made by its own sign-in. Only accounts set to "Runner only", or with no cloud profile, wait in their queue. A session that was running on the runner fails and its task is tried again. By-hand tasks and everything that needs no browser go on |
+| To do | Nothing at once, for accounts that work in the cloud. Then look at the Mac mini: power, network, whether the virtual machine is up. Start the runner. For an account that waits, the choice is to wait, to sign it in in the cloud on Accounts, or, if the machine is gone for long, to enrol a runner elsewhere and sign in to each account again. Watch the challenge counts of the cloud profiles meanwhile |
+| Over when | The runner is online and its queue has drained. New sessions start on the runner again by themselves. A session that was cut after its cookies changed starts with a fresh sign-in, as a hand-off |
 
 **A model budget runs out.**
 
@@ -568,8 +579,8 @@ all of them come before the lawyer's audit that the owner set as the gate (D29).
 | Observability | The owner's organization at Full | A ceiling for the new organization, below Full, and the tests that every way out honours it ([26-testing.md](26-testing.md) §11) |
 | Backups | Nightly, a day at worst | Continuous archiving of the database's change log, for a loss of minutes, and a restore test that restores one organization's export |
 | One organization starving another | Not possible | Limits per organization on runs at once, browser sessions and jobs, and a queue order that takes turns between organizations |
-| The cloud broker | Two open-web sessions on the server | Its own server, since browsing is what grows |
-| Runners | The owner's Mac mini | One per organization that wants signed-in work, each enrolled by its own admin. The platform team sees health only |
+| The cloud broker | Two sessions on the server, open-web and signed-in together (D58) | Its own server, since browsing is what grows, and the cloud profiles move to it with a fresh sign-in |
+| Runners | The owner's Mac mini, with the cloud as the second place | One per organization that wants signed-in work from its own address, each enrolled by its own admin. The platform team sees health only. The switch "Signed-in sessions in the cloud" is set per organization |
 | Google's mail scope | A personal or internal app for the owner alone | Google's verification, or the self-hosted route with the customer's own Google client (04 §6). This is phase 9 |
 | Model budgets | One budget | A budget and an allowance per organization, and the platform's own budget kept apart |
 | Alerts | To the owner | Split: the operator's alerts, and each organization's own notifications. A second person who can be paged |
@@ -587,7 +598,7 @@ all of them come before the lawyer's audit that the owner set as the gate (D29).
 | 2 | The full rebuild, done once on purpose. `kill.outbound` and the check at sending. The send states `sending` and `sent` |
 | 3 | Alerts for collectors and for sources that forget. The `broker` container and its network, for open-web reading only |
 | 4 | The mailbox alerts and its runbook. The reconciling job |
-| 5 | The runner on the Mac mini with the signed-in sessions, its signed releases, its alerts and its runbook |
+| 5 | Signed-in sessions on the broker, with its `profiles` volume and the alert for waiting sessions. The runner on the Mac mini, its signed releases, its alerts and its runbook. The fall-back to the cloud, tried once with the Mac mini switched off (D58) |
 | 7 | AdminOperations takes over from the dashboards for jobs, queues and switches |
 | 9 | Everything in §14 |
 

@@ -249,3 +249,15 @@ These points settle places where screens could disagree. They win over anything 
     `dana@`'s one hard bounce in the last 28 days was on Thu 7 Jan at 09:13. Pause levels: a
     mailbox pauses itself at 2 hard bounces in a day, 3 in 7 days, or 2 complaints in 30
     days; one complaint pauses the sequence it came from.
+27. **Signed-in browser sessions run in two places.** Codonic has two signed-in accounts,
+    `play@codonic.dev` (Play Console) and `dana@codonic.dev` (Search Console). Each is signed
+    in at two places, with its own profile in each: on the runner "Mac mini, office" and in
+    the cloud. Dana did the cloud sign-ins on Mon 4 Jan 2027. A profile is never moved. Both
+    accounts are set to "Runner first, cloud when it is off". The runner is online today, so
+    today's Play Console session (waiting for a sign-in code since 09:40) runs on the Mac
+    mini. The cloud last took over on Sat 9 Jan, 02:10 to 07:45 UTC, when the Mac mini was
+    off for an update: 3 sessions. That is the runner's only time offline in the last 7 days
+    (96.7% online); no screen says it slept on Saturday night or that work waited. The cloud
+    profiles were challenged once in the last 28 days (`play@`; its runner profile twice,
+    `dana@` never). The internal server runs at most 2 cloud sessions at once. The platform
+    switch "Signed-in sessions in the cloud" is on for Codonic.

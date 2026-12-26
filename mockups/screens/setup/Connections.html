@@ -180,7 +180,7 @@ crumbs: Codonic / Connections
       <div class="card-h"><h3>How a credential is kept</h3><span class="tag">[[ic:lock s12]]write-only</span></div>
       <div class="card-b">
         <div class="dl">
-          <dt>Where</dt><dd>Encrypted in the vault. For an account that lives on your runner, in the vault on that machine</dd>
+          <dt>Where</dt><dd>Encrypted in the vault. A sign-in for a profile on your runner is in the vault on that machine, and one for a cloud profile is in the platform’s vault, under your organization’s own key</dd>
           <dt>Who can read it</dt><dd>Nobody. Not you, not an agent, not your coding agent, not the platform’s own team</dd>
           <dt>How agents use it</dt><dd>An agent calls an operation. The connection signs the request. The key never enters a prompt, a trace or a log</dd>
           <dt>What you can see</dt><dd>That it exists, what it may do, when it was last used, and by which run</dd>

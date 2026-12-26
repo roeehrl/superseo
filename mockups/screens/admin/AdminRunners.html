@@ -13,7 +13,7 @@ crumbs: Platform / Runners
     <div>
       <div class="eyebrow">Version and health, never contents · Tuesday 12 January 2027, 09:42 UTC</div>
       <h1 class="mt4">One runner is enrolled, online, and on the current release.</h1>
-      <p class="sub">Codonic’s Mac mini runs every signed-in browser session. This screen knows it is alive and which release it runs. It does not know what is on it.</p>
+      <p class="sub">Codonic’s Mac mini runs its signed-in browser sessions first, and the cloud takes them when it is off. This screen knows it is alive and which release it runs. It does not know what is on it.</p>
     </div>
     <div class="actions">
       <div class="seg" role="group" aria-label="Range"><button type="button">24 hours</button><button type="button" class="on">7 days</button><button type="button">28 days</button></div>
@@ -41,8 +41,8 @@ crumbs: Platform / Runners
     </div>
     <div class="kpi">
       <span class="eyebrow">Online · 7 days</span>
-      <span class="v">93.6<small>%</small></span>
-      <span class="small dim">Asleep once, for 9 h 52 min. Work waited</span>
+      <span class="v">96.7<small>%</small></span>
+      <span class="small dim">Off once, for 5 h 35 min. The cloud took the work</span>
       <span class="src">Heartbeats · Wed 6 to Tue 12 Jan</span>
     </div>
     <div class="kpi">
@@ -104,7 +104,7 @@ crumbs: Platform / Runners
     <span class="faint">[[ic:server s20]]</span>
     <div class="col g2 grow">
       <span class="strong">No other runners</span>
-      <span class="small dim pretty">Codonic may enrol one more. Enrolling is done in Codonic’s own app with a one-time code. It cannot be done from here, and never by an agent. The cloud broker is not a runner: it only reads the open web, and its health is on <a class="link" href="AdminOperations.dc.html">Operations</a>.</span>
+      <span class="small dim pretty">Codonic may enrol one more. Enrolling is done in Codonic’s own app with a one-time code. It cannot be done from here, and never by an agent. The cloud broker is not a runner: it reads the open web and takes signed-in sessions when a runner is off, and its health is on <a class="link" href="AdminOperations.dc.html">Operations</a>.</span>
     </div>
     <span class="mono xs faint noshrink">enrolled 1 · revoked 0 · refused for age 0</span>
   </div>
@@ -113,10 +113,10 @@ crumbs: Platform / Runners
     <div class="primary">
       <section class="card">
         <div class="card-h"><h3>Seven days of heartbeats</h3>
-          <div class="legend"><span><i style="border-color: var(--ok)"></i>Online</span><span><i class="dash mute"></i>Asleep or off</span><span><i class="sea"></i>Session</span><span><i class="brand"></i>Held for a person</span></div>
+          <div class="legend"><span><i style="border-color: var(--ok)"></i>Online</span><span><i class="dash mute"></i>Asleep or off</span><span><i class="sea"></i>Session</span><span><i class="mute"></i>Session in the cloud</span><span><i class="brand"></i>Held for a person</span></div>
         </div>
         <div class="card-b">
-          <svg class="plot" viewBox="0 0 720 196" role="img" aria-label="When the runner was online over seven days, one row a day, with each browser session as a tick. Online throughout except from Saturday 22:10 to Sunday 08:02, when the machine was asleep and three jobs waited. Four sessions were held for a person. It installed release 0.9.4 by itself on Wednesday at 16:02.">
+          <svg class="plot" viewBox="0 0 720 196" role="img" aria-label="When the runner was online over seven days, one row a day, with each browser session as a tick. Online throughout except on Saturday from 02:10 to 07:45, when the machine was off for an update and three signed-in sessions ran in the cloud. Four sessions were held for a person. It installed release 0.9.4 by itself on Wednesday at 16:02.">
             <path class="grid" d="M70 20V188"></path>
             <text x="70" y="12" text-anchor="start">00:00</text>
             <path class="grid" d="M229.5 20V188"></path>
@@ -166,15 +166,19 @@ crumbs: Platform / Runners
             <rect class="bar sea" x="495.3" y="76" width="3" height="10"></rect>
             <text x="8" y="108.5" style="fill: var(--ink-2)">Sat 9</text>
             <rect x="70" y="98" width="638" height="14" rx="2" style="fill: none; stroke: var(--line-2); stroke-dasharray: 2 3"></rect>
-            <rect x="70" y="98" width="589.4" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
-            <rect class="bar sea" x="204.2" y="100" width="3" height="10"></rect>
-            <rect class="bar sea" x="309.2" y="100" width="3" height="10"></rect>
+            <rect x="70" y="98" width="57.6" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
+            <rect x="276.0" y="98" width="432.0" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
+            <rect class="bar mute" x="150.2" y="100" width="3" height="10"></rect>
+            <rect class="bar mute" x="204.2" y="100" width="3" height="10"></rect>
+            <rect class="bar mute" x="232.5" y="100" width="3" height="10"></rect>
+            <rect class="bar sea" x="601.7" y="100" width="3" height="10"></rect>
+            <rect class="bar sea" x="654.8" y="100" width="3" height="10"></rect>
             <text x="8" y="132.5" style="fill: var(--ink-2)">Sun 10</text>
             <rect x="70" y="122" width="638" height="14" rx="2" style="fill: none; stroke: var(--line-2); stroke-dasharray: 2 3"></rect>
-            <rect x="283.5" y="122" width="424.5" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
-            <rect class="bar sea" x="285.3" y="124" width="3" height="10"></rect>
-            <rect class="bar sea" x="288.5" y="124" width="3" height="10"></rect>
-            <rect class="bar sea" x="291.7" y="124" width="3" height="10"></rect>
+            <rect x="70" y="122" width="638" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
+            <rect class="bar sea" x="204.5" y="124" width="3" height="10"></rect>
+            <rect class="bar sea" x="309.2" y="124" width="3" height="10"></rect>
+            <rect class="bar sea" x="442.2" y="124" width="3" height="10"></rect>
             <text x="8" y="156.5" style="fill: var(--ink-2)">Mon 11</text>
             <rect x="70" y="146" width="638" height="14" rx="2" style="fill: none; stroke: var(--line-2); stroke-dasharray: 2 3"></rect>
             <rect x="70" y="146" width="638" height="14" rx="2" style="fill: var(--ok-wash); stroke: var(--ok); stroke-opacity: .45"></rect>
@@ -202,12 +206,11 @@ crumbs: Platform / Runners
             <rect class="bar brand" x="321.7" y="171" width="4" height="12"></rect>
             <rect x="496.1" y="23" width="2.5" height="20" style="fill: var(--ink)"></rect>
             <text x="503.1" y="36.5" style="fill: var(--ink)">0.9.4 installed itself · 48 s</text>
-            <text x="653.4" y="108.5" text-anchor="end">asleep from 22:10</text>
-            <text x="277.5" y="132.5" text-anchor="end">3 jobs waited 9 h 52 min</text>
+            <text x="284.0" y="108.5" text-anchor="start">off for an update · 3 sessions ran in the cloud</text>
             <text x="335.9" y="180.5" style="fill: var(--ink)">now · 09:42</text>
           </svg>
         </div>
-        <div class="card-f"><span class="src">Heartbeats and session start times · UTC · 52 sessions</span><span class="grow"></span><span>While it sleeps, work waits in the queue and Codonic’s app says so.</span></div>
+        <div class="card-f"><span class="src">Heartbeats and session start times · UTC · 52 sessions</span><span class="grow"></span><span>While it is off, signed-in work goes to the cloud profiles, and Codonic’s app says so.</span></div>
       </section>
 
       <section class="card">
