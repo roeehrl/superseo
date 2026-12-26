@@ -1,0 +1,30 @@
+{
+  "v": 5,
+  "createdOnFiles": {"v": 1, "at": "2026-12-26T11:06:40Z"},
+  "lists": "css",
+  "format": {"v": 1, "shared": ["project/deck.css"]},
+  "title": "SuperSEO pitch",
+  "cover": "cover",
+  "order": [
+    "cover", "how-to-read", "six-jobs", "one-loop", "captain", "routes", "agents",
+    "part-setup", "sign-in", "register", "learner", "profile", "first-plan", "connect", "browser", "alone", "reach",
+    "part-product", "rose", "fact-sheet", "plan", "search", "ai-answers", "surfaces",
+    "part-campaign", "campaign", "draft-checks", "release-rule", "standing", "stops-itself", "outreach",
+    "part-daily", "today", "queue", "weekly", "notices", "numbers", "coding-agent",
+    "never", "build", "close"
+  ],
+  "sections": {
+    "opening": {"description": "What SuperSEO is, how it is built and who does the work, told from the design.", "start": "cover"},
+    "setup": {"description": "Initial setup: from sign-in to a platform that can work alone and can reach you.", "start": "part-setup"},
+    "product": {"description": "A product: its page, its fact sheet, its plan and the surfaces it is found on.", "start": "part-product"},
+    "campaign": {"description": "A campaign: venues, drafts and their eight checks, the release rule, standing approvals and email outreach.", "start": "part-campaign"},
+    "daily": {"description": "Daily use: Today, your queue, the weekly review, notices, numbers and your coding agent.", "start": "part-daily"},
+    "closing": {"description": "What it never does, how it would be built, and what happens next.", "start": "never"}
+  },
+  "faces": {
+    "bricolage-grotesque": {"family": "Bricolage Grotesque", "href": "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&display=swap"},
+    "ibm-plex-sans": {"family": "IBM Plex Sans", "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"},
+    "ibm-plex-mono": {"family": "IBM Plex Mono", "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"}
+  },
+  "designSystems": []
+}

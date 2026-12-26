@@ -412,7 +412,7 @@ account, for a friend, or in a customer's voice, and it never asks anyone to com
 | Question | Answer |
 |---|---|
 | What is compared | The new text, against every text the organization has placed or has waiting in any other community in the last 90 days, and against its other replies in the same community |
-| How | Two measures: the similarity of meaning, through the model task `embed.text`, and the share of word sequences in common. Above 0.85 on the first or one half on the second, the check fails (**Assumed**, tuned on cases) |
+| How | Two measures: the similarity of meaning, through the model task `embed.text`, and the share of word sequences in common. Above 0.92 on the first or one half on the second, the check fails, and from 0.85 or 0.3 it warns (**Assumed**, tuned on cases; [23-guardrail-catalog.md](23-guardrail-catalog.md) §9) |
 | What may repeat | The facts, the link's target, and the disclosure phrase, which is left out of the comparison |
 | The person's own words | Checked the same way by "Check my text". The rule is the networks', and it does not care who typed |
 | A launch in several places | Each later post must open with something new: a fix, a lesson, a number. The first 50 words are compared apart |

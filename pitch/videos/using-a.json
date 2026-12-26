@@ -1,0 +1,1344 @@
+{
+ "title": "Using SuperSEO",
+ "file": "superseo-using-part1",
+ "beats": [
+  {
+   "id": "a01",
+   "chapter": "",
+   "say": "This is SuperSEO in use. It is a design: the screens are mockups with sample data, and nothing is built yet.",
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "eyebrow": "A film from the design · part one of two",
+    "title": "Using <em>SuperSEO</em>",
+    "sub": "Part one: a day, a draft, a product and a campaign."
+   }
+  },
+  {
+   "id": "a02",
+   "chapter": "",
+   "caption": "One loop for each product, turned by its <i>supervisor</i>",
+   "say": "Each product gets one loop of seven stages, turned by its supervisor, an agent.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": "full"
+   }
+  },
+  {
+   "id": "a03",
+   "chapter": "",
+   "caption": "Understand and Plan: at registration and at each reading",
+   "say": "Understand and Plan run at registration, and again at each 28-day reading.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": {
+     "rect": [
+      80,
+      270,
+      1050,
+      330
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       352,
+       284,
+       504,
+       100
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a04",
+   "chapter": "",
+   "caption": "Three stages run every day. Two run on 28-day windows",
+   "say": "Campaigns, the daily queue and follow through run every day. Measure and Revise run on 28-day windows.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": {
+     "rect": [
+      890,
+      270,
+      1330,
+      330
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       896,
+       284,
+       1320,
+       100
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a05",
+   "chapter": "",
+   "caption": "A day with <em>no person</em> is a normal day",
+   "say": "With no answer in 24 hours, a decision that can be undone is taken as recommended. So a day with no person is a normal day.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": {
+     "rect": [
+      64,
+      620,
+      1070,
+      152
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       72,
+       652,
+       250,
+       104
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a06",
+   "chapter": "Today",
+   "caption": "Today leads with one date: until when it runs alone",
+   "say": "This is Today. It leads with one date: in this sample, Codonic runs alone until Monday the first of February.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": "top",
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a07",
+   "chapter": "Today",
+   "caption": "Each stream of outward work has its own date",
+   "say": "Each stream of outward work gets a date: the first day its standing approval, its approvals, its budget or a sign-in runs out.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      259,
+      225,
+      1167,
+      504
+     ]
+    }
+   }
+  },
+  {
+   "id": "a08",
+   "chapter": "Today",
+   "caption": "First stop: <em>Thu 14 Jan</em>, unless you approve wave two",
+   "say": "Each product takes its earliest stream. The latest product date is the headline, the earliest is the first stop: here Thursday, MrFix's email outreach.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      259,
+      225,
+      1167,
+      504
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       269,
+       366,
+       1147,
+       50
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a09",
+   "chapter": "Today",
+   "caption": "What went out by itself, and what was decided without you",
+   "say": "Below: what went out by itself, each under a standing approval, and what was decided without you, which can still be undone.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": [
+     {
+      "text": "Went out by itself",
+      "closest": ".card"
+     },
+     {
+      "text": "Decided without you",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a10",
+   "chapter": "Today",
+   "caption": "Every figure carries its source",
+   "say": "Four figures, each with its source beneath. AI answers is a sample, with a range.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "sel": ".kpis"
+    },
+    "marks": [
+     {
+      "sel": ".kpis"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a11",
+   "chapter": "Today",
+   "caption": "Nine things are yours, and <em>none</em> of them stops the rest",
+   "say": "Then the queue, in three groups. Leave any item, and the agents go on with the rest.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      269,
+      1005,
+      811,
+      380
+     ]
+    }
+   }
+  },
+  {
+   "id": "a12",
+   "chapter": "Today",
+   "caption": "<em>Your yes</em>: outside every standing approval, and it says why",
+   "say": "Your yes: items outside every standing approval. Each one says why it asks you.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      269,
+      1112,
+      811,
+      362
+     ]
+    },
+    "marks": [
+     {
+      "text": "Why it asks you: no standing approval covers first emails yet",
+      "pad": 3
+     },
+     {
+      "text": "Why it asks you: it goes on your personal profile",
+      "pad": 3
+     },
+     {
+      "text": "Why it asks you: the start of a listing experiment",
+      "pad": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "a13",
+   "chapter": "Today",
+   "caption": "<em>Only you</em>: by hand, optional, and nothing waits for it",
+   "say": "Only you: posts by hand, in your own words. Optional: one left alone ends as not posted.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      269,
+      1455,
+      811,
+      440
+     ]
+    }
+   }
+  },
+  {
+   "id": "a14",
+   "chapter": "Today",
+   "caption": "Faster with you: the agents went on without each of these",
+   "say": "Faster with you: a sign-in code by SMS, a question about a fact, a pull request to merge.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      269,
+      1890,
+      811,
+      372
+     ]
+    }
+   }
+  },
+  {
+   "id": "a15",
+   "chapter": "Approving",
+   "caption": "A request shows <em>exactly</em> what would go out",
+   "say": "A request shows exactly what would go out, never a summary of it, and why it asks you.",
+   "v": {
+    "kind": "screen",
+    "screen": "Approvals",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Email sequence to 38 more Nordic architecture studios",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "What goes out · step 1 of 3",
+      "closest": ".well"
+     },
+     {
+      "text": "Why it asks you: no standing approval covers first emails"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a16",
+   "chapter": "Approving",
+   "caption": "An agent can ask. It <em>cannot</em> approve",
+   "say": "Any agent can ask. None can approve. And text your coding agent wrote always waits for you.",
+   "v": {
+    "kind": "screen",
+    "screen": "Approvals",
+    "focus": [
+     {
+      "text": "It can ask. It cannot approve.",
+      "up": 1
+     },
+     {
+      "text": "What the agent got back",
+      "closest": ".card"
+     },
+     {
+      "text": "Bluesky and Mastodon posts for hopsesh 0.9",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "It can ask. It cannot approve."
+     },
+     {
+      "text": "What the agent got back",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a17",
+   "chapter": "Approving",
+   "caption": "One fingerprint of the text, the recipients, the account, the route",
+   "say": "Your yes is bound to a fingerprint: one hash of the text, the recipients, the account, the route, caps and dates.",
+   "v": {
+    "kind": "screen",
+    "screen": "Approvals",
+    "focus": {
+     "text": "What a yes is bound to",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "What a yes is bound to",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a18",
+   "chapter": "Approving",
+   "caption": "The sender computes it again before <em>every</em> send",
+   "say": "The sender computes it again before every send and refuses anything that differs. Change a word, and you are asked again.",
+   "v": {
+    "kind": "screen",
+    "screen": "ApprovalDetail",
+    "focus": {
+     "text": "Your yes is bound to exactly this",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "The sender computes it again"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a19",
+   "chapter": "Approving",
+   "caption": "Unanswered, a request expires. It is never approved by default",
+   "say": "Approve, or send it back with a note. Unanswered, a request expires after seven days, never approved by default.",
+   "v": {
+    "kind": "screen",
+    "screen": "ApprovalDetail",
+    "focus": "top",
+    "marks": [
+     {
+      "text": "Waiting for you",
+      "up": 1
+     },
+     {
+      "text": "Request 1 of 4"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a20",
+   "chapter": "A draft",
+   "caption": "Eight checks on every version, in a fixed order",
+   "say": "Every version of every draft passes eight checks, cheapest and most certain first. Code decides. A model can only add a flag.",
+   "v": {
+    "kind": "cards",
+    "key": "checks",
+    "eyebrow": "On every version of every draft",
+    "title": "Eight checks, in this order",
+    "cols": 4,
+    "show": 8,
+    "cards": [
+     {
+      "k": "1 · Code",
+      "t": "Text tier",
+      "d": "Brief only, Assisted draft or Draft ok: the place's own rule."
+     },
+     {
+      "k": "2 · Code, then a model",
+      "t": "Fact sheet",
+      "d": "Every checkable claim rests on a confirmed fact."
+     },
+     {
+      "k": "3 · Code, Reviewer for topics",
+      "t": "Never say",
+      "d": "Nothing on the never-say list appears in the text."
+     },
+     {
+      "k": "4 · Code",
+      "t": "Mechanical rules",
+      "d": "No invented proof. No text addressed to AI models."
+     },
+     {
+      "k": "5 · Code, Reviewer for prose",
+      "t": "Rulebook",
+      "d": "The place's own rules, and the maker's disclosure."
+     },
+     {
+      "k": "6 · Code",
+      "t": "Pacing",
+      "d": "A post goes out only if every limit that applies has room."
+     },
+     {
+      "k": "7 · Code",
+      "t": "Near duplicate",
+      "d": "The same text never goes to two communities, or twice to one."
+     },
+     {
+      "k": "8 · An agent",
+      "t": "Reviewer",
+      "d": "A clean context, on another provider than the writer's where two are set up.",
+      "c": "p"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a21",
+   "chapter": "A draft",
+   "caption": "The <i>Reviewer</i> reads last, with a clean context",
+   "say": "Last, the Reviewer: a separate agent with a clean context, on another provider than the writer's wherever two are set up.",
+   "v": {
+    "kind": "cards",
+    "key": "checks",
+    "show": 8,
+    "hot": 7
+   }
+  },
+  {
+   "id": "a22",
+   "chapter": "A draft",
+   "caption": "Three versions, all kept, and any two can be compared",
+   "say": "A LinkedIn post. The Drafter wrote two versions, you edited a third. All are kept and can be compared.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "rect": [
+      259,
+      1023,
+      1167,
+      530
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       269,
+       1023,
+       731,
+       341
+      ]
+     },
+     {
+      "rect": [
+       269,
+       1380,
+       358,
+       174
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a23",
+   "chapter": "A draft",
+   "caption": "Six pass, one stopped, and the <i>Reviewer</i> waits",
+   "say": "The checks ran again on your version. Six pass, the fact sheet check stopped, and the Reviewer waits.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "text": "The eight checks, in order",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "3 claims are on the sheet",
+      "up": 2
+     },
+     {
+      "text": "Waits for check 2",
+      "up": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "a24",
+   "chapter": "A draft",
+   "caption": "Not on the fact sheet: “cuts review time in half”",
+   "say": "It stopped on one phrase. No fact on the sheet says it, so it cannot go out.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "rect": [
+      269,
+      440,
+      731,
+      360
+     ]
+    },
+    "marks": [
+     {
+      "text": "cuts review time in half",
+      "nth": 0
+     },
+     {
+      "text": "The fact sheet check stopped on",
+      "up": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "a25",
+   "chapter": "A draft",
+   "caption": "Two ways on: remove it, or <em>confirm</em> it as a fact",
+   "say": "Two ways on, both yours: remove the phrase, or confirm it as a fact. This check has no override.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "rect": [
+      269,
+      680,
+      731,
+      290
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       277,
+       764,
+       715,
+       142
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a26",
+   "chapter": "A draft",
+   "caption": "The preview: as it will look when posted",
+   "say": "And the preview: the post as it will look.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "text": "As it will look when posted",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "As it will look when posted",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a27",
+   "chapter": "By hand",
+   "caption": "Brief only: there is <em>no draft</em> on this page",
+   "say": "Some places want your own words. For Hacker News there is no draft: only facts, structure and timing.",
+   "v": {
+    "kind": "screen",
+    "screen": "Brief",
+    "focus": {
+     "sel": ".pagehead"
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a28",
+   "chapter": "By hand",
+   "caption": "Only you write here. <i>No agent</i> can",
+   "say": "Only you write here. A draft any agent saves for this place is refused, and nothing is stored.",
+   "v": {
+    "kind": "screen",
+    "screen": "Brief",
+    "focus": {
+     "rect": [
+      259,
+      793,
+      1167,
+      524
+     ]
+    },
+    "marks": [
+     {
+      "text": "Your words",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a29",
+   "chapter": "By hand",
+   "caption": "The rulebook, kept by the platform: route, text tier, pacing",
+   "say": "That rule is in the rulebook, kept by the platform. For every place it holds a route, a text tier and the pacing.",
+   "v": {
+    "kind": "screen",
+    "screen": "Rulebook",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Text tier of a place",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a30",
+   "chapter": "By hand",
+   "caption": "Three text tiers, and the route a post takes",
+   "say": "Three tiers: Brief only, Assisted draft, which you must rewrite, and Draft ok. The route: API, browser, or by hand.",
+   "v": {
+    "kind": "screen",
+    "screen": "Rulebook",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Text tier of a place",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "Text tier of a place",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a31",
+   "chapter": "By hand",
+   "caption": "By hand is <em>optional</em>. Skip it and nothing waits",
+   "say": "On the phone, an Assisted draft: points to make and a start to rewrite. Skipped, it ends as not posted.",
+   "v": {
+    "kind": "phones",
+    "key": "byhand",
+    "eyebrow": "The same task on the phone",
+    "title": "An answer in your own words",
+    "phones": [
+     {
+      "screen": "PhonePostByHand",
+      "label": "Post by hand"
+     }
+    ],
+    "notes": [
+     "<b>From the thread.</b> The question, as it was asked.",
+     "<b>Points to make</b>, in your own words.",
+     "<b>A start</b> from the Drafter. Rewrite it before you post.",
+     "<b>I posted it</b> is how you say so. Skip it, and nothing waits."
+    ]
+   }
+  },
+  {
+   "id": "a32",
+   "chapter": "A product",
+   "caption": "The exposure rose: one point for each way people found it",
+   "say": "A product opens with its exposure rose. Each point is one way people found it. Its length is the number of first visits.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductOverview",
+    "focus": {
+     "rect": [
+      269,
+      344,
+      1147,
+      657
+     ]
+    }
+   }
+  },
+  {
+   "id": "a33",
+   "chapter": "A product",
+   "caption": "Each ring is about three times the one inside it",
+   "say": "Each ring is about three times the one inside, so equal growth moves every point the same distance. The dashed outline is the window before.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductOverview",
+    "focus": {
+     "rect": [
+      269,
+      344,
+      1147,
+      657
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       282,
+       827,
+       311,
+       133
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a34",
+   "chapter": "A product",
+   "caption": "From an impression to a customer, each step with its source",
+   "say": "Then the funnel, from impression to customer. Here, two customers is a count, too few to call a rate.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductOverview",
+    "focus": {
+     "text": "From an impression to a customer",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "4 · Customers",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a35",
+   "chapter": "A product",
+   "caption": "The fact sheet: everything the agents may say",
+   "say": "The profile holds the fact sheet: everything the agents may say, each fact with its source and who confirmed it.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductProfile",
+    "focus": {
+     "rect": [
+      259,
+      1100,
+      1167,
+      524
+     ]
+    }
+   }
+  },
+  {
+   "id": "a36",
+   "chapter": "A product",
+   "caption": "The <i>Learner</i> proposes a fact. Only <em>you</em> confirm it",
+   "say": "The Learner proposes a fact. Until you confirm it, no draft may rest on it.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductProfile",
+    "focus": {
+     "rect": [
+      259,
+      858,
+      1167,
+      270
+     ]
+    },
+    "marks": [
+     {
+      "text": "Waits for you",
+      "nth": 0,
+      "up": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "a37",
+   "chapter": "A product",
+   "caption": "Every plan item carries a record of why it is there",
+   "say": "The plan: every item carries a decision record, and waits behind its gates and lead times.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductPlan",
+    "focus": {
+     "rect": [
+      259,
+      200,
+      1167,
+      520
+     ]
+    }
+   }
+  },
+  {
+   "id": "a38",
+   "chapter": "Where it is found",
+   "caption": "Search: every change to the site leaves as a pull request",
+   "say": "Search: what people type, which pages answer, what the Auditor found. Every change is a pull request you merge.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductSearch",
+    "focus": {
+     "rect": [
+      259,
+      264,
+      1167,
+      275
+     ]
+    }
+   }
+  },
+  {
+   "id": "a39",
+   "chapter": "Where it is found",
+   "caption": "A share of answers, with a range. <em>Never</em> a rank",
+   "say": "AI answers: the share of answers that name the product, with a range. Never a rank: the same prompt answers differently each time.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductAIAnswers",
+    "focus": {
+     "sel": ".card.contours"
+    },
+    "marks": [
+     {
+      "text": "Share of answers that name MrFix",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a40",
+   "chapter": "Where it is found",
+   "caption": "8 runs of each prompt on each engine, in the consumer interface",
+   "say": "Eight runs of each prompt on each engine, through the consumer interface, because an API gives a different answer.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductAIAnswers",
+    "focus": {
+     "sel": ".card.contours"
+    },
+    "marks": [
+     {
+      "text": "By engine",
+      "up": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "a41",
+   "chapter": "Where it is found",
+   "caption": "A source that leaves the product out becomes a task",
+   "say": "Where the engines cite a source that leaves the product out, the supervisor proposes a task.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductAIAnswers",
+    "focus": {
+     "rect": [
+      330,
+      1023,
+      1086,
+      566
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       1016,
+       1028,
+       400,
+       561
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "a42",
+   "chapter": "Where it is found",
+   "caption": "The same question, asked 32 times: 10 different lists",
+   "say": "One prompt, opened: asked 32 times in this sample, it gave ten different lists of names.",
+   "v": {
+    "kind": "screen",
+    "screen": "AnswerPrompt",
+    "focus": {
+     "rect": [
+      259,
+      596,
+      1167,
+      500
+     ]
+    },
+    "marks": [
+     {
+      "text": "The same question, asked 32 times",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a43",
+   "chapter": "Where it is found",
+   "caption": "Can an agent find it, read it, install it and use it?",
+   "say": "Agent readiness: can a coding agent find, read, install and use the product alone? The Auditor tests it.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentReadiness",
+    "focus": {
+     "sel": ".card.contours"
+    }
+   }
+  },
+  {
+   "id": "a44",
+   "chapter": "Where it is found",
+   "caption": "One change to a listing at a time, read at 14 days",
+   "say": "Stores: one listing change is tested at a time, and read at fourteen days, not before.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductStores",
+    "focus": {
+     "rect": [
+      259,
+      1923,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "Day 11 of 14",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a45",
+   "chapter": "Where it is found",
+   "caption": "GitHub keeps 14 days of traffic. The collector keeps the rest",
+   "say": "Open source: a collector reads the repository's traffic every day, because GitHub keeps only fourteen days.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductOpenSource",
+    "focus": {
+     "rect": [
+      259,
+      1275,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "GitHub keeps 14 days and shows ten sources"
+     },
+     {
+      "text": "Unique cloners a day",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a46",
+   "chapter": "Where it is found",
+   "caption": "Fit against openness to makers. Staying out is a decision",
+   "say": "Communities: each place is mapped by fit and by openness to makers. Where makers are unwelcome, the product stays out.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductCommunities",
+    "focus": [
+     {
+      "text": "The map: fit against openness to makers",
+      "closest": ".card"
+     },
+     {
+      "text": "Promotion, against each account’s limit",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a47",
+   "chapter": "A campaign",
+   "caption": "Each venue: its route, text tier and pacing, from the rulebook",
+   "say": "A campaign serves one audience. Each venue's route, text tier and pacing come from the rulebook.",
+   "v": {
+    "kind": "screen",
+    "screen": "Campaign",
+    "focus": {
+     "rect": [
+      259,
+      601,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "Route, text tier and pacing come from the rulebook",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a48",
+   "chapter": "A campaign",
+   "caption": "Goes by itself, needs <em>your yes</em>, or by hand",
+   "say": "Its tasks are of three kinds: goes by itself, needs your yes, and by hand.",
+   "v": {
+    "kind": "screen",
+    "screen": "Campaign",
+    "focus": {
+     "rect": [
+      259,
+      1102,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "Goes by itself: 3",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a49",
+   "chapter": "A campaign",
+   "caption": "The <i>Listener</i> scores each conversation for fit",
+   "say": "The Listener scores conversations for fit. At seventy or more, the supervisor queues a task.",
+   "v": {
+    "kind": "screen",
+    "screen": "Opportunities",
+    "focus": {
+     "rect": [
+      259,
+      492,
+      1167,
+      534
+     ]
+    }
+   }
+  },
+  {
+   "id": "a50",
+   "chapter": "A campaign",
+   "caption": "Each placement has its own tagged link, and is checked in place",
+   "say": "Each placement is checked where it sits, and carries its own tagged link, so its clicks are counted.",
+   "v": {
+    "kind": "screen",
+    "screen": "Placements",
+    "focus": {
+     "rect": [
+      259,
+      444,
+      1167,
+      520
+     ]
+    }
+   }
+  },
+  {
+   "id": "a51",
+   "chapter": "Outreach",
+   "caption": "Leads come from public information only",
+   "say": "Outreach starts with leads, found from public information only. No bought lists, no guessed addresses.",
+   "v": {
+    "kind": "screen",
+    "screen": "Leads",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Where the 126 stand",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a52",
+   "chapter": "Outreach",
+   "caption": "Released once: texts, recipients, mailbox, cap and dates",
+   "say": "A sequence is released once: its texts, recipients, mailbox, daily cap and dates. Changing any of them needs a new approval.",
+   "v": {
+    "kind": "screen",
+    "screen": "SequenceDetail",
+    "focus": [
+     {
+      "text": "The sending plan",
+      "closest": ".card"
+     },
+     {
+      "text": "Released once",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "Released once",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a53",
+   "chapter": "Outreach",
+   "caption": "Each mailbox has a daily cap, and <i>pauses itself</i> early",
+   "say": "Each mailbox keeps a daily cap, and pauses itself at two hard bounces in a day.",
+   "v": {
+    "kind": "screen",
+    "screen": "Mailboxes",
+    "focus": {
+     "rect": [
+      259,
+      488,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "Bounces · 28 days",
+      "nth": 0,
+      "up": 1
+     },
+     {
+      "text": "Bounces · 28 days",
+      "nth": 1,
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a54",
+   "chapter": "Outreach",
+   "caption": "The ramp: 5, 8, 10, 12, 14, 16, 18, 20 a day",
+   "say": "The cap ramps on real mail: a step up after each clean week, a step down after a pause.",
+   "v": {
+    "kind": "screen",
+    "screen": "Mailboxes",
+    "focus": {
+     "rect": [
+      259,
+      705,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "Nine weeks from 5 a day to 14",
+      "pad": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "a55",
+   "chapter": "Outreach",
+   "caption": "A paused mailbox waits for a <em>person</em>",
+   "say": "A paused mailbox stays paused. No timer and no agent resumes it: only its owner or an organization owner.",
+   "v": {
+    "kind": "screen",
+    "screen": "Mailboxes",
+    "focus": {
+     "rect": [
+      259,
+      705,
+      1167,
+      534
+     ]
+    },
+    "marks": [
+     {
+      "text": "It will not start again by itself.",
+      "up": 3
+     },
+     {
+      "text": "Resuming is for Omar",
+      "pad": 10
+     }
+    ]
+   }
+  },
+  {
+   "id": "a56",
+   "chapter": "Outreach",
+   "caption": "The <i>Sorter</i> names each reply. The answer waits for <em>your yes</em>",
+   "say": "The Sorter names each reply. Here two are interested, and each drafted answer waits for your yes.",
+   "v": {
+    "kind": "screen",
+    "screen": "Inbox",
+    "focus": {
+     "rect": [
+      259,
+      299,
+      1167,
+      600
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       260,
+       440,
+       418,
+       252
+      ]
+     },
+     {
+      "text": "The Sorter read it as",
+      "up": 1
+     },
+     {
+      "text": "Answers to “not now” and “out of office” replies",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "a57",
+   "chapter": "Outreach",
+   "caption": "Small lists, a slow ramp, nothing that follows the reader",
+   "say": "What the design refuses: tracking pixels, warm-up pools, and long lists. Next: how the results are read.",
+   "v": {
+    "kind": "cards",
+    "key": "refuses",
+    "eyebrow": "Email outreach",
+    "title": "What the design refuses",
+    "cols": 2,
+    "cards": [
+     {
+      "k": "Refused",
+      "t": "No tracking pixel",
+      "d": "No pixel and no rewritten link. Opens are not measured at all.",
+      "c": "p"
+     },
+     {
+      "k": "Refused",
+      "t": "No warm-up pool",
+      "d": "Warm-up is only a slow ramp of real, released mail.",
+      "c": "p"
+     },
+     {
+      "k": "Refused",
+      "t": "No long lists",
+      "d": "At most 50 people in a sequence.",
+      "c": "p"
+     },
+     {
+      "k": "Refused",
+      "t": "No second mailbox to send more",
+      "d": "A second mailbox is for a second person or product, never for more volume.",
+      "c": "p"
+     }
+    ]
+   }
+  }
+ ]
+}

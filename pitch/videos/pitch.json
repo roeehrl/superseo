@@ -1,0 +1,829 @@
+{
+ "title": "The pitch",
+ "file": "superseo-pitch",
+ "beats": [
+  {
+   "id": "p01",
+   "chapter": "",
+   "say": "This is SuperSEO. It gets a company's products found: in web search, in the answers of AI assistants, in the app stores, on GitHub, in communities, and by email.",
+   "tail": 0.6,
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "eyebrow": "A pitch, from the design",
+    "title": "Your products get <em>found</em>.",
+    "sub": "Search, AI answers, app stores, open source, communities and email outreach. Agents do the work, inside what you approved."
+   }
+  },
+  {
+   "id": "p02",
+   "chapter": "",
+   "say": "What you are about to see is a design. Every screen is a mockup, filled with sample data from a made-up week at a small software company. Nothing here is built yet.",
+   "tail": 0.7,
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "size": "mid",
+    "eyebrow": "Before anything else",
+    "title": "This is a <em>design</em>.",
+    "sub": "Every screen is a mockup with sample data: a made-up week at a small software company. Nothing is built yet."
+   }
+  },
+  {
+   "id": "p03",
+   "chapter": "The problem",
+   "caption": "Getting found is six jobs, and found means something else in each",
+   "say": "Getting found is six different jobs, and found means something different in each. In search, a person typed a need and reached your page. In AI answers, an assistant named you without being asked about you.",
+   "v": {
+    "kind": "cards",
+    "key": "six",
+    "eyebrow": "What found means",
+    "title": "Six surfaces, six different jobs",
+    "cols": 3,
+    "cards": [
+     {
+      "k": "Search",
+      "t": "A person typed a need",
+      "d": "and reached the product's own page."
+     },
+     {
+      "k": "AI answers",
+      "t": "An assistant names it",
+      "d": "when asked a question that does not name it."
+     },
+     {
+      "k": "Stores",
+      "t": "The listing was seen",
+      "d": "by a person searching or browsing the store, who installed."
+     },
+     {
+      "k": "Open source",
+      "t": "A developer found the repository",
+      "d": "could run the project, and came back."
+     },
+     {
+      "k": "Communities",
+      "t": "The maker's own words were read",
+      "d": "in a conversation where the product fits."
+     },
+     {
+      "k": "Email outreach",
+      "t": "A chosen person replied",
+      "d": "No opens are counted: there is no tracking pixel."
+     }
+    ],
+    "show": 6,
+    "hot": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "p04",
+   "chapter": "The problem",
+   "caption": "Getting found is six jobs, and found means something else in each",
+   "say": "In a store, someone saw the listing and installed. On GitHub, a developer could run the project and came back. In a community, someone read the maker's own words. And in outreach, a chosen person replied.",
+   "v": {
+    "kind": "cards",
+    "key": "six",
+    "show": 6,
+    "hot": [
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "p05",
+   "chapter": "The loop",
+   "caption": "One loop for every product, turned by its <i>supervisor</i>",
+   "say": "SuperSEO runs one loop for every product, turned by an agent called that product's supervisor.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": "full"
+   }
+  },
+  {
+   "id": "p06",
+   "chapter": "The loop",
+   "caption": "Understand, plan, campaigns",
+   "say": "It learns the product from its links and its repository. It plans from a playbook for that type of product. And it groups the work into campaigns, one per audience.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": {
+     "rect": [
+      60,
+      180,
+      1190,
+      610
+     ]
+    }
+   }
+  },
+  {
+   "id": "p07",
+   "chapter": "The loop",
+   "caption": "A daily queue, follow-through, and 28-day windows",
+   "say": "Every day it works a queue and follows through on what went out. On twenty-eight day windows it measures, and proposes revisions back into the plan.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": {
+     "rect": [
+      1100,
+      180,
+      1150,
+      610
+     ]
+    }
+   }
+  },
+  {
+   "id": "p08",
+   "chapter": "The loop",
+   "caption": "A person has the last word in <em>six of the seven</em> stages",
+   "say": "Blue is an agent acting. Magenta is a person. A person has the last word in six of the seven stages, and a decision that can be undone does not wait for ever.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowLoop",
+    "focus": "full",
+    "marks": [
+     {
+      "rect": [
+       60,
+       640,
+       2180,
+       130
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "p09",
+   "chapter": "How it is built",
+   "caption": "Routes are the only way in",
+   "say": "Underneath is one rule: routes are the only way in. The app, a coding agent through the MCP connector, and the platform's own agents all call the same API routes, each as an identified caller.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowArchitecture",
+    "focus": "full"
+   }
+  },
+  {
+   "id": "p10",
+   "chapter": "How it is built",
+   "caption": "One pipeline: roles, limits and the audit log are written once",
+   "say": "So roles, limits and the audit log are written once, in one pipeline. An agent's tool call is a route call as that agent. And in Postgres, every row belongs to one organization.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowArchitecture",
+    "focus": {
+     "rect": [
+      40,
+      420,
+      1300,
+      520
+     ]
+    },
+    "marks": [
+     {
+      "text": "the main routes, each through",
+      "up": 1
+     },
+     {
+      "text": "every row belongs to one",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "p11",
+   "chapter": "How it is built",
+   "caption": "One <i>supervisor</i> per product, with specialists under it",
+   "say": "One supervisor per product runs the loop, with specialists under it: a learner, a planner, a listener, a drafter, a reviewer, an analyst. Every run records its steps, its time and its cost.",
+   "v": {
+    "kind": "screen",
+    "screen": "Agents",
+    "focus": {
+     "rect": [
+      259,
+      326,
+      1167,
+      700
+     ]
+    }
+   }
+  },
+  {
+   "id": "p12",
+   "chapter": "How it is built",
+   "caption": "No agent can approve anything",
+   "say": "And no agent can approve anything. What an agent prepares leaves under your yes.",
+   "v": {
+    "kind": "screen",
+    "screen": "Agents",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "sel": ".kpis"
+     }
+    ],
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p13",
+   "chapter": "The release rule",
+   "caption": "Eight checks on every draft, in a fixed order",
+   "say": "Every draft passes eight checks, in a fixed order, before it can leave. The text tier, the fact sheet, the never-say list, mechanical rules, the place's own rulebook, pacing, near duplicates, and a reviewer model.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "rect": [
+      259,
+      281,
+      1167,
+      655
+     ]
+    },
+    "marks": [
+     {
+      "text": "The eight checks, in order",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p14",
+   "chapter": "The release rule",
+   "caption": "Nothing goes out that is not on the <em>fact sheet</em>",
+   "say": "Here, check two stopped on one phrase: cuts review time in half. That claim is not on the product's fact sheet, so it cannot go out, whoever wrote it.",
+   "v": {
+    "kind": "screen",
+    "screen": "Draft",
+    "focus": {
+     "text": "The post",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "The fact sheet check stopped on",
+      "up": 3
+     }
+    ]
+   }
+  },
+  {
+   "id": "p15",
+   "chapter": "The release rule",
+   "caption": "Your yes is bound to the exact text and the exact list",
+   "say": "Then a person says yes. The request shows exactly what would go out, and the yes is bound to that text and that list by a fingerprint. If either changes, it asks again.",
+   "v": {
+    "kind": "screen",
+    "screen": "Approvals",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Email sequence to 38 more Nordic architecture studios",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "Email sequence to 38 more Nordic architecture studios",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p16",
+   "chapter": "Running alone",
+   "caption": "A <em>standing approval</em>: a scope, approved once",
+   "say": "Approving every single item would turn you into a babysitter. So you can approve a scope once: one product, one kind of text, one account, with caps, a budget and an end date.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "In one sentence",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "In one sentence",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p17",
+   "chapter": "Running alone",
+   "caption": "Inside it, a text leaves by itself. Outside it, it waits for you",
+   "say": "Inside the scope, a text that passes all eight checks, and a second reader from the other model provider, goes out by itself. Anything outside it still waits for your yes.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": {
+     "text": "Who qualifies",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Inside it",
+      "nth": 1,
+      "up": 2
+     },
+     {
+      "text": "Outside it: still a yes each time",
+      "up": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "p18",
+   "chapter": "Running alone",
+   "caption": "The release step is code. No agent can give an approval",
+   "say": "The release step is plain code, not a model's judgment. It checks six things: the scope, the eight checks, the second reader, the caps and the budget, breakpoints, and who wrote the text.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowRunsAlone",
+    "focus": {
+     "rect": [
+      70,
+      450,
+      1760,
+      560
+     ]
+    },
+    "marks": [
+     {
+      "text": "The release step checks six things, by code",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "p19",
+   "chapter": "Running alone",
+   "caption": "It stops itself. Only a <em>person</em> resumes it",
+   "say": "And it stops itself. A removed post, a complaint, a failing mailbox: eight such trips pause a standing approval. Only a person can resume it.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowRunsAlone",
+    "focus": {
+     "rect": [
+      1560,
+      190,
+      1000,
+      640
+     ]
+    },
+    "marks": [
+     {
+      "text": "One of eight trips",
+      "up": 1
+     },
+     {
+      "text": "Only a person resumes it",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "p20",
+   "chapter": "Running alone",
+   "caption": "The home screen leads with one line: until when it runs alone",
+   "say": "So the home screen leads with one line: until when the platform runs alone. In this sample, Monday the first of February, with a first stop this Thursday.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Runs alone until",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p21",
+   "chapter": "Running alone",
+   "caption": "Each product has its own date, and a <em>first stop</em>",
+   "say": "Each product has its own date. The magenta dot is the first stop: the first thing that will wait for a person, unless you approve it before then.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "text": "Runs alone until",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "p22",
+   "chapter": "Running alone",
+   "caption": "What went out by itself, and what was decided without you",
+   "say": "Below it: what went out by itself, twenty items since Monday the fourth in this sample. And what was decided without you after a day with no answer, each with an undo.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": [
+     {
+      "text": "Went out by itself",
+      "closest": ".card"
+     },
+     {
+      "text": "Decided without you",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "Went out by itself",
+      "closest": ".card"
+     },
+     {
+      "text": "Decided without you",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p23",
+   "chapter": "Running alone",
+   "caption": "Nine things are yours, and none of them stops the rest",
+   "say": "Then your queue. Nine things are yours here, and none of them stops the rest.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": {
+     "rect": [
+      259,
+      1012,
+      1167,
+      560
+     ]
+    }
+   }
+  },
+  {
+   "id": "p24",
+   "chapter": "Using it",
+   "caption": "Setup: paste what exists",
+   "say": "Setting up a product takes five steps. You paste what exists: a site, a repository, a store listing, a package page.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": {
+     "rect": [
+      118,
+      80,
+      1204,
+      640
+     ]
+    },
+    "marks": [
+     {
+      "text": "What exists",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p25",
+   "chapter": "Using it",
+   "caption": "The <i>Learner</i> reads it and proposes a profile",
+   "say": "An agent called the Learner reads it, and proposes what the product is. Here it read forty-one pages and files in six minutes.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "rect": [
+      118,
+      80,
+      1204,
+      650
+     ]
+    },
+    "marks": [
+     {
+      "text": "Read by the Learner",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p26",
+   "chapter": "Using it",
+   "caption": "You confirm the facts. Agents may claim only what is on the sheet",
+   "say": "Every fact it found carries where it was read. You confirm them, and from then on agents may only claim what is on that sheet.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "Facts found",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "p27",
+   "chapter": "Using it",
+   "caption": "The first plan says what it asks of you",
+   "say": "Then the first plan. In this sample, fifteen items on four surfaces, and it says what it asks of you: about forty minutes a week.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard4Plan",
+    "focus": {
+     "rect": [
+      118,
+      80,
+      1204,
+      560
+     ]
+    },
+    "marks": [
+     {
+      "text": "What the plan asks of you",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p28",
+   "chapter": "Using it",
+   "caption": "A product's page: one bearing for each way it is found",
+   "say": "Each product gets a page that shows how it is found. One bearing for each way people arrive, this window against the one before.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductOverview",
+    "focus": {
+     "text": "Exposure rose",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "p29",
+   "chapter": "Using it",
+   "caption": "AI answers: a sample with a range, never a rank",
+   "say": "AI answers are measured as a sample with a range, never as a rank. Each prompt is run eight times on each engine, because the same prompt gives a different answer each time.",
+   "v": {
+    "kind": "screen",
+    "screen": "ProductAIAnswers",
+    "focus": {
+     "sel": ".card.contours"
+    }
+   }
+  },
+  {
+   "id": "p30",
+   "chapter": "Using it",
+   "caption": "One sitting a week, about fifteen minutes",
+   "say": "Your one fixed sitting is a weekly review of about fifteen minutes. Read what left, undo what you would have decided differently, and let it run again.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "The sitting, in order",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p31",
+   "chapter": "Using it",
+   "caption": "When it needs you, it reaches you, and it <em>nudges</em>",
+   "say": "And when it needs you, it reaches you: in the app, by push and by email, at three strengths. A stop repeats until someone acts, and after four hours it also goes to a backup person.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailStop",
+    "focus": {
+     "rect": [
+      0,
+      0,
+      1080,
+      493
+     ]
+    }
+   }
+  },
+  {
+   "id": "p32",
+   "chapter": "Agent native",
+   "caption": "Everything a button does, an <i>agent</i> can do",
+   "say": "Everything a button does, an agent can do. The catalog in this design has 482 operations, and a coding agent can call 452 of them through the MCP connector.",
+   "v": {
+    "kind": "screen",
+    "screen": "Operations",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      658
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Parity",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p33",
+   "chapter": "Agent native",
+   "caption": "Thirty named exceptions: what only a person does",
+   "say": "The other thirty are named exceptions, things only a person does: giving an approval, connecting an account, entering a secret.",
+   "v": {
+    "kind": "screen",
+    "screen": "Operations",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      658
+     ]
+    },
+    "marks": [
+     {
+      "text": "The named exceptions",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p34",
+   "chapter": "Agent native",
+   "caption": "A coding agent shows its work in the page",
+   "say": "And when your coding agent works, it shows its work in the page. Here it replaced the flagged claim with a confirmed fact, saved a new version, and left the request for approval to you.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentShowing",
+    "focus": {
+     "rect": [
+      0,
+      0,
+      1440,
+      650
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".agentbar"
+     },
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "p35",
+   "chapter": "What it never does",
+   "caption": "Rules that cannot be switched off",
+   "say": "Some things it never does. It never sends in your name without your yes. It never takes an approval from an agent. It never invents a claim, a rating or a quote.",
+   "v": {
+    "kind": "cards",
+    "key": "never",
+    "eyebrow": "By design",
+    "title": "What it never does",
+    "cols": 3,
+    "cards": [
+     {
+      "k": "Never",
+      "c": "p",
+      "t": "Sends in your name without your yes",
+      "d": "That exact item, or a standing approval it is inside."
+     },
+     {
+      "k": "Never",
+      "c": "p",
+      "t": "Takes an approval from an agent",
+      "d": "Not from a prompt inside a coding agent, and not from a script."
+     },
+     {
+      "k": "Never",
+      "c": "p",
+      "t": "Invents a claim",
+      "d": "No testimonial, rating, download count, customer or quote."
+     },
+     {
+      "k": "Never",
+      "t": "Reads back a secret",
+      "d": "No one reads back a key, a password or a cookie."
+     },
+     {
+      "k": "Never",
+      "t": "Shows one rank as a fact",
+      "d": "Samples with a range are the only stored form."
+     },
+     {
+      "k": "Never",
+      "t": "Writes text addressed to AI models",
+      "d": "Not in a page, a link, a file or a button."
+     }
+    ],
+    "show": 6,
+    "hot": [
+     0,
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "id": "p36",
+   "chapter": "What it never does",
+   "caption": "Rules that cannot be switched off",
+   "say": "It never reads back a secret. It never shows one rank as a fact. And it never writes text addressed to AI models.",
+   "v": {
+    "kind": "cards",
+    "key": "never",
+    "show": 6,
+    "hot": [
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "p37",
+   "chapter": "",
+   "say": "The design goal fits in one sentence. You are a captain, not a crew member. You set the course about once a week. The platform works for days, stops itself when something is wrong, and reaches you when it needs you.",
+   "tail": 0.7,
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "eyebrow": "The goal",
+    "title": "A <em>captain</em>, not a crew member.",
+    "sub": "You set the course about once a week. The platform works for days, stops itself when something is wrong, and reaches you when it needs you."
+   }
+  },
+  {
+   "id": "p38",
+   "chapter": "",
+   "say": "That is SuperSEO, as designed. Nothing is built yet. The deck walks through setup, a product, a campaign and a day. Two more films cover setting up, and using it in depth.",
+   "tail": 1.6,
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "size": "mid",
+    "eyebrow": "As designed",
+    "title": "Nothing is built yet.",
+    "sub": "The deck walks through setup, a product, a campaign and a day. Two more films cover setting up, and using it in depth."
+   }
+  }
+ ]
+}

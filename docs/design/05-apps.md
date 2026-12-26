@@ -206,7 +206,7 @@ someone else. They are fields of `notification_schedules`
 |---|---|
 | Quiet hours | A start and an end, in the person's own time zone. Between them the push and the email of a `needs_you` notice are held back and sent when the hours end. In-app notices are not held: they are there when the person opens the app. Off until the person sets them |
 | What quiet hours never hold | A `stop`. Work has stopped, or a clock is running |
-| The digest | One email a day at the time the person chose, and at 08:00 in their time zone until they choose (**Assumed**). A day with nothing to tell sends no digest. A person may switch it off: what would have waited for the digest is then in the app only, and the email at 48 hours and the nudge at 24 hours still come |
+| The digest | One email a day at the time the person chose, and at 07:00 in their time zone, as quiet hours end, until they choose (**Assumed**). A day with nothing to tell sends no digest. A person may switch it off: what would have waited for the digest is then in the app only, and the email at 48 hours and the nudge at 24 hours still come |
 | The review day | `review_day`: the day of the person's weekly review, Monday until they choose. On that day the digest is the weekly review's email |
 | No second notice | Nothing in a digest is sent a second time as its own notice, apart from the nudges of §6.1. An item that already went out as a notice is in the digest as a line |
 | One notice for one sitting | What one turn of a supervisor asks of one person at one urgency goes out as one push and one email that lists each item, not as one for each item. A plan of twelve proposed items is one notice |

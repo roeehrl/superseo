@@ -82,7 +82,7 @@ every item that leaves, and a hash that must match.
 Never under a standing approval, always a yes for the item: billing changes, deleting data,
 a store listing experiment's start, an answer to a complaint or a hostile message, the first
 use of a newly connected account, anything a breakpoint catches, and **any text supplied by
-a person's coding agent** (it was not written under the platform's own brief, and a
+a person's coding agent** (**Decided**, D63) (it was not written under the platform's own brief, and a
 compromised agent must not be able to push text out).
 
 ### 2.3 When an item leaves by itself

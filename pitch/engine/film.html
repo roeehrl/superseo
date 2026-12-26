@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>film</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&display=swap">
+<style>
+:root{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --sea:#86A6FF; --ok:#55CF92; --wait:#F0C150; --danger:#FF8073;
+  --fd:"Bricolage Grotesque","Avenir Next",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --fs:"Newsreader",Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:var(--paper);color:var(--ink);
+  font-family:var(--ft);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+#stage{position:absolute;inset:0;overflow:hidden;background:
+  radial-gradient(1200px 700px at 78% -10%, rgba(134,166,255,.10), transparent 60%),
+  radial-gradient(900px 600px at 6% 108%, rgba(238,116,191,.09), transparent 60%),
+  var(--paper)}
+#grid{position:absolute;inset:0;opacity:.5;background-image:
+  linear-gradient(to right, rgba(229,237,235,.035) 1px, transparent 1px),
+  linear-gradient(to bottom, rgba(229,237,235,.035) 1px, transparent 1px);
+  background-size:120px 120px;background-position:-1px -1px}
+.layer{position:absolute;inset:0;will-change:opacity;display:none}
+
+/* top bar */
+#bar{position:absolute;left:60px;right:60px;top:26px;height:44px;display:flex;align-items:center;gap:18px;z-index:50}
+#bar .logo{width:30px;height:30px;color:var(--ink)}
+#bar .wordmark{font-family:var(--fd);font-weight:700;font-size:22px;letter-spacing:-.02em}
+#bar .wordmark b{color:var(--brand);font-weight:700}
+#bar .sep{width:1px;height:20px;background:var(--line-2)}
+#bar .film{font-family:var(--fm);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+#bar .chap{font-family:var(--fm);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+#bar .grow{flex:1}
+#bar .where{font-family:var(--fm);font-size:15px;letter-spacing:.04em;color:var(--ink-2)}
+#bar .tag{font-family:var(--fm);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--wait);
+  border:1px solid rgba(240,193,80,.45);border-radius:4px;padding:6px 10px 5px}
+
+/* caption */
+#cap{position:absolute;left:60px;right:60px;bottom:34px;height:112px;z-index:50;display:flex;align-items:center;gap:22px}
+#cap .tick{width:6px;align-self:stretch;margin:14px 0;border-radius:3px;background:var(--brand);flex:none}
+#cap .txt{font-family:var(--fd);font-weight:600;font-size:40px;line-height:48px;letter-spacing:-.018em;color:var(--ink);
+  max-width:1640px;text-wrap:balance}
+#cap .txt em{font-style:normal;color:var(--brand)}
+#cap .txt i{font-style:normal;color:var(--sea)}
+#prog{position:absolute;left:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--sea),var(--brand));z-index:60}
+#progbg{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(229,237,235,.08);z-index:59}
+
+/* a mockup in a window */
+.win{position:absolute;overflow:hidden;border-radius:14px;background:#F1F4F0;
+  box-shadow:0 0 0 1px rgba(229,237,235,.14), 0 30px 80px rgba(0,0,0,.55), 0 4px 18px rgba(0,0,0,.4)}
+.board{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.board img{position:absolute;left:0;top:0;display:block}
+.board svg{position:absolute;left:0;top:0}
+
+/* title card */
+.title{position:absolute;left:150px;right:150px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center}
+.title .eyebrow{font-family:var(--fm);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+.title h1{font-family:var(--fd);font-weight:700;font-size:118px;line-height:120px;letter-spacing:-.035em;margin-top:26px;max-width:1500px;text-wrap:balance}
+.title h1.mid{font-size:92px;line-height:98px}
+.title h1 em{font-style:normal;color:var(--brand)}
+.title h1 i{font-style:normal;color:var(--sea)}
+.title p{font-family:var(--ft);font-size:36px;line-height:50px;color:var(--ink-2);margin-top:34px;max-width:1280px;text-wrap:pretty}
+.title .hz{margin-top:56px;height:26px;position:relative;width:1400px}
+.title .hz .ln{position:absolute;left:0;top:12px;height:2px;background:linear-gradient(90deg,var(--sea),var(--sea) 70%,var(--brand));border-radius:2px}
+.title .hz .stop{position:absolute;top:3px;width:20px;height:20px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 6px rgba(238,116,191,.18)}
+.title .foot{position:absolute;left:0;bottom:170px;font-family:var(--fm);font-size:18px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+
+/* cards */
+.cardsv{position:absolute;left:60px;right:60px;top:96px;bottom:170px;display:flex;flex-direction:column}
+.cardsv .eyebrow, .codev .eyebrow, .phonesv .eyebrow{font-family:var(--fm);font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand)}
+.cardsv h2, .codev h2, .phonesv h2{font-family:var(--fd);font-weight:700;font-size:60px;line-height:66px;letter-spacing:-.028em;margin-top:10px;max-width:1700px}
+.cardsv .gridc{display:grid;gap:18px;margin-top:auto;margin-bottom:auto;padding:24px 0 8px}
+.cardc{background:linear-gradient(180deg,rgba(23,38,44,.92),rgba(17,29,34,.92));border:1px solid var(--line);border-radius:12px;padding:24px 26px 26px;position:relative;overflow:hidden}
+.cardc .k{font-family:var(--fm);font-size:17px;letter-spacing:.1em;text-transform:uppercase;color:var(--sea)}
+.cardc.p .k{color:var(--brand)}
+.cardc.g .k{color:var(--ok)}
+.cardc.w .k{color:var(--wait)}
+.cardc .t{font-family:var(--fd);font-weight:650;font-size:31px;line-height:37px;letter-spacing:-.015em;margin-top:10px}
+.cardc .d{font-size:22px;line-height:31px;color:var(--ink-2);margin-top:10px;text-wrap:pretty}
+.cardc .d b{color:var(--ink);font-weight:600}
+.cardc .d code, .notes code{font-family:var(--fm);font-size:.88em;color:var(--sea);background:rgba(134,166,255,.1);padding:1px 6px;border-radius:4px}
+.cardc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--sea);opacity:0}
+.cardc.hot::before{opacity:1}
+.cardc.p.hot::before{background:var(--brand)}
+.cardc.g.hot::before{background:var(--ok)}
+.cardc.w.hot::before{background:var(--wait)}
+
+/* code */
+.codev{position:absolute;left:60px;right:60px;top:96px;bottom:170px}
+.codev .cols{display:flex;gap:28px;margin-top:30px;align-items:flex-start}
+.codev pre{flex:1.25;background:#060C0E;border:1px solid var(--line);border-radius:12px;padding:26px 30px;font-family:var(--fm);font-size:23px;line-height:35px;color:var(--ink-2);white-space:pre-wrap;min-height:420px}
+.codev pre .ln{display:block}
+.codev pre .k{color:var(--sea)} .codev pre .s{color:var(--ok)} .codev pre .c{color:var(--ink-3)} .codev pre .m{color:var(--brand)} .codev pre .w{color:var(--wait)} .codev pre .i{color:var(--ink)}
+.notes{flex:1;display:flex;flex-direction:column;gap:14px}
+.notes .n{background:rgba(23,38,44,.9);border:1px solid var(--line);border-radius:12px;padding:20px 24px;font-size:24px;line-height:34px;color:var(--ink-2)}
+.notes .n b{color:var(--ink);font-weight:600}
+.notes .n .k{display:block;font-family:var(--fm);font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--sea);margin-bottom:6px}
+
+/* phones */
+.phonesv{position:absolute;left:60px;right:60px;top:96px;bottom:170px}
+.phonesv .rowp{position:absolute;left:0;right:0;bottom:0;top:120px;display:flex;justify-content:center;gap:56px;align-items:flex-start}
+.phonesv.side .rowp{justify-content:flex-end;right:40px}
+.phonesv .ph{width:322px;flex:none;text-align:center}
+.phonesv .ph .dev{width:322px;height:696px;border-radius:44px;overflow:hidden;background:#000;border:7px solid #1B2A30;box-shadow:0 0 0 1px rgba(229,237,235,.18),0 26px 60px rgba(0,0,0,.6)}
+.phonesv .ph .dev img{width:308px;height:auto;display:block}
+.phonesv .ph .lb{font-family:var(--fm);font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-top:14px}
+.phonesv .sidetext{position:absolute;left:0;top:150px;width:660px}
+.phonesv .sidetext .n{font-size:28px;line-height:40px;color:var(--ink-2);padding:16px 0;border-top:1px solid var(--line)}
+.phonesv .sidetext .n b{color:var(--ink);font-weight:600}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="layers"></div>
+  <div id="bar">
+    <svg class="logo" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" stroke="#EE74BF" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" fill="#EE74BF"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg>
+    <span class="wordmark">Super<b>SEO</b></span>
+    <span class="sep"></span><span class="film" id="b-film"></span>
+    <span class="sep" id="b-sep2"></span><span class="chap" id="b-chap"></span>
+    <span class="grow"></span>
+    <span class="where" id="b-where"></span>
+    <span class="tag" id="b-tag">Design mockup · sample data</span>
+  </div>
+  <div id="cap"><div class="tick" id="c-tick"></div><div class="txt" id="c-txt"></div></div>
+  <div id="progbg"></div><div id="prog"></div>
+</div>
+<script>
+(() => {
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const ramp = (t, a, b) => clamp((t - a) / (b - a));
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+
+const AREA = { x: 60, y: 92, w: 1800, h: 822 };   // where a mockup window may sit
+const FADE = 0.55, DRIFT = 0;
+let D = null, INST = [], beatInst = [];
+
+function keyOf(b) {
+  const v = b.v;
+  if (v.kind === 'screen') return 'screen:' + v.screen + ':' + (v.take || '');
+  return v.kind + ':' + (v.key || b.id);
+}
+
+/* ---------- a mockup screen ---------- */
+function buildScreen(inst) {
+  const v0 = inst.beats[0].v;
+  const bw = v0.bw, bh = v0.bh;
+  const sMin = v0.fit === 'contain' ? Math.min(AREA.w / bw, AREA.h / bh) : Math.min(AREA.w / bw, 1.7);
+  const ww = Math.min(AREA.w, Math.round(bw * sMin)), wh = Math.min(AREA.h, Math.round(bh * sMin));
+  const wx = AREA.x + (AREA.w - ww) / 2, wy = AREA.y + (AREA.h - wh) / 2;
+  const win = el('div', 'win');
+  win.style.cssText = `left:${wx}px;top:${wy}px;width:${ww}px;height:${wh}px;background:${v0.bg || '#F1F4F0'}`;
+  const board = el('div', 'board');
+  board.style.width = bw + 'px'; board.style.height = bh + 'px';
+  const img = new Image(); img.decoding = 'sync'; img.src = v0.img; img.style.width = bw + 'px'; img.style.height = bh + 'px';
+  board.appendChild(img);
+  const svgns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgns, 'svg');
+  svg.setAttribute('width', bw); svg.setAttribute('height', bh); svg.setAttribute('viewBox', `0 0 ${bw} ${bh}`);
+  const veil = document.createElementNS(svgns, 'path');
+  veil.setAttribute('fill', '#061014'); veil.setAttribute('fill-rule', 'evenodd'); veil.style.opacity = 0;
+  svg.appendChild(veil); board.appendChild(svg);
+  win.appendChild(board); inst.layer.appendChild(win);
+  inst.img = img;
+  const sMax = v0.smax || 2.15;
+  const cam = (r, pan) => {
+    let s = clamp(Math.min(ww / r.w, wh / r.h), sMin, sMax);
+    if (pan && r.h * s > wh) s = clamp(ww / r.w, sMin, sMax);
+    const hw = ww / (2 * s), hh = wh / (2 * s);
+    const cx = bw * s <= ww ? bw / 2 : clamp(r.x + r.w / 2, hw, bw - hw);
+    const fitY = (c) => (bh * s <= wh ? bh / 2 : clamp(c, hh, bh - hh));
+    if (r.h * s > wh + 1) {
+      const y0 = fitY(r.y + hh), y1 = fitY(r.y + r.h - hh);
+      return { s, cx, y0, y1: pan ? y1 : y0 };
+    }
+    const c = fitY(r.y + r.h / 2);
+    return { s, cx, y0: c, y1: c };
+  };
+  const holes = (marks) => {
+    let d = `M0 0H${bw}V${bh}H0Z`;
+    for (const m of marks) {
+      const rr = Math.min(10, m.w / 2, m.h / 2), x = m.x, y = m.y, w = m.w, h = m.h;
+      d += `M${x + rr} ${y}H${x + w - rr}A${rr} ${rr} 0 0 1 ${x + w} ${y + rr}V${y + h - rr}A${rr} ${rr} 0 0 1 ${x + w - rr} ${y + h}H${x + rr}A${rr} ${rr} 0 0 1 ${x} ${y + h - rr}V${y + rr}A${rr} ${rr} 0 0 1 ${x + rr} ${y}Z`;
+    }
+    return d;
+  };
+  inst.cams = inst.beats.map((b) => cam(b.v.focus, !!b.v.pan));
+  inst.paths = inst.beats.map((b) => (b.v.marks && b.v.marks.length ? holes(b.v.marks) : null));
+  inst.sig = inst.beats.map((b) => JSON.stringify(b.v.marks || []));
+  let lastPath = null;
+  inst.seek = (t) => {
+    let k = inst.beats.findIndex((b) => t < b.t1);
+    if (k < 0) k = inst.beats.length - 1;
+    const b = inst.beats[k], c = inst.cams[k], dur = b.t1 - b.t0;
+    const p = clamp((t - b.t0) / dur);
+    let s, cx, cy;
+    const panY = lerp(c.y0, c.y1, ease(ramp(p, .22, .94)));
+    if (k === 0) { s = c.s; cx = c.cx; cy = panY; }
+    else {
+      const a = inst.cams[k - 1];
+      const mv = Math.min(1.15, dur * .55);
+      const e = ease(clamp((t - b.t0) / mv));
+      s = lerp(a.s * (1 + DRIFT), c.s, e); cx = lerp(a.cx, c.cx, e); cy = lerp(a.y1, panY, e);
+    }
+    s *= 1 + DRIFT * p;
+    const tx = ww / 2 - cx * s, ty = wh / 2 - cy * s;
+    board.style.transform = `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${s.toFixed(5)})`;
+    // the veil that lights the part being talked about
+    const path = inst.paths[k];
+    let o = 0;
+    if (path) {
+      const sameBefore = k > 0 && inst.sig[k - 1] === inst.sig[k];
+      const sameAfter = k < inst.beats.length - 1 && inst.sig[k + 1] === inst.sig[k];
+      const a = sameBefore ? 1 : ramp(t, b.t0 + .45, b.t0 + .95);
+      const z = sameAfter ? 1 : 1 - ramp(t, b.t1 - .3, b.t1 - .05);
+      o = Math.min(a, z) * (b.v.dim == null ? .52 : b.v.dim);
+      if (path !== lastPath) { veil.setAttribute('d', path); lastPath = path; }
+    }
+    veil.style.opacity = o.toFixed(3);
+  };
+}
+
+/* ---------- a title card ---------- */
+function buildTitle(inst) {
+  const v = inst.beats[0].v;
+  const box = el('div', 'title');
+  const eb = el('div', 'eyebrow', v.eyebrow || '');
+  const h = el('h1', v.size === 'mid' ? 'mid' : '', v.title);
+  const p = el('p', '', v.sub || '');
+  const hz = el('div', 'hz', '<div class="ln"></div><div class="stop"></div>');
+  box.append(eb, h, p, hz);
+  if (v.foot) box.append(el('div', 'foot', v.foot));
+  inst.layer.appendChild(box);
+  const ln = hz.querySelector('.ln'), stop = hz.querySelector('.stop');
+  const t0 = inst.t0;
+  inst.seek = (t) => {
+    const a = (d) => easeOut(ramp(t, t0 + d, t0 + d + .7));
+    eb.style.opacity = a(.1);
+    h.style.opacity = a(.2); h.style.transform = `translateY(${(1 - a(.2)) * 22}px)`;
+    p.style.opacity = a(.55); p.style.transform = `translateY(${(1 - a(.55)) * 16}px)`;
+    const w = ease(ramp(t, t0 + .5, t0 + 2.4)) * 1380;
+    ln.style.width = w + 'px'; stop.style.left = (w - 4) + 'px';
+    stop.style.opacity = ramp(t, t0 + .5, t0 + .8);
+  };
+}
+
+/* ---------- cards that arrive one by one ---------- */
+function buildCards(inst) {
+  const v = inst.beats[0].v;
+  const box = el('div', 'cardsv');
+  box.append(el('div', 'eyebrow', v.eyebrow || ''), el('h2', '', v.title || ''));
+  const grid = el('div', 'gridc');
+  grid.style.gridTemplateColumns = `repeat(${v.cols || 3}, 1fr)`;
+  const cards = v.cards.map((c) => {
+    const e = el('div', 'cardc ' + (c.c || ''), `<div class="k">${c.k || ''}</div><div class="t">${c.t}</div>` + (c.d ? `<div class="d">${c.d}</div>` : ''));
+    grid.appendChild(e); return e;
+  });
+  box.appendChild(grid); inst.layer.appendChild(box);
+  // when does each card first show, and which beat makes it hot
+  const first = cards.map((_, i) => { const b = inst.beats.find((bb) => (bb.v.show == null ? cards.length : bb.v.show) > i); return b ? b.t0 : Infinity; });
+  inst.seek = (t) => {
+    let k = inst.beats.findIndex((b) => t < b.t1); if (k < 0) k = inst.beats.length - 1;
+    const b = inst.beats[k];
+    const hot = b.v.hot;
+    cards.forEach((e, i) => {
+      const order = cards.filter((_, j) => first[j] === first[i] && j < i).length;
+      const a = easeOut(ramp(t, first[i] + .25 + order * .12, first[i] + .85 + order * .12));
+      const isHot = hot == null ? null : (Array.isArray(hot) ? hot.includes(i) : hot === i);
+      const dimTo = isHot === false ? .62 : 1;
+      const prev = k > 0 ? inst.beats[k - 1].v.hot : null;
+      const wasHot = prev == null ? null : (Array.isArray(prev) ? prev.includes(i) : prev === i);
+      const dimFrom = wasHot === false ? .62 : 1;
+      const dm = lerp(dimFrom, dimTo, ease(ramp(t, b.t0, b.t0 + .5)));
+      e.style.opacity = (a * dm).toFixed(3);
+      e.style.transform = `translateY(${((1 - a) * 18).toFixed(2)}px)`;
+      e.classList.toggle('hot', isHot === true);
+    });
+  };
+}
+
+/* ---------- a call or a record, line by line ---------- */
+function buildCode(inst) {
+  const v = inst.beats[0].v;
+  const box = el('div', 'codev');
+  box.append(el('div', 'eyebrow', v.eyebrow || ''), el('h2', '', v.title || ''));
+  const cols = el('div', 'cols');
+  const pre = el('pre');
+  const lines = v.code.map((ln) => { const s = el('span', 'ln', ln === '' ? '&nbsp;' : ln); pre.appendChild(s); return s; });
+  const notes = el('div', 'notes');
+  const ns = (v.notes || []).map((n) => { const e = el('div', 'n', (n.k ? `<span class="k">${n.k}</span>` : '') + n.t); notes.appendChild(e); return e; });
+  cols.append(pre, notes); box.appendChild(cols); inst.layer.appendChild(box);
+  const firstL = lines.map((_, i) => { const b = inst.beats.find((bb) => (bb.v.show == null ? lines.length : bb.v.show) > i); return b ? b.t0 : Infinity; });
+  const firstN = ns.map((_, i) => { const b = inst.beats.find((bb) => (bb.v.notes_show == null ? ns.length : bb.v.notes_show) > i); return b ? b.t0 : Infinity; });
+  inst.seek = (t) => {
+    lines.forEach((e, i) => { const order = lines.filter((_, j) => firstL[j] === firstL[i] && j < i).length; e.style.opacity = easeOut(ramp(t, firstL[i] + .2 + order * .05, firstL[i] + .6 + order * .05)).toFixed(3); });
+    ns.forEach((e, i) => { const a = easeOut(ramp(t, firstN[i] + .3, firstN[i] + .9)); e.style.opacity = a.toFixed(3); e.style.transform = `translateY(${((1 - a) * 14).toFixed(2)}px)`; });
+  };
+}
+
+/* ---------- phone screens ---------- */
+function buildPhones(inst) {
+  const v = inst.beats[0].v;
+  const box = el('div', 'phonesv' + (v.notes ? ' side' : ''));
+  box.append(el('div', 'eyebrow', v.eyebrow || ''), el('h2', '', v.title || ''));
+  const row = el('div', 'rowp');
+  const phones = v.phones.map((p) => {
+    const e = el('div', 'ph', `<div class="dev"><img src="${p.img}" decoding="sync"></div><div class="lb">${p.label || ''}</div>`);
+    row.appendChild(e); return e;
+  });
+  box.appendChild(row);
+  let ns = [];
+  if (v.notes) { const st = el('div', 'sidetext'); ns = v.notes.map((n) => { const e = el('div', 'n', n); st.appendChild(e); return e; }); box.appendChild(st); }
+  inst.layer.appendChild(box);
+  inst.imgs = [...box.querySelectorAll('img')];
+  const firstP = phones.map((_, i) => { const b = inst.beats.find((bb) => (bb.v.show == null ? phones.length : bb.v.show) > i); return b ? b.t0 : Infinity; });
+  const firstN = ns.map((_, i) => { const b = inst.beats.find((bb) => (bb.v.notes_show == null ? ns.length : bb.v.notes_show) > i); return b ? b.t0 : Infinity; });
+  inst.seek = (t) => {
+    let k = inst.beats.findIndex((b) => t < b.t1); if (k < 0) k = inst.beats.length - 1;
+    const hot = inst.beats[k].v.hot;
+    phones.forEach((e, i) => {
+      const order = phones.filter((_, j) => firstP[j] === firstP[i] && j < i).length;
+      const a = easeOut(ramp(t, firstP[i] + .2 + order * .14, firstP[i] + .9 + order * .14));
+      e.style.opacity = (a * (hot == null || hot === i ? 1 : .5)).toFixed(3);
+      e.style.transform = `translateY(${((1 - a) * 26).toFixed(2)}px)`;
+    });
+    ns.forEach((e, i) => { const a = easeOut(ramp(t, firstN[i] + .3, firstN[i] + .9)); e.style.opacity = a.toFixed(3); });
+  };
+}
+
+const BUILD = { screen: buildScreen, title: buildTitle, cards: buildCards, code: buildCode, phones: buildPhones };
+
+window.FILM = {
+  async load(data, range) {
+    D = data; INST = []; beatInst = [];
+    $('layers').innerHTML = '';
+    $('b-film').textContent = data.title || '';
+    const from = range ? range[0] : 0, to = range ? range[1] : data.total;
+    let cur = null;
+    data.beats.forEach((b, i) => {
+      const k = keyOf(b);
+      if (!cur || cur.key !== k) { cur = { key: k, beats: [], t0: b.t0, t1: b.t1, kind: b.v.kind }; INST.push(cur); }
+      cur.beats.push(b); cur.t1 = b.t1; beatInst[i] = cur;
+    });
+    const waits = [];
+    INST.forEach((inst, n) => {
+      inst.z = n + 1;
+      if (inst.kind === 'screen') {
+        const v0 = inst.beats[0].v;
+        const sMin = v0.fit === 'contain' ? Math.min(AREA.w / v0.bw, AREA.h / v0.bh) : Math.min(AREA.w / v0.bw, 1.7);
+        inst.geo = [Math.min(AREA.w, Math.round(v0.bw * sMin)), Math.min(AREA.h, Math.round(v0.bh * sMin))].join(',');
+      }
+      if (inst.t1 < from - FADE - .1 || inst.t0 > to + .1) return;   // not needed for this stretch
+      inst.layer = el('div', 'layer'); inst.layer.style.zIndex = inst.z;
+      $('layers').appendChild(inst.layer);
+      BUILD[inst.kind](inst);
+      for (const im of [inst.img, ...(inst.imgs || [])]) if (im) waits.push(im.decode().catch(() => { throw new Error('image did not load: ' + im.src); }));
+    });
+    await Promise.all(waits);
+    await document.fonts.ready;
+    await Promise.all(['700 60px "Bricolage Grotesque"', '600 40px "Bricolage Grotesque"', '650 31px "Bricolage Grotesque"',
+      '400 22px "IBM Plex Sans"', '600 22px "IBM Plex Sans"', '400 18px "IBM Plex Mono"', '500 18px "IBM Plex Mono"']
+      .map((f) => document.fonts.load(f, 'Aa–·’“”é').catch(() => null)));
+    await document.fonts.ready;
+    return INST.length;
+  },
+  seek(t) {
+    const beats = D.beats;
+    let i = beats.findIndex((b) => t < b.t1); if (i < 0) i = beats.length - 1;
+    const b = beats[i];
+    const me = beatInst[i];
+    for (const inst of INST) {
+      if (!inst.layer) continue;
+      let o = 0;
+      // Two mockups in the same window: the new one fades in over the old one. Anything else:
+      // the old picture goes out first, then the new one comes in, so they never sit on each other.
+      const under = INST[me.z - 2];
+      const cover = under && under.kind === 'screen' && me.kind === 'screen' && under.geo === me.geo;
+      if (inst === me) o = inst === INST[0] ? 1 : ease(ramp(t, inst.t0 + (cover ? 0 : FADE * .42), inst.t0 + FADE));
+      else if (inst === under && t < me.t0 + FADE) o = cover ? 1 : 1 - ease(ramp(t, me.t0, me.t0 + FADE * .5));
+      if (o > 0) {
+        inst.layer.style.display = 'block'; inst.layer.style.opacity = o.toFixed(3);
+        inst.seek(inst === me ? t : inst.t1 - 0.0001);
+      } else inst.layer.style.display = 'none';
+    }
+    // the bar
+    const bare = b.v.kind === 'title' && b.v.bare;
+    $('bar').style.opacity = bare ? 0 : 1;
+    $('b-chap').textContent = b.chapter || '';
+    $('b-sep2').style.display = b.chapter ? '' : 'none';
+    $('b-where').textContent = b.v.kind === 'screen' ? (b.v.label || '') : '';
+    $('b-tag').style.display = b.v.kind === 'screen' || b.v.kind === 'phones' ? '' : 'none';
+    // the caption: out before the beat ends only when the next one differs
+    const prev = beats[i - 1], next = beats[i + 1];
+    const cin = prev && prev.caption === b.caption ? 1 : easeOut(ramp(t, b.t0 + .12, b.t0 + .55));
+    const cout = next && next.caption === b.caption ? 1 : 1 - ramp(t, b.t1 - .22, b.t1 - .02);
+    const co = b.caption ? Math.min(cin, cout) : 0;
+    if ($('c-txt').dataset.c !== (b.caption || '')) { $('c-txt').innerHTML = b.caption || ''; $('c-txt').dataset.c = b.caption || ''; }
+    $('cap').style.opacity = co.toFixed(3);
+    $('c-txt').style.transform = `translateY(${((1 - cin) * 10).toFixed(2)}px)`;
+    $('c-tick').style.background = b.tick === 'sea' ? 'var(--sea)' : 'var(--brand)';
+    $('prog').style.width = (1920 * clamp(t / D.total)).toFixed(1) + 'px';
+    $('prog').style.opacity = $('progbg').style.opacity = bare ? 0 : 1;
+    return i;
+  },
+};
+})();
+</script>
+</body>
+</html>

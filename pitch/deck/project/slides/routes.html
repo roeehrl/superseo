@@ -1,0 +1,14 @@
+<section id="routes">
+<div class="top"><p class="eyebrow">OPENING · THE SYSTEM</p><p class="tag">DESIGN MOCKUP · SAMPLE DATA</p></div>
+<h2 class="h">Every caller goes through the same routes.</h2>
+<div class="cols">
+<img class="shot" src="/_blob/c94a5356fd83bd05f43830bfd4f002d3" width="1062" height="586" alt="Part of the system diagram. On the left three callers: the main app, a coding agent and the admin app. Arrows lead to two boxes, api and admin api. To the right are the worker, with a line marked in-process route calls back to api, and three stores: R2 file storage, Redis and PostgreSQL.">
+<div class="txt" style="width:546px">
+<p class="p">A person in the app, your coding agent and a platform agent all go through the same routes and the one pipeline. Nothing has a way in of its own.</p>
+<p class="p">The main API also serves the MCP server at /mcp and OAuth for agents. An agent’s tool call is a route call as that agent, made in process by the worker.</p>
+<p class="p">PostgreSQL holds the data, and every row belongs to one organization. Redis is cache and fan-out. Nothing lives only there.</p>
+<div class="src"><x-shape kind="diamond" class="dia"></x-shape><p class="srct">FlowArchitecture · design 00 overview, sections 2 and 3</p></div>
+</div>
+</div>
+<div class="foot"><p class="ft">SuperSEO · the pitch</p><p class="ft">Opening</p><div class="pgn"></div></div>
+</section>

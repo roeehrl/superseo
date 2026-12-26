@@ -1,0 +1,12 @@
+{
+ "title": "Engine test",
+ "beats": [
+  {"id":"t1","chapter":"","hold":3.2,"v":{"kind":"title","bare":true,"eyebrow":"A pitch, from the design","title":"Your products get <em>found</em>.","sub":"Search, AI answers, app stores, GitHub, communities and email. Agents do the work, inside what you approved."}},
+  {"id":"t2","chapter":"Daily use","caption":"Today leads with one line: until when it runs alone","say":"This is the Today screen. It leads with one line: until when the platform runs alone.","v":{"kind":"screen","screen":"Main","focus":"top"}},
+  {"id":"t3","chapter":"Daily use","caption":"Each product has its own date, and a first stop","say":"Each product has its own date, and the first stop is marked in magenta.","v":{"kind":"screen","screen":"Main","focus":{"text":"Runs alone until","closest":".card"},"marks":[{"text":"Runs alone until","closest":".card"}]}},
+  {"id":"t4","chapter":"Daily use","caption":"What went out by itself, and what was decided without you","say":"Below it: what went out by itself, and what was decided without you.","v":{"kind":"screen","screen":"Main","focus":[{"text":"Went out by itself","closest":".card"},{"text":"Decided without you","closest":".card"}],"marks":[{"text":"Went out by itself","closest":".card"},{"text":"Decided without you","closest":".card"}]}},
+  {"id":"t5","chapter":"Daily use","caption":"Nine things are yours, and none of them stops the rest","say":"Then the queue. Nine things are yours, and none of them stops the rest.","v":{"kind":"screen","screen":"Main","focus":{"text":"Nine things are yours","closest":".card"},"pan":true}},
+  {"id":"t6","chapter":"How it works","caption":"The release rule","say":"A draft passes eight checks before anyone sees it.","v":{"kind":"cards","key":"checks","eyebrow":"The release rule","title":"Eight checks on every draft","cols":4,"show":4,"hot":0,"cards":[{"k":"1","t":"Text tier","d":"May this place get a full draft, or only a brief?"},{"k":"2","t":"Fact sheet","d":"Every claim matches a confirmed fact."},{"k":"3","t":"Never say","d":"Words and marks that are off limits."},{"k":"4","t":"Mechanical rules","d":"Length, links, tags."},{"k":"5","t":"Rulebook","d":"The place's own rules."},{"k":"6","t":"Pacing","d":"Not too much, not too often."},{"k":"7","t":"Near duplicate","d":"Not a copy of an earlier text."},{"k":"8","t":"Reviewer","d":"A second model reads it."}]}},
+  {"id":"t7","chapter":"How it works","caption":"The release rule","say":"All eight must pass.","v":{"kind":"cards","key":"checks","show":8,"hot":7}}
+ ]
+}

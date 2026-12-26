@@ -150,7 +150,7 @@ weekday is counted four times, and it is the comparison the research found for s
 | "To 9 Jan" | A source that runs behind says so on its value. Search Console is about 3 days behind, the stores 2 |
 | Provisional | The value's last days can still be revised by its source. It is shown, and marked |
 | A block | A fixed 28 days for one product, counted from the day the product was registered. Blocks do not move. Whatever weekday a block starts on, it holds four weekly sampling rounds |
-| A reading | The Analyst's judgment of one block. It is made 7 days after the block closes, so the sources have settled |
+| A reading | The Analyst's judgment of one block. It is made 7 days after the block closes, so the sources have settled. Between readings the Analysts read the rolling 28 days to yesterday every day, and an insight from that window says which of its sources are still preliminary. This rolling window is what `Insights` and `Numbers` show (**Proposed**) |
 | Reading again | At the next reading, the block before is read once more. If a value behind an insight moved outside what the insight said, the insight is reopened |
 | One change per subject | A page, a listing in one language, or a repository's front page takes one attributed change per block |
 

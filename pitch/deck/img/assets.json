@@ -1,0 +1,497 @@
+{
+ "signin": {
+  "screen": "SignIn",
+  "x": 40,
+  "y": 100,
+  "w": 1360,
+  "h": 690,
+  "id": "ccf78e55cb5b8bed0524e175edd1b36e",
+  "size": 493196
+ },
+ "loop": {
+  "screen": "FlowLoop",
+  "x": 346,
+  "y": 234,
+  "w": 1876,
+  "h": 530,
+  "id": "2a6f756a4d4729fbfe332952b3f9ee4b",
+  "size": 520754
+ },
+ "arch": {
+  "screen": "FlowArchitecture",
+  "x": 60,
+  "y": 270,
+  "w": 1250,
+  "h": 690,
+  "id": "c94a5356fd83bd05f43830bfd4f002d3",
+  "size": 321233
+ },
+ "agents": {
+  "screen": "Agents",
+  "x": 269,
+  "y": 336,
+  "w": 1147,
+  "h": 600,
+  "id": "a8e12e3ac0c461da50ad0b86f56b9476",
+  "size": 482484
+ },
+ "register": {
+  "screen": "Onboard1Register",
+  "x": 112,
+  "y": 88,
+  "w": 1216,
+  "h": 640,
+  "id": "6d1618ec8816bfe4bbe3dcb3a34fed75",
+  "size": 390894
+ },
+ "learner": {
+  "screen": "Onboard2Learning",
+  "x": 112,
+  "y": 88,
+  "w": 1216,
+  "h": 640,
+  "id": "2fed443332b9a612046befb1e46a5b23",
+  "size": 391225
+ },
+ "profile-four": {
+  "screen": "Onboard3Profile",
+  "x": 128,
+  "y": 837,
+  "w": 764,
+  "h": 330,
+  "id": "46c1a23b0a9229800ce4e7c2889bafaf",
+  "size": 143158
+ },
+ "profile-facts": {
+  "screen": "Onboard3Profile",
+  "x": 128,
+  "y": 1859,
+  "w": 1184,
+  "h": 290,
+  "id": "1d37eafc8c8ae35a494f5014e736479b",
+  "size": 168241
+ },
+ "plan-asks": {
+  "screen": "Onboard4Plan",
+  "x": 128,
+  "y": 286,
+  "w": 1184,
+  "h": 348,
+  "id": "409bfb647a4fef3db0a3e5465fe7a2de",
+  "size": 266323
+ },
+ "cred": {
+  "screen": "Connections",
+  "x": 269,
+  "y": 2655,
+  "w": 566,
+  "h": 305,
+  "id": "44f2a2f015cccb9b00d6b02293725140",
+  "size": 126353
+ },
+ "codes": {
+  "screen": "Accounts",
+  "x": 269,
+  "y": 2337,
+  "w": 1147,
+  "h": 378,
+  "id": "bee9500e1195da5c0123b81871b0c67c",
+  "size": 315114
+ },
+ "profile-never": {
+  "screen": "Onboard3Profile",
+  "x": 912,
+  "y": 767,
+  "w": 400,
+  "h": 381,
+  "id": "281680aef778b03221e5480384f1ee2a",
+  "size": 113233
+ },
+ "plan-items": {
+  "screen": "Onboard4Plan",
+  "x": 128,
+  "y": 658,
+  "w": 1184,
+  "h": 240,
+  "id": "5b55b0f5655368b6ab6d479be7364859",
+  "size": 161587
+ },
+ "rose": {
+  "screen": "ProductOverview",
+  "x": 269,
+  "y": 354,
+  "w": 1147,
+  "h": 682,
+  "id": "43f2c527eed16378f6eeb48fec5d74ff",
+  "size": 416362
+ },
+ "factsheet": {
+  "screen": "ProductProfile",
+  "x": 269,
+  "y": 858,
+  "w": 1147,
+  "h": 520,
+  "id": "22d101e79ba1425efc91ca4f3d462039",
+  "size": 387386
+ },
+ "twolists": {
+  "screen": "ProductProfile",
+  "x": 1016,
+  "y": 322,
+  "w": 400,
+  "h": 452,
+  "id": "36b2d969026ad24302fa90dd40d0d0a3",
+  "size": 118667
+ },
+ "plan": {
+  "screen": "ProductPlan",
+  "x": 269,
+  "y": 342,
+  "w": 1147,
+  "h": 660,
+  "id": "695109921eebf6442a8112a688969885",
+  "size": 442896
+ },
+ "search": {
+  "screen": "ProductSearch",
+  "x": 269,
+  "y": 386,
+  "w": 1147,
+  "h": 625,
+  "id": "671e4d9aeb6633d98367fcbc4607060e",
+  "size": 340626
+ },
+ "ai-share": {
+  "screen": "ProductAIAnswers",
+  "x": 269,
+  "y": 252,
+  "w": 1147,
+  "h": 298,
+  "id": "226aac438d7b207367d4e05830a799d3",
+  "size": 182686
+ },
+ "camp-venues": {
+  "screen": "Campaign",
+  "x": 269,
+  "y": 611,
+  "w": 731,
+  "h": 485,
+  "id": "5dcdac74444070b749b3dd28685c85f9",
+  "size": 201283
+ },
+ "fingerprint": {
+  "screen": "ApprovalDetail",
+  "x": 269,
+  "y": 381,
+  "w": 1147,
+  "h": 229,
+  "id": "3259356ec5e57e82552d1742f5896c46",
+  "size": 137773
+ },
+ "paused": {
+  "screen": "StandingApprovals",
+  "x": 269,
+  "y": 1802,
+  "w": 811,
+  "h": 541,
+  "id": "40c0cd8275d0024fbc8ab3f8a9043cd2",
+  "size": 324117
+ },
+ "trips": {
+  "screen": "StandingApprovals",
+  "x": 1044,
+  "y": 2782,
+  "w": 372,
+  "h": 515,
+  "id": "f6c5e932a8d72bda0137c4dbb3c8e486",
+  "size": 136763
+ },
+ "held": {
+  "screen": "StandingApprovals",
+  "x": 656,
+  "y": 2782,
+  "w": 372,
+  "h": 515,
+  "id": "f03afd6e5c395b46af76dac35b2aeed9",
+  "size": 133069
+ },
+ "seq-guards": {
+  "screen": "SequenceDetail",
+  "x": 269,
+  "y": 906,
+  "w": 566,
+  "h": 411,
+  "id": "077ed945fc60e25563d2935d434ed9cb",
+  "size": 133621
+ },
+ "seq-back": {
+  "screen": "SequenceDetail",
+  "x": 850,
+  "y": 906,
+  "w": 566,
+  "h": 411,
+  "id": "e9e983bb9ad500eb7e1df9278f3dbc60",
+  "size": 147314
+ },
+ "weekly-after": {
+  "screen": "WeeklyReview",
+  "x": 269,
+  "y": 4525,
+  "w": 1147,
+  "h": 291,
+  "id": "be7b1f79e9b3210a3f982ff86dc443cd",
+  "size": 206605
+ },
+ "release-lane": {
+  "screen": "FlowRelease",
+  "x": 76,
+  "y": 950,
+  "w": 1960,
+  "h": 294,
+  "id": "1e33ea5e9d9f0660de9ca24d03230e03",
+  "size": 277255
+ },
+ "notice-rows": {
+  "screen": "FlowNotice",
+  "x": 416,
+  "y": 200,
+  "w": 1536,
+  "h": 710,
+  "id": "e1a985b8093dc9356f16829148e16191",
+  "size": 430374
+ },
+ "signedin": {
+  "screen": "Accounts",
+  "x": 269,
+  "y": 1914,
+  "w": 811,
+  "h": 225,
+  "id": "19d347cb5fffcede453cf6451971ac12",
+  "size": 117016
+ },
+ "offer-top": {
+  "screen": "Onboard5Connect",
+  "x": 128,
+  "y": 1772,
+  "w": 844,
+  "h": 128,
+  "id": "abbe40d0de4610496374bca790d10de2",
+  "size": 90151
+ },
+ "emailstop": {
+  "screen": "EmailStop",
+  "x": 40,
+  "y": 90,
+  "w": 730,
+  "h": 496,
+  "id": "314be7cd393d45d599b0f8e657c99ca3",
+  "size": 198863
+ },
+ "ai-runs": {
+  "screen": "AnswerPrompt",
+  "x": 269,
+  "y": 606,
+  "w": 731,
+  "h": 372,
+  "id": "f58b0739bf049098411fb1e88dd617a0",
+  "size": 170324
+ },
+ "ai-why": {
+  "screen": "AnswerPrompt",
+  "x": 1016,
+  "y": 606,
+  "w": 400,
+  "h": 264,
+  "id": "b7c7dedd6df96af1ce45b33eae306565",
+  "size": 91551
+ },
+ "camp-tasks": {
+  "screen": "Campaign",
+  "x": 269,
+  "y": 1112,
+  "w": 731,
+  "h": 352,
+  "id": "f8c91f54cb489f5ee6dbe65839b9612d",
+  "size": 151636
+ },
+ "draft-post": {
+  "screen": "Draft",
+  "x": 269,
+  "y": 291,
+  "w": 731,
+  "h": 597,
+  "id": "98dbc21d3200a4c1c1da38bd7d5487c1",
+  "size": 319486
+ },
+ "draft-checks": {
+  "screen": "Draft",
+  "x": 1016,
+  "y": 291,
+  "w": 400,
+  "h": 632,
+  "id": "181dcb4da21d9963ba47cd1d7f8c3457",
+  "size": 153721
+ },
+ "main-went": {
+  "screen": "Main",
+  "x": 269,
+  "y": 588,
+  "w": 1147,
+  "h": 237,
+  "id": "b83ca96890b27015f6532e496aa36999",
+  "size": 181833
+ },
+ "main-queue": {
+  "screen": "Main",
+  "x": 269,
+  "y": 1022,
+  "w": 811,
+  "h": 481,
+  "id": "eedf9c8193144ca01f206e910985a963",
+  "size": 303716
+ },
+ "path": {
+  "screen": "NumberLineage",
+  "x": 269,
+  "y": 572,
+  "w": 1147,
+  "h": 245,
+  "id": "94b15c6f7083e8cef4436a8ae07246f7",
+  "size": 156410
+ },
+ "phone": {
+  "screen": "PhoneToday",
+  "x": 0,
+  "y": 0,
+  "w": 390,
+  "h": 497,
+  "id": "27f25d6ecb412d48dc197416a5227784",
+  "size": 303223
+ },
+ "ops-cards": {
+  "screen": "Operations",
+  "x": 269,
+  "y": 287,
+  "w": 1147,
+  "h": 440,
+  "id": "1ced24e512e5188561899180867435ad",
+  "size": 330449
+ },
+ "connect": {
+  "screen": "Onboard5Connect",
+  "x": 112,
+  "y": 88,
+  "w": 1216,
+  "h": 612,
+  "id": "0a347eb5fc5495fe9773bcdfb3fdb8c6",
+  "size": 470601
+ },
+ "agent-bar": {
+  "screen": "AgentShowing",
+  "x": 0,
+  "y": 0,
+  "w": 1060,
+  "h": 38,
+  "id": "5da4b13485fa15faba5cbfee0ed9cb45",
+  "size": 29054
+ },
+ "ctl-top": {
+  "screen": "Control",
+  "x": 253,
+  "y": 138,
+  "w": 1179,
+  "h": 432,
+  "id": "f094e2aca88e4f8ef11538c4880bfcf8",
+  "size": 346049
+ },
+ "notif": {
+  "screen": "Notifications",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 532,
+  "id": "1e358718339171e13e0ff042b5bdd218",
+  "size": 376824
+ },
+ "main-until": {
+  "screen": "Main",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 495,
+  "id": "88b02616752e18e2870bf7fa97da343a",
+  "size": 376906
+ },
+ "seq-head": {
+  "screen": "SequenceDetail",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 266,
+  "id": "72a0ed42a455596acd3aebad849b0877",
+  "size": 175273
+ },
+ "weekly-head": {
+  "screen": "WeeklyReview",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 371,
+  "id": "06fe709f74211ba18f8e87a5c94597db",
+  "size": 243008
+ },
+ "num-head": {
+  "screen": "Numbers",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 390,
+  "id": "8f1e401c73dcf59080a3d62a4a65ff54",
+  "size": 265868
+ },
+ "sa-detail": {
+  "screen": "StandingApprovalDetail",
+  "x": 253,
+  "y": 81,
+  "w": 1179,
+  "h": 591,
+  "id": "a0b13b2085615a1b7a47a4a7efad7332",
+  "size": 397280
+ },
+ "agent-head": {
+  "screen": "AgentShowing",
+  "x": 253,
+  "y": 112,
+  "w": 1179,
+  "h": 166,
+  "id": "67ddf36ff703a3b48243f89254eedf3e",
+  "size": 121451
+ },
+ "stores": {
+  "screen": "ProductStores",
+  "x": 253,
+  "y": 342,
+  "w": 1179,
+  "h": 252,
+  "id": "0ed83c2734e01a764503e592daf86b21",
+  "size": 184014
+ },
+ "oss": {
+  "screen": "ProductOpenSource",
+  "x": 253,
+  "y": 422,
+  "w": 1179,
+  "h": 262,
+  "id": "5753bc2d4531a524e47fa534563f9b51",
+  "size": 180257
+ },
+ "comm": {
+  "screen": "ProductCommunities",
+  "x": 253,
+  "y": 238,
+  "w": 1179,
+  "h": 259,
+  "id": "9ced6f54d1e36f04dbe86c0438ef99c1",
+  "size": 192816
+ }
+}

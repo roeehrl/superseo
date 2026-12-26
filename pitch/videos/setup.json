@@ -1,0 +1,1100 @@
+{
+ "title": "Setting up",
+ "file": "superseo-setup",
+ "beats": [
+  {
+   "id": "s01",
+   "chapter": "",
+   "hold": 3.5,
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "eyebrow": "A film from the design",
+    "title": "Setting up <em>SuperSEO</em>",
+    "sub": "From sign-in to a platform that runs alone."
+   }
+  },
+  {
+   "id": "s02",
+   "chapter": "",
+   "caption": "A design, shown in mockups, with <em>sample data</em>",
+   "say": "This is a walk through a design. Nothing is built yet. Every screen is a mockup, and every number is sample data.",
+   "v": {
+    "kind": "cards",
+    "key": "what",
+    "eyebrow": "Before we start",
+    "title": "What you are about to see",
+    "cols": 3,
+    "cards": [
+     {
+      "k": "A design",
+      "t": "Nothing is built yet",
+      "d": "This film describes how SuperSEO is designed to work.",
+      "c": "p"
+     },
+     {
+      "k": "Mockups",
+      "t": "Every screen is a mockup",
+      "d": "Drawn from the design chapters, one for each screen."
+     },
+     {
+      "k": "Sample data",
+      "t": "Every number is an example",
+      "d": "A made-up company, Codonic, registers its product hopsesh.",
+      "c": "w"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s03",
+   "chapter": "",
+   "caption": "Five steps. Agents read and propose, <em>you confirm</em>",
+   "say": "Setup is five steps. You paste links, the Learner reads them, you confirm a profile, accept a plan, and connect accounts. Then the first daily queue appears.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowOnboarding",
+    "focus": "full"
+   }
+  },
+  {
+   "id": "s04",
+   "chapter": "Sign in",
+   "caption": "Two ways in: Google, or a link by email",
+   "say": "You sign in with Google, or with an emailed link. There is no password to steal.",
+   "v": {
+    "kind": "screen",
+    "screen": "SignIn",
+    "focus": "top",
+    "marks": [
+     {
+      "text": "Continue with Google, or get a link by email",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s05",
+   "chapter": "Sign in",
+   "caption": "A link opened anywhere else <em>signs nobody in</em>",
+   "say": "The link works once, for 15 minutes, and only in the browser that asked for it.",
+   "v": {
+    "kind": "screen",
+    "screen": "SignIn",
+    "focus": [
+     {
+      "text": "Continue with Google, or get a link by email",
+      "closest": ".card"
+     },
+     {
+      "text": "The link is on its way",
+      "closest": ".card"
+     }
+    ],
+    "marks": [
+     {
+      "text": "Works once, for 15 minutes"
+     },
+     {
+      "text": "The link is on its way",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s06",
+   "chapter": "Sign in",
+   "caption": "The session: a random id in a cookie. The database holds its hash",
+   "say": "A session lasts 30 days, or 14 without use. Every sign-in is written to your organization’s access log.",
+   "v": {
+    "kind": "screen",
+    "screen": "SignIn",
+    "focus": {
+     "text": "You stay signed in for 30 days",
+     "up": 2
+    },
+    "marks": [
+     {
+      "text": "You stay signed in for 30 days",
+      "up": 1,
+      "pad": 4
+     },
+     {
+      "text": "Every sign-in is written",
+      "up": 1,
+      "pad": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "s07",
+   "chapter": "1 · Register",
+   "caption": "A site, a repository, a store listing, a package page",
+   "say": "Step one, on Monday the fourteenth of December 2026 in the sample: paste what exists.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "s08",
+   "chapter": "1 · Register",
+   "caption": "The same app later opens pull requests. <em>Merging stays with you</em>",
+   "say": "A repository is read through the SuperSEO GitHub App, on the repositories you choose, with read access.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": {
+     "text": "What exists",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "github.com/codonic/hopsesh",
+      "nth": 0,
+      "up": 2,
+      "pad": 0
+     },
+     {
+      "text": "A private repository is read through",
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s09",
+   "chapter": "1 · Register",
+   "caption": "Six product types, each found in a different way",
+   "say": "Then the product type. It decides which playbook the first plan starts from.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": {
+     "text": "Product type",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s10",
+   "chapter": "1 · Register",
+   "caption": "A catalog of tactics: <i>one row</i> for each thing worth doing",
+   "say": "A playbook is what the platform knows about getting one type of product found. The Learner can propose the type.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": {
+     "text": "Product type",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Let the Learner propose it",
+      "up": 2,
+      "pad": 4
+     },
+     {
+      "text": "Likely, from your links",
+      "closest": ".well",
+      "pad": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "chapter": "1 · Register",
+   "caption": "The <i>Learner</i> only proposes. It stops at its budget and says so",
+   "say": "The run’s limits are stated first: it writes nothing, and stops at one dollar.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard1Register",
+    "focus": {
+     "text": "Limits of this run",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Budget",
+      "within": "Limits of this run",
+      "up": 1,
+      "pad": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "chapter": "2 · Learn",
+   "caption": "35 of 41 pages and files read. It stops at <em>$1.00</em>",
+   "say": "Step two is the Learner’s. The run holds no page open, so you can leave. Here it has cost 27 cents.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard2Learning",
+    "focus": "top",
+    "marks": [
+     {
+      "text": "Cost so far",
+      "up": 2,
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s13",
+   "chapter": "2 · Learn",
+   "caption": "<i>GitHub App</i>, <i>GitHub API</i>, or fetched with no sign-in",
+   "say": "It reads through the cheapest honest door: an official API first, then plain fetching, then the browser.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard2Learning",
+    "focus": {
+     "rect": [
+      128,
+      557,
+      844,
+      430
+     ]
+    },
+    "marks": [
+     {
+      "text": "An official API first, then plain fetching",
+      "pad": 6
+     },
+     {
+      "rect": [
+       400,
+       596,
+       182,
+       400
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s14",
+   "chapter": "2 · Learn",
+   "caption": "Nothing is on the fact sheet until <em>you confirm</em> it",
+   "say": "Every file it reads goes to your access log. Each fact keeps where it was read.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard2Learning",
+    "focus": {
+     "rect": [
+      128,
+      1220,
+      844,
+      440
+     ]
+    },
+    "marks": [
+     {
+      "text": "Every file read is in your",
+      "up": 1,
+      "pad": 0
+     },
+     {
+      "text": "It needs no account and no sign-up to try.",
+      "up": 2,
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s15",
+   "chapter": "2 · Learn",
+   "caption": "It reads, it does not guess",
+   "say": "What it cannot verify becomes a question for you. Asked, never guessed.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard2Learning",
+    "focus": {
+     "text": "Questions forming for you",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Questions forming for you",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s16",
+   "chapter": "3 · Confirm",
+   "caption": "Proposed by the <i>Learner</i>, from the README and the docs",
+   "say": "Step three: the profile it proposes. Edit it freely. Your wording wins.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "The proposed profile",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s17",
+   "chapter": "3 · Confirm",
+   "caption": "34 facts found here, each with where it was read",
+   "say": "Confirming writes the facts you keep to the fact sheet: one truth behind every draft.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "Facts found",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s18",
+   "chapter": "3 · Confirm",
+   "caption": "Check 2, the fact sheet: a claim is <em>removed</em>, or made a fact",
+   "say": "Every claim in a draft must be on it. That is the second of eight checks, and it has no override.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "Facts found",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "10 of 34 shown",
+      "up": 1,
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "chapter": "3 · Confirm",
+   "caption": "Self-ranked claims, stale counts, <em>“official”</em>",
+   "say": "The never-say list is checked on every draft too. That check cannot be switched off.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "Never say",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Never say",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s20",
+   "chapter": "3 · Confirm",
+   "caption": "Question 4 stays a claim until <em>you</em> say it is true",
+   "say": "Four questions need your word. A fact is never confirmed because nobody answered: until then, drafts go on without the claim.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard3Profile",
+    "focus": {
+     "text": "Does hopsesh send anything to Codonic?",
+     "up": 3
+    },
+    "marks": [
+     {
+      "text": "While this is open, no draft says anything about privacy",
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s21",
+   "chapter": "4 · Plan",
+   "caption": "The first plan, from the <i>open source</i> playbook",
+   "say": "Step four: the first plan. The Planner proposes it from the playbook. Here, 15 items on four surfaces.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard4Plan",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "s22",
+   "chapter": "4 · Plan",
+   "caption": "Twelve of them are writing <em>in your own words</em>",
+   "say": "It says what it asks of you: in this sample, about 40 minutes a week.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard4Plan",
+    "focus": {
+     "text": "What the plan asks of you",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s23",
+   "chapter": "4 · Plan",
+   "caption": "Route and text tier come from the <i>rulebook</i>, never from an agent",
+   "say": "Each item carries its reason, its route, its gate and its lead time. You accept or dispute each one.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard4Plan",
+    "focus": {
+     "text": "Open source: the repository and the package managers",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Store GitHub traffic every day, starting today",
+      "closest": "tr",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "chapter": "4 · Plan",
+   "caption": "Here: <i>14 accepted</i>, 1 disputed",
+   "say": "Accepting starts nothing outward. Each post and email still comes to you for approval, unless you give a standing approval.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard4Plan",
+    "focus": {
+     "text": "14 items accepted, 1 disputed.",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "14 items accepted, 1 disputed.",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s25",
+   "chapter": "5 · Connect",
+   "caption": "GitHub: read the code, write <em>pull requests, nothing else</em>",
+   "say": "Step five: connect what the plan needs. Each connection states what it is for, and what it asks.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard5Connect",
+    "focus": "top",
+    "marks": [
+     {
+      "text": "The SuperSEO GitHub App · on hopsesh",
+      "closest": ".li",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s26",
+   "chapter": "5 · Connect",
+   "caption": "<i>connection.connect</i> answers: refused, <em>agents never</em>",
+   "say": "This step is yours alone. A coding agent’s call is refused, and it gets the link to this screen.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard5Connect",
+    "focus": {
+     "text": "This step is yours alone",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "refused: agents never",
+      "up": 1,
+      "pad": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "s27",
+   "chapter": "5 · Connect",
+   "caption": "12 of 14 items started <em>when you accepted them</em>",
+   "say": "The plan already runs on what it has. Numbers from a missing source read “not connected”.",
+   "v": {
+    "kind": "screen",
+    "screen": "Onboard5Connect",
+    "focus": {
+     "text": "Already started",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Already started",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s28",
+   "chapter": "5 · Connect",
+   "caption": "Each connection asks for the <em>least access</em> that does its job",
+   "say": "From here the sample has moved on, to Tuesday the twelfth of January.",
+   "v": {
+    "kind": "screen",
+    "screen": "Connections",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "s29",
+   "chapter": "5 · Connect",
+   "caption": "No person, no agent and nobody at the platform can read it back",
+   "say": "Every secret is write-only. An agent calls an operation, the connection signs the request, and the key never enters a prompt or a log.",
+   "v": {
+    "kind": "screen",
+    "screen": "Connections",
+    "focus": {
+     "text": "How a credential is kept",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s30",
+   "chapter": "Accounts and the browser",
+   "caption": "Open-web sessions carry <em>no sign-in</em>",
+   "say": "Where there is no API, an agent called the Operator works in a browser. Every session is recorded.",
+   "v": {
+    "kind": "screen",
+    "screen": "Accounts",
+    "focus": [
+     {
+      "text": "The browser",
+      "closest": ".sechead"
+     },
+     {
+      "text": "Sessions",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "s31",
+   "chapter": "Accounts and the browser",
+   "caption": "Each place has its own profile, <em>never moved</em> between them",
+   "say": "Signed-in sessions run on a runner, a machine of yours, and in the cloud when it is off.",
+   "v": {
+    "kind": "screen",
+    "screen": "Accounts",
+    "focus": {
+     "text": "Signed-in accounts",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s32",
+   "chapter": "Accounts and the browser",
+   "caption": "The platform sees labels and health, <em>never</em> what is on it",
+   "say": "The runner makes one outbound connection, with no open port. Its vault stays on the machine.",
+   "v": {
+    "kind": "screen",
+    "screen": "Accounts",
+    "focus": {
+     "text": "Enrolled 23 Nov 2026 by Dana Reyes",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "One outbound line. No inbound port",
+      "up": 1,
+      "pad": 4
+     }
+    ]
+   }
+  },
+  {
+   "id": "s33",
+   "chapter": "Accounts and the browser",
+   "caption": "Typed as <i>key presses</i>. No screen shows the secret or a code",
+   "say": "An authenticator’s secret is kept in the vault, write-only. The broker computes the code and types it. No agent sees it.",
+   "v": {
+    "kind": "screen",
+    "screen": "Accounts",
+    "focus": {
+     "text": "The site sends its code",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "To an authenticator app",
+      "closest": "tr",
+      "pad": 0
+     },
+     {
+      "text": "The broker types, and no agent sees a code.",
+      "up": 1,
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s34",
+   "chapter": "Accounts and the browser",
+   "caption": "The newest message from the known sender, within <em>10 minutes</em>",
+   "say": "An emailed code is read by a fixed rule with no model. The message is not stored.",
+   "v": {
+    "kind": "screen",
+    "screen": "Accounts",
+    "focus": {
+     "text": "The site sends its code",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "By email, to the outreach mailbox",
+      "closest": "tr",
+      "pad": 0
+     },
+     {
+      "text": "A mailed code is read by a fixed rule",
+      "up": 1,
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s35",
+   "chapter": "Accounts and the browser",
+   "caption": "The <i>Operator</i> stopped and locked its own keyboard and mouse",
+   "say": "A code by SMS, or a CAPTCHA, still comes to you: a hand-off, in the live view.",
+   "v": {
+    "kind": "screen",
+    "screen": "BrowserSession",
+    "focus": "top",
+    "marks": [
+     {
+      "text": "The Operator stopped and locked its own keyboard and mouse",
+      "up": 1,
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s36",
+   "chapter": "How much it may do alone",
+   "caption": "You set the wait: from <em>0 to 168</em> hours",
+   "say": "How much it does alone is set on Control. First, the wait before it decides without you: 24 hours by default.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": {
+     "rect": [
+      259,
+      1902,
+      1167,
+      560
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       270,
+       1960,
+       300,
+       210
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "s37",
+   "chapter": "How much it may do alone",
+   "caption": "Each one taken this way is recorded, and <em>can be undone</em>",
+   "say": "Only what can be undone is decided that way. A fact, an approval, a renewal: never.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": [
+     {
+      "text": "A question about a fact",
+      "closest": "tr"
+     },
+     {
+      "text": "A standing approval that ends",
+      "closest": "tr"
+     }
+    ],
+    "marks": [
+     {
+      "text": "A question about a fact",
+      "closest": "tr",
+      "pad": 0
+     },
+     {
+      "text": "An approval request for one item",
+      "closest": "tr",
+      "pad": 0
+     },
+     {
+      "text": "A standing approval that ends",
+      "closest": "tr",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s38",
+   "chapter": "How much it may do alone",
+   "caption": "A stopped run waits and <em>holds no process</em>",
+   "say": "Breakpoints are a closed list of seven stops, each on or off. No standing approval passes one.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": {
+     "text": "Breakpoints",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Breakpoints",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s39",
+   "chapter": "How much it may do alone",
+   "caption": "Reddit, Hacker News, X replies, Product Hunt: <em>by hand</em>",
+   "say": "Four places stay by hand by default, and work there blocks nothing. Only an admin can switch one on.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "text": "By-hand places",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "By-hand places",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s40",
+   "chapter": "How much it may do alone",
+   "caption": "Here: at most <em>4 a week</em>, a $3.00 budget, ending Mon 1 Feb",
+   "say": "A standing approval is a scope you approve once: one product, one place, one account, one kind of text, inside caps, until a date.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "text": "hopsesh on Bluesky: replies and weekly notes",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s41",
+   "chapter": "How much it may do alone",
+   "caption": "Any caller may make one stricter. <em>Only a person</em> gives one",
+   "say": "The scope is stored as a hash: change it, and it asks again. It always ends.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": {
+     "text": "A hash of the scope and nothing else",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s42",
+   "chapter": "Reaching you",
+   "caption": "A nudge after <em>1 hour</em> and after 4 hours, then once a day",
+   "say": "Notices come in three urgencies. A stop reaches you at once, at any hour, and nudges until someone acts.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "rect": [
+      269,
+      287,
+      731,
+      630
+     ]
+    },
+    "marks": [
+     {
+      "text": "In the app, by push and by email, all at once and at any hour",
+      "up": 1,
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s43",
+   "chapter": "Reaching you",
+   "caption": "If you do nothing, <em>nothing goes out</em>",
+   "say": "A request for your yes is asked once and nudged once.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "rect": [
+      269,
+      892,
+      731,
+      540
+     ]
+    },
+    "marks": [
+     {
+      "text": "In the app at once. Push at once, outside quiet hours",
+      "up": 1,
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s44",
+   "chapter": "Reaching you",
+   "caption": "One digest a day, here at <i>07:00</i>",
+   "say": "The rest waits for one daily digest. Quiet hours hold a push until morning, but never a stop.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "text": "When they may arrive",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s45",
+   "chapter": "Reaching you",
+   "caption": "It ends the moment <em>anyone</em> acts, and the notice says who",
+   "say": "An unanswered stop goes to your backup person after four hours, and to every owner after 24.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "text": "If nobody acts on a stop",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "If nobody acts on a stop",
+      "closest": ".card",
+      "pad": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "s46",
+   "chapter": "Reaching you",
+   "caption": "Stopped: hopsesh on Mastodon. <em>The moderators removed a post</em>",
+   "say": "Here is a stop, as an email: what stopped, what still runs, and the one thing to do.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailStop",
+    "focus": {
+     "rect": [
+      0,
+      140,
+      1080,
+      1050
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "s47",
+   "chapter": "Reaching you",
+   "caption": "After 4 hours it also goes to <em>the backup person</em>",
+   "say": "Nothing is approved from an email. Its links ask for your sign-in.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailStop",
+    "focus": [
+     {
+      "text": "What still runs"
+     },
+     {
+      "text": "Nothing is approved from this email",
+      "up": 1
+     }
+    ],
+    "marks": [
+     [
+      {
+       "text": "This notice repeats after 1 hour",
+       "pad": 6
+      },
+      {
+       "text": "Nothing is approved from this email",
+       "up": 1,
+       "pad": 6
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "s48",
+   "chapter": "Your coding agent",
+   "caption": "The agent signs in <em>through your browser</em>, and keeps its own tokens",
+   "say": "Your coding agent connects through the MCP connector: one line of configuration, and no key in the file.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentLogins",
+    "focus": {
+     "text": "Connect a coding agent",
+     "nth": 1,
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "\"superseo\"",
+      "up": 1,
+      "pad": 2
+     }
+    ]
+   }
+  },
+  {
+   "id": "s49",
+   "chapter": "Your coding agent",
+   "caption": "Nothing is typed. The organization is <em>never</em> a tool parameter",
+   "say": "Its first call is refused, which opens this approval page. You approve it in your own session, for one organization.",
+   "v": {
+    "kind": "screen",
+    "screen": "OAuthApprove",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "s50",
+   "chapter": "Your coding agent",
+   "caption": "<i>Nothing above your own role</i> is offered",
+   "say": "You choose its level: Read only, Operate, or Administer, which ends after 8 hours.",
+   "v": {
+    "kind": "screen",
+    "screen": "OAuthApprove",
+    "focus": {
+     "text": "How far it may go",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "s51",
+   "chapter": "Your coding agent",
+   "caption": "Three call tools, split by effect: <i>read</i>, <i>write</i>, <i>act</i>",
+   "say": "The level cuts its tool list, and it never works above your own role.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentLogins",
+    "focus": {
+     "text": "Is never shown",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "The lower of the two always wins",
+      "up": 1,
+      "pad": 6
+     }
+    ]
+   }
+  },
+  {
+   "id": "s52",
+   "chapter": "Your coding agent",
+   "caption": "Each locked call answers with the reason and a link to its screen",
+   "say": "No agent, at any level, can touch credentials, enrol a runner, or give an approval of either kind.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentLogins",
+    "focus": {
+     "text": "Touch credentials",
+     "closest": ".card"
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "s53",
+   "chapter": "Done",
+   "caption": "Three products here, each found in a different way",
+   "say": "Setup is done. Each product has its own playbook and its own supervisor, and shows until when it runs alone.",
+   "v": {
+    "kind": "screen",
+    "screen": "Products",
+    "focus": [
+     {
+      "text": "Plan reviews for architecture and engineering studios",
+      "closest": ".card"
+     },
+     {
+      "text": "Continue a coding-agent session on another machine or in another agent",
+      "closest": ".card"
+     }
+    ],
+    "pan": true
+   }
+  },
+  {
+   "id": "s54",
+   "chapter": "Done",
+   "caption": "First stop: <em>Thu 14 Jan</em>. Nothing else waits on you",
+   "say": "Today leads with it: in this sample, Codonic runs alone until Monday the first of February.",
+   "v": {
+    "kind": "screen",
+    "screen": "Main",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "s55",
+   "chapter": "",
+   "caption": "",
+   "say": "That is the design. Nothing is built yet, and every number was sample data. The next film covers daily use.",
+   "v": {
+    "kind": "title",
+    "size": "mid",
+    "eyebrow": "Setting up SuperSEO",
+    "title": "This is the <em>design</em>. Nothing is built yet.",
+    "sub": "Every screen was a mockup with sample data. The next film: using SuperSEO, day by day."
+   }
+  }
+ ]
+}

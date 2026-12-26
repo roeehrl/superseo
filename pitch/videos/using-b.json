@@ -1,0 +1,1387 @@
+{
+ "title": "Using SuperSEO",
+ "file": "superseo-using-part2",
+ "beats": [
+  {
+   "id": "b00",
+   "chapter": "",
+   "say": "Using SuperSEO, part two: how results are read, and how the platform runs alone. It is still a design: mockups with sample data, and nothing is built yet.",
+   "v": {
+    "kind": "title",
+    "bare": true,
+    "eyebrow": "A film from the design · part two of two",
+    "title": "Using <em>SuperSEO</em>",
+    "sub": "Part two: measuring, learning, the agents, running alone, and what reaches you."
+   }
+  },
+  {
+   "id": "b01",
+   "chapter": "Measuring",
+   "caption": "Numbers: 28 days, against the 28 days before",
+   "say": "Results are read in windows of twenty-eight days, each against the one before. Every figure carries its source and date.",
+   "v": {
+    "kind": "screen",
+    "screen": "Numbers",
+    "focus": "top",
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b02",
+   "chapter": "Measuring",
+   "caption": "Count mechanisms before rates",
+   "say": "Small numbers stay counts. Three clicks that become six are still chance.",
+   "v": {
+    "kind": "screen",
+    "screen": "Numbers",
+    "focus": {
+     "rect": [
+      1006,
+      1351,
+      420,
+      430
+     ]
+    },
+    "marks": [
+     {
+      "text": "Three clicks that become six"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b03",
+   "chapter": "Measuring",
+   "caption": "Under 30, a count and its difference. Never a percentage",
+   "say": "A change is called real only when two independent sources move the same way.",
+   "v": {
+    "kind": "screen",
+    "screen": "Numbers",
+    "focus": {
+     "rect": [
+      1006,
+      1740,
+      420,
+      255
+     ]
+    },
+    "marks": [
+     [
+      {
+       "text": "To call a change"
+      },
+      {
+       "text": "The same direction in two sources"
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "b04",
+   "chapter": "Measuring",
+   "caption": "Here, 612 installs: 388 from the App Store, 224 from Google Play",
+   "say": "Any figure opens into its lineage: where it was read, when, and by which run.",
+   "v": {
+    "kind": "screen",
+    "screen": "NumberLineage",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      483
+     ]
+    }
+   }
+  },
+  {
+   "id": "b05",
+   "chapter": "Measuring",
+   "caption": "Six steps, from the store's own count to the screen",
+   "say": "Collectors are scheduled jobs with no model. The raw file is kept, and nothing is estimated.",
+   "v": {
+    "kind": "screen",
+    "screen": "NumberLineage",
+    "focus": {
+     "text": "From the store to this screen",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "03 · Collector",
+      "closest": "li"
+     },
+     {
+      "text": "04 · Rules",
+      "closest": "li"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b06",
+   "chapter": "Measuring",
+   "caption": "Here: named in 22% of answers, range 15 to 30",
+   "say": "One AI answer is noise. So a prompt is asked many times, giving a share with its range, never a rank.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowSampling",
+    "focus": {
+     "rect": [
+      630,
+      288,
+      1370,
+      400
+     ]
+    }
+   }
+  },
+  {
+   "id": "b07",
+   "chapter": "Measuring",
+   "caption": "An insight: what was seen, how sure, why, and what follows",
+   "say": "Analysts read the numbers into insights: what was seen, how sure it is, and the change it leads to.",
+   "v": {
+    "kind": "screen",
+    "screen": "Insights",
+    "focus": {
+     "text": "How-to questions name MrFix. Best-of questions do not.",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "b08",
+   "chapter": "Measuring",
+   "caption": "A revision is a diff: two tasks out, three in",
+   "say": "That change is a revision: a proposed diff to one campaign. Accepting it changes the plan, and sends nothing.",
+   "v": {
+    "kind": "screen",
+    "screen": "Revision",
+    "focus": {
+     "rect": [
+      259,
+      1385,
+      751,
+      540
+     ]
+    },
+    "marks": [
+     {
+      "text": "Accepting changes the plan only"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b09",
+   "chapter": "Measuring",
+   "caption": "No answer in 24 hours: accepted without a person, with <em>Undo</em>",
+   "say": "Unanswered for twenty-four hours, it is accepted, marked as accepted without a person, and can be undone.",
+   "v": {
+    "kind": "screen",
+    "screen": "Revision",
+    "focus": {
+     "text": "Your answer",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Can be undone",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "b10",
+   "chapter": "Learning",
+   "caption": "Shared knowledge: 214 tactics in this sample, each with a date",
+   "say": "Planners draw on shared knowledge: tactics, each with sources and a last-checked date. You can pin or veto one.",
+   "v": {
+    "kind": "screen",
+    "screen": "Knowledge",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      640
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "Codonic’s own say",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "b11",
+   "chapter": "Learning",
+   "caption": "Here, nine lessons: five applied, three waiting, one rolled back",
+   "say": "Your own results add lessons. A lesson is one small change to your instructions, with its evidence.",
+   "v": {
+    "kind": "screen",
+    "screen": "Lessons",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      355
+     ]
+    }
+   }
+  },
+  {
+   "id": "b12",
+   "chapter": "Learning",
+   "caption": "Scope: this product, this organization, or for the platform",
+   "say": "It applies to one product or the whole organization. Resting on text from outside, it is never applied by default.",
+   "v": {
+    "kind": "screen",
+    "screen": "Lessons",
+    "focus": {
+     "rect": [
+      259,
+      434,
+      1167,
+      520
+     ]
+    },
+    "marks": [
+     {
+      "text": "L-0032",
+      "closest": "tr"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b13",
+   "chapter": "Learning",
+   "caption": "Nothing that identifies the organization leaves it",
+   "say": "Proposed for the platform, only a pattern travels, with no names. Mailbox content never teaches anything shared.",
+   "v": {
+    "kind": "screen",
+    "screen": "Lessons",
+    "focus": {
+     "text": "What leaves Codonic for cross-customer learning",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Never leaves",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "b14",
+   "chapter": "The agents",
+   "caption": "A subagent returns a result and stops",
+   "say": "Agents do the work: one Orchestrator, a supervisor for each product, and subagents. Only a supervisor changes its product's plan.",
+   "v": {
+    "kind": "screen",
+    "screen": "Agents",
+    "focus": {
+     "rect": [
+      259,
+      534,
+      1167,
+      784
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b15",
+   "chapter": "The agents",
+   "caption": "Here, 42 runs today. Three are running, and six wait for you",
+   "say": "A run is one job, with each step stored as it finishes.",
+   "v": {
+    "kind": "screen",
+    "screen": "Runs",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      507
+     ]
+    }
+   }
+  },
+  {
+   "id": "b16",
+   "chapter": "The agents",
+   "caption": "Ten minutes of work, then a wait for a <em>yes</em>",
+   "say": "A run that waits for you holds no process. The approval itself queues the next step.",
+   "v": {
+    "kind": "screen",
+    "screen": "RunDetail",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      483
+     ]
+    },
+    "marks": [
+     {
+      "text": "Step 14 waits for an approval",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b17",
+   "chapter": "The agents",
+   "caption": "Here, 28 steps: 26 done, one waiting, one to come",
+   "say": "Every step keeps its time and cost. Show work, on any card, opens this trace.",
+   "v": {
+    "kind": "screen",
+    "screen": "RunDetail",
+    "focus": {
+     "rect": [
+      259,
+      562,
+      1167,
+      790
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b18",
+   "chapter": "The agents",
+   "caption": "Eleven layers: the platform's are locked, four are yours",
+   "say": "The Drafter's prompt is made of eleven layers. Safety rules are locked, first and last. Four layers are yours.",
+   "v": {
+    "kind": "screen",
+    "screen": "Instructions",
+    "focus": {
+     "rect": [
+      259,
+      136,
+      1167,
+      537
+     ]
+    }
+   }
+  },
+  {
+   "id": "b19",
+   "chapter": "The agents",
+   "caption": "The autonomy table: one row for each action",
+   "say": "Control sets what agents may do alone. The release row is a floor: it cannot be loosened.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": {
+     "rect": [
+      259,
+      1180,
+      1167,
+      714
+     ]
+    },
+    "marks": [
+     {
+      "text": "A post, an email, a listing change",
+      "closest": "tr"
+     }
+    ],
+    "pan": true
+   }
+  },
+  {
+   "id": "b20",
+   "chapter": "The agents",
+   "caption": "Seven breakpoints, a closed list: each on or off",
+   "say": "Breakpoints pause a run, for instance before a new person, a new community, or an account's first use.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": {
+     "rect": [
+      426,
+      938,
+      1000,
+      667
+     ]
+    },
+    "marks": [
+     {
+      "text": "Breakpoints",
+      "closest": ".card"
+     }
+    ],
+    "pan": true
+   }
+  },
+  {
+   "id": "b21",
+   "chapter": "The agents",
+   "caption": "Budgets for the day, each product and one run",
+   "say": "Budgets cap the day, each product, each run. At a limit a run stops, and says so.",
+   "v": {
+    "kind": "screen",
+    "screen": "Control",
+    "focus": {
+     "rect": [
+      1006,
+      3080,
+      420,
+      480
+     ]
+    },
+    "marks": [
+     {
+      "text": "At a limit a run stops, and says so",
+      "closest": ".note"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b22",
+   "chapter": "Running alone",
+   "caption": "A <em>standing approval</em>: a scope, approved once by a person",
+   "say": "A standing approval is a scope you approve once: one product, one place, one account, one kind of text, inside caps, until a date.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      650
+     ]
+    },
+    "marks": [
+     {
+      "text": "A standing approval is a scope you approve once"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b23",
+   "chapter": "Running alone",
+   "caption": "hopsesh on Bluesky: replies in a thread, and one weekly note",
+   "say": "Three are working here. Inside one, what passes all eight checks and the second reader goes out by itself.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "text": "hopsesh on Bluesky: replies and weekly notes",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "Each left with 8 of 8 and the second reader’s yes. 2 were held.",
+      "nth": 0
+     }
+    ]
+   }
+  },
+  {
+   "id": "b24",
+   "chapter": "Running alone",
+   "caption": "The trip “removed”: the place took down what it had released",
+   "say": "One stopped itself when moderators removed its note: one of eight trips. Only a person resumes it.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "text": "It paused itself on Sat 9 Jan",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "From the instance’s moderators",
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "b25",
+   "chapter": "Running alone",
+   "caption": "An <i>agent</i> may propose one. Only a <em>person</em> gives it",
+   "say": "And one is proposed, by a supervisor. It is never given by default.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovals",
+    "focus": {
+     "text": "The MrFix supervisor proposed it on Mon 11 Jan",
+     "closest": ".card"
+    },
+    "marks": [
+     {
+      "text": "It is never given by default"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b26",
+   "chapter": "Running alone",
+   "caption": "The page where one is given",
+   "say": "Its page states the scope in one sentence, what is inside, and what still needs a yes.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": {
+     "rect": [
+      259,
+      291,
+      1167,
+      627
+     ]
+    },
+    "marks": [
+     {
+      "text": "the platform may",
+      "up": 0
+     },
+     [
+      {
+       "text": "Outside it: still a yes each time",
+       "up": 2
+      },
+      {
+       "text": "Inside it",
+       "nth": 1,
+       "up": 2
+      }
+     ]
+    ]
+   }
+  },
+  {
+   "id": "b27",
+   "chapter": "Running alone",
+   "caption": "standing.preview: worked out from the scope",
+   "say": "It previews the last twenty-eight days and the next fourteen under that scope.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": {
+     "rect": [
+      259,
+      926,
+      1167,
+      533
+     ]
+    }
+   }
+  },
+  {
+   "id": "b28",
+   "chapter": "Running alone",
+   "caption": "Three real examples, drafted under this scope",
+   "say": "And it shows three real drafts. The examples show the kind. The scope is the limit.",
+   "v": {
+    "kind": "screen",
+    "screen": "StandingApprovalDetail",
+    "focus": {
+     "rect": [
+      259,
+      1467,
+      1167,
+      745
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b29",
+   "chapter": "Running alone",
+   "caption": "The release step is code. Six conditions, and all must hold",
+   "say": "When an item is due with nobody there, code checks six conditions. No model decides what is inside.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowRunsAlone",
+    "focus": {
+     "rect": [
+      64,
+      440,
+      1660,
+      400
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       1200,
+       472,
+       512,
+       176
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b30",
+   "chapter": "Running alone",
+   "caption": "The <i>second reader</i>: not a ninth check",
+   "say": "One is the second reader: a model from the other provider than the writer's, with a clean context.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowRunsAlone",
+    "focus": {
+     "rect": [
+      690,
+      460,
+      1040,
+      380
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       1017,
+       697,
+       252,
+       116
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b31",
+   "chapter": "Running alone",
+   "caption": "kind = standing, its own fingerprint, nobody in decided_by",
+   "say": "Each item still gets its own approval row. Afterwards, any of eight trips pauses it at once.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowRunsAlone",
+    "focus": {
+     "rect": [
+      1620,
+      180,
+      920,
+      660
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       1641,
+       697,
+       253,
+       116
+      ]
+     },
+     {
+      "rect": [
+       2265,
+       492,
+       253,
+       136
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b32",
+   "chapter": "The weekly review",
+   "caption": "The weekly review: six steps, in order",
+   "say": "Once a week comes the review: one sitting of about fifteen minutes. Nothing waited for it.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      375
+     ]
+    }
+   }
+  },
+  {
+   "id": "b33",
+   "chapter": "The weekly review",
+   "caption": "Here, 16 items went out by themselves. Three are opened",
+   "say": "First, everything that went out by itself, item by item.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": {
+     "rect": [
+      259,
+      462,
+      1167,
+      780
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b34",
+   "chapter": "The weekly review",
+   "caption": "Here, four were decided without you, each with <em>Undo</em>",
+   "say": "Then what was decided without you. Each took the recommended option, and each can be undone.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": {
+     "rect": [
+      259,
+      2652,
+      1167,
+      573
+     ]
+    }
+   }
+  },
+  {
+   "id": "b35",
+   "chapter": "The weekly review",
+   "caption": "Never by default: an approval, a renewal, a resume",
+   "say": "Then the standing approvals: resume or end one that stopped, renew one ending soon, give or decline a proposal.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": {
+     "rect": [
+      259,
+      3233,
+      1167,
+      800
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b36",
+   "chapter": "The weekly review",
+   "caption": "Here: runs alone until Mon 1 Feb. First stop: Thu 14 Jan",
+   "say": "It ends with open questions, optional by-hand work, and until when it runs alone.",
+   "v": {
+    "kind": "screen",
+    "screen": "WeeklyReview",
+    "focus": {
+     "rect": [
+      259,
+      4110,
+      1167,
+      716
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b37",
+   "chapter": "When it needs you",
+   "caption": "Three urgencies: <em>stop</em>, needs you, for your information",
+   "say": "Notices come in three urgencies. Only a stop may wake you. A request is nudged once. The rest waits for a digest.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      640
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b38",
+   "chapter": "When it needs you",
+   "caption": "After 24 hours: every owner, then one nudge a day",
+   "say": "Unanswered, a stop nudges after one hour and after four, when it also reaches the backup person.",
+   "v": {
+    "kind": "screen",
+    "screen": "Notifications",
+    "focus": {
+     "text": "If nobody acts on a stop",
+     "closest": ".card"
+    }
+   }
+  },
+  {
+   "id": "b39",
+   "chapter": "When it needs you",
+   "caption": "The stop email, sent the minute the standing approval paused",
+   "say": "A stop email says what stopped, what still runs, and the one thing to do.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailStop",
+    "focus": {
+     "rect": [
+      0,
+      385,
+      1080,
+      790
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b40",
+   "chapter": "When it needs you",
+   "caption": "Nothing is approved from an email. The button opens the page",
+   "say": "A request shows the first email as it would leave, and what happens if you do nothing.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailNeedsYou",
+    "focus": {
+     "rect": [
+      0,
+      760,
+      1080,
+      752
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b41",
+   "chapter": "When it needs you",
+   "caption": "The digest: one email a day, on days when there is something in it",
+   "say": "The daily digest leads with until when it runs alone.",
+   "v": {
+    "kind": "screen",
+    "screen": "EmailDigest",
+    "focus": {
+     "rect": [
+      0,
+      380,
+      1080,
+      492
+     ]
+    }
+   }
+  },
+  {
+   "id": "b42",
+   "chapter": "When it needs you",
+   "caption": "Every notice opens the platform's own page, under your sign-in",
+   "say": "One notifier sends all three. The nudges stop the moment someone acts, and every notice is recorded.",
+   "v": {
+    "kind": "screen",
+    "screen": "FlowNotice",
+    "focus": {
+     "rect": [
+      1400,
+      224,
+      1260,
+      740
+     ]
+    },
+    "marks": [
+     {
+      "rect": [
+       2345,
+       242,
+       239,
+       108
+      ]
+     },
+     {
+      "rect": [
+       2345,
+       781,
+       239,
+       102
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b43",
+   "chapter": "On the phone",
+   "caption": "Graphs, diagrams and the run timeline stay on wide screens",
+   "say": "The phone is where the platform reaches you. Its first screen says until when it runs alone.",
+   "v": {
+    "kind": "phones",
+    "key": "phones",
+    "eyebrow": "The phone app",
+    "title": "Where the platform <em>reaches you</em>",
+    "phones": [
+     {
+      "screen": "PhoneToday",
+      "label": "Today"
+     },
+     {
+      "screen": "PhoneApproval",
+      "label": "One approval"
+     },
+     {
+      "screen": "PhoneHandoff",
+      "label": "A hand-off"
+     }
+    ],
+    "notes": [
+     "<b>Today.</b> Runs alone until, the first stop, and what is yours.",
+     "<b>An approval.</b> Exactly what goes out, its fingerprint and the eight checks.",
+     "<b>A hand-off.</b> You hold the keyboard. The Operator is locked out."
+    ],
+    "show": 1,
+    "hot": 0,
+    "notes_show": 1
+   }
+  },
+  {
+   "id": "b44",
+   "chapter": "On the phone",
+   "caption": "Graphs, diagrams and the run timeline stay on wide screens",
+   "say": "An approval shows exactly what goes out, and asks for the phone's own unlock.",
+   "v": {
+    "kind": "phones",
+    "key": "phones",
+    "eyebrow": "The phone app",
+    "title": "Where the platform <em>reaches you</em>",
+    "phones": [
+     {
+      "screen": "PhoneToday",
+      "label": "Today"
+     },
+     {
+      "screen": "PhoneApproval",
+      "label": "One approval"
+     },
+     {
+      "screen": "PhoneHandoff",
+      "label": "A hand-off"
+     }
+    ],
+    "notes": [
+     "<b>Today.</b> Runs alone until, the first stop, and what is yours.",
+     "<b>An approval.</b> Exactly what goes out, its fingerprint and the eight checks.",
+     "<b>A hand-off.</b> You hold the keyboard. The Operator is locked out."
+    ],
+    "show": 2,
+    "hot": 1,
+    "notes_show": 2
+   }
+  },
+  {
+   "id": "b45",
+   "chapter": "On the phone",
+   "caption": "Graphs, diagrams and the run timeline stay on wide screens",
+   "say": "A hand-off gives you the keyboard for a code sent by SMS. No agent sees it.",
+   "v": {
+    "kind": "phones",
+    "key": "phones",
+    "eyebrow": "The phone app",
+    "title": "Where the platform <em>reaches you</em>",
+    "phones": [
+     {
+      "screen": "PhoneToday",
+      "label": "Today"
+     },
+     {
+      "screen": "PhoneApproval",
+      "label": "One approval"
+     },
+     {
+      "screen": "PhoneHandoff",
+      "label": "A hand-off"
+     }
+    ],
+    "notes": [
+     "<b>Today.</b> Runs alone until, the first stop, and what is yours.",
+     "<b>An approval.</b> Exactly what goes out, its fingerprint and the eight checks.",
+     "<b>A hand-off.</b> You hold the keyboard. The Operator is locked out."
+    ],
+    "show": 3,
+    "hot": 2,
+    "notes_show": 3
+   }
+  },
+  {
+   "id": "b46",
+   "chapter": "From your coding agent",
+   "caption": "The registry: one line for each route",
+   "say": "Everything a button does is an operation in one registry: 482 in this design. A coding agent can call 452.",
+   "v": {
+    "kind": "screen",
+    "screen": "Operations",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      658
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b47",
+   "chapter": "From your coding agent",
+   "caption": "30 named exceptions: 25 only a person does, and the page's own 5",
+   "say": "The other thirty are named exceptions, mostly acts only a person does.",
+   "v": {
+    "kind": "screen",
+    "screen": "Operations",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      658
+     ]
+    },
+    "marks": [
+     {
+      "text": "The named exceptions",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b48",
+   "chapter": "From your coding agent",
+   "caption": "482 routes, 482 lines. None without the other",
+   "say": "A parity test runs on every change. A feature that exists only as a button is a bug.",
+   "v": {
+    "kind": "screen",
+    "screen": "Operations",
+    "focus": {
+     "rect": [
+      259,
+      79,
+      1167,
+      658
+     ]
+    },
+    "marks": [
+     {
+      "text": "Parity",
+      "closest": ".card"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b49",
+   "chapter": "From your coding agent",
+   "caption": "An illustration from the design, not a recorded call",
+   "say": "One call, as the design draws it: an agent asks for a release, and the answer is pending approval.",
+   "v": {
+    "kind": "code",
+    "key": "call",
+    "eyebrow": "One call, two answers",
+    "title": "Asking for a release, through MCP",
+    "code": [
+     "<span class=\"k\">superseo_release_request</span> { draft, version }",
+     "<span class=\"c\">→</span> status: <span class=\"m\">pending_approval</span>",
+     "  approval: <span class=\"s\">&lt;id&gt;</span>",
+     "  link: <span class=\"c\">the approval page, opened under</span>",
+     "        <span class=\"c\">Dana's own session</span>",
+     "",
+     "<span class=\"k\">superseo_release_request</span> { draft, version }",
+     "<span class=\"c\">the platform's own text, inside a standing approval</span>",
+     "<span class=\"c\">→</span> status: <span class=\"s\">released</span>",
+     "  released_under: <span class=\"s\">&lt;the standing approval's id&gt;</span>"
+    ],
+    "notes": [
+     {
+      "k": "Why it waits",
+      "t": "Text that a coding agent supplied always needs a <b>yes for the item</b>."
+     },
+     {
+      "k": "Who approves",
+      "t": "A person, under their own signed-in session. <b>Never an agent.</b>"
+     },
+     {
+      "k": "Released",
+      "t": "The platform's own text or a member's, inside an active standing approval."
+     }
+    ],
+    "show": 5,
+    "notes_show": 2
+   }
+  },
+  {
+   "id": "b50",
+   "chapter": "From your coding agent",
+   "caption": "An illustration from the design, not a recorded call",
+   "say": "For the platform's own text, inside a standing approval, the same call answers released.",
+   "v": {
+    "kind": "code",
+    "key": "call",
+    "show": 10,
+    "notes_show": 3
+   }
+  },
+  {
+   "id": "b51",
+   "chapter": "From your coding agent",
+   "caption": "Three callers, one route",
+   "say": "A click, a coding agent and a platform agent reach the same route, through one pipeline.",
+   "v": {
+    "kind": "screen",
+    "screen": "ShowTheCall",
+    "focus": {
+     "rect": [
+      259,
+      1256,
+      1167,
+      606
+     ]
+    }
+   }
+  },
+  {
+   "id": "b52",
+   "chapter": "From your coding agent",
+   "caption": "Showing never blocks the work",
+   "say": "It shows its work in your open tab, under a bar that names it, and never operates the page.",
+   "v": {
+    "kind": "screen",
+    "screen": "AgentShowing",
+    "focus": "top",
+    "marks": [
+     {
+      "rect": [
+       0,
+       0,
+       1440,
+       38
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "b53",
+   "chapter": "From your coding agent",
+   "caption": "The same catalog a coding agent searches",
+   "say": "The command palette reaches the same operations from the keyboard.",
+   "v": {
+    "kind": "screen",
+    "screen": "CommandPalette",
+    "focus": {
+     "rect": [
+      0,
+      111,
+      1440,
+      768
+     ]
+    },
+    "pan": true
+   }
+  },
+  {
+   "id": "b54",
+   "chapter": "From your coding agent",
+   "caption": "A row never holds a body, or anything that was typed",
+   "say": "The access log keeps every agent call under both identities: the person, and whoever acted for them.",
+   "v": {
+    "kind": "screen",
+    "screen": "AccessLog",
+    "focus": {
+     "rect": [
+      259,
+      695,
+      1167,
+      440
+     ]
+    }
+   }
+  },
+  {
+   "id": "b55",
+   "chapter": "The team's side",
+   "caption": "The admin app: jobs, queues, failures and stop switches",
+   "say": "The platform's team works in its own admin app: queues, failed jobs, stop switches.",
+   "v": {
+    "kind": "screen",
+    "screen": "AdminOperations",
+    "focus": "top"
+   }
+  },
+  {
+   "id": "b56",
+   "chapter": "The team's side",
+   "caption": "A job's arguments are never shown here",
+   "say": "No route in it shows a customer's mail, code, chats, browser sessions or secrets.",
+   "v": {
+    "kind": "screen",
+    "screen": "AdminOperations",
+    "focus": {
+     "rect": [
+      259,
+      1334,
+      751,
+      330
+     ]
+    },
+    "marks": [
+     {
+      "text": "A job’s arguments are never shown here"
+     }
+    ]
+   }
+  },
+  {
+   "id": "b57",
+   "chapter": "The team's side",
+   "caption": "Two providers in this sample, each one adapter",
+   "say": "Model providers plug in behind one interface, and their keys are write-only.",
+   "v": {
+    "kind": "screen",
+    "screen": "AdminAI",
+    "focus": {
+     "rect": [
+      259,
+      131,
+      1167,
+      640
+     ]
+    },
+    "marks": [
+     {
+      "sel": ".pagehead"
+     },
+     {
+      "text": "API key · write-only",
+      "nth": 0,
+      "up": 1
+     }
+    ]
+   }
+  },
+  {
+   "id": "b58",
+   "chapter": "What it never does",
+   "caption": "Each rule is held by a check, a registry line or a missing route",
+   "say": "Last, what it never does. Nothing leaves in your name without your approval, and no agent can give one.",
+   "v": {
+    "kind": "cards",
+    "key": "never",
+    "eyebrow": "From the design: what the product will never do",
+    "title": "What it <em>never</em> does",
+    "cols": 4,
+    "cards": [
+     {
+      "k": "Release",
+      "c": "p",
+      "t": "Send in your name without your approval",
+      "d": "That exact item, or a standing approval whose scope it is inside."
+     },
+     {
+      "k": "Approvals",
+      "c": "p",
+      "t": "Take an approval from an agent",
+      "d": "Or from a prompt inside a coding agent, or from a script."
+     },
+     {
+      "k": "Defaults",
+      "c": "p",
+      "t": "Confirm a fact because nobody answered",
+      "d": "Nor take by default a decision that cannot be undone."
+     },
+     {
+      "k": "Secrets",
+      "t": "Let anyone read back a key, a password or a cookie",
+      "d": "Secrets are write-only."
+     },
+     {
+      "k": "Claims",
+      "t": "Invent a testimonial, a rating or a quote",
+      "d": "Every claim is on the fact sheet."
+     },
+     {
+      "k": "Mail",
+      "t": "Send mass mail",
+      "d": "A sequence is a small, capped list."
+     },
+     {
+      "k": "AI answers",
+      "t": "Show a rank in an AI assistant",
+      "d": "Samples with a range are the only stored form."
+     },
+     {
+      "k": "The team",
+      "t": "Show the platform team your mail, code or chats",
+      "d": "No route exists in the admin app."
+     }
+    ],
+    "show": 4,
+    "hot": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "b59",
+   "chapter": "What it never does",
+   "caption": "Each rule is held by a check, a registry line or a missing route",
+   "say": "It confirms no fact by default, invents no testimonial, sends no mass mail, and shows no rank in an AI assistant.",
+   "v": {
+    "kind": "cards",
+    "key": "never",
+    "show": 8,
+    "hot": [
+     2,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "b60",
+   "chapter": "",
+   "say": "You are a captain, not a crew member. You set the course once a week, and the platform works for days. That is the design of SuperSEO. Nothing is built yet.",
+   "tail": 1.2,
+   "v": {
+    "kind": "title",
+    "size": "mid",
+    "eyebrow": "The design, end to end",
+    "title": "A <em>captain</em>, not a crew member.",
+    "sub": "SuperSEO is a design. Nothing is built yet. Every screen in this film is a mockup with sample data."
+   }
+  }
+ ]
+}

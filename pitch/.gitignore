@@ -1,0 +1,7 @@
+out/
+shots2x/
+audio/_say/
+engine/.tmp/
+node_modules/
+deck/img/*.jpg
+deck/preview/
