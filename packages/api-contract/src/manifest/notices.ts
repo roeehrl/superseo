@@ -558,6 +558,21 @@ export const noticeRules = [
     source: '28 §8.1',
     note: 'A result came in',
   },
+  {
+    event: 'budget.warned',
+    urgency: 'fyi',
+    channels: urgencyChannels.fyi,
+    nudge_after_minutes: [],
+    nudge_every_minutes: null,
+    nudge_before_end_minutes: null,
+    reaches: 'approvers',
+    backup_after_minutes: null,
+    owners_after_minutes: null,
+    when: null,
+    wording: wording('budget.warned'),
+    source: '22 §16.7, 23 §16',
+    note: 'The chapters say an event and a notice, and give no urgency. Nothing has stopped yet, so it is for information',
+  },
 ] as const satisfies readonly NoticeRuleEntry[];
 
 export type NoticeEventName = (typeof noticeRules)[number]['event'];
@@ -608,13 +623,6 @@ export const unnamedNotices = [
     wording: wording('metric_source_at_risk'),
     source: '15 §4',
     note: 'The mockup Notifications lists a source that lost its health under needs_you; the chapter says stop',
-  },
-  {
-    key: 'budget_at_80_percent',
-    urgency: 'fyi',
-    wording: wording('budget_at_80_percent'),
-    source: '22 §16.7, 23 §16',
-    note: 'The chapters say an event and a notice, and give neither a name nor an urgency',
   },
 ] as const satisfies readonly UnnamedNoticeEntry[];
 

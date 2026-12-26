@@ -1,0 +1,1199 @@
+/**
+ * Every timer of an organization: how the records are found whose time has passed, and what is done then.
+ * Chapter 21 sections 1 and 22, and `timers.ts` of the manifest.
+ *
+ * A finder's query gives each record that the timer runs on, with the time it falls due. The sweep keeps
+ * those whose time has passed, locks each, asks the query again, and then does one of two things: it queues
+ * the job that does the work, or it makes the change itself where the change is only the time that passed.
+ */
+
+import { queueOf } from '@superseo/agents/runs';
+import { collectors } from '@superseo/api-contract/manifest/collectors';
+import { emailPacing } from '@superseo/api-contract/manifest/guardrails';
+import { isJobKind, type JobKind, job as jobEntry } from '@superseo/api-contract/manifest/jobs';
+import { type TimerKey, timer } from '@superseo/api-contract/manifest/timers';
+import {
+  type JobToQueue,
+  type MachinePort,
+  type MachineTable,
+  orgFileKey,
+  type PortCall,
+} from '@superseo/api-contract/ports';
+import { json, type Trx } from '@superseo/db';
+import { type RawBuilder, sql } from 'kysely';
+import { deliveryKey } from '../../hub/webhooks/schedule.ts';
+import { actOf } from '../release/desk.ts';
+import { giveUpReading, readingKey } from '../release/step.ts';
+import { type decisionKinds, decisionRecords } from './decision-records.ts';
+import { coversSends } from './guards.ts';
+import { raiseTask, unblocking } from './raise-task.ts';
+import { type ConnectionUse, connectionProduct, connectionUse, reconnectKind } from './reconnect.ts';
+import { kindOf } from './registry.ts';
+import { dayOf, nextPlacementCheck } from './side-fields.ts';
+
+/** The times that a query compares with. The days and hours are those of the organization. */
+export interface When {
+  readonly orgId: string;
+  readonly now: Date;
+  /** The time of the sweep before this one: a time of day is due when it lies after it. */
+  readonly since: Date;
+  readonly zone: string;
+  /** Zones that a person of the organization set and that the database or the program does not know. */
+  readonly unknownZones: readonly string[];
+  /** YYYY-MM-DD in the organization's time zone. */
+  readonly today: string;
+  /** The last 06:00, when the daily queue turn is made, and the next. */
+  readonly turn: Date;
+  readonly nextTurn: Date;
+  /** The next 05:00, the time of the Orchestrator. */
+  readonly nextOrchestratorTurn: Date;
+  /** The last 02:00, when the nightly reading of a mailbox is due. */
+  readonly night: Date;
+  readonly midnight: Date;
+}
+
+export type Found = Readonly<Record<string, unknown>> & { readonly id: string; readonly due_at: Date };
+
+export interface Acting {
+  readonly call: PortCall<Trx>;
+  readonly machines: MachinePort<Trx>;
+  readonly when: When;
+}
+
+/** Stored times that a job of the manifest is queued by, and that the manifest of timers has no entry for. */
+export type StoredTime =
+  | 'sequence_next_send'
+  | 'standing_recheck'
+  | 'listening_next_poll'
+  | 'export_next_run'
+  | 'credential_renewal'
+  | 'task_snooze';
+
+export interface Finder {
+  readonly timer: TimerKey | StoredTime;
+  readonly table: string;
+  /**
+   * Its query looks back to `since`: the time lies on no record as one that is still open. What fails of it
+   * would never be found again, so the sweep keeps where it was for the next minute, and it has no limit.
+   */
+  readonly looksBack?: true;
+  readonly query: (when: When) => RawBuilder<unknown>;
+  /** The job that does the work. Null where this row needs none. */
+  readonly job?: (row: Found, when: When) => JobToQueue | null;
+  /** What the sweep itself changes, in one transaction with the job. It may answer more jobs. */
+  readonly change?: (row: Found, acting: Acting) => Promise<readonly JobToQueue[] | undefined>;
+}
+
+const unitMs = { second: 1000, minute: 60_000, hour: 3_600_000, day: 86_400_000, week: 604_800_000 } as const;
+
+/** How long a timer of the manifest lasts, or the distance at which it goes off again. */
+export function lengthOf(key: TimerKey, part: 'lasts' | 'every' = 'lasts'): number {
+  const length = timer(key)[part];
+  const count = length?.counts[0];
+  if (!length || count === undefined) throw new Error(`The timer ${key} has no ${part}`);
+  return count * unitMs[length.unit];
+}
+const later = (key: TimerKey, part?: 'lasts' | 'every') =>
+  sql`make_interval(secs => ${lengthOf(key, part) / 1000}::double precision)`;
+
+const text = (value: unknown): string => String(value ?? '');
+const ref = (row: Found, table: string) => ({ kind: kindOf(table), id: row.id });
+const product = (row: Found) => (row.product_id as string | null) ?? null;
+
+/** One job for a record: a second one replaces the first while that has not started. */
+const once = (kind: JobKind, payload: Record<string, unknown>, id: string, queue?: string): JobToQueue => ({
+  kind,
+  payload,
+  key: `${kind}:${id}`,
+  ...(queue === undefined ? {} : { queue }),
+});
+
+const to = (
+  table: MachineTable,
+  state: string,
+  set: (row: Found) => Record<string, unknown> = () => ({}),
+): NonNullable<Finder['change']> => {
+  return async (row, { call, machines }) => {
+    await machines.transition(call, { table, id: row.id, to: state, set: set(row) });
+    return undefined;
+  };
+};
+
+const write = (trx: Trx, table: string, id: string, values: Record<string, unknown>) =>
+  sql`update ${sql.table(table)} set ${sql.join(
+    Object.entries(values).map(([column, value]) => sql`${sql.ref(column)} = ${value}`),
+  )} where id = ${id}`.execute(trx);
+
+const idsOf = async (trx: Trx, query: RawBuilder<{ id: string }>): Promise<string[]> =>
+  (await query.execute(trx)).rows.map((row) => row.id);
+
+/** The product is not paused and no pause holds the organization's agents. */
+const agentsRun = (productId: RawBuilder<unknown>) => sql`
+  not exists (select from products pp where pp.id = ${productId} and pp.paused)
+  and not exists (select from org_settings os where os.agents_paused)`;
+
+// --------------------------------------------------------------------------- a request that ended unanswered
+
+/** The records that waited for an approval go back, each by its own machine. */
+async function releaseWaiting(
+  { call, machines }: Acting,
+  approval: Found,
+  wasApproved: boolean,
+): Promise<void> {
+  const { trx } = call;
+  const drafts = await idsOf(
+    trx,
+    sql`select d.id from drafts d join draft_versions v on v.org_id = d.org_id and v.draft_id = d.id
+      where v.id = ${approval.draft_version_id} and d.state = ${wasApproved ? 'approved' : 'waiting_approval'}
+        and not exists (select from approvals a join draft_versions o on o.id = a.draft_version_id
+          where o.draft_id = d.id and a.id <> ${approval.id} and a.state in ('pending', 'approved'))`,
+  );
+  for (const id of drafts) await machines.transition(call, { table: 'drafts', id, to: 'ready' });
+  if (wasApproved) return;
+  const tasks = await idsOf(
+    trx,
+    sql`select id from tasks where id = ${approval.task_id} and state = 'needs_person' and queue_group = 'approve'`,
+  );
+  for (const id of tasks) {
+    await machines.transition(call, {
+      table: 'tasks',
+      id,
+      to: 'not_posted',
+      set: { not_posted_reason: 'The approval was not answered in time' },
+    });
+  }
+  const asked = (table: string, state: string) =>
+    idsOf(
+      trx,
+      sql`select id from ${sql.table(table)} where state = ${state}
+        and ((${approval.record_kind} = ${kindOf(table)} and id = ${approval.record_id})
+          or ${sql.ref(table === 'store_experiments' ? 'start_approval_id' : 'approval_id')} = ${approval.id})`,
+    );
+  for (const [table, state, back] of [
+    ['sequences', 'waiting_for_approval', 'draft'],
+    ['prompt_sets', 'waiting_release', 'draft'],
+    ['store_experiments', 'waiting_release', 'planned'],
+  ] as const) {
+    for (const id of await asked(table, state)) await machines.transition(call, { table, id, to: back });
+  }
+}
+
+// ------------------------------------------------------------------------------------------ browser sessions
+
+/** The session closes with its reason. A sign-in that never came to an end leaves no profile. */
+async function lapseHandoff(row: Found, { call, machines }: Acting, end_reason: string): Promise<void> {
+  await machines.transition(call, { table: 'handoffs', id: row.id, to: 'lapsed' });
+  const { rows } = await sql<{ id: string; state: string; profile_id: string | null }>`
+    select id, state, profile_id from browser_sessions where id = ${row.session_id} for update`.execute(
+    call.trx,
+  );
+  const session = rows[0];
+  if (session?.state !== 'handoff') return;
+  await machines.transition(call, {
+    table: 'browser_sessions',
+    id: session.id,
+    to: 'closing',
+    set: { ends_as: 'stopped', end_reason },
+  });
+  if (session.profile_id === null) return;
+  const profiles = await sql<{ id: string; signed_in_at: Date | null }>`
+    select id, signed_in_at from browser_profiles
+    where id = ${session.profile_id} and state = 'signing_in' for update`.execute(call.trx);
+  const profile = profiles.rows[0];
+  if (profile === undefined) return;
+  if (profile.signed_in_at === null) {
+    await sql`delete from browser_profiles where id = ${profile.id}`.execute(call.trx);
+    return;
+  }
+  await machines.transition(call, {
+    table: 'browser_profiles',
+    id: profile.id,
+    to: 'needs_sign_in',
+    set: { state_reason: 'Nobody finished the sign-in' },
+  });
+}
+
+const closing = (key: TimerKey, from: string, end_reason: string): Finder => ({
+  timer: key,
+  table: 'browser_sessions',
+  query: () => sql`select s.id, ${sql.raw(from)} as due_at from browser_sessions s where s.state = 'running'`,
+  change: to('browser_sessions', 'closing', () => ({ ends_as: 'stopped', end_reason })),
+});
+
+// ------------------------------------------------------------------------------------------------- mailboxes
+
+const mailQueue = (id: string) => `mailbox:${id}`;
+
+const mailboxJob = (
+  key: TimerKey,
+  kind: JobKind,
+  column: string,
+  due: (when: When) => RawBuilder<unknown>,
+): Finder => ({
+  timer: key,
+  table: 'mailboxes',
+  query: (when) => sql`
+    select m.id, coalesce(${due(when)}, m.created_at) as due_at from mailboxes m
+    where m.state in ('checks_failing', 'ramping', 'sending', 'paused_itself', 'paused')
+      and (${sql.ref(`m.${column}`)} is null or ${due(when)} <= ${when.now})`,
+  job: (row) => once(kind, { mailbox_id: row.id }, row.id, mailQueue(row.id)),
+});
+
+/** One step up after a week in which the mailbox really sent and did not pause itself (14 section 4.3). */
+async function stepRamp(row: Found, { call, machines, when }: Acting): Promise<undefined> {
+  const week = { ramp_week_started_at: when.now };
+  if (row.sent !== true || row.paused_itself === true) {
+    await write(call.trx, 'mailboxes', row.id, week);
+    return;
+  }
+  const ceiling = Number(row.cap_ceiling);
+  const cap = Number(row.cap_today);
+  if (cap >= ceiling) {
+    const clean_weeks_at_ceiling = Number(row.clean_weeks_at_ceiling) + 1;
+    await write(call.trx, 'mailboxes', row.id, { ...week, clean_weeks_at_ceiling });
+  } else {
+    const step = Math.min(Number(row.ramp_step) + 1, emailPacing.ramp.length);
+    const onRamp = emailPacing.ramp[step - 1] ?? 0;
+    const next = onRamp > cap ? onRamp : cap + emailPacing.raised_ceiling_step_per_clean_week;
+    await write(call.trx, 'mailboxes', row.id, {
+      ...week,
+      ramp_step: step,
+      cap_today: Math.min(next, ceiling),
+      clean_weeks_at_ceiling: 0,
+    });
+    if (next < ceiling) return;
+  }
+  if (row.state === 'ramping') {
+    await machines.transition(call, { table: 'mailboxes', id: row.id, to: 'sending' });
+  }
+}
+
+// -------------------------------------------------------------------------------------------------- numbers
+
+/** The job that reads a source, by the word in `metric_sources.source`. */
+export function collectorOf(source: string): JobKind | null {
+  const kind = `collect.${source === 'ga4' ? 'analytics' : source}`;
+  return isJobKind(kind) && (jobEntry(kind).payload as readonly string[]).includes('metric_source_id')
+    ? kind
+    : null;
+}
+
+function collect(row: Found): JobToQueue | null {
+  const kind = collectorOf(text(row.source));
+  if (kind === null) return null;
+  const account_id = (row.settings as { account_id?: string } | null)?.account_id;
+  if (!(jobEntry(kind).payload as readonly string[]).includes('account_id')) {
+    return once(kind, { metric_source_id: row.id }, row.id);
+  }
+  if (account_id === undefined) return null;
+  return once(kind, { metric_source_id: row.id, account_id }, row.id, `account:${account_id}`);
+}
+
+/** The days after which a silent source is at risk: what the manifest states, or a quarter of its memory. */
+const statedDays = collectors.flatMap(({ key, at_risk_after_days }) =>
+  at_risk_after_days === null ? [] : [[key.slice('collect.'.length), at_risk_after_days] as const],
+);
+const atRiskDays = sql`case m.source ${sql.join(
+  statedDays.map(([source, days]) => sql`when ${source}::text then ${days}::integer`),
+  sql` `,
+)} else greatest(1, round(m.expires_after_days / 4.0))::integer end`;
+
+// ----------------------------------------------------------------------------------------------- connections
+
+// --------------------------------------------------------------------------------------------------- notices
+
+const notice = (key: TimerKey, due: RawBuilder<unknown>, where: RawBuilder<unknown>): Finder => ({
+  timer: key,
+  table: 'notifications',
+  query: () => sql`select n.id, ${due} as due_at from notifications n where ${where}`,
+  job: (row) => once('notify.nudge', { notification_id: row.id }, row.id),
+});
+const isNudged = sql`n.next_nudge_at is not null and n.state in ('sent', 'nudged', 'escalated')`;
+const isStop = sql`n.urgency = 'stop'`;
+/** The times of a hand-off's notice are its own: 5 and 20 minutes after it opened. */
+const isHandoff = sql`n.event = 'handoff.opened'`;
+
+const exportTypes: Readonly<Record<string, string>> = { csv: 'text/csv', json: 'application/json' };
+
+const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const days = sql`array[${sql.join(weekdays)}]::text[]`;
+
+/**
+ * One row for each person whose digest is on, at the last time of day that has passed in their own zone: that
+ * of their schedule, then of their profile, then the organization's. The notifier's `settingsOf` reads it so.
+ */
+const digest = (key: TimerKey, onReviewDay: boolean): Finder => ({
+  timer: key,
+  table: 'memberships',
+  looksBack: true,
+  query: ({ zone, unknownZones, now, since }) => sql`
+    select d.* from (
+      select m.id, s.review_day, z.zone, (case when l.at > (${now}::timestamptz at time zone z.zone)
+          then l.at - interval '1 day' else l.at end) at time zone z.zone as due_at
+      from memberships m
+      left join notification_schedules s on s.org_id = m.org_id and s.membership_id = m.id
+      left join app.people_of_org() p on p.membership_id = m.id
+      cross join lateral (select coalesce(s.time_zone, p.time_zone) as zone) own
+      cross join lateral (select case when own.zone is null or own.zone = any (${[...unknownZones]}::text[])
+        then ${zone} else own.zone end as zone) z
+      cross join lateral (select date_trunc('day', ${now}::timestamptz at time zone z.zone)
+        + coalesce(s.digest_at, time '07:00') as at) l
+      where m.state = 'active' and coalesce(s.digest_on, true)) d
+    where d.due_at > ${since}
+      and coalesce(d.review_day = (${days})[extract(isodow from d.due_at at time zone d.zone)::integer], false)
+        = ${onReviewDay}`,
+  job: (row) => once('notify.digest', { membership_id: row.id }, `${row.id}:${dayOf(row.due_at)}`),
+});
+
+// ------------------------------------------------------------------------------------------------- decisions
+
+const decision = (key: TimerKey, kinds: readonly (typeof decisionKinds)[number][]): Finder[] =>
+  kinds.map((kind) => {
+    const { table, waitsIn } = decisionRecords[kind];
+    return {
+      timer: key,
+      table,
+      query: () =>
+        kind === 'product_profile'
+          ? sql`select t.id, t.next_answer_by as due_at from product_profile t
+              where t.next_answer_by is not null and ${agentsRun(sql`t.product_id`)}
+                and t.version = (select max(n.version) from product_profile n where n.product_id = t.product_id)`
+          : sql`select t.id, t.answer_by as due_at from ${sql.table(table)} t
+              where t.state = ${waitsIn} and t.default_action <> 'wait' and ${agentsRun(sql`t.product_id`)}
+                and not (${kind} = 'audience' and exists (
+                  select from campaigns c where c.audience_id = t.id and c.state = 'proposed'))`,
+      job: (row) => once('decision.default', { record_kind: kind, record_id: row.id }, `${kind}:${row.id}`),
+    };
+  });
+
+// ------------------------------------------------------------------------------------------------- the timers
+
+export const finders: readonly Finder[] = [
+  // Product
+  {
+    timer: 'product_question_reminder',
+    table: 'products',
+    query: () => sql`select p.id, p.profile_reminder_at as due_at from products p
+      where p.state = 'profile_proposed' and p.profile_reminder_at is not null`,
+    async change(row, { call }) {
+      await write(call.trx, 'products', row.id, { profile_reminder_at: null });
+      const { rows } = await sql<{ id: string }>`
+        select n.id from notifications n where n.event = 'product.profile_proposed'
+          and n.product_id = ${row.id} and n.state in ('sent', 'nudged', 'escalated')
+          and exists (select from product_profile f cross join jsonb_array_elements(f.questions) q
+            where f.product_id = ${row.id} and q ->> 'answered_at' is null
+              and f.version = (select max(o.version) from product_profile o where o.product_id = f.product_id))
+        order by n.created_at desc limit 1`.execute(call.trx);
+      return rows.map(({ id }) => once('notify.nudge', { notification_id: id }, id));
+    },
+  },
+  {
+    timer: 'product_planning_goes_on',
+    table: 'products',
+    query: () => sql`select p.id, p.profile_go_on_at as due_at from products p
+      where p.state = 'profile_proposed' and p.profile_go_on_at is not null`,
+    change: to('products', 'planning'),
+  },
+
+  // Task
+  {
+    timer: 'task_daily_queue_turn',
+    table: 'agents',
+    query: ({ turn }) => sql`
+      select a.id, a.kind, a.product_id, coalesce(a.next_turn_at, ${turn}) as due_at
+      from agents a left join products p on p.org_id = a.org_id and p.id = a.product_id
+      where a.kind in ('orchestrator', 'supervisor') and a.removed_at is null and not a.paused
+        and (a.kind = 'orchestrator' or (p.state <> 'archived' and not p.paused))`,
+    async change(row, { call, when }) {
+      const supervisor = row.kind === 'supervisor';
+      const next_turn_at = supervisor ? when.nextTurn : when.nextOrchestratorTurn;
+      await write(call.trx, 'agents', row.id, { next_turn_at });
+      if (!supervisor) return [once('run.orchestrator_turn', {}, when.orgId)];
+      const product_id = text(row.product_id);
+      return [once('run.supervisor_turn', { product_id }, product_id, `supervisor:${product_id}`)];
+    },
+  },
+  {
+    timer: 'task_by_hand_reminder',
+    table: 'tasks',
+    query: () => sql`
+      select t.id, t.product_id, t.needs_person_at + least(${later('task_by_hand_reminder')},
+        make_interval(hours => coalesce(v.stale_after_hours, 48)) / 2) as due_at
+      from tasks t left join venues v on v.id = t.venue_id
+      where t.state = 'needs_person' and t.queue_group = 'post_by_hand' and t.reminded_at is null
+        and t.remind_at is null`,
+    async change(row, { call }) {
+      await write(call.trx, 'tasks', row.id, { reminded_at: call.clock.now() });
+      await call.emit({ name: 'task.due', record: ref(row, 'tasks'), product_id: product(row) });
+      return undefined;
+    },
+  },
+  {
+    timer: 'task_snooze',
+    table: 'tasks',
+    query: () => sql`select t.id, t.product_id, t.remind_at as due_at from tasks t
+      where t.state = 'needs_person' and t.remind_at is not null`,
+    async change(row, { call }) {
+      await write(call.trx, 'tasks', row.id, { remind_at: null });
+      await call.emit({ name: 'task.due', record: ref(row, 'tasks'), product_id: product(row) });
+      return undefined;
+    },
+  },
+  {
+    timer: 'task_by_hand_stale',
+    table: 'tasks',
+    query: () => sql`
+      select t.id, case when t.state = 'held' then t.window_ends_at else least(t.window_ends_at,
+        t.needs_person_at + make_interval(hours => coalesce(v.stale_after_hours, 48))) end as due_at
+      from tasks t left join venues v on v.id = t.venue_id
+      where t.state = 'held' or (t.state = 'needs_person' and t.queue_group = 'post_by_hand')`,
+    change: to('tasks', 'not_posted', () => ({
+      not_posted_reason: 'Nobody posted it before the conversation went stale',
+    })),
+  },
+
+  // Check result
+  {
+    timer: 'check_result_retry',
+    table: 'guardrail_checks',
+    query: () => sql`
+      select g.id, g.product_id, g.draft_version_id, g.asset_id, g.check_key, g.not_run_since, g.retry_at as due_at,
+        t.kind as task_kind, d.title, d.campaign_id, d.mailbox_id
+      from guardrail_checks g left join draft_versions v on v.org_id = g.org_id and v.id = g.draft_version_id
+        left join drafts d on d.org_id = g.org_id and d.id = v.draft_id
+        left join tasks t on t.org_id = d.org_id and t.id = d.task_id
+      where g.result = 'not_run' and g.retry_at is not null`,
+    async change(row, { call, machines, when }) {
+      const since = row.not_run_since as Date;
+      if (when.now.getTime() - since.getTime() < lengthOf('check_result_retry')) {
+        await machines.transition(call, { table: 'guardrail_checks', id: row.id, to: 'pending' });
+        if (row.draft_version_id === null) {
+          return [once('asset.demo_check', { asset_id: row.asset_id }, text(row.asset_id))];
+        }
+        const draft_version_id = text(row.draft_version_id);
+        return [once('draft.run_checks', { draft_version_id }, draft_version_id)];
+      }
+      await write(call.trx, 'guardrail_checks', row.id, { retry_at: null });
+      if (row.product_id !== null) {
+        await raiseTask(call, {
+          product_id: text(row.product_id),
+          campaign_id: row.campaign_id as string | null,
+          kind: unblocking(row),
+          title: `A check could not run: ${text(row.title) || text(row.check_key)}`,
+          reason: `The check ${text(row.check_key)} was tried for an hour and could not run`,
+          record: ref(row, 'guardrail_checks'),
+        });
+      }
+      return undefined;
+    },
+  },
+
+  // Approval
+  {
+    timer: 'approval_expiry',
+    table: 'approvals',
+    query:
+      () => sql`select a.id, a.draft_version_id, a.task_id, a.record_kind, a.record_id, a.expires_at as due_at
+      from approvals a where a.state = 'pending'`,
+    async change(row, acting) {
+      const { call, machines } = acting;
+      await machines.transition(call, { table: 'approvals', id: row.id, to: 'expired' });
+      await releaseWaiting(acting, row, false);
+      return undefined;
+    },
+  },
+  {
+    timer: 'approval_leaves_at',
+    table: 'approvals',
+    // A sequence sends by its enrollments, and a prompt set by its rounds. A row
+    // that holds the input of a caught call sends nothing: it is about no draft and of no kind. An item that a
+    // breakpoint caught is sent like any other.
+    query: ({ now }) => sql`select a.id, a.account_id, a.leaves_at as due_at from approvals a
+      where a.state = 'approved' and a.sending_since is null and a.refused_at is null
+        and (a.kind <> 'breakpoint' or a.standing_kind is not null or a.record_kind is not null
+          or a.draft_version_id is not null)
+        and a.use_by > ${now} and coalesce(a.record_kind, '') not in ('sequence', 'prompt_set')
+        and a.operation not in ('outreach.sequence_start', 'sample.set_release')`,
+    job: (row) =>
+      once(
+        'send.approved',
+        { approval_id: row.id },
+        row.id,
+        row.account_id === null ? undefined : `account:${text(row.account_id)}`,
+      ),
+  },
+  {
+    timer: 'approval_use_by',
+    table: 'approvals',
+    query: () => sql`select a.id, a.draft_version_id, a.task_id, a.record_kind, a.record_id, a.operation,
+        a.use_by as due_at
+      from approvals a where a.state = 'approved' and a.sending_since is null`,
+    async change(row, acting) {
+      const { call, machines } = acting;
+      const lasts = coversSends(row);
+      await machines.transition(call, { table: 'approvals', id: row.id, to: lasts ? 'used' : 'expired' });
+      if (!lasts) await releaseWaiting(acting, row, true);
+      return undefined;
+    },
+  },
+  {
+    timer: 'second_reader_retry',
+    table: 'drafts',
+    query: () => sql`
+      select d.id, d.second_reader_since, d.second_reader_retry_at as due_at, a.draft_version_id, a.held_under_id
+      from drafts d
+        join lateral (select p.draft_version_id, p.held_under_id from approvals p
+          join draft_versions v on v.org_id = p.org_id and v.id = p.draft_version_id
+          where v.draft_id = d.id and p.state = 'pending' and p.held_under_id is not null
+            and p.second_reader = 'not_run'
+          order by p.created_at desc limit 1) a on true
+      where d.second_reader_retry_at is not null`,
+    async change(row, { call, when }) {
+      const since = row.second_reader_since as Date | null;
+      const read = {
+        draft_version_id: text(row.draft_version_id),
+        standing_approval_id: text(row.held_under_id),
+      };
+      const over = since !== null && when.now.getTime() - since.getTime() >= lengthOf('second_reader_retry');
+      if (over) {
+        await giveUpReading(actOf(call), read);
+        return undefined;
+      }
+      const next = new Date(when.now.getTime() + lengthOf('second_reader_retry', 'every'));
+      await write(call.trx, 'drafts', row.id, { second_reader_retry_at: next });
+      return [{ kind: 'release.second_reader', payload: read, key: readingKey(read) }];
+    },
+  },
+
+  // Standing approval
+  {
+    timer: 'standing_approval_end',
+    table: 'standing_approvals',
+    query: () =>
+      sql`select s.id, s.ends_at as due_at from standing_approvals s where s.state in ('active', 'paused')`,
+    job: (row) => once('standing.expire', { standing_approval_id: row.id }, row.id),
+  },
+  {
+    timer: 'standing_approval_ending_soon',
+    table: 'standing_approvals',
+    query: ({ now }) => sql`select s.id, s.ends_at - ${later('standing_approval_ending_soon')} as due_at
+      from standing_approvals s
+      where s.state in ('active', 'paused') and s.ending_soon_at is null and s.ends_at > ${now}`,
+    job: (row) => once('standing.expire', { standing_approval_id: row.id }, row.id),
+  },
+  {
+    timer: 'standing_approval_proposal',
+    table: 'standing_approvals',
+    query: () => sql`select s.id, s.created_at + ${later('standing_approval_proposal')} as due_at
+      from standing_approvals s where s.state = 'proposed'`,
+    change: to('standing_approvals', 'ended', () => ({ end_reason: 'Nobody gave it in 28 days' })),
+  },
+
+  {
+    // Every request that waits inside its scope goes through the release step again (21 section 8.1).
+    timer: 'standing_recheck',
+    table: 'standing_approvals',
+    looksBack: true,
+    query: ({
+      since,
+    }) => sql`select s.id, greatest(s.given_at, s.resumed_at) as due_at from standing_approvals s
+      where s.state = 'active' and greatest(s.given_at, s.resumed_at) > ${since}`,
+    job: (row) => once('release.recheck', { standing_approval_id: row.id }, row.id),
+  },
+
+  // Decisions
+  ...decision('decision_wait', ['plan_item', 'campaign', 'audience', 'product_profile']),
+  ...decision('revision_answer_by', ['revision']),
+  ...decision('lesson_answer_by', ['org_lesson']),
+  ...decision('prompt_set_answer_by', ['prompt_set']),
+
+  // Notices
+  notice(
+    'approval_nudge',
+    sql`n.next_nudge_at`,
+    sql`${isNudged} and n.urgency = 'needs_you' and n.record_kind = 'approval'`,
+  ),
+  notice(
+    'notice_needs_you_nudge',
+    sql`n.next_nudge_at`,
+    sql`${isNudged} and n.urgency = 'needs_you' and n.record_kind <> 'approval'`,
+  ),
+  notice(
+    'notice_stop_nudge',
+    sql`n.next_nudge_at`,
+    sql`${isNudged} and ${isStop} and not (${isHandoff}) and n.nudge_count < 2`,
+  ),
+  notice(
+    'notice_stop_nudge_daily',
+    sql`n.next_nudge_at`,
+    sql`${isNudged} and ${isStop} and not (${isHandoff}) and n.nudge_count >= 2`,
+  ),
+  notice(
+    'notice_escalation_backup',
+    sql`greatest(n.created_at, n.snoozed_until) + ${later('notice_escalation_backup')}`,
+    sql`n.state in ('sent', 'nudged') and ${isStop} and n.told_backup_at is null
+      and exists (select from org_settings o where o.org_id = n.org_id and o.backup_person_id is not null)`,
+  ),
+  notice(
+    'notice_escalation_owners',
+    sql`greatest(n.created_at, n.snoozed_until) + ${later('notice_escalation_owners')}`,
+    sql`n.state in ('sent', 'nudged', 'escalated') and ${isStop} and n.told_owners_at is null`,
+  ),
+  notice('notice_snooze', sql`n.snoozed_until`, sql`n.state = 'snoozed'`),
+  notice('handoff_reminder', sql`n.next_nudge_at`, sql`${isNudged} and ${isHandoff}`),
+  digest('notice_digest', false),
+  digest('weekly_review_day', true),
+
+  // Runs alone until
+  {
+    timer: 'runway_compute',
+    table: 'organizations',
+    looksBack: true,
+    query: ({ midnight, since }) => sql`select o.id, ${midnight}::timestamptz as due_at from organizations o
+      where ${midnight}::timestamptz > ${since}`,
+    job: (row) => once('runway.compute', {}, row.id),
+  },
+  {
+    timer: 'runway_low',
+    table: 'products',
+    looksBack: true,
+    query: ({
+      since,
+    }) => sql`select p.id, p.org_id, p.first_stop_at - ${later('runway_low')} as due_at from products p
+      where p.state <> 'archived' and p.first_stop_at - ${later('runway_low')} > ${since}`,
+    job: (row) => once('runway.compute', {}, text(row.org_id)),
+  },
+
+  // Placement and lead
+  {
+    timer: 'placement_live_check',
+    table: 'placements',
+    query: () =>
+      sql`select p.id, p.posted_at, p.next_check_at as due_at from placements p where p.next_check_at is not null`,
+    async change(row, { call, when }) {
+      await write(call.trx, 'placements', row.id, {
+        next_check_at: nextPlacementCheck(row.posted_at as Date, when.now),
+      });
+      return [once('placement.check_live', { placement_id: row.id }, row.id)];
+    },
+  },
+  {
+    timer: 'lead_snooze',
+    table: 'leads',
+    query: () => sql`select l.id, l.snoozed_until as due_at from leads l where l.snoozed_until is not null`,
+    async change(row, { call, machines }) {
+      await machines.transition(call, {
+        table: 'leads',
+        id: row.id,
+        to: 'qualified',
+        event: 'lead.woke',
+        set: { snoozed_until: null, closed_reason: null, closed_note: null },
+      });
+      return undefined;
+    },
+  },
+  {
+    timer: 'lead_close',
+    table: 'leads',
+    query: () => sql`
+      select l.id, max(m.sent_at) + ${later('lead_close')} as due_at
+      from leads l join sequence_enrollments e on e.org_id = l.org_id and e.lead_id = l.id
+        left join sequence_messages m on m.org_id = e.org_id and m.enrollment_id = e.id
+      where l.stage = 'in_sequence' and l.snoozed_until is null
+      group by l.id having bool_and(e.state in ('done', 'stopped')) and max(m.sent_at) is not null`,
+    change: to('leads', 'closed', () => ({ closed_reason: 'no_reply' })),
+  },
+
+  // Mail
+  mailboxJob(
+    'mail_thread_poll',
+    'mail.sync',
+    'last_synced_at',
+    () => sql`m.last_synced_at + ${later('mail_thread_poll', 'every')}`,
+  ),
+  mailboxJob(
+    'mail_thread_full_check',
+    'mail.full_check',
+    'last_full_check_at',
+    ({ night }) =>
+      sql`case when m.last_full_check_at < ${night}::timestamptz then ${night}::timestamptz else 'infinity' end`,
+  ),
+  mailboxJob(
+    'mailbox_sending_checks',
+    'mail.check_sending',
+    'checked_at',
+    () => sql`m.checked_at + ${later('mailbox_sending_checks', 'every')}`,
+  ),
+  {
+    timer: 'mailbox_ramp_step',
+    table: 'mailboxes',
+    query: () => sql`
+      select m.id, m.state, m.ramp_step, m.cap_today, m.cap_ceiling, m.clean_weeks_at_ceiling,
+        m.ramp_week_started_at + ${later('mailbox_ramp_step', 'every')} as due_at,
+        exists (select from sequence_messages x join sequences s on s.org_id = x.org_id and s.id = x.sequence_id
+            where s.mailbox_id = m.id and x.sent_at >= m.ramp_week_started_at)
+          or exists (select from approvals a where a.mailbox_id = m.id and a.used_at >= m.ramp_week_started_at)
+          as sent,
+        exists (select from events v where v.record_kind = 'mailbox' and v.record_id = m.id
+          and v.name = 'mailbox.paused_itself' and v.at >= m.ramp_week_started_at) as paused_itself
+      from mailboxes m
+      where m.state in ('ramping', 'sending') and m.ramp_started_at is not null and m.ramp_week_started_at is not null`,
+    change: stepRamp,
+  },
+  {
+    timer: 'sequence_soft_bounce_retry',
+    table: 'sequence_messages',
+    query: () => sql`select x.id, x.sequence_id, x.enrollment_id, s.mailbox_id, x.next_try_at as due_at
+      from sequence_messages x join sequences s on s.org_id = x.org_id and s.id = x.sequence_id
+      where x.state = 'retrying' and s.state = 'running'`,
+    job: (row) => sendStep(row, text(row.enrollment_id)),
+  },
+  {
+    timer: 'sequence_out_of_office_hold',
+    table: 'sequence_enrollments',
+    query: () => sql`select e.id, e.held_until as due_at from sequence_enrollments e
+      where e.state = 'held' and e.held_until is not null`,
+    change: to('sequence_enrollments', 'scheduled', (row) => ({ next_send_at: row.due_at })),
+  },
+  {
+    timer: 'sequence_next_send',
+    table: 'sequence_enrollments',
+    query: () => sql`select e.id, e.sequence_id, s.mailbox_id, e.next_send_at as due_at
+      from sequence_enrollments e join sequences s on s.org_id = e.org_id and s.id = e.sequence_id
+      where e.state = 'scheduled' and s.state = 'running' and e.next_send_at is not null
+        and not exists (select from sequence_messages x where x.enrollment_id = e.id and x.state = 'retrying')`,
+    job: (row) => sendStep(row, row.id),
+  },
+
+  // Browser session
+  closing('browser_no_progress', `s.last_progress_at + interval '3 minutes'`, 'no_progress'),
+  closing(
+    'browser_session_length',
+    `coalesce(s.deadline_at, s.running_at + interval '15 minutes')`,
+    'deadline',
+  ),
+  {
+    timer: 'handoff_reminder',
+    table: 'handoffs',
+    query: () => sql`select h.id, h.next_reminder_at as due_at from handoffs h
+      where h.state = 'open' and h.next_reminder_at is not null`,
+    change: to('handoffs', 'open'),
+  },
+  {
+    timer: 'handoff_pick_up',
+    table: 'handoffs',
+    query: () => sql`select h.id, h.session_id, h.lapses_at as due_at from handoffs h where h.state = 'open'`,
+    async change(row, acting) {
+      await lapseHandoff(row, acting, 'handoff_lapsed');
+      return undefined;
+    },
+  },
+  {
+    timer: 'handoff_idle_person',
+    table: 'handoffs',
+    query: () => sql`select h.id, h.session_id,
+        coalesce(h.last_input_at, h.taken_at) + ${later('handoff_idle_person')} as due_at
+      from handoffs h where h.state = 'taken'`,
+    async change(row, acting) {
+      await lapseHandoff(row, acting, 'person_idle');
+      return undefined;
+    },
+  },
+  {
+    timer: 'runner_offline',
+    table: 'browser_sessions',
+    // The broker chooses the place when the session starts. From here it waits for a place in the cloud.
+    query: () => sql`select s.id, r.offline_since, r.offline_since + ${later('runner_offline')} as due_at
+      from browser_sessions s join accounts a on a.org_id = s.org_id and a.id = s.account_id
+        join browser_profiles p on p.org_id = a.org_id and p.account_id = a.id and p.place = 'runner'
+        join runners r on r.org_id = p.org_id and r.id = p.runner_id
+      where s.state = 'queued' and s.waits_for = 'runner' and a.runs_on = 'runner_first'
+        and r.offline_since is not null
+        and exists (select from browser_profiles c where c.org_id = a.org_id and c.account_id = a.id
+          and c.place = 'cloud' and c.state = 'ready')`,
+    async change(row, { call }) {
+      await write(call.trx, 'browser_sessions', row.id, {
+        waits_for: 'cloud_slot',
+        runner_offline_since: row.offline_since,
+      });
+      return undefined;
+    },
+  },
+  {
+    timer: 'task_retry_after_handoff',
+    table: 'tasks',
+    query: ({ turn }) => sql`
+      select t.id, t.handoff_tries, ${turn}::timestamptz as due_at
+      from tasks t join lateral (select h.state, h.ended_at from handoffs h
+          join browser_sessions s on s.org_id = h.org_id and s.id = h.session_id
+          where s.task_id = t.id order by h.opened_at desc limit 1) l on true
+      where t.state = 'needs_person' and t.handoff_tries < ${timer('task_retry_after_handoff').tries ?? 3}
+        and l.state = 'lapsed' and l.ended_at <= ${turn}::timestamptz`,
+    change: async (row, { call, machines, when }) => {
+      await machines.transition(call, {
+        table: 'tasks',
+        id: row.id,
+        to: 'scheduled',
+        set: { handoff_tries: Number(row.handoff_tries) + 1, due_date: when.today },
+      });
+      return undefined;
+    },
+  },
+  {
+    timer: 'keep_alive_visit',
+    table: 'browser_profiles',
+    query: () => sql`select p.id, p.account_id, p.keep_alive_due_at as due_at from browser_profiles p
+      where p.state = 'ready' and p.keep_alive_due_at is not null`,
+    job: (row) =>
+      once(
+        'browser.keep_alive',
+        { account_id: row.account_id },
+        text(row.account_id),
+        `account:${text(row.account_id)}`,
+      ),
+  },
+
+  // Run
+  {
+    timer: 'run_wait_deadline',
+    table: 'runs',
+    query: () =>
+      sql`select r.id, r.product_id, r.agent_type, r.wait_until as due_at from runs r where r.state = 'waiting'`,
+    // The queue and the key of the engine's own jobs, so that no run is worked twice at a time.
+    job: (row, { orgId }) => ({
+      kind: 'run.step',
+      payload: { run_id: row.id },
+      key: `run:${row.id}`,
+      queue: queueOf({
+        id: row.id,
+        orgId,
+        productId: row.product_id as string | null,
+        agentType: row.agent_type as Parameters<typeof queueOf>[0]['agentType'],
+      }),
+    }),
+  },
+
+  // Connection
+  {
+    timer: 'connection_health_check',
+    table: 'connections',
+    query: () => sql`select c.id, coalesce(c.next_check_at, c.last_checked_at, c.connected_at) as due_at
+      from connections c where c.state in ('healthy', 'degraded')`,
+    async change(row, { call, when }) {
+      await write(call.trx, 'connections', row.id, {
+        next_check_at: new Date(when.now.getTime() + lengthOf('connection_health_check', 'every')),
+      });
+      return [once('connection.health_check', { connection_id: row.id }, row.id)];
+    },
+  },
+  {
+    timer: 'connection_unfinished_consent',
+    table: 'connections',
+    query: () =>
+      sql`select c.id, c.consent_expires_at as due_at from connections c where c.state = 'connecting'`,
+    async change(row, { call, machines }) {
+      await machines.transition(call, { table: 'connections', id: row.id, to: 'removed' });
+      await call.trx.deleteFrom('connection_secrets').where('connection_id', '=', row.id).execute();
+      return undefined;
+    },
+  },
+  {
+    timer: 'connection_consent_ending',
+    table: 'connections',
+    query: () => sql`
+      select c.id, c.label, c.access_ends_at, c.access_ends_at - ${later('connection_consent_ending')} as due_at,
+        ${connectionUse}, p.product_id
+      from connections c join lateral ${connectionProduct} p on true
+      where c.state in ('healthy', 'degraded') and not c.renews_itself and c.lapse_task_at is null`,
+    async change(row, { call }) {
+      await write(call.trx, 'connections', row.id, { lapse_task_at: call.clock.now() });
+      const label = text(row.label) || text(row.provider);
+      await raiseTask(call, {
+        product_id: text(row.product_id),
+        kind: reconnectKind(row as ConnectionUse),
+        title: `Renew the access to ${label}`,
+        reason: `The access to ${label} ends on ${dayOf(row.access_ends_at as Date)}`,
+        record: ref(row, 'connections'),
+      });
+      return undefined;
+    },
+  },
+  {
+    timer: 'credential_renewal',
+    table: 'connections',
+    query: () => sql`select c.id, c.access_ends_at - interval '10 minutes' as due_at
+      from connections c where c.state in ('healthy', 'degraded') and c.renews_itself`,
+    job: (row) => once('connection.renew_credential', { connection_id: row.id }, row.id),
+  },
+
+  // Agent login
+  login('agent_login_renewal', sql`l.level <> 'administer'`),
+  login('agent_login_administer', sql`l.level = 'administer'`),
+
+  // Answers
+  {
+    timer: 'sample_round_opening',
+    table: 'prompt_sets',
+    query: ({ now }) => sql`
+      select s.id, s.product_id, d.due_at from prompt_sets s
+      join products p on p.org_id = s.org_id and p.id = s.product_id
+      cross join lateral (select (date_trunc('day', ${now}::timestamptz at time zone 'UTC') - make_interval(days =>
+        mod(7 + extract(isodow from ${now}::timestamptz at time zone 'UTC')::integer
+          - array_position(${days}, p.sample_day), 7))) at time zone 'UTC' as due_at) d
+      where s.state = 'released' and p.state <> 'archived' and s.released_at <= d.due_at
+        and (s.ends_on is null or s.ends_on > (${now}::timestamptz at time zone 'UTC')::date)
+        and not exists (select from prompt_sets n where n.product_id = s.product_id and n.setting = s.setting
+          and n.state = 'released' and n.version > s.version and n.released_at <= d.due_at)
+        and not exists (select from sample_rounds r join prompt_sets o on o.id = r.prompt_set_id
+          where r.product_id = s.product_id and o.setting = s.setting and r.trigger = 'schedule'
+            and r.opens_at >= d.due_at)`,
+    job: (row) =>
+      once('sample.round_plan', { product_id: row.product_id, prompt_set_id: row.id }, text(row.id)),
+  },
+  {
+    timer: 'sample_round_closing',
+    table: 'sample_rounds',
+    query: () => sql`select r.id, r.opened_at + ${later('sample_round_closing')} as due_at
+      from sample_rounds r where r.state = 'open'`,
+    job: (row) => once('sample.round_close', { round_id: row.id }, row.id),
+  },
+  {
+    timer: 'prompt_set_end',
+    table: 'prompt_sets',
+    query: () => sql`select s.id, s.approval_id, s.ends_on::timestamp at time zone 'UTC' as due_at
+      from prompt_sets s where s.state = 'released' and s.ends_on is not null`,
+    async change(row, { call, machines }) {
+      await machines.transition(call, { table: 'prompt_sets', id: row.id, to: 'retired' });
+      // A later version may have been released under the same yes.
+      const used = await idsOf(
+        call.trx,
+        sql`select a.id from approvals a where a.id = ${row.approval_id} and a.state = 'approved'
+          and not exists (select from prompt_sets o where o.approval_id = a.id and o.state = 'released')`,
+      );
+      for (const id of used) await machines.transition(call, { table: 'approvals', id, to: 'used' });
+      return undefined;
+    },
+  },
+
+  // Revision, lesson, proposal
+  {
+    timer: 'reading_due',
+    table: 'revisions',
+    query: () => sql`
+      select v.id, min(n.due_on)::timestamp at time zone 'UTC' as due_at
+      from revisions v left join readings r on r.org_id = v.org_id and r.id = v.reading_id
+        join readings n on n.org_id = v.org_id and n.product_id = v.product_id
+          and case when r.id is null then n.due_on > (v.created_at at time zone 'UTC')::date
+            else n.block_start > r.block_start end
+      where v.state in ('proposed', 'in_discussion') and v.default_action = 'wait' group by v.id`,
+    change: to('revisions', 'expired'),
+  },
+  {
+    timer: 'lesson_expiry',
+    table: 'org_lessons',
+    query: () => sql`select l.id, coalesce(l.expires_at, l.created_at + ${later('lesson_expiry')}) as due_at
+      from org_lessons l where l.state = 'proposed' and l.default_action = 'wait'`,
+    change: to('org_lessons', 'expired'),
+  },
+  {
+    timer: 'knowledge_proposal_expiry',
+    table: 'learning_proposals',
+    query:
+      () => sql`select l.id, coalesce(l.expires_at, l.created_at + ${later('knowledge_proposal_expiry')}) as due_at
+      from learning_proposals l where l.org_id is not null and l.state in ('proposed', 'compared')`,
+    change: to('learning_proposals', 'expired'),
+  },
+  {
+    timer: 'reading_made',
+    table: 'readings',
+    query: () => sql`select r.id, r.product_id, r.due_on::timestamp at time zone 'UTC' as due_at
+      from readings r where r.state = 'due' and r.run_id is null`,
+    job: (row) => once('run.analyst_reading', { product_id: row.product_id, reading_id: row.id }, row.id),
+  },
+
+  // Webhook
+  {
+    timer: 'webhook_delivery_tries',
+    table: 'webhook_deliveries',
+    // A minute late: its own job, which the try before it queued, has had its turn.
+    query: () => sql`select d.id, d.webhook_id, d.event_number, d.next_try_at + interval '1 minute' as due_at
+      from webhook_deliveries d join webhooks w on w.org_id = d.org_id and w.id = d.webhook_id
+      where d.state = 'retrying' and w.state in ('active', 'failing')
+        and d.event_number > w.sends_after_number and not exists (
+        select from webhook_deliveries o where o.webhook_id = d.webhook_id
+          and o.event_number is not distinct from d.event_number and o.try > d.try)`,
+    job: (row) => ({
+      kind: 'webhook.deliver',
+      payload: { webhook_id: row.webhook_id, event_number: row.event_number },
+      key: deliveryKey(text(row.webhook_id), Number(row.event_number)),
+    }),
+  },
+
+  // Store experiment
+  {
+    timer: 'experiment_read_after',
+    table: 'store_experiments',
+    query: ({ now }) => sql`
+      select e.id, e.product_id, e.element, e.store, e.read_after::timestamp at time zone 'UTC' as due_at
+      from store_experiments e where e.state = 'running'
+        and e.started_at + ${later('experiment_extension')} > ${now} and not exists (
+        select from tasks t where t.record_kind = 'store_experiment' and t.record_id = e.id
+          and t.kind = 'stores.experiment_read' and (t.due_date >= e.read_after
+            or t.state in ('scheduled', 'preparing', 'needs_person', 'held', 'sending')))`,
+    async change(row, { call }) {
+      await raiseTask(call, {
+        product_id: text(row.product_id),
+        kind: 'stores.experiment_read',
+        title: `Read the result of the experiment on ${text(row.element)}`,
+        reason: 'Its read date has come. No interim result was read before it',
+        record: ref(row, 'store_experiments'),
+        prepared: true,
+      });
+      return undefined;
+    },
+  },
+  {
+    timer: 'experiment_extension',
+    table: 'store_experiments',
+    query: () => sql`
+      select e.id, e.started_at, e.read_after, least((e.read_after + 7)::timestamp at time zone 'UTC',
+        e.started_at + ${later('experiment_extension')}) as due_at
+      from store_experiments e where e.state = 'running' and e.result is null`,
+    async change(row, { call, machines, when }) {
+      const ends = new Date((row.started_at as Date).getTime() + lengthOf('experiment_extension'));
+      if (ends <= when.now) {
+        await machines.transition(call, {
+          table: 'store_experiments',
+          id: row.id,
+          to: 'ended',
+          set: { result: json({ verdict: 'no difference shown' }) },
+        });
+        return undefined;
+      }
+      const next = await sql<{ day: string }>`
+        select least(e.read_after + 7, ${dayOf(ends)}::date)::text as day from store_experiments e
+        where e.id = ${row.id}`.execute(call.trx);
+      const day = next.rows[0]?.day;
+      await write(call.trx, 'store_experiments', row.id, { read_after: day, last_day: day });
+      return undefined;
+    },
+  },
+
+  // Sources of numbers
+  {
+    timer: 'metric_source_retry',
+    table: 'metric_sources',
+    query: () => sql`select m.id, m.source, m.settings, m.next_run_at as due_at from metric_sources m
+      where m.is_on and m.next_run_at is not null and (not m.is_paid or m.paid_confirmed_at is not null)`,
+    job: collect,
+  },
+  {
+    timer: 'metric_source_at_risk',
+    table: 'metric_sources',
+    query: () => sql`
+      select m.id, m.product_id, m.source, m.target, m.last_ok_at,
+        coalesce(m.last_ok_at, m.created_at) + make_interval(days => ${atRiskDays}) as due_at
+      from metric_sources m where m.is_on and m.state in ('ok', 'late')`,
+    async change(row, { call, machines }) {
+      const last = row.last_ok_at as Date | null;
+      const reason = `${last === null ? 'No good run yet' : `No good run since ${dayOf(last)}`}, and the source forgets`;
+      await machines.transition(call, {
+        table: 'metric_sources',
+        id: row.id,
+        to: 'at_risk',
+        set: { state_reason: reason },
+      });
+      await raiseTask(call, {
+        product_id: text(row.product_id),
+        kind: 'measure.repair',
+        title: `Reconnect ${text(row.source)} ${text(row.target)}`.trim(),
+        reason,
+        record: ref(row, 'metric_sources'),
+      });
+      return undefined;
+    },
+  },
+
+  // Listening, exports, invitations
+  {
+    timer: 'listening_next_poll',
+    table: 'listening_queries',
+    query: () => sql`select q.id, q.network, q.next_poll_at as due_at, a.id as account_id
+      from listening_queries q join products p on p.org_id = q.org_id and p.id = q.product_id
+        left join lateral (select a.id from accounts a join venues v on v.id = a.venue_id
+          where v.network = q.network and a.org_id = q.org_id and a.removed_at is null and a.paused_at is null
+          order by a.created_at limit 1) a on true
+      where q.state = 'active' and q.next_poll_at is not null and not p.paused and p.state <> 'archived'`,
+    job(row) {
+      if (row.network !== 'reddit') return once('listen.search', { listening_query_id: row.id }, row.id);
+      if (row.account_id === null) return null;
+      const payload = { listening_query_id: row.id, account_id: row.account_id };
+      return once('listen.keyword_monitor', payload, row.id, `account:${text(row.account_id)}`);
+    },
+  },
+  {
+    timer: 'export_next_run',
+    table: 'export_schedules',
+    query: () =>
+      sql`select x.id, x.name, x.holds, x.format, x.every, x.next_run_at as due_at from export_schedules x`,
+    async change(row, { call, when }) {
+      const id = call.ids.next();
+      await call.trx
+        .insertInto('files')
+        .values({
+          id,
+          org_id: when.orgId,
+          kind: 'export',
+          r2_key: orgFileKey(when.orgId, 'export', id),
+          name: text(row.name),
+          holds: json(row.holds) as never,
+          content_type: exportTypes[text(row.format)] ?? 'application/octet-stream',
+          export_schedule_id: row.id,
+        })
+        .execute();
+      await sql`update export_schedules set last_run_at = ${when.now}, next_run_at = (
+          select min(g.at) from generate_series(1, 400) n cross join lateral (select
+            ((next_run_at at time zone ${when.zone}) + n * (('1 ' || every)::interval)) at time zone ${when.zone} as at) g
+          where g.at > ${when.now}) where id = ${row.id}`.execute(call.trx);
+      return [once('data.export', { file_id: id }, id)];
+    },
+  },
+  {
+    timer: 'export_expiry',
+    table: 'files',
+    query: () => sql`select f.id, f.expires_at as due_at from files f
+      where f.state in ('ready', 'failed') and f.expires_at is not null`,
+    change: to('files', 'deleted'),
+  },
+  {
+    timer: 'invitation_expiry',
+    table: 'invitations',
+    query: () => sql`select i.id, i.expires_at as due_at from invitations i where i.state = 'open'`,
+    change: to('invitations', 'expired'),
+  },
+];
+
+function sendStep(row: Found, enrollment_id: string): JobToQueue {
+  const payload = { sequence_id: row.sequence_id, enrollment_id };
+  return once('send.sequence_message', payload, enrollment_id, mailQueue(text(row.mailbox_id)));
+}
+
+/** The kind of the task that the draft belongs to, or the one for a gate that only a person can answer. */
+/** The tokens of a login that ran out go with it. */
+function login(key: TimerKey, where: RawBuilder<unknown>): Finder {
+  return {
+    timer: key,
+    table: 'mcp_logins',
+    query: () =>
+      sql`select l.id, l.expires_at as due_at from mcp_logins l where l.state = 'active' and ${where}`,
+    async change(row, { call, machines }) {
+      await machines.transition(call, { table: 'mcp_logins', id: row.id, to: 'expired' });
+      const tokens = await idsOf(
+        call.trx,
+        sql`select id from api_tokens where login_id = ${row.id} and state = 'active'`,
+      );
+      for (const id of tokens) await machines.transition(call, { table: 'api_tokens', id, to: 'expired' });
+      return undefined;
+    },
+  };
+}

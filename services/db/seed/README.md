@@ -9,3 +9,6 @@ The rows that ship with a release. One file is `NN_words.ts` and exports a `Seed
 
 Every seed runs after the migrations, on every deploy, in the order of the names and in one transaction, so
 it must be able to run again. Test databases hold no seed. A test that needs one calls it.
+
+A seed whose rows belong to a package that stands on this one (`packages/llm`, `packages/agents`) lives there,
+and a file here hands it on by its path.

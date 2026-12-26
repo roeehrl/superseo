@@ -1,0 +1,60 @@
+{
+  "name": "@superseo/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts",
+    "./testing/release": "./src/domain/release/test/world.ts",
+    "./adapters": "./src/adapters/index.ts",
+    "./auth": "./src/auth/index.ts",
+    "./files": "./src/files/index.ts",
+    "./hub": "./src/hub/index.ts",
+    "./machines": "./src/domain/machines/index.ts",
+    "./release": "./src/domain/release/index.ts",
+    "./runway": "./src/domain/runway/index.ts",
+    "./secrets": "./src/domain/secrets/index.ts",
+    "./secrets/broker": "./src/domain/secrets/broker/index.ts"
+  },
+  "bin": {
+    "superseo-ops": "./src/ops.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "generate": "node scripts/generate-routes.ts",
+    "sample": "node scripts/sample.ts",
+    "ops": "node src/ops.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
+    "@aws-sdk/lib-storage": "^3.1197.0",
+    "@aws-sdk/s3-request-presigner": "^3.1197.0",
+    "@superseo/agents": "workspace:*",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/connectors": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "@superseo/guardrails": "workspace:*",
+    "@superseo/i18n": "workspace:*",
+    "@superseo/llm": "workspace:*",
+    "@superseo/mcp": "workspace:*",
+    "better-auth": "^1.7.32",
+    "fastify": "^5.12.10",
+    "ioredis": "^6.2.0",
+    "kysely": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/api-client": "workspace:*",
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "graphile-worker": "^0.18.1",
+    "pg": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

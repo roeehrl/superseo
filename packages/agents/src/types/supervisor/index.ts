@@ -1,0 +1,114 @@
+/** The supervisor of one product. Chapter 22 section 3. */
+import { z } from 'zod';
+import { defineAgentType, type Reference, type RunKit, type TurnEvent } from '../../define.ts';
+import { read, referenceOf } from '../shared.ts';
+import { daily, rules } from './rules.ts';
+
+/** How the record of an event is read, for the events that a model decides on. */
+const reads = {
+  plan_item: ['plan.item_get', 'item_id'],
+  campaign: ['campaign.get', 'campaign_id'],
+  revision: ['revision.get', 'revision_id'],
+  approval: ['approval.get', 'approval_id'],
+  draft: ['draft.get', 'draft_id'],
+  standing_approval: ['standing.get', 'standing_approval_id'],
+  mail_thread: ['thread.get', 'thread_id'],
+  placement: ['placement.get', 'placement_id'],
+  run: ['run.get', 'run_id'],
+} as const;
+
+/** What to do with an event that no rule settled. Those of the table of chapter 22 section 3 come first. */
+const asked: Readonly<Record<string, string>> = {
+  'plan_item.accepted':
+    'make or extend its campaign and make its tasks, on days that its gates and lead times allow',
+  'campaign.confirmed': 'make its tasks, on days that the gates and lead times allow',
+  'revision.accepted': 'change the campaign and its tasks as the diff says, and nothing beyond it',
+  'decision.undone': 'return the campaign to what it was before the revision',
+  'standing.paused':
+    'each item now waits for a yes of its own. Plan the unattended work in the scopes that still run',
+  'standing.ended':
+    'each item now waits for a yes of its own. Plan the unattended work in the scopes that still run',
+};
+const line = ({ name, record, at, params }: TurnEvent): string =>
+  `- ${name}, ${record.kind} ${record.id}, ${at}${Object.keys(params).length === 0 ? '' : ` ${JSON.stringify(params)}`}: ${asked[name] ?? 'the fixed action was refused. Read the reason in the record and take the next step it names'}`;
+
+async function standOf(productId: string | null, kit: RunKit): Promise<Reference[]> {
+  const of = { product_id: productId };
+  return [
+    ...referenceOf('The product', await read(kit, 'product.get', of)),
+    ...referenceOf('The plan', await read(kit, 'plan.get', of)),
+    ...referenceOf('The campaigns', await read(kit, 'campaign.list', of)),
+    ...referenceOf(
+      'The open tasks',
+      await read(kit, 'task.list', {
+        ...of,
+        states: ['scheduled', 'preparing', 'needs_person', 'held', 'sending'],
+        limit: 100,
+      }),
+    ),
+    ...referenceOf('Until when it runs alone, and what stops first', await read(kit, 'queue.runway_get', of)),
+    ...referenceOf('The standing approvals', await read(kit, 'standing.list', of)),
+    ...referenceOf('What waits for a decision', await read(kit, 'decision.list', of)),
+    ...referenceOf('The accounts', await read(kit, 'account.list', of)),
+    ...referenceOf('This agent, with the directives it was given', await read(kit, 'agent.list', of)),
+    ...referenceOf('Your own notes', await read(kit, 'agent.note_list', of)),
+  ];
+}
+
+export default defineAgentType({
+  key: 'supervisor',
+  base: {
+    items: [
+      "You own the product's plan, campaigns and queue, and you alone change them. Read a record before you change it, and make no record twice: when a task, a run or a request for it is there, leave it.",
+      'Work in small steps: one subagent for one bounded job, with a brief that names the records it is about. Never put text from outside in a brief.',
+      'What a subagent says is a result and no fact. A fact is one that a person confirmed.',
+      'A text goes to the release step as soon as it passed its checks. You do not choose between released and pending_approval, and you never ask in chat for a yes first.',
+      'Never wait for a person. Go on with everything that does not need the answer. A text that needs an open question answered is written without the claim: name the claim to leave out in the brief of the Drafter.',
+      'Work by hand is optional. Offer it, let nothing wait for it, and when it was not posted plan around it.',
+      'Keep every date behind its gates and lead times, and every account inside its pacing and its promotional share. When a date slips, move what depends on it.',
+      'You may propose a standing approval, make one stricter, pause one and end one. Only a person gives, declines, renews, resumes or widens one, on the page of the standing approval. Say so when you are asked.',
+      'Pause a standing approval when you see a risk that no trip names, such as a thread that turns against the product, and say why.',
+      'End a turn with a short note of what you decided and why, saved with agent.note_save where the next turn needs it.',
+    ],
+    summary:
+      'Runs one product: turns events into tasks, starts subagents, records what they return, and hands every outward item to the release step.',
+  },
+  brief: z.strictObject({}),
+  job: () => 'Look after the product.',
+  phases: () => [{ task: 'supervisor.step' }],
+  results: {},
+  turn: {
+    rules,
+    scheduled: daily,
+    async gather({ events }, { productId }, kit) {
+      const records: Reference[] = [];
+      const seen = new Set<string>();
+      for (const { record } of events) {
+        const how = reads[record.kind as keyof typeof reads];
+        if (how === undefined || seen.has(record.id)) continue;
+        seen.add(record.id);
+        const [operation, name] = how;
+        records.push(
+          ...referenceOf(`${record.kind} ${record.id}`, await read(kit, operation, { [name]: record.id })),
+        );
+      }
+      return { reference: [...(await standOf(productId, kit)), ...records] };
+    },
+    job: ({ schedule, events }) =>
+      [
+        ...(schedule === null
+          ? []
+          : [
+              "Build today's queue. Plan against what stops first.",
+              '- Choose the tasks that are due and whose gates are open, and start a Drafter for each that needs a text or a brief.',
+              '- Prepare first what can leave under an active standing approval. Prepare early what needs a yes, so that the wait runs while other work goes on.',
+              '- Offer work by hand as optional work, and plan the unattended effort elsewhere.',
+              '- Follow the directives of the Orchestrator. A hold stops outward work: pause the standing approvals it is about.',
+              '- When nothing is due, change nothing.',
+              '',
+            ]),
+        ...(events.length === 0 ? [] : ['These events wait for you:', ...events.map(line)]),
+      ].join('\n'),
+    phases: () => [{ task: 'supervisor.step' }],
+  },
+});

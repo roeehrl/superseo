@@ -264,6 +264,23 @@ export const events = [
   { key: 'run.failed', records: ['runs'], payload: [], subject: null, source: '21 §15' },
   { key: 'run.stopped_budget', records: ['runs'], payload: [], subject: null, source: '21 §15' },
   { key: 'run.stopped', records: ['runs'], payload: [], subject: null, source: '21 §15' },
+  // Budget
+  {
+    key: 'budget.warned',
+    records: ['budgets'],
+    payload: ['subject', 'period', 'period_start', 'amount_micros', 'spent_micros'],
+    subject: null,
+    source: '22 §16.7, 23 §16',
+    note: 'At 80%. The chapters say an event and a notice, and give no name',
+  },
+  {
+    key: 'budget.spent',
+    records: ['budgets'],
+    payload: ['subject', 'period', 'period_start', 'amount_micros', 'spent_micros'],
+    subject: null,
+    source: '22 §16.7, 22 §2, 23 §16',
+    note: 'At 100%. The Orchestrator is started by both. The chapters give no name',
+  },
   // Connection
   { key: 'connection.started', records: ['connections'], payload: [], subject: null, source: '21 §16' },
   { key: 'connection.healthy', records: ['connections'], payload: [], subject: null, source: '21 §16' },
@@ -460,14 +477,14 @@ export const events = [
   // Decision taken by default. The record is the one that was decided
   {
     key: 'decision.defaulted',
-    records: ['plan_items', 'campaigns', 'revisions', 'org_lessons', 'prompt_sets'],
+    records: ['plan_items', 'campaigns', 'revisions', 'org_lessons', 'prompt_sets', 'audiences'],
     payload: [],
     subject: null,
     source: '21 §26',
   },
   {
     key: 'decision.undone',
-    records: ['plan_items', 'campaigns', 'revisions', 'org_lessons', 'prompt_sets'],
+    records: ['plan_items', 'campaigns', 'revisions', 'org_lessons', 'prompt_sets', 'audiences'],
     payload: [],
     subject: null,
     source: '21 §26',

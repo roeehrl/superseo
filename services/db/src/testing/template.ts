@@ -11,6 +11,8 @@ import { checksumOf, type Migration, migrate } from '../migrate.ts';
 
 const TEMPLATE_LOCK = 7_260_113;
 const STALE_AFTER_MS = 3 * 60 * 60 * 1000;
+/** Whether this process has looked for stale copies. Once is enough for one run of the tests. */
+let tidied = false;
 
 /** Makes `name` a copy of the template, and builds the template first when it does not exist. */
 export async function copyTemplate(
@@ -26,6 +28,11 @@ export async function copyTemplate(
       try {
         if (await exists(client, template)) {
           await client.query(`create database "${name}" template "${template}"`);
+          // A run that was killed leaves its copies behind, and the migrations may stay the same for days.
+          if (!tidied) {
+            tidied = true;
+            await dropStale(client, 'superseo\\_test\\_%');
+          }
           return;
         }
       } finally {
@@ -63,12 +70,16 @@ async function build(
 }
 
 /** Removes the templates of earlier migrations, and the copies of test runs that were killed. */
-async function dropStale(client: pg.Client): Promise<void> {
-  const { rows } = await client.query<{ name: string; made: string | null }>(`
+async function dropStale(client: pg.Client, only?: string): Promise<void> {
+  const { rows } = await client.query<{ name: string; made: string | null }>(
+    `
     select d.datname as name, shobj_description(d.oid, 'pg_database') as made
     from pg_database d
     where (d.datname like 'superseo\\_tpl\\_%' or d.datname like 'superseo\\_test\\_%')
-      and not exists (select from pg_stat_activity a where a.datid = d.oid)`);
+      and ($1::text is null or d.datname like $1)
+      and not exists (select from pg_stat_activity a where a.datid = d.oid)`,
+    [only ?? null],
+  );
   for (const { name, made } of rows) {
     // A copy with no stamp was made a moment ago, and is about to be stamped.
     if (made === null || !(Date.parse(made) < Date.now() - STALE_AFTER_MS)) continue;

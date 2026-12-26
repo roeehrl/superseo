@@ -125,8 +125,12 @@ export function adminRoleReaches(role: AdminRole, lowest: AdminRole): boolean {
  * when its lowest role is Admin or Owner. The admin server has no Operate.
  */
 export function levelNeeded(line: OperationEntry, server: 'main' | 'admin'): LoginLevel | null {
-  if (line.agents === 'never') return null;
-  if (line.effect === 'READ') return 'read_only';
+  return line.agents === 'never' ? null : levelForRole(line.effect, line.role, server);
+}
+
+/** The level at which a login does what that role may do. A part of a line can need more than the line. */
+export function levelForRole(effect: Effect, role: string, server: 'main' | 'admin'): LoginLevel {
+  if (effect === 'READ') return 'read_only';
   if (server === 'admin') return 'administer';
-  return line.role === 'admin' || line.role === 'owner' ? 'administer' : 'operate';
+  return role === 'admin' || role === 'owner' ? 'administer' : 'operate';
 }

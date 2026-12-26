@@ -97,9 +97,10 @@ export const agentLoginMachine = {
       to: ['ended'],
       cause:
         "The person ends it, or an admin ends a member's. A refresh token is used twice. The member is removed",
-      who: ['viewer', 'admin', 'job'],
-      who_when: "A viewer for their own, an admin for a member's",
-      operations: ['mcp.login_end', 'member.remove'],
+      who: ['viewer', 'admin', 'platform_admin', 'job'],
+      who_when:
+        "A viewer for their own, an admin for a member's. On the admin server anyone for their own, the owner for everyone's",
+      operations: ['mcp.login_end', 'member.remove', 'staff.remove'],
       events: ['login.ended'],
       refused_when: [],
       note: "On the admin server the owner may end anyone's login, and everyone else their own (20 §4). member.remove is agents: never (20 §3).",
@@ -219,10 +220,10 @@ export const apiTokenMachine = {
     {
       from: ['active'],
       to: ['revoked'],
-      who_when: 'An admin for member.remove',
+      who_when: 'An admin for member.remove. On the admin server the owner for staff.remove',
       cause: 'It is revoked, or its member is removed',
-      who: ['viewer', 'admin'],
-      operations: ['mcp.token_revoke', 'member.remove'],
+      who: ['viewer', 'admin', 'platform_admin'],
+      operations: ['mcp.token_revoke', 'member.remove', 'staff.remove'],
       events: [],
       refused_when: [],
       derived: true,

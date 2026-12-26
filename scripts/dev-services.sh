@@ -46,7 +46,7 @@ if [ -n "$missing" ]; then
 fi
 
 if ! redis-cli -h 127.0.0.1 ping >/dev/null 2>&1; then
-  redis-server --bind 127.0.0.1 --port 6379 --save '' --appendonly no --daemonize yes >/dev/null
+  redis-server --bind 127.0.0.1 --port 6379 --dir /tmp --save '' --appendonly no --daemonize yes >/dev/null
   until redis-cli -h 127.0.0.1 ping >/dev/null 2>&1; do sleep 0.1; done
 fi
 

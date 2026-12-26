@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 /**
- * The outside edges, and the file of each one's fake. Chapter 26 section 2, "The fakes".
+ * The outside edges, and the file of each one's fake. Chapter 26 section 2, "The fakes", with the two edges
+ * that the chapter names in its text and not in its table: the heartbeat's checker and a webhook's address.
  *
  * One file for one edge: src/fakes/<key>.ts, imported as @superseo/testing/fakes/<key>. It exports a
  * factory, createFake<Edge>(...), that returns the same interface the real adapter implements, together
@@ -22,6 +23,8 @@ export const fakeEdges = [
   { key: 'runner', stands_for: "A runner on a customer's machine, over packages/browser-protocol" },
   { key: 'push', stands_for: "Expo's push service and web push" },
   { key: 'platform-mail', stands_for: "The platform's own mail service: sign-in links and notices" },
+  { key: 'heartbeat-checker', stands_for: 'The outside checker that the worker reports to (25 section 9)' },
+  { key: 'webhook-address', stands_for: "The address that an organization's webhook sends to" },
   { key: 'files', stands_for: 'R2, as a local store with the same interface' },
   { key: 'mcp-client', stands_for: 'A coding agent: signs in with OAuth, lists tools, calls them, waits' },
 ] as const satisfies readonly { key: string; stands_for: string }[];

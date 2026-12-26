@@ -868,17 +868,17 @@ $$;
 select app.expose('app.record_provider_app_quota(uuid, jsonb)', 'superseo_api');
 
 -- The credential of before a change, once its 24 hours have passed.
-create function app.drop_previous_provider_app_credentials() returns integer
+create function app.drop_previous_provider_app_credentials(at timestamptz) returns integer
 language sql security definer set search_path = pg_catalog, public, app, pg_temp as $$
   with dropped as (
     update provider_apps set previous_ciphertext = null, previous_wrapped_key = null,
       previous_master_key_id = null, previous_until = null
-    where previous_until <= app.now()
+    where previous_until <= at
     returning 1
   )
   select count(*)::integer from dropped
 $$;
-select app.expose('app.drop_previous_provider_app_credentials()', 'superseo_system');
+select app.expose('app.drop_previous_provider_app_credentials(timestamptz)', 'superseo_system');
 
 -- provider.list and provider.get: which model providers have a key, and how old it is.
 create function app.provider_key_facts()

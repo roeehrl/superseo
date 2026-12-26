@@ -1,0 +1,36 @@
+{
+  "name": "@superseo/agents",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./define": "./src/define.ts",
+    "./knowledge": "./src/knowledge.ts",
+    "./load": "./src/load.ts",
+    "./runs": "./src/runs.ts",
+    "./seed": "./src/seed.ts",
+    "./types/*": "./src/types/*/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "@superseo/guardrails": "workspace:*",
+    "@superseo/llm": "workspace:*",
+    "kysely": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

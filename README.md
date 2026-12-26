@@ -1,6 +1,6 @@
 # SuperSEO
 
-SuperSEO is a planned platform that gets an organization's products discovered. An organization
+SuperSEO is a platform that gets an organization's products discovered. An organization
 registers its products. The platform learns what each one is, works out who would want it and
 where those people are, does the work, and then tracks what went out and what it produced.
 
@@ -13,25 +13,34 @@ It covers search engines, AI answers, app stores, open-source discovery, communi
 email outreach. It treats a free app, a paid app, an open-source project and a security product
 as different problems with different plans.
 
-## Status
+## What this repository holds
 
-**Brainstorm, research and the system design, as of 2026-12-26.** Nothing is built. The notes in `docs/brainstorm/`
-record what the owner asked for, what the owner decided, and what has only been proposed so far.
-The research is done: see `reports/` for the report and `research_notes/` for the notes behind
-it.
+| Part | What it is |
+|---|---|
+| `docs/design/` | The design of the full platform, end to end. The code is written to it |
+| `apps/`, `packages/`, `services/` | The platform's code: the main app and the admin app, the packages they share, the API, the worker and the database |
+| `scripts/` | What a developer runs: services, install, one program for real, the checks |
+| `mockups/` | The sources of every screen and workflow diagram in the design. They are built with `mockups/build.py` (see [mockups/README.md](mockups/README.md)) |
+| `docs/brainstorm/` | What the owner asked for, what the owner decided, and what was proposed |
+| `reports/`, `research_notes/` | The research report and the notes behind it |
+| `pitch/` | The deck and the narrated films |
 
-The planned order of work:
+What a program still lacks stands in the generated lists `unbuilt.generated.json`, one each for the API's
+operations, the worker's jobs and the provider adapters. A release does not start while one of its lists has an entry.
+Legal questions were left out of the design: the owner's lawyer audits the system once it is ready.
 
-1. Research current best practice for SEO, AI-answer visibility, app store search and outreach,
-   for each type of product.
-2. Turn that research into the platform's starting knowledge base.
-3. Design the system.
-4. Build it in phases, starting with one complete loop on the owner's own products.
+## Running it
 
-Step 1 is done, and step 3 is in `docs/design/`: the design of the full platform, end to end.
-The mockups in `mockups/` are the sources of every screen and workflow diagram in it. They are
-built with `mockups/build.py` (see `mockups/README.md`). Legal questions were left out of the design: the owner's lawyer audits the system once
-it is ready.
+[CLAUDE.md](CLAUDE.md) has the layout, every command and the rules of the code. In short, with Node 22.18 or
+newer and pnpm:
+
+```
+bash scripts/dev-services.sh                       PostgreSQL and Redis
+bash scripts/install.sh                            the dependencies
+pnpm --filter @superseo/db db scratch <name>       a database. It prints the address
+bash scripts/dev-run.sh main <address>             the main API on port 8080. Also: admin, worker
+pnpm check                                         lint, types and every test
+```
 
 ## Notes
 

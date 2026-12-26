@@ -1,0 +1,38 @@
+{
+  "name": "@superseo/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "generate": "node scripts/generate-jobs.ts"
+  },
+  "dependencies": {
+    "@superseo/agents": "workspace:*",
+    "@superseo/api": "workspace:*",
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/connectors": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "@superseo/guardrails": "workspace:*",
+    "@superseo/llm": "workspace:*",
+    "graphile-worker": "^0.18.1",
+    "ioredis": "^6.2.0",
+    "kysely": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

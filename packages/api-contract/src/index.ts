@@ -14,6 +14,8 @@ export * from './manifest/providers.ts';
 export * from './manifest/standing-kinds.ts';
 export * from './manifest/task-kinds.ts';
 export * from './manifest/timers.ts';
+export * from './ops/index.ts';
+export * from './ports/index.ts';
 export * from './primitives/index.ts';
 export * from './registry/index.ts';
 export * from './screens/index.ts';

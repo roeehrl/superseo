@@ -63,6 +63,18 @@ export const streamStopped = [
     source: '21 §28, 21 §13',
   },
   { key: 'outbound_paused', what: 'All outbound work is paused', source: '21 §28' },
+  { key: 'product_paused', what: 'Its product is paused', source: '18a §8.1' },
+  { key: 'sequence_paused', what: 'Its sequence is paused', source: '18a §8.1, 21 §12' },
+  { key: 'waits_for_yes', what: 'All its items wait for a person’s approval', source: '18a §8.1, 21 §8' },
+  { key: 'handoff_waits', what: 'The platform gave a step in a browser to a person', source: '18a §8.1' },
+  { key: 'connection_lost', what: 'A connection it needs is missing or lost', source: '18a §8.1, 21 §16' },
+  { key: 'connection_paused', what: 'A connection it needs is paused', source: '21 §16' },
+  { key: 'sign_in_lost', what: 'The account it posts from is signed out', source: '18a §8.1, 21 §14' },
+  { key: 'account_paused', what: 'The account it posts from is paused', source: '21 §14' },
+  { key: 'place_paused', what: 'The place is paused for the organization', source: '13 §5' },
+  { key: 'place_unverified', what: 'The rules of the place are not verified', source: '13 §5, 23 §8' },
+  { key: 'budget_spent', what: 'Its budget is spent', source: '21 §28, 22 §16.7' },
+  { key: 'decision_waits', what: 'A decision that never has a default blocks it', source: '21 §28, 21 §26' },
 ] as const satisfies readonly Omit<StreamStopEntry, 'read_from'>[];
 
 /** The fields that `runway.compute` writes. `queue.runway_get` returns them. */

@@ -8,7 +8,9 @@
     "./clock": "./src/clock.ts",
     "./ids": "./src/ids.ts",
     "./fakes": "./src/fakes/index.ts",
-    "./fakes/*": "./src/fakes/*.ts"
+    "./fakes/*": "./src/fakes/*.ts",
+    "./builders/*": "./src/builders/*.ts",
+    "./world": "./src/world/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -17,6 +19,8 @@
   },
   "dependencies": {
     "@superseo/api-contract": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "kysely": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

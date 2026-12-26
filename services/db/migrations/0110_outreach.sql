@@ -353,6 +353,13 @@ create table sequence_steps (
   body text not null default '',
   -- The days after the step before it, counted from the send.
   wait_days integer not null default 0 constraint sequence_steps_wait_days_check check (wait_days >= 0),
+  -- Who wrote the body as it stands, and on which provider. One that nobody recorded counts as an agent's, so
+  -- that a kind of lead that wants a person's own words never takes it for one (23 section 3).
+  author_kind text not null default 'platform_agent'
+    constraint sequence_steps_author_kind_check check (author_kind in ('person', 'person_agent', 'platform_agent')),
+  author_provider text,
+  -- What an agent had suggested, once a person wrote over it: the two are compared.
+  suggested_body text,
   created_at timestamptz not null default app.now(),
   updated_at timestamptz not null default app.now(),
   constraint sequence_steps_org_id_key unique (org_id, id),
@@ -548,6 +555,11 @@ create table sequence_messages (
   body text not null default '',
   -- The one sentence written for this person, and the fact it rests on.
   variable_line text,
+  -- Who wrote that sentence, as on the step.
+  line_author_kind text not null default 'platform_agent' constraint sequence_messages_line_author_kind_check
+    check (line_author_kind in ('person', 'person_agent', 'platform_agent')),
+  line_author_provider text,
+  suggested_line text,
   lead_fact_id uuid,
   -- The one link of the message, to the organization's own site.
   link_id uuid,

@@ -1,0 +1,30 @@
+/** `source` of the main registry: A product's links and repositories, audits, pages and pull requests */
+import { mainContracts, unbuiltContract } from '../contract.ts';
+
+export default mainContracts('source', {
+  'source.list': unbuiltContract,
+  'source.add': unbuiltContract,
+  'source.update': unbuiltContract,
+  'source.remove': unbuiltContract,
+  'source.read': unbuiltContract,
+  'source.audit_start': unbuiltContract,
+  'source.audit_get': unbuiltContract,
+  'source.finding_list': unbuiltContract,
+  'source.finding_update': unbuiltContract,
+  'source.page_list': unbuiltContract,
+  'source.page_get': unbuiltContract,
+  'source.page_update': unbuiltContract,
+  'source.page_set_list': unbuiltContract,
+  'source.page_set_update': unbuiltContract,
+  'source.pull_request_open': unbuiltContract,
+  'source.pull_request_list': unbuiltContract,
+  'source.pull_request_get': unbuiltContract,
+  'source.indexnow_submit': unbuiltContract,
+  'source.release_draft_save': unbuiltContract,
+  'source.label_set': unbuiltContract,
+  'source.install_list': unbuiltContract,
+  'source.install_save': unbuiltContract,
+  'source.trial_start': unbuiltContract,
+  'source.trial_list': unbuiltContract,
+  'source.trial_get': unbuiltContract,
+});

@@ -88,7 +88,7 @@ export default {
     'app.add_provider_app_host(uuid, text, text, text, bytea, bytea, text)': ['superseo_api'],
     'app.record_provider_app_check(uuid, text, text, integer, jsonb)': ['superseo_api'],
     'app.record_provider_app_quota(uuid, jsonb)': ['superseo_api'],
-    'app.drop_previous_provider_app_credentials()': ['superseo_system'],
+    'app.drop_previous_provider_app_credentials(timestamptz)': ['superseo_system'],
     'app.provider_key_facts()': ['superseo_admin'],
     'app.set_provider_key(uuid, text, bytea, bytea, text)': ['superseo_admin'],
     'app.mark_provider_key_used(text)': ['superseo_api'],

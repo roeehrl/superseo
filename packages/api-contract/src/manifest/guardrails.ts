@@ -816,6 +816,16 @@ export const guardrailFlags = [
     source: '23 §7',
   },
   {
+    key: 'message_pace',
+    check: 'rulebook',
+    meaning:
+      'More messages to one person than the entry for their kind of lead allows, or a wait between two of them that it does not allow',
+    result: 'fail',
+    accepted_by: 'nobody',
+    named_by_design: false,
+    source: '14 §15',
+  },
+  {
     key: 'account_gate_not_met',
     check: 'rulebook',
     meaning: 'The account is not yet what it must be before it may post (`account_gates`)',
@@ -957,6 +967,15 @@ export const guardrailFlags = [
     key: 'written_too_recently',
     check: 'pacing',
     meaning: 'Under 90 days since this person was last written to',
+    result: 'fail',
+    accepted_by: 'nobody',
+    named_by_design: false,
+    source: '23 §17',
+  },
+  {
+    key: 'other_mailbox_wrote',
+    check: 'pacing',
+    meaning: 'One mailbox per person, ever: another mailbox of the organization has written to this one',
     result: 'fail',
     accepted_by: 'nobody',
     named_by_design: false,

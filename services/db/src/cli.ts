@@ -2,7 +2,7 @@
 /**
  * The migrate program (chapter 25 section 7), and what a developer needs beside it.
  *
- *   superseo-db migrate             apply what is pending, then run the seed
+ *   superseo-db migrate             apply what is pending, prepare the queue, then run the seed
  *   superseo-db status              list what is pending. JSON, for the deploy script
  *   superseo-db seed                run the seed alone
  *   superseo-db passwords           set the passwords of the five roles from ROLE_PASSWORDS_FILE, a JSON
@@ -15,15 +15,25 @@
  */
 import { readFileSync } from 'node:fs';
 import { systemClock } from '@superseo/api-contract/primitives';
+import { Logger } from 'graphile-worker';
+import pg from 'pg';
 import { databaseUrl, testServerUrl, withClient, withDatabase } from './connection.ts';
 import { migrate, pendingMigrations, readMigrations } from './migrate.ts';
 import { type DatabaseRole, databaseRoles } from './pool.ts';
+import { prepareQueue } from './queue.ts';
 import { runSeeds } from './seed.ts';
 
+/** The queue's own lines say nothing to whoever runs this. A failure is thrown. */
+const quiet = new Logger(() => () => undefined);
 const print = (line: string) => process.stdout.write(`${line}\n`);
 
 async function migrateAndSeed(url: string): Promise<string[]> {
   const applied = await withClient(url, (client) => migrate(client, readMigrations()));
+  const pool = new pg.Pool({ connectionString: url, max: 2 });
+  // A broken connection fails the query that uses it, and is told there.
+  pool.on('error', () => undefined);
+  pool.on('connect', (client) => client.on('error', () => undefined));
+  await prepareQueue(pool, quiet).finally(() => pool.end());
   await runSeeds({ connectionString: url, clock: systemClock });
   return applied;
 }

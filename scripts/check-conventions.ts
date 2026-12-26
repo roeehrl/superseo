@@ -35,9 +35,10 @@ const rules: readonly Rule[] = [
     except: ['services/db/src/caller.ts'],
   },
   {
-    pattern: /\bsetTimeout\(/,
-    why: 'a test does not sleep: move the test clock',
-    only: /\.test\.tsx?$/,
+    pattern: /\bsetTimeout\(|\btimers\/promises\b/,
+    why: 'wait on the Clock that is passed in. A test does not sleep: it moves its clock',
+    only: /\.tsx?$/,
+    except: ['packages/api-contract/src/primitives/clock.ts'],
   },
   {
     pattern: /\b(?:TODO|FIXME|XXX|HACK)\b|\bnot (?:yet )?implemented\b/i,

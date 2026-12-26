@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./queue": "./src/queue.ts",
     "./schema": "./src/schema.generated.ts",
+    "./seed": "./src/seed.ts",
     "./testing": "./src/testing/index.ts",
     "./tenancy-map": "./tenancy-map.ts",
     "./tenancy": "./src/tenancy.ts"
@@ -25,6 +27,7 @@
   },
   "dependencies": {
     "@superseo/api-contract": "workspace:*",
+    "graphile-worker": "^0.18.1",
     "kysely": "catalog:",
     "pg": "catalog:"
   },

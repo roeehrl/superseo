@@ -1,0 +1,32 @@
+{
+  "name": "@superseo/guardrails",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./shapes": "./src/shapes.ts",
+    "./sending": "./src/sending.ts",
+    "./budgets": "./src/budgets.ts",
+    "./browser": "./src/browser.ts",
+    "./outside": "./src/outside/index.ts",
+    "./cases": "./cases/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check ."
+  },
+  "dependencies": {
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "kysely": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -14,7 +14,7 @@ packages/   api-contract, api-client, i18n, ui, screens, mcp, agents, llm, guard
 services/   api, worker, broker, db
 knowledge/  the starting knowledge base
 infra/      Compose files, Caddy, backups
-scripts/    install.sh, dev-services.sh, check-conventions.ts
+scripts/    install.sh, dev-services.sh, dev-run.sh, check-conventions.ts
 ```
 
 - A package is named `@superseo/<folder>`. It is private, and other packages import its TypeScript source
@@ -32,6 +32,14 @@ bash scripts/install.sh                            install, under a lock. Never 
 pnpm --filter @superseo/<name> typecheck           one package
 pnpm --filter @superseo/<name> test                one package
 pnpm --filter @superseo/<name> test <words>        the test files with these words in their path
+pnpm --filter @superseo/api-contract generate:openapi <group>   the committed description of the API
+pnpm --filter @superseo/api-contract check:breaking <tag>       what breaks a caller of that release
+pnpm --filter @superseo/api generate               the route index and the list of what is unbuilt
+pnpm --filter @superseo/worker generate            the list of job kinds that are unbuilt
+pnpm --filter @superseo/connectors generate        the list of provider adapters that are unbuilt
+bash scripts/dev-run.sh <main|admin|worker> <db>   one program for real, on port 8080 (below)
+pnpm --filter @superseo/api sample <db>            the sample organizations in a scratch database
+pnpm --filter @superseo/api ops <call|read> ...    an admin operation from the server (chapter 25 section 5)
 pnpm exec biome check --write <path>               format and lint your own files
 node scripts/check-conventions.ts <path>           the rules the linter cannot see
 pnpm check                                         everything
@@ -40,6 +48,14 @@ pnpm check                                         everything
 **Adding a dependency.** Write it in the package's `package.json` and run `bash scripts/install.sh`. A version
 that two packages share is in the `catalog` of `pnpm-workspace.yaml`, and is written `"zod": "catalog:"`.
 Another package of this repository is `"workspace:*"`. Two packages may not depend on each other.
+
+**Running a program for real.** `bash scripts/dev-services.sh`, then a database with
+`pnpm --filter @superseo/db db scratch <name>`, which prints its address. `sample <address>` fills it and prints
+`curl` lines with a session of each server and a token for `/mcp`. `dev-run.sh main <address>` starts the main API;
+`/healthz` and `/readyz` answer, and the worker has `/metrics` too. A READ is `GET /v1/<group>/<words>`, and a
+change is a `POST` whose body is `{ input, idempotency_key, confirm }`. With `RELEASE=development` a program
+starts although parts are unbuilt, names them in its log and answers 501 for them. Any other release refuses
+to start while an operation, an address, a port, a job kind or a provider adapter is unbuilt, and names it.
 
 ## Code
 
@@ -81,6 +97,198 @@ side is wrong.
 hash of each list. After a change to a screen run the same command. The apps depend on `@superseo/api-contract`,
 never the reverse: whatever else needs a screen list imports `@superseo/api-contract/screens`. A `screens.ts` is
 data: it imports types and `zod` only, because the script runs it in Node.
+
+## Implementing an operation group
+
+A group is every line of `docs/design/catalog` with the same first word, on one server. The models are `settings`
+and `fact` (main), `switch` and `kill` (admin). Copy them. `<server>` is `main` or `admin`.
+
+**Your files, and no other.** No index, no route table and no address is written by hand.
+
+| File | Holds |
+|---|---|
+| `packages/api-contract/src/ops/<server>/<group>.ts` | The contract of each operation |
+| `services/api/src/routes/<server>/<group>.ts` | The handlers. A big group adds `routes/<server>/<group>/<words>.ts` with `mainPart(contracts, { ... })`, and spreads the parts in `<group>.ts` |
+| `services/api/test/routes/<server>/<group>.test.ts` | The tests |
+| `packages/testing/src/builders/<area>.ts` | One builder for each table of your area that has none. The pattern is at the top of `build.ts` |
+| `services/api/src/domain/<area>/` | What more than one handler of your area shares. No route file imports another |
+
+**Steps.** `pnpm` commands are run from the root.
+
+1. Read the lines of the group in chapter 20, its tables in chapter 27, its machines in chapter 21, and its
+   screens. `pnpm --filter @superseo/api-contract test registry` must be green before you start.
+2. Contract: replace `unbuiltContract` by `operation({ input, output, subjects?, show? })`. Input and output are
+   `z.strictObject`, in snake_case. Lists take `...pageFields` and answer `pageOf(item)`. The fields that groups
+   share are in `ops/fields.ts`, the marks `secret`, `shownOnce` and `material` in `ops/tags.ts`. A schema that
+   two groups use is exported by the group that owns the record.
+3. Handler: replace `unbuilt` by the form that the line's release asks for. The types demand it.
+   - `READ`, and `WRITE` with the release `none`: `{ run(ctx, input) }`.
+   - `confirm`: `{ would(ctx, input), run(ctx, input) }`. `would` says what would happen and its cost, and
+     changes nothing.
+   - `person`: `person({ payload, request(ctx, input), run(ctx, item) })`. `request` answers exactly what would
+     go out and makes no effect. `run` is given the approved payload, never the input.
+   - An operation that an autonomy row covers says what it is about: `acts_on(ctx, input)`.
+   - A call of an agent that a guard catches is tried before a person is asked: `would` is called, or without one
+     `run`, and undone. So a change has no effect outside its transaction.
+   - A READ that has to leave a row in `access_log` says `leaves_log: true`. It writes nothing else.
+   - A line that works in an organization which is not yet the caller's finds it with `organization(trx, input,
+     now)`. All of these are in `src/declare.ts`.
+4. Tests, then `pnpm --filter @superseo/api-contract generate:openapi <group>` and
+   `pnpm --filter @superseo/api generate`. The second writes `routes/unbuilt.generated.json` from the handler
+   files. Never edit it. If someone else's run changed it, run the command again.
+5. `pnpm exec biome check --write` and `node scripts/check-conventions.ts` on your files, and the typecheck of
+   `@superseo/api-contract`, `@superseo/testing` and `@superseo/api`.
+
+**What the pipeline has done before your handler runs.** It found the caller, checked role, level, `never`, the
+product scope of a `product_id` in the input, the switches and the rate, parsed the input, opened the
+transaction, and handled `confirm`, autonomy and release. Afterwards it checks the output against the contract,
+takes secrets out, filters by observability level, and writes the audit row, the call log and the stored answer.
+Do none of that again.
+
+**The context.** `src/context.ts` documents every field.
+
+| | |
+|---|---|
+| `ctx.trx`, `ctx.orgId`, `ctx.now`, `ctx.ids`, `ctx.caller` | The transaction with the caller set, so rows of others are not there. Still name `org_id` in every query: it is the index |
+| `ctx.who` | The ids for `<verb>_by`, `<verb>_via_login_id` and `proposed_run_id` |
+| `ctx.inScope(productId)` | Call it for each record found by its id that has a product |
+| `ctx.productId` | The one product of the agent that calls, or that asked for what now runs. Null: any. A `product_id` of the input that such an agent left out is filled in. A list without that field filters by this one |
+| `ctx.needRole(role)` | Where part of a line needs more than the line |
+| `ctx.transition({ table, id, from, to, set })` | The only way a state column changes. It checks the machine and writes its event. `ctx.created(...)` does it for a new record |
+| `ctx.emit(event)` | Any other event of the manifest |
+| `ctx.record({ kind, id, name })`, `ctx.unchanged()` | Every change calls one of them, or emits. A name, never content |
+| `ctx.audit({ reason, details })` | The reason a person typed, and ids, dates and counts |
+| `ctx.enqueue({ kind, payload, key, queue, run_at })` | A job of the manifest, in the same transaction |
+| `ctx.call(name, input, { confirm })` | Another operation as the same caller, in the same transaction. Never import its handler |
+| `ctx.outside(text)` | Text from outside. It never goes into the data as if it were ours |
+| `ctx.show(params)` | More parameters for the screen of the answer |
+| `ctx.guardrails`, `files`, `secrets`, `browser`, `page`, `connectors`, `model` | The ports. The first argument is `ctx.port`. A change never calls a model or an outside service: it queues the job that does |
+
+`throw refuse.<reason>(...)` of `@superseo/api-contract/ops` undoes everything and is the only way to refuse:
+`notFound`, `invalid`, `state`, `guardrail`, `budget`, `limit`, `expired`, `paused`, `role`, `scope`, `never`. A record of
+another organization is `notFound`. A unique key that a caller can hit is a refusal and no fault. Pages are made
+with `readCursor`, `isAfter` and `toPage` of `src/page.ts`, names of people and agents with `actorsOf` of
+`src/actors.ts`. On the main server no text names the admin server.
+
+**After a yes.** The handlers of `approval.give` and `approval.approve` call `ctx.runApproved(id)`, which checks the
+stored item again and calls the `run` of its operation in the same transaction. A job that let an item go, such as
+`release.second_reader`, calls `pipeline.runApproved(jobCaller, approvalId)`. An item runs once: a second call is
+refused.
+
+**The route test.** `createTestApp()` of `@superseo/api/testing` gives both servers over a scratch database, with
+our own parts as they are in production: release, autonomy, machines, secrets, guardrails, the model layer, the
+connectors and the page. Only the edges are fakes: files, jobs, rates, the browser, and the model providers behind
+the model layer. One app for each test file, made in `beforeAll`. Its options are `fake: ['guardrails']` for one of
+our parts as a fake that the test tells what to answer, `ports`, `plugins`, `environment`, `secrets`, and `outside`
+for what a connector reaches.
+
+```ts
+await app.as.member.ok('fact.confirm', { fact_id });      // the data. Confirms a DANGER operation
+await app.as.viewer.refused('fact.confirm', { fact_id }); // the refusal
+await app.agent.operate.call('fact.retire', { fact_id }); // the whole answer
+```
+
+Callers: `app.as.{owner,admin,member,viewer}` of Codonic, `app.other` (the owner of Tidewater),
+`app.agent.{read_only,operate,administer}`, `app.otherAgent`, `app.platformAgent(type, { productId })`,
+`app.job(kind)`, and on the admin server `app.staff.{owner,admin,scoped,support}` and
+`app.staffAgent.{read_only,administer}`. To look: `app.find(table, id)`, `app.events()`, `app.audit(operation)`,
+`app.fakes`: `jobs.of(kind)` is what was queued, `providers.anthropic` and `providers.gemini` answer the model layer
+(`setKeyAccepted(false)` makes one unusable at once), and `release.watching` is for a faked release. Time:
+`app.clock`. A `person` line: `app.approve(approvalId)` says yes as the owner, and `app.runApproved(approvalId)`
+does what the worker does then.
+
+Every test file of a group has both of these:
+
+- `conforms('<server>', '<group>', () => app, { '<operation>': (app) => input, ... })` of `test/conforms.ts`, with
+  one good input for each built operation. It tests what the registry promises: the happy path, one event and
+  one audit row, the same key twice, `DANGER` without `confirm`, `person` lines that wait, each role, each level,
+  `never` lines, that an agent of one product sees no other, and that Tidewater sees nothing.
+- Tests of your own for what the group does: the values in the answer and in the rows, each refusal that your
+  code throws, each branch of a state, each job and event, filters and the second page of a list, the product
+  scope of a platform agent, and the placeholder of each `material` block.
+
+**Done** means: no `unbuilt` in your two files. Every sentence of the catalog about the group is true and tested.
+Both generated files are current. Typecheck, Biome, the conventions and
+`pnpm --filter @superseo/api test routes/<server>/<group> parity` are green, and so is
+`pnpm --filter @superseo/api-contract test ops`. What you need from another area is reported, not worked around.
+
+**A port or an address that is no operation** joins without a shared file. A port is `src/<folder>/port.ts` with
+`export default definePort([...], (parts) => ({ ... }))`, in the folder that `src/wiring/define.ts` gives it. Its
+type is in `packages/api-contract/src/ports`. Sign-in, OAuth, `/mcp`, streams, downloads and notices of providers
+are `src/<folder>/plugin.ts` with `export default definePlugin({ routes, register })`, where `routes` are keys of
+`ops/other-routes.ts`. A test serves it with `createTestApp({ plugins: [plugin] })`. A server that is released does
+not start while one is missing. What the worker or another package needs of the API is exported in
+`services/api/package.json` and reaches the worker through `services/worker/src/api.ts`.
+
+## Implementing a job kind
+
+The kinds, their payloads, schedules and keys are `packages/api-contract/src/manifest/jobs.ts`. A kind is one file,
+`services/worker/src/jobs/<kind>.ts`, whose default export is `defineJob({ kind, payload, run })` of
+`src/define.ts`. Models: `knowledge.embed.ts` (short), `draft.run_checks.ts` (works in one organization),
+`retention.purge.ts` (goes over all of them). No list is edited: `src/registry.ts` finds the file by its name.
+
+- The runner has parsed the payload, looked at the kill switches (`src/gate.ts`) and set the tries (`src/retry.ts`)
+  before `run(ctx, payload)`. Do none of that again.
+- `ctx` is documented in `src/context.ts`. `ctx.inOrg(orgId, work)` and `ctx.asPlatform(work)` open a transaction
+  and give a `call`: its `trx`, its `emit`, and the first argument of every port. Never hold one open
+  while a model or an outside service answers. `ctx.ports` has the same ports as a handler.
+- A job runs at least once: a second run must find its work done. `later(at, why)` waits without using up a try,
+  `throw new GiveUpError(...)` ends the tries, and `gaveUp` says what the record is after the last one.
+- A schedule is a line of `src/schedule/table.ts`. A moment that a record holds is a timer of the manifest, and
+  `sweep.timers` finds it (`src/schedule/`). The queue is `prepareQueue` of `@superseo/db/queue`: a job with a key
+  that waits already is moved to the new time, and one that waits for its next try is left alone.
+- What acts on events is `src/<folder>/consumer.ts` with `defineConsumer`. It only queues jobs, in the transaction it
+  is given, and bears an event twice. An event of the platform comes once, with no organization.
+
+The test is `services/worker/test/<words>.test.ts`:
+
+```ts
+app = await createTestApp();
+worker = await createTestWorker(app);                 // @superseo/worker/testing
+await worker.add('knowledge.embed');
+expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
+```
+
+`worker.work()` runs what is due and what that queues for now. `worker.tick()` is the queue's own clock of a minute.
+Then `pnpm --filter @superseo/worker generate`, typecheck and test.
+
+## Implementing an agent type
+
+What the design fixes for a type is `packages/api-contract/src/manifest/agents.ts`: its level, operations, budget,
+steps, modes and layers. The code is `packages/agents/src/types/<key>/index.ts`, whose default export is
+`defineAgentType({ key, base, brief, job, gather?, phases, results, ... })`. `src/define.ts` documents each part, and
+`packages/agents/test/agents.ts` has small ones to copy. `loadDefinitions()` finds the folder.
+
+- `gather` and `record` reach data through the kit alone: `kit.call('<operation>', input)` as this agent, and in
+  `record` as the supervisor. They run again from their beginning when a worker takes the run up, so they read no
+  clock, no random number and nothing outside their arguments.
+- Text from outside is a `quoteSchema` in a result and an `outside` block in `gather`, and nowhere else.
+- `base` is the first version of the type's instructions. The seed `40_agents.ts` writes it. A later change is a new
+  version made by an operation, never an edit of the seed's row.
+- The model of each task is a row of the seed `30_models.ts`, and never a name in the code.
+
+The test is `packages/agents/test/<key>.test.ts` over `test/world.ts`, with the answers of the model scripted by
+the fake provider. `services/worker/test/core-jobs.test.ts` shows a run through the queue (`run.step`).
+
+## Implementing a provider adapter
+
+The providers and their credentials are `packages/api-contract/src/manifest/providers.ts`. An adapter is
+`packages/connectors/src/providers/<key>/index.ts`, whose default export is `defineConnector({ provider,
+hosts, capabilities, limits, connect, ... })` with `read({...})` and `write({...})` operations.
+`src/core/adapter.ts` documents the interface, and `packages/connectors/test/sample.ts` has one with a key and
+one with a consent page. `loadConnectors()` finds the folder. `src/core/needed.ts` says which providers need
+one, and `pnpm --filter @superseo/connectors generate` writes the list of those without. The host
+(`src/core/host.ts`) keeps the credentials, the pace, the budget, the raw files and the keys against a second
+write: an adapter holds no state and calls out only through `context.http`.
+
+The test is `packages/connectors/test/<key>.test.ts` with `describeConnector(connector, cases)` of
+`src/core/suite.ts` and recordings of real answers with every secret taken out. It proves the wrong key, the
+rate limit, the answer in time, and that no credential is in an error or a log. `drive(clock, work)` moves the
+clock while a call waits, and stands still while the test's `createRealWork()` has a query running. A job
+reads and writes with `ctx.ports.connectors.host` (`read` and `write`, where a write has a key), and
+everything that knows the port alone calls `connectors.call(call, { provider, connection_id, method, args })`.
+The platform's own applications at the providers are the seed `50_provider_apps.ts`, and their secrets are set
+in the admin app.
 
 ## Database
 
@@ -154,7 +362,11 @@ set for that transaction alone, and the policies do the rest. A new organization
 naming it as the caller's. A job that covers all organizations asks `app.organization_ids()` as
 `superseo_system`, and then works in one transaction for each.
 
-**The seed** is `services/db/seed/NN_words.ts`: see the README there.
+**The seed** is `services/db/seed/NN_words.ts`: see the README there. It runs after the migrations at every
+deploy and in a scratch database, and changes nothing that the platform's team set. A test database holds no seed: a
+test that needs one calls it. There are the metric definitions (10), the
+notification rules (20), the models with their prices and routes (30), the agent types with their first instructions
+(40) and the provider applications (50).
 
 **Trying migrations out.** A scratch database of your own, on the development server:
 

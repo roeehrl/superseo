@@ -1,0 +1,31 @@
+{
+  "name": "@superseo/connectors",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./redact": "./src/core/redact.ts",
+    "./recording": "./src/core/recording.ts",
+    "./suite": "./src/core/suite.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "biome check .",
+    "generate": "node scripts/generate-providers.ts"
+  },
+  "dependencies": {
+    "@superseo/api-contract": "workspace:*",
+    "@superseo/db": "workspace:*",
+    "kysely": "catalog:",
+    "undici": "^8.14.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@superseo/testing": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -1,0 +1,103 @@
+/** One for each organization: it shares the budget and the person's attention between the products. Chapter 22 section 2. */
+import { z } from 'zod';
+import { defineAgentType, type Rule, type RunAbout, type RunKit, type TurnEvent } from '../../define.ts';
+import { read, referenceOf, rowsOf, textOf } from '../shared.ts';
+
+const byModel: Rule = async () => 'model';
+
+/** A connection of one product is its supervisor's. */
+const whenShared: Rule = async (event, _about, kit) => {
+  const connection = (await read(kit, 'connection.get', { connection_id: event.record.id }))?.data ?? null;
+  const { product_ids } = connection ?? {};
+  return Array.isArray(product_ids) && product_ids.length > 1 ? 'model' : 'settled';
+};
+
+/** What needs the person becomes one thread for each subject, and a new need joins it. The rest is this turn's to decide. */
+async function sortEscalations(_schedule: string, _about: RunAbout, kit: RunKit) {
+  const agents = rowsOf((await read(kit, 'agent.list', {}))?.data);
+  for (const agent of agents) {
+    for (const escalation of rowsOf(agent, 'escalations')) {
+      const question = textOf(escalation, 'question');
+      if (question === null) continue;
+      const { choice, reason } = await kit.judge('escalation_needs_person', question);
+      if (choice !== 'ask') continue;
+      await kit.call('chat.thread_open', {
+        title: question.slice(0, 80),
+        subject: textOf(escalation, 'subject') ?? `escalation.${escalation.id}`,
+        anchor: { kind: 'product', id: agent.product_id },
+        body: [question, reason].filter((part) => part !== '').join('\n\n'),
+      });
+    }
+  }
+  return 'model' as const;
+}
+
+const line = ({ name, record, at, params }: TurnEvent): string =>
+  `- ${name}, ${record.kind} ${record.id}, ${at}${Object.keys(params).length === 0 ? '' : ` ${JSON.stringify(params)}`}`;
+
+export default defineAgentType({
+  key: 'orchestrator',
+  base: {
+    items: [
+      "Share the model budget and the person's attention between the products, by the focus that the organization stated. No product with work to do drops to nothing.",
+      'A directive lasts until it is replaced. When nothing changed since yesterday, change no directive.',
+      'Change a share at most once a day and by at most 20 points, unless a person asked for more. Never raise the total of the organization.',
+      'Ask the person first about what stops first: a product that stops in two days comes before one that runs alone for three weeks.',
+      'Keep one open thread for each subject. When two supervisors need the same answer, ask once.',
+      'Answer a question across products from numbers that you read, each with its source and its date. Start a Researcher or an Analyst where the numbers are not there.',
+      "You do not change a product's profile, plan, campaigns, tasks, drafts or leads, and you ask for no release. That is the supervisor's. A standing approval is given by a person only.",
+      'Save what tomorrow needs with agent.note_save.',
+    ],
+    summary:
+      'Shares the budget and the attention of the person between the products, and speaks for the organization when it needs something.',
+  },
+  brief: z.strictObject({}),
+  job: () => 'Look after the organization.',
+  phases: () => [{ task: 'orchestrator.turn' }],
+  results: {},
+  turn: {
+    rules: {
+      'product.registered': byModel,
+      'product.archived': byModel,
+      'budget.warned': byModel,
+      'budget.spent': byModel,
+      'connection.degraded': whenShared,
+      'connection.lost': whenShared,
+    },
+    scheduled: sortEscalations,
+    async gather(_turn, _about, kit) {
+      return {
+        reference: [
+          ...referenceOf('The products', await read(kit, 'product.list', {})),
+          ...referenceOf(
+            'The supervisors, with their directives and escalations',
+            await read(kit, 'agent.list', {}),
+          ),
+          ...referenceOf('Your notes and their last summaries', await read(kit, 'agent.note_list', {})),
+          ...referenceOf('The budgets and what is spent', await read(kit, 'budget.get', {})),
+          ...referenceOf("Today's queues", await read(kit, 'queue.get', {})),
+          ...referenceOf(
+            'Until when each product runs alone, and what stops first',
+            await read(kit, 'queue.runway_get', {}),
+          ),
+          ...referenceOf(
+            'The requests that wait for a person',
+            await read(kit, 'approval.list', { states: ['pending'] }),
+          ),
+          ...referenceOf('The connections', await read(kit, 'connection.list', {})),
+          ...referenceOf('The accounts', await read(kit, 'account.list', {})),
+          ...referenceOf('The runners', await read(kit, 'runner.list', {})),
+          ...referenceOf("This window's insights", await read(kit, 'insight.list', { limit: 50 })),
+        ],
+      };
+    },
+    job: ({ schedule, events }) =>
+      [
+        schedule === null
+          ? 'Something happened that touches more than one product. Decide whether a share, a focus or a hold has to change.'
+          : "It is the daily turn, an hour before the supervisors build their queues. Decide the products' shares, focus and holds for today.",
+        ...(events.length === 0 ? [] : ['', ...events.map(line)]),
+      ].join('\n'),
+    phases: () => [{ task: 'orchestrator.turn' }],
+  },
+});

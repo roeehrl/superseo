@@ -3003,6 +3003,8 @@ export interface SequenceMessages {
   gmail_message_id: string | null;
   id: Generated<string>;
   lead_fact_id: string | null;
+  line_author_kind: Generated<string>;
+  line_author_provider: string | null;
   link_id: string | null;
   message_hash: Buffer | null;
   next_try_at: Timestamp | null;
@@ -3017,6 +3019,7 @@ export interface SequenceMessages {
   state_reason: string | null;
   step_id: string;
   subject: string | null;
+  suggested_line: string | null;
   updated_at: Generated<Timestamp>;
   variable_line: string | null;
 }
@@ -3055,6 +3058,8 @@ export interface Sequences {
 }
 
 export interface SequenceSteps {
+  author_kind: Generated<string>;
+  author_provider: string | null;
   body: Generated<string>;
   created_at: Generated<Timestamp>;
   id: Generated<string>;
@@ -3062,6 +3067,7 @@ export interface SequenceSteps {
   position: number;
   sequence_id: string;
   subject: string | null;
+  suggested_body: string | null;
   updated_at: Generated<Timestamp>;
   wait_days: Generated<number>;
 }

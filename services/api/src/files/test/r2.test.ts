@@ -1,0 +1,135 @@
+/** What is sent to R2, and what the signed addresses say. The S3 client's own requests are read, not sent. */
+import { createTestClock } from '@superseo/testing';
+import { describe, expect, test } from 'vitest';
+import { callerParameter, createR2Store, parseR2Key, type R2Options } from '../r2.ts';
+import { contentDisposition, organizationPrefix } from '../store.ts';
+
+interface Sent {
+  method: string;
+  hostname: string;
+  path: string;
+  query: Record<string, string>;
+  headers: Record<string, string>;
+}
+
+const org = '11111111-1111-4111-8111-111111111111';
+
+function store(answer: (sent: Sent) => { status: number; body?: string; headers?: Record<string, string> }) {
+  const sent: Sent[] = [];
+  const requestHandler = {
+    async handle(request: Sent) {
+      sent.push(request);
+      const { status, body = '', headers = {} } = answer(request);
+      const { Readable } = await import('node:stream');
+      return { response: { statusCode: status, headers, body: Readable.from([Buffer.from(body)]) } };
+    },
+  } as unknown as NonNullable<R2Options['requestHandler']>;
+  return {
+    sent,
+    files: createR2Store({
+      account: 'acct',
+      bucket: 'superseo-files',
+      credentials: () => ({ accessKeyId: 'AKID', secretAccessKey: 'secret' }),
+      clock: createTestClock(),
+      requestHandler,
+    }),
+  };
+}
+
+describe('R2', () => {
+  test('puts, reads and removes by the key, at the account endpoint', async () => {
+    const { sent, files } = store(({ method }) =>
+      method === 'GET'
+        ? { status: 200, body: 'hello', headers: { 'content-type': 'text/plain', 'content-length': '5' } }
+        : { status: 200 },
+    );
+    const key = `org/${org}/upload/a`;
+    expect(await files.put({ key, body: Buffer.from('hello'), content_type: 'text/plain' })).toEqual({
+      key,
+      content_type: 'text/plain',
+      size_bytes: 5,
+    });
+    const found = await files.get(key);
+    const parts: Uint8Array[] = [];
+    for await (const part of found?.body ?? []) parts.push(part);
+    expect(Buffer.concat(parts).toString()).toBe('hello');
+    await files.remove(key);
+    expect(sent.map(({ method }) => method)).toEqual(['PUT', 'GET', 'DELETE']);
+    expect(sent[0]?.hostname).toBe('acct.r2.cloudflarestorage.com');
+    expect(sent[0]?.path).toBe(`/superseo-files/${key}`);
+  });
+
+  test('a file that is not there is null, and another fault is a fault', async () => {
+    const missing = store(() => ({ status: 404 }));
+    expect(await missing.files.get('org/a')).toBeNull();
+    expect(await missing.files.head('org/a')).toBeNull();
+    const broken = store(() => ({ status: 403 }));
+    await expect(broken.files.head('org/a')).rejects.toThrow();
+  });
+
+  test('removes every file of one organization, list after list', async () => {
+    let lists = 0;
+    const { sent, files } = store(({ query, method }) => {
+      if (method === 'POST') return { status: 200, body: '<DeleteResult/>' };
+      lists += 1;
+      const keys = lists === 1 ? [`org/${org}/a`, `org/${org}/b`] : [];
+      const contents = keys.map((key) => `<Contents><Key>${key}</Key></Contents>`).join('');
+      expect(query.prefix).toBe(`org/${org}/`);
+      return { status: 200, body: `<ListBucketResult>${contents}</ListBucketResult>` };
+    });
+    expect(await files.removeOrganization(org)).toBe(2);
+    expect(sent.map(({ method }) => method)).toEqual(['GET', 'POST', 'GET']);
+  });
+
+  test('refuses to remove by anything that is not one organization', async () => {
+    const { sent, files } = store(() => ({ status: 200 }));
+    await expect(files.removeOrganization('')).rejects.toThrow('Not an organization');
+    expect(() => organizationPrefix('a/../b')).toThrow();
+    expect(sent).toEqual([]);
+  });
+
+  test('a download address lasts as asked and names the caller inside its signature', async () => {
+    const { files } = store(() => ({ status: 200 }));
+    const link = new URL(
+      await files.downloadLink(`org/${org}/export/a`, {
+        name: 'leads "Q1".csv',
+        lasts_seconds: 300,
+        caller: 'login:abc',
+      }),
+    );
+    expect(link.origin).toBe('https://acct.r2.cloudflarestorage.com');
+    expect(link.searchParams.get('X-Amz-Expires')).toBe('300');
+    expect(link.searchParams.get('X-Amz-Date')).toBe('20270112T090000Z');
+    expect(link.searchParams.get(callerParameter)).toBe('login:abc');
+    expect(link.searchParams.get('response-content-disposition')).toBe(contentDisposition('leads "Q1".csv'));
+    expect(link.searchParams.get('X-Amz-Signature')).toMatch(/^[0-9a-f]{64}$/);
+    const other = new URL(
+      await files.downloadLink(`org/${org}/export/a`, {
+        name: 'leads "Q1".csv',
+        lasts_seconds: 300,
+        caller: 'login:xyz',
+      }),
+    );
+    expect(other.searchParams.get('X-Amz-Signature')).not.toBe(link.searchParams.get('X-Amz-Signature'));
+  });
+
+  test('an upload address holds the type and the size in its signature', async () => {
+    const { files } = store(() => ({ status: 200 }));
+    const link = new URL(
+      await files.uploadLink(`org/${org}/upload/a`, {
+        content_type: 'image/png',
+        size_bytes: 12,
+        lasts_seconds: 300,
+      }),
+    );
+    expect(link.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host');
+  });
+
+  test('the key file holds the two values, and a wrong one says nothing of itself', () => {
+    expect(parseR2Key('{"access_key_id":"a","secret_access_key":"b"}')).toEqual({
+      accessKeyId: 'a',
+      secretAccessKey: 'b',
+    });
+    expect(() => parseR2Key('very-secret')).toThrow(/^R2_KEY_FILE holds no JSON object/);
+  });
+});

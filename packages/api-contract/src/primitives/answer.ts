@@ -117,6 +117,8 @@ const common = {
   part: partSchema.optional(),
   /** The number of the event that this call wrote, for superseo_wait. */
   event: z.int().positive().optional(),
+  /** This call acted before under the same key, and this is the answer of that time (01 section 9). */
+  replayed: z.literal(true).optional(),
   show: showSchema.optional(),
 };
 
@@ -141,6 +143,7 @@ interface AnswerExtras {
   placeholder?: z.infer<typeof placeholderSchema>[] | undefined;
   part?: z.infer<typeof partSchema> | undefined;
   event?: number | undefined;
+  replayed?: true | undefined;
   show?: z.input<typeof showSchema> | undefined;
 }
 

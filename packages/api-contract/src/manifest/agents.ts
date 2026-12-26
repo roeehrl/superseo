@@ -229,6 +229,11 @@ interface AgentBudget {
   /** The default budget of one run, in millionths of a dollar. */
   budget_micros: number;
   max_steps: number;
+  /**
+   * What `max_steps` counts: the agent's own model calls and tool calls, or its actions alone. What the
+   * platform's code does for a run, before its model is asked and after its result, is no step of the agent.
+   */
+  steps_are: 'steps' | 'actions';
   deadline_seconds: number;
   unit: string;
 }
@@ -359,7 +364,13 @@ export const agentTypes = [
       outward_reach: 'no',
       kept_to_two_by: 'It has no fetch, and reads no mail or code',
     },
-    budget: { budget_micros: 150_000, max_steps: 12, deadline_seconds: 300, unit: 'One turn' },
+    budget: {
+      budget_micros: 150_000,
+      max_steps: 12,
+      steps_are: 'steps',
+      deadline_seconds: 300,
+      unit: 'One turn',
+    },
     limits: [
       'At most $0.60 a day in all, one tenth of the sample budget',
       '`budget.set` only below the organization level',
@@ -535,7 +546,13 @@ export const agentTypes = [
       kept_to_two_by:
         'Every outward operation it holds stops at the release step. It may propose a standing approval, make one stricter, pause or end one. It can never give, renew or resume one',
     },
-    budget: { budget_micros: 250_000, max_steps: 20, deadline_seconds: 600, unit: 'One turn' },
+    budget: {
+      budget_micros: 250_000,
+      max_steps: 20,
+      steps_are: 'steps',
+      deadline_seconds: 600,
+      unit: 'One turn',
+    },
     limits: [
       "Its share of the day comes from the Orchestrator's directive",
       'Only its own product',
@@ -665,6 +682,7 @@ export const agentTypes = [
     budget: {
       budget_micros: 1_500_000,
       max_steps: 60,
+      steps_are: 'steps',
       deadline_seconds: 1800,
       unit: 'One run, the first time. $0.30 on a changed source',
     },
@@ -719,7 +737,13 @@ export const agentTypes = [
       outward_reach: 'yes',
       kept_to_two_by: 'It can read nothing private',
     },
-    budget: { budget_micros: 800_000, max_steps: 40, deadline_seconds: 1200, unit: 'One run' },
+    budget: {
+      budget_micros: 800_000,
+      max_steps: 40,
+      steps_are: 'steps',
+      deadline_seconds: 1200,
+      unit: 'One run',
+    },
     limits: [
       'Open-web sessions only',
       '3 to 10 tool calls for a plain fact, up to 40 for a market',
@@ -779,7 +803,13 @@ export const agentTypes = [
       outward_reach: 'own_hosts',
       kept_to_two_by: "Its allow-list is the product's own hosts and store pages. No search",
     },
-    budget: { budget_micros: 400_000, max_steps: 30, deadline_seconds: 900, unit: 'One surface' },
+    budget: {
+      budget_micros: 400_000,
+      max_steps: 30,
+      steps_are: 'steps',
+      deadline_seconds: 900,
+      unit: 'One surface',
+    },
     limits: [
       'One surface per run',
       "`browser.fetch` and `browser.read` in an open-web session on the product's own hosts and store pages",
@@ -840,7 +870,13 @@ export const agentTypes = [
       outward_reach: 'no',
       kept_to_two_by: 'It reads records only',
     },
-    budget: { budget_micros: 600_000, max_steps: 15, deadline_seconds: 600, unit: 'One run' },
+    budget: {
+      budget_micros: 600_000,
+      max_steps: 15,
+      steps_are: 'steps',
+      deadline_seconds: 600,
+      unit: 'One run',
+    },
     limits: [
       '5 to 15 items for a first plan',
       'An item that fails the code checks goes back to the model once with the failure, then is dropped and counted',
@@ -900,7 +936,13 @@ export const agentTypes = [
       outward_reach: 'venue_reading',
       kept_to_two_by: 'It cannot post, vote or message',
     },
-    budget: { budget_micros: 100_000, max_steps: 10, deadline_seconds: 300, unit: 'A batch of up to 50' },
+    budget: {
+      budget_micros: 100_000,
+      max_steps: 10,
+      steps_are: 'steps',
+      deadline_seconds: 300,
+      unit: 'A batch of up to 50',
+    },
     limits: [
       'A batch of up to 50 candidates',
       '`browser.read` in an open-web session only',
@@ -962,7 +1004,13 @@ export const agentTypes = [
       kept_to_two_by:
         'It returns text. The release step decides whether that text waits for a person or leaves under a standing approval',
     },
-    budget: { budget_micros: 100_000, max_steps: 8, deadline_seconds: 180, unit: 'One draft or brief' },
+    budget: {
+      budget_micros: 100_000,
+      max_steps: 8,
+      steps_are: 'steps',
+      deadline_seconds: 180,
+      unit: 'One draft or brief',
+    },
     limits: [
       'At most two self-corrections with `draft.check`',
       'Two send-backs: the draft goes to the person',
@@ -1019,7 +1067,13 @@ export const agentTypes = [
       outward_reach: 'no',
       kept_to_two_by: 'It has no outward operation. Text from outside is only what the draft quotes',
     },
-    budget: { budget_micros: 50_000, max_steps: 3, deadline_seconds: 90, unit: 'One run' },
+    budget: {
+      budget_micros: 50_000,
+      max_steps: 3,
+      steps_are: 'steps',
+      deadline_seconds: 90,
+      unit: 'One run',
+    },
     limits: ['`draft.get` for the text alone'],
     returns: [
       {
@@ -1123,7 +1177,13 @@ export const agentTypes = [
       kept_to_two_by:
         'The mode of the run: a run gets the operations and the profile of its mode, never of the type',
     },
-    budget: { budget_micros: 80_000, max_steps: 12, deadline_seconds: 300, unit: 'One lead or one email' },
+    budget: {
+      budget_micros: 80_000,
+      max_steps: 12,
+      steps_are: 'steps',
+      deadline_seconds: 300,
+      unit: 'One lead or one email',
+    },
     limits: [
       'Browser operations in open-web sessions only',
       '`lead.get` and `thread.get` for the one lead and the one thread of its job',
@@ -1184,7 +1244,13 @@ export const agentTypes = [
       outward_reach: 'no',
       kept_to_two_by: 'Its only output is a choice from a closed list',
     },
-    budget: { budget_micros: 10_000, max_steps: 2, deadline_seconds: 30, unit: 'One reply' },
+    budget: {
+      budget_micros: 10_000,
+      max_steps: 2,
+      steps_are: 'steps',
+      deadline_seconds: 30,
+      unit: 'One reply',
+    },
     limits: [
       '`thread.get` for that one thread',
       'Code runs first: an `Auto-Submitted` header, a delivery failure notice and plain opt-out wording are sorted before a model reads anything',
@@ -1246,7 +1312,13 @@ export const agentTypes = [
       outward_reach: 'no',
       kept_to_two_by: 'It reads records only',
     },
-    budget: { budget_micros: 500_000, max_steps: 20, deadline_seconds: 900, unit: 'One run' },
+    budget: {
+      budget_micros: 500_000,
+      max_steps: 20,
+      steps_are: 'steps',
+      deadline_seconds: 900,
+      unit: 'One run',
+    },
     limits: ['No more than one change per page or listing per window'],
     returns: [
       {
@@ -1353,8 +1425,9 @@ export const agentTypes = [
     budget: {
       budget_micros: 600_000,
       max_steps: 60,
+      steps_are: 'actions',
       deadline_seconds: 900,
-      unit: 'One session. Steps are actions. It also ends after 3 minutes with no progress',
+      unit: 'One session. It also ends after 3 minutes with no progress',
     },
     limits: [
       'The engine opens the session with `browser.session_open`, so the Operator cannot choose its own allow-list',
