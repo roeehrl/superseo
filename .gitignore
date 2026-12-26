@@ -2,3 +2,9 @@
 node_modules/
 .env
 .env.*
+.turbo/
+dist/
+.expo/
+coverage/
+*.tsbuildinfo
+*.log

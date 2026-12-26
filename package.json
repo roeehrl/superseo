@@ -1,0 +1,23 @@
+{
+  "name": "superseo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p scripts && turbo run typecheck",
+    "test": "turbo run test --concurrency=2",
+    "lint": "biome check . && node scripts/check-conventions.ts",
+    "format": "biome check --write",
+    "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @superseo/db codegen:check"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "catalog:",
+    "@types/node": "catalog:",
+    "turbo": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}
