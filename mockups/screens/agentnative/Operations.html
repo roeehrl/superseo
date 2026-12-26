@@ -1,0 +1,263 @@
+<!--
+name: Operations
+title: The operation catalog
+page: setup
+row: Agent native
+order: 13
+shell: app
+nav: settings
+mode: power
+crumbs: Codonic / Settings / Operations
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Settings · the operation catalog</div>
+      <h1 class="mt4">458 operations. A coding agent can call 434 of them.</h1>
+      <p class="sub">This is the registry: one line for each route, with its effect, how it is released and whether an agent may call it. The other 24 are named exceptions: 19 that only a person does, each on its own screen, and the page’s own 5.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:download s14]]Export the catalog</button>
+      <a class="btn" href="AccessLog.dc.html">[[ic:history s14]]Who called what</a>
+    </div>
+  </div>
+
+  <nav class="tabs flat" aria-label="Settings sections">
+    <a class="tab" href="Settings.dc.html">Organization</a>
+    <a class="tab" href="Notifications.dc.html">Notifications</a>
+    <a class="tab" href="AgentLogins.dc.html">Agent logins<span class="count">1</span></a>
+    <a class="tab on" href="Operations.dc.html">Operations<span class="tag">Power</span></a>
+    <a class="tab" href="AccessLog.dc.html">Access log</a>
+    <a class="tab" href="Data.dc.html">Data<span class="tag">Power</span></a>
+  </nav>
+
+  <div class="cols c340">
+    <section class="card">
+      <div class="card-h"><h3>By effect</h3><span class="small faint">What a call can change</span></div>
+      <div class="card-b col g12">
+        <div class="row" style="gap: 2px; height: 12px" role="img" aria-label="181 READ, 205 WRITE and 72 DANGER operations">
+          <span style="flex: 181; height: 100%; background: var(--line-2); border-radius: 2px 0 0 2px"></span><span style="flex: 205; height: 100%; background: var(--ink-2)"></span><span style="flex: 72; height: 100%; background: var(--danger); border-radius: 0 2px 2px 0"></span>
+        </div>
+        <div class="col g0">
+          <div class="row g12" style="padding: 8px 0; border-bottom: 1px solid var(--line)"><span style="flex: 0 0 64px"><span class="tag">READ</span></span><span class="display" style="font-size: 22px; line-height: 26px; flex: 0 0 48px">181</span><span class="small dim">Changes nothing.</span></div>
+          <div class="row g12" style="padding: 8px 0; border-bottom: 1px solid var(--line)"><span style="flex: 0 0 64px"><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></span><span class="display" style="font-size: 22px; line-height: 26px; flex: 0 0 48px">205</span><span class="small dim">Creates or changes something that can be put back.</span></div>
+          <div class="row g12" style="padding: 8px 0"><span style="flex: 0 0 64px"><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="display" style="font-size: 22px; line-height: 26px; flex: 0 0 48px">72</span><span class="small dim">Deletes, stops work, spends money, or sends something out.</span></div>
+        </div>
+      </div>
+      <div class="card-f" style="flex-wrap: wrap; gap: 6px 14px"><span class="strong" style="color: var(--ink)">Release</span><span class="row g6"><span class="mono small">none</span><span class="mono">386</span></span><span class="row g6"><span class="chip wait">confirm</span><span class="mono">60</span></span><span class="row g6"><span class="chip brand">person</span><span class="mono">11</span></span><span class="xs faint" style="flex-basis: 100%">1 more is confirm or person, by the state of the record</span></div>
+    </section>
+
+    <section class="card contours">
+      <div class="card-h" style="background: transparent"><h3>Parity</h3><span class="chip ok">Test passed</span></div>
+      <div class="card-b col g12">
+        <p class="display pretty" style="font-size: 22px; line-height: 27px">A feature that exists only as a button is a bug.</p>
+        <ul class="col g6 small">
+          <li class="row top g8"><span class="c-ok row" style="margin-top: 1px">[[ic:check s14]]</span><span><span class="mono strong">458</span> routes, <span class="mono strong">458</span> lines. None without the other.</span></li>
+          <li class="row top g8"><span class="c-ok row" style="margin-top: 1px">[[ic:check s14]]</span><span>The page’s own source calls no address that has no line.</span></li>
+          <li class="row top g8"><span class="c-ok row" style="margin-top: 1px">[[ic:check s14]]</span><span>Every <span class="mono">person</span> line stops for an approval. Every <span class="mono">never</span> line points to a screen.</span></li>
+          <li class="row top g8"><span class="c-ok row" style="margin-top: 1px">[[ic:check s14]]</span><span>Every screen in the list can be opened by <span class="mono">superseo_gui_show</span>.</span></li>
+        </ul>
+        <span class="src">Runs on every change · last run Tue 12 Jan 2027, 06:02 UTC</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><h3>The named exceptions</h3><span class="small faint">24 lines, 9 kinds</span></div>
+      <div class="list">
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Giving an approval, or sending one back</span><a class="link small" href="ApprovalDetail.dc.html">The approval</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Connecting a provider account</span><a class="link small" href="Connections.dc.html">Connections</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">A sign-in secret for the browser vault</span><a class="link small" href="Accounts.dc.html">Accounts</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Enrolling a runner</span><a class="link small" href="Accounts.dc.html">Accounts</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Approving a login, issuing a token</span><a class="link small" href="AgentLogins.dc.html">Agent logins</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Inviting, removing, changing a role</span><a class="link small" href="Settings.dc.html">Settings</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Typing in a browser hand-off</span><a class="link small" href="BrowserSession.dc.html">The session</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:lock s14]]<span class="small grow">Resuming a mailbox, lifting a do-not-contact entry</span><a class="link small" href="Mailboxes.dc.html">Mailboxes</a></div>
+        <div class="li" style="padding: 7px 16px">[[ic:screen s14]]<span class="small grow">The page’s own half of showing</span><a class="link small" href="AgentShowing.dc.html">The page</a></div>
+      </div>
+      <div class="card-f"><span>Each answers an agent with the reason <span class="mono">never</span> and the link.</span></div>
+    </section>
+  </div>
+
+  <div class="split">
+    <div class="aside narrow" style="flex-basis: 220px; flex-grow: 0">
+      <nav class="card col g0" aria-label="Groups of operations" style="padding: 8px; gap: 2px">
+        <a class="nav" href="Operations.dc.html">[[ic:list]]<span>All operations</span><span class="count">458</span></a>
+        <a class="nav" href="Operations.dc.html">[[ic:lock]]<span>Agents never</span><span class="count">24</span></a>
+        <a class="nav" href="Operations.dc.html">[[ic:userok]]<span>A person releases</span><span class="count">11</span></a>
+        <div class="hr" style="margin: 6px 0"></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Organization</span><span>47</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">org</span><span class="count">21</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">member</span><span class="count">10</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">billing</span><span class="count">5</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">settings</span><span class="count">11</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Products</span><span>57</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">product</span><span class="count">16</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">source</span><span class="count">25</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">fact</span><span class="count">11</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">audience</span><span class="count">5</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Plans and work</span><span>31</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">plan</span><span class="count">10</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">campaign</span><span class="count">8</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">task</span><span class="count">10</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">queue</span><span class="count">3</span></a></div>
+          <div class="col g0" style="gap: 1px; background: var(--wash); border-radius: var(--r2); box-shadow: inset 0 0 0 1px var(--line-2); padding-bottom: 4px"><div class="navlabel"><span>Drafts and releases</span><span>28</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small" style="color: var(--ink); font-weight: 600">draft</span><span class="count">8</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small" style="color: var(--ink); font-weight: 600">approval</span><span class="count">6</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small" style="color: var(--ink); font-weight: 600">placement</span><span class="count">9</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small" style="color: var(--ink); font-weight: 600">link</span><span class="count">5</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Venues and stores</span><span>44</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">venue</span><span class="count">16</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">account</span><span class="count">9</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">store</span><span class="count">12</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">asset</span><span class="count">7</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Leads and mail</span><span>50</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">lead</span><span class="count">20</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">thread</span><span class="count">6</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">outreach</span><span class="count">19</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">suppression</span><span class="count">5</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Numbers</span><span>55</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">metric</span><span class="count">20</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">sample</span><span class="count">24</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">insight</span><span class="count">5</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">revision</span><span class="count">6</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Connections, browser</span><span>37</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">connection</span><span class="count">10</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">browser</span><span class="count">22</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">runner</span><span class="count">5</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Agents and knowledge</span><span>53</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">agent</span><span class="count">13</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">run</span><span class="count">12</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">instruction</span><span class="count">10</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">knowledge</span><span class="count">7</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">lesson</span><span class="count">7</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">budget</span><span class="count">4</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Chats</span><span>8</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">chat</span><span class="count">8</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Notices and files</span><span>23</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">notification</span><span class="count">11</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">event</span><span class="count">8</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">file</span><span class="count">4</span></a></div>
+          <div class="col g0" style="gap: 1px"><div class="navlabel"><span>Agent access, page</span><span>25</span></div><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">mcp</span><span class="count">12</span></a><a class="nav" href="Operations.dc.html" style="height: 24px"><span class="mono small">gui</span><span class="count">13</span></a></div>
+      </nav>
+
+      <section class="card">
+        <div class="card-h"><h3>What a plain call cannot carry</h3></div>
+        <div class="card-b col g12 small">
+          <div class="col g2"><span class="strong">The event stream</span><span class="mono xs dim">superseo_watch</span></div>
+          <div class="col g2"><span class="strong">Downloads and images</span><span class="mono xs dim">superseo_file</span></div>
+          <div class="col g2"><span class="strong">Chat as it streams</span><span class="mono xs dim">chat.send, then superseo_wait</span></div>
+          <div class="col g2"><span class="strong">The live browser view</span><span class="xs dim">One frame through <span class="mono">superseo_file</span>. The stream is watched in the page.</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="primary">
+      <div class="row g8 wrap">
+        <label class="row g8" style="flex: 1 1 240px; height: 32px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r2); background: var(--card); color: var(--ink-3)">[[ic:search s14]]<input type="search" aria-label="Search operations" placeholder="Search by name or by words, as superseo_operations does" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 13px"></label>
+        <div class="seg" role="group" aria-label="Effect"><button type="button" class="on">Any effect</button><button type="button">READ</button><button type="button">WRITE</button><button type="button">DANGER</button></div>
+        <div class="seg" role="group" aria-label="Release"><button type="button" class="on">Any release</button><button type="button">none</button><button type="button">confirm</button><button type="button">person</button></div>
+      </div>
+      <div class="row g8 wrap small dim">
+        <span>Showing <span class="strong" style="color: var(--ink)">28 of 458</span> in</span><span class="chip line plain">Drafts and releases<span class="faint" style="margin-left: 2px">×</span></span><span class="grow"></span><span class="faint">One operation is open:</span><span class="mono" style="color: var(--ink)">draft.save</span>
+      </div>
+
+      <section class="card">
+        <div class="card-h"><h3><span class="mono">draft</span><span class="faint" style="font-weight: 400"> · 8 operations · drafts, their versions and their checks</span></h3><span class="mono xs faint">4 READ · 3 WRITE · 1 DANGER</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 680px; table-layout: fixed">
+            <thead><tr><th scope="col" style="width: 23%">Name</th><th scope="col" style="width: 9%">Effect</th><th scope="col" style="width: 10%">Release</th><th scope="col" style="width: 13%">Agents</th><th scope="col" style="width: 45%">One sentence an agent can choose by</th></tr></thead>
+            <tbody>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">list</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Lists drafts by product, venue and state.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">get</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Returns a draft or a brief with its versions, their authors and the result of each check.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">check</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Runs the checks that code makes on a text and returns the problems. Saves nothing.</td></tr>
+            <tr class="sel"><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">save</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Saves a new version with its author, and runs the eight checks on it.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px" class="col g16">
+          <div class="row g8 wrap">
+            <span class="mark-step" style="background: var(--ink)">[[ic:code s12]]</span>
+            <h3 class="mono" style="font-size: 15px">draft.save</h3>
+            <span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag">release none</span><span class="tag">agents yes</span>
+            <span class="grow"></span>
+            <span class="mono small dim">POST /v1/drafts/{draft}/versions</span>
+            <button type="button" class="btn sm ghost" aria-label="Close this operation">Close ×</button>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px">
+            <div class="col g16">
+              <div class="col g6">
+                <div class="row spread"><span class="eyebrow">Parameters</span><span class="xs faint">Read from the route’s schema, never written by hand</span></div>
+                <div class="code"><span class="a">draft</span>           id      <span class="k">required</span>
+<span class="a">text</span>            string  <span class="k">required</span> as it would be posted
+<span class="a">note</span>            string           shown under Versions
+<span class="a">based_on</span>        version          must still be current
+<span class="a">idempotency_key</span> string  <span class="k">required</span> a retry saves once</div>
+                <span class="xs faint">The organization is not a parameter. It comes from the login.</span>
+              </div>
+              <div class="col g6">
+                <div class="row spread"><span class="eyebrow">The screen where its result shows</span><span class="xs faint mono">show.result</span></div>
+                <div class="well row top g12" style="background: var(--card)">
+                  <div class="col g4" style="flex: 0 0 96px; border: 1px solid var(--line-2); border-radius: 4px; padding: 6px; background: var(--chart)" aria-hidden="true">
+                    <span style="height: 5px; width: 60%; background: var(--line-2); border-radius: 2px"></span>
+                    <span style="height: 3px; background: var(--line); border-radius: 2px"></span>
+                    <span class="col g2" style="gap: 3px; padding: 4px; outline: 1.5px solid var(--sea); outline-offset: 1px; border-radius: 3px">
+                      <span style="height: 3px; background: var(--line-2); border-radius: 2px"></span>
+                      <span style="height: 3px; background: var(--line-2); border-radius: 2px"></span>
+                      <span style="height: 3px; width: 70%; background: var(--line-2); border-radius: 2px"></span>
+                    </span>
+                    <span style="height: 3px; background: var(--line); border-radius: 2px"></span>
+                    <span style="height: 3px; width: 80%; background: var(--line); border-radius: 2px"></span>
+                  </div>
+                  <div class="col g4 grow">
+                    <div class="row g8 wrap"><span class="strong">Draft editor</span><span class="tag">screen: Draft</span></div>
+                    <span class="mono xs dim">/drafts/{draft}?version={version}</span>
+                    <span class="small dim pretty">The tab opens the draft on the saved version, with the new text outlined. With no tab open, the answer still carries the link.</span>
+                    <div class="row g8 wrap mt4"><a class="btn sm sea" href="AgentShowing.dc.html">[[ic:eye s12]]See it shown</a><a class="btn sm" href="Draft.dc.html">Open the screen</a></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col g6">
+              <div class="row spread"><span class="eyebrow">The call a coding agent makes</span><button type="button" class="btn sm ghost">[[ic:copy s12]]Copy</button></div>
+              <div class="code dark" style="flex: 1"><span class="k">superseo_write</span>({
+  <span class="a">operation</span>: <span class="s">"draft.save"</span>,
+  <span class="a">input</span>: {
+    <span class="a">draft</span>: <span class="s">"dr_7c21"</span>,
+    <span class="a">text</span>: <span class="s">"A door tag says D-14 on the plan and…"</span>,
+    <span class="a">note</span>: <span class="s">"Replaced a claim that is not a fact"</span>,
+    <span class="a">based_on</span>: <span class="s">"v3"</span>,
+    <span class="a">idempotency_key</span>: <span class="s">"a41f…e7"</span>
+  }
+})
+
+<span class="c">// answers at once:</span>
+{ <span class="a">"status"</span>: <span class="s">"ok"</span>,
+  <span class="a">"data"</span>: { <span class="a">"version"</span>: <span class="s">"v4"</span>, <span class="a">"checks"</span>: <span class="s">"8 of 8 passed"</span> },
+  <span class="a">"show"</span>: { <span class="a">"result"</span>: <span class="w">…</span>, <span class="a">"link"</span>: <span class="w">…</span> },
+  <span class="a">"event"</span>: <span class="w">48213</span> }</div>
+            </div>
+          </div>
+
+          <dl class="dl" style="margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 12px 20px">
+            <div class="col g2"><dt class="xs">Role needed</dt><dd class="small strong">Member</dd></div>
+            <div class="col g2"><dt class="xs">Agent level needed</dt><dd class="small strong">Operate</dd></div>
+            <div class="col g2"><dt class="xs">Workflow tool</dt><dd class="small mono">superseo_draft_save</dd></div>
+            <div class="col g2"><dt class="xs">Called in 28 days</dt><dd class="small"><span class="strong">61 times</span> · 39 platform agents, 14 coding agent, 8 the page</dd></div>
+          </dl>
+        </div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 680px; table-layout: fixed">
+            <thead><tr><th scope="col" style="width: 23%; padding: 0; border: 0; height: 0; line-height: 0; font-size: 0">Name</th><th scope="col" style="width: 9%; padding: 0; border: 0; height: 0; line-height: 0; font-size: 0">Effect</th><th scope="col" style="width: 10%; padding: 0; border: 0; height: 0; line-height: 0; font-size: 0">Release</th><th scope="col" style="width: 13%; padding: 0; border: 0; height: 0; line-height: 0; font-size: 0">Agents</th><th scope="col" style="width: 45%; padding: 0; border: 0; height: 0; line-height: 0; font-size: 0">One sentence an agent can choose by</th></tr></thead>
+            <tbody>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">recheck</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Runs the checks again on the current version.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">check_override</span></span></th><td><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></td><td><span class="chip wait">confirm</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Accepts one flag that may be overridden, with a reason shown on the approval.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">draft.</span><span class="strong">discard</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Discards a draft. An open approval request for it is withdrawn.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3><span class="mono">approval</span><span class="faint" style="font-weight: 400"> · 6 operations · requests for a person’s release</span></h3><span class="mono xs faint">2 READ · 2 WRITE · 2 DANGER</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 680px; table-layout: fixed">
+            <thead><tr><th scope="col" style="width: 23%">Name</th><th scope="col" style="width: 9%">Effect</th><th scope="col" style="width: 10%">Release</th><th scope="col" style="width: 13%">Agents</th><th scope="col" style="width: 45%">One sentence an agent can choose by</th></tr></thead>
+            <tbody>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">list</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Lists approval requests by state.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">get</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Returns one request: the exact payload, its fingerprint, its state and what happens after.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">request</span></span></th><td><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></td><td><span class="chip brand">person</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Asks a person to release one exact payload: a draft version, by one account and route.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">cancel</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Withdraws a request that is still waiting.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">give</span></span></th><td><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></td><td><span class="chip wait">confirm</span></td><td><div class="cell small" style="white-space: nowrap"><span class="c-brand row">[[ic:lock s14]]</span><span>never</span><a class="row c-sea" href="ApprovalDetail.dc.html" aria-label="Open the screen where a person does it">[[ic:open s12]]</a></div></td><td class="small dim">Approves a waiting request under the person’s own session, with the hash the page showed.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">approval.</span><span class="strong">send_back</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small" style="white-space: nowrap"><span class="c-brand row">[[ic:lock s14]]</span><span>never</span><a class="row c-sea" href="ApprovalDetail.dc.html" aria-label="Open the screen where a person does it">[[ic:open s12]]</a></div></td><td class="small dim">Sends a waiting request back with a note.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3><span class="mono">placement</span><span class="faint" style="font-weight: 400"> · 9 operations · what was posted, and where</span></h3><span class="mono xs faint">4 READ · 4 WRITE · 1 DANGER</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 680px; table-layout: fixed">
+            <thead><tr><th scope="col" style="width: 23%">Name</th><th scope="col" style="width: 9%">Effect</th><th scope="col" style="width: 10%">Release</th><th scope="col" style="width: 13%">Agents</th><th scope="col" style="width: 45%">One sentence an agent can choose by</th></tr></thead>
+            <tbody>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">list</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Lists placements by product, venue, route and state.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">get</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Returns one placement with its address, link, live checks and replies.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">record</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Records that the person posted by hand, with the address, so tracking starts.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">verify</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Records that a placement was seen live, with the evidence.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">check</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Asks for a live check now.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">removal_record</span></span></th><td><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Records that a placement was removed, by whom and why if known.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">send_retry</span></span></th><td><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></td><td><span class="chip wait">confirm</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Tries again to send an approved payload that the provider refused. The hash is checked again.</td></tr>
+            <tr><th scope="row"><span class="mono" style="font-size: 13px"><span class="faint">placement.</span><span class="strong">reply_list</span></span></th><td><span class="tag">READ</span></td><td><span class="mono small faint">none</span></td><td><div class="cell small"><span class="c-ok row">[[ic:check s14]]</span><span>yes</span></div></td><td class="small dim">Lists replies to a placement that the Listener saw, as outside text.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h" style="border-bottom: 0"><span class="faint row">[[ic:right s14]]</span><h3><span class="mono">link</span><span class="faint" style="font-weight: 400"> · 5 operations · tagged links and store tokens</span></h3><span class="mono xs faint">3 READ · 1 WRITE · 1 DANGER</span><button type="button" class="btn sm ghost">Unfold</button></div>
+      </section>
+
+      <div class="note">[[ic:info]]<span>The effect and the release are properties of the route, so they are the same for a click and for a call. Tool annotations such as “read only” are hints for clients. What decides is the role check in the route.</span></div>
+    </div>
+  </div>
+</div>

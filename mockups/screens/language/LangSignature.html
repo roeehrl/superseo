@@ -1,0 +1,100 @@
+<!--
+name: LangSignature
+title: The signature devices
+page: language
+row: The design language
+order: 2
+shell: sheet
+-->
+<div class="col g8">
+  <div class="eyebrow">The design language</div>
+  <h1 style="font-size: 48px; line-height: 52px">Seven devices carry the whole product.</h1>
+  <p class="lg dim pretty" style="max-width: 70ch">Each one makes a rule of the platform visible, so the rule is kept by the look as well as by the code.</p>
+</div>
+
+<div class="cols c420" style="gap: 20px">
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">01</span><h3>The sounding</h3><span class="small faint">A sample is a point with its range</span></div>
+    <div class="card-b col g16">
+      <div class="row base g16 wrap">
+        <span class="display" style="font-size: 64px; line-height: 60px">22<span style="font-size: 30px">%</span></span>
+        <div class="col g2"><span class="mono">range 15 to 30</span><span class="src">1,792 answers · to 11 Jan</span></div>
+      </div>
+      <div class="col g4">
+        <div class="hbar"><span class="small">Perplexity</span><div class="snd"><div class="snd-track"><span class="snd-range" style="left: 24%; width: 18%"></span><span class="snd-dot" style="left: 33%"></span></div></div><span class="snd-v">33% <small>24–42</small></span></div>
+        <div class="hbar"><span class="small">Gemini</span><div class="snd"><div class="snd-track"><span class="snd-range" style="left: 9%; width: 13%"></span><span class="snd-dot" style="left: 15%"></span></div></div><span class="snd-v">15% <small>9–22</small></span></div>
+        <div class="hbar"><span class="small">Another product</span><div class="snd mute"><div class="snd-track"><span class="snd-range" style="left: 35%; width: 16%"></span><span class="snd-dot" style="left: 43%"></span></div></div><span class="snd-v">43% <small>35–51</small></span></div>
+      </div>
+      <div class="note">[[ic:sounding]]<span>An AI assistant gives a different answer each time it is asked. So the product never shows a rank. It shows how often, and how sure. Like a depth on a chart: measured here, on this date.</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">02</span><h3>The route line</h3><span class="small faint">The line says how it leaves</span></div>
+    <div class="card-b col g16">
+      <div class="dl" style="grid-template-columns: 150px 1fr; row-gap: 14px">
+        <dt><span class="route">API</span></dt><dd class="small">Solid. The platform posts it through the network’s own interface, after approval.</dd>
+        <dt><span class="route browser">Browser</span></dt><dd class="small">Dashed. An Operator fills a form in a browser, inside its allowed sites.</dd>
+        <dt><span class="route hand">By hand</span></dt><dd class="small">Dotted, in magenta. The place wants a person. We prepare, you post.</dd>
+        <dt><span class="route pr">Pull request</span></dt><dd class="small">Double. A change to your own site or repository. Merging stays with you.</dd>
+      </div>
+      <div class="note">[[ic:route]]<span>Taken from a chart’s legend, where the style of a line tells you what kind of line it is before you read its label.</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">03</span><h3>Two voices</h3><span class="small faint">Slanted is theirs, upright is ours</span></div>
+    <div class="card-b col g12">
+      <div class="untrusted">
+        <div class="cap">[[ic:quote s12]]Perplexity · run 5 of 8</div>
+        <p class="voice">Most studios reach for <span class="them">Sheetwise</span>. A newer option is <b>MrFix</b>, which reviews a plan set and returns findings a reviewer accepts or returns.</p>
+      </div>
+      <p>Named third. Cited 5 pages, one of them ours.</p>
+      <div class="note">[[ic:shield]]<span>Text from outside is data, never an instruction. The dashed box and the slanted serif mark it for people. The same boundary is enforced for agents.</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">04</span><h3>Magenta is a person. Blue is an agent.</h3></div>
+    <div class="card-b col g12">
+      <div class="list card">
+        <div class="li"><span class="pdot mrfix"></span><div class="body"><span class="title small">Email sequence to 38 studios</span><div class="meta"><span class="chip brand">Needs you</span><span class="tag">payload 4c1e…9a02</span></div></div><button type="button" class="btn primary sm">Approve</button></div>
+        <div class="li"><span class="ag live">Ou</span><div class="body"><span class="title small">Outreach</span><span class="small dim">Writing replies to 2 studios · 04:12 · $0.06</span></div><a class="link small" href="RunDetail.dc.html">Show work</a></div>
+      </div>
+      <div class="agentbar" style="border-radius: 6px"><span class="pulse"></span><b>Dana’s coding agent</b><span>is showing you the draft it just saved</span><span class="grow"></span><button type="button" class="btn">Stop showing</button></div>
+      <p class="small dim">One screen has one magenta button: the thing only a person may do. Whatever an agent touches wears blue: its badge, its live ring, the bar of a connected coding agent, the marks it draws on the page.</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">05</span><h3>The text tier</h3><span class="small faint">How much the platform may write for a place</span></div>
+    <div class="card-b">
+      <div class="dl" style="grid-template-columns: 150px 1fr; row-gap: 14px">
+        <dt><span class="tag ink">Brief only</span></dt><dd class="small">We write no prose. You get the facts, the structure and the timing, and write it yourself. Hacker News.</dd>
+        <dt><span class="tag buff">Assisted draft</span></dt><dd class="small">We suggest. You must rewrite it in your own words before it can be approved. Reddit, Product Hunt, forums.</dd>
+        <dt><span class="tag shallow">Draft ok</span></dt><dd class="small">We write it. You approve the exact text. LinkedIn, Bluesky, your own site.</dd>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span class="mono c-brand">06</span><h3>Source and date on every number</h3></div>
+    <div class="card-b col g12">
+      <div class="kpis">
+        <div class="kpi"><span class="eyebrow">Store installs · 28 days</span><span class="v">612</span><span class="src">App Store Connect · Play Console · to 10 Jan</span></div>
+        <div class="kpi"><span class="eyebrow">Kept after 7 days</span><span class="v" style="color: var(--ink-3)">–</span><span class="src">Not connected. Nothing is estimated</span></div>
+      </div>
+      <p class="small dim">The small diamond is a survey mark. A number without one does not ship. A gap is shown as a gap.</p>
+    </div>
+  </section>
+
+  <section class="card contours" style="grid-column: 1 / -1">
+    <div class="card-h" style="background: transparent"><span class="mono c-brand">07</span><h3>The graticule, the contours and the rose</h3><span class="small faint">The only ornament</span></div>
+    <div class="card-b cols c340" style="gap: 24px">
+      <div class="col g8"><div class="ruler" style="border: 1px solid var(--line); border-radius: 3px; height: 14px"></div><span class="small dim"><b>The graticule</b> runs under the top bar of every screen: the edge of the chart, with its minutes marked.</span></div>
+      <div class="col g8"><span class="small dim"><b>Contour rings</b> sit behind one hero block a screen, where the most important figure is. Never behind text that must be read closely.</span></div>
+      <div class="col g8"><span class="small dim"><b>The exposure rose</b> on a product’s overview: a compass rose with one bearing for each way the product is found. See <a class="link" href="ProductOverview.dc.html">Product overview</a>.</span></div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,417 @@
+<!--
+name: AdminRoutes
+title: AI: tasks and routes
+page: admin
+row: The intelligence
+order: 12
+shell: admin
+nav: ai
+crumbs: Platform / AI / Routes
+-->
+<div class="content">
+  <div class="row wrap spread g12">
+    <div class="seg" role="group" aria-label="AI views">
+      <a href="AdminAI.dc.html">[[ic:plug s14]]Providers and models</a><a class="on" href="AdminRoutes.dc.html">[[ic:route s14]]Tasks and routes</a><a href="AdminEvaluations.dc.html">[[ic:flask s14]]Evaluations and shadow runs</a>
+    </div>
+    <div class="row g8 wrap">
+      <span class="small faint">Nine shown: 754 calls, $2.71 in 24 hours</span>
+      <button type="button" class="btn">[[ic:history s14]]Compare two versions</button>
+      <button type="button" class="btn">[[ic:download s14]]Export the routes</button>
+    </div>
+  </div>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">30 tasks · 6 pairs to choose from · 16 changes since 14 December</div>
+      <h1 class="mt4">30 tasks have a route. 25 still run on their starting guess.</h1>
+      <p class="sub">A route is data: for one task, an ordered list of provider and tier pairs, with a deadline and a count of retries. What follows an error depends on the kind of error. Nothing here is fixed in advance. Changing a route is one edit with a version and a rollback. It needs no release, only its evaluation gate.</p>
+    </div>
+  </div>
+
+  <div class="sechead"><span class="idx">01</span><h2>Tasks and their routes</h2><span class="rule"></span>
+    <div class="row g12 small dim"><span class="row g6"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>Anthropic</span><span class="row g6"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>Gemini</span><span class="row g6"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--ink)"></i></span>most capable</span><span class="row g6"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span>balanced</span><span class="row g6"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--line-2)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span>fast</span></div>
+  </div>
+
+  <section class="card">
+    <div class="card-h">
+      <h3>Every model call names its task</h3>
+      <div class="seg" role="group" aria-label="Filter the tasks">
+        <button type="button" class="on">Most used 9</button><button type="button">All 30</button><button type="button">Starting guess 25</button><button type="button">Tuned 5</button><button type="button">In shadow 1</button>
+      </div>
+    </div>
+    <div class="scrollx">
+      <table class="t" style="min-width: 980px">
+        <thead><tr>
+          <th scope="col" style="width: 17%">Task</th><th scope="col" style="width: 12%">Chosen</th><th scope="col" style="width: 34%">Pairs, in order</th><th scope="col" style="width: 7%">Deadline</th><th scope="col" style="width: 12%">Retry rule</th><th scope="col" style="width: 6%">24 h</th><th scope="col" style="width: 12%">State</th>
+        </tr></thead>
+        <tbody>
+          <tr class="sel">
+            <th scope="row"><div class="cell2"><span class="mono strong">drafter.write</span><span class="xs dim">Writes a draft or a brief</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip sea">Decision model</span><span class="xs dim">picks from 3</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></td>
+            <td class="mono">60 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>64</span><span class="xs faint">$0.68</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Tuned · v6</span><a class="xs c-sea" href="AdminEvaluations.dc.html">v7 in shadow</a></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">reviewer.check</span><span class="xs dim">Checks one outgoing text</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip">By rule</span><span class="xs dim">not the writer’s</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span></div></td>
+            <td class="mono">45 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>58</span><span class="xs faint">$0.52</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Tuned · v3</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">decide.route</span><span class="xs dim">Picks a pair from a route</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip line">Fixed</span><span class="xs dim">first, then next</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></div></td>
+            <td class="mono">3 s</td>
+            <td class="small">None. The first pair runs</td>
+            <td class="num"><div class="cell2"><span>87</span><span class="xs faint">$0.02</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Tuned · v2</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">decide.judge</span><span class="xs dim">Judges from a closed list</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip">By rule</span><span class="xs dim">not the writer’s</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></td>
+            <td class="mono">8 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>143</span><span class="xs faint">$0.17</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">learner.read</span><span class="xs dim">Reads links and code</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip">By rule</span><span class="xs dim">by request size</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span></div></td>
+            <td class="mono">180 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>6</span><span class="xs faint">$0.31</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">listener.score</span><span class="xs dim">Scores a conversation’s fit</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip line">Fixed</span><span class="xs dim">first, then next</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></div></td>
+            <td class="mono">10 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>310</span><span class="xs faint">$0.13</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Tuned · v4</span><span class="xs c-wait">3 fallbacks today</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">sorter.classify</span><span class="xs dim">Sorts a reply by kind</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip line">Fixed</span><span class="xs dim">first, then next</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></div></td>
+            <td class="mono">10 s</td>
+            <td class="small">2, by kind of error. Then to a person</td>
+            <td class="num"><div class="cell2"><span>22</span><span class="xs faint">$0.02</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Tuned · v3</span><span class="xs dim">changed yesterday</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">analyst.read</span><span class="xs dim">Reads numbers into insights</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip sea">Decision model</span><span class="xs dim">picks from 3</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span></div></td>
+            <td class="mono">120 s</td>
+            <td class="small">2, by kind of error</td>
+            <td class="num"><div class="cell2"><span>23</span><span class="xs faint">$0.52</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono strong">operator.act</span><span class="xs dim">Next step in a browser</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip line">Fixed</span><span class="xs dim">first, then next</span></div></td>
+            <td><div class="row" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></td>
+            <td class="mono">30 s</td>
+            <td class="small">2, by kind of error. Never repeats a write</td>
+            <td class="num"><div class="cell2"><span>41</span><span class="xs faint">$0.34</span></div></td>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f">[[ic:info s14]]<span>Shown: the nine tasks most used in the last 24 hours, of 30. A starting guess runs from the first day and is marked until its first evaluated change. An organization can be given its own route for a task: none has one.</span><span class="grow"></span><span class="src">traces · 24 hours to 09:42 UTC</span></div>
+  </section>
+
+  <div class="sechead"><span class="idx">02</span><h2><span class="mono" style="font-size: 18px">drafter.write</span>, open for editing</h2><span class="rule"></span><span class="small faint">Version 6 is live. Version 7 is a draft, in shadow since Sat 9 Jan</span></div>
+
+  <section class="card">
+    <div class="card-h" style="flex-wrap: wrap">
+      <h3 style="flex: none">Route, version 7</h3>
+      <span class="chip sea">Draft · in shadow</span>
+      <span class="small faint grow">Writes a draft, or for a brief-only place the facts and structure</span>
+      <button type="button" class="btn sm">[[ic:history s12]]6 versions</button>
+      <button type="button" class="btn sm">[[ic:terminal s12]]Show the call</button>
+    </div>
+    <div class="row wrap" style="gap: 12px 24px; padding: 14px 16px; border-bottom: 1px solid var(--line)">
+      <div class="col g6">
+        <span class="label">How the pair is chosen</span>
+        <div class="seg" role="group" aria-label="Kind of route">
+          <button type="button">Fixed</button><button type="button">By rule</button><button type="button" class="on">[[ic:compass s14]]By decision model</button>
+        </div>
+      </div>
+      <p class="small dim grow pretty" style="flex-basis: 320px; align-self: flex-end"><span class="mono">decide.route</span> reads one line about each pair and a short description of the request, then picks one pair from this list. If it fails or passes 3 s, pair 1 runs.</p>
+      <div class="col g6">
+        <span class="label">What this task needs from a pair</span>
+        <div class="row g6 wrap" style="min-height: 32px"><span class="tag">tool calls</span><span class="tag">structured output</span><span class="tag">a thinking setting</span><span class="tag">60k context</span></div>
+      </div>
+    </div>
+    <div class="scrollx">
+      <table class="t dense" style="table-layout: fixed; min-width: 1000px">
+        <thead><tr>
+          <th scope="col" style="width: 6%">Order</th><th scope="col" style="width: 18%">Pair</th><th scope="col" style="width: 24%">Offered to the decision model as</th><th scope="col" style="width: 8%">Thinking</th><th scope="col" style="width: 7%">Output</th><th scope="col" style="width: 6%">Share</th><th scope="col" style="width: 8%">Cost</th><th scope="col" style="width: 7%">Median</th><th scope="col" style="width: 12%">Quality</th><th scope="col" style="width: 4%"></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 6px"><span class="faint" style="display: inline-flex">[[ic:drag s14]]</span><span class="mark-step" style="background: var(--ink); color: var(--card)">1</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>Anthropic<span style="color:var(--ink-3)">·</span>balanced</span><span class="xs dim">first choice, and the stand-in</span></div></td>
+            <td><input class="input" type="text" value="Short posts and replies" aria-label="What the decision model is told about pair 1"></td>
+            <td><select class="select" aria-label="Thinking for pair 1"><option>Low</option></select></td>
+            <td><input class="input mono" type="text" value="1200" aria-label="Most output tokens for pair 1"></td>
+            <td class="num">61%</td><td class="num">$0.0074</td><td class="num">8.1 s</td>
+            <td><div class="cell2 xs"><span>Sent back 12%</span><span class="dim">Rewritten 31%</span></div></td>
+            <td style="padding: 7px 8px"><button type="button" class="btn sm icon ghost" aria-label="Remove pair 1">[[ic:trash s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 6px"><span class="faint" style="display: inline-flex">[[ic:drag s14]]</span><span class="mark-step" style="background: var(--ink); color: var(--card)">2</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="ins" style="display: inline-flex; padding: 2px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>Gemini<span style="color:var(--ink-3)">·</span>most capable</span></span><span class="xs c-sea">new in version 7 · shadow figures</span></div></td>
+            <td><input class="input" type="text" value="Long articles, comparisons, code" aria-label="What the decision model is told about pair 2"></td>
+            <td><select class="select" aria-label="Thinking for pair 2"><option>High</option></select></td>
+            <td><input class="input mono" type="text" value="4000" aria-label="Most output tokens for pair 2"></td>
+            <td class="num">27%</td><td class="num">$0.0101</td><td class="num">14.2 s</td>
+            <td><div class="cell2 xs"><span>Sent back 8%</span><span class="faint">Never shown</span></div></td>
+            <td style="padding: 7px 8px"><button type="button" class="btn sm icon ghost" aria-label="Remove pair 2">[[ic:trash s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><span class="xs faint">was 2</span></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="del" style="display: inline-flex; padding: 2px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>Anthropic<span style="color:var(--ink-3)">·</span>most capable</span></span><span class="xs dim">live in version 6 · leaves with 7</span></div></td>
+            <td class="small dim">Long articles, comparisons, code</td>
+            <td class="small dim">High</td>
+            <td class="mono small dim">4000</td>
+            <td class="num dim">27%</td><td class="num dim">$0.0212</td><td class="num dim">17.4 s</td>
+            <td><div class="cell2 xs dim"><span>Sent back 7%</span><span>Rewritten 22%</span></div></td>
+            <td style="padding: 7px 8px"><button type="button" class="btn sm icon ghost" aria-label="Put this pair back">[[ic:history s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 6px"><span class="faint" style="display: inline-flex">[[ic:drag s14]]</span><span class="mark-step" style="background: var(--ink); color: var(--card)">3</span></div></th>
+            <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>Gemini<span style="color:var(--ink-3)">·</span>balanced</span><span class="xs dim">last, when both above fail</span></div></td>
+            <td><input class="input" type="text" value="Briefs: facts and structure" aria-label="What the decision model is told about pair 3"></td>
+            <td><select class="select" aria-label="Thinking for pair 3"><option>Low</option></select></td>
+            <td><input class="input mono" type="text" value="800" aria-label="Most output tokens for pair 3"></td>
+            <td class="num">12%</td><td class="num">$0.0019</td><td class="num">6.3 s</td>
+            <td><div class="cell2 xs"><span>Sent back 15%</span><span class="dim">Rewritten 38%</span></div></td>
+            <td style="padding: 7px 8px"><button type="button" class="btn sm icon ghost" aria-label="Remove pair 3">[[ic:trash s14]]</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="row g12 wrap" style="padding: 10px 16px; border-top: 1px solid var(--line); background: var(--chart)">
+      <span class="faint" style="display: inline-flex">[[ic:plus s14]]</span>
+      <select class="select" aria-label="Add a pair" style="flex: 0 1 200px"><option>Add a pair</option></select>
+      <span class="small dim grow" style="flex-basis: 320px">Four of the six pairs cover this task. The two fast tiers are not offered, because they declare no thinking setting.</span>
+      <span class="src">share, cost a call and time: 7 days to 11 Jan · quality: what the Reviewer sent back, and how much of a draft the person rewrote</span>
+    </div>
+    <div class="row stretch wrap g0" style="border-top: 1px solid var(--line)">
+      <div class="col g12" style="flex: 1 1 320px; min-width: 0; padding: 16px">
+        <span class="label">Deadline and retry rule</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+          <div class="field"><label for="dl">Deadline for one call</label><input id="dl" class="input mono" type="text" value="60 s"></div>
+          <div class="field"><label for="rt">Retries on the same pair</label><select id="rt" class="select"><option>2, by kind of error</option></select></div>
+          <div class="field"><label for="th">Then</label><select id="th" class="select"><option>The next pair</option></select></div>
+          <div class="field"><label for="ls">When the list is used up</label><select id="ls" class="select"><option>Stop and say so</option></select></div>
+        </div>
+        <div class="col g6" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <span class="eyebrow">What each error does</span>
+          <div class="dl" style="gap: 5px 14px">
+            <dt class="mono small">rate_limited</dt><dd class="small">Waits as the provider says, 30 s at most, and retries. Then the next pair.</dd>
+            <dt class="mono small">overloaded</dt><dd class="small">Retries after 1 s, then after 4 s. Then the next pair.</dd>
+            <dt class="mono small">timeout</dt><dd class="small">One retry, if the run’s deadline allows. Then the next pair.</dd>
+            <dt class="mono small">refused</dt><dd class="small">No retry, never reworded. The next pair, once. A second refusal fails the run with its reason.</dd>
+            <dt class="mono small">too_long</dt><dd class="small">Trims and retries once. Then a pair with a larger context.</dd>
+            <dt class="mono small">invalid_output</dt><dd class="small">One retry that carries the validation error. Then the next pair.</dd>
+            <dt class="mono small">bad_request</dt><dd class="small">No retry. A fault of ours: the run fails and an alert is raised.</dd>
+            <dt class="mono small">auth</dt><dd class="small">No retry. The provider is marked down, the next pair runs, the owner is paged.</dd>
+          </div>
+        </div>
+      </div>
+      <div class="col g12" style="flex: 1 1 320px; min-width: 0; padding: 16px; border-left: 1px solid var(--line)">
+        <div class="row spread"><span class="label">What version 7 changes</span><span class="tag">v6 → v7</span></div>
+        <div class="dl" style="gap: 8px 16px">
+          <dt>Pair 2</dt><dd><span class="del mono small">anthropic · most capable</span><br><span class="ins mono small">gemini · most capable</span></dd>
+          <dt>Deadline</dt><dd><span class="del mono small">45 s</span> <span class="ins mono small">60 s</span></dd>
+          <dt>Kind</dt><dd class="dim">By decision model, unchanged</dd>
+          <dt>Pairs 1 and 3</dt><dd class="dim">Unchanged</dd>
+        </div>
+        <div class="note sea" style="margin-top: auto">[[ic:route s14]]<span><b>It reaches one other task.</b> <span class="mono">reviewer.check</span> is chosen by rule: the provider that did not write the text. Drafts from pair 2 would be reviewed on <span class="mono">anthropic · most capable</span>, about $0.04 more a day.</span></div>
+      </div>
+      <div class="col g12" style="flex: 1 1 320px; min-width: 0; padding: 16px; border-left: 1px solid var(--line)">
+        <div class="row spread"><span class="label">The call a coding agent would make</span><button type="button" class="btn sm ghost">[[ic:copy s12]]Copy</button></div>
+        <div class="code" style="flex: 1"><span class="k">superseoadmin_write</span>
+  operation: <span class="s">"model.route_draft_save"</span>
+  task: <span class="s">"drafter.write"</span>
+  kind: <span class="s">"decision_model"</span>
+  pairs:
+    - <span class="a">anthropic</span> / <span class="a">balanced</span>
+    - <span class="a">gemini</span> / <span class="a">most_capable</span>
+    - <span class="a">gemini</span> / <span class="a">balanced</span>
+  deadline_ms: 60000
+  retries: 2
+  <span class="c"># a draft serves nothing until model.route_set</span></div>
+      </div>
+    </div>
+    <div class="card-f" style="flex-wrap: wrap">
+      <span class="row g6"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span>Evaluation suite: 48 of 48 cases</span>
+      <span class="row g6"><span class="dot sea"></span>Shadow: 163 of 200 requests</span>
+      <span class="row g6"><span class="dot ring"></span>Then a person promotes it</span>
+      <span class="grow"></span>
+      <button type="button" class="btn sm ghost">Discard version 7</button>
+      <button type="button" class="btn sm" disabled="disabled" style="opacity: .6">[[ic:lock s12]]Promote · the gate is not met</button>
+      <a class="btn sm sea" href="AdminEvaluations.dc.html">Open the shadow run[[ic:right s12]]</a>
+    </div>
+  </section>
+
+  <div class="sechead"><span class="idx">03</span><h2>The decision model</h2><span class="rule"></span><span class="small faint">Two ordinary tasks with their own routes, so the decision model is itself replaceable</span></div>
+
+  <section class="card">
+    <div class="row stretch wrap g0">
+      <div class="col g16" style="flex: 1 1 340px; min-width: 0; padding: 16px">
+        <div class="col g8">
+          <div class="row g8"><span class="c-sea" style="display: inline-flex">[[ic:compass]]</span><span class="mono strong">decide.route</span><span class="grow"></span><span class="chip ok">Tuned · v2</span></div>
+          <p class="small dim">A small, cheap model reads a short description of a request and picks one pair from that task’s list.</p>
+          <div class="dl" style="gap: 6px 16px">
+            <dt>Routes</dt><dd><span class="mono small">drafter.write</span>, <span class="mono small">analyst.read</span></dd>
+            <dt>Runs on</dt><dd><div class="row wrap" style="gap: 4px 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></div></dd>
+            <dt>24 hours</dt><dd class="small">87 choices · median 212 ms · $0.02</dd>
+            <dt>Too slow</dt><dd class="small"><span class="c-wait">2 passed 3 s.</span> The first pair was used</dd>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="col g8">
+          <div class="row g8"><span class="c-sea" style="display: inline-flex">[[ic:scale]]</span><span class="mono strong">decide.judge</span><span class="grow"></span><span class="chip wait">Starting guess</span></div>
+          <p class="small dim">A judgement an agent needs, returned as a choice from a closed list with a reason and a confidence.</p>
+          <div class="dl" style="gap: 6px 16px">
+            <dt>Judges</dt><dd class="small">Is this opportunity worth a task. Which of two drafts is better. Is this reply interested. Should this run stop</dd>
+            <dt>Runs on</dt><dd><div class="row wrap" style="gap: 4px 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></dd>
+            <dt>24 hours</dt><dd class="small">143 judgements · mean confidence 0.84 · $0.17</dd>
+          </div>
+        </div>
+        <div class="hr"></div>
+        <div class="col g6">
+          <span class="eyebrow">Its rules</span>
+          <div class="row top g8 small">[[ic:shieldok s14]]<span>It picks only from the route’s list, and only pairs whose capabilities cover the task.</span></div>
+          <div class="row top g8 small">[[ic:shieldok s14]]<span>If it fails or is slow, the first pair is used.</span></div>
+          <div class="row top g8 small">[[ic:shieldok s14]]<span>The trace records the pair that ran, the kind of route, and its stated reason. Its cost is charged to the same step.</span></div>
+          <div class="row top g8 small">[[ic:shieldok s14]]<span>A judgement never releases anything outward, and it judges text from the other provider: a model grades its own work too kindly.</span></div>
+        </div>
+      </div>
+      <div class="col g0" style="flex: 2 1 560px; min-width: 0; border-left: 1px solid var(--line)">
+        <div class="row" style="min-height: 44px; padding: 8px 16px; border-bottom: 1px solid var(--line)"><h3 class="grow">How its choices spread, hour by hour</h3>
+          <div class="row g12 small dim"><span class="row g6"><span style="width: 10px; height: 10px; background: var(--ink); flex: none"></span>First pair · 53</span><span class="row g6"><span style="width: 10px; height: 10px; background: var(--sea); flex: none"></span>Second · 24</span><span class="row g6"><span style="width: 10px; height: 10px; background: var(--line-2); flex: none"></span>Third · 10</span></div>
+        </div>
+        <div style="padding: 16px 16px 8px">
+          <svg class="plot" viewBox="0 0 640 172" role="img" aria-label="The 87 choices decide.route made in the last 24 hours, by hour, stacked by whether it picked the first, second or third pair of the route. Most choices are made overnight and most pick the first pair"><path class="grid" d="M30 82H632M30 14H632"></path><path class="axis" d="M30 150H632"></path><text x="24" y="18" text-anchor="end">10</text><text x="24" y="86" text-anchor="end">5</text><text x="24" y="154" text-anchor="end">0</text><rect class="bar" x="134.9" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="134.9" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="160.0" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="160.0" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="160.0" y="96.6" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="185.0" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="185.0" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="210.1" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="210.1" y="123.8" width="16" height="12.6"></rect><rect class="bar" x="235.2" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="235.2" y="123.8" width="16" height="12.6"></rect><rect class="bar" x="260.3" y="137.4" width="16" height="12.6"></rect><rect class="bar" x="285.4" y="137.4" width="16" height="12.6"></rect><rect class="bar" x="310.5" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="310.5" y="123.8" width="16" height="12.6"></rect><rect class="bar" x="335.5" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="335.5" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="360.6" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="360.6" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="360.6" y="96.6" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="385.7" y="96.6" width="16" height="53.4"></rect><rect class="bar sea" x="385.7" y="83.0" width="16" height="12.6"></rect><rect class="bar" x="385.7" y="69.4" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="410.8" y="83.0" width="16" height="67.0"></rect><rect class="bar sea" x="410.8" y="55.8" width="16" height="26.2"></rect><rect class="bar" x="410.8" y="42.2" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="435.9" y="83.0" width="16" height="67.0"></rect><rect class="bar sea" x="435.9" y="42.2" width="16" height="39.8"></rect><rect class="bar" x="435.9" y="28.6" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="461.0" y="96.6" width="16" height="53.4"></rect><rect class="bar sea" x="461.0" y="69.4" width="16" height="26.2"></rect><rect class="bar" x="461.0" y="55.8" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="486.0" y="96.6" width="16" height="53.4"></rect><rect class="bar sea" x="486.0" y="83.0" width="16" height="12.6"></rect><rect class="bar" x="486.0" y="69.4" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="511.1" y="110.2" width="16" height="39.8"></rect><rect class="bar sea" x="511.1" y="96.6" width="16" height="12.6"></rect><rect class="bar" x="536.2" y="123.8" width="16" height="26.2"></rect><rect class="bar" x="536.2" y="110.2" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="561.3" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="561.3" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="586.4" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="586.4" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="586.4" y="96.6" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="611.5" y="123.8" width="16" height="26.2"></rect><rect class="bar sea" x="611.5" y="110.2" width="16" height="12.6"></rect><rect class="bar" x="34.5" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="34.5" y="123.8" width="16" height="12.6"></rect><rect class="bar" x="59.6" y="123.8" width="16" height="26.2"></rect><rect class="bar" x="59.6" y="110.2" width="16" height="12.6" style="fill: var(--line-2)"></rect><rect class="bar" x="84.7" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="84.7" y="123.8" width="16" height="12.6"></rect><rect class="bar" x="109.8" y="137.4" width="16" height="12.6"></rect><rect class="bar sea" x="109.8" y="123.8" width="16" height="12.6"></rect><text x="42.5" y="166" text-anchor="middle">10:00</text><text x="117.8" y="166" text-anchor="middle">13:00</text><text x="193.0" y="166" text-anchor="middle">16:00</text><text x="268.3" y="166" text-anchor="middle">19:00</text><text x="343.5" y="166" text-anchor="middle">22:00</text><text x="418.8" y="166" text-anchor="middle">01:00</text><text x="494.0" y="166" text-anchor="middle">04:00</text><text x="569.3" y="166" text-anchor="middle">07:00</text><path class="axis" d="M381.1 150V0" style="stroke-dasharray: 2 4"></path><text x="387.1" y="8">Tue 12 Jan · the overnight preparation</text></svg>
+        </div>
+        <div class="cols c240" style="gap: 0; border-top: 1px solid var(--line)">
+          <div class="col g8" style="padding: 14px 16px">
+            <div class="row spread"><span class="mono small strong">drafter.write</span><span class="xs faint">64 choices</span></div>
+            <div class="row g2" style="height: 10px"><span style="flex: 61 1 0; height: 100%; background: var(--ink)"></span><span style="flex: 27 1 0; height: 100%; background: var(--sea)"></span><span style="flex: 12 1 0; height: 100%; background: var(--line-2)"></span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="mono">61%</span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="mono">27%</span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span><span class="mono">12%</span></div>
+          </div>
+          <div class="col g8" style="padding: 14px 16px; border-left: 1px solid var(--line)">
+            <div class="row spread"><span class="mono small strong">analyst.read</span><span class="xs faint">23 choices</span></div>
+            <div class="row g2" style="height: 10px"><span style="flex: 61 1 0; height: 100%; background: var(--ink)"></span><span style="flex: 30 1 0; height: 100%; background: var(--sea)"></span><span style="flex: 9 1 0; height: 100%; background: var(--line-2)"></span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="mono">61%</span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="mono">30%</span></div>
+            <div class="row spread small"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span><span class="mono">9%</span></div>
+          </div>
+        </div>
+        <div class="scrollx" style="border-top: 1px solid var(--line)">
+          <table class="t dense" style="min-width: 600px">
+            <thead><tr>
+              <th scope="col" style="width: 9%">UTC</th><th scope="col" style="width: 36%">What it was told</th><th scope="col" style="width: 21%">It picked</th><th scope="col" style="width: 25%">Its stated reason</th><th scope="col" style="width: 9%">Took</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small">09:34</span></th><td class="small">Reply · Reddit · 90 words · 2 claims · Assisted draft</td><td><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span></td><td class="small dim">Short, two claims, both on the fact sheet</td><td class="num">188 ms</td></tr>
+              <tr><th scope="row"><span class="mono small">09:20</span></th><td class="small">Article · dev.to · 1,400 words · 9 claims · code</td><td><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span></td><td class="small dim">Long, many claims, code samples</td><td class="num">240 ms</td></tr>
+              <tr><th scope="row"><span class="mono small">09:03</span></th><td class="small">28-day reading · 4 engines · 1,792 samples</td><td><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span></td><td class="small dim">Ranges overlap, careful reading needed</td><td class="num">231 ms</td></tr>
+              <tr><th scope="row"><span class="mono small">08:29</span></th><td class="small">Brief · Hacker News · Brief only · 6 facts</td><td><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span></td><td class="small c-wait">None. It passed 3 s, so the first pair ran</td><td class="num c-wait">3.0 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:eye s14]]<span>The decision model is told the shape of a request, never its text. What a draft says stays with the organization.</span><span class="grow"></span><a class="link" href="AdminRecords.dc.html">All 87 in the trace</a></div>
+  </section>
+
+  <div class="sechead"><span class="idx">04</span><h2>History of changes</h2><span class="rule"></span><span class="small faint">Every change has a version, the gate it passed, and a rollback</span></div>
+
+  <section class="card">
+    <div class="scrollx">
+      <table class="t" style="min-width: 980px">
+        <thead><tr>
+          <th scope="col" style="width: 10%">When</th><th scope="col" style="width: 12%">Task</th><th scope="col" style="width: 36%">What changed</th><th scope="col" style="width: 24%">The gate it passed</th><th scope="col" style="width: 9%">Version</th><th scope="col" style="width: 9%">Undo</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Mon 11 Jan</span><span class="mono xs faint">16:40 · PA</span></div></th>
+            <td><span class="mono small">sorter.classify</span></td>
+            <td><div class="row wrap g6 small"><span>First pair</span><span class="del mono">anthropic · fast</span><span class="ins mono">gemini · fast</span></div></td>
+            <td class="small dim">Shadow on 212 replies: the same kind in 97%, cost down 84%</td>
+            <td><span class="tag">v2 → v3</span></td>
+            <td><button type="button" class="btn sm">Roll back</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Sat 9 Jan</span><span class="mono xs faint">08:02 · PA</span></div></th>
+            <td><span class="mono small">drafter.write</span></td>
+            <td><div class="row wrap g6 small"><span>Pair 2</span><span class="del mono">anthropic · most capable</span><span class="ins mono">gemini · most capable</span></div></td>
+            <td class="small"><span class="c-sea">In shadow: 163 of 200 requests.</span> <span class="dim">Suite 48 of 48</span></td>
+            <td><span class="tag">v7 draft</span></td>
+            <td><a class="btn sm" href="AdminEvaluations.dc.html">Open</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Fri 8 Jan</span><span class="mono xs faint">11:15 · PA</span></div></th>
+            <td><span class="mono small">reviewer.check</span></td>
+            <td><div class="row wrap g6 small"><span>Chosen</span><span class="del">Fixed</span><span class="ins">By rule: not the writer’s provider</span></div></td>
+            <td class="small dim">Suite 40 of 40. Sent back 3 more drafts of 40 than before</td>
+            <td><span class="tag">v2 → v3</span></td>
+            <td><button type="button" class="btn sm">Roll back</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Tue 5 Jan</span><span class="mono xs faint">09:30 · PA</span></div></th>
+            <td><span class="mono small">drafter.write</span></td>
+            <td><div class="row wrap g6 small"><span>Chosen</span><span class="del">Fixed</span><span class="ins">By decision model</span><span>and a new first pair</span><span class="ins mono">anthropic · balanced</span></div></td>
+            <td class="small dim">Shadow on 240 requests: judged level, cost down 38%</td>
+            <td><span class="tag">v5 → v6</span></td>
+            <td><button type="button" class="btn sm">Roll back</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Sun 3 Jan</span><span class="mono xs faint">19:48 · PA</span></div></th>
+            <td><span class="mono small">listener.score</span></td>
+            <td><div class="row wrap g6 small"><span>Deadline</span><span class="del mono">4 s</span><span class="ins mono">10 s</span><span>again</span></div></td>
+            <td class="small"><span class="c-danger">Rolled back after 2 days.</span> <span class="dim">At 4 s the fallback took over in 9% of calls</span></td>
+            <td><span class="tag">v5 → v4</span></td>
+            <td><span class="chip danger">Rolled back</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Mon 21 Dec</span><span class="mono xs faint">14:05 · PA</span></div></th>
+            <td><span class="mono small">decide.route</span></td>
+            <td><div class="row wrap g6 small"><span>Deadline</span><span class="del mono">5 s</span><span class="ins mono">3 s</span></div></td>
+            <td class="small dim">Suite 30 of 30. The same pick in 29</td>
+            <td><span class="tag">v1 → v2</span></td>
+            <td><button type="button" class="btn sm">Roll back</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="small strong">Mon 14 Dec</span><span class="mono xs faint">10:00 · PA</span></div></th>
+            <td><span class="small">All 30 tasks</span></td>
+            <td class="small">Starting routes created, each marked as a guess</td>
+            <td class="small dim">None. A starting route is not evaluated against anything</td>
+            <td><span class="tag">v1</span></td>
+            <td><span class="xs faint">nothing before it</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f"><span>7 of 16 changes</span><span class="grow"></span><a class="link" href="AdminRecords.dc.html">All of them in Records</a></div>
+  </section>
+</div>

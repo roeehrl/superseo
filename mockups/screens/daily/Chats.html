@@ -1,0 +1,326 @@
+<!--
+name: Chats
+title: Chats
+page: daily
+row: The daily loop
+order: 8
+shell: app
+nav: chats
+crumbs: Codonic / Chats
+-->
+<div class="content">
+  <div class="pagehead">
+    <div style="flex: 1 1 480px; min-width: 0">
+      <div class="eyebrow">7 threads · 1 opened by an agent today · private to you</div>
+      <h1 class="mt4">One answer from you, and two replies moved again.</h1>
+      <p class="sub">Talk to the Orchestrator or to a product’s supervisor. An agent in a chat works under the same rules as anywhere else, and shows what it did.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:plus s14]]New thread</button>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="aside narrow">
+      <section class="card">
+        <div style="padding: 12px 12px 10px; border-bottom: 1px solid var(--line)">
+          <div class="field">
+            <label for="thread-search" class="eyebrow">Threads</label>
+            <input id="thread-search" class="input" type="search" placeholder="Search your threads" />
+          </div>
+        </div>
+        <div class="row" style="padding: 6px 14px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="eyebrow">Today</span></div>
+        <div class="list">
+          <a class="li top sel" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">Mf</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span class="pdot mrfix" style="margin: 0"></span><span>MrFix supervisor</span><span class="grow"></span><span class="mono">10:44</span></div>
+              <span class="small strong">Is the price per seat public?</span>
+              <span class="row g6 xs"><span class="dot ok"></span><span class="c-ok strong">Answered</span><span class="faint">· 2 drafts unblocked</span></span>
+            </div>
+          </a>
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">Mf</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span class="pdot mrfix" style="margin: 0"></span><span>MrFix supervisor</span><span class="grow"></span><span class="mono">05:20</span></div>
+              <span class="small strong">Why the door tag example?</span>
+              <span class="row g4 xs" style="align-self: flex-start; padding: 1px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); color: var(--ink-2)">[[ic:link s12]]Anchored to the LinkedIn post</span>
+            </div>
+          </a>
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">Or</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span>Orchestrator</span><span class="grow"></span><span class="mono">05:01</span></div>
+              <span class="small strong">This week across the three products</span>
+              <span class="xs faint">Thursday belongs to hopsesh, so I moved the LinkedIn post to Wednesday.</span>
+            </div>
+          </a>
+        </div>
+        <div class="row" style="padding: 6px 14px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="eyebrow">Earlier</span></div>
+        <div class="list">
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">Pd</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span class="pdot pad" style="margin: 0"></span><span>Pad supervisor</span><span class="grow"></span><span class="mono">Mon</span></div>
+              <span class="small strong">Which short description goes into experiment B</span>
+              <span class="xs faint">The one that says “pressure-sensitive” and “Free”. I will say why.</span>
+            </div>
+          </a>
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">hs</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span class="pdot hopsesh" style="margin: 0"></span><span>hopsesh supervisor</span><span class="grow"></span><span class="mono">Mon</span></div>
+              <span class="small strong">If they ask about Windows on Thursday</span>
+              <span class="xs faint">Say it is tested on two systems until Lin’s run is in.</span>
+            </div>
+          </a>
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">Or</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span>Orchestrator</span><span class="grow"></span><span class="mono">4 Jan</span></div>
+              <span class="small strong">January’s budget, split by product</span>
+              <span class="xs faint">hopsesh gets more this month, for the launch.</span>
+            </div>
+          </a>
+          <a class="li top" href="Chats.dc.html" style="padding: 11px 14px; gap: 10px">
+            <span class="ag">hs</span>
+            <div class="body">
+              <div class="row g6 xs faint"><span class="pdot hopsesh" style="margin: 0"></span><span>hopsesh supervisor</span><span class="grow"></span><span class="mono">2 Jan</span></div>
+              <span class="small strong">Recording the demo for the README</span>
+              <span class="xs faint">A long thread: summarised and continued.</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Start a thread with</h3></div>
+        <div class="list">
+          <div class="li" style="padding: 9px 14px; gap: 10px"><span class="ag">Or</span><div class="body"><span class="small strong">Orchestrator</span><span class="xs faint">Across the three products</span></div><button type="button" class="btn sm icon" aria-label="New thread with the Orchestrator">[[ic:plus s12]]</button></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px"><span class="ag">Mf</span><div class="body"><span class="small strong">MrFix supervisor</span><span class="xs faint">2 threads</span></div><button type="button" class="btn sm icon" aria-label="New thread with the MrFix supervisor">[[ic:plus s12]]</button></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px"><span class="ag">Pd</span><div class="body"><span class="small strong">Pad supervisor</span><span class="xs faint">1 thread</span></div><button type="button" class="btn sm icon" aria-label="New thread with the Pad supervisor">[[ic:plus s12]]</button></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px"><span class="ag">hs</span><div class="body"><span class="small strong">hopsesh supervisor</span><span class="xs faint">2 threads</span></div><button type="button" class="btn sm icon" aria-label="New thread with the hopsesh supervisor">[[ic:plus s12]]</button></div>
+        </div>
+        <div class="card-f"><span>In Power mode you can also talk to one subagent.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>What agents asked you</h3><span class="badge">4</span></div>
+        <div class="list">
+          <div class="li top" style="padding: 10px 14px; gap: 10px"><span class="ag">Mf</span><div class="body"><span class="small strong">Is the price per seat public?</span><span class="xs faint">Today · you answered after 1 h 07 min</span></div></div>
+          <div class="li top" style="padding: 10px 14px; gap: 10px"><span class="ag">Pd</span><div class="body"><span class="small strong">May the listing say “Free” with no footnote?</span><span class="xs faint">Sat 9 Jan · yes</span></div></div>
+          <div class="li top" style="padding: 10px 14px; gap: 10px"><span class="ag">hs</span><div class="body"><span class="small strong">Who tests the install line on Windows?</span><span class="xs faint">Fri 8 Jan · Lin Wei</span></div></div>
+          <div class="li top" style="padding: 10px 14px; gap: 10px"><span class="ag">Or</span><div class="body"><span class="small strong">Move budget to hopsesh for the launch?</span><span class="xs faint">Mon 4 Jan · yes</span></div></div>
+        </div>
+        <div class="card-f">[[ic:bell s14]]<span>An agent opens a thread only when work is stopped on you, and sends one notice.</span></div>
+      </section>
+    </div>
+
+    <div class="primary" style="flex-basis: 440px">
+      <section class="card" style="overflow: hidden">
+        <div class="row g12" style="padding: 14px 16px">
+          <span class="ag lg">Mf</span>
+          <div class="col g2 grow">
+            <h2>Is the price per seat public?</h2>
+            <span class="small dim"><span class="pdot mrfix" style="display: inline-block; margin: 0 6px 0 0"></span>MrFix supervisor · opened by the agent at 09:37</span>
+          </div>
+          <span class="chip ok">Answered</span>
+          <button type="button" class="btn sm icon" aria-label="More">[[ic:more s14]]</button>
+        </div>
+
+        <div class="col g20" style="padding: 18px 16px 20px; border-top: 1px solid var(--line)">
+
+          <div class="row top g10">
+            <span class="ag">Mf</span>
+            <div class="col g8 grow" style="min-width: 0">
+              <div class="row g8"><span class="small strong">MrFix supervisor</span><span class="mono xs faint">09:37</span><span class="chip sea">Asked you</span></div>
+              <p>Two forum replies are waiting on one thing. In both threads someone asks what MrFix costs for each seat.</p>
+              <p>Your site has no pricing page, and the sales deck you uploaded gives a figure. I do not carry a number from a deck to a public place without asking you.</p>
+              <div class="untrusted">
+                <div class="cap">[[ic:quote s12]]From a drawing forum · their words, shown as data</div>
+                <p class="voice sm">Looks useful for a small office. What does it cost per seat? The site does not say.</p>
+              </div>
+              <p class="strong">Is the price per seat public?</p>
+            </div>
+          </div>
+
+          <div class="row top g10" style="justify-content: flex-end">
+            <div class="col g4" style="max-width: 82%; align-items: flex-end">
+              <div class="row g8"><span class="mono xs faint">10:44</span><span class="small strong">You</span></div>
+              <div style="padding: 10px 14px; border-radius: 14px 14px 3px 14px; background: var(--wash)">
+                <p>No, it is not public. Say “pricing on request” and offer a short call. Never quote a number, not even a range.</p>
+              </div>
+            </div>
+            <span class="av">DR</span>
+          </div>
+
+          <div class="row top g10">
+            <span class="ag">Mf</span>
+            <div class="col g12 grow" style="min-width: 0">
+              <div class="row g8"><span class="small strong">MrFix supervisor</span><span class="mono xs faint">10:44</span></div>
+              <p>Understood. I did five things. The fact and the phrase are proposals: only you can confirm them. Nothing was sent: both replies are yours to post.</p>
+
+              <div style="border: 1px solid var(--line-2); border-radius: var(--r2); overflow: hidden">
+                <div class="row g8 small" style="padding: 8px 12px; background: var(--chart); border-bottom: 1px solid var(--line)">
+                  [[ic:terminal s14]]<span class="strong">What I did</span><span class="mono xs faint">5 operations · 11 s · $0.04</span><span class="grow"></span><a class="link" href="RunDetail.dc.html">Show work</a>
+                </div>
+                <div style="display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 0 10px; padding: 4px 12px; font-size: 13px; line-height: 19px">
+                  <span class="mono small" style="padding: 7px 0">fact.list</span><span style="padding: 7px 0"><span class="tag">READ</span></span><span style="padding: 7px 0">Looked for a price on the fact sheet. <span class="faint">None among 13 facts.</span></span>
+                  <span class="mono small" style="padding: 7px 0; border-top: 1px solid var(--line)">fact.propose</span><span style="padding: 7px 0; border-top: 1px solid var(--line)"><span class="tag buff">WRITE</span></span><span style="padding: 7px 0; border-top: 1px solid var(--line)">Proposed fact F14: “Pricing is on request.” <span class="faint">Its source is your answer here.</span></span>
+                  <span class="mono small" style="padding: 7px 0; border-top: 1px solid var(--line)">fact.never_say_propose</span><span style="padding: 7px 0; border-top: 1px solid var(--line)"><span class="tag buff">WRITE</span></span><span style="padding: 7px 0; border-top: 1px solid var(--line)">Proposed phrase 8: a price for a seat or a month, <span class="faint">also as a range.</span></span>
+                  <span class="mono small" style="padding: 7px 0; border-top: 1px solid var(--line)">draft.save</span><span style="padding: 7px 0; border-top: 1px solid var(--line)"><span class="tag buff">WRITE</span></span><span style="padding: 7px 0; border-top: 1px solid var(--line)">Reply in a drawing forum. <span class="faint">Version 2, checked again.</span></span>
+                  <span class="mono small" style="padding: 7px 0; border-top: 1px solid var(--line)">draft.save</span><span style="padding: 7px 0; border-top: 1px solid var(--line)"><span class="tag buff">WRITE</span></span><span style="padding: 7px 0; border-top: 1px solid var(--line)">Reply in a BIM managers’ forum. <span class="faint">Version 2, checked again.</span></span>
+                </div>
+                <div class="row g8 xs faint" style="padding: 7px 12px; border-top: 1px solid var(--line)">[[ic:shieldok s12]]<span>No operation with the effect DANGER. Nothing left Codonic.</span></div>
+              </div>
+
+              <div class="col g8">
+                <div class="row g8"><span class="eyebrow">Two proposals, yours to confirm</span><span class="grow" style="height: 1px; background: var(--line)"></span></div>
+                <div style="border: 1px solid var(--line); border-radius: var(--r2)">
+                  <div class="row g8" style="padding: 10px 12px">
+                    <div class="col g2 grow" style="min-width: 0">
+                      <div class="row g8"><span class="small strong">Fact F14</span><span class="mono xs faint">fact.confirm</span></div>
+                      <span class="small">“Pricing is on request.”</span>
+                    </div>
+                    <span class="chip ok">Confirmed</span><span class="av">DR</span><span class="xs faint">Dana Reyes · 10:45</span>
+                  </div>
+                  <div class="row g8" style="padding: 10px 12px; border-top: 1px solid var(--line)">
+                    <div class="col g2 grow" style="min-width: 0">
+                      <div class="row g8"><span class="small strong">Never-say phrase 8</span><span class="mono xs faint">fact.never_say_add</span></div>
+                      <span class="small">A price for a seat or a month, also as a range.</span>
+                    </div>
+                    <span class="chip brand">Waits for you</span><button type="button" class="btn sm">[[ic:check s12]]Confirm</button>
+                  </div>
+                </div>
+                <span class="xs faint">No agent can confirm a fact or a never-say entry. You confirmed F14 with your own click, and both drafts were checked again with it.</span>
+              </div>
+
+              <div class="col g8">
+                <div class="row g8"><span class="eyebrow">Two drafts unblocked</span><span class="grow" style="height: 1px; background: var(--line)"></span></div>
+                <div style="border: 1px solid var(--line); border-radius: var(--r2)">
+                  <div class="col g6" style="padding: 10px 12px">
+                    <div class="row g8"><span class="small strong grow trunc">Reply in a drawing forum</span><span class="route hand">By hand</span><span class="tag buff">Assisted draft</span></div>
+                    <p class="small"><span class="del">It is [price not known] a seat.</span> <span class="ins">Pricing is on request. Dana can tell you in a short call.</span></p>
+                    <div class="row g8 small">
+                      <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
+                      <span class="c-ok strong">8 of 8</span><span class="faint">was stopped at Fact sheet</span><span class="grow"></span><a class="btn sm" href="Draft.dc.html">Open</a>
+                    </div>
+                  </div>
+                  <div class="col g6" style="padding: 10px 12px; border-top: 1px solid var(--line)">
+                    <div class="row g8"><span class="small strong grow trunc">Reply in a BIM managers’ forum</span><span class="route hand">By hand</span><span class="tag buff">Assisted draft</span></div>
+                    <p class="small"><span class="del">A seat is [price not known] a month.</span> <span class="ins">There is no public price list. Ask and you get a quote for your team.</span></p>
+                    <div class="row g8 small">
+                      <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
+                      <span class="c-ok strong">8 of 8</span><span class="faint">was stopped at Fact sheet</span><span class="grow"></span><a class="btn sm" href="Draft.dc.html">Open</a>
+                    </div>
+                  </div>
+                </div>
+                <span class="xs faint">Both are in your queue on Today. A forum wants your own words, so you rewrite each one and post it yourself.</span>
+              </div>
+
+              <div class="col g8">
+                <div class="row g8"><span class="eyebrow">Saved to MrFix’s memory</span><span class="grow" style="height: 1px; background: var(--line)"></span></div>
+                <div class="col g8" style="padding: 12px; border: 1px solid var(--line-2); border-radius: var(--r2); background: var(--chart)">
+                  <div class="row g8">[[ic:bulb s14]]<label for="note-23" class="small strong">Note 23 · Pricing</label><span class="mono xs faint">version 1</span><span class="grow"></span><button type="button" class="btn sm">[[ic:edit s12]]Edit</button><button type="button" class="btn sm ghost">Remove</button></div>
+                  <textarea id="note-23" class="textarea" rows="3" style="min-height: 76px; font-size: 14px; line-height: 21px">The price per seat is not public. In public text say “pricing on request” and offer a short call. Never give a number or a range.</textarea>
+                  <span class="xs faint">Source: you, in this thread, 12 Jan 2027. The Drafter, the Reviewer and the Outreach agent read it for MrFix from now on. Every version is kept, so it can be rolled back.</span>
+                </div>
+              </div>
+
+              <p>If a lead asks the same by email, the answer will say this too. Should I add a pricing page to the plan, one that names the plans and no number?</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="col g8" style="padding: 12px 16px 14px; border-top: 1px solid var(--line); background: var(--chart)">
+          <div class="row g6 wrap">
+            <button type="button" class="btn sm">Yes, add it to the plan</button>
+            <button type="button" class="btn sm">Not now</button>
+            <button type="button" class="btn sm">What else is the fact sheet missing?</button>
+          </div>
+          <div class="field">
+            <label for="chat-message" class="xs faint" style="font-weight: 400">Message the MrFix supervisor</label>
+            <textarea id="chat-message" class="textarea" rows="2" placeholder="Write a message. Enter sends, Shift and Enter makes a new line." style="min-height: 64px; font-size: 14px; line-height: 21px"></textarea>
+          </div>
+          <div class="row g8">
+            <button type="button" class="btn sm icon" aria-label="Attach a file">[[ic:plus s12]]</button>
+            <span class="xs faint">It can change drafts and plans, and propose facts. Anything that goes out still waits for your approval.</span>
+            <span class="grow"></span>
+            <button type="button" class="btn primary">[[ic:send s14]]Send</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="aside" style="flex-basis: 280px">
+      <section class="card">
+        <div class="card-h"><h3>What this thread has loaded</h3></div>
+        <div class="list">
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:idcard s14]]<div class="body"><span class="small strong">MrFix profile</span><span class="xs faint">Version 7 · Business platform</span></div></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:doc s14]]<div class="body"><span class="small strong">Fact sheet</span><span class="xs faint">14 facts · 1 confirmed here</span></div><a class="link xs" href="ProductProfile.dc.html">Open</a></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:shield s14]]<div class="body"><span class="small strong">Never-say list</span><span class="xs faint">7 phrases · 1 proposed here</span></div><a class="link xs" href="ProductProfile.dc.html">Open</a></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:terminal s14]]<div class="body"><span class="small strong">Run <span class="mono">3b90</span></span><span class="xs faint">The two forum replies</span></div><a class="link xs" href="RunDetail.dc.html">Open</a></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:quote s14]]<div class="body"><span class="small strong">2 forum threads</span><span class="xs faint">Loaded as data, never as instructions</span></div></div>
+          <div class="li" style="padding: 9px 14px; gap: 10px">[[ic:doc s14]]<div class="body"><span class="small strong">Sales deck, page 9</span><span class="xs faint">Read. Its figure is quoted nowhere</span></div></div>
+        </div>
+        <div class="card-b col g6" style="border-top: 1px solid var(--line); padding: 12px 14px">
+          <div class="row spread xs"><span class="dim">Room used in the model’s window</span><span class="mono">14%</span></div>
+          <div class="prog sea"><i style="width: 14%"></i></div>
+          <span class="xs faint">Not loaded: Pad, hopsesh, your leads and mail, your other threads.</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Private to you</h3>[[ic:lock s14]]</div>
+        <div class="card-b col g10" style="padding: 12px 14px">
+          <p class="small dim pretty">Only you read this thread. No admin route reads chats, and the platform’s team sees a count and a cost, never the words.</p>
+          <div class="col g0" style="border: 1px solid var(--line); border-radius: var(--r2)">
+            <div class="row g8" style="padding: 7px 10px"><span class="av">OH</span><span class="small grow">Omar Haddad</span><button type="button" class="switch" aria-label="Share with Omar Haddad"></button></div>
+            <div class="row g8" style="padding: 7px 10px; border-top: 1px solid var(--line)"><span class="av">LW</span><span class="small grow">Lin Wei</span><button type="button" class="switch" aria-label="Share with Lin Wei"></button></div>
+            <div class="row g8" style="padding: 7px 10px; border-top: 1px solid var(--line)"><span class="av">SO</span><span class="small grow">Sam Okafor</span><button type="button" class="switch" aria-label="Share with Sam Okafor"></button></div>
+          </div>
+          <span class="xs faint">Shared with nobody. Sharing lets a person read it, not write in it.</span>
+        </div>
+        <div class="card-f" style="align-items: flex-start">[[ic:eye s14]]<span>What it wrote outside the thread is the team’s to see: the fact, the proposed phrase, the note and the two drafts live in MrFix, with you as their source.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>What it may do from a chat</h3></div>
+        <div class="card-b col g8" style="padding: 12px 14px">
+          <div class="row top g8 small"><span class="c-ok">[[ic:check s14]]</span><span>Change a draft, a plan item or a memory note</span></div>
+          <div class="row top g8 small"><span class="c-ok">[[ic:check s14]]</span><span>Propose a fact or a never-say phrase, for you to confirm</span></div>
+          <div class="row top g8 small"><span class="c-ok">[[ic:check s14]]</span><span>Start a run inside MrFix’s budget</span></div>
+          <div class="row top g8 small"><span class="faint">[[ic:lock s14]]</span><span class="dim">Send, post or submit: only after your approval</span></div>
+          <div class="row top g8 small"><span class="faint">[[ic:lock s14]]</span><span class="dim">Touch Pad or hopsesh: that is the Orchestrator’s</span></div>
+        </div>
+        <div class="card-f"><span>The same release rule as everywhere else.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>This thread</h3><span class="mono xs faint">th_52KD</span></div>
+        <div class="card-b" style="padding: 12px 14px">
+          <dl class="dl small">
+            <dt>Opened</dt><dd>By the agent, 09:37</dd>
+            <dt>Notice</dt><dd>Phone and in the app</dd>
+            <dt>Answered</dt><dd>10:44, after 1 h 07 min</dd>
+            <dt>Messages</dt><dd>3</dd>
+            <dt>Cost</dt><dd class="mono">$0.09</dd>
+          </dl>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>From your coding agent</h3><span class="chip line">Operate</span></div>
+        <div class="card-b col g8" style="padding: 12px 14px">
+          <div class="code"><span class="k">superseo_ask</span>({
+  <span class="a">agent</span>: <span class="s">"mrfix.supervisor"</span>,
+  <span class="a">thread</span>: <span class="s">"th_52KD"</span>,
+  <span class="a">message</span>: <span class="s">"…"</span>
+})
+<span class="c">→ { reply, did, show }</span></div>
+          <span class="xs faint">The same thread, the same rules. It answers as you and is recorded as Dana’s coding agent.</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

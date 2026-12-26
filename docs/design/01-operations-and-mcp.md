@@ -45,6 +45,7 @@ Groups in the main registry:
 | `plan`, `campaign`, `task`, `queue` | Plans, plan items with their reasoning, campaigns, the daily queue |
 | `draft`, `approval`, `placement`, `link` | Drafts and versions, releases, what was posted and where, tagged links |
 | `venue`, `account` | The rulebook as the organization sees it, connected accounts and their standing |
+| `store`, `asset` | Store listings, tracked terms, reviews and listing experiments. Images, videos and captures. Both added by [11-engine-stores.md](11-engine-stores.md) |
 | `lead`, `thread`, `outreach`, `suppression` | The CRM, mail threads, sequences, the do-not-contact list |
 | `metric`, `sample`, `insight`, `revision` | Collected numbers with lineage, rank and AI-answer samples, insights, proposed revisions |
 | `connection`, `browser`, `runner` | Provider connections, browser sessions and recordings, runners |
@@ -53,9 +54,14 @@ Groups in the main registry:
 | `notification`, `event`, `file` | Notifications, the event cursor, downloads |
 | `mcp`, `gui` | Agent logins, the screen list, views and intents |
 
-The admin registry is separate, over the admin route table: `customer`, `plan`, `switch`,
-`level`, `provider`, `model`, `price`, `evaluation`, `instruction`, `playbook`, `knowledge`,
-`review`, `connector`, `job`, `kill`, `runner`, `abuse`, `support`, `audit`, `release`, `gui`.
+The admin registry is separate, over the admin route table: `customer`, `approval`, `plan`,
+`switch`, `level`, `provider`, `model`, `price`, `evaluation`, `instruction`, `playbook`,
+`knowledge`, `review`, `research`, `venue` (the rulebook, added by [16-knowledge-and-learning.md](16-knowledge-and-learning.md) §17), `connector`, `job`, `worker`, `kill`, `runner`, `abuse`, `support`, `staff`, `audit`, `release`, `mcp`, `gui`.
+Five of them were added when the admin screens were specified
+([18b-screens-control-and-admin.md](18b-screens-control-and-admin.md) §7): `approval`, where
+the platform owner approves a `person` line of this registry, `research`, `worker`, `staff`
+for the platform's own team, and `mcp` for agent logins on the admin server and the admin
+registry itself.
 
 Routes a plain call cannot carry go in the second list with the tool that covers each (G3):
 
@@ -76,7 +82,7 @@ answers the guidelines' decision 5.
 | `release` | Used for | What happens |
 |---|---|---|
 | `none` | `READ` and ordinary `WRITE` | Runs |
-| `confirm` | `DANGER` that stays inside the platform: deleting a product, pausing all agents, discarding a campaign, starting a paid collection | Needs `confirm: true`. The server's instructions tell the agent to ask the person first unless they asked for exactly that (G4) |
+| `confirm` | `DANGER` that stays inside the platform: deleting a product, pausing all agents, discarding a campaign, starting a paid collection. Also what the platform does outside under its own name: opening a pull request on the customer's own repository, a browser write outside any signed-in scope | Needs `confirm: true`. The server's instructions tell the agent to ask the person first unless they asked for exactly that (G4) |
 | `person` | Anything that goes out in the user's name: an email or a sequence, a post or comment submitted by the platform, any browser write inside a signed-in scope. Also billing changes and deleting an organization's data | The call stores an approval request and answers `pending_approval` with its id and a link. A person approves in the app, by a push notification, or on the approval page, under their own signed-in session. Then the work runs |
 
 **Proposed** rules for an approval:
@@ -86,14 +92,19 @@ answers the guidelines' decision 5.
   of it, and the sender refuses anything whose hash differs.
 - A sequence, or a batch of drafts, can be approved once with its caps and dates.
 - `approval.get` and `superseo_wait` report the state. `approval.cancel` withdraws it.
-- An approval expires, by default after 7 days, and a changed draft needs a new one.
+- An approval expires, by default after 7 days, and a changed draft needs a new one. Saving a
+  newer version does not cancel an open request: the request stays bound to its exact version
+  and says that a newer one exists, and asking for approval of the newer version withdraws it
+  ([21-state-machines.md](21-state-machines.md) §6).
 - A client's own prompt is welcome as a second layer and is never the record.
 
 ## 4. Named exceptions to parity  (Decided, D34)
 
 Each has a registry line with `agents: never`. The tool answers with the reason and the link
-to the screen (G4, "credentials never go to an agent"). The hand-off row is not part of the
-decision. It follows from the browser notes, where such a step is held for the user.
+to the screen (G4, "credentials never go to an agent"). The last two rows are not part of the
+decision. The hand-off row follows from the browser notes, where such a step is held for the
+user. The mailbox row is **Proposed**, and the owner is asked to confirm it
+([06-phases.md](06-phases.md) §3).
 
 | Operation | Why |
 |---|---|
@@ -102,8 +113,9 @@ decision. It follows from the browser notes, where such a step is held for the u
 | Enrolling a runner | A one-time code that grants a machine access |
 | Issuing an API token, approving an agent's login | Grants power |
 | Inviting or removing a member, changing a role | Grants power |
-| Typing in a hand-off: a CAPTCHA, a device approval, a passkey | It needs the person, in the live browser view |
 | Giving an approval | §3 |
+| Typing in a hand-off: a CAPTCHA, a device approval, a passkey | It needs the person, in the live browser view |
+| Resuming a mailbox, and lifting a do-not-contact entry | These two guards stop mail that should not leave. An agent may pause a mailbox and add an entry, and may never undo either ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7) |
 
 Everything else the page can do, an agent can do:
 
@@ -196,7 +208,7 @@ Rules for every tool, from G4:
 | Organization | Chosen on the approval page and bound into the token. It is never a tool parameter. A person in two organizations approves twice |
 | Levels | Read only: `READ`. Operate: also `WRITE` and `DANGER` that a member may do. Administer: also the organization's settings, for its admins only |
 | Tokens | Short access tokens, rotating refresh tokens, and the login ends when a used refresh token comes back. Only hashes are stored |
-| API tokens | For scripts: made on the person's profile screen with a level and an expiry, shown once |
+| API tokens | For scripts: made on AgentLogins with a level and an expiry, shown once |
 | Agent logins | A screen listing each login with its client, level, last use and an End button |
 | Protocol | Revision 2026-07-28, with no protocol session. Handles such as run ids and approval ids are authorized on every call |
 
@@ -217,10 +229,25 @@ browser session, an approval that waits for a person.
   rising number per organization. A dispatcher publishes it through Redis. The page's stream,
   `superseo_watch`, progress on held calls and push notifications all read that one source.
   The cursor is the event number, and events are kept for 14 days.
+- An organization can also have its events sent to an outside address, a webhook
+  (`event.webhook_save`). The addresses are rows of `webhooks` and each try is a row of
+  `webhook_deliveries` ([27-data-model-full.md](27-data-model-full.md) §17).
+- **When a delivery fails** (Proposed). A delivery that fails is tried 12 times over 24
+  hours, with growing gaps. A try fails when the address does not answer within 10 seconds
+  or answers with anything but a success. From the first failed try the webhook is shown as
+  `failing`. When one delivery has failed all 12 times, the webhook pauses itself and the
+  person who made it is told, with the last answer the address gave. Nothing more is sent
+  to it. Resuming is by a person: an admin calls `event.webhook_resume`, on Data. Sending
+  then starts with the next event. What was missed is not sent in a burst: it is read with
+  `event.list` from the last event number that arrived, inside the 14 days that events are
+  kept. The events are `webhook.failing`, `webhook.paused_itself` and `webhook.resumed`
+  ([21-state-machines.md](21-state-machines.md) §25).
 
 ## 9. Safety and limits
 
-- Idempotency keys on every write, so a retried call does not act twice.
+- Idempotency keys on every write, so a retried call does not act twice. A key is stored with
+  its answer in `idempotency_keys`, in the transaction of the write, for 24 hours
+  (**Assumed**; [27-data-model-full.md](27-data-model-full.md) §17).
 - Rate limits per login and a ceiling on answer size.
 - A call log with who, level, client, tool, operation, outcome and time, including refused
   calls. No bodies.

@@ -1,0 +1,97 @@
+<!--
+name: PhoneNotifications
+title: Phone: notifications
+page: phone
+row: The phone app
+order: 8
+shell: phone
+-->
+<header class="ph-head" style="padding: 6px 6px 6px 4px; gap: 4px; border-bottom: 0">
+  <a class="btn icon ghost" href="PhoneToday.dc.html" aria-label="Back to today" style="width: 44px">[[ic:left s20]]</a>
+  <div class="col g0 grow">
+    <span class="eyebrow">Notifications · 09:52</span>
+    <h1 style="font-size: 20px; line-height: 24px">Three are new.</h1>
+  </div>
+  <button type="button" class="btn sm ghost" style="padding: 0 8px">Mark all read</button>
+  <a class="btn icon ghost" href="Notifications.dc.html" aria-label="Notification settings" style="width: 44px">[[ic:sliders s20]]</a>
+</header>
+<div class="ph-body" style="padding: 0; gap: 0">
+  <div class="ruler" style="flex: none"></div>
+
+  <div class="row" style="padding: 5px 16px; background: var(--chart); border-bottom: 1px solid var(--line)">
+    <span class="eyebrow">Today</span><span class="badge">3</span><span class="grow"></span><span class="xs faint">Newest first</span>
+  </div>
+  <div class="list" style="background: var(--card); flex: 3 1 auto">
+
+    <div class="li top" style="flex: 1 1 auto; padding: 10px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--brand-wash); color: var(--brand-ink)">[[ic:hand s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow c-brand grow">A hand-off is waiting</span><span class="mono xs faint">09:40</span><span class="dot brand"></span></div>
+        <span class="title">Play Console asks for a sign-in code</span>
+        <div class="row g6 mt4"><span class="pdot pad" style="margin: 0 2px 0 0"></span><span class="small dim grow">Pad · held until 10:40 UTC</span><a class="btn primary sm" href="PhoneHandoff.dc.html">Take over</a></div>
+      </div>
+    </div>
+
+    <a class="li top" href="Chats.dc.html" style="flex: 1 1 auto; padding: 10px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--sea-wash); color: var(--sea-ink)">[[ic:chat s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow c-sea grow">An agent asked you</span><span class="mono xs faint">09:37</span><span class="dot brand"></span></div>
+        <span class="title">Is the price per seat public?</span>
+        <span class="small dim trunc">MrFix supervisor · 2 drafts wait on the answer</span>
+      </div>
+    </a>
+
+    <a class="li top" href="PhoneReply.dc.html" style="flex: 1 1 auto; padding: 10px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--brand-wash); color: var(--brand-ink)">[[ic:mail s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow c-brand grow">A lead replied · Interested</span><span class="mono xs faint">08:12</span><span class="dot brand"></span></div>
+        <span class="title">Marit S., Vindfang Arkitekter</span>
+        <span class="voice sm" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">Hi Dana, this is timely. We had two sets returned by the municipality last autumn because tags did not match the schedules.</span>
+        <div class="row g6" style="margin-top: 2px"><span class="pdot mrfix" style="margin: 0 2px 0 0"></span><span class="small dim grow">MrFix · an answer is ready for your yes</span><span class="row faint">[[ic:right s14]]</span></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="row" style="padding: 5px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+    <span class="eyebrow">Earlier</span><span class="grow"></span><span class="xs faint">All read</span>
+  </div>
+  <div class="list" style="background: var(--card); flex: 4 1 auto">
+    <div class="li top" style="flex: 1 1 auto; padding: 9px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--brand-wash); color: var(--brand-ink)">[[ic:approve s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow grow">An approval is waiting</span><span class="mono xs faint">Mon 22:14</span></div>
+        <span style="font-weight: 500">Email sequence to 38 more studios</span>
+        <div class="row g6 mt4"><span class="pdot mrfix" style="margin: 0 2px 0 0"></span><span class="col g0 grow"><span class="small dim">Opened today 08:15 · still waits</span><span class="mono xs faint">payload 4c1e…9a02</span></span><a class="btn sm" href="PhoneApproval.dc.html">See the payload</a></div>
+      </div>
+    </div>
+    <a class="li top" href="Connections.dc.html" style="flex: 1 1 auto; padding: 9px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--danger-wash); color: var(--danger)">[[ic:plug s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow grow">A connection lost health</span><span class="mono xs faint">Mon 18:02</span></div>
+        <span style="font-weight: 500">Bing Webmaster Tools refused its key</span>
+        <span class="small dim trunc">Numbers from Bing stop until you reconnect</span>
+      </div>
+    </a>
+    <a class="li top" href="PhonePostByHand.dc.html" style="flex: 1 1 auto; padding: 9px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--wash); color: var(--ink-2)">[[ic:clock s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow grow">A task is due</span><span class="mono xs faint">Mon 14:10</span></div>
+        <span style="font-weight: 500">Reply to a maker’s comment on Product Hunt</span>
+        <span class="small dim trunc">Pad · by hand · 3 min · still in your queue</span>
+      </div>
+    </a>
+    <a class="li top" href="Mailboxes.dc.html" style="flex: 1 1 auto; padding: 9px 12px 7px 14px; gap: 12px">
+      <span class="row noshrink" style="width: 36px; height: 36px; border-radius: 9px; justify-content: center; background: var(--wait-wash); color: var(--wait)">[[ic:pause s20]]</span>
+      <div class="body" style="gap: 2px">
+        <div class="row g8"><span class="eyebrow c-wait grow">A mailbox paused itself</span><span class="mono xs faint">Fri 10:12</span></div>
+        <span style="font-weight: 500">Omar’s outreach mailbox stopped sending</span>
+        <span class="small dim">Two bounces in one day is its limit. One first note and five follow-ups are held.</span>
+        <div class="row g6" style="margin-top: 3px"><span class="av" style="width: 18px; height: 18px; font-size: 8.5px">OH</span><span class="small dim grow trunc">Waits for Omar or an owner</span><span class="chip wait" style="height: 20px">Still paused</span></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="row g8 xs faint" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line)">
+    [[ic:bell s14]]<span>Quiet from 22:00 to 07:00. A hand-off still comes through.</span>
+  </div>
+</div>

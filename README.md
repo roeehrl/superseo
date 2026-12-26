@@ -11,7 +11,7 @@ as different problems with different plans.
 
 ## Status
 
-**Brainstorm, research and a first design, as of 2026-12-25.** Nothing is built. The notes in `docs/brainstorm/`
+**Brainstorm, research and the system design, as of 2026-12-25.** Nothing is built. The notes in `docs/brainstorm/`
 record what the owner asked for, what the owner decided, and what has only been proposed so far.
 The research is done: see `reports/` for the report and `research_notes/` for the notes behind
 it.
@@ -24,7 +24,9 @@ The planned order of work:
 3. Design the system.
 4. Build it in phases, starting with one complete loop on the owner's own products.
 
-Step 1 is done, and a first version of step 3 is in `docs/design/`. Legal questions were left out of it: the owner's lawyer audits the system once
+Step 1 is done, and step 3 is in `docs/design/`: the design of the full platform, end to end.
+The mockups in `mockups/` are the sources of every screen and workflow diagram in it. They are
+built with `mockups/build.py` (see `mockups/README.md`). Legal questions were left out of the design: the owner's lawyer audits the system once
 it is ready.
 
 ## Notes
@@ -40,6 +42,6 @@ it is ready.
 | [06-first-customer.md](docs/brainstorm/06-first-customer.md) | The owner's own products, which the platform will be tried on first |
 | [07-decisions-and-open-questions.md](docs/brainstorm/07-decisions-and-open-questions.md) | Decisions, working assumptions, open questions, facts to verify |
 | [08-browser-control.md](docs/brainstorm/08-browser-control.md) | The browser the agents use, in the cloud or on the user's own machine, modelled on NimerPAM |
-| [System design](docs/design/00-overview.md) | The first version of the design: operations and MCP, data model, agents, connections and browser, apps, phases |
+| [System design](docs/design/00-overview.md) | The design of the full platform: operations and MCP, data model, agents, connections and browser, apps and phases, then the blueprint, the playbooks, the eight engines, the design language, screens and workflows, the catalogs of operations, states and guardrails, agent specifications, security, running it and testing. The mockups behind its screens and diagrams are in [mockups/](mockups/README.md) |
 | [MCP guidelines](docs/guidelines/mcp-server-guidelines.md) | The owner's guidelines for the MCP servers and for showing an agent's work in the page |
 | [Research report](reports/SuperSEO%20discovery%20and%20outreach%20research.md) | Current practice per product type, what each provider allows, and what it changes in the design |

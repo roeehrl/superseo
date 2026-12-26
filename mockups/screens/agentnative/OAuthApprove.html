@@ -1,0 +1,155 @@
+<!--
+name: OAuthApprove
+title: A coding agent asks to connect
+page: setup
+row: Agent native
+order: 12
+shell: bare
+barehead: <span class="row g8"><span class="small dim">Signed in as</span><span class="av">DR</span><span class="small strong">Dana Reyes</span></span>
+-->
+<div class="barebody" style="padding-top: 40px">
+  <div class="medium col g20" style="max-width: 1040px">
+
+    <div class="row g8" style="align-self: center; padding: 5px 12px 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--card)">
+      <span class="c-ok row">[[ic:lock s14]]</span>
+      <span class="mono small"><span class="strong">api.superseo.codonic.dev</span><span class="faint">/oauth/authorize</span></span>
+    </div>
+
+    <div class="col g12" style="align-items: center; text-align: center">
+      <div class="row g0" style="align-self: stretch; justify-content: center">
+        <div class="col g6" style="align-items: center; flex: 0 1 150px">
+          <span class="ag lg" style="width: 52px; height: 52px; border-radius: 12px; background: var(--sea); color: #fff">[[ic:terminal s24]]</span>
+          <span class="small strong">Claude Code</span>
+          <span class="xs faint">a coding agent</span>
+        </div>
+        <div class="col g4" style="flex: 0 1 220px; align-items: center; padding-top: 14px">
+          <div class="row g0" style="align-self: stretch">
+            <span class="grow" style="height: 0; border-top: 2px dashed var(--sea)"></span>
+            <span class="row" style="padding: 4px 9px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--card); color: var(--ink-2)">[[ic:key s14]]</span>
+            <span class="grow" style="height: 0; border-top: 2px dashed var(--sea)"></span>
+          </div>
+          <span class="eyebrow" style="font-size: 10px">as Dana Reyes</span>
+        </div>
+        <div class="col g6" style="align-items: center; flex: 0 1 150px">
+          <span style="width: 52px; height: 52px; border-radius: 12px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-family: var(--fd); font-weight: 700; font-size: 24px">C</span>
+          <span class="small strong">Codonic</span>
+          <span class="xs faint">3 products in SuperSEO</span>
+        </div>
+      </div>
+      <h1 class="mt8" style="font-size: 34px; line-height: 40px; max-width: 20ch">A coding agent wants to work in Codonic as you.</h1>
+      <p class="lg dim pretty" style="max-width: 58ch">Whatever it does is done through the same routes as the page, under your role, and recorded as “Dana Reyes via MCP”. You decide how far it may go.</p>
+    </div>
+
+    <div class="split" style="gap: 20px">
+      <div class="primary">
+        <section class="card">
+          <div class="card-h"><h3>Who is asking</h3><span class="small faint">Asked a moment ago, from this computer</span></div>
+          <div class="card-b">
+            <dl class="dl" style="margin: 0">
+              <dt>Client</dt><dd><span class="strong">Claude Code</span> <span class="small faint">· the name the client gave for itself</span></dd>
+              <dt>Returns to</dt><dd class="mono small">http://localhost:53682/callback <span class="faint" style="font-family: var(--ft)">· this computer only</span></dd>
+              <dt>Registered</dt><dd class="small">By itself, a minute ago. SuperSEO has not seen this client before.</dd>
+            </dl>
+          </div>
+          <div class="card-f">[[ic:alert s14]]<span>Approve only if you just started this from your own coding agent.</span></div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>The organization</h3><span class="small faint">One per login</span></div>
+          <div class="list">
+            <div class="li">
+              <span class="radio on"></span>
+              <span style="width: 28px; height: 28px; border-radius: 6px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-family: var(--fd); font-weight: 700; font-size: 14px; flex: none">C</span>
+              <div class="body"><span class="title">Codonic</span><span class="small dim">MrFix, Pad and hopsesh · you are the Owner</span></div>
+              <span class="tag">bound into the login</span>
+            </div>
+          </div>
+          <div class="card-f">[[ic:info s14]]<span>The agent cannot name another organization later: it is never a parameter of a tool. In two organizations, you approve twice.</span></div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>How far it may go</h3><span class="small faint">Nothing above your own role is offered</span></div>
+          <div class="list" role="radiogroup" aria-label="Level">
+            <div class="li top" style="padding: 14px 16px">
+              <span class="radio" style="margin-top: 3px"></span>
+              <div class="body" style="gap: 6px">
+                <div class="row g8 wrap"><span class="title">Read only</span><span class="tag">READ</span><span class="grow"></span><span class="small faint">30 days, renewing</span></div>
+                <span class="small dim pretty">It can look at everything you can: products, plans, drafts, numbers, runs and today’s queue. It changes nothing.</span>
+              </div>
+            </div>
+            <div class="li top" style="padding: 14px 16px; background: var(--chart); box-shadow: inset 0 0 0 1.5px var(--ink)">
+              <span class="radio on" style="margin-top: 3px"></span>
+              <div class="body" style="gap: 6px">
+                <div class="row g8 wrap"><span class="title">Operate</span><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span><span class="grow"></span><span class="small strong">30 days, renewing</span></div>
+                <span class="small pretty" style="color: var(--ink)">It can also do the daily work: register a product, save a draft, record a placement, start a run, ask you for an approval.</span>
+                <ul class="col g4 small dim">
+                  <li class="row top g8">[[ic:check s14]]<span>Before anything that deletes, stops work or spends money, it asks you in the conversation.</span></li>
+                  <li class="row top g8">[[ic:check s14]]<span>Anything that goes out in your name stops at <span class="mono">pending_approval</span> and waits for your own click.</span></li>
+                </ul>
+              </div>
+            </div>
+            <div class="li top" style="padding: 14px 16px">
+              <span class="radio" style="margin-top: 3px"></span>
+              <div class="body" style="gap: 6px">
+                <div class="row g8 wrap"><span class="title">Administer</span><span class="tag buff">8 hours</span><span class="grow"></span><span class="small faint">then you approve again</span></div>
+                <span class="small dim pretty">Everything in Operate, and the organization’s settings: the autonomy table, per-site routes, budgets, the observability switch. Offered because you are the Owner.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="note sea">[[ic:eye]]<span><b>You will see it work.</b> While this app is open, a blue bar names the agent and what it is showing you. Stop is always on the bar.</span></div>
+
+        <div class="col g10" style="gap: 10px">
+          <div class="row g12 wrap">
+            <button type="button" class="btn lg" style="flex: 1 1 140px">Deny</button>
+            <button type="button" class="btn primary lg" style="flex: 2 1 240px">Approve at Operate[[ic:arrow]]</button>
+          </div>
+          <span class="small faint center">Nothing is typed on this page. After your choice you go back to Claude Code, and this tab can be closed.</span>
+        </div>
+      </div>
+
+      <div class="aside">
+        <section class="card">
+          <div class="card-h"><h3>How long it lasts</h3></div>
+          <div class="card-b col g12">
+            <div class="row base g8"><span class="display noshrink" style="font-size: 32px; line-height: 34px; white-space: nowrap">30 days</span><span class="small dim">renewing while in use</span></div>
+            <ul class="tl">
+              <li class="sea"><div class="when">Today</div><div class="small strong">The login starts</div><div class="small dim">It appears in Settings as “Dana’s coding agent”.</div></li>
+              <li><div class="when">Every 30 days</div><div class="small strong">It renews by itself while it is in use</div><div class="small dim">Left unused, it ends.</div></li>
+              <li class="danger" style="padding-bottom: 0"><div class="when">Any time</div><div class="small strong">You end it</div><div class="small dim">In <a class="link" href="AgentLogins.dc.html">Settings · Agent logins</a>. It stops at once.</div></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>What it can never do</h3><span class="small faint">At any level</span></div>
+          <div class="card-b">
+            <ul class="col g8 small">
+              <li class="row top g8">[[ic:lock s14]]<span>Give an approval. Your click releases what goes out, never its call.</span></li>
+              <li class="row top g8">[[ic:lock s14]]<span>See or enter a password, a sign-in code or an API key.</span></li>
+              <li class="row top g8">[[ic:lock s14]]<span>Issue a token or approve another agent’s login.</span></li>
+              <li class="row top g8">[[ic:lock s14]]<span>Invite or remove a member, or change a role.</span></li>
+              <li class="row top g8">[[ic:lock s14]]<span>Enrol a runner, or type in a browser hand-off.</span></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>What it will hold</h3><span class="small faint">At Operate</span></div>
+          <div class="card-b col g12">
+            <div class="row base g8 wrap"><span class="display" style="font-size: 24px; line-height: 28px">21 tools</span><span class="small dim">that reach 378 of the 458 operations</span></div>
+            <div class="row wrap" style="gap: 5px">
+              <span class="tag">superseo_overview</span><span class="tag">superseo_operations</span><span class="tag">superseo_read</span><span class="tag">superseo_write</span><span class="tag">superseo_act</span><span class="tag">superseo_queue</span><span class="tag">superseo_draft_save</span><span class="tag">superseo_release_request</span><a class="tag" href="Operations.dc.html" style="border-style: dashed">13 more</a>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <div class="row g8 wrap small faint" style="justify-content: center">
+      <span>Signed in as Dana Reyes · dana@codonic.dev</span><span>·</span><a class="link" href="SignIn.dc.html">Not you? Use another account</a><span>·</span><span>This page cannot be shown inside another page</span>
+    </div>
+  </div>
+</div>

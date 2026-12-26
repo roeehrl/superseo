@@ -1,0 +1,338 @@
+<!--
+name: AgentLogins
+title: Agent logins
+page: setup
+row: Agent native
+order: 11
+shell: app
+nav: settings
+crumbs: Codonic / Settings / Agent logins
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Settings · agent logins</div>
+      <h1 class="mt4">One coding agent works in Codonic as you.</h1>
+      <p class="sub">It reaches everything the page can do, through the MCP connector and under the same rules. You choose its level, you see every call, and you can end it here.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="AccessLog.dc.html">[[ic:history s14]]Access log</a>
+      <a class="btn ink" href="OAuthApprove.dc.html">[[ic:plus s14]]Connect a coding agent</a>
+    </div>
+  </div>
+
+  <nav class="tabs flat" aria-label="Settings sections">
+    <a class="tab" href="Settings.dc.html">Organization</a>
+    <a class="tab" href="Notifications.dc.html">Notifications</a>
+    <a class="tab on" href="AgentLogins.dc.html">Agent logins<span class="count">1</span></a>
+    <a class="tab" href="Operations.dc.html">Operations<span class="tag">Power</span></a>
+    <a class="tab" href="AccessLog.dc.html">Access log</a>
+    <a class="tab" href="Data.dc.html">Data<span class="tag">Power</span></a>
+  </nav>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-b" style="padding: 20px">
+          <div class="row top g16 wrap">
+            <span class="ag lg live" style="background: var(--sea); color: #fff">[[ic:terminal s20]]</span>
+            <div class="col g4 grow">
+              <div class="row g8 wrap">
+                <h2>Dana’s coding agent</h2>
+                <span class="chip sea">Connected now</span>
+              </div>
+              <div class="row g8 wrap small dim">
+                <span>Client <span class="strong" style="color: var(--ink)">Claude Code</span></span><span class="faint">·</span>
+                <span>acts as Dana Reyes, Owner</span><span class="faint">·</span>
+                <span class="mono xs">login lg_5d02</span>
+              </div>
+            </div>
+            <div class="row g8">
+              <button type="button" class="btn danger">[[ic:stop s14]]End</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 1px; background: var(--line); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Level</span>
+            <span class="display" style="font-size: 22px; line-height: 28px">Operate</span>
+            <span class="small dim">Reads and writes what a member may. Asks for approvals, never gives one.</span>
+            <span class="xs faint">Chosen when a login is approved. To change it, end the login and approve a new one.</span>
+          </div>
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Bound to</span>
+            <div class="row g8"><span style="width: 22px; height: 22px; border-radius: 4px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-family: var(--fd); font-weight: 700; font-size: 12px">C</span><span class="display" style="font-size: 22px; line-height: 28px">Codonic</span></div>
+            <span class="small dim">One organization per login. It is never a parameter of a tool.</span>
+          </div>
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Created</span>
+            <span class="display" style="font-size: 22px; line-height: 28px">Fri 4 Dec 2026</span>
+            <span class="small dim">09:42 UTC, by you on the approval page. Renewed once, on Sun 3 Jan.</span>
+          </div>
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Renews</span>
+            <span class="display" style="font-size: 22px; line-height: 28px">Tue 2 Feb</span>
+            <div class="col g6">
+              <div class="prog sea"><i style="width: 33%"></i></div>
+              <span class="small dim">Day 10 of 30. It renews by itself while it is in use.</span>
+            </div>
+          </div>
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Last call</span>
+            <span class="display" style="font-size: 22px; line-height: 28px">2 minutes ago</span>
+            <span class="small dim"><span class="mono" style="color: var(--ink)">gui.intent_send</span> at 10:29 UTC. It marked the draft it saved, in your open tab.</span>
+          </div>
+          <div class="kpi" style="background: var(--card)">
+            <span class="eyebrow">Calls in 24 hours</span>
+            <span class="display" style="font-size: 22px; line-height: 28px">214</span>
+            <span class="small dim">211 ran, 3 were refused. One request waits for your yes.</span>
+          </div>
+        </div>
+
+        <div class="card-b">
+          <div class="row top g24 wrap">
+            <div class="col g8 grow" style="flex-basis: 380px">
+              <div class="row spread wrap g12">
+                <span class="small strong">Calls by hour</span>
+                <div class="legend"><span><i class="sea"></i>Ran</span><span><span class="dot danger" style="display: inline-block; width: 7px; height: 7px; margin-right: 6px"></span>Refused</span></div>
+              </div>
+              <svg class="plot" viewBox="0 0 480 150" role="img" aria-label="Calls by Dana’s coding agent in each of the last 24 hours. It worked from 11:00 to 18:00 on Monday and from 07:00 on Tuesday, with 38 calls in the current hour and 3 refused calls">
+                <path class="grid" d="M0 12H480M0 62H480"></path>
+                <path class="axis" d="M0 112H480"></path>
+                <text x="96" y="9">40 calls</text><text x="96" y="59">20</text>
+                <rect class="bar sea" x="2" y="84.5" width="16" height="27.5"></rect>
+                <rect class="bar sea" x="22" y="97" width="16" height="15"></rect>
+                <rect class="bar sea" x="42" y="52" width="16" height="60"></rect>
+                <rect class="bar sea" x="62" y="74.5" width="16" height="37.5"></rect>
+                <rect class="bar sea" x="82" y="57" width="16" height="55"></rect>
+                <rect class="bar sea" x="102" y="34.5" width="16" height="77.5"></rect>
+                <rect class="bar sea" x="122" y="77" width="16" height="35"></rect>
+                <rect class="bar sea" x="142" y="97" width="16" height="15"></rect>
+                <path class="axis" d="M170 112v-3M190 112v-3M210 112v-3M230 112v-3M250 112v-3M270 112v-3M290 112v-3M310 112v-3M330 112v-3M350 112v-3M370 112v-3M390 112v-3"></path>
+                <rect class="bar sea" x="402" y="57" width="16" height="55"></rect>
+                <rect class="bar sea" x="422" y="102" width="16" height="10"></rect>
+                <rect class="bar sea" x="442" y="59.5" width="16" height="52.5"></rect>
+                <rect class="bar sea" x="462" y="17" width="16" height="95"></rect>
+                <circle cx="430" cy="94.5" r="3.5" style="fill: var(--danger)"></circle>
+                <circle cx="450" cy="52" r="3.5" style="fill: var(--danger)"></circle>
+                <circle cx="470" cy="9.5" r="3.5" style="fill: var(--danger)"></circle>
+                <text x="2" y="127">11:00</text>
+                <text x="90" y="127" text-anchor="middle">15:00</text>
+                <text x="150" y="127" text-anchor="middle">18:00</text>
+                <text x="280" y="127" text-anchor="middle">no calls overnight</text>
+                <text x="410" y="127" text-anchor="middle">07:00</text>
+                <text x="478" y="127" text-anchor="end">10:00</text>
+                <text x="2" y="141">Mon 11 Jan</text>
+                <text x="410" y="141" text-anchor="middle">Tue 12 Jan</text>
+              </svg>
+            </div>
+            <div class="col g8" style="flex: 0 1 230px">
+              <span class="small strong">By effect</span>
+              <div class="row spread small"><span class="tag">READ</span><span class="mono">168</span></div>
+              <div class="row spread small"><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="mono">39</span></div>
+              <div class="row spread small"><span class="row g8"><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span><span class="dim">confirmed, or held for you</span></span><span class="mono">4</span></div>
+              <div class="hr"></div>
+              <div class="row spread small"><span class="c-danger">Refused, with a reason</span><span class="mono">3</span></div>
+              <span class="src">Call log · 11:00 Mon to 10:31 Tue, UTC</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>End stops the login at once. Runs it started go on, and its requests stay in <a class="link" href="Approvals.dc.html">Approvals</a> until you decide them.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Its last calls</h3><a class="btn sm ghost" href="AccessLog.dc.html">All 214[[ic:right s12]]</a></div>
+        <div class="list">
+          <div class="li"><span class="mono xs faint">10:29</span><div class="body"><span class="mono small">gui.intent_send</span><span class="xs faint">mark · 4 marks on the draft editor</span></div><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></div>
+          <div class="li"><span class="mono xs faint">10:28</span><div class="body"><span class="mono small">gui.intent_send</span><span class="xs faint">show · brought your tab to the draft</span></div><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></div>
+          <div class="li"><span class="mono xs faint">10:28</span><div class="body"><span class="mono small">draft.save</span><span class="xs faint">LinkedIn post, version 4 · 8 of 8 checks</span></div><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></div>
+          <div class="li"><span class="mono xs faint">10:09</span><div class="body"><span class="mono small">settings.autonomy_set</span><span class="xs c-danger">Refused: it needs the level Administer</span></div><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></div>
+          <div class="li"><span class="mono xs faint">07:26</span><div class="body"><span class="mono small">approval.request</span><span class="xs c-brand">pending_approval · hopsesh 0.9 posts wait for you</span></div><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></div>
+          <div class="li"><span class="mono xs faint">07:24</span><div class="body"><span class="mono small">draft.save</span><span class="xs faint">Mastodon post for hopsesh 0.9, version 2</span></div><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>How much it shows in your page</h3></div>
+        <div class="card-b col g12">
+          <div class="seg" role="group" aria-label="Showing level" style="display: flex">
+            <button type="button" style="flex: 1; justify-content: center">off</button><button type="button" style="flex: 1; justify-content: center">result</button><button type="button" class="on" style="flex: 1.4; justify-content: center">checkpoints</button><button type="button" style="flex: 1; justify-content: center">steps</button>
+          </div>
+          <p class="small dim pretty">The start of each job, every result, decision points and failures. Set for your account in this app, and changeable from the blue bar. <a class="link" href="AgentShowing.dc.html">See it showing</a></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">01</span><h2>Three levels, chosen by you on the approval page</h2><span class="rule"></span></div>
+
+  <section class="card">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1px; background: var(--line)">
+      <div class="col g12" style="background: var(--card); padding: 18px 20px; border-radius: var(--r2) 0 0 0">
+        <div class="row spread"><h3 class="lg">Read only</h3><span class="tag">30 days, renewing</span></div>
+        <p class="small dim pretty">Looks and never changes. Products, plans, drafts, numbers, runs, the queue and the catalog of operations.</p>
+        <div class="col g6">
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span></span><span class="mono">181 of 458</span></div>
+          <div class="prog"><i style="width: 39.5%"></i></div>
+        </div>
+        <ul class="col g6 small">
+          <li class="row top g8">[[ic:check s14]]<span>Holds <span class="mono">superseo_read</span> and the reading tools</span></li>
+          <li class="row top g8">[[ic:check s14]]<span>Is never shown <span class="mono">superseo_write</span> or <span class="mono">superseo_act</span></span></li>
+          <li class="row top g8">[[ic:check s14]]<span>Any member may approve it for themselves</span></li>
+        </ul>
+      </div>
+      <div class="col g12" style="background: var(--card); padding: 18px 20px; box-shadow: inset 0 0 0 2px var(--sea)">
+        <div class="row spread"><h3 class="lg">Operate</h3><span class="chip sea">This login</span></div>
+        <p class="small dim pretty">Does the daily work with you: registers products, saves drafts, records placements, starts runs, asks for approvals.</p>
+        <div class="col g6">
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">378 of 458</span></div>
+          <div class="prog sea"><i style="width: 82.5%"></i></div>
+        </div>
+        <ul class="col g6 small">
+          <li class="row top g8">[[ic:check s14]]<span>A <span class="mono">confirm</span> operation needs <span class="mono">confirm: true</span>, after it asked you</span></li>
+          <li class="row top g8">[[ic:check s14]]<span>A <span class="mono">person</span> operation answers <span class="mono">pending_approval</span> and waits for your click</span></li>
+          <li class="row top g8">[[ic:check s14]]<span>30 days, renewing while it is used</span></li>
+        </ul>
+      </div>
+      <div class="col g12" style="background: var(--card); padding: 18px 20px; border-radius: 0 var(--r2) 0 0">
+        <div class="row spread"><h3 class="lg">Administer</h3><span class="tag buff">8 hours</span></div>
+        <p class="small dim pretty">Also the organization’s settings: the autonomy table, per-site routes, budgets, the observability switch.</p>
+        <div class="col g6">
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">434 of 458</span></div>
+          <div class="prog"><i style="width: 94.8%"></i></div>
+        </div>
+        <ul class="col g6 small">
+          <li class="row top g8">[[ic:check s14]]<span>Offered to admins and the owner only, and never preselected</span></li>
+          <li class="row top g8">[[ic:clock s14]]<span>Ends after 8 hours. Then you approve again</span></li>
+          <li class="row top g8">[[ic:lock s14]]<span>The last 24 operations are open to no agent</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card-f">[[ic:scale s14]]<span><b style="color: var(--ink)">The lower of the two always wins.</b> A login works at its level or at your role today, whichever is lower, under your name. If your role changes, so does what it may do. If your account is disabled, it stops.</span></div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">02</span><h2>What no agent can do, at any level</h2><span class="rule"></span></div>
+
+  <section class="card">
+    <div class="scrollx">
+      <table class="t" style="min-width: 760px">
+        <thead><tr>
+          <th scope="col" style="width: 22%">Never</th><th scope="col" style="width: 22%">Lines marked agents: never</th><th scope="col" style="width: 36%">Why</th><th scope="col" style="width: 20%">Where you do it</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Touch credentials</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>connection.connect</span><span>connection.reconnect</span><span>browser.vault_set</span></div></td>
+            <td class="small dim">Connecting a provider account, granting it permissions, or entering a sign-in secret is a hand-over in the provider’s own pages.</td>
+            <td><div class="cell2 small"><a class="link" href="Connections.dc.html">Connections</a><a class="link" href="Accounts.dc.html">Accounts and browser</a></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Approve a login, issue a token</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>mcp.login_approve</span><span>mcp.login_refuse</span><span>mcp.token_create</span></div></td>
+            <td class="small dim">It would let an agent grant itself power. A login is approved by a person, in their own session.</td>
+            <td><div class="cell2 small"><a class="link" href="OAuthApprove.dc.html">The approval page</a><span class="faint">This screen, for API tokens</span></div></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Enrol a runner</span></div></th>
+            <td class="mono small">runner.enroll_start</td>
+            <td class="small dim">A one-time code gives a machine access to signed-in browser profiles.</td>
+            <td class="small"><a class="link" href="Accounts.dc.html">Accounts and browser</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Change members and roles</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>member.invite</span><span>member.invite_cancel</span><span>member.invite_resend</span><span>member.invite_accept</span><span>member.role_set</span><span>member.remove</span></div></td>
+            <td class="small dim">Inviting, removing or promoting someone grants power over the whole organization.</td>
+            <td class="small"><a class="link" href="Settings.dc.html">Settings · Organization</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Give an approval, or send one back</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>approval.give</span><span>approval.send_back</span></div></td>
+            <td class="small dim">Nothing goes out in your name without your own click on the exact text. An agent can bring you to the request. It cannot press the button.</td>
+            <td class="small"><a class="link" href="Approvals.dc.html">Approvals</a>, or the phone notification</td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Type in a hand-off</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>browser.handoff_take</span><span>browser.handoff_return</span></div></td>
+            <td class="small dim">A CAPTCHA, a device approval or a passkey needs the person, in the live browser view.</td>
+            <td class="small"><a class="link" href="BrowserSession.dc.html">The browser session</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Resume a mailbox, lift a do-not-contact entry</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>outreach.mailbox_resume</span><span>suppression.remove</span></div></td>
+            <td class="small dim">A mailbox that paused itself is resumed by the person whose mailbox it is, or by an owner, and an entry is lifted by an admin. An agent can pause a mailbox and add an entry, which only make sending safer.</td>
+            <td class="small"><a class="link" href="Mailboxes.dc.html">Mailboxes</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Answer for your page</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>gui.view_register</span><span>gui.view_state_put</span><span>gui.view_result_post</span><span>gui.showing_stop</span><span>gui.showing_resume</span></div></td>
+            <td class="small dim">These five are the page’s own half of showing. An agent that could answer for the page could claim you saw something you did not, or undo your Stop.</td>
+            <td class="small"><a class="link" href="AgentShowing.dc.html">The blue bar, in your open page</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f">[[ic:eye s14]]<span>Reading is not locked. Members, billing state, connection health, the vault’s list of entries without their values and this list of logins are ordinary <span class="mono">READ</span> operations. Each locked call answers with the reason and the link to its screen. <a class="link" href="Operations.dc.html">All 458 operations</a></span></div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">03</span><h2>Connect another, or look back</h2><span class="rule"></span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Connect a coding agent</h3><span class="tag">MCP · HTTP</span></div>
+        <div class="card-b col g16">
+          <div class="field">
+            <label for="mcp-address">The server’s address</label>
+            <div class="row g8">
+              <input id="mcp-address" class="input mono" type="text" value="https://api.superseo.codonic.dev/mcp" readonly="readonly">
+              <button type="button" class="btn">[[ic:copy s14]]Copy</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="row spread"><span class="label">The one line of configuration, in your agent’s MCP servers</span><button type="button" class="btn sm ghost">[[ic:copy s12]]Copy</button></div>
+            <div class="code"><span class="s">"superseo"</span>: { <span class="a">"type"</span>: <span class="s">"http"</span>, <span class="a">"url"</span>: <span class="s">"https://api.superseo.codonic.dev/mcp"</span> }</div>
+            <span class="hint">No key goes in the file. The agent signs in through your browser, and keeps and renews its own tokens.</span>
+          </div>
+          <ol class="way">
+            <li class="done"><b>Add the line</b>In the agent’s settings, on your machine.</li>
+            <li class="done"><b>Its first call is refused</b>It opens the approval page in this browser.</li>
+            <li class="now"><b>You choose</b>The organization and a level. Nothing is typed.</li>
+            <li><b>It appears here</b>And every call it makes, in the access log.</li>
+          </ol>
+        </div>
+        <div class="card-f"><a class="btn sm" href="OAuthApprove.dc.html">See the approval page[[ic:right s12]]</a><a class="btn sm ghost" href="FlowAgentSignIn.dc.html">How sign-in works</a><span class="grow"></span><span>Turned on for Codonic · <span class="mono">MCP=on</span></span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Ended logins</h3><span class="small faint">Last 60 days</span></div>
+        <div class="list">
+          <div class="li top">
+            <span class="ag" style="background: var(--wash-2); color: var(--ink-2)">[[ic:terminal s14]]</span>
+            <div class="body"><span class="small strong">Administer · expired after 8 hours</span><span class="xs faint">Wed 6 Jan, 10:12 to 18:12 UTC · 9 calls, all in <span class="mono">settings</span></span></div>
+          </div>
+          <div class="li top">
+            <span class="ag" style="background: var(--wash-2); color: var(--ink-2)">[[ic:terminal s14]]</span>
+            <div class="body"><span class="small strong">Operate · ended by the server</span><span class="xs faint">Thu 3 Dec · a refresh token that was already used came back, so the login was closed. You approved a new one the next morning.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>API tokens for scripts</h3><span class="small faint">Made here</span><button type="button" class="btn sm">[[ic:plus s12]]New token</button></div>
+        <div class="list">
+          <div class="li top">
+            <span class="ag" style="background: var(--wash-2); color: var(--ink-2)">[[ic:key s14]]</span>
+            <div class="body"><span class="small strong">Weekly numbers export</span><span class="xs faint">Read only · expires Mon 1 Mar 2027 · last used Mon 11 Jan, 06:00 UTC</span></div>
+            <button type="button" class="btn sm">End</button>
+          </div>
+        </div>
+        <div class="card-f">[[ic:shieldok s14]]<span>A token is shown once. Only its hash is stored.</span></div>
+      </section>
+    </div>
+  </div>
+</div>

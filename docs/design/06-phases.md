@@ -1,7 +1,8 @@
 # 06 — Phases, first tests and open decisions
 
-Everything is **Proposed**, except the decisions listed in §3. The owner is the only user until the lawyer's audit (D29), so the
-first phases are built for one organization with the tenancy already in place.
+Everything is **Proposed**, except the decisions listed in §3. The questions that wait for
+the owner are at the end of §3. The owner is the only user until the lawyer's audit (D29), so
+the first phases are built for one organization with the tenancy already in place.
 
 ## 1. Test before building on them
 
@@ -18,6 +19,11 @@ design.
 | 6 | Does the Search Console API return clicks under its AI scope? | AI visibility numbers |
 | 7 | Does the dial-out runner carry the automation channel and a live view well enough over one connection? | The runner |
 
+The test plans are in [26-testing.md](26-testing.md) §12. Chapters 11 and 12 (§13 of each) add
+three smaller checks: the lowest App Store Connect role that reads listings and reviews,
+whether a GitHub App with Administration at read level gets traffic, and whether a small tap
+shows in Homebrew's public files.
+
 ## 2. Phases
 
 Each phase ends with something the owner uses on real products. The connector grows with
@@ -25,14 +31,14 @@ every phase, since a feature is not done until its route has a registry line.
 
 | Phase | Contents | Done when |
 |---|---|---|
-| 0. Foundation | The server and addresses of [00-overview.md](00-overview.md) §6, the repository, the provider interface with the Anthropic and Gemini adapters, the string catalog with English as its one locale, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
-| 1. Understand and plan | Products and sources, the GitHub App, the learner, researcher, auditor and planner, the knowledge base seeded from the report, the first rulebook entries, chats, the run timeline | MrFix, Pad and hopsesh each have a profile and a plan with reasons (D51) |
-| 2. Draft and follow through | Campaigns, the daily queue, the drafter and reviewer, the guardrails, approvals, placements by hand, tagged links, reminders, push notifications, the phone app | The owner works the queue for two weeks, from the app and from a coding agent |
-| 3. Measure | Connections and collectors for Search Console, Analytics, GitHub, both stores and the Chrome Web Store, samples of search results and AI answers, insights and revisions | Each product has its funnel, and one revision was proposed from data |
+| 0. Foundation | The server and addresses of [00-overview.md](00-overview.md) §6, the repository, the provider interface with the Anthropic and Gemini adapters, the string catalog with English as its one locale, the API pipeline, tenancy with its isolation test, sign-in, the event hub, the registry with the parity test, the main MCP server through build steps 1 to 4, the first admin routes with the `ops` command-line tool ([25-running-it.md](25-running-it.md) §5), the screen list | A coding agent signs in with OAuth, lists operations and creates a product. The parity test is in the build |
+| 1. Understand and plan | Products and sources, the GitHub App, daily collection of GitHub traffic and package downloads (GitHub keeps 14 days), the learner, researcher, auditor and planner, reading by web search and plain fetching, the knowledge base seeded from the report, the first rulebook entries, chats, the run timeline | MrFix, Pad and hopsesh each have a profile and a plan with reasons (D51) |
+| 2. Draft and follow through | Campaigns, the daily queue, the orchestrator, the drafter and reviewer, the guardrails, approvals, placements by hand, tagged links, reminders, push notifications, the phone app | The owner works the queue for two weeks, from the app and from a coding agent |
+| 3. Measure | Connections and collectors for Search Console, Analytics, the rest of GitHub, both stores and the Chrome Web Store, an early cloud browser for the open web only, samples of search results and of AI answers read with no sign-in or through an engine's API ([10-engine-ai-answers.md](10-engine-ai-answers.md) §13), the listener and the analyst, insights and revisions | Each product has its funnel, and one revision was proposed from data |
 | 4. Outreach | The Gmail connection, leads, sequences with `person` release, the sorter, the inbox, suppression, mail health | One small hand-approved list was mailed, and the replies were handled |
-| 5. Browser | The cloud broker, open-web and signed-in sessions, the vault, hand-offs, recordings, screen-only numbers, then the runner | A screen-only number is collected daily, and a signed-in write went out after a release |
+| 5. Browser | Signed-in sessions, the vault, hand-offs, recordings, the operator, screen-only numbers, signed-in sampling of AI answers, then the runner | A screen-only number is collected on its schedule, and a signed-in write went out after a release |
 | 6. Show the work | Build steps 6 to 9: views, the agent bar, marks, reading, show hints | A coding agent's work is followed live in the open tab |
-| 7. Admin | The admin app and its MCP server, the AI screen, observability levels, the knowledge review queue, kill switches, "View as" | A second organization runs at a lower level than the owner's |
+| 7. Admin | The admin app, which takes over from `ops`, and its MCP server, the AI screen, observability levels, the knowledge review queue, kill switches, "View as" | A second organization runs at a lower level than the owner's |
 | 8. Learning and power tools | The learning ledger with comparisons, the remaining power-user screens, own subagents, the organization's own MCP data source | A lesson from results changed an instruction after winning its comparison |
 | 9. Open to others | Billing through NimerPay, plans and limits, Google's verification for the mail scope or the self-hosted route | After the lawyer's audit |
 
@@ -79,7 +85,17 @@ published. The app is in English with locale support from the start (D55).
 Decided last: the hosting of [00-overview.md](00-overview.md) §6 (D56), and that the model for
 each task is tuned as the system is built and observed, with no list fixed in advance (D57).
 
-Nothing is waiting for the owner.
+Three questions wait for the owner. Each has a recommendation. For questions 2 and 3 the
+chapters are already written to the recommendation, and they change if the owner says
+otherwise. For question 1 the design allows both places
+([04-connections-and-browser.md](04-connections-and-browser.md) §7), and the recommendation
+is a setting for the internal phase.
+
+| # | Question | Recommended | Where it shows |
+|---|---|---|---|
+| 1 | In the internal phase, do signed-in browser sessions run only on the owner's own runner, or also in the cloud? | The runner only, so that signed-in profiles never leave the owner's machine. The cloud browser stays for the open web, with no sign-in | [04-connections-and-browser.md](04-connections-and-browser.md) §7 and §8, [24-security.md](24-security.md) §10 and §11 |
+| 2 | May an agent ever resume a mailbox, or lift a do-not-contact entry? | Never. A mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an admin. An agent may pause a mailbox and add an entry. Both lines are `agents: never`, as two rows added to the named exceptions of D34 | [20-operation-catalog.md](20-operation-catalog.md) §6, [14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7 |
+| 3 | Should saving a newer version of a draft cancel an open approval request? | No. The request stays bound to its exact version and fingerprint, and says that a newer version exists. Asking for approval of the newer version withdraws it. An unfinished edit that fails a check then does not destroy a valid request, and the approver still sees the exact text that would leave | [21-state-machines.md](21-state-machines.md) §6 |
 
 The companion file on marks and overlays has not been supplied. InAction's implementation is
 the reference meanwhile.

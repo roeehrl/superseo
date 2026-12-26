@@ -1,0 +1,257 @@
+<!--
+name: Control
+title: Control
+page: agents
+row: Power mode: agents and control
+order: 5
+shell: app
+nav: agents
+mode: power
+crumbs: Codonic / Agents / Control
+-->
+<div class="content">
+  <nav class="tabs flat" aria-label="Agents sections">
+    <a class="tab" href="Agents.dc.html">[[ic:bot s14]]Live map</a>
+    <a class="tab" href="Instructions.dc.html">[[ic:layers s14]]Instructions</a>
+    <a class="tab on" href="Control.dc.html">[[ic:sliders s14]]Control</a>
+    <a class="tab" href="Diagrams.dc.html">[[ic:diagram s14]]Diagrams</a>
+    <span class="grow"></span>
+    <span class="row g8 small faint" style="height: 36px">[[ic:history s14]]Last change: Omar Haddad, Mon 4 Jan · <a class="link" href="AccessLog.dc.html">audit log</a><button type="button" class="btn sm" style="margin-left: 6px">[[ic:terminal s12]]Show the call</button></span>
+  </nav>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Control · owners and admins</div>
+      <h1 class="mt4">Agents prepare, a person releases. Here you can only make that stricter.</h1>
+      <p class="sub">What needs a person, where a run must stop, what the agents may spend, and the switches that halt outbound work. Nothing on this screen can loosen the release rule.</p>
+    </div>
+  </div>
+
+  <div class="sechead"><span class="idx">01</span><h2>Switches</h2><span class="rule"></span><span class="small faint"><span class="mono">org.outbound_pause</span> · DANGER · asks you to confirm</span></div>
+
+  <section class="card">
+    <div class="split" style="gap: 0; align-items: stretch">
+      <div class="aside" style="flex-basis: 300px; padding: 16px; gap: 10px; border-right: 1px solid var(--line); background: var(--chart)">
+        <div class="row spread"><span class="eyebrow">All outbound work</span><span class="chip ok">On</span></div>
+        <div class="row g12"><button type="button" class="switch on" aria-label="All outbound work is on" style="transform: scale(1.5); margin: 6px 10px 6px 8px"></button><span class="display" style="font-size: 22px; line-height: 26px">Going out as approved</span></div>
+        <p class="small dim pretty">Posts, emails, browser writes and pull requests, for every product. The last one left today at 09:36.</p>
+        <button type="button" class="btn danger" style="align-self: flex-start">[[ic:pause s14]]Pause all outbound work</button>
+      </div>
+      <div class="primary" style="gap: 0; flex-basis: 600px">
+        <div class="cols c160" style="gap: 0; flex: 1">
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot mrfix" style="margin: 0"></span>MrFix</span><button type="button" class="switch on" aria-label="MrFix outbound work is on"></button></div>
+            <span class="small dim">1 post and 1 sequence wait for your approval</span>
+            <span class="xs faint mono mt4">last out today 09:36<br>next: LinkedIn, once approved</span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot pad" style="margin: 0"></span>Pad</span><button type="button" class="switch on" aria-label="Pad outbound work is on"></button></div>
+            <span class="small dim">Listing experiment runs to Fri 15 Jan</span>
+            <span class="xs faint mono mt4">last out Mon 11 Jan 11:05<br>next: Play listing, once approved</span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span><button type="button" class="switch on" aria-label="hopsesh outbound work is on"></button></div>
+            <span class="small dim">2 posts for the 0.9 launch wait for your approval, due Thursday</span>
+            <span class="xs faint mono mt4">last out today 09:14<br>next: Thu 14 Jan, Bluesky</span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px">
+            <div class="row spread"><span class="row g6 strong">[[ic:bot s14]]All agents</span><button type="button" class="switch on" aria-label="All agents are running"></button></div>
+            <span class="small dim">Reading, planning and drafting. 3 are working</span>
+            <span class="xs faint mono mt4">42 runs today · $1.84</span>
+            <a class="xs link" href="Agents.dc.html">Pause one agent on the map</a>
+          </div>
+        </div>
+        <div class="row g8 small dim" style="padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>A pause sends nothing new. Approvals stay in your queue, waits stay saved, and collectors keep reading numbers.</span><span class="grow"></span><span class="xs faint mono">last pause: all outbound, Sun 3 Jan, 38 min, Omar Haddad</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">02</span><h2>What needs a person</h2><span class="rule"></span><span class="small faint">The release rule, one row for each action</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>The autonomy table</h3><div class="legend"><span>[[ic:lock s12]] The release row is a floor: it cannot be loosened</span></div></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 660px">
+            <thead><tr>
+              <th scope="col" style="width: 31%">Action</th><th scope="col" style="width: 23%">The platform’s default</th><th scope="col" style="width: 33%">Codonic’s setting</th><th scope="col" style="width: 13%">State</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Research, audits, plans, drafts</span><span class="xs faint">Stays inside the platform</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The platform does it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or a person starts each learning run and each audit</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Queueing a task from a conversation</span><span class="xs faint">One the Listener found and scored</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The supervisor queues it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or a person picks from Opportunities</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A pull request on your repository</span><span class="xs faint">Merging always stays with you</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The supervisor opens it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">It waits for a person</span><span class="xs faint">You open each one, and confirm it</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip ok">Stricter</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A browser write, not signed in</span><span class="xs faint">A directory or a contact form with no sign-in</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The Operator does it, inside the checks, and it is recorded</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">It waits for a person</span><span class="xs faint">A person is asked before each form</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip ok">Stricter</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Reading as the signed-in user</span><span class="xs faint">Pages that only an account can see</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The Operator reads</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or it waits for a person, account by account</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A paid collection</span><span class="xs faint">A source that charges for what it reads</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The supervisor starts it, inside the budget</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or it waits for a person, always or above an amount</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Applying a lesson</span><span class="xs faint">A change to your instructions that results suggest</span></div></th><td><div class="cell2 g2"><span><span class="tag">lesson_review</span></span><span class="small dim">A member reviews it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or <span class="mono">auto</span>, for a lesson that rests on no text from outside</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A post, an email, a listing change</span><span class="xs faint">Through an API. Also a sequence, and a browser write where an account is signed in</span></div></th><td><div class="cell2 g2"><span class="row g6"><span class="tag ink">person</span>[[ic:lock s12]]</span><span class="small dim">A person releases it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">Any member approves</span><span class="xs faint">Or admins only, or the owner of the account. Nothing weaker</span></div><a class="btn sm" href="Settings.dc.html">Change</a></div></td><td><span class="chip line">Default</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow">Always on</span><span class="grow"></span><span class="xs faint">You can read these. No setting switches them off</span>
+        </div>
+        <div class="cols c160" style="gap: 0">
+          <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]The release rule</span><span class="xs faint">Nothing goes out in a person’s name without that person</span></div>
+          <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]Fact sheet</span><span class="xs faint">Every claim in a draft is on the sheet</span></div>
+          <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]Never say</span><span class="xs faint">Your list, and trademark rules</span></div>
+          <div class="col g2" style="padding: 10px 16px"><span class="row g6 small strong">[[ic:lock s12]]Mechanical rules</span><span class="xs faint">Published rules that carry penalties</span></div>
+        </div>
+        <div class="card-f"><span>2 rows are stricter than the default. Each row is changed on its own, and each change asks you to confirm.</span><span class="grow"></span><span class="small faint" style="white-space: nowrap"><span class="mono">settings.autonomy_set</span> · DANGER</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Breakpoints</h3><span class="small faint">4 on · 3 off</span></div>
+        <div class="list">
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before contacting a new person" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before contacting a new person</span><span class="xs dim">Anyone who is not already in a released sequence</span><span class="xs faint mono">new_person · stopped 3 runs in 28 days</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before the first post in a new community" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before the first post in a new community</span><span class="xs dim">A place where no Codonic account has posted</span><span class="xs faint mono">new_venue · stopped 1 run, on Wed 6 Jan</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before the first use of a connected account" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before the first use of a connected account</span><span class="xs dim">The first time work would leave from an account</span><span class="xs faint mono">new_account · stopped no run in 28 days</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any pull request is opened" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any pull request is opened</span><span class="xs faint">Off. The table already makes each one wait for a person</span><span class="xs faint mono">pull_request</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any browser write" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any browser write</span><span class="xs faint">Off. In the table both kinds already wait for a person</span><span class="xs faint mono">browser_write</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any paid collection" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any paid collection</span><span class="xs faint">Off. A paid collection runs inside its budget</span><span class="xs faint mono">paid_collection</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before a run spends more than its limit" style="margin-top: 2px"></button><div class="body"><div class="row g6 wrap"><span class="small strong">Pause before a run spends more than</span><input class="input mono" aria-label="Spend limit for one run" value="$0.50" style="flex: 0 0 62px; min-height: 24px; padding: 1px 8px; font-size: 12px"></div><span class="xs dim">The run asks before it goes on, and does not just stop</span><span class="xs faint mono">spend_over · stopped 2 runs in 28 days</span></div></div>
+        </div>
+        <div class="card-f"><span>A closed list: these seven, each on or off. A stopped run waits and holds no process</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The last two stops</h3><a class="btn sm ghost" href="Runs.dc.html">Runs[[ic:right s12]]</a></div>
+        <div class="list">
+          <div class="li" style="padding: 8px 16px"><span class="ag">Ou</span><div class="body"><span class="small strong trunc">A new person: a studio lead in Tampere</span><span class="xs faint mono">Sun 10 Jan · you let it go on</span></div><span class="dot ok"></span></div>
+          <div class="li" style="padding: 8px 16px"><span class="ag">Pd</span><div class="body"><span class="small strong trunc">A new community: a drawing forum</span><span class="xs faint mono">Wed 6 Jan · you said yes to the place</span></div><span class="dot ok"></span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">03</span><h2>Budgets and the cost ledger</h2><span class="rule"></span><span class="small faint">Prices are data, so cost is recomputed from tokens</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Cost ledger</h3><div class="seg" role="group" aria-label="Group the ledger by"><button type="button" class="on">By agent type</button><button type="button">By product</button><button type="button">By run</button></div><button type="button" class="btn sm">[[ic:download s12]]CSV</button></div>
+        <div class="card-b tight col g8" style="border-bottom: 1px solid var(--line)">
+          <div class="row g12">
+            <span class="eyebrow" style="flex: 0 0 66px">Provider</span>
+            <div class="row grow" style="gap: 2px; height: 10px" role="img" aria-label="Today by provider: Anthropic 1.24 dollars, Google Gemini 0.60 dollars">
+              <span style="flex: 0 0 67.4%; height: 100%; background: var(--ink); border-radius: 2px 0 0 2px"></span><span style="flex: 1 1 0; height: 100%; background: var(--ink-3); border-radius: 0 2px 2px 0"></span>
+            </div>
+            <span class="mono xs" style="flex: 0 0 326px">Anthropic $1.24 <span class="faint">· Google Gemini $0.60</span></span>
+          </div>
+          <div class="row g12">
+            <span class="eyebrow" style="flex: 0 0 66px">Tier</span>
+            <div class="row grow" style="gap: 2px; height: 10px" role="img" aria-label="Today by tier: most capable 0.85 dollars, balanced 0.54 dollars, fast 0.45 dollars">
+              <span style="flex: 0 0 46.2%; height: 100%; background: var(--sea); border-radius: 2px 0 0 2px"></span><span style="flex: 0 0 29.3%; height: 100%; background: var(--sea); opacity: .55"></span><span style="flex: 1 1 0; height: 100%; background: var(--sea); opacity: .28; border-radius: 0 2px 2px 0"></span>
+            </div>
+            <span class="mono xs" style="flex: 0 0 326px">most capable $0.85 <span class="faint">· balanced $0.54 · fast $0.45</span></span>
+          </div>
+        </div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 680px">
+            <thead><tr>
+              <th scope="col" style="width: 26%">Agent type</th><th scope="col" style="width: 17%">Provider</th><th scope="col" style="width: 15%">Tier</th><th scope="col" style="width: 7%; text-align: right">Calls</th><th scope="col" style="width: 13%; text-align: right">Tokens in</th><th scope="col" style="width: 10%; text-align: right">Today</th><th scope="col" style="width: 12%; text-align: right">28 days</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell"><span class="ag">Dr</span><span class="strong">Drafter</span></div></th><td>Anthropic</td><td><span class="tag">most capable</span></td><td class="num">16</td><td class="num">105,500</td><td class="num">$0.43</td><td class="num">$30.70</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Sv</span><span class="strong">Supervisors, 3</span></div></th><td>Anthropic</td><td><span class="tag">balanced</span></td><td class="num">31</td><td class="num">164,200</td><td class="num">$0.22</td><td class="num">$15.70</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Rv</span><span class="strong">Reviewer</span></div></th><td style="white-space: nowrap">Google Gemini</td><td><span class="tag">most capable</span></td><td class="num">16</td><td class="num">96,100</td><td class="num">$0.21</td><td class="num">$13.90</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Li</span><span class="strong">Listener</span></div></th><td style="white-space: nowrap">Google Gemini</td><td><span class="tag">fast</span></td><td class="num">61</td><td class="num">402,700</td><td class="num">$0.19</td><td class="num">$12.60</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Ou</span><span class="strong">Outreach, leads</span></div></th><td style="white-space: nowrap">Google Gemini</td><td><span class="tag">fast</span></td><td class="num">44</td><td class="num">371,300</td><td class="num">$0.17</td><td class="num">$9.80</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">An</span><span class="strong">Analyst</span></div></th><td>Anthropic</td><td><span class="tag">balanced</span></td><td class="num">6</td><td class="num">88,000</td><td class="num">$0.16</td><td class="num">$8.40</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Pl</span><span class="strong">Planner</span></div></th><td>Anthropic</td><td><span class="tag">most capable</span></td><td class="num">3</td><td class="num">41,500</td><td class="num">$0.12</td><td class="num">$6.20</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Or</span><span class="strong">Orchestrator</span></div></th><td>Anthropic</td><td><span class="tag">balanced</span></td><td class="num">9</td><td class="num">52,300</td><td class="num">$0.10</td><td class="num">$6.90</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Ou</span><span class="strong">Outreach, writing</span></div></th><td>Anthropic</td><td><span class="tag">most capable</span></td><td class="num">2</td><td class="num">12,900</td><td class="num">$0.09</td><td class="num">$3.40</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag" style="background: var(--wash); color: var(--ink-2)">→</span><span class="strong">Routing, judging</span></div></th><td>Anthropic</td><td><span class="tag">fast</span></td><td class="num">38</td><td class="num">61,000</td><td class="num">$0.06</td><td class="num">$4.10</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">Au</span><span class="strong">Auditor</span></div></th><td>Anthropic</td><td><span class="tag">balanced</span></td><td class="num">4</td><td class="num">39,200</td><td class="num">$0.06</td><td class="num">$3.90</td></tr>
+              <tr><th scope="row"><div class="cell"><span class="ag">So</span><span class="strong">Sorter</span></div></th><td style="white-space: nowrap">Google Gemini</td><td><span class="tag">fast</span></td><td class="num">12</td><td class="num">14,100</td><td class="num">$0.03</td><td class="num">$1.70</td></tr>
+            </tbody>
+            <tfoot><tr><td>Total</td><td></td><td></td><td class="num">242</td><td class="num">1,448,800</td><td class="num">$1.84</td><td class="num">$117.30</td></tr></tfoot>
+          </table>
+        </div>
+        <div class="card-f"><span class="src">model_calls × prices · today to 09:52 UTC · 28 days to 11 Jan</span><span class="grow"></span><span>Which model does which task is the platform’s route, tuned over time</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Budgets</h3><span class="mono small">$1.84 of $6.00 today</span></div>
+        <div class="card-b col g12">
+          <div class="col g4">
+            <div class="row spread"><span class="eyebrow">Spend each day, 14 days</span><span class="mono xs faint">highest $5.30 · Thu 7 Jan</span></div>
+            <svg class="plot" viewBox="0 0 366 112" role="img" aria-label="Spend on each of the last 14 days against the budget of 6 dollars a day. No day went over. Today stands at 1.84 dollars"><path class="grid" d="M0 52H366"></path><path class="axis" d="M0 92H366"></path><path class="ln" d="M0 12H366" style="stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 3"></path><text x="366" y="8" text-anchor="end" style="fill: var(--ink)">budget $6.00</text><text x="0" y="48">$3</text><rect class="bar mute" x="2" y="36.0" width="18" height="56.0" rx="1.5"></rect><rect class="bar mute" x="28" y="50.7" width="18" height="41.3" rx="1.5"></rect><rect class="bar mute" x="54" y="76.0" width="18" height="16.0" rx="1.5"></rect><rect class="bar mute" x="80" y="60.0" width="18" height="32.0" rx="1.5"></rect><rect class="bar mute" x="106" y="65.3" width="18" height="26.7" rx="1.5"></rect><rect class="bar mute" x="132" y="33.3" width="18" height="58.7" rx="1.5"></rect><rect class="bar mute" x="158" y="28.0" width="18" height="64.0" rx="1.5"></rect><rect class="bar mute" x="184" y="37.3" width="18" height="54.7" rx="1.5"></rect><rect class="bar mute" x="210" y="21.4" width="18" height="70.6" rx="1.5"></rect><rect class="bar mute" x="236" y="26.7" width="18" height="65.3" rx="1.5"></rect><rect class="bar mute" x="262" y="57.3" width="18" height="34.7" rx="1.5"></rect><rect class="bar mute" x="288" y="62.7" width="18" height="29.3" rx="1.5"></rect><rect class="bar mute" x="314" y="32.0" width="18" height="60.0" rx="1.5"></rect><rect x="340" y="37.3" width="18" height="54.7" rx="1.5" style="fill: none; stroke: var(--sea); stroke-dasharray: 2 2"></rect><rect class="bar sea" x="340" y="67.5" width="18" height="24.5" rx="1.5"></rect><text x="2" y="107">30 Dec</text><text x="141" y="107" text-anchor="middle">Mon 4 Jan</text><text x="366" y="107" text-anchor="end">today</text></svg>
+          </div>
+          <div class="col g6">
+            <div class="row spread"><label class="label" for="bud-org">Codonic, each day</label><input class="input mono" id="bud-org" value="$6.00" style="flex: 0 0 84px; text-align: right"></div>
+            <div class="prog sea" style="height: 8px"><i style="width: 31%"></i></div>
+            <div class="row spread xs faint mono"><span>31% spent at 09:52</span><span>about $4.10 by midnight</span></div>
+          </div>
+          <div class="hr"></div>
+          <div class="col g8">
+            <div class="row g8"><span class="row g6 small" style="flex: 0 0 96px"><span class="pdot mrfix" style="margin: 0"></span>MrFix</span><div class="prog grow"><i style="width: 32%"></i></div><span class="mono xs" style="flex: 0 0 38px; text-align: right">$0.81</span><input class="input mono" aria-label="MrFix budget a day" value="$2.50" style="flex: 0 0 68px; min-height: 26px; padding: 2px 8px; text-align: right; font-size: 12px"></div>
+            <div class="row g8"><span class="row g6 small" style="flex: 0 0 96px"><span class="pdot pad" style="margin: 0"></span>Pad</span><div class="prog sea grow"><i style="width: 30%"></i></div><span class="mono xs" style="flex: 0 0 38px; text-align: right">$0.52</span><input class="input mono" aria-label="Pad budget a day" value="$1.75" style="flex: 0 0 68px; min-height: 26px; padding: 2px 8px; text-align: right; font-size: 12px"></div>
+            <div class="row g8"><span class="row g6 small" style="flex: 0 0 96px"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span><div class="prog ok grow"><i style="width: 26%"></i></div><span class="mono xs" style="flex: 0 0 38px; text-align: right">$0.33</span><input class="input mono" aria-label="hopsesh budget a day" value="$1.25" style="flex: 0 0 68px; min-height: 26px; padding: 2px 8px; text-align: right; font-size: 12px"></div>
+            <div class="row g8"><span class="row g6 small" style="flex: 0 0 96px"><span class="dot" style="border-radius: 2px"></span>Organization</span><div class="prog grow"><i style="width: 36%; background: var(--ink-3)"></i></div><span class="mono xs" style="flex: 0 0 38px; text-align: right">$0.18</span><input class="input mono" aria-label="Organization budget a day" value="$0.50" style="flex: 0 0 68px; min-height: 26px; padding: 2px 8px; text-align: right; font-size: 12px"></div>
+          </div>
+          <div class="hr"></div>
+          <div class="dl" style="grid-template-columns: 1fr auto; gap: 8px 16px">
+            <dt>One run, unless set lower</dt><dd class="mono right">$1.00</dd>
+            <dt>One Researcher run</dt><dd class="mono right">$0.15</dd>
+            <dt>Campaign “0.9 launch”, in all</dt><dd class="mono right">$9.00 <span class="faint">· 4.12 used</span></dd>
+            <dt>One round of AI answer samples</dt><dd class="mono right">about $3.10</dd>
+          </div>
+          <div class="note wait">[[ic:wallet]]<span><b>At a limit a run stops, and says so.</b> One did today: <a class="link" href="Runs.dc.html" style="color: inherit">4f6e</a> at $0.15, with 9 of 12 pages read. What it found is kept.</span></div>
+        </div>
+        <div class="card-f"><span>The Orchestrator moves unspent budget between products</span><span class="grow"></span><button type="button" class="btn sm ink">Save</button></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">04</span><h2>Queues, quotas and what you see</h2><span class="rule"></span></div>
+
+  <div class="cols c340">
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Queues</h3><span class="chip ok">Healthy</span></div>
+      <div class="list" style="flex: 1">
+        <div class="li" style="padding: 9px 16px">[[ic:pulse s14]]<div class="body"><span class="small strong">Runs</span><span class="xs faint">3 of 8 workers busy · oldest queued 0s</span></div><span class="mono small right">3 running<br><span class="faint">0 queued</span></span></div>
+        <div class="li" style="padding: 9px 16px">[[ic:clock s14]]<div class="body"><span class="small strong">Waits</span><span class="xs faint">Saved, with no worker held</span></div><span class="mono small right c-brand">6 for a person<br><span class="faint">0 for a timer</span></span></div>
+        <div class="li" style="padding: 9px 16px">[[ic:screen s14]]<div class="body"><span class="small strong">Browser sessions</span><span class="xs faint">Runner “Mac mini, office” is online</span></div><span class="mono small right c-brand">1 held<br><span class="faint">1 queued</span></span></div>
+        <div class="li" style="padding: 9px 16px">[[ic:mail s14]]<div class="body"><span class="small strong">Outbound mail</span><span class="xs faint">Wave one is sending · today’s cap is 14 emails, a step of the ramp</span></div><span class="mono small right">3 queued<br><span class="faint">4 sent today</span></span></div>
+        <div class="li" style="padding: 9px 16px">[[ic:data s14]]<div class="body"><span class="small strong">Collectors</span><span class="xs faint">Scheduled jobs, no model · next 10:00</span></div><span class="mono small right">14 today<br><span class="faint">0 failed</span></span></div>
+        <div class="li" style="padding: 9px 16px">[[ic:sounding s14]]<div class="body"><span class="small strong">AI answer samples</span><span class="xs faint">Next round Mon 18 Jan · 448 answers</span></div><span class="mono small right">about $3.10<br><span class="faint">through the browser</span></span></div>
+      </div>
+      <div class="card-f"><span class="src">job queue · read 09:52 UTC</span></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Provider quotas</h3><span class="small faint">Used of the limit</span></div>
+      <div class="card-b col g2" style="flex: 1">
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">Anthropic</span><span class="xs faint">calls a minute, peak</span></div><div class="track"><div class="fill" style="width: 28%"></div></div><span class="mono small">14 / 50</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">Google Gemini</span><span class="xs faint">calls a minute, peak</span></div><div class="track"><div class="fill" style="width: 37%"></div></div><span class="mono small">22 / 60</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">X</span><span class="xs faint">paid reads this month</span></div><div class="track"><div class="fill" style="width: 21%"></div></div><span class="mono small">312 / 1,500</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">YouTube</span><span class="xs faint">searches today</span></div><div class="track"><div class="fill" style="width: 12%"></div></div><span class="mono small">12 / 100</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">GitHub App</span><span class="xs faint">requests this hour</span></div><div class="track"><div class="fill" style="width: 4%"></div></div><span class="mono small">212 / 5,000</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">Gmail · dana@</span><span class="xs faint">sends today, of today’s cap</span></div><div class="track"><div class="fill" style="width: 29%"></div></div><span class="mono small">4 / 14</span></div>
+        <div class="hbar" style="grid-template-columns: minmax(110px, 150px) 1fr auto"><div class="cell2"><span class="small strong">Play Console</span><span class="xs c-brand">read on screen · needs a sign-in code</span></div><div class="track"><div class="fill brand" style="width: 100%; opacity: .25"></div></div><span class="mono small c-brand">held</span></div>
+      </div>
+      <div class="card-f"><span class="src">connections · read 09:50 UTC</span><span class="grow"></span><a class="link" href="Connections.dc.html">Connections</a></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>How much agents show in the page</h3></div>
+      <div class="list" style="flex: 1">
+        <div class="li top" style="padding: 9px 16px"><button type="button" class="radio" aria-label="Choose off" style="margin-top: 2px"></button><div class="body"><span class="small strong mono">off</span><span class="xs dim">The page never moves. You get a link in the conversation</span></div></div>
+        <div class="li top" style="padding: 9px 16px"><button type="button" class="radio" aria-label="Choose result" style="margin-top: 2px"></button><div class="body"><span class="small strong mono">result</span><span class="xs dim">Each finished result, once</span></div></div>
+        <div class="li top" style="padding: 9px 16px; background: var(--sea-wash)"><button type="button" class="radio on" aria-label="Checkpoints is chosen" style="margin-top: 2px; border-color: var(--sea)"></button><div class="body"><div class="row g6"><span class="small strong mono">checkpoints</span><span class="tag">default</span></div><span class="xs dim">Where work starts, where it needs you, and the result</span></div></div>
+        <div class="li top" style="padding: 9px 16px"><button type="button" class="radio" aria-label="Choose steps" style="margin-top: 2px"></button><div class="body"><span class="small strong mono">steps</span><span class="xs dim">Every step as it happens</span></div></div>
+      </div>
+      <div class="card-b tight col g8" style="border-top: 1px solid var(--line)">
+        <div class="row g8" style="padding: 6px 10px; background: var(--sea); color: var(--card); border-radius: var(--r2); font-size: 12px"><span class="dot" style="background: var(--card)"></span><b style="white-space: nowrap">Dana’s coding agent</b><span class="trunc">is showing you a draft</span><span class="grow"></span><span class="mono xs">Stop</span></div>
+        <span class="small dim pretty">For your coding agent and for the platform’s own agents, in this browser. The blue bar always names the agent, and the page never moves while you type or hold unsaved edits.</span>
+      </div>
+      <div class="card-f"><span class="mono xs">gui_prefs · Dana Reyes · this app</span><span class="grow"></span><a class="link" href="AgentShowing.dc.html">See it</a></div>
+    </section>
+  </div>
+</div>

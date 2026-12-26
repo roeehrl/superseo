@@ -1,0 +1,156 @@
+<!--
+name: Notifications
+title: Notifications
+page: setup
+row: Connections and accounts
+order: 6
+shell: app
+nav: settings
+crumbs: Codonic / Settings / Notifications
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Your own settings · Dana Reyes</div>
+      <h1 class="mt4">Six things may interrupt you. The rest waits in the app.</h1>
+      <p class="sub">One service sends push, email and notices in the app. Six kinds of event reach your phone or your inbox today. Two more simply wait here until you look.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:bell s14]]Send me a test</button>
+      <button type="button" class="btn">[[ic:refresh s14]]Back to the defaults</button>
+    </div>
+  </div>
+
+  <nav class="tabs flat" aria-label="Settings sections">
+    <a class="tab" href="Settings.dc.html">Organization</a>
+    <a class="tab on" href="Notifications.dc.html">Notifications</a>
+    <a class="tab" href="AgentLogins.dc.html">Agent logins<span class="count">1</span></a>
+    <a class="tab" href="AccessLog.dc.html">Access log</a>
+    <a class="tab" href="Data.dc.html">Data<span class="tag">Power</span></a>
+  </nav>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>What tells you what</h3><span class="small faint">Changes apply at once, for you only</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 680px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 43%">When</th><th scope="col" style="width: 14%">Push</th><th scope="col" style="width: 14%">Email</th><th scope="col" style="width: 14%">In the app</th><th scope="col" style="width: 15%">Last sent</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2); border-color: var(--brand); color: var(--brand-ink); background: var(--brand-wash)">[[ic:approve]]</span><div class="cell2" style="gap: 2px"><span class="strong">An approval waits</span><span class="small dim">Something is ready to go out in your name. The notice can show the exact payload.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Push: An approval waits"></button></div><span class="xs faint">with Approve</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Email: An approval waits"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: An approval waits" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Today 07:26</span><span class="xs faint">4 this week</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2); border-color: var(--brand); color: var(--brand-ink); background: var(--brand-wash)">[[ic:hand]]</span><div class="cell2" style="gap: 2px"><span class="strong">A hand-off waits</span><span class="small dim">A browser session stopped at a code, a CAPTCHA, a passkey or a device approval.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Push: A hand-off waits"></button></div><span class="xs faint">even at night</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Email: A hand-off waits"></button></div><span class="xs faint">at once</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A hand-off waits" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Today 09:40</span><span class="xs faint">1 this week</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:inbox]]</span><div class="cell2" style="gap: 2px"><span class="strong">A lead replied</span><span class="small dim">Sorted first. An Interested reply is pushed. The other kinds wait in the Inbox.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Push: A lead replied"></button></div><span class="xs faint">Interested only</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Email: A lead replied"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A lead replied" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Today 08:12</span><span class="xs faint">9 in 28 days</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:calendar]]</span><div class="cell2" style="gap: 2px"><span class="strong">A task is due</span><span class="small dim">A post by hand, a brief or a follow-up has reached its day.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Push: A task is due"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Email: A task is due"></button></div><span class="xs faint">07:30 digest</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A task is due" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Mon 14:10</span><span class="xs faint">6 this week</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:pause]]</span><div class="cell2" style="gap: 2px"><span class="strong">A mailbox paused itself</span><span class="small dim">Bounces or complaints reached the limit, so sending stopped by itself.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Push: A mailbox paused itself"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Email: A mailbox paused itself"></button></div><span class="xs faint">at once</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A mailbox paused itself" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Fri 10:12</span><span class="xs faint">3 pauses so far</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:plug]]</span><div class="cell2" style="gap: 2px"><span class="strong">A connection lost its health</span><span class="small dim">A key was refused or an access ended. What depends on it stops until you reconnect.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Push: A connection lost its health"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="Email: A connection lost its health"></button></div><span class="xs faint">at once</span></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A connection lost its health" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Mon 18:02</span><span class="xs faint">Bing’s key</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:chat]]</span><div class="cell2" style="gap: 2px"><span class="strong">An agent asks a question</span><span class="small dim">A supervisor needs a fact it may not invent, and opens a thread.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Push: An agent asks a question"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Email: An agent asks a question"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: An agent asks a question" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Today 09:37</span><span class="xs faint">2 this week</span></div></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 12px; align-items: flex-start"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:chart]]</span><div class="cell2" style="gap: 2px"><span class="strong">A reading is ready</span><span class="small dim">The 28-day numbers, a finished round of AI answers, or a new insight.</span></div></div></th><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Push: A reading is ready"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Email: A reading is ready"></button></div></div></td><td><div class="cell2" style="gap: 4px; align-items: flex-start"><div class="cell" style="gap: 6px; color: var(--ink-3)"><button type="button" class="switch on" role="switch" aria-checked="true" aria-label="In the app: A reading is ready" aria-disabled="true"></button>[[ic:lock s12]]</div></div></td><td><div class="cell2"><span class="mono small">Mon 06:30</span><span class="xs faint">weekly</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:lock s14]]<span>The app always keeps every notice, so nothing is lost when push and email are off. Notices are written in your language, English.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>When they may arrive</h3><span class="small faint">Your time, from this device</span></div>
+        <div class="card-b col g12">
+          <svg class="plot" viewBox="0 0 760 46" role="img" aria-label="A day from midnight to midnight. Quiet hours run from 22:00 to 07:00. The digest is sent at 07:30.">
+            <rect x="0" y="8" width="760" height="14" rx="2" style="fill: var(--wash)"></rect>
+            <rect x="0" y="8" width="221.7" height="14" style="fill: var(--ink-2)"></rect>
+            <rect x="696.7" y="8" width="63.3" height="14" style="fill: var(--ink-2)"></rect>
+            <path d="M237.5 2V28" style="stroke: var(--brand); stroke-width: 2; fill: none"></path>
+            <path class="axis" d="M0.5 22V28M190 22V28M380 22V28M570 22V28M759.5 22V28"></path>
+            <text x="0" y="40">00:00</text><text x="190" y="40" text-anchor="middle">06:00</text><text x="380" y="40" text-anchor="middle">12:00</text><text x="570" y="40" text-anchor="middle">18:00</text><text x="760" y="40" text-anchor="end">24:00</text>
+            <text x="244" y="40" style="fill: var(--brand-ink)">07:30 digest</text>
+          </svg>
+          <div class="cols c200" style="gap: 12px">
+            <div class="row top g8"><span class="switch on" role="img" aria-label="On" style="margin-top: 2px"></span><div class="col g0"><span class="small strong">Quiet hours, 22:00 to 07:00</span><span class="xs faint">Push waits until morning. Email is not held</span></div></div>
+            <div class="row top g8"><span class="switch on" role="img" aria-label="On" style="margin-top: 2px"></span><div class="col g0"><span class="small strong">A hand-off comes through</span><span class="xs faint">A held session expires after 60 minutes</span></div></div>
+            <div class="row top g8"><span class="switch on" role="img" aria-label="On" style="margin-top: 2px"></span><div class="col g0"><span class="small strong">One digest a day, at 07:30</span><span class="xs faint">Tasks due today, and what went out yesterday</span></div></div>
+          </div>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>Never held back: a hand-off that is waiting, a mailbox that paused itself, a stop of all outbound work.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Recent</h3><span class="small faint">10 since Monday</span><button type="button" class="btn sm ghost">All[[ic:right s12]]</button></div>
+        <div class="list">
+          <div class="li top sel"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2); border-color: var(--brand); color: var(--brand-ink); background: var(--brand-wash)">[[ic:hand s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">A hand-off waits</span><span class="mono xs faint">09:40</span></div><span class="small strong">Play Console is asking for a sign-in code</span><div class="row wrap g6"><span class="tag">push</span><span class="tag">email</span><span class="xs c-brand strong">Not opened yet</span><span class="grow"></span><a class="btn sm ink" href="BrowserSession.dc.html">Open</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:chat s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">An agent asks</span><span class="mono xs faint">09:37</span></div><span class="small strong">MrFix supervisor: is the price per seat public?</span><div class="row wrap g6"><span class="xs faint">In the app only</span><span class="grow"></span><a class="link xs" href="Chats.dc.html">Answer</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:inbox s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">A lead replied</span><span class="mono xs faint">08:12</span></div><span class="small strong">Interested: Marit S. of Vindfang Arkitekter asks for a demo</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">Opened 08:20 · an answer is drafted</span><span class="grow"></span><a class="link xs" href="Inbox.dc.html">Inbox</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:approve s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">An approval waits</span><span class="mono xs faint">07:26</span></div><span class="small strong">Bluesky and Mastodon posts for hopsesh 0.9</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">Not opened · goes out on Thursday</span><span class="grow"></span><a class="link xs" href="Approvals.dc.html">Review</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:approve s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">An approval waits</span><span class="mono xs faint">05:10</span></div><span class="small strong">LinkedIn post: how a plan review catches clashes before the site does</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">at 07:00, after quiet hours · not opened</span><span class="grow"></span><a class="link xs" href="Draft.dc.html">Review</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:approve s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">An approval waits</span><span class="mono xs faint">04:52</span></div><span class="small strong">Google Play listing for Pad: experiment B</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">at 07:00, after quiet hours · not opened</span><span class="grow"></span><a class="link xs" href="Approvals.dc.html">Review</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:approve s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">An approval waits</span><span class="mono xs faint">Mon 22:14</span></div><span class="small strong">Nordic studios, second wave: emails to 38 more studios</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">at 07:00 · opened 08:15 · still waits</span><span class="grow"></span><a class="link xs" href="Approvals.dc.html">Review</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:plug s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">A connection lost its health</span><span class="mono xs faint">Mon 18:02</span></div><span class="small strong">Bing Webmaster Tools refused its key</span><div class="row wrap g6"><span class="tag">email</span><span class="xs faint">Opened Mon 18:30</span><span class="grow"></span><a class="link xs" href="Connections.dc.html">Reconnect</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:inbox s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">A lead replied</span><span class="mono xs faint">Mon 16:44</span></div><span class="small strong">Interested: a studio in Gothenburg asks for a demo</span><div class="row wrap g6"><span class="tag">push</span><span class="xs faint">Opened 16:46 · answered</span><span class="grow"></span><a class="link xs" href="Inbox.dc.html">Inbox</a></div></div></div>
+          <div class="li top"><span style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); color: var(--ink-2)">[[ic:calendar s14]]</span><div class="body" style="gap: 3px"><div class="row spread g8"><span class="xs faint" style="letter-spacing: .02em">A task is due</span><span class="mono xs faint">Mon 14:10</span></div><span class="small strong">Reply to a maker’s comment on Product Hunt</span><div class="row wrap g6"><span class="tag">digest</span><span class="xs faint">In Tuesday’s digest</span><span class="grow"></span><a class="link xs" href="Main.dc.html">Today</a></div></div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Where they reach you</h3></div>
+        <div class="list">
+          <div class="li">[[ic:phone]]<div class="body"><span class="small strong">Dana’s iPhone</span><span class="xs faint">SuperSEO app · last push delivered 09:40:03</span></div><span class="chip ok">Push on</span></div>
+          <div class="li">[[ic:mail]]<div class="body"><span class="small strong mono">dana@codonic.dev</span><span class="xs faint">Single notices, and a digest at 07:30 your time</span></div><span class="chip ok">Verified</span></div>
+          <div class="li">[[ic:screen]]<div class="body"><span class="small strong">This browser</span><span class="xs faint">The bell at the top, and the count on Approvals</span></div><span class="chip plain line">Always</span></div>
+        </div>
+        <div class="card-f">[[ic:plus s14]]<span>Add a phone by signing in to the app on it.</span></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3>You can approve from a notification</h3><span class="tag">phone</span><a class="btn sm ghost" href="PhoneApproval.dc.html">On the phone[[ic:right s12]]</a></div>
+    <div class="card-b col g20">
+      <ol class="way">
+        <li class="done" style="padding-right: 16px"><b>The notice arrives</b>It says that something waits, and for which product</li>
+        <li class="done" style="padding-right: 16px"><b>The phone’s own unlock</b>Face, finger or passcode. The phone’s, not ours</li>
+        <li class="now" style="padding-right: 16px"><b>The exact payload, first</b>The whole text, where it goes, and its hash</li>
+        <li><b>Approve, or open it</b>One tap approves that payload and no other</li>
+      </ol>
+      <div class="cols c240" style="gap: 20px">
+        <div class="col g8">
+          <span class="eyebrow">On the lock screen</span>
+          <div class="well col g8" style="background: var(--card)">
+            <div class="row g8"><span style="display: grid; place-items: center; width: 22px; height: 22px; flex: none">[[logo]]</span><span class="small strong grow">SuperSEO</span><span class="mono xs faint">07:00</span></div>
+            <div class="col g2"><span class="small strong">An approval waits</span><span class="small dim">A LinkedIn post for MrFix, in your name.</span></div>
+            <div class="row g6 xs faint">[[ic:lock s12]]<span>Unlock to see the exact text</span></div>
+          </div>
+          <span class="xs faint pretty">A locked phone shows no text of a draft, no name of a lead and no address. It says only that something waits. This one was asked for at 05:10, inside quiet hours, so the push came at 07:00.</span>
+          <div class="note mt8">[[ic:clock]]<span><b>If you do nothing, nothing goes out.</b> The request waits in Approvals for 7 days, and the 07:30 digest lists it again.</span></div>
+        </div>
+        <div class="col g8">
+          <span class="eyebrow">After the phone’s own unlock</span>
+          <div class="well col g8" style="background: var(--card); border-color: var(--line-2)">
+            <div class="row g8"><span style="display: grid; place-items: center; width: 22px; height: 22px; flex: none">[[logo]]</span><span class="small strong grow">SuperSEO</span><span class="mono xs faint">07:00</span></div>
+            <div class="row wrap g6"><span class="pdot mrfix" style="margin: 0"></span><span class="small strong">LinkedIn post, as Dana Reyes</span></div>
+            <div class="panel small" style="line-height: 19px">A plan review should catch a clash before the site does. This is the checklist we run on every plan set before it goes out, and the three places where a second reader finds what the author no longer sees. I make MrFix, which does the second reading.</div>
+            <div class="row g6" style="flex-wrap: nowrap"><span class="route">LinkedIn API</span><span class="tag">payload 9f2c…41d7</span></div>
+            <div class="row g8"><button type="button" class="btn primary grow">[[ic:check s14]]Approve this text</button><button type="button" class="btn grow">Open the draft</button></div>
+          </div>
+          <span class="xs faint pretty">The whole payload is shown before the button can be pressed. 8 of 8 checks passed on this text.</span>
+        </div>
+        <div class="col g8">
+          <span class="eyebrow">What is written down when you approve</span>
+          <div class="well" style="background: var(--card)">
+            <div class="dl" style="font-size: 12px; line-height: 17px">
+              <dt>Approved by</dt><dd>Dana Reyes, herself</dd>
+              <dt>Through</dt><dd>A notification, on Dana’s iPhone</dd>
+              <dt>Unlocked with</dt><dd>The phone’s own check, a moment before</dd>
+              <dt>Payload</dt><dd class="mono">9f2c…41d7</dd>
+              <dt>Leaves by</dt><dd><span class="route">LinkedIn API</span></dd>
+              <dt>Good until</dt><dd>Tue 19 Jan, 05:10. Then it must be asked again</dd>
+            </div>
+          </div>
+          <span class="xs faint pretty">The approval is bound to that hash. If the text changes by one character, the notice is withdrawn and a new one is sent.</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:shieldok s14]]<span>Only your own tap approves. An agent can bring you to an approval, and can never give one.</span><span class="grow"></span><a class="link" href="Approvals.dc.html">Approvals</a></div>
+  </section>
+</div>

@@ -1,0 +1,238 @@
+<!--
+name: Settings
+title: Settings
+page: setup
+row: Connections and accounts
+order: 4
+shell: app
+nav: settings
+crumbs: Codonic / Settings
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Codonic · the organization</div>
+      <h1 class="mt4">Four people work here. Any member may approve a release.</h1>
+      <p class="sub">Who is in, what each role may do, how much the agents show you while they work, and how much of the platform’s own material Codonic sees.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="AccessLog.dc.html">[[ic:history s14]]Access log</a>
+      <button type="button" class="btn ink">[[ic:plus s14]]Invite a person</button>
+    </div>
+  </div>
+
+  <nav class="tabs flat" aria-label="Settings sections">
+    <a class="tab on" href="Settings.dc.html">Organization</a>
+    <a class="tab" href="Notifications.dc.html">Notifications</a>
+    <a class="tab" href="AgentLogins.dc.html">Agent logins<span class="count">1</span></a>
+    <a class="tab" href="AccessLog.dc.html">Access log</a>
+    <a class="tab" href="Data.dc.html">Data<span class="tag">Power</span></a>
+  </nav>
+
+  <div class="sechead"><span class="idx">01</span><h2>People</h2><span class="rule"></span><span class="small faint">4 members · 1 invitation open · 1 agent login</span></div>
+
+  <section class="card">
+    <div class="scrollx">
+      <table class="t" style="min-width: 860px; table-layout: fixed">
+        <thead><tr>
+          <th scope="col" style="width: 30%">Person</th><th scope="col" style="width: 15%">Role</th><th scope="col" style="width: 17%">Approves releases</th><th scope="col" style="width: 15%">Signs in with</th><th scope="col" style="width: 13%">Last active</th><th scope="col" style="width: 10%" aria-label="Action"></th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 10px"><span class="av lg">DR</span><div class="cell2"><span class="row g6"><span class="strong">Dana Reyes</span><span class="tag">you</span></span><span class="xs faint mono">dana@codonic.dev</span></div></div></th>
+            <td><span class="tag ink">Owner</span></td>
+            <td><div class="cell c-ok">[[ic:check s14]]<span class="small" style="color: var(--ink)">Yes</span></div></td>
+            <td class="small">Google</td>
+            <td class="small"><div class="cell"><span class="dot ok"></span>Now</div></td>
+            <td style="text-align: right"><span class="xs faint">One owner</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 10px"><span class="av lg">OH</span><div class="cell2"><span class="strong">Omar Haddad</span><span class="xs faint mono">omar@codonic.dev</span></div></div></th>
+            <td><select class="select" aria-label="Role of Omar Haddad"><option>Admin</option><option>Member</option><option>Viewer</option></select></td>
+            <td><div class="cell c-ok">[[ic:check s14]]<span class="small" style="color: var(--ink)">Yes</span></div></td>
+            <td class="small">Google</td>
+            <td class="small mono">Today 08:52</td>
+            <td style="text-align: right"><button type="button" class="btn sm icon ghost" aria-label="More for Omar Haddad">[[ic:more s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 10px"><span class="av lg">LW</span><div class="cell2"><span class="strong">Lin Wei</span><span class="xs faint mono">lin@codonic.dev</span></div></div></th>
+            <td><select class="select" aria-label="Role of Lin Wei"><option>Member</option><option>Admin</option><option>Viewer</option></select></td>
+            <td><div class="cell c-ok">[[ic:check s14]]<span class="small" style="color: var(--ink)">Yes</span></div></td>
+            <td class="small">Email link</td>
+            <td class="small mono">Mon 17:20</td>
+            <td style="text-align: right"><button type="button" class="btn sm icon ghost" aria-label="More for Lin Wei">[[ic:more s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 10px"><span class="av lg">SO</span><div class="cell2"><span class="strong">Sam Okafor</span><span class="xs faint mono">sam@codonic.dev</span></div></div></th>
+            <td><select class="select" aria-label="Role of Sam Okafor"><option>Viewer</option><option>Member</option><option>Admin</option></select></td>
+            <td><span class="small faint">No. Reads only</span></td>
+            <td class="small">Email link</td>
+            <td class="small mono">Wed 6 Jan</td>
+            <td style="text-align: right"><button type="button" class="btn sm icon ghost" aria-label="More for Sam Okafor">[[ic:more s14]]</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell" style="gap: 10px"><span class="av lg" style="background: transparent; border: 1px dashed var(--line-2); color: var(--ink-3)">[[ic:mail s14]]</span><div class="cell2"><span class="mono small">kai@codonic.dev</span><span class="xs faint">Invited by Omar on Sat 9 Jan</span></div></div></th>
+            <td><span class="tag">Member</span></td>
+            <td><span class="small faint">Once they join</span></td>
+            <td><span class="chip wait">Invitation open</span></td>
+            <td class="small faint">Expires Sat 16 Jan</td>
+            <td style="text-align: right"><button type="button" class="btn sm">Resend</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="row wrap end" style="align-items: flex-end; gap: 12px; padding: 14px 16px; border-top: 1px solid var(--line); background: var(--chart)">
+      <div class="field" style="flex: 3 1 260px"><label for="inv-mail">Invite by email</label><input class="input" id="inv-mail" type="email" placeholder="name@codonic.dev"></div>
+      <div class="field" style="flex: 1 1 160px"><label for="inv-role">Role</label><select class="select" id="inv-role"><option>Member</option><option>Admin</option><option>Viewer</option></select></div>
+      <button type="button" class="btn">[[ic:send s14]]Send the invitation</button>
+      <span class="small faint" style="flex: 2 1 240px; padding-bottom: 7px">Only a person invites a person. An invitation lasts 7 days and can be revoked.</span>
+    </div>
+    <div class="card-f">[[ic:history s14]]<span>A role changes at once. Every change is written to the audit log with the person who made it.</span><span class="grow"></span><a class="link" href="AccessLog.dc.html">Access log</a></div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>What each role may do</h3><span class="small faint">A role counts in this app only</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 620px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 44%">May</th><th scope="col" style="width: 14%">Owner</th><th scope="col" style="width: 14%">Admin</th><th scope="col" style="width: 14%">Member</th><th scope="col" style="width: 14%">Viewer</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row">Read everything Codonic has here</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td></tr>
+              <tr><th scope="row">Work on products, campaigns, drafts, leads and chats</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td></tr>
+              <tr class="sel"><th scope="row"><span class="strong">Approve a release</span></th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td></tr>
+              <tr><th scope="row">Take over a browser session that stopped for a person</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="small dim">Own accounts</td><td class="faint">–</td></tr>
+              <tr><th scope="row">Give a coding agent a login</th><td class="small dim">Any level</td><td class="small dim">Any level</td><td class="small dim">Up to Operate</td><td class="small dim">Read only</td></tr>
+              <tr><th scope="row">Members, roles and invitations</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td></tr>
+              <tr><th scope="row">Connections, accounts and runners</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td></tr>
+              <tr><th scope="row">The autonomy table, routes per site and budgets</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td></tr>
+              <tr><th scope="row">Instructions for the whole organization</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td></tr>
+              <tr><th scope="row">Billing, and deleting the organization</th><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td><td class="faint">–</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>An agent login can never hold more than the person behind it, and never the highlighted row.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Who may approve a release</h3><span class="tag">set by an admin</span></div>
+        <div class="list" role="radiogroup" aria-label="Who may approve a release">
+          <div class="li top sel"><button type="button" class="radio on" role="radio" aria-checked="true" aria-label="Any member" style="margin-top: 2px"></button><div class="body"><span class="small strong">Any member</span><span class="small dim">Owner, admins and members. Today that is Dana, Omar and Lin.</span></div><span class="tag">default</span></div>
+          <div class="li top"><button type="button" class="radio" role="radio" aria-checked="false" aria-label="Admins only" style="margin-top: 2px"></button><div class="body"><span class="small strong">Admins only</span><span class="small dim">Members prepare. The owner and admins approve.</span></div></div>
+          <div class="li top"><button type="button" class="radio" role="radio" aria-checked="false" aria-label="The member who owns the connected account" style="margin-top: 2px"></button><div class="body"><span class="small strong">The member who owns the connected account</span><span class="small dim">Whoever connected the account a release leaves from, and nobody else.</span></div></div>
+        </div>
+        <div class="card-b tight col g8" style="border-top: 1px solid var(--line); background: var(--chart)">
+          <div class="row top g8 small">[[ic:lock s14]]<span><b>Always, whatever is chosen:</b> a post from a person’s own account is approved by that person. Nothing goes out in a name without that person’s yes to the exact text.</span></div>
+          <div class="row top g8 small">[[ic:bot s14]]<span>An agent never approves. A coding agent gets <span class="mono">pending_approval</span> and a link for you.</span></div>
+          <div class="row top g8 small">[[ic:shield s14]]<span>The rule is changed here and nowhere else, by an admin. Choosing another line asks you to confirm before anything changes: <span class="mono">settings.approver_rule_set</span> · DANGER.</span></div>
+        </div>
+        <div class="card-f"><span>4 approvals wait now.</span><span class="grow"></span><a class="link" href="Approvals.dc.html">Approvals</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Agent logins</h3><a class="btn sm ghost" href="AgentLogins.dc.html">All[[ic:right s12]]</a></div>
+        <div class="list">
+          <div class="li top"><span class="ag" style="margin-top: 2px">[[ic:terminal s14]]</span><div class="body"><span class="small strong">Dana’s coding agent</span><span class="small dim">Acts as Dana Reyes. Renewed every 30 days, next on Tue 2 Feb.</span></div><span class="chip sea">Operate</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">02</span><h2>What you see of the work</h2><span class="rule"></span><span class="small faint">Recording never changes with either setting</span></div>
+
+  <div class="cols c420">
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>How much agents show you in the page</h3><span class="tag">yours · this app</span></div>
+      <div class="card-b col g12" style="flex: 1">
+        <div class="seg" role="group" aria-label="Showing level" style="align-self: flex-start">
+          <button type="button">off</button><button type="button">result</button><button type="button" class="on">checkpoints</button><button type="button">steps</button>
+        </div>
+        <div class="dl">
+          <dt class="mono small">off</dt><dd class="small dim">Nothing moves unless you ask for it</dd>
+          <dt class="mono small">result</dt><dd class="small dim">Each finished result, once</dd>
+          <dt class="mono small strong" style="color: var(--ink)">checkpoints</dt><dd class="small"><b>Also where work is running, decisions and failures.</b> The default</dd>
+          <dt class="mono small">steps</dt><dd class="small dim">Every step, as it happens</dd>
+        </div>
+        <div class="col g6">
+          <span class="eyebrow">What it looks like at this level</span>
+          <div class="agentbar" style="flex: none; border-radius: var(--r2)"><span class="pulse"></span><b>Dana’s coding agent</b><span>is showing you the draft it just saved</span><span class="grow"></span><button type="button" class="btn">Stop showing</button></div>
+        </div>
+      </div>
+      <div class="card-f">[[ic:info s14]]<span>The page never moves while you type, have a dialog open or hold unsaved edits. Showing never slows the work.</span></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>How much of the platform’s own material Codonic sees</h3></div>
+      <div class="card-b col g16" style="flex: 1">
+        <ol class="way">
+          <li class="done" style="padding-right: 10px"><b>Outcomes</b>What was done and what it brought</li>
+          <li class="done" style="padding-right: 10px"><b>Summaries</b>And a summary of why</li>
+          <li class="now" style="padding-right: 10px"><b>Read</b>And the instructions, playbooks and knowledge behind it</li>
+          <li><b class="faint">Full</b>And what was learned across customers</li>
+        </ol>
+        <div class="row wrap g8">
+          <span class="chip brand">Codonic is at Read</span>
+          <span class="chip plain line">[[ic:lock s12]]Ceiling set by the platform: Full</span>
+        </div>
+        <p class="small dim pretty">This covers only what the platform owns. What is Codonic’s own is always open to Codonic: its runs, drafts, numbers and lessons. Above your level, a block is replaced by a labelled placeholder, in the page, for your coding agent, in exports and in the query console alike.</p>
+      </div>
+      <div class="card-f">[[ic:sliders s14]]<span>Power mode is your own switch inside this ceiling.</span><span class="grow"></span><a class="link" href="Instructions.dc.html">Instructions</a><a class="link" href="Knowledge.dc.html">Knowledge</a></div>
+    </section>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">03</span><h2>The organization</h2><span class="rule"></span><span class="small faint">superseo.codonic.dev</span></div>
+
+  <div class="cols c340">
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Languages</h3><button type="button" class="btn sm">[[ic:plus s12]]Add a locale</button></div>
+      <div class="list">
+        <div class="li"><span class="tag ink">en</span><div class="body"><span class="small strong">English</span><span class="xs faint">2,418 strings · complete</span></div><span class="chip ok">In use</span></div>
+        <div class="li" style="background: var(--chart)"><span class="tag">+</span><div class="body"><span class="small strong">Another language</span><span class="xs faint">A catalog of strings. No change to the app itself</span></div><span class="small faint">None yet</span></div>
+      </div>
+      <div class="card-b tight" style="border-top: 1px solid var(--line); flex: 1">
+        <div class="dl">
+          <dt>Your locale</dt><dd class="small">English · follows this device</dd>
+          <dt>Dates</dt><dd class="small mono">12 Jan 2027 · 09:52 UTC</dd>
+          <dt>Numbers</dt><dd class="small mono">1,840 · $6.00 · 12.4%</dd>
+          <dt>Direction</dt><dd class="small">Left to right. Right to left is ready</dd>
+        </div>
+      </div>
+      <div class="card-f"><span>The language of a draft, an email or a store listing belongs to its campaign, not to this setting.</span></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Billing</h3><span class="tag buff">Internal</span></div>
+      <div class="card-b col g12" style="flex: 1">
+        <div class="col g2"><span class="eyebrow">Plan</span><span class="display" style="font-size: 28px; line-height: 32px">Internal</span><span class="small dim">Codonic runs this for itself. No invoice, no seats to buy.</span></div>
+        <div class="col g6">
+          <div class="row spread small"><span class="dim">Model calls today</span><span class="mono">$1.84 of $6.00</span></div>
+          <div class="prog sea"><i style="width: 31%"></i></div>
+          <span class="src">Cost ledger · 12 Jan, 09:52 UTC</span>
+        </div>
+        <div class="dl">
+          <dt>People</dt><dd class="small">4, no limit</dd>
+          <dt>Products</dt><dd class="small">3, no limit</dd>
+          <dt>X reads</dt><dd class="small mono">$8.40 of $25.00 in January</dd>
+        </div>
+      </div>
+      <div class="card-f"><span>Budgets are set in Control.</span><span class="grow"></span><a class="link" href="Control.dc.html">Control</a></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Sign-in and the organization</h3></div>
+      <div class="list">
+        <div class="li top"><div class="body"><span class="small strong">The platform may sign in to sites</span><span class="small dim">From the vault, typed as key presses. Off: you sign in yourself in the live view.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
+        <div class="li top"><div class="body"><span class="small strong">Sign-in with a link sent by email</span><span class="small dim">Beside Google. Off: everyone signs in with Google.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
+        <div class="li top"><div class="body"><span class="small strong">Support may view as you</span><span class="small dim">30 minutes, read-only, with a reason. Each visit is in your access log.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
+      </div>
+      <div class="card-b tight row g12" style="border-top: 1px solid var(--line); margin-top: auto">
+        <div class="col g2 grow"><span class="small strong">Delete Codonic</span><span class="xs faint">Rows and files go as one. The owner approves it here. An agent can only ask.</span></div>
+        <button type="button" class="btn danger sm">Delete</button>
+      </div>
+    </section>
+  </div>
+</div>

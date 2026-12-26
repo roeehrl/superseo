@@ -1,0 +1,247 @@
+<!--
+name: Calendar
+title: Calendar
+page: daily
+row: The daily loop
+order: 7
+shell: app
+nav: calendar
+crumbs: Codonic / Calendar
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">January 2027 · weeks 1 to 4 · today is Tuesday 12</div>
+      <h1 class="mt4">Thursday carries the week: hopsesh 0.9, then Show HN.</h1>
+      <p class="sub">Every dated thing across the three products. A gate or a lead time is drawn as a span, so you can see what has to be true before a date holds.</p>
+    </div>
+    <div class="actions">
+      <div class="seg" role="group" aria-label="View"><button type="button" class="on">Month</button><button type="button">Week</button><button type="button">List</button></div>
+      <button type="button" class="btn icon" aria-label="Previous month">[[ic:left s14]]</button>
+      <button type="button" class="btn">Today</button>
+      <button type="button" class="btn icon" aria-label="Next month">[[ic:right s14]]</button>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card" style="overflow: hidden">
+        <div class="card-h">
+          <h3>January 2027</h3>
+          <div class="seg" role="group" aria-label="Products shown">
+            <button type="button" class="on">All</button><button type="button"><span class="pdot mrfix"></span>MrFix</button><button type="button"><span class="pdot pad"></span>Pad</button><button type="button"><span class="pdot hopsesh"></span>hopsesh</button>
+          </div>
+        </div>
+        <div class="row wrap" style="gap: 6px 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--chart); font-size: 11.500px; color: var(--ink-2)">
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; background: var(--wash-2); border: 1px solid var(--line-2)"></span>runs over days</span>
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; border: 1px dashed var(--ink-2); background: var(--card)"></span>a gate: must be met by its end</span>
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--wash-2) 0 4px, var(--card) 4px 7px)"></span>a lead time or a hold</span>
+          <span class="grow"></span>
+          <span class="row g6"><span style="width: 14px; height: 10px; border-radius: 2px; border: 2px solid var(--brand); background: var(--card)"></span>needs you</span>
+          <span class="row g6">[[ic:check s12]]went out</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+          <span class="eyebrow" style="padding: 7px 8px">Mon</span><span class="eyebrow" style="padding: 7px 8px">Tue</span><span class="eyebrow" style="padding: 7px 8px">Wed</span><span class="eyebrow" style="padding: 7px 8px">Thu</span><span class="eyebrow" style="padding: 7px 8px">Fri</span><span class="eyebrow" style="padding: 7px 8px">Sat</span><span class="eyebrow" style="padding: 7px 8px">Sun</span>
+        </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 6; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 6; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">4</span><span class="grow"></span><span class="mono xs faint">week 1</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">5</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">6</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">7</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">8</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">9</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">10</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span>[[ic:flask s12]]<span class="trunc">Listing experiment A · 50% of visitors</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:mail s12]]<span class="trunc">Wave one · 38 studios · steps 1 and 2</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Wave one approved</span>[[ic:check s12]]</div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Promo text: expired</span>[[ic:x s12]]</div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">X post: sent back</span>[[ic:x s12]]</div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post</span>[[ic:check s12]]</div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Directory form</span>[[ic:check s12]]</div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Mastodon post</span>[[ic:check s12]]</div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 6; background: color-mix(in srgb, var(--brand-wash) 60%, var(--card)); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 6; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 6; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">11</span><span class="grow"></span><span class="mono xs faint">week 2</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small strong" style="display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: var(--on-brand)">12</span><span class="xs strong c-brand">today</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">13</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">14</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">15</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">16</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">17</span></div>
+          <div class="row g6" style="grid-column: 1 / 6; grid-row: 2; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span>[[ic:flask s12]]<span class="trunc">Listing experiment A · ends Fri, 14 days</span></div>
+          <div class="row g6" style="grid-column: 1 / 3; grid-row: 3; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:mail s12]]<span class="trunc">Wave one · ends Thu 14</span></div>
+          <div class="row g6" style="grid-column: 3 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:mail s12]]<span class="trunc">Wave two · 38 more studios · 12 a day at most</span></div>
+          <div class="row g6" style="grid-column: 1 / 4; grid-row: 4; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: var(--card); border: 1px dashed #14734A; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot hopsesh" style="margin: 0"></span>[[ic:lock s12]]<span class="trunc">Gate · install line on 3 systems</span></div>
+          <div class="row g6" style="grid-column: 4 / 7; grid-row: 4; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: repeating-linear-gradient(135deg, color-mix(in srgb, #14734A 16%, var(--card)) 0 5px, var(--card) 5px 9px); border: 1px solid color-mix(in srgb, #14734A 50%, var(--card)); font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot hopsesh" style="margin: 0"></span>[[ic:clock s12]]<span class="trunc">Stay and answer · 48 hours</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Bluesky thread</span>[[ic:check s12]]</div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Guide merged</span>[[ic:check s12]]</div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="Main.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Your queue: 9</span>[[ic:right s12]]</a><a href="Approvals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">4 approvals wait</span>[[ic:approve s12]]</a></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="Draft.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post 08:30</span>[[ic:megaphone s12]]</a><a href="ApprovalDetail.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Wave two starts</span>[[ic:mail s12]]</a></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Release 0.9</span>[[ic:flag s12]]</div><a href="Brief.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Show HN 15:00</span>[[ic:hand s12]]</a><a href="Approvals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Bluesky, Mastodon</span>[[ic:megaphone s12]]</a></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">A ends, and is read</span>[[ic:flask s12]]</div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">dev.to article</span>[[ic:megaphone s12]]</div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">48-hour reading</span>[[ic:sounding s12]]</div></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 6; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 6; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">18</span><span class="grow"></span><span class="mono xs faint">week 3</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">19</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">20</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">21</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">22</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">23</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">24</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span>[[ic:flask s12]]<span class="trunc">Listing experiment B · 14 days · waits for your yes</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:mail s12]]<span class="trunc">Wave two · step 2 from Mon 18</span></div>
+          <div class="row g6" style="grid-column: 2 / 5; grid-row: 4; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: repeating-linear-gradient(135deg, color-mix(in srgb, #1F47C7 16%, var(--card)) 0 5px, var(--card) 5px 9px); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span>[[ic:clock s12]]<span class="trunc">Lead time · App Store review</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="ProductAIAnswers.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span>[[ic:sounding s12]]</a><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">B starts, if approved</span>[[ic:flask s12]]</div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">To App Store review</span>[[ic:store s12]]</div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Post: thread recap</span>[[ic:megaphone s12]]</div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Screenshots live</span>[[ic:store s12]]</div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span>[[ic:sounding s12]]</div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 6; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 6; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 6; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">25</span><span class="grow"></span><span class="mono xs faint">week 4</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">26</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">27</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">28</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">29</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">30</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">31</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span>[[ic:flask s12]]<span class="trunc">Listing experiment B · read on Mon 1 Feb</span></div>
+          <div class="row g6" style="grid-column: 1 / 5; grid-row: 3; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:mail s12]]<span class="trunc">Wave two · step 3 · ends Thu 28</span></div>
+          <div class="row g6" style="grid-column: 1 / 4; grid-row: 4; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: var(--card); border: 1px dashed #C7641A; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span>[[ic:lock s12]]<span class="trunc">Gate · 3 facts to confirm</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span>[[ic:sounding s12]]</div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">2 curated lists</span>[[ic:pr s12]]</div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post</span>[[ic:megaphone s12]]</div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Comparison page</span>[[ic:pr s12]]</div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Last email leaves</span>[[ic:mail s12]]</div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">r/ipad weekly thread</span>[[ic:hand s12]]</div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 5; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+        <div class="card-f">[[ic:compass s14]]<span><span class="strong">The planner moved one date this week.</span> The LinkedIn post went from Thursday to Wednesday, so nothing of yours competes with the two hours of Show HN.</span><span class="grow"></span><a class="link" href="ProductPlan.dc.html">Why</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The rest of this week, by the hour</h3><span class="small faint">UTC</span><span class="chip brand">About 2 h 40 min of your time</span></div>
+        <div class="card-b" style="padding-bottom: 18px">
+          <ol class="way">
+            <li style="padding-right: 10px"><span class="mono xs">Wed 08:00</span><b><span class="pdot mrfix" style="display: inline-block; margin: 0 5px 0 0"></span>Wave two starts</b>09:00 in Oslo</li>
+            <li style="padding-right: 10px"><span class="mono xs">Wed 08:30</span><b><span class="pdot mrfix" style="display: inline-block; margin: 0 5px 0 0"></span>LinkedIn post</b>Through the API</li>
+            <li style="padding-right: 10px"><span class="mono xs">Thu 09:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>0.9 is tagged</b>By your team, on GitHub</li>
+            <li style="padding-right: 10px"><span class="mono xs">Thu 09:30</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>Bluesky, Mastodon</b>20 minutes apart</li>
+            <li class="now" style="padding-right: 10px"><span class="mono xs c-brand strong">Thu 15:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>Show HN</b><span class="c-brand">You stay until 17:00</span></li>
+            <li style="padding-right: 10px"><span class="mono xs">Fri 23:59</span><b><span class="pdot pad" style="display: inline-block; margin: 0 5px 0 0"></span>Experiment A ends</b>Read the same day</li>
+            <li><span class="mono xs">Sat 15:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>48-hour reading</b>Stars, cloners, installs</li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The 28-day readings</h3><span class="small faint">One for each product, never read early</span></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr))">
+          <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><div class="row g8"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span class="grow"></span><span class="mono small">Mon 18 Jan</span></div><p class="small dim pretty">Four weekly rounds of AI answers on 4 engines: 56 prompts, 8 runs each. Search clicks to 15 Jan.</p></div>
+          <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><div class="row g8"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span class="grow"></span><span class="mono small">Fri 22 Jan</span></div><p class="small dim pretty">Installs and page views from both stores. Experiment A is read apart, on Fri 15.</p></div>
+          <div class="col g4" style="padding: 14px 16px"><div class="row g8"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="grow"></span><span class="mono small">Mon 25 Jan</span></div><p class="small dim pretty">Stars, cloners and Homebrew installs. GitHub keeps traffic for 14 days, so it is collected daily.</p></div>
+        </div>
+        <div class="card-f">[[ic:sounding s14]]<span>A reading compares two windows of 28 days. One change to a page or a listing at a time, so the reading can say what caused what.</span></div>
+      </section>
+    </div>
+
+    <div class="aside narrow">
+      <section class="card">
+        <div class="card-h"><h3>Gates not yet met</h3><span class="badge">4</span></div>
+        <div class="list">
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Install line tested on three systems</span>
+              <div class="prog wait"><i style="width: 66%"></i></div>
+              <span class="xs faint">2 of 3. Windows with Scoop is not run. Lin Wei has it for Wed 13.</span>
+              <span class="xs"><span class="faint">Holds</span> <a class="link" href="Brief.dc.html">Show HN, Thu 14</a></span>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Release 0.9 tagged</span>
+              <span class="xs faint">The newest tag is v0.8.2. Planned for Thu 14, 09:00 UTC. Read from GitHub.</span>
+              <span class="xs"><span class="faint">Holds</span> Show HN and 3 posts</span>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot mrfix" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Three facts to confirm</span>
+              <span class="xs faint">The comparison with Sheetwise needs them on the fact sheet. Only you can confirm a fact.</span>
+              <span class="xs"><span class="faint">Holds</span> Comparison page, Thu 28</span>
+              <a class="btn sm" href="ProductProfile.dc.html" style="align-self: flex-start; margin-top: 2px">Confirm them</a>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">The project is 30 days old</span>
+              <span class="xs faint">Curated lists ask for it. It is met by itself on Tue 26 Jan.</span>
+              <span class="xs"><span class="faint">Holds</span> Pull requests to 2 lists</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-f">[[ic:lock s14]]<span>A task behind a gate is not queued for you.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Dated changes the planner tracks</h3></div>
+        <div class="card-b" style="padding: 14px">
+          <ul class="tl">
+            <li class="wait"><div class="when">March 2027 · in about 7 weeks</div><div class="small strong">Reddit’s public API closes</div><div class="xs faint">Listening moves to Reddit’s own keyword monitor, read through the browser. Pad’s 3 communities are switched in February.</div></li>
+            <li><div class="when">30 March 2027 · in 77 days</div><div class="small strong">The next MCP revision</div><div class="xs faint">The connector your coding agent uses is tested against it before the date.</div></li>
+            <li style="padding-bottom: 0"><div class="when">30 June 2027 · in 169 days</div><div class="small strong">Chrome Web Store API v1 ends</div><div class="xs faint">None of your 3 products is there. Kept on the list in case one is added.</div></li>
+          </ul>
+        </div>
+        <div class="card-f"><span class="src">Rulebook and learning ledger · checked 11 Jan</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Room left this week</h3></div>
+        <div class="card-b col g12" style="padding: 14px">
+          <div class="col g4"><div class="row spread small"><span>Outreach mailbox, a day</span><span class="mono">12 of 14</span></div><div class="prog wait"><i style="width: 86%"></i></div><span class="xs faint">From Wed 13, if you approve wave two. Wave one’s last emails go first</span></div>
+          <div class="col g4"><div class="row spread small"><span>LinkedIn, your profile</span><span class="mono">1 of 2</span></div><div class="prog"><i style="width: 50%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>r/ipad</span><span class="mono">1 of 2</span></div><div class="prog"><i style="width: 50%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>Bluesky, hopsesh</span><span class="mono">2 of 5</span></div><div class="prog"><i style="width: 40%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>Hacker News, Show HN</span><span class="mono">1 of 1</span></div><div class="prog brand"><i style="width: 100%"></i></div><span class="xs faint">One for a release of this size. No repost for months</span></div>
+        </div>
+        <div class="card-f"><span class="src">Rulebook pacing · counted with what is planned</span></div>
+      </section>
+    </div>
+  </div>
+</div>

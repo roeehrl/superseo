@@ -1,0 +1,87 @@
+<!--
+name: SignIn
+title: Sign in
+page: daily
+row: Getting started
+order: 20
+shell: bare
+barehead: <span class="eyebrow">superseo.codonic.dev</span>
+-->
+<div class="barebody" style="padding: 0; gap: 0; flex-direction: row; flex-wrap: wrap; align-items: stretch">
+  <section class="contours" style="flex: 7 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 32px; padding: 88px 72px 40px; border-right: 1px solid var(--line)">
+    <div class="col g20" style="max-width: 600px">
+      <span class="eyebrow">What this is</span>
+      <h1 style="font-size: 54px; line-height: 58px; letter-spacing: -0.03em">Your products get found. Nothing goes out without your yes.</h1>
+      <p class="lg dim pretty" style="max-width: 52ch">SuperSEO works on search, AI answers, app stores, GitHub, communities and email outreach. Agents learn each product, plan, listen and draft. A person approves every text that leaves in their name.</p>
+    </div>
+
+    <ol class="way" style="max-width: 672px" aria-label="How the work moves">
+      <li class="done"><b>Learn</b>The product, from its links</li>
+      <li class="done"><b>Plan</b>By product type</li>
+      <li class="done"><b>Draft</b>Checked against your facts</li>
+      <li class="now"><b style="color: var(--brand-ink)">You approve</b>The exact text</li>
+      <li><b>It goes out</b>By API, browser or your hand</li>
+      <li><b>Measure</b>In 28-day windows</li>
+    </ol>
+
+    <div class="grow"></div>
+
+    <div class="cols c160" style="gap: 0; border: 1px solid var(--line-2); border-radius: var(--r2); background: var(--card)">
+      <div class="col g4" style="padding: 12px 14px">
+        <span class="eyebrow">Where</span>
+        <span class="small">superseo.codonic.dev, the app of Codonic. Internal.</span>
+      </div>
+      <div class="col g4" style="padding: 12px 14px; border-left: 1px solid var(--line)">
+        <span class="eyebrow">Sessions</span>
+        <span class="small">You stay signed in for 30 days, or until 14 days pass without use.</span>
+      </div>
+      <div class="col g4" style="padding: 12px 14px; border-left: 1px solid var(--line)">
+        <span class="eyebrow">Record</span>
+        <span class="small">Every sign-in is written to your organization’s access log.</span>
+      </div>
+      <div class="col g4" style="padding: 12px 14px; border-left: 1px solid var(--line)">
+        <span class="eyebrow">Status</span>
+        <span class="small row g6"><span class="dot ok"></span>All services normal</span>
+        <span class="mono xs faint">checked 08:40 UTC</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="flex: 5 1 440px; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; padding: 56px 48px 40px">
+    <div class="card" style="width: 100%; max-width: 432px">
+      <div class="card-b col g16" style="padding: 28px 28px 24px">
+        <div class="col g4">
+          <h2 style="font-size: 24px; line-height: 30px">Sign in</h2>
+          <p class="dim">Continue with Google, or get a link by email.</p>
+        </div>
+        <div class="col g6">
+          <button type="button" class="btn primary lg block">[[ic:user]]Continue with Google</button>
+          <span class="xs faint center">We ask Google only who you are: your name and email.</span>
+        </div>
+        <div class="row g12"><span class="hr grow"></span><span class="eyebrow">or</span><span class="hr grow"></span></div>
+        <div class="field">
+          <label for="si-email">Work email</label>
+          <input id="si-email" class="input" type="email" value="dana@codonic.dev" style="min-height: 40px; font-size: 14px">
+        </div>
+        <div class="col g6">
+          <button type="button" class="btn lg block">[[ic:mail]]Email me a sign-in link</button>
+          <span class="xs faint center">Works once, for 15 minutes, in the browser that asked for it.</span>
+        </div>
+      </div>
+      <div class="card-f"><span>No account? An owner invites you.</span><span class="grow"></span><span class="faint" style="white-space: nowrap">Ask your owner for help</span></div>
+    </div>
+
+    <div class="card chart" style="width: 100%; max-width: 432px">
+      <div class="card-b tight row top g12">
+        <span class="row" style="width: 32px; height: 32px; border-radius: 50%; background: var(--ok-wash); color: var(--ok); justify-content: center; flex: none">[[ic:mail]]</span>
+        <div class="col g4 grow">
+          <div class="row spread g8"><span class="strong">The link is on its way</span><span class="chip ok">Sent 08:41</span></div>
+          <span class="small dim pretty">To dana@codonic.dev. Open it in this browser. A link opened anywhere else signs nobody in.</span>
+          <div class="row g8 mt4"><button type="button" class="btn sm">Send again in 0:42</button><button type="button" class="btn sm ghost">Use another email</button></div>
+        </div>
+      </div>
+    </div>
+
+    <a class="note sea" href="OAuthApprove.dc.html" style="width: 100%; max-width: 432px">[[ic:bot]]<span><b>Signing in a coding agent?</b> It opens its own approval page here. It never sees your sign-in, and you choose its level.</span></a>
+  </section>
+</div>

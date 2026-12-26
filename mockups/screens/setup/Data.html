@@ -1,0 +1,292 @@
+<!--
+name: Data
+title: Data
+page: setup
+row: Connections and accounts
+order: 5
+shell: app
+nav: settings
+mode: power
+crumbs: Codonic / Settings / Data
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Power mode · Codonic’s own records</div>
+      <h1 class="mt4">Ask your own data. Nothing on this page can change it.</h1>
+      <p class="sub">A read-only console over the same rows your coding agent reads. Exports, webhooks and trace export carry the data out, and the last table says how long each kind is kept.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:link s14]]Add a webhook</button>
+      <button type="button" class="btn ink">[[ic:download s14]]New export</button>
+    </div>
+  </div>
+
+  <nav class="tabs flat" aria-label="Settings sections">
+    <a class="tab" href="Settings.dc.html">Organization</a>
+    <a class="tab" href="Notifications.dc.html">Notifications</a>
+    <a class="tab" href="AgentLogins.dc.html">Agent logins<span class="count">1</span></a>
+    <a class="tab" href="AccessLog.dc.html">Access log</a>
+    <a class="tab on" href="Data.dc.html">Data<span class="tag">Power</span></a>
+  </nav>
+
+  <section class="card">
+    <div class="card-h">
+      <h3>Query</h3>
+      <span class="chip plain line">[[ic:lock s12]]Read-only</span>
+      <button type="button" class="btn sm">[[ic:history s12]]History</button>
+      <button type="button" class="btn sm">[[ic:star s12]]Saved 6</button>
+    </div>
+    <div class="card-b">
+      <div class="split">
+        <div class="aside narrow" style="gap: 12px">
+          <div class="field"><label for="tfind">Tables</label><input class="input" id="tfind" type="search" placeholder="Find one of 31"></div>
+          <div style="border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden">
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">products</span><span class="mono xs faint">3</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">campaigns</span><span class="mono xs faint">5</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">tasks</span><span class="mono xs faint">212</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">drafts</span><span class="mono xs faint">164</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">approvals</span><span class="mono xs faint">97</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--wash)"><span class="mono small strong">placements</span><span class="mono xs">58</span></div>
+            <div class="col g0" style="padding: 6px 10px 8px 22px; border-bottom: 1px solid var(--line); background: var(--chart)">
+              <div class="row spread"><span class="mono xs">product</span><span class="mono xs faint">text</span></div>
+              <div class="row spread"><span class="mono xs">venue</span><span class="mono xs faint">text</span></div>
+              <div class="row spread"><span class="mono xs">route</span><span class="mono xs faint">api · browser · hand · pr</span></div>
+              <div class="row spread"><span class="mono xs">posted_by</span><span class="mono xs faint">person · platform</span></div>
+              <div class="row spread"><span class="mono xs">went_out</span><span class="mono xs faint">time</span></div>
+              <div class="row spread"><span class="mono xs">verified_live</span><span class="mono xs faint">time, null</span></div>
+              <div class="row spread"><span class="mono xs">clicks</span><span class="mono xs faint">number</span></div>
+            </div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">leads</span><span class="mono xs faint">126</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">mail_threads</span><span class="mono xs faint">44</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">metric_snapshots</span><span class="mono xs faint">18,420</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">samples</span><span class="mono xs faint">9,408</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">insights</span><span class="mono xs faint">37</span></div>
+            <div class="row spread" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono small">runs</span><span class="mono xs faint">1,306</span></div>
+            <div class="row spread" style="padding: 5px 10px"><span class="mono small">model_calls</span><span class="mono xs faint">22,914</span></div>
+          </div>
+          <span class="xs faint">Showing 13 of 31. Rows are Codonic’s alone: no query can reach another organization.</span>
+        </div>
+
+        <div class="primary" style="gap: 12px">
+          <div class="code"><span class="c">-- Pad: where posts went out in this window, and what each place brought</span>
+<span class="k">select</span> venue, route,
+       <span class="a">count</span>(*)           <span class="k">as</span> placements,
+       <span class="a">sum</span>(clicks)        <span class="k">as</span> clicks,
+       <span class="a">max</span>(verified_live) <span class="k">as</span> last_seen_live
+<span class="k">from</span>   placements
+<span class="k">where</span>  product = <span class="s">'pad'</span>
+  <span class="k">and</span>  went_out &gt;= <span class="k">date</span> <span class="s">'2026-12-15'</span>
+<span class="k">group by</span> venue, route
+<span class="k">order by</span> clicks <span class="k">desc</span>
+<span class="k">limit</span>  50;</div>
+          <div class="row g8 wrap">
+            <button type="button" class="btn ink">[[ic:play s14]]Run<span class="kbd" style="background: transparent; color: inherit; border-color: currentColor">⌘↵</span></button>
+            <button type="button" class="btn">[[ic:star s14]]Save</button>
+            <span class="small"><span class="dot ok" style="display: inline-block; margin-right: 6px"></span>7 rows in 41 ms</span>
+            <span class="src">Read 12 Jan 2027, 09:52 UTC · 58 rows scanned</span>
+            <span class="grow"></span>
+            <button type="button" class="btn sm">[[ic:download s12]]CSV</button>
+            <button type="button" class="btn sm">[[ic:terminal s12]]Show the call</button>
+          </div>
+          <div class="scrollx" style="border: 1px solid var(--line); border-radius: var(--r2)">
+            <table class="t dense" style="min-width: 600px">
+              <thead><tr>
+                <th scope="col" style="width: 34%">venue</th><th scope="col" style="width: 18%">route</th><th scope="col" style="width: 14%; text-align: right">placements</th><th scope="col" style="width: 12%; text-align: right">clicks</th><th scope="col" style="width: 22%">last_seen_live</th>
+              </tr></thead>
+              <tbody>
+                <tr><th scope="row"><span class="mono small">codonic.dev, guides</span></th><td class="mono small">pr</td><td class="num">2</td><td class="num">148</td><td class="mono small">2027-01-11 08:40</td></tr>
+                <tr><th scope="row"><span class="mono small">reddit, r/ipad</span></th><td class="mono small">hand</td><td class="num">3</td><td class="num">121</td><td class="mono small">2027-01-09 16:02</td></tr>
+                <tr><th scope="row"><span class="mono small">youtube</span></th><td class="mono small">api</td><td class="num">1</td><td class="num">64</td><td class="mono small">2027-01-08 11:20</td></tr>
+                <tr><th scope="row"><span class="mono small">a drawing forum</span></th><td class="mono small">hand</td><td class="num">2</td><td class="num">39</td><td class="mono small">2027-01-05 19:31</td></tr>
+                <tr><th scope="row"><span class="mono small">product hunt</span></th><td class="mono small">hand</td><td class="num">1</td><td class="num">33</td><td class="mono small">2027-01-07 09:15</td></tr>
+                <tr><th scope="row"><span class="mono small">bluesky</span></th><td class="mono small">api</td><td class="num">2</td><td class="num">18</td><td class="mono small">2027-01-10 13:48</td></tr>
+                <tr><th scope="row"><span class="mono small">a directory of drawing tools</span></th><td class="mono small">browser</td><td class="num">1</td><td class="num">9</td><td class="mono small faint">null</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="code dark"><span class="c"># the same question, asked by a coding agent</span>
+<span class="a">superseo_read</span> <span class="k">org.query_run</span>  sql: <span class="s">"select venue, route, count(*) … limit 50"</span>   <span class="c">→ 7 rows · READ · release none</span>
+<span class="c"># and a statement that would change a row, typed here or sent by an agent</span>
+<span class="k">update</span> placements <span class="k">set</span> clicks = 0                                    <span class="c">→</span> <span class="w">refused: read_only. Nothing ran</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:shieldok s14]]<span>A statement that would change anything is refused before it runs. Your level for the platform’s own material, Read, applies to every result here.</span><span class="grow"></span><a class="link" href="Operations.dc.html">Operations</a></div>
+  </section>
+
+  <div class="cols c420">
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Exports</h3><button type="button" class="btn sm">[[ic:chart s12]]Export numbers</button><button type="button" class="btn sm">[[ic:plus s12]]New export</button></div>
+      <div class="scrollx" style="flex: 1">
+        <table class="t" style="min-width: 480px">
+          <thead><tr>
+            <th scope="col" style="width: 40%">What</th><th scope="col" style="width: 16%">Format</th><th scope="col" style="width: 24%">When</th><th scope="col" style="width: 20%">State</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Everything Codonic has</span><span class="xs faint">Rows and files · 184 MB</span></div></th><td><span class="tag">JSONL</span></td><td><div class="cell2"><span class="small">Mon 11 Jan, 02:00</span><span class="xs faint">every week</span></div></td><td><button type="button" class="btn sm">[[ic:download s12]]Get</button></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Placements with clicks</span><span class="xs faint">28 days · 41 KB</span></div></th><td><span class="tag">CSV</span></td><td><div class="cell2"><span class="small">Mon 11 Jan, 06:00</span><span class="xs faint">every Monday</span></div></td><td><button type="button" class="btn sm">[[ic:download s12]]Get</button></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Numbers with their sources</span><span class="xs faint">Value, source, fetch time · 12 MB</span></div></th><td><span class="tag">Parquet</span></td><td><div class="cell2"><span class="small">Fri 1 Jan, 02:00</span><span class="xs faint">every month</span></div></td><td><button type="button" class="btn sm">[[ic:download s12]]Get</button></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Leads and their threads</span><span class="xs faint">Asked for by Omar Haddad</span></div></th><td><span class="tag">CSV</span></td><td><div class="cell2"><span class="small">Today, 09:44</span><span class="xs faint">once</span></div></td><td><div class="cell2" style="gap: 5px"><span class="xs c-sea">Preparing 62%</span><div class="prog sea"><i style="width: 62%"></i></div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-f">[[ic:info s14]]<span>A file can be fetched for 7 days. Your coding agent asks for one with <span class="mono">superseo_file</span>. Export numbers is <span class="mono">metric.export</span>: values with their sources, as a file.</span></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Trace export</h3><span class="chip ok">Sending</span><span class="switch on" role="img" aria-label="On"></span></div>
+      <div class="card-b col g12" style="flex: 1">
+        <div class="dl">
+          <dt>Collector</dt><dd class="mono small" style="overflow-wrap: anywhere">https://otel.codonic.dev/v1/traces</dd>
+          <dt>Format</dt><dd class="small">OpenTelemetry spans over HTTP. One span for each step of a run</dd>
+          <dt>Header</dt><dd class="small"><span class="mono">authorization</span> · set 2 Nov, write-only</dd>
+          <dt>Carries</dt><dd><div class="seg" role="group" aria-label="What a span carries"><button type="button" class="on">Time and cost</button><button type="button">Also what went in and out</button></div></dd>
+        </div>
+        <div class="col g8">
+          <div class="row spread small"><span class="strong">Spans sent today, by hour</span><span class="mono faint">4,180 · 0 dropped</span></div>
+          <svg class="plot" viewBox="0 0 520 64" role="img" aria-label="Spans sent each hour today from midnight to 09:00 UTC, highest at 05:00 and 06:00 when the collectors and overnight runs finish">
+            <path class="axis" d="M0 52H520"></path>
+            <rect class="bar sea" x="4" y="40" width="40" height="12"></rect><rect class="bar sea" x="56" y="36" width="40" height="16"></rect><rect class="bar sea" x="108" y="30" width="40" height="22"></rect><rect class="bar sea" x="160" y="27" width="40" height="25"></rect><rect class="bar sea" x="212" y="18" width="40" height="34"></rect><rect class="bar sea" x="264" y="6" width="40" height="46"></rect><rect class="bar sea" x="316" y="10" width="40" height="42"></rect><rect class="bar sea" x="368" y="24" width="40" height="28"></rect><rect class="bar sea" x="420" y="31" width="40" height="21"></rect><rect class="bar mute" x="472" y="34" width="40" height="18"></rect>
+            <text x="24" y="63" text-anchor="middle">00</text><text x="128" y="63" text-anchor="middle">02</text><text x="232" y="63" text-anchor="middle">04</text><text x="336" y="63" text-anchor="middle">06</text><text x="440" y="63" text-anchor="middle">08</text><text x="492" y="63" text-anchor="middle">09</text>
+          </svg>
+          <span class="src">Last batch 09:51:40 UTC · 312 spans · answered 200 in 86 ms</span>
+        </div>
+      </div>
+      <div class="card-f"><span>One run as a file: open it in Runs and choose Download trace.</span><span class="grow"></span><a class="link" href="Runs.dc.html">Runs</a></div>
+    </section>
+  </div>
+
+  <div class="cols c420">
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Files</h3><span class="small faint">exports, captures and uploads · newest first</span></div>
+      <div class="scrollx" style="flex: 1">
+        <table class="t" style="min-width: 480px">
+          <thead><tr>
+            <th scope="col" style="width: 40%">File</th><th scope="col" style="width: 16%">Kind</th><th scope="col" style="width: 16%">Size</th><th scope="col" style="width: 28%">Made</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Play Console, statistics screen</span><span class="xs faint">What the collector read · PNG</span></div></th><td><span class="tag">capture</span></td><td class="mono small">412 KB</td><td><div class="cell2"><span class="small">Mon 11 Jan, 06:31</span><span class="xs faint">a collector run</span></div></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Placements with clicks</span><span class="xs faint">28 days · CSV</span></div></th><td><span class="tag">export</span></td><td class="mono small">41 KB</td><td><div class="cell2"><span class="small">Mon 11 Jan, 06:00</span><span class="xs faint">the Monday export</span></div></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Everything Codonic has</span><span class="xs faint">Rows and files · JSONL</span></div></th><td><span class="tag">export</span></td><td class="mono small">184 MB</td><td><div class="cell2"><span class="small">Mon 11 Jan, 02:00</span><span class="xs faint">the weekly export</span></div></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Numbers with their sources</span><span class="xs faint">Value, source, fetch time · Parquet</span></div></th><td><span class="tag">export</span></td><td class="mono small">12 MB</td><td><div class="cell2"><span class="small">Fri 1 Jan, 02:00</span><span class="xs faint">the monthly export</span></div></td></tr>
+            <tr><th scope="row"><div class="cell2"><span class="small strong">Pad screenshots for listing B</span><span class="xs faint">2 images · PNG</span></div></th><td><span class="tag">upload</span></td><td class="mono small">3.1 MB</td><td><div class="cell2"><span class="small">Wed 30 Dec, 11:20</span><span class="xs faint">Lin Wei</span></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-f">[[ic:info s14]]<span><span class="mono">file.list</span> shows the files you may read. <span class="mono">file.get</span> gives one, with a link that lasts a short time.</span></div>
+    </section>
+
+    <section class="card" style="display: flex; flex-direction: column">
+      <div class="card-h"><h3>Events</h3><span class="small faint">what a webhook sends, read by number</span></div>
+      <div class="card-b col g12" style="flex: 1">
+        <div class="dl">
+          <dt>Newest</dt><dd class="small"><span class="mono">184215</span> · the cursor an integration reads from</dd>
+          <dt>Kept</dt><dd class="small">14 days. A cursor older than that is answered as too old</dd>
+        </div>
+        <span class="eyebrow">The four events after cursor 184211</span>
+        <div style="border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden">
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono xs" style="flex: 0 0 48px">184215</span><span class="mono xs faint" style="flex: 0 0 60px; white-space: nowrap">09:45:03</span><span class="mono xs grow trunc">handoff.reminded</span><span class="xs faint">session bs-4417</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="mono xs" style="flex: 0 0 48px">184214</span><span class="mono xs faint" style="flex: 0 0 60px; white-space: nowrap">09:42:07</span><span class="mono xs grow trunc">draft.version_saved</span><span class="xs faint">LinkedIn post, version 3</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--brand-wash)"><span class="mono xs" style="flex: 0 0 48px">184213</span><span class="mono xs faint" style="flex: 0 0 60px; white-space: nowrap">09:40:03</span><span class="mono xs grow trunc">handoff.opened</span><span class="xs faint">session bs-4417</span></div>
+          <div class="row g12" style="padding: 5px 10px"><span class="mono xs" style="flex: 0 0 48px">184212</span><span class="mono xs faint" style="flex: 0 0 60px; white-space: nowrap">09:37:22</span><span class="mono xs grow trunc">task.needs_person</span><span class="xs faint">a question from the MrFix supervisor</span></div>
+        </div>
+      </div>
+      <div class="card-f">[[ic:refresh s14]]<span><span class="mono">event.cursor_get</span> gives the newest number, <span class="mono">event.list</span> the events after a cursor. What a paused webhook missed is read this way.</span></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3>Webhooks</h3><span class="small faint">3 addresses · signed · 12 tries over 24 hours, then it pauses itself</span><button type="button" class="btn sm">[[ic:plus s12]]Add a webhook</button></div>
+    <div class="scrollx">
+      <table class="t" style="min-width: 900px; table-layout: fixed">
+        <thead><tr>
+          <th scope="col" style="width: 28%">Address</th><th scope="col" style="width: 26%">Events</th><th scope="col" style="width: 22%">Last delivery</th><th scope="col" style="width: 13%">Last 7 days</th><th scope="col" style="width: 11%" aria-label="Action"></th>
+        </tr></thead>
+        <tbody>
+          <tr class="sel">
+            <th scope="row"><div class="cell2"><span class="mono small" style="overflow-wrap: anywhere">https://hooks.codonic.dev/superseo</span><span class="xs faint">Signing secret set 2 Nov · write-only</span></div></th>
+            <td><div class="row wrap g4"><span class="tag">handoff.opened</span><span class="tag">approval.requested</span></div></td>
+            <td><div class="cell2"><div class="cell"><span class="dot ok"></span><span class="mono small">200</span><span class="small">today 09:40:03</span></div><span class="xs faint">118 ms · the Play Console hand-off</span></div></td>
+            <td><div class="cell2" style="gap: 5px"><span class="mono small">46 of 46</span><div class="prog ok"><i style="width: 100%"></i></div></div></td>
+            <td style="text-align: right"><button type="button" class="btn sm">Send a test</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono small" style="overflow-wrap: anywhere">https://ops.codonic.dev/hooks/leads</span><span class="xs faint">Signing secret set 14 Dec · write-only</span></div></th>
+            <td><div class="row wrap g4"><span class="tag">lead.replied</span><span class="tag">mailbox.paused_itself</span></div></td>
+            <td><div class="cell2"><div class="cell"><span class="dot ok"></span><span class="mono small">200</span><span class="small">today 08:12:06</span></div><span class="xs faint">240 ms · a reply sorted as Interested</span></div></td>
+            <td><div class="cell2" style="gap: 5px"><span class="mono small">9 of 9</span><div class="prog ok"><i style="width: 100%"></i></div></div></td>
+            <td style="text-align: right"><button type="button" class="btn sm">Send a test</button></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="mono small" style="overflow-wrap: anywhere">https://old.codonic.dev/superseo-hook</span><span class="xs c-danger">Paused itself on Sat 9 Jan after 12 tries</span></div></th>
+            <td><div class="row wrap g4"><span class="tag">placement.recorded</span></div></td>
+            <td><div class="cell2"><div class="cell"><span class="dot danger"></span><span class="mono small c-danger">410</span><span class="small">Sat 9 Jan 14:02</span></div><span class="xs faint">The address answers Gone</span></div></td>
+            <td><div class="cell2" style="gap: 5px"><span class="mono small">0 of 12</span><div class="prog"><i style="width: 0%"></i></div></div></td>
+            <td style="text-align: right"><button type="button" class="btn sm">Resume</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols c420" style="gap: 0; border-top: 1px solid var(--line)">
+      <div class="col g8" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <span class="eyebrow">The highlighted delivery, as it was sent</span>
+        <div class="code"><span class="k">POST</span> https://hooks.codonic.dev/superseo
+<span class="a">x-superseo-signature</span>: t=1799833203, v1=5f2a…c41e
+
+{
+  <span class="a">"event"</span>: <span class="s">"handoff.opened"</span>,
+  <span class="a">"id"</span>: <span class="s">"evt_000184213"</span>,
+  <span class="a">"at"</span>: <span class="s">"2027-01-12T09:40:03Z"</span>,
+  <span class="a">"session"</span>: <span class="s">"bs-4417"</span>,
+  <span class="a">"reason"</span>: <span class="s">"sign_in_code"</span>,
+  <span class="a">"product"</span>: <span class="s">"pad"</span>,
+  <span class="a">"open"</span>: <span class="s">"https://superseo.codonic.dev/browser/bs-4417"</span>
+}</div>
+        <div class="note">[[ic:shieldok]]<span><b>Check the signature before you trust a delivery.</b> It is an HMAC-SHA256 of the time and the body, made with your secret. Refuse one whose time is more than five minutes old.</span></div>
+      </div>
+      <div class="col g12" style="padding: 14px 16px">
+        <span class="eyebrow">Events an address can listen for</span>
+        <div class="row wrap g6">
+          <span class="tag">approval.requested</span><span class="tag">approval.approved</span><span class="tag">handoff.opened</span><span class="tag">lead.replied</span><span class="tag">task.due</span><span class="tag">mailbox.paused_itself</span><span class="tag">connection.degraded</span><span class="tag">connection.lost</span><span class="tag">placement.recorded</span><span class="tag">round.closed</span><span class="tag">run.failed</span>
+        </div>
+        <ul class="col g6 small dim">
+          <li class="row top g8">[[ic:key s14]]<span>Every delivery is signed. The secret is entered once and cannot be read back.</span></li>
+          <li class="row top g8">[[ic:link s14]]<span>A delivery carries identifiers and a link, never a draft’s text, a lead’s mail or a credential.</span></li>
+          <li class="row top g8">[[ic:refresh s14]]<span>A failed delivery is tried 12 times over 24 hours. Then the webhook pauses itself and an admin is told. It never resumes by itself: Resume is <span class="mono">event.webhook_resume</span>.</span></li>
+        </ul>
+        <span class="eyebrow mt4">The last five deliveries, and the last that failed</span>
+        <div style="border: 1px solid var(--line); border-radius: var(--r2); overflow: hidden">
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line); background: var(--brand-wash)"><span class="dot ok"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Today 09:40:03</span><span class="mono xs grow trunc">handoff.opened</span><span class="mono xs">200 · 118 ms</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="dot ok"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Today 08:12:06</span><span class="mono xs grow trunc">lead.replied</span><span class="mono xs">200 · 240 ms</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="dot ok"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Today 07:26:18</span><span class="mono xs grow trunc">approval.requested</span><span class="mono xs">200 · 96 ms</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="dot ok"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Today 07:02:12</span><span class="mono xs grow trunc">lead.replied</span><span class="mono xs">200 · 231 ms</span></div>
+          <div class="row g12" style="padding: 5px 10px; border-bottom: 1px solid var(--line)"><span class="dot ok"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Today 05:10:44</span><span class="mono xs grow trunc">approval.requested</span><span class="mono xs">200 · 102 ms</span></div>
+          <div class="row g12" style="padding: 5px 10px"><span class="dot danger"></span><span class="mono xs" style="flex: 0 0 104px; white-space: nowrap">Sat 14:02:00</span><span class="mono xs grow trunc">placement.recorded</span><span class="mono xs c-danger">410 · try 12 of 12</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h3>How long things are kept</h3><span class="small faint">You can shorten a period, never lengthen it past the platform’s</span></div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 900px; table-layout: fixed">
+        <thead><tr>
+          <th scope="col" style="width: 27%">Kind</th><th scope="col" style="width: 25%">Where it lives</th><th scope="col" style="width: 17%">Holds now</th><th scope="col" style="width: 17%">Kept for</th><th scope="col" style="width: 14%">Longest allowed</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="strong">Browser recordings</span></th><td class="small dim">On the runner, or the cloud for open-web sessions</td><td class="mono small">41 · 2.3 GB</td><td><select class="select" aria-label="Keep browser recordings for"><option>30 days</option><option>14 days</option><option>7 days</option></select></td><td class="small dim">90 days</td></tr>
+          <tr><th scope="row"><span class="strong">Raw responses of collectors</span></th><td class="small dim">Files, one for each value collected</td><td class="mono small">18,420 · 1.1 GB</td><td><select class="select" aria-label="Keep raw responses for"><option>13 months</option><option>6 months</option><option>3 months</option></select></td><td class="small dim">13 months</td></tr>
+          <tr><th scope="row"><span class="strong">AI answers and search results, as sampled</span></th><td class="small dim">Database, with engine, setting and date</td><td class="mono small">9,408 answers</td><td><select class="select" aria-label="Keep samples for"><option>13 months</option><option>6 months</option></select></td><td class="small dim">13 months</td></tr>
+          <tr><th scope="row"><span class="strong">Runs: steps, time and cost</span></th><td class="small dim">Database, a part for each month</td><td class="mono small">1,306 runs</td><td><select class="select" aria-label="Keep run steps for"><option>13 months</option><option>6 months</option></select></td><td class="small dim">13 months</td></tr>
+          <tr><th scope="row"><span class="strong">Runs: what went in and came out</span></th><td class="small dim">Stored apart from the trace</td><td class="mono small">1,306 runs · 640 MB</td><td><select class="select" aria-label="Keep run content for"><option>90 days</option><option>30 days</option><option>7 days</option></select></td><td class="small dim">13 months</td></tr>
+          <tr><th scope="row"><span class="strong">Mail threads with leads</span></th><td class="small dim">Database, tied to the lead</td><td class="mono small">44 threads</td><td class="small">Until the lead is deleted</td><td class="small dim">–</td></tr>
+          <tr><th scope="row"><span class="strong">Model calls: tokens and cost</span></th><td class="small dim">Database, a part for each month</td><td class="mono small">22,914 calls</td><td><div class="cell">[[ic:lock s12]]<span class="small">24 months</span></div></td><td class="small dim">Fixed</td></tr>
+          <tr><th scope="row"><span class="strong">Audit log and access log</span></th><td class="small dim">Database, a part for each month</td><td class="mono small">3,871 rows</td><td><div class="cell">[[ic:lock s12]]<span class="small">24 months</span></div></td><td class="small dim">Fixed</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f">[[ic:info s14]]<span>A shorter period removes what is older on the next night. Mail is never used to improve shared knowledge or shared models. Deleting Codonic removes rows and files as one.</span></div>
+  </section>
+</div>

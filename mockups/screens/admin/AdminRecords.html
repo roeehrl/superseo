@@ -1,0 +1,188 @@
+<!--
+name: AdminRecords
+title: Records
+page: admin
+row: Running the platform
+order: 5
+shell: admin
+nav: records
+crumbs: Platform / Records
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">28 days to Tuesday 12 January 2027 · 09:42 UTC</div>
+      <h1 class="mt4">Every change is on record, with both identities.</h1>
+      <p class="sub">The audit log, agent logins and their calls, “view as” sessions and releases. Rows are added and never changed, and none holds a body or a secret.</p>
+    </div>
+    <div class="actions">
+      <div class="seg" role="group" aria-label="Range"><button type="button">24 hours</button><button type="button">7 days</button><button type="button" class="on">28 days</button><button type="button">All</button></div>
+      <button type="button" class="btn">[[ic:download s14]]Export</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Audit rows</span>
+      <span class="v">64</span>
+      <span class="small dim">23 name Codonic, and each of those is in its access log too</span>
+      <span class="src">audit_log · platform side · 28 days</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Calls by agents</span>
+      <span class="v">1,318</span>
+      <span class="small dim"><span class="c-danger mono">9</span> refused · <span class="mono">4</span> waiting for a person</span>
+      <span class="src">mcp_calls · both servers · no bodies</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">“View as” sessions</span>
+      <span class="v">5</span>
+      <span class="small dim"><span class="c-brand">1 open now</span> · all read-only in this window</span>
+      <span class="src">support · owner role</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Releases</span>
+      <span class="v">9</span>
+      <span class="small dim">1 rolled back · live: platform <span class="mono xs">0.21.0</span>, runner <span class="mono xs">0.9.4</span></span>
+      <span class="src">release · 28 days</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Kept</span>
+      <span class="v" style="font-size: 22px">By month</span>
+      <span class="small dim">The role the API uses can add a row and cannot change or delete one</span>
+      <span class="src">Checked at start-up and nightly, 02:30</span>
+    </div>
+  </div>
+
+  <div class="tabs flat" style="border-bottom: 1px solid var(--line)">
+    <a class="tab on" href="AdminRecords.dc.html">Audit log <span class="count">64</span></a>
+    <a class="tab" href="AdminRecords.dc.html">Agent logins and calls <span class="count">3 · 1,318</span></a>
+    <a class="tab" href="AdminSupport.dc.html">“View as” <span class="count">5</span></a>
+    <a class="tab" href="AdminRecords.dc.html">App releases <span class="count">9</span></a>
+    <span class="grow"></span>
+    <span class="xs faint" style="align-self: center">All four are on this page</span>
+  </div>
+
+  <div class="sechead"><span class="idx">01</span><h2>Audit log</h2><span class="rule"></span><span class="mono xs faint">showing 9 of 64</span></div>
+  <section class="card">
+    <div class="row wrap g8" style="padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--chart)">
+      <button type="button" class="omni" style="flex: 1 1 220px; height: 28px">[[ic:search s14]]<span class="grow trunc" style="text-align: left">Operation, actor or reason</span></button>
+      <div class="seg" role="group" aria-label="Effect"><button type="button" class="on">All</button><button type="button">WRITE 41</button><button type="button">DANGER 23</button></div>
+      <button type="button" class="btn sm">[[ic:filter s12]]Group: any</button>
+      <button type="button" class="btn sm">Names: any organization</button>
+      <button type="button" class="btn sm">By: anyone</button>
+    </div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 980px">
+        <thead><tr>
+          <th scope="col" style="width: 12%">When · UTC</th><th scope="col" style="width: 20%">Who</th><th scope="col" style="width: 18%">Operation</th><th scope="col" style="width: 8%">Effect</th><th scope="col" style="width: 13%">Names</th><th scope="col" style="width: 29%">What changed</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Tue 12 Jan</span><span class="mono xs faint">09:30:24</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">In the admin app · fresh sign-in</span></div></div></td><td><span class="mono small">support.view_as_start</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><div class="cell2"><span class="small strong">Codonic</span><span class="xs c-ok">In its access log</span></div></td><td class="small">As Lin Wei, read-only, 30 minutes. Reason on record.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">18:04:51</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">Through the release pipeline</span></div></div></td><td><span class="mono small">release.record</span></td><td><span class="tag">WRITE</span></td><td class="small dim">The platform</td><td class="small">0.20.2 → 0.21.0. Parity and isolation tests passed, 2 migrations.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">17:40:10</span></div></th><td><div class="cell"><span class="ag">PA</span><div class="cell2"><span class="small strong">Platform admin, via MCP</span><span class="xs faint">Coding agent · Administer</span></div></div></td><td><span class="mono small">evaluation.run</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td class="small dim">The platform</td><td class="small">The suite for <span class="mono xs">reviewer.check</span> on a candidate route: 41 of 42 cases.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">11:02:37</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">In the admin app</span></div></div></td><td><span class="mono small">review.approve</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td class="small dim">The platform</td><td class="small">One tactic added to shared knowledge, with 3 dated sources.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Fri 8 Jan</span><span class="mono xs faint">10:26:15</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">In the admin app</span></div></div></td><td><span class="mono small">connector.key_set</span></td><td><span class="tag">WRITE</span></td><td class="small dim">The platform</td><td class="small">LinkedIn app secret replaced. The value is not recorded, only that it changed.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Fri 8 Jan</span><span class="mono xs faint">10:13:02</span></div></th><td><div class="cell"><span class="av" style="background: transparent; border: 1px solid var(--line-2)">[[ic:server s12]]</span><div class="cell2"><span class="small strong">A job</span><span class="xs faint">Worker · nobody asked</span></div></div></td><td><span class="mono small faint">job abuse.scan</span></td><td><span class="tag">WRITE</span></td><td><div class="cell2"><span class="small strong">Codonic</span><span class="xs c-ok">In its access log</span></div></td><td class="small">A mailbox paused itself after 2 hard bounces in a day. Flag opened.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Wed 6 Jan</span><span class="mono xs faint">16:00:09</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">In the admin app</span></div></div></td><td><span class="mono small">release.runner_publish</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td class="small dim">The platform</td><td class="small">Runner 0.9.4 moved from Early to Stable after 7 days with no failed check.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Wed 6 Jan</span><span class="mono xs faint">09:15:40</span></div></th><td><div class="cell"><span class="ag">PA</span><div class="cell2"><span class="small strong">Platform admin, via MCP</span><span class="xs faint">Coding agent · Administer</span></div></div></td><td><span class="mono small">price.set</span></td><td><span class="tag">WRITE</span></td><td class="small dim">The platform</td><td class="small">One model tier’s price updated from the provider’s page, dated.</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono small strong">Sun 3 Jan</span><span class="mono xs faint">11:20:33</span></div></th><td><div class="cell"><span class="av">PA</span><div class="cell2"><span class="small strong">Platform admin</span><span class="xs faint">In the admin app</span></div></div></td><td><span class="mono small">plan.limit_set</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><div class="cell2"><span class="small strong">Codonic</span><span class="xs c-ok">In its access log</span></div></td><td class="small">Agent runs at once: 2 → 4. “Three supervisors overlap at 05:00.”</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f"><span>Two identities where there are two: the person, and the agent that acted for them.</span><span class="grow"></span><button type="button" class="btn sm ghost">Older[[ic:right s12]]</button></div>
+  </section>
+
+  <div class="sechead"><span class="idx">02</span><h2>Agent logins and their calls</h2><span class="rule"></span><span class="mono xs faint">3 logins · 1,318 calls</span></div>
+  <section class="card">
+    <div class="card-h"><h3>Logins</h3><span class="small faint">Who approved each one, at which level, and how long it lives</span></div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 980px">
+        <thead><tr>
+          <th scope="col" style="width: 22%">Login</th><th scope="col" style="width: 9%">Server</th><th scope="col" style="width: 11%">Level</th><th scope="col" style="width: 17%">Approved by</th><th scope="col" style="width: 15%">Life</th><th scope="col" style="width: 8%">Calls</th><th scope="col" style="width: 8%">Refused</th><th scope="col" style="width: 10%">State</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><div class="cell"><span class="ag">DR</span><div class="cell2"><span class="strong">Dana’s coding agent</span><span class="mono xs faint">last call 09:39:12</span></div></div></th><td><span class="tag">main</span></td><td><span class="small strong">Operate</span></td><td><div class="cell2"><span class="small">Dana Reyes</span><span class="xs faint">Codonic · Owner</span></div></td><td><div class="cell2"><span class="small">30 days, renewing</span><span class="mono xs faint">renewed 3 Jan</span></div></td><td class="num">1,204</td><td class="num">7</td><td><span class="chip ok">Active</span></td></tr>
+          <tr><th scope="row"><div class="cell"><span class="ag">PA</span><div class="cell2"><span class="strong">Platform admin’s agent</span><span class="mono xs faint">last call 08:41:03</span></div></div></th><td><span class="tag ink">admin</span></td><td><span class="small strong">Read only</span></td><td><div class="cell2"><span class="small">Platform admin</span><span class="xs faint">Owner role</span></div></td><td><div class="cell2"><span class="small">8 hours</span><span class="mono xs faint">6 h 18 m left</span></div></td><td class="num">18</td><td class="num">1</td><td><div class="cell"><span class="chip ok">Active</span><button type="button" class="btn sm">End</button></div></td></tr>
+          <tr><th scope="row"><div class="cell"><span class="ag">PA</span><div class="cell2"><span class="strong">Platform admin’s agent</span><span class="mono xs faint">last call Mon 17:52:40</span></div></div></th><td><span class="tag ink">admin</span></td><td><span class="small strong">Administer</span></td><td><div class="cell2"><span class="small">Platform admin</span><span class="xs faint">Owner role</span></div></td><td><div class="cell2"><span class="small">8 hours</span><span class="mono xs faint">ran out Mon 23:31</span></div></td><td class="num">96</td><td class="num">1</td><td><span class="chip line plain">Ended</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h3>Calls</h3>
+      <div class="seg" role="group" aria-label="Server"><button type="button" class="on">Both servers</button><button type="button">Main</button><button type="button">Admin</button></div>
+      <div class="seg" role="group" aria-label="Outcome"><button type="button" class="on">All 1,318</button><button type="button">Refused 9</button><button type="button">pending_approval 4</button></div>
+    </div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 980px">
+        <thead><tr>
+          <th scope="col" style="width: 12%">When · UTC</th><th scope="col" style="width: 20%">Login</th><th scope="col" style="width: 19%">Tool</th><th scope="col" style="width: 17%">Operation</th><th scope="col" style="width: 8%">Effect</th><th scope="col" style="width: 17%">Outcome</th><th scope="col" style="width: 7%">Took</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><span class="mono small">Tue 09:39:12</span></th><td><div class="cell"><span class="ag">DR</span><span class="small">Dana’s coding agent</span></div></td><td><span class="mono small">superseo_read</span></td><td><span class="mono small">queue.get</span></td><td><span class="tag">READ</span></td><td><span class="chip ok">Done</span></td><td class="num">84 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Tue 09:38:50</span></th><td><div class="cell"><span class="ag">DR</span><span class="small">Dana’s coding agent</span></div></td><td><span class="mono small">superseo_draft_save</span></td><td><span class="mono small">draft.save</span></td><td><span class="tag">WRITE</span></td><td><span class="chip ok">Done</span></td><td class="num">412 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Tue 09:20:15</span></th><td><div class="cell"><span class="ag">DR</span><span class="small">Dana’s coding agent</span></div></td><td><span class="mono small">superseo_write</span></td><td><span class="mono small">member.invite</span></td><td><span class="tag">WRITE</span></td><td><div class="cell2" style="align-items: flex-start"><span class="chip danger">Refused</span><span class="xs faint mt4">Agents never. Pointed to Settings</span></div></td><td class="num">11 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Tue 08:41:03</span></th><td><div class="cell"><span class="ag">PA</span><span class="small">Platform admin’s agent</span></div></td><td><span class="mono small">superseoadmin_read</span></td><td><span class="mono small">job.list</span></td><td><span class="tag">READ</span></td><td><span class="chip ok">Done</span></td><td class="num">58 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Tue 08:40:31</span></th><td><div class="cell"><span class="ag">PA</span><span class="small">Platform admin’s agent</span></div></td><td><span class="mono small">superseoadmin_act</span></td><td><span class="mono small">kill.outbound</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><div class="cell2" style="align-items: flex-start"><span class="chip danger">Refused</span><span class="xs faint mt4">Level: Read only. Needs Administer</span></div></td><td class="num">9 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Tue 07:26:02</span></th><td><div class="cell"><span class="ag">DR</span><span class="small">Dana’s coding agent</span></div></td><td><span class="mono small">superseo_release_request</span></td><td><span class="mono small">approval.request</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><span class="chip brand">pending_approval</span></td><td class="num">96 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Mon 17:40:10</span></th><td><div class="cell"><span class="ag">PA</span><span class="small">Platform admin’s agent</span></div></td><td><span class="mono small">superseoadmin_act</span></td><td><span class="mono small">evaluation.run</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><span class="chip ok">Done</span></td><td class="num">212 ms</td></tr>
+          <tr><th scope="row"><span class="mono small">Mon 17:38:44</span></th><td><div class="cell"><span class="ag">PA</span><span class="small">Platform admin’s agent</span></div></td><td><span class="mono small">superseoadmin_act</span></td><td><span class="mono small">support.view_as_start</span></td><td><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span></td><td><div class="cell2" style="align-items: flex-start"><span class="chip danger">Refused</span><span class="xs faint mt4">Agents never. No tool offers it</span></div></td><td class="num">8 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f">[[ic:info s14]]<span>The call log keeps who, level, client, tool, operation, outcome and time. Refused calls are kept too. Inputs and answers are not.</span><span class="grow"></span><button type="button" class="btn sm ghost">Older[[ic:right s12]]</button></div>
+  </section>
+
+  <div class="cols c420">
+    <div class="col g12">
+      <div class="sechead"><span class="idx">03</span><h2>“View as”</h2><span class="rule"></span><span class="mono xs faint">5 in 28 days</span></div>
+      <section class="card">
+        <div class="row wrap g8" style="padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--chart)">
+          <div class="seg" role="group" aria-label="Mode"><button type="button" class="on">All 5</button><button type="button">Read-only 5</button><button type="button">With writes 0</button></div>
+          <button type="button" class="btn sm">Organization: any</button>
+        </div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 500px">
+            <thead><tr>
+              <th scope="col" style="width: 22%">Started · UTC</th><th scope="col" style="width: 34%">Seen as</th><th scope="col" style="width: 14%">Length</th><th scope="col" style="width: 12%">Walls</th><th scope="col" style="width: 18%">Ended</th>
+            </tr></thead>
+            <tbody>
+              <tr class="sel"><th scope="row"><div class="cell2"><span class="mono small strong">Tue 12 Jan</span><span class="mono xs faint">09:30</span></div></th><td><div class="cell"><span class="av">LW</span><div class="cell2"><span class="small strong">Lin Wei</span><span class="xs faint">Codonic · Member</span></div></div></td><td class="num">11:36</td><td class="num">2</td><td><span class="chip brand">Open</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Fri 8 Jan</span><span class="mono xs faint">15:12</span></div></th><td><div class="cell"><span class="av">SO</span><div class="cell2"><span class="small strong">Sam Okafor</span><span class="xs faint">Codonic · Viewer</span></div></div></td><td class="num">06:41</td><td class="num">0</td><td class="small dim">By hand</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 4 Jan</span><span class="mono xs faint">10:03</span></div></th><td><div class="cell"><span class="av">OH</span><div class="cell2"><span class="small strong">Omar Haddad</span><span class="xs faint">Codonic · Admin</span></div></div></td><td class="num">30:00</td><td class="num">1</td><td class="small c-wait">Ran out</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 21 Dec</span><span class="mono xs faint">13:40</span></div></th><td><div class="cell"><span class="av">LW</span><div class="cell2"><span class="small strong">Lin Wei</span><span class="xs faint">Codonic · Member</span></div></div></td><td class="num">12:15</td><td class="num">0</td><td class="small dim">By hand</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Tue 15 Dec</span><span class="mono xs faint">10:12</span></div></th><td><div class="cell"><span class="av">DR</span><div class="cell2"><span class="small strong">Dana Reyes</span><span class="xs faint">Codonic · Owner</span></div></div></td><td class="num">08:02</td><td class="num">1</td><td class="small dim">By hand</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><span>All by the owner role, after a fresh sign-in.</span><span class="grow"></span><a class="link noshrink" style="white-space: nowrap" href="AdminSupport.dc.html">Reasons, and the open one</a></div>
+      </section>
+    </div>
+
+    <div class="col g12">
+      <div class="sechead"><span class="idx">04</span><h2>App releases</h2><span class="rule"></span><span class="mono xs faint">showing 5 of 9</span></div>
+      <section class="card">
+        <div class="row wrap g8" style="padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--chart)">
+          <div class="seg" role="group" aria-label="Part"><button type="button" class="on">All 9</button><button type="button">Platform 3</button><button type="button">Apps 4</button><button type="button">Runner 2</button></div>
+        </div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 500px">
+            <thead><tr>
+              <th scope="col" style="width: 22%">Went live · UTC</th><th scope="col" style="width: 36%">Part</th><th scope="col" style="width: 18%">Version</th><th scope="col" style="width: 24%">State</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">19:30</span></div></th><td><div class="cell2"><span class="small strong">Main app, iOS and Android</span><span class="xs faint">Test builds · the owner’s devices</span></div></td><td class="num">0.21.0</td><td><span class="chip ok">Live</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">18:06</span></div></th><td><div class="cell2"><span class="small strong">Main and admin app, web</span><span class="xs faint">Screen manifests match the routes</span></div></td><td class="num">0.21.0</td><td><span class="chip ok">Live</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 11 Jan</span><span class="mono xs faint">18:04</span></div></th><td><div class="cell2"><span class="small strong">Platform</span><span class="xs faint">Parity and isolation passed</span></div></td><td class="num">0.21.0</td><td><span class="chip ok">Live</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Wed 6 Jan</span><span class="mono xs faint">16:00</span></div></th><td><div class="cell2"><span class="small strong">Runner</span><span class="xs faint">Signed · Stable · on 1 of 1 runners</span></div></td><td class="num">0.9.4</td><td><span class="chip ok">Live</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono small strong">Mon 4 Jan</span><span class="mono xs faint">17:45</span></div></th><td><div class="cell2"><span class="small strong">Platform</span><span class="xs faint">Health check failed at 6 min</span></div></td><td class="num">0.20.1</td><td><span class="chip danger">Rolled back</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><span>“Platform” is api, admin api and worker, released as one.</span><span class="grow"></span><a class="link noshrink" style="white-space: nowrap" href="AdminRunners.dc.html">Runner releases</a></div>
+      </section>
+    </div>
+  </div>
+</div>

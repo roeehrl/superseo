@@ -3,6 +3,9 @@
 Tenancy, roles, walls and the tables. Everything is **Proposed**. Column lists are left to the
 migrations. This file fixes what exists and who may see it.
 
+The tables and fields that the later chapters add are listed with these in
+[27-data-model-full.md](27-data-model-full.md).
+
 ## 1. Tenancy
 
 - Every customer row carries `org_id`. Platform rows, such as the shared knowledge base and
@@ -56,7 +59,7 @@ access log.
 | `org_settings` | The observability ceiling set by the platform, the organization's own switch, the autonomy table, who may approve, the sign-in setting, per-site route overrides |
 | `mcp_clients`, `mcp_logins`, `api_tokens` | Registered clients, approved agent logins with level and organization, token hashes |
 | `mcp_calls` | The call log |
-| `gui_prefs` | The showing level per identity and app |
+| `gui_prefs` | A person's own settings per identity and app: the showing level, the mode (Simple or Power) and the theme (day or night) |
 | `audit_log`, `access_log` | Every change with both identities. The customer-visible log of which agent or support person read what |
 
 Views and links are not stored. The hub keeps a tab's last reported state in memory, and
@@ -66,7 +69,7 @@ each intent writes one audit row.
 
 | Table | Holds |
 |---|---|
-| `products` | One thing to be discovered, with its type |
+| `products` | One thing to be discovered, with its type and its `key`: a short key, unique in its organization, used in addresses (`/p/:product`, [18a-screens-product-work.md](18a-screens-product-work.md) §4) |
 | `product_sources` | Links, repositories through the GitHub app, store pages, with what was learned from each |
 | `product_profile` | What the platform understands about the product, versioned, with the questions it still has |
 | `facts`, `never_say` | The sheet of true facts and the list of things never to say, per organization and per product |
@@ -94,6 +97,7 @@ each intent writes one audit row.
 | `accounts` | A connected account on a network: age, standing, promotional share, recent activity |
 | `connections` | A provider connection: kind, scopes, health, where its credential lives |
 | `vault_entries` | Encrypted sign-in secrets for cloud sessions, write-only. On a runner they stay on the machine and the platform holds only a label |
+| `connection_secrets`, `provider_keys`, `org_keys` | A connection's credential, the model providers' keys, and each organization's data key that encrypts its secrets, all write-only ([24-security.md](24-security.md) §8) |
 | `browser_profiles`, `browser_sessions`, `recordings`, `handoffs` | One profile per account pinned to one place, sessions with their task and allow-list, recordings, and steps waiting for a person |
 | `runners` | Enrolled machines: version, health, last seen |
 
@@ -101,7 +105,7 @@ each intent writes one audit row.
 
 | Table | Holds |
 |---|---|
-| `leads`, `lead_events` | People and organizations, their kind (buyer, reviewer, maintainer, contributor), stage and history |
+| `leads`, `lead_events` | People and organizations, their kind (buyer, partner, editor, creator, reviewer, curator, maintainer, contributor), stage and history |
 | `mail_threads`, `mail_messages` | Threads from the outreach mailbox, each tied to a lead, with the sorted kind of each reply |
 | `sequences`, `sequence_steps` | Approved sequences with caps and dates |
 | `suppression` | The do-not-contact list, one per organization and applied to every campaign |

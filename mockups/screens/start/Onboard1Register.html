@@ -1,0 +1,230 @@
+<!--
+name: Onboard1Register
+title: Register a product
+page: daily
+row: Getting started
+order: 21
+shell: bare
+barehead: <span class="small faint">Codonic · registering a product</span><a class="btn sm" href="Products.dc.html">Save and leave</a><span class="av" title="Signed in">DR</span>
+-->
+<div class="barebody" style="padding-top: 36px">
+  <div class="col g24" style="width: 100%; max-width: 1184px">
+
+    <div class="row g16 wrap">
+      <div class="prodmark hopsesh">h</div>
+      <div class="col g2 grow">
+        <div class="eyebrow">New product · step 1 of 5 · Mon 14 Dec 2026</div>
+        <h1>Paste what exists. The Learner reads it and proposes the rest.</h1>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-b" style="padding: 16px 20px 14px">
+        <ol class="way" aria-label="Steps to register a product">
+          <li class="now"><a href="Onboard1Register.dc.html"><b>1 · Register</b>You paste what exists · 2 min</a></li>
+          <li><a href="Onboard2Learning.dc.html"><b>2 · Learn</b>The Learner reads it · about 6 min</a></li>
+          <li><a href="Onboard3Profile.dc.html"><b>3 · Confirm</b>You confirm the profile · 5 min</a></li>
+          <li><a href="Onboard4Plan.dc.html"><b>4 · Plan</b>You accept the first plan · 5 min</a></li>
+          <li><a href="Onboard5Connect.dc.html"><b>5 · Connect</b>You connect what it needs · 4 min</a></li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="split" style="gap: 20px">
+      <div class="primary" style="gap: 20px">
+
+        <section class="card">
+          <div class="card-h"><h3>What exists</h3><span class="small faint">A site, a repository, a store listing, a package page</span></div>
+          <div class="card-b" style="border-bottom: 1px solid var(--line); background: var(--chart)">
+            <div class="row top g16 wrap">
+              <div class="field" style="flex: 1 1 180px">
+                <label for="r-name">Product name</label>
+                <input id="r-name" class="input" type="text" value="hopsesh" style="min-height: 36px; font-weight: 600">
+                <span class="hint">Read from the repository</span>
+              </div>
+              <div class="field" style="flex: 3 1 380px">
+                <label for="r-link">Paste a link, or several at once</label>
+                <div class="row g8">
+                  <input id="r-link" class="input mono grow" type="url" placeholder="https://" style="min-height: 36px">
+                  <button type="button" class="btn" style="height: 36px">[[ic:plus s14]]Add</button>
+                </div>
+                <div class="row wrap g6">
+                  <span class="xs faint">Also read:</span>
+                  <span class="tag">App Store</span><span class="tag">Google Play</span><span class="tag">Chrome Web Store</span><span class="tag">npm</span><span class="tag">PyPI</span><span class="tag">crates.io</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="list">
+            <div class="li">
+              <span class="row" style="width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r2); justify-content: center; flex: none">[[ic:branch]]</span>
+              <div class="body">
+                <span class="title mono" style="font-size: 13px">github.com/codonic/hopsesh</span>
+                <div class="meta"><span>Repository</span><span>public · MIT</span><span>read through the GitHub App</span></div>
+              </div>
+              <span class="chip ok">Reachable</span>
+              <button type="button" class="btn icon ghost sm" aria-label="Remove this link">[[ic:x s14]]</button>
+            </div>
+            <div class="li">
+              <span class="row" style="width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r2); justify-content: center; flex: none">[[ic:globe]]</span>
+              <div class="body">
+                <span class="title mono" style="font-size: 13px">codonic.dev/hopsesh</span>
+                <div class="meta"><span>Site page</span><span>links to 16 guides</span><span>fetched, no sign-in</span></div>
+              </div>
+              <span class="chip ok">Reachable</span>
+              <button type="button" class="btn icon ghost sm" aria-label="Remove this link">[[ic:x s14]]</button>
+            </div>
+            <div class="li">
+              <span class="row" style="width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r2); justify-content: center; flex: none">[[ic:box]]</span>
+              <div class="body">
+                <span class="title mono" style="font-size: 13px">github.com/codonic/homebrew-tap</span>
+                <div class="meta"><span>Homebrew tap</span><span>formula hopsesh</span></div>
+              </div>
+              <span class="chip ok">Reachable</span>
+              <button type="button" class="btn icon ghost sm" aria-label="Remove this link">[[ic:x s14]]</button>
+            </div>
+            <div class="li">
+              <span class="row" style="width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r2); justify-content: center; flex: none">[[ic:box]]</span>
+              <div class="body">
+                <span class="title mono" style="font-size: 13px">github.com/codonic/scoop-bucket</span>
+                <div class="meta"><span>Scoop bucket</span><span>manifest hopsesh</span></div>
+              </div>
+              <span class="chip ok">Reachable</span>
+              <button type="button" class="btn icon ghost sm" aria-label="Remove this link">[[ic:x s14]]</button>
+            </div>
+            <div class="li" style="background: var(--chart)">
+              <span class="row c-wait" style="width: 32px; height: 32px; border: 1px solid var(--line); border-radius: var(--r2); justify-content: center; flex: none; background: var(--card)">[[ic:alert]]</span>
+              <div class="body">
+                <span class="title mono" style="font-size: 13px">formulae.brew.sh/formula/hopsesh</span>
+                <div class="meta"><span>No page at this address. hopsesh is in your own tap, not in Homebrew core yet.</span></div>
+              </div>
+              <span class="chip wait">Not found</span>
+              <button type="button" class="btn sm">Remove</button>
+            </div>
+          </div>
+          <div class="card-f">[[ic:lock s14]]<span>A private repository is read through the SuperSEO GitHub App, on the repositories you choose, with read access.</span><span class="grow"></span><a class="link" href="Connections.dc.html" style="white-space: nowrap">Choose repositories</a></div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>Product type</h3><span class="small faint">It decides which playbook the first plan starts from</span></div>
+          <div class="card-b col g12">
+            <div class="row top g12" style="padding: 12px 14px; border: 1px solid var(--brand); border-radius: var(--r2); background: var(--brand-wash)">
+              <span class="radio on" style="margin-top: 2px"></span>
+              <div class="col g2 grow">
+                <span class="strong">Let the Learner propose it</span>
+                <span class="small dim">It reads the links first, says why, and you confirm the type in step 3.</span>
+              </div>
+              <span class="ag">Le</span>
+            </div>
+            <div class="row g12"><span class="hr grow"></span><span class="eyebrow">or choose it now</span><span class="hr grow"></span></div>
+            <div class="cols c340" style="gap: 12px">
+              <div class="well col g6" style="background: var(--card)">
+                <div class="row g8"><span class="radio"></span>[[ic:store]]<span class="strong grow">Store app</span></div>
+                <p class="small dim pretty">Found inside the store: by the words of its listing, by its ratings, and by a page that turns a visitor into an install.</p>
+                <span class="src" style="margin-top: auto">counted in page views and installs</span>
+              </div>
+              <div class="well col g6" style="background: var(--card)">
+                <div class="row g8"><span class="radio"></span>[[ic:plug]]<span class="strong grow">Browser extension</span></div>
+                <p class="small dim pretty">Found in the extension store’s search, and kept there by a first run that works: installs against uninstalls decide its place.</p>
+                <span class="src" style="margin-top: auto">counted in installs against uninstalls</span>
+              </div>
+              <div class="well col g6" style="background: var(--card)">
+                <div class="row g8"><span class="radio"></span>[[ic:screen]]<span class="strong grow">Desktop or audio plugin</span></div>
+                <p class="small dim pretty">Found through editors, forums and plugin hubs, then won or lost at the operating system’s trust prompt.</p>
+                <span class="src" style="margin-top: auto">counted in downloads that reach a first run</span>
+              </div>
+              <div class="well col g6" style="background: var(--card); border-color: var(--sea); position: relative">
+                <span class="chip sea" style="position: absolute; top: -11px; right: 12px">Likely, from your links</span>
+                <div class="row g8"><span class="radio"></span>[[ic:branch]]<span class="strong grow">Open source or developer tool</span></div>
+                <p class="small dim pretty">Found on GitHub, in package managers and on curated lists, and in communities where the maker writes and posts in person.</p>
+                <span class="src" style="margin-top: auto">counted in cloners, installs and stars</span>
+              </div>
+              <div class="well col g6" style="background: var(--card)">
+                <div class="row g8"><span class="radio"></span>[[ic:shield]]<span class="strong grow">Security or office appliance</span></div>
+                <p class="small dim pretty">Bought from a short list of names the buyer already knows: trust material, review sites, partners and direct outreach.</p>
+                <span class="src" style="margin-top: auto">counted in replies, meetings and partners</span>
+              </div>
+              <div class="well col g6" style="background: var(--card)">
+                <div class="row g8"><span class="radio"></span>[[ic:building]]<span class="strong grow">Business platform</span></div>
+                <p class="small dim pretty">Found by buyers who search by use case and ask AI assistants, then through the profession’s own directories and outreach.</p>
+                <span class="src" style="margin-top: auto">counted in leads, demos and trials</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>Anything the links do not say</h3><span class="tag">Optional</span></div>
+          <div class="card-b">
+            <div class="field">
+              <label for="r-note">A note for the Learner</label>
+              <textarea id="r-note" class="textarea" rows="2" style="min-height: 60px">Most people use the CLI. The desktop app is newer, so lead with the CLI.</textarea>
+              <span class="hint">Taken as your word, and shown back to you in step 3 before anything uses it.</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="aside">
+        <section class="card">
+          <div class="card-h"><h3>What happens next</h3></div>
+          <div class="card-b">
+            <ul class="tl">
+              <li class="sea"><div class="when">Now · about 6 min</div><div class="small strong">The Learner reads every link</div><div class="small dim">The README, the releases, the docs, the site page and both package manifests.</div></li>
+              <li class="sea"><div class="when">Then</div><div class="small strong">It proposes a profile</div><div class="small dim">What the product is, who it is for, its type, and each fact with where it was read.</div></li>
+              <li class="brand"><div class="when">You · 5 min</div><div class="small strong">You confirm, and answer about four questions</div><div class="small dim">A claim it could not verify goes to you, never into a draft.</div></li>
+              <li><div class="when">After</div><div class="small strong">The Planner proposes the first plan</div><div class="small dim">Each item with its reason, its gate and what it asks of you.</div></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>Limits of this run</h3><span class="ag">Le</span></div>
+          <div class="card-b">
+            <dl class="dl" style="margin: 0">
+              <dt>Reads</dt><dd>The links above, and pages they link to on the same site</dd>
+              <dt>Writes</dt><dd>Nothing. It only proposes</dd>
+              <dt>Budget</dt><dd><span class="mono">$1.00</span> at most. It stops there and says so</dd>
+              <dt>Record</dt><dd>Every file it reads goes to your <a class="link" href="AccessLog.dc.html">access log</a></dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>Already in Codonic</h3><a class="btn sm ghost" href="Products.dc.html">Products[[ic:right s12]]</a></div>
+          <div class="list">
+            <div class="li"><span class="pdot mrfix"></span><div class="body"><span class="small strong">MrFix</span><span class="xs faint">Business platform</span></div><span class="chip ok">Plan running</span></div>
+            <div class="li"><span class="pdot pad"></span><div class="body"><span class="small strong">Pad</span><span class="xs faint">Store app</span></div><span class="chip ok">Plan running</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-h"><h3>The same step, from a coding agent</h3></div>
+          <div class="card-b col g8">
+            <div class="code"><span class="k">superseo_product_register</span>({
+  name: <span class="s">"hopsesh"</span>,
+  links: [
+    <span class="s">"github.com/codonic/hopsesh"</span>,
+    <span class="s">"codonic.dev/hopsesh"</span>,
+    <span class="c">2 more</span>
+  ],
+  type: <span class="s">"auto"</span>
+})</div>
+            <span class="xs faint">Effect <span class="mono">WRITE</span> · release <span class="mono">none</span>. Steps 1 to 4 can be done by an agent. Step 5 is yours alone.</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-b row g16 wrap">
+        <div class="col g2 grow" style="flex-basis: 420px">
+          <span class="strong">4 links will be read, and the type is left to the Learner.</span>
+          <span class="small dim pretty">About 6 minutes and about $0.40 of model calls. Nothing is posted, and nothing is written to the repository.</span>
+        </div>
+        <a class="btn lg" href="Products.dc.html">Finish later</a>
+        <a class="btn primary lg" href="Onboard2Learning.dc.html">Start learning[[ic:arrow]]</a>
+      </div>
+    </section>
+  </div>
+</div>

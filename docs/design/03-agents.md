@@ -20,13 +20,13 @@ to record. Every outward action has one agent and one person behind it.
 | Type | Does | May call |
 |---|---|---|
 | Learner | Reads a product's links and code and writes a proposed profile, with questions for the user | Read sources, fetch, browser read |
-| Researcher | Web research for a product, an audience or a market | Fetch, browser read in an unsigned session |
-| Auditor | Checks the product's own surfaces: site, repository, store listing | Read connections, fetch |
+| Researcher | Web research for a product, an audience or a market | Web search, fetch, browser read in an unsigned session |
+| Auditor | Checks the product's own surfaces: site, repository, store listing | Read connections, fetch, browser read in an unsigned session |
 | Planner | Proposes plan items with reasoning, gates and lead times | Read knowledge and rulebook |
-| Listener | Finds conversations where the product fits, scores them, queues a task | Provider reads, browser read |
+| Listener | Finds conversations where the product fits, scores them, reports them to the supervisor | Provider reads, browser read |
 | Drafter | Writes a draft or, for a brief-only venue, the facts, structure and timing for the person to write from | Read the fact sheet, rulebook and knowledge |
 | Reviewer | Checks one outgoing text with a clean context: no access to the drafter's reasoning | Read the draft, facts and rulebook only |
-| Outreach | Finds and qualifies leads from public information and drafts emails | Read CRM, fetch |
+| Outreach | Finds and qualifies leads from public information, and drafts emails and the answers to replies | Read CRM, web search, fetch |
 | Sorter | Classifies a reply: interested, not now, unsubscribe, bounce, out of office | Read one thread |
 | Analyst | Turns collected numbers into insights and proposed revisions | Read metrics and samples |
 | Operator | Drives a browser session for one task within its allow-list | Browser operations |
@@ -35,7 +35,8 @@ A power user can define a further subagent type from these permissions, and conn
 organization's own MCP server as a read-only data source for it.
 
 Collecting numbers is not an agent's job. Collectors are plain scheduled jobs
-([04-connections-and-browser.md](04-connections-and-browser.md) §5).
+([04-connections-and-browser.md](04-connections-and-browser.md) §5). The one exception is a
+number that exists only on a console screen: the Operator reads it.
 
 ## 3. What the supervisor's loop produces
 
@@ -88,10 +89,10 @@ person's signed-in session. Binding it to the exact payload is a proposed detail
 | Action | Rule |
 |---|---|
 | Research, audits, plans, drafts | The platform does it |
-| A post or comment | The person approves the text. Then it goes out by the venue's route: an official API, the browser, or by hand (D28, D30) |
+| A post or comment | By an official API or the browser, the person approves the text and then it goes out (D28, D30). By hand there is no approval: the person who posts is the release |
 | An email, or a sequence | A person releases it. A sequence is released once, with its caps and dates |
 | A browser write inside a signed-in scope | A person releases it (D26) |
-| A browser write outside a signed-in scope | No approval. It passes the guardrails and is recorded (D26) |
+| A browser write outside a signed-in scope | A person approves the text once. Each submission of it is then `browser.act` with `confirm`: it passes the guardrails and is recorded, and waits for no person (D26, [23-guardrail-catalog.md](23-guardrail-catalog.md) §14) |
 | A pull request on the customer's repository | The platform opens it. Merging stays with the customer |
 
 The autonomy table lets an organization's admin tighten any row, and set breakpoints such as
@@ -135,7 +136,8 @@ How it changes:
   repeated rewrites lose detail.
 - Every change is a proposal in the ledger with a diff, the evidence and an author. A change
   to a shared item or a platform instruction is accepted only after it wins a comparison on
-  saved cases, and then passes the platform's review queue.
+  saved cases ([16-knowledge-and-learning.md](16-knowledge-and-learning.md) §11.2), and then
+  passes the platform's review queue.
 - Outcomes are judged on 28-day windows, one change per page or listing at a time.
 - The grader is a separate agent from the one whose work is graded.
 - Every item has provenance, versions and a rollback.

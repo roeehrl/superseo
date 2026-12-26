@@ -1,0 +1,184 @@
+## customer|The organizations, as the platform sees them: no content
+customer.list|R|n|y|Support|AdminCustomers|Lists organizations with plan, state and health.
+customer.get|R|n|y|Support|AdminCustomers|Returns one organization: plan, limits, switches, ceiling, use and health. Never content.
+customer.note_add|W|n|y|Scoped|AdminCustomers|Adds a note about an organization.
+customer.invite|W|n|y|Admin|AdminCustomers|Invites the first owner of a new organization while sign-up is closed.
+customer.delete|D|p|y|Owner|AdminCustomers|Asks to delete an organization. The platform owner approves it in the admin app, with `approval.approve`.
+## approval|New group. The platform owner's approval of a `person` line of this registry
+approval.list|R|n|y|Support|AdminRecords|Lists the approval requests of the admin registry by state: who asked, for which operation and which organization.
+approval.get|R|n|y|Support|AdminCustomers|Returns one request: the operation, the organization it names, who asked and why, its state, and what happens when it is approved. Never content.
+approval.approve|D|c|n:AdminCustomers:approval|Owner|AdminCustomers|Approves a waiting request under the platform owner's own session, after a fresh sign-in. The operation it waited for then runs.
+approval.reject|W|n|n:AdminCustomers:approval|Owner|AdminCustomers|Rejects a waiting request with a reason. Nothing runs.
+## plan|Plans and their limits
+plan.list|R|n|y|Support|AdminCustomers|Lists plans with their limits.
+plan.save|W|n|y|Admin|AdminCustomers|Makes or changes a plan. Organizations on it are not changed until it is assigned again.
+plan.assign|D|c|y|Admin|AdminCustomers|Sets an organization's plan.
+plan.limit_set|D|c|y|Admin|AdminCustomers|Sets one limit for one organization, above or below its plan.
+## switch|Feature switches
+switch.list|R|n|y|Support|AdminCustomers|Lists feature switches with their state for the platform and per organization.
+switch.history|R|n|y|Support|AdminRecords|Lists every change of a switch.
+switch.set|D|c|y|Admin|AdminCustomers|Turns a switch on or off, for everyone or for one organization. `read_only` and `mcp` need the owner.
+## level|The observability ceiling
+level.get|R|n|y|Support|AdminCustomers|Returns an organization's ceiling and its overrides per subject.
+level.set|D|c|y|Admin|AdminCustomers|Sets an organization's ceiling: Outcomes, Summaries, Read or Full (D22).
+level.override_set|D|c|y|Admin|AdminCustomers|Sets or clears the ceiling for one subject in one organization.
+level.default_set|D|c|y|Owner|AdminCustomers|Sets the ceiling a new organization starts with.
+## provider|Model providers
+provider.list|R|n|y|Support|AdminAI|Lists providers with health, spend and allowance.
+provider.get|R|n|y|Support|AdminAI|Returns one provider: its models, the result of the last live check, its budget.
+provider.add|W|n|y|Admin|AdminAI|Adds a provider that has an adapter. It serves nothing until a key is set and a route names it.
+provider.key_set|W|n|n:AdminAI:credential|Owner|AdminAI|Sets or rotates a provider's key. Write-only, with a live check.
+provider.check|W|n|y|Admin|AdminAI|Runs the live check now.
+provider.budget_set|D|c|y|Owner|AdminAI|Sets the platform's budget and allowance for one provider.
+provider.disable|D|c|y|Owner|AdminAI|Stops every call to one provider. Routes skip its pairs.
+provider.enable|D|c|y|Owner|AdminAI|Lets calls to a provider go on.
+## model|Models, tasks and routes
+model.list|R|n|y|Support|AdminAI|Lists models with tier and what each can do.
+model.save|W|n|y|Admin|AdminAI|Adds or changes a model entry.
+model.task_list|R|n|y|Support|AdminRoutes|Lists the model tasks with route, deadline and retry rule.
+model.task_update|W|n|y|Admin|AdminRoutes|Changes a task's deadline or retry rule.
+model.route_get|R|n|y|Support|AdminRoutes|Returns a task's route: kind, pairs in order, version.
+model.route_history|R|n|y|Support|AdminRoutes|Lists a route's versions with who changed it and why.
+model.route_draft_save|W|n|y|Admin|AdminRoutes|Keeps a version of a route as a draft. It serves nothing until `model.route_set` makes it active. A shadow run may name it as its candidate.
+model.route_set|D|c|y|Admin|AdminRoutes|Makes a new version of a route active (D57).
+model.route_rollback|D|c|y|Admin|AdminRoutes|Makes the previous version of a route active.
+model.shadow_start|W|n|y|Admin|AdminEvaluations|Starts a shadow run of a candidate, which is a draft version of a route, beside the live one.
+model.shadow_stop|W|n|y|Admin|AdminEvaluations|Ends a shadow run.
+model.shadow_get|R|n|y|Support|AdminEvaluations|Returns a shadow run's comparison so far.
+## price|Prices and cost
+price.list|R|n|y|Support|AdminAI|Lists prices per model and kind of token, with start dates.
+price.set|W|n|y|Admin|AdminAI|Adds a price row with a start date. The ledger is computed again from stored tokens.
+price.usage|R|n|y|Support|AdminAI|Returns cost by organization, task, provider and tier.
+## evaluation|Suites, cases and comparisons
+evaluation.list|R|n|y|Support|AdminEvaluations|Lists suites with their cases and last results.
+evaluation.get|R|n|y|Support|AdminEvaluations|Returns one suite.
+evaluation.case_save|W|n|y|Admin|AdminEvaluations|Adds or changes a case. Never from a customer's run.
+evaluation.case_remove|D|c|y|Admin|AdminEvaluations|Removes a case. A must-pass case needs the owner.
+evaluation.run|D|c|y|Admin|AdminEvaluations|Runs a suite or a comparison, which spends the platform's model budget.
+evaluation.run_get|R|n|y|Support|AdminEvaluations|Returns one comparison: wins, losses, ties, must-pass failures, cost.
+evaluation.gate_set|D|c|y|Owner|AdminEvaluations|Changes a suite's pass bars.
+## instruction|The platform's instruction layers
+instruction.list|R|n|y|Support|AdminInstructions|Lists the platform base and the locked safety layers with their versions.
+instruction.get|R|n|y|Support|AdminInstructions|Returns one layer, or the diff between two versions.
+instruction.draft_save|W|n|y|Admin|AdminInstructions|Saves a draft of a layer.
+instruction.promote|D|c|y|Admin|AdminInstructions|Makes a version live. Refused without a won comparison. A locked layer needs the owner.
+instruction.rollback|D|c|y|Admin|AdminInstructions|Makes the previous version live.
+## playbook|The six product-type playbooks
+playbook.list|R|n|y|Support|AdminInstructions|Lists the playbooks with their versions and states.
+playbook.get|R|n|y|Support|AdminInstructions|Returns one playbook version: its instruction layer and its rows.
+playbook.draft_save|W|n|y|Admin|AdminInstructions|Saves a draft version of a playbook.
+playbook.shadow_start|W|n|y|Admin|AdminEvaluations|Starts a shadow run of a version that won its comparison.
+playbook.shadow_stop|W|n|y|Admin|AdminEvaluations|Ends a shadow run.
+playbook.promote|D|c|y|Admin|AdminInstructions|Makes a version live. Refused without a won comparison.
+playbook.rollback|D|c|y|Admin|AdminInstructions|Makes the previous version live.
+## knowledge|Shared knowledge
+knowledge.list|R|n|y|Support|AdminKnowledge|Lists items with sources, versions and support counts.
+knowledge.get|R|n|y|Support|AdminKnowledge|Returns one item.
+knowledge.history|R|n|y|Support|AdminKnowledge|Lists an item's versions and the proposal behind each.
+knowledge.propose|W|n|y|Admin|AdminKnowledge|Sends an admin's edit to the review queue.
+knowledge.retire_now|D|c|y|Admin|AdminKnowledge|Retires an item at once because a rule or an API changed, with a typed reason.
+## review|The knowledge review queue
+review.list|R|n|y|Support|AdminKnowledge|Lists the queue with how long each proposal has waited.
+review.get|R|n|y|Support|AdminKnowledge|Returns one proposal: diff, evidence, what it would touch as counts, comparison result.
+review.ask|W|n|y|Admin|AdminKnowledge|Asks for more evidence, which queues a Verify run.
+review.approve|D|c|y|Admin|AdminKnowledge|Makes a proposal live.
+review.reject|W|n|y|Admin|AdminKnowledge|Closes a proposal with a reason.
+review.rollback|D|c|y|Admin|AdminKnowledge|Restores the version before an approved proposal.
+## research|New group. Research runs started by hand
+research.run_start|D|c|y|Admin|AdminKnowledge|Starts a research run now: a Scan, a Verify or a Watch. It spends the platform's model budget. What it finds joins the review queue as proposals.
+## venue|New group (chapter 16). The rulebook
+venue.list|R|n|y|Support|AdminRulebook|Lists rulebook entries with route, text tier, pacing and verification state.
+venue.get|R|n|y|Support|AdminRulebook|Returns one entry with its checks and any proposed change as a diff.
+venue.due|R|n|y|Support|AdminRulebook|Lists entries that are due or unverified.
+venue.request_list|R|n|y|Support|AdminRulebook|Lists the places organizations asked for, as counts.
+venue.propose|W|n|y|Admin|AdminRulebook|Sends an admin's edit, or a new place, to the queue as a proposed change.
+venue.verify|W|n|y|Scoped|AdminRulebook|Starts a check of one entry now.
+venue.change_approve|D|c|y|Admin|AdminRulebook|Applies a proposed change to an entry. Waiting drafts for that place are checked again.
+venue.change_reject|W|n|y|Admin|AdminRulebook|Closes a proposed change, and undoes a provisional tightening.
+## connector|The platform's own app credentials at each provider
+connector.list|R|n|y|Support|AdminConnectors|Lists connectors with health, quota use and dated changes.
+connector.get|R|n|y|Support|AdminConnectors|Returns one connector. Never a key.
+connector.key_set|W|n|n:AdminConnectors:credential|Owner|AdminConnectors|Sets or rotates the platform's app credential at a provider. Write-only.
+connector.check|W|n|y|Scoped|AdminConnectors|Runs a connector's health check now.
+connector.quota_set|W|n|y|Admin|AdminConnectors|Sets how the platform's quota is shared between organizations.
+connector.disable|D|c|y|Admin|AdminConnectors|Stops all use of one connector. Its collectors and senders wait.
+connector.enable|D|c|y|Admin|AdminConnectors|Lets a connector be used again.
+## job|Jobs, queues and schedules
+job.list|R|n|y|Support|AdminOperations|Lists queues with depth, and jobs by state.
+job.stats|R|n|y|Support|AdminOperations|Returns each queue's depth over a range, against its alert line.
+job.get|R|n|y|Support|AdminOperations|Returns one job with its error. Never its content.
+job.retry|W|n|y|Scoped|AdminOperations|Queues a failed job again. A send is checked again as it leaves.
+job.ack|W|n|y|Scoped|AdminOperations|Marks a failed job as looked at, with a note. The job is not run again and stays in the list.
+job.cancel|D|c|y|Admin|AdminOperations|Cancels a queued job.
+job.schedule_list|R|n|y|Support|AdminOperations|Lists scheduled jobs with their last and next run.
+job.schedule_set|W|n|y|Admin|AdminOperations|Changes when a scheduled job runs.
+## worker|New group. The worker processes
+worker.list|R|n|y|Support|AdminOperations|Lists the workers with the health of each: its last heartbeat, the queues it serves, what it runs now and its failures.
+## kill|The switches that stop things
+kill.list|R|n|y|Support|AdminOperations|Returns the state of every kill switch.
+kill.outbound|D|c|y|Owner|AdminOperations|Stops, or lets go on, every email, post and browser write of every organization.
+kill.org_agents|D|c|y|Owner|AdminOperations|Stops, or lets go on, every run of one organization.
+kill.browser|D|c|y|Owner|AdminOperations|Stops new browser sessions and closes live ones with their write-back, or lets them go on.
+## runner|Customers' runners: version and health only
+runner.list|R|n|y|Support|AdminRunners|Lists runners with version, health and when each was last seen.
+runner.get|R|n|y|Support|AdminRunners|Returns one runner: version, sessions today, update channel, signed release.
+runner.policy_get|R|n|y|Support|AdminRunners|Returns the rules that hold for every runner: the oldest release that still gets work, and the timings.
+runner.policy_set|D|c|y|Owner|AdminRunners|Changes the oldest runner release that still gets work, or a timing. A runner on an older release gets no work until it updates.
+runner.channel_set|W|n|y|Admin|AdminRunners|Sets a runner's update channel.
+runner.refuse|D|c|y|Admin|AdminRunners|Refuses work to one runner, or lifts that.
+## abuse|Sending health and suspension
+abuse.list|R|n|y|Support|AdminAbuse|Lists organizations with bounces, complaints and outbound volume against their levels.
+abuse.get|R|n|y|Support|AdminAbuse|Returns one organization's counts and flags. Never a message.
+abuse.notice_list|R|n|y|Support|AdminAbuse|Lists the notices that providers sent about the platform's own sending. Never a customer's message.
+abuse.flag_resolve|W|n|y|Scoped|AdminAbuse|Closes a flag with a note.
+abuse.sending_suspend|D|c|y|Admin|AdminAbuse|Stops one organization's outbound sending.
+abuse.sending_resume|D|c|y|Admin|AdminAbuse|Lets one organization send again.
+abuse.mailbox_suspend|D|c|y|Admin|AdminAbuse|Stops the sending of one mailbox, named by its label, with a reason. The rest of the organization's sending goes on.
+abuse.mailbox_resume|D|c|y|Admin|AdminAbuse|Lifts the platform's stop on one mailbox. A mailbox that paused itself still waits for its customer.
+abuse.suspend|D|c|y|Owner|AdminAbuse|Suspends an organization: sign-in shows a notice, and all work stops.
+abuse.unsuspend|D|c|y|Owner|AdminAbuse|Lifts a suspension.
+abuse.limit_set|D|c|y|Owner|AdminAbuse|Changes the platform's levels for warnings and pauses.
+## support|"View as"
+support.view_as_list|R|n|y|Admin|AdminSupport|Lists the active session and the history, with reasons.
+support.view_as_start|D|c|n:AdminSupport:viewas|Owner|AdminSupport|Starts a read-only session in one organization. Its confirmation is the fresh sign-in and the typed reason.
+support.view_as_write_enable|W|n|n:AdminSupport:viewas|Owner|AdminSupport|Turns on writing for the session, with its own reason.
+support.view_as_end|W|n|y|Owner|AdminSupport|Ends the session before its 30 minutes are over.
+## staff|New group. The platform's own team and its admin roles
+staff.list|R|n|y|Support|AdminSupport|Lists the platform's own people with their admin role, state and last sign-in.
+staff.invite|D|c|n:The `ops` tool:member|Owner|AdminSupport|Invites a person to the platform's team with an admin role. No screen is drawn for it: in the internal phase the platform has one owner, who does this with the `ops` tool.
+staff.role_set|D|c|n:The `ops` tool:member|Owner|AdminSupport|Changes a team member's admin role: Support, Scoped, Admin or Owner. The last Owner cannot be lowered.
+staff.remove|D|c|n:The `ops` tool:member|Owner|AdminSupport|Removes a person from the platform's team. Their admin sessions and agent logins end at once.
+## audit|The platform's records
+audit.list|R|n|y|Support|AdminRecords|Lists the platform's audit log.
+audit.login_list|R|n|y|Support|AdminRecords|Lists agent logins on both servers.
+audit.call_list|R|n|y|Support|AdminRecords|Lists calls through both connectors. No bodies.
+audit.security_list|R|n|y|Admin|AdminRecords|Lists security events.
+audit.export|W|n|y|Admin|AdminRecords|Exports a range of the audit log to a file.
+## release|App releases and runner releases
+release.list|R|n|y|Support|AdminRecords|Lists releases of the apps, the servers and the runner.
+release.get|R|n|y|Support|AdminRecords|Returns one release with its hash and what it changed.
+release.record|W|n|y|Admin|AdminRecords|Records a release. The deploy tool calls it.
+release.runner_publish|D|c|y|Owner|AdminRunners|Offers a signed runner release on a channel. The signing key is not on the server.
+release.runner_withdraw|D|c|y|Owner|AdminRunners|Withdraws a runner release from a channel.
+## mcp|New group. Agent logins on the admin server, and the admin registry itself
+mcp.whoami|R|n|y|Support|Any admin screen|Returns the caller: person, admin role, level, client and showing level.
+mcp.operation_list|R|n|y|Support|Any admin screen|Lists the admin registry by group or by words, cut to the caller's level.
+mcp.operation_get|R|n|y|Support|Any admin screen|Returns one admin operation's line and exact input schema.
+mcp.login_list|R|n|y|Support|AdminRecords|Lists the caller's own agent logins on the admin server. `audit.login_list` lists everyone's, on both servers.
+mcp.login_approve|W|n|n:The admin approval page:login|Support|The admin approval page|Approves an agent's login on the admin server, at Read only or Administer, for 8 hours (D40).
+mcp.login_refuse|W|n|n:The admin approval page:login|Support|The admin approval page|Refuses an agent's login on the admin server. The client is told the person said no, and nothing is granted.
+mcp.login_end|W|n|y|Support|AdminRecords|Ends one of the caller's own agent logins on the admin server. The Owner may end anyone's.
+## gui|The screen list, views and intents of the admin app
+gui.manifest|R|n|y|Support|Any admin screen|Returns the admin screen list with its hash.
+gui.view_list|R|n|y|Support|Any admin screen|Lists the person's open admin tabs that registered a view.
+gui.view_state_get|R|n|y|Support|Any admin screen|Returns a view's screen, parameters and controls. Never content (D35).
+gui.intent_send|W|n|y|Support|Any admin screen|Sends `show`, `mark`, `clear` or `look` to a linked view.
+gui.link_set|W|n|y|Support|Any admin screen|Links the agent to the person's focused admin tab.
+gui.link_remove|W|n|y|Support|Any admin screen|Ends the link.
+gui.prefs_get|R|n|y|Support|Any admin screen|Returns the caller's showing level for the admin app.
+gui.prefs_set|W|n|y|Support|Any admin screen|Sets the caller's showing level for the admin app.
+gui.view_register|W|n|n:The admin agent bar:page|Support|Any admin screen|The page registers a tab as a view.
+gui.view_state_put|W|n|n:The admin agent bar:page|Support|Any admin screen|The page reports its screen and parameters.
+gui.view_result_post|W|n|n:The admin agent bar:page|Support|Any admin screen|The page answers an intent.
+gui.showing_stop|W|n|n:The admin agent bar:page|Support|Any admin screen|The bar's Stop.
+gui.showing_resume|W|n|n:The admin agent bar:page|Support|Any admin screen|The bar's Resume.

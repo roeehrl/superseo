@@ -1,0 +1,79 @@
+<!--
+name: LangComponents
+title: Components
+page: language
+row: The design language
+order: 3
+shell: sheet
+-->
+<div class="col g8">
+  <div class="eyebrow">The design language</div>
+  <h1 style="font-size: 48px; line-height: 52px">The parts every screen is built from.</h1>
+</div>
+
+<div style="display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr))">
+  <section class="card"><div class="card-h"><h3>Actions</h3></div><div class="card-b col g16">
+    <div class="row g8 wrap"><button type="button" class="btn primary">Approve and start</button><button type="button" class="btn ink">[[ic:plus s14]]New campaign</button><button type="button" class="btn">Send back</button><button type="button" class="btn ghost">Skip</button><button type="button" class="btn danger">Stop the session</button><button type="button" class="btn sea">Replay from here</button></div>
+    <div class="row g8 wrap"><button type="button" class="btn primary lg">Start the queue[[ic:arrow]]</button><button type="button" class="btn sm">Plan it</button><button type="button" class="btn icon" aria-label="More">[[ic:more]]</button><span class="kbd">⌘K</span></div>
+    <p class="small dim">Magenta: the one thing on the screen only a person may do. Black: the main thing that is not a release. Blue: something done to an agent’s work.</p>
+  </div></section>
+
+  <section class="card"><div class="card-h"><h3>Choices and fields</h3></div><div class="card-b col g16">
+    <div class="row g16 wrap"><div class="seg"><button type="button" class="on">Simple</button><button type="button">Power</button></div><div class="seg"><button type="button">off</button><button type="button">result</button><button type="button" class="on">checkpoints</button><button type="button">steps</button></div></div>
+    <div class="row g16 wrap"><span class="row g8"><span class="switch on"></span><span class="small">Push</span></span><span class="row g8"><span class="switch"></span><span class="small">Email</span></span><span class="row g8"><span class="check on">[[ic:check s12]]</span><span class="small">Release notes merged</span></span><span class="row g8"><span class="radio on"></span><span class="small">Operate</span></span><span class="row g8"><span class="radio"></span><span class="small">Read only</span></span></div>
+    <div class="cols c200" style="gap: 12px"><div class="field"><label for="lc-site">Site</label><input id="lc-site" class="input mono" value="https://hopsesh.example"><span class="hint">The Learner reads it without signing in</span></div><div class="field"><label for="lc-type">Product type</label><select id="lc-type" class="select"><option>Open source or developer tool</option></select></div></div>
+  </div></section>
+
+  <section class="card"><div class="card-h"><h3>States and codes</h3></div><div class="card-b col g16">
+    <div class="row g8 wrap"><span class="chip brand">Needs you</span><span class="chip sea">Agent working</span><span class="chip ok">Seen live</span><span class="chip wait">Waiting</span><span class="chip danger">Refused</span><span class="chip">Idle</span><span class="chip line">Proposed</span></div>
+    <div class="row g8 wrap"><span class="tag">READ</span><span class="tag buff">WRITE</span><span class="tag ink">DANGER</span><span class="tag">release: person</span><span class="tag shallow">Draft ok</span><span class="tag">payload 4c1e…9a02</span><span class="badge">12</span></div>
+    <div class="row g12 wrap"><span class="route">API</span><span class="route browser">Browser</span><span class="route hand">By hand</span><span class="route pr">Pull request</span></div>
+    <div class="row g16 wrap"><span class="delta up">+7 pts</span><span class="delta down">−3 pts</span><span class="delta flat">0</span><span class="row g6"><span class="dot ok"></span><span class="dot wait"></span><span class="dot danger"></span><span class="dot sea"></span><span class="dot brand"></span><span class="dot ring"></span></span><span class="src">Search Console · to 9 Jan</span></div>
+  </div></section>
+
+  <section class="card"><div class="card-h"><h3>People, agents, products</h3></div><div class="card-b col g16">
+    <div class="row g16 wrap"><span class="row g8"><span class="av lg">DR</span><span class="col g0"><span class="strong small">Dana Reyes</span><span class="xs faint">Owner</span></span></span><span class="row g8"><span class="ag lg live">Or</span><span class="col g0"><span class="strong small">Orchestrator</span><span class="xs faint">Working now</span></span></span><span class="row g8"><span class="ag lg">Rv</span><span class="col g0"><span class="strong small">Reviewer</span><span class="xs faint">Idle</span></span></span></div>
+    <div class="row g16 wrap"><span class="row g8"><span class="prodmark mrfix">M</span><span class="small strong">MrFix</span></span><span class="row g8"><span class="prodmark pad">P</span><span class="small strong">Pad</span></span><span class="row g8"><span class="prodmark hopsesh">h</span><span class="small strong">hopsesh</span></span></div>
+    <p class="small dim">People are round. Agents are square, in blue, and wear a ring while they work.</p>
+  </div></section>
+
+  <section class="card"><div class="card-h"><h3>A queue row</h3></div>
+    <div class="list">
+      <div class="li"><span class="pdot hopsesh"></span><div class="body"><span class="title">Show HN for hopsesh 0.9</span><div class="meta"><span class="route hand">By hand</span><span class="tag ink">Brief only</span><span>Hacker News · best window Thu 15:00 to 17:00 UTC</span></div></div><span class="small faint">10 min</span><button type="button" class="btn">Read the brief</button></div>
+      <div class="li sel"><span class="pdot pad"></span><div class="body"><span class="title">Play Console is asking for a sign-in code</span><div class="meta"><span class="chip brand">Hand-off</span><span>Paused 12 min ago</span></div></div><span class="small faint">1 min</span><button type="button" class="btn primary">Take over</button></div>
+    </div>
+  </section>
+
+  <section class="card"><div class="card-h"><h3>A table</h3></div>
+    <div class="scrollx"><table class="t">
+      <thead><tr><th scope="col" style="width: 34%">Operation</th><th scope="col" style="width: 18%">Effect</th><th scope="col" style="width: 22%">Release</th><th scope="col" style="width: 26%">Calls · 24 h</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="mono small">draft.save</span></th><td><span class="tag buff">WRITE</span></td><td class="mono small">none</td><td class="num">41</td></tr>
+        <tr class="sel"><th scope="row"><span class="mono small">outreach.sequence_start</span></th><td><span class="tag ink">DANGER</span></td><td class="mono small">person</td><td class="num">1</td></tr>
+        <tr><th scope="row"><span class="mono small">sample.list</span></th><td><span class="tag">READ</span></td><td class="mono small">none</td><td class="num">212</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="card"><div class="card-h"><h3>Steps, time and work</h3></div><div class="card-b col g20">
+    <ol class="way"><li class="done"><b>Register</b>Links pasted</li><li class="done"><b>Learn</b>41 pages read</li><li class="now"><b>Confirm</b>4 questions</li><li><b>Plan</b></li><li><b>Connect</b></li></ol>
+    <div class="cols c200" style="gap: 16px">
+      <ul class="tl"><li class="ok"><div class="when">09:14</div><div class="small strong">Seen live</div></li><li class="brand"><div class="when">09:02</div><div class="small strong">Approved by Dana</div></li><li class="sea"><div class="when">08:57</div><div class="small strong">8 of 8 checks passed</div></li></ul>
+      <div class="tree card">
+        <div class="n sel"><span class="lead"> </span><span class="ag">Dr</span><span class="trunc">drafter.write</span><span class="gantt"><i style="left: 0; width: 46%"></i></span><span class="dur">4.1 s</span></div>
+        <div class="n"><span class="lead"> └</span><span class="tag">READ</span><span class="trunc mono small">fact.list</span><span class="gantt"><i class="ink" style="left: 4%; width: 8%"></i></span><span class="dur">0.2 s</span></div>
+        <div class="n"><span class="lead"> </span><span class="ag">Rv</span><span class="trunc">reviewer.check</span><span class="gantt"><i style="left: 50%; width: 30%"></i></span><span class="dur">2.6 s</span></div>
+        <div class="n"><span class="lead"> </span><span class="av">DR</span><span class="trunc">waits for approval</span><span class="gantt"><i class="brand" style="left: 82%; width: 18%"></i></span><span class="dur">waiting</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="card"><div class="card-h"><h3>Notes, text and code</h3></div><div class="card-b col g12">
+    <div class="note brand">[[ic:user]]<span><b>Needs you.</b> A sign-in code. The Operator never reads codes.</span></div>
+    <div class="note sea">[[ic:bot]]<span>The Listener found 14 new threads overnight.</span></div>
+    <div class="note wait">[[ic:alert]]<span>Not read before day 14. Three days to go.</span></div>
+    <p class="prose">A plan review <span class="del">cuts review time in half</span> <span class="ins">returns findings a reviewer accepts or returns</span>. <span class="flagged">The fastest in the industry</span> is not on the fact sheet.</p>
+    <div class="code dark"><span class="c">// what a coding agent sends for the same button</span>
+<span class="a">superseo_act</span> { <span class="k">name</span>: <span class="s">"approval.request"</span>, <span class="k">draft</span>: <span class="s">"d_81c2"</span> }
+<span class="c">→</span> { <span class="k">status</span>: <span class="w">"pending_approval"</span>, <span class="k">link</span>: <span class="s">"/approvals/a_4c1e"</span> }</div>
+  </div></section>
+</div>

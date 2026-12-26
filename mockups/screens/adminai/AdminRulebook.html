@@ -1,0 +1,362 @@
+<!--
+name: AdminRulebook
+title: Rulebook
+page: admin
+row: The intelligence
+order: 16
+shell: admin
+nav: rulebook
+crumbs: Platform / Rulebook
+-->
+<div class="content">
+  <div class="pagehead">
+    <div style="flex: 1 1 560px; min-width: 0">
+      <div class="eyebrow">The rulebook · owned by the platform · read by every organization</div>
+      <h1 class="mt4">Twenty-one places are in the rulebook. Three are due for verification, and one tightening waits for your review.</h1>
+      <p class="sub">For each place and each action the rulebook holds one route, a text tier and the pacing. It was filled from the research, and a Researcher run reads each place’s own rules again on a schedule. An organization’s admin can override a route for one site and make pacing stricter. Nobody can make it looser.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:plus s14]]Add a place</button>
+      <button type="button" class="btn">[[ic:refresh s14]]Verify the 3 that are due · about $0.09</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Places</span>
+      <span class="v">21</span>
+      <span class="small dim">15 networks · 6 communities</span>
+      <span class="src">venues · seeded Mon 14 Dec 2026</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Verified on time</span>
+      <span class="v">18 <small>of 21</small></span>
+      <div class="prog ok" style="margin: 5px 0 3px"><i style="width: 86%"></i></div>
+      <span class="src">last-verified dates · 12 Jan</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Due now</span>
+      <span class="v">3</span>
+      <span class="small dim">2 run tonight · <span class="c-danger">1 is overdue</span></span>
+      <span class="src">30 days after each one’s last check</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Changes in review</span>
+      <span class="v">1</span>
+      <span class="small c-brand">Provisional: mastodon.social</span>
+      <span class="src">verification run · Mon 11 Jan 03:12</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Overridden by a customer</span>
+      <span class="v">2 <small>entries</small></span>
+      <span class="small dim">1 organization, both stricter</span>
+      <span class="src">org_venue_overrides · counts only</span>
+    </div>
+  </div>
+
+  <div class="sechead"><span class="idx">01</span><h2>Places, routes, text tiers and pacing</h2><span class="rule"></span>
+    <div class="row g12 small dim"><span class="route">API</span><span class="route browser">Browser</span><span class="route hand">By hand</span></div>
+  </div>
+
+  <section class="card">
+    <div class="card-h">
+      <h3>How an approved text leaves, place by place</h3>
+      <div class="seg" role="group" aria-label="Which places">
+        <button type="button" class="on">All 21</button><button type="button">Networks 15</button><button type="button">Communities 6</button><button type="button">Due 3</button><button type="button">Changed 1</button>
+      </div>
+    </div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 960px; table-layout: fixed">
+        <thead><tr>
+          <th scope="col" style="width: 18.5%">Place</th><th scope="col" style="width: 10%">A post</th><th scope="col" style="width: 10%">A reply</th><th scope="col" style="width: 11.5%">Text tier</th><th scope="col" style="width: 24%">Pacing</th><th scope="col" style="width: 10%">Last verified</th><th scope="col" style="width: 5%">Every</th><th scope="col" style="width: 11%">Verify again</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">X</span><span class="xs dim">Posts and replies differ</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route hand">By hand</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small">5 posts a week · promotion under 4 in 10</td>
+            <td><span class="small">Tue 5 Jan</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">5 Apr</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Reddit, site-wide</span><span class="xs dim">Each community adds its own</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">2 posts a week · promotion under 1 in 10</td>
+            <td><span class="small">Mon 4 Jan</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">3 Feb</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">r/ipad</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small dim">Answers only, 2 a week · no unasked link</td>
+            <td><span class="small c-wait">Mon 14 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="chip wait">Due · tonight</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">r/opensource</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag ink">Brief only</span></td>
+            <td class="small dim">Held until a project is a year old</td>
+            <td><span class="small">Fri 8 Jan</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">7 Feb</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">r/commandline</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small dim">1 post a release</td>
+            <td><span class="small c-danger">Sat 12 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="chip danger">Overdue 1 day</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">r/smallbusiness</span></div></th>
+            <td><span class="xs faint">none</span></td><td><span class="route hand">By hand</span></td><td><span class="tag ink">Brief only</span></td>
+            <td class="small dim">Answers only, with no link</td>
+            <td><span class="small c-wait">Mon 14 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="chip wait">Due · tonight</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Hacker News</span><span class="xs dim">Show HN, in the maker’s words</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag ink">Brief only</span></td>
+            <td class="small">1 launch post a quarter · promotion under 1 in 10</td>
+            <td><span class="small">Fri 8 Jan</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">7 Feb</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Product Hunt</span><span class="xs dim">A personal account</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">1 launch in 6 months · 3 comments a day</td>
+            <td><span class="small">Tue 22 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">21 Jan</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">LinkedIn</span><span class="xs dim">Replies on a known post only</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small">3 posts a week · promotion under 3 in 10</td>
+            <td><span class="small">Tue 5 Jan</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">5 Apr</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Bluesky</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small">8 posts a week · half for a young account</td>
+            <td><span class="small">Tue 29 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">29 Mar</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Mastodon</span><span class="xs dim">Each server adds its own</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small">8 posts a week · and each server’s rules</td>
+            <td><span class="small">Tue 29 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">29 Mar</span></td>
+          </tr>
+          <tr class="sel">
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">mastodon.social</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">3 posts a week an account</td>
+            <td><span class="small">Mon 11 Jan</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="chip brand">Provisional</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="row g8"><span style="width: 9px; height: 9px; border-left: 1.5px solid var(--line-2); border-bottom: 1.5px solid var(--line-2); margin: 0 0 5px 5px; flex: none"></span><span class="mono small">fosstodon.org</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small dim">3 posts a week · open-source topics</td>
+            <td><span class="small">Mon 14 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">14 Mar</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">YouTube</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">2 videos a month · 5 comments a day</td>
+            <td><span class="small">Mon 21 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">21 Mar</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">GitHub</span><span class="xs dim">Issues and discussions</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route">API</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">Only where it is on topic · 3 a day</td>
+            <td><span class="small">Tue 29 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">29 Mar</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">dev.to</span></div></th>
+            <td><span class="route">API</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">2 articles a month</td>
+            <td><span class="small">Mon 21 Dec</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">21 Mar</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Discord</span><span class="xs dim">An account is a person</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">Each server’s rules · at most 1 share a week</td>
+            <td><span class="small">Wed 16 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">15 Jan</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Slack communities</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag buff">Assisted draft</span></td>
+            <td class="small">Each workspace’s rules · at most 1 share a week</td>
+            <td><span class="small">Wed 16 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">15 Jan</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Stack Overflow</span><span class="xs dim">Generated text is prohibited</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag ink">Brief only</span></td>
+            <td class="small">Answers only · say it is yours, every time</td>
+            <td><span class="small">Mon 28 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">27 Jan</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Lobsters</span></div></th>
+            <td><span class="route hand">By hand</span></td><td><span class="route hand">By hand</span></td><td><span class="tag ink">Brief only</span></td>
+            <td class="small">1 in 4 links your own · invited accounts only</td>
+            <td><span class="small">Mon 28 Dec</span></td>
+            <td><span class="mono xs faint">30 d</span></td>
+            <td><span class="small">27 Jan</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell2"><span class="strong">Directories and forms</span><span class="xs dim">With no sign-in</span></div></th>
+            <td><span class="route browser">Browser</span></td><td><span class="xs faint">none</span></td><td><span class="tag shallow">Draft ok</span></td>
+            <td class="small">1 form for one site · 6 forms a day</td>
+            <td><span class="small">At first use</span></td>
+            <td><span class="mono xs faint">90 d</span></td>
+            <td><span class="small">Site by site</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f">[[ic:info s14]]<span>A person’s approval covers what a text says. It does not make an automated submit allowed, so where a place bars automation the route is an official API or the person’s own hand.</span><span class="grow"></span><span class="src">each place’s own rules · read on the date shown</span></div>
+  </section>
+
+  <div class="sechead"><span class="idx">02</span><h2>The schedule for verifying again</h2><span class="rule"></span><span class="small faint">A By hand place, or one with a dated change ahead, is read every 30 days, the rest every 90</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Sixteen weeks of verification</h3>
+          <div class="row g12 small dim"><span class="row g6"><span style="width: 9px; height: 9px; border-radius: 50%; background: var(--ink); flex: none"></span>Verified</span><span class="row g6"><span style="width: 9px; height: 9px; border-radius: 50%; border: 1.75px solid var(--ink); flex: none"></span>Planned</span><span class="row g6"><span class="dot brand"></span>Due</span></div>
+        </div>
+        <div class="card-b">
+          <svg class="plot" viewBox="0 0 708 206" role="img" aria-label="The verification schedule from 12 December 2026 to early April 2027. Every place was in the rulebook when it was seeded on 14 December. Fourteen of the 15 networks have been read once since, each on its own day. Of the four communities read every 30 days, three are due now. One of the two read every 90 days was read early on 11 January and tightened, and that waits for a review. The next checks of the 30-day places start on 15 January, those of the 90-day places on 14 March"><rect x="536.8" y="22" width="143.9" height="164" style="fill: var(--wait-wash)"></rect><text x="680.7" y="14" text-anchor="end" style="fill: var(--wait)">March · Reddit’s public API closes</text><path class="axis" d="M170 186H700"></path><path class="axis" d="M179.3 186V191"></path><text x="179.3" y="203" text-anchor="middle">14 Dec</text><path class="axis" d="M262.9 186V191"></path><text x="262.9" y="203" text-anchor="middle">1 Jan</text><path class="axis" d="M406.8 186V191"></path><text x="406.8" y="203" text-anchor="middle">1 Feb</text><path class="axis" d="M536.8 186V191"></path><text x="536.8" y="203" text-anchor="middle">1 Mar</text><path class="axis" d="M680.7 186V191"></path><text x="680.7" y="203" text-anchor="middle">1 Apr</text><path class="grid" d="M170 46H700"></path><text x="0" y="44" style="font-size: 11px; fill: var(--ink)">Every 30 days</text><text x="0" y="57">7 networks</text><path class="grid" d="M170 84H700"></path><text x="0" y="82" style="font-size: 11px; fill: var(--ink)">Every 30 days</text><text x="0" y="95">4 communities</text><path class="grid" d="M170 122H700"></path><text x="0" y="120" style="font-size: 11px; fill: var(--ink)">Every 90 days</text><text x="0" y="133">8 networks</text><path class="grid" d="M170 160H700"></path><text x="0" y="158" style="font-size: 11px; fill: var(--ink)">Every 90 days</text><text x="0" y="171">2 communities</text><path class="ln brand" d="M315.8 186V22" style="stroke-width: 1.25; stroke-dasharray: 3 3"></path><text x="315.8" y="14" text-anchor="middle" style="fill: var(--brand-ink)">today</text><circle cx="179.3" cy="46" r="4" style="fill: var(--ink)"></circle><text x="181.3" y="38" text-anchor="end">7</text><circle cx="188.6" cy="46" r="4" style="fill: var(--ink)"></circle><text x="186.6" y="38" text-anchor="start">2</text><circle cx="216.4" cy="46" r="4" style="fill: var(--ink)"></circle><circle cx="244.3" cy="46" r="4" style="fill: var(--ink)"></circle><text x="244.3" y="38" text-anchor="middle">2</text><circle cx="276.8" cy="46" r="4" style="fill: var(--ink)"></circle><circle cx="295.4" cy="46" r="4" style="fill: var(--ink)"></circle><circle class="pt" cx="327.8" cy="46" r="4"></circle><circle class="pt" cx="355.7" cy="46" r="4"></circle><circle class="pt" cx="383.6" cy="46" r="4"></circle><circle class="pt" cx="416.1" cy="46" r="4"></circle><circle class="pt" cx="434.6" cy="46" r="4"></circle><circle class="pt" cx="467.1" cy="46" r="4"></circle><circle class="pt" cx="495.0" cy="46" r="4"></circle><circle class="pt" cx="522.8" cy="46" r="4"></circle><circle class="pt" cx="555.3" cy="46" r="4"></circle><circle class="pt" cx="573.9" cy="46" r="4"></circle><circle class="pt" cx="606.4" cy="46" r="4"></circle><circle class="pt" cx="634.3" cy="46" r="4"></circle><circle class="pt" cx="662.1" cy="46" r="4"></circle><circle class="pt" cx="694.6" cy="46" r="4"></circle><circle cx="170.0" cy="84" r="4" style="fill: var(--ink)"></circle><circle cx="179.3" cy="84" r="4" style="fill: var(--ink)"></circle><text x="179.3" y="76" text-anchor="middle">3</text><circle cx="295.4" cy="84" r="4" style="fill: var(--ink)"></circle><circle class="pt brand fill" cx="309.3" cy="84" r="4"></circle><circle class="pt brand fill" cx="318.6" cy="84" r="4"></circle><text x="328.6" y="88" style="fill: var(--brand-ink)">3 due</text><circle class="pt" cx="434.6" cy="84" r="4"></circle><circle class="pt" cx="457.8" cy="84" r="4"></circle><circle class="pt" cx="573.9" cy="84" r="4"></circle><circle class="pt" cx="597.1" cy="84" r="4"></circle><circle cx="179.3" cy="122" r="4" style="fill: var(--ink)"></circle><text x="179.3" y="114" text-anchor="middle">8</text><circle cx="211.8" cy="122" r="4" style="fill: var(--ink)"></circle><text x="211.8" y="114" text-anchor="middle">2</text><circle cx="248.9" cy="122" r="4" style="fill: var(--ink)"></circle><text x="248.9" y="114" text-anchor="middle">3</text><circle cx="281.4" cy="122" r="4" style="fill: var(--ink)"></circle><text x="281.4" y="114" text-anchor="middle">2</text><circle class="pt" cx="629.6" cy="122" r="4"></circle><circle class="pt" cx="666.8" cy="122" r="4"></circle><circle class="pt" cx="699.3" cy="122" r="4"></circle><circle cx="179.3" cy="160" r="4" style="fill: var(--ink)"></circle><text x="179.3" y="152" text-anchor="middle">2</text><circle cx="309.3" cy="160" r="4" style="fill: var(--ink)"></circle><text x="328.6" y="164" style="fill: var(--sea-ink)">1 tightened, in review</text><circle class="pt" cx="597.1" cy="160" r="4"></circle><path class="axis" d="M671.4 186V176" style="stroke: var(--wait-fill)"></path><text x="666.4" y="182" text-anchor="end" style="fill: var(--wait)">30 Mar · MCP revision</text></svg>
+        </div>
+        <div class="card-f">[[ic:search s14]]<span>A verification is a Researcher run in an open-web session: no sign-in, no private data. It reads the rules and compares. A change that tightens applies at once as provisional and waits for a person’s review. One that loosens only waits.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Dated changes the Planner tracks</h3><span class="small faint">each one re-verifies its places on the day</span></div>
+        <div class="list">
+          <div class="li"><span class="mono small c-wait" style="flex: 0 0 96px">March 2027</span><div class="body"><span class="small strong">Reddit’s public API closes</span><span class="xs dim">Listening moves to Reddit’s own keyword monitor, read through the browser. Posting is by hand already</span></div><span class="chip wait">in 7 weeks</span></div>
+          <div class="li"><span class="mono small" style="flex: 0 0 96px">30 Mar 2027</span><div class="body"><span class="small strong">The next MCP revision</span><span class="xs dim">No place changes. Both connectors are checked against it</span></div><span class="chip">in 11 weeks</span></div>
+          <div class="li"><span class="mono small" style="flex: 0 0 96px">30 Jun 2027</span><div class="body"><span class="small strong">Chrome Web Store API v1 ends</span><span class="xs dim">Touches the browser extensions playbook, and no place in this table</span></div><span class="chip">in 24 weeks</span></div>
+        </div>
+        <div class="card-f">[[ic:library s14]]<span>A dated change also opens an item in <a class="link" href="AdminKnowledge.dc.html">Knowledge review</a>. Two wait there now.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>What is due</h3><span class="badge">3</span></div>
+        <div class="list">
+          <div class="li top">
+            <span class="dot danger" style="margin-top: 6px"></span>
+            <div class="body" style="gap: 6px"><span class="small strong">r/commandline</span><span class="small dim">Overdue by 1 day. Last read on Sat 12 Dec, for the research. The run of 11 Jan met a bot check on the rules page and stopped, as it must.</span><div class="row g8 wrap"><button type="button" class="btn sm">[[ic:server s12]]Run from the runner</button><button type="button" class="btn sm ghost">Read it by hand</button></div></div>
+          </div>
+          <div class="li top">
+            <span class="dot wait" style="margin-top: 6px"></span>
+            <div class="body" style="gap: 6px"><span class="small strong">r/ipad</span><span class="small dim">Due Wed 13 Jan. Queued for tonight, 03:00 UTC.</span><div class="row g8 wrap"><button type="button" class="btn sm">[[ic:refresh s12]]Verify now</button></div></div>
+          </div>
+          <div class="li top">
+            <span class="dot wait" style="margin-top: 6px"></span>
+            <div class="body" style="gap: 6px"><span class="small strong">r/smallbusiness</span><span class="small dim">Due Wed 13 Jan. Queued for tonight, 03:00 UTC.</span><div class="row g8 wrap"><button type="button" class="btn sm">[[ic:refresh s12]]Verify now</button></div></div>
+          </div>
+        </div>
+        <div class="card-f">[[ic:shieldok s14]]<span>While an entry is overdue its rules still apply as last verified. Nothing loosens by going stale.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Checks in 28 days</h3><span class="small faint">15 Dec to 11 Jan</span></div>
+        <div class="card-b tight col g8">
+          <div class="row spread small"><span class="dim">Read and unchanged</span><span class="mono">12 of 17</span></div>
+          <div class="row spread small"><span class="c-sea">Tightened, and confirmed since</span><span class="mono c-sea">3</span></div>
+          <div class="row spread small"><span class="c-wait">Tightened, in review</span><span class="mono c-wait">1</span></div>
+          <div class="row spread small"><span class="c-danger">Stopped at a bot check</span><span class="mono c-danger">1</span></div>
+          <div class="row g2" style="height: 8px; margin-top: 2px"><span style="flex: 12 1 0; height: 100%; background: var(--ink)"></span><span style="flex: 3 1 0; height: 100%; background: var(--sea)"></span><span style="flex: 1 1 0; height: 100%; background: var(--wait-fill)"></span><span style="flex: 1 1 0; height: 100%; background: var(--danger)"></span></div>
+          <span class="src">17 runs · 46 minutes · $0.52 · mastodon.social was read early, after a research finding named it</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead"><span class="idx">03</span><h2>One tightening a verification run applied</h2><span class="rule"></span><span class="small faint">It applies already, as provisional, until a person confirms it or takes it back</span></div>
+
+  <section class="card">
+    <div class="card-h" style="flex-wrap: wrap; padding: 12px 16px">
+      <div class="col g2 grow">
+        <div class="row g8 wrap"><h3 style="font-size: 16px; flex: none">mastodon.social</h3><span class="tag">community · Mastodon</span><span class="chip brand">Provisional · waits for your review</span></div>
+        <span class="xs faint">A post there must say when generative AI was used. The entry seeded on 14 Dec did not carry that rule. The stricter entry has applied since the run.</span>
+      </div>
+      <div class="row g8 small dim"><span class="ag">Re</span><span>Verification run · Mon 11 Jan, 03:12 UTC · 2 min 40 s · $0.03</span><a class="btn sm ghost" href="AdminRecords.dc.html">Show work[[ic:right s12]]</a></div>
+    </div>
+    <div class="row stretch wrap g0">
+      <div class="col g12" style="flex: 2 1 280px; min-width: 0; padding: 16px">
+        <span class="eyebrow">What the run read</span>
+        <div class="untrusted">
+          <div class="cap">[[ic:quote s12]]From the server’s own rules page</div>
+          <p class="voice">Use of generative AI must be disclosed.</p>
+        </div>
+        <div class="dl" style="gap: 5px 14px">
+          <dt>Read</dt><dd class="mono small">11 Jan 2027, 03:12 UTC</dd>
+          <dt>Session</dt><dd class="small">Open web, no sign-in</dd>
+          <dt>Evidence</dt><dd class="small">The page as text, and one screenshot</dd>
+        </div>
+        <div class="placeholder" style="flex: 1; min-height: 72px">SCREENSHOT · THE RULES PAGE · 11 JAN 03:12</div>
+      </div>
+      <div class="col g0" style="flex: 4 1 440px; min-width: 0; border-left: 1px solid var(--line)">
+        <div class="scrollx">
+          <table class="t" style="min-width: 440px">
+            <thead><tr>
+              <th scope="col" style="width: 22%">Field</th><th scope="col" style="width: 36%">Before</th><th scope="col" style="width: 42%">Now, provisional</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="small strong">Text tier</span></th><td><span class="del" style="display: inline-flex; padding: 2px"><span class="tag shallow">Draft ok</span></span></td><td><span class="ins" style="display: inline-flex; padding: 2px"><span class="tag buff">Assisted draft</span></span></td></tr>
+              <tr><th scope="row"><span class="small strong">Disclosure</span></th><td class="small">The maker says they are the maker</td><td class="small">The maker says they are the maker<span class="ins">, and says so if any generated text remains</span></td></tr>
+              <tr><th scope="row"><span class="small strong">A post</span></th><td><span class="route">API</span></td><td><div class="cell"><span class="route">API</span><span class="xs faint">unchanged</span></div></td></tr>
+              <tr><th scope="row"><span class="small strong">A reply</span></th><td><span class="route">API</span></td><td><div class="cell"><span class="route">API</span><span class="xs faint">unchanged</span></div></td></tr>
+              <tr><th scope="row"><span class="small strong">Pacing</span></th><td class="small">3 posts a week an account</td><td class="small dim">unchanged</td></tr>
+              <tr><th scope="row"><span class="small strong">Last verified</span></th><td><span class="del mono small">14 Dec 2026</span></td><td><span class="ins mono small">11 Jan 2027</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row g8 small faint" style="margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>Assisted draft: the platform suggests, and the person must rewrite before release. So the text that goes out is the person’s own.</span></div>
+      </div>
+      <div class="col g12" style="flex: 2 1 280px; min-width: 0; padding: 16px; border-left: 1px solid var(--line)">
+        <span class="eyebrow">What confirming does</span>
+        <div class="row top g8 small">[[ic:book s14]]<span>The entry changed for every organization when the run ended, and the Rulebook check on a draft has read it since. Confirming makes it final.</span></div>
+        <div class="row top g8 small">[[ic:people s14]]<span><b class="strong">2 tasks in 1 organization</b> are planned for this place. Both moved to Assisted draft, and their person was told why.</span></div>
+        <div class="row top g8 small">[[ic:shieldok s14]]<span>It is stricter, so no override is undone and nothing already posted is touched.</span></div>
+        <div class="col g8" style="margin-top: auto">
+          <button type="button" class="btn primary block">[[ic:check s14]]Confirm the change</button>
+          <div class="row g8"><button type="button" class="btn grow">Take it back</button><button type="button" class="btn grow">[[ic:edit s14]]Edit first</button></div>
+          <span class="xs faint">Confirming keeps version 2 of this entry. Taking it back restores version 1.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

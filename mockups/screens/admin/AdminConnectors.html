@@ -1,0 +1,197 @@
+<!--
+name: AdminConnectors
+title: Connectors
+page: admin
+row: Running the platform
+order: 7
+shell: admin
+nav: connectors
+crumbs: Platform / Connectors
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">The platform’s own app credentials · keys are write-only</div>
+      <h1 class="mt4">Ten provider apps answer. Two dated changes are ahead.</h1>
+      <p class="sub">What the platform holds at each provider, how much of each quota is used today, and the changes providers have announced with a date.</p>
+    </div>
+    <div class="actions">
+      <span class="small faint">A new connector arrives with a release</span>
+      <button type="button" class="btn">[[ic:refresh s14]]Check all now</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h">[[ic:calendar]]<h3>Dated changes</h3><span class="small faint">Announced by the provider. The Planner works to the same dates</span></div>
+    <div class="card-b" style="padding-bottom: 6px">
+      <svg class="plot" viewBox="0 0 1100 92" role="img" aria-label="A timeline from today, 12 January 2027, to the end of July. Reddit’s public API closes in March, on a day not yet announced. The next MCP revision is on 30 March, in 77 days. The Chrome Web Store API version 1 ends on 30 June, in 169 days.">
+          <path class="axis" d="M24 64H1076"></path>
+          <path class="axis" d="M129.2 64v6M276.5 64v6M439.5 64v6M597.3 64v6M760.4 64v6M918.2 64v6"></path>
+          <text x="129.2" y="84" text-anchor="middle">Feb</text>
+          <text x="276.5" y="84" text-anchor="middle">Mar</text>
+          <text x="439.5" y="84" text-anchor="middle">Apr</text>
+          <text x="597.3" y="84" text-anchor="middle">May</text>
+          <text x="760.4" y="84" text-anchor="middle">Jun</text>
+          <text x="918.2" y="84" text-anchor="middle">Jul</text>
+          <path class="grid" d="M24 64v3M60.8 64v3M97.6 64v3M134.5 64v3M171.3 64v3M208.1 64v3M244.9 64v3M281.7 64v3M318.6 64v3M355.4 64v3M392.2 64v3M429 64v3M465.8 64v3M502.7 64v3M539.5 64v3M576.3 64v3M613.1 64v3M649.9 64v3M686.8 64v3M723.6 64v3M760.4 64v3M797.2 64v3M834 64v3M870.9 64v3M907.7 64v3M944.5 64v3M981.3 64v3M1018.1 64v3M1055 64v3"></path>
+          <circle class="pt fill" cx="24" cy="64" r="4.5" style="fill: var(--ink)"></circle>
+          <text x="20" y="84" style="fill: var(--ink)">today · 12 Jan</text>
+          <rect x="276.5" y="58" width="157.8" height="12" style="fill: var(--wait-wash); stroke: var(--wait)"></rect>
+          <text x="423.8" y="48" text-anchor="end" style="fill: var(--ink)">Reddit’s public API closes · March, day not announced</text>
+          <path class="axis" d="M429 56V22"></path>
+          <circle class="pt" cx="429" cy="64" r="3.5"></circle>
+          <text x="435" y="24">30 Mar · the next MCP revision · 77 days</text>
+          <circle class="pt" cx="912.9" cy="64" r="4.5" style="fill: var(--wait-fill); stroke: var(--wait-fill)"></circle>
+          <text x="912.9" y="48" text-anchor="middle" style="fill: var(--ink)">30 Jun · Chrome Web Store API v1 ends · 169 days</text>
+      </svg>
+    </div>
+    <div class="cols c240" style="gap: 0; border-top: 1px solid var(--line)">
+      <div class="col g8" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <div class="row spread"><span class="eyebrow">March 2027 · about 7 weeks</span><span class="chip ok">Ready</span></div>
+        <span class="strong">Reddit’s public API closes</span>
+        <p class="small dim pretty">Little changes for us. Posting on Reddit is by hand already, and listening moved to Reddit’s own keyword monitor, read through the browser, when the feeds ended on 13 November.</p>
+        <ul class="col g4 small">
+          <li class="row top g8"><span class="c-ok">[[ic:check s14]]</span><span>No job has called the API since 13 Nov</span></li>
+          <li class="row top g8"><span class="c-ok">[[ic:check s14]]</span><span>Rulebook: every Reddit action is By hand</span></li>
+          <li class="row top g8"><span class="faint">[[ic:clock s14]]</span><span>Delete our app there on the closing day</span></li>
+        </ul>
+      </div>
+      <div class="col g8" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <div class="row spread"><span class="eyebrow">30 March 2027 · 77 days</span><span class="chip line">Watching</span></div>
+        <span class="strong">The next MCP revision</span>
+        <p class="small dim pretty">Not a provider, but the same kind of date. Both of our servers answer older revisions from the same address, so a client that moves first keeps working.</p>
+        <ul class="col g4 small">
+          <li class="row top g8"><span class="c-ok">[[ic:check s14]]</span><span>Serving 2026-07-28 and one before it</span></li>
+          <li class="row top g8"><span class="faint">[[ic:clock s14]]</span><span>Tests against the draft, once it is out</span></li>
+        </ul>
+      </div>
+      <div class="col g8" style="padding: 14px 16px">
+        <div class="row spread"><span class="eyebrow">30 June 2027 · 169 days</span><span class="chip wait">Moving</span></div>
+        <span class="strong">Chrome Web Store API v1 ends</span>
+        <p class="small dim pretty">The statistics collector reads impressions, page views, installs and uninstalls. Version 2 has them all, one dimension a call. No product of Codonic’s is in that store, so nothing can break today.</p>
+        <div class="col g4">
+          <div class="row spread small"><span>Calls moved to version 2</span><span class="mono xs">3 of 5</span></div>
+          <div class="prog wait"><i style="width: 60%"></i></div>
+          <span class="xs faint">Left: reviews, and metrics by install source</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Provider apps</h3><span class="small faint">Quota as of 09:40 UTC · checked every 10 minutes</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 690px">
+            <thead><tr>
+              <th scope="col" style="width: 29%">Provider</th><th scope="col" style="width: 22%">Key</th><th scope="col" style="width: 31%">Quota in use</th><th scope="col" style="width: 18%">Health</th>
+            </tr></thead>
+            <tbody>
+              <tr class="sel"><th scope="row"><div class="cell2"><span class="strong">Google</span><span class="xs faint">OAuth client · 5 APIs behind it</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 2 Nov 2026</span></div></td><td><div class="cell2 g4" style="gap: 4px"><div class="prog"><i style="width: 24%"></i></div><span class="mono xs">24% · YouTube, the busiest</span></div></td><td><div class="cell2"><div class="cell g6" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">212 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">GitHub</span><span class="xs faint">GitHub App · on 2 repositories</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 2 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 8%"></i></div><span class="mono xs">412 of 5,000 this hour</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">96 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">X</span><span class="xs faint">App · paid by the request</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 30 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 15%"></i></div><span class="mono xs">$3.86 of $25.00 this month</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">180 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">LinkedIn</span><span class="xs faint">App · posts for a member</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Replaced Fri 8 Jan</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 4%"></i></div><span class="mono xs">22 of 500 calls today</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">240 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Mastodon</span><span class="xs faint">App registered on 2 instances</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 7 Dec 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 10%"></i></div><span class="mono xs">31 of 300 in 5 min, the busier</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot wait"></span><span class="small">Slow on one</span></div><span class="mono xs faint">1.9 s</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">YouTube</span><span class="xs faint">API key · same Google project</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 2 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 24%"></i></div><span class="mono xs">2,350 of 10,000 units today</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">140 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Product Hunt</span><span class="xs faint">Developer token · read-only</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 7 Dec 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 5%"></i></div><span class="mono xs">41 of 900 this hour</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">310 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Push service</span><span class="xs faint">Access token · phones</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 16 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 1%"></i></div><span class="mono xs">64 today · 600 a second max</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">88 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">File store</span><span class="xs faint">Access key · files and backups</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 2 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 10%"></i></div><span class="mono xs">1.9 of 20 GB kept</span></div></td><td><div class="cell2"><div class="cell" style="gap: 6px"><span class="dot ok"></span><span class="small">Answering</span></div><span class="mono xs faint">61 ms</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Reddit</span><span class="xs faint">Read-only app · no longer called</span></div></th><td><div class="cell2"><span class="mono small">•••• •••• ••••</span><span class="xs faint">Set 2 Nov 2026</span></div></td><td><div class="cell2" style="gap: 4px"><div class="prog"><i style="width: 0%"></i></div><span class="mono xs">0 calls since 13 Nov</span></div></td><td><div class="cell2" style="align-items: flex-start"><span class="chip wait">Closes in March</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:key s14]]<span>A key can be set and replaced. It cannot be read back, in this app or by an agent. The table shows only when it was set.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Providers where the platform holds no credential</h3><span class="badge">6</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 690px">
+            <thead><tr>
+              <th scope="col" style="width: 24%">Provider</th><th scope="col" style="width: 38%">How it is reached</th><th scope="col" style="width: 38%">The limit that matters</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="strong">App Store Connect</span></th><td class="small">The organization’s own key, in its vault</td><td class="small dim">Report files are deleted after 35 days</td></tr>
+              <tr><th scope="row"><span class="strong">Google Play</span></th><td class="small">A service account the organization invites</td><td class="small dim">Bulk reports arrive monthly</td></tr>
+              <tr><th scope="row"><span class="strong">Bing Webmaster Tools</span></th><td class="small">The organization’s own API key</td><td class="small dim">AI citations exist on screen only</td></tr>
+              <tr><th scope="row"><span class="strong">dev.to</span></th><td class="small">The author’s own API key</td><td class="small dim">Articles by API, replies by hand</td></tr>
+              <tr><th scope="row"><span class="strong">Bluesky</span></th><td class="small">An app password for each account. No app to register</td><td class="small dim">Rate limits are per account</td></tr>
+              <tr><th scope="row"><span class="strong">Hacker News, package counters</span></th><td class="small">Public, no key</td><td class="small dim">Read only. Nothing can be posted</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:lock s14]]<span>Organizations’ own credentials stay in their vault or on their runner. No screen here opens them.</span><span class="grow"></span><a class="link noshrink" style="white-space: nowrap" href="AdminAI.dc.html">Model providers</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">[[ic:plug]]<h3>One interface for every provider</h3><span class="small faint">16 adapters · 10 with a platform credential · 6 without</span></div>
+        <div class="cols c160" style="gap: 0">
+          <div class="col g4" style="padding: 12px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Connect</span><span class="small dim">The steps a person takes at that provider, and what is stored where</span></div>
+          <div class="col g4" style="padding: 12px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Capabilities</span><span class="small dim">Listen, read numbers, post, reply, read back</span></div>
+          <div class="col g4" style="padding: 12px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Limits</span><span class="small dim">Quotas, cost per call, small-number thresholds, how long data is kept</span></div>
+          <div class="col g4" style="padding: 12px 16px"><span class="eyebrow">Health</span><span class="small dim">A live check, and the date of any announced change</span></div>
+        </div>
+        <div class="card-f"><span>A connection asks for the least access that does the job. The rest of the system does not know providers by name.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Google</h3><span class="tag">OAuth client</span><span class="chip ok">Answering</span></div>
+        <div class="card-b col g16">
+          <div class="dl small">
+            <dt>App</dt><dd>SuperSEO · user type <span class="strong">Internal</span></dd>
+            <dt>Asks for</dt><dd><div class="row wrap g4"><span class="tag">Search Console, read</span><span class="tag">Analytics, read</span><span class="tag">Gmail, send</span><span class="tag">Gmail, read</span><span class="tag">YouTube</span><span class="tag">Chrome Web Store, read</span></div></dd>
+            <dt>Live check</dt><dd>Token refresh at <span class="mono">09:40:02</span> · <span class="mono">212 ms</span></dd>
+            <dt>Connected</dt><dd>1 organization · 2 mailboxes · 3 properties</dd>
+          </div>
+
+          <div class="col g8" style="padding: 12px 14px; border: 1px solid var(--line-2); border-radius: var(--r2); background: var(--chart)">
+            <div class="row spread"><span class="small strong">Client secret</span><span class="tag">write-only</span></div>
+            <div class="row g8"><span class="mono small grow">•••• •••• •••• ••••</span><span class="xs faint">set 2 Nov 2026 · 71 days old</span></div>
+            <div class="field">
+              <label for="g-secret">Replace it</label>
+              <div class="row g8"><input class="input mono grow" id="g-secret" type="password" placeholder="Paste the new secret" autocomplete="off"><button type="button" class="btn">Replace</button></div>
+              <span class="hint">It cannot be shown again after you leave this field. The old one keeps working for 24 hours.</span>
+            </div>
+          </div>
+
+          <div class="col g4">
+            <div class="row spread base"><span class="eyebrow">Quota by API · today</span><span class="mono xs faint">resets 08:00 UTC</span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 116px) 1fr auto"><span class="small">Search Console</span><div class="track"><div class="fill" style="width: 3%"></div></div><span class="mono xs">1,240 of 50,000 rows</span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 116px) 1fr auto"><span class="small">Analytics</span><div class="track"><div class="fill" style="width: 2%"></div></div><span class="mono xs">3,100 of 200,000 tokens</span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 116px) 1fr auto"><span class="small">Gmail</span><div class="track"><div class="fill" style="width: 6%"></div></div><span class="mono xs">15 of 250 units a second</span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 116px) 1fr auto"><span class="small">YouTube</span><div class="track"><div class="fill" style="width: 24%"></div></div><span class="mono xs">2,350 of 10,000 units</span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 116px) 1fr auto"><span class="small">Chrome Web Store</span><div class="track"><div class="fill" style="width: 1%; background: var(--wait-fill)"></div></div><span class="mono xs c-wait">v1 · 2 calls left to move</span></div>
+          </div>
+
+          <div class="note">[[ic:info]]<span>An Internal app needs no review while the owner is the only user. Opening to other organizations means Google’s verification for reading mail, or each organization bringing its own Google client.</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">[[ic:pulse]]<h3>Live checks · 7 days</h3><span class="mono xs faint">10,080 checks · 3 failed</span></div>
+        <div class="list">
+          <div class="li top"><span class="dot wait" style="margin-top: 6px"></span><div class="body"><span class="small strong">Mastodon, the second instance, is slow</span><span class="xs faint">Since 08:50 today · 1.9 s against a usual 240 ms · posts still go through</span></div></div>
+          <div class="li top"><span class="dot danger" style="margin-top: 6px"></span><div class="body"><span class="small strong">X answered 503 for 4 minutes</span><span class="xs faint">Sat 9 Jan 03:12 to 03:16 · 2 failed checks · nothing was due</span></div></div>
+          <div class="li top"><span class="dot danger" style="margin-top: 6px"></span><div class="body"><span class="small strong">LinkedIn refused the old secret</span><span class="xs faint">Fri 8 Jan 10:20 · 1 failed check · secret replaced at 10:26</span></div></div>
+        </div>
+        <div class="card-f"><span>A provider that stops answering holds its own posts and tells each organization. Nothing is sent another way.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h">[[ic:key]]<h3>Age of the keys</h3><span class="small faint">Replace once a year</span></div>
+        <div class="card-b tight col g6">
+          <div class="hbar" style="padding: 2px 0; grid-template-columns: minmax(96px, 150px) 1fr auto"><span class="small">Google, GitHub, YouTube, file store, Reddit</span><div class="track"><div class="fill" style="width: 19%"></div></div><span class="mono xs">71 days</span></div>
+          <div class="hbar" style="padding: 2px 0; grid-template-columns: minmax(96px, 150px) 1fr auto"><span class="small">Push service</span><div class="track"><div class="fill" style="width: 16%"></div></div><span class="mono xs">57 days</span></div>
+          <div class="hbar" style="padding: 2px 0; grid-template-columns: minmax(96px, 150px) 1fr auto"><span class="small">X</span><div class="track"><div class="fill" style="width: 12%"></div></div><span class="mono xs">43 days</span></div>
+          <div class="hbar" style="padding: 2px 0; grid-template-columns: minmax(96px, 150px) 1fr auto"><span class="small">Mastodon, Product Hunt</span><div class="track"><div class="fill" style="width: 10%"></div></div><span class="mono xs">36 days</span></div>
+          <div class="hbar" style="padding: 2px 0; grid-template-columns: minmax(96px, 150px) 1fr auto"><span class="small">LinkedIn</span><div class="track"><div class="fill" style="width: 1%"></div></div><span class="mono xs">4 days</span></div>
+          <span class="xs faint">The first are due on 2 Nov 2027. A model provider’s key is replaced every 90 days, on the AI screen.</span>
+        </div>
+        <div class="card-f"><span class="mono xs">connector.key_set</span><span class="grow"></span><a class="link noshrink" style="white-space: nowrap" href="AdminRecords.dc.html">Each replacement is in the audit log</a></div>
+      </section>
+    </div>
+  </div>
+</div>

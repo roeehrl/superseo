@@ -1,0 +1,103 @@
+<!--
+name: PhoneStatus
+title: Phone: status
+page: phone
+row: The phone app
+order: 7
+shell: phone
+phtab: status
+-->
+<header class="ph-head" style="align-items: flex-start; padding: 10px 6px 10px 16px; gap: 4px; border-bottom: 0; background-image: linear-gradient(100deg, var(--chart) 46%, transparent 96%), repeating-radial-gradient(circle at 96% -40%, transparent 0 31px, var(--line) 31px 32px)">
+  <div class="col g2 grow">
+    <div class="row g6"><span class="dot sea" style="box-shadow: 0 0 0 3px var(--sea-wash)"></span><span class="eyebrow">Live · Tue 12 Jan, 09:52</span></div>
+    <h1>Three agents are working.</h1>
+    <span class="small dim">Two more are waiting for you. Nothing has failed today.</span>
+  </div>
+  <a class="btn icon ghost" href="PhoneNotifications.dc.html" aria-label="Notifications, 3 new" style="width: 44px; position: relative">[[ic:bell s20]]<span class="dot brand" style="position: absolute; top: 10px; right: 10px; box-shadow: 0 0 0 2px var(--chart)"></span></a>
+</header>
+<div class="ph-body" style="padding: 0; gap: 0">
+  <div class="ruler" style="flex: none"></div>
+
+  <div class="row" style="padding: 5px 16px; background: var(--chart); border-bottom: 1px solid var(--line)">
+    <span class="eyebrow">Agents now</span><span class="grow"></span><span class="xs faint">3 working · 2 waiting for you</span>
+  </div>
+  <div class="list" style="background: var(--card); flex: 5 1 auto">
+    <div class="li" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="ag live">Or</span>
+      <div class="body"><span class="title small">Orchestrator</span><span class="small dim trunc">Balancing today’s budget across 3 products</span></div>
+      <span class="mono xs faint">00:38</span>
+    </div>
+    <div class="li" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="ag live" style="background: #F6E3D3; color: #8A4311">Mf</span>
+      <div class="body"><span class="title small">MrFix supervisor</span><span class="small dim trunc">Outreach is writing answers to 2 studios</span></div>
+      <span class="mono xs faint">04:12</span>
+    </div>
+    <div class="li" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="ag live">Pd</span>
+      <div class="body"><span class="title small">Pad supervisor</span><span class="small dim trunc">Listener is reading 14 new threads</span></div>
+      <span class="mono xs faint">01:47</span>
+    </div>
+    <a class="li" href="PhoneHandoff.dc.html" style="flex: 1 1 auto; padding: 6px 10px 6px 16px">
+      <span class="ag" style="background: var(--brand-wash); color: var(--brand-ink)">Op</span>
+      <div class="body"><span class="title small">Operator, for Pad</span><span class="small c-brand trunc">Held 12 min for a sign-in code</span></div>
+      <span class="chip brand" style="height: 20px">Hand-off</span>[[ic:right s14]]
+    </a>
+    <a class="li" href="Brief.dc.html" style="flex: 1 1 auto; padding: 6px 10px 6px 16px">
+      <span class="ag" style="background: var(--ok-wash); color: var(--ok)">hs</span>
+      <div class="body"><span class="title small">hopsesh supervisor</span><span class="small c-brand trunc">Waits for you: the Show HN brief</span></div>
+      <span class="route hand">By hand</span>[[ic:right s14]]
+    </a>
+  </div>
+
+  <div class="row stretch g12" style="padding: 12px 16px; border-top: 1px solid var(--line)">
+    <div class="card col g4" style="flex: 1.2; padding: 10px 12px">
+      <span class="eyebrow">Spent today</span>
+      <div class="row base g6"><span class="display" style="font-size: 26px; line-height: 30px">$1.84</span><span class="small faint">of $6.00</span></div>
+      <div class="row g0" style="height: 6px; border-radius: 3px; background: var(--wash-2); overflow: hidden"><i class="pdot mrfix" style="width: 13.5%; height: 100%; margin: 0; border-radius: 0"></i><i class="pdot pad" style="width: 8.7%; height: 100%; margin: 0; border-radius: 0"></i><i class="pdot hopsesh" style="width: 5.5%; height: 100%; margin: 0; border-radius: 0"></i><i style="width: 3%; height: 100%; background: var(--ink-3)"></i></div>
+      <div class="row mono dim" style="gap: 0; justify-content: space-between; margin-top: 2px; font-size: 10.5px; line-height: 16px; white-space: nowrap"><span class="row" style="gap: 3px"><span class="pdot mrfix" style="margin: 0"></span>0.81</span><span class="row" style="gap: 3px"><span class="pdot pad" style="margin: 0"></span>0.52</span><span class="row" style="gap: 3px"><span class="pdot hopsesh" style="margin: 0"></span>0.33</span><span class="row" style="gap: 3px"><span class="pdot" style="margin: 0; background: var(--ink-3)"></span>0.18</span></div>
+      <span class="src" style="margin-top: auto; white-space: nowrap">Model calls · to 09:52</span>
+    </div>
+    <a class="card col g4" href="PhoneToday.dc.html" style="flex: 1; padding: 10px 12px">
+      <div class="row spread"><span class="eyebrow c-brand">Waits for you</span><span class="row faint">[[ic:right s14]]</span></div>
+      <div class="row base g6"><span class="display" style="font-size: 26px; line-height: 30px">9</span><span class="small faint">about 35 min</span></div>
+      <div style="display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; white-space: nowrap">
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Approve</span></div>
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">By hand</span></div>
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Unblock</span></div>
+      </div>
+      <span class="src" style="margin-top: auto">The queue · now</span>
+    </a>
+  </div>
+
+  <div class="row" style="padding: 5px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+    <span class="eyebrow">Went out</span><span class="badge">3</span><span class="grow"></span><span class="xs faint">Yesterday · clicks by tagged link</span>
+  </div>
+  <div class="list" style="background: var(--card); flex: 3 1 auto">
+    <a class="li" href="Placements.dc.html" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="dot ok"></span>
+      <div class="body"><span class="small strong trunc">Bluesky thread on session hand-off</span><span class="xs faint trunc">hopsesh · API · seen live Mon 09:14</span></div>
+      <span class="mono small">31 clicks</span>
+    </a>
+    <a class="li" href="Placements.dc.html" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="dot ok"></span>
+      <div class="body"><span class="small strong trunc">Guide: iPad as a pen tablet on Windows</span><span class="xs faint trunc">Pad · pull request merged · indexed</span></div>
+      <span class="mono small">12 clicks</span>
+    </a>
+    <a class="li" href="Placements.dc.html" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
+      <span class="dot wait"></span>
+      <div class="body"><span class="small strong trunc">Answer in a drawing forum</span><span class="xs faint trunc">Pad · by hand · not seen live yet</span></div>
+      <span class="mono small faint">no clicks yet</span>
+    </a>
+  </div>
+
+  <div class="row g12" style="padding: 10px 16px; background: var(--chart); border-top: 1px solid var(--line)">
+    <div class="col g0 grow">
+      <span class="row g6 small strong"><span class="dot ok"></span>Runner online</span>
+      <span class="xs faint">Mac mini, office · no failures</span>
+    </div>
+    <div class="col g2" style="align-items: flex-end">
+      <button type="button" class="btn">[[ic:pause]]Pause all agents</button>
+      <span class="xs faint">asks you to confirm</span>
+    </div>
+  </div>
+</div>

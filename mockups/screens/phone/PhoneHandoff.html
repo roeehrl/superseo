@@ -1,0 +1,66 @@
+<!--
+name: PhoneHandoff
+title: Phone: a hand-off
+page: phone
+row: The phone app
+order: 3
+shell: phone
+-->
+<header class="ph-head" style="padding: 6px 16px 6px 4px; gap: 4px; border-bottom: 0">
+  <a class="btn icon ghost" href="PhoneToday.dc.html" aria-label="Close" style="width: 44px">[[ic:x s20]]</a>
+  <div class="col g0 grow">
+    <span class="eyebrow">Hand-off · Pad</span>
+    <span class="small dim trunc">Session bs-4417 · Mac mini, office</span>
+  </div>
+  <span class="chip brand">Held 12 min</span>
+</header>
+<div class="ph-body" style="padding: 0; gap: 0">
+  <div class="ruler" style="flex: none"></div>
+  <div class="col g12 grow" style="padding: 14px 16px 12px; overflow: hidden">
+
+    <h1>Play Console is asking for a <span style="white-space: nowrap">sign-in code.</span></h1>
+
+    <ul class="tl">
+      <li class="sea" style="padding-bottom: 10px"><div class="row g8 top"><span class="when noshrink" style="line-height: 17px">09:21</span><span class="small">The Operator opened Play Console to read numbers it shows only on screen.</span></div></li>
+      <li class="wait" style="padding-bottom: 10px"><div class="row g8 top"><span class="when noshrink" style="line-height: 17px">09:40</span><span class="small">Google asked for a 6-digit code, sent to the phone ending in 42.</span></div></li>
+      <li class="brand" style="padding-bottom: 0"><div class="row g8 top"><span class="when noshrink" style="line-height: 17px">09:40</span><span class="small strong">It stopped and locked its own input. The session is held for you until 10:40 UTC.</span></div></li>
+    </ul>
+
+    <section class="card" style="display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden">
+      <div class="row g8" style="padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--chart)">
+        <span class="row g4 mono xs c-danger" style="letter-spacing: .08em"><span class="dot danger"></span>LIVE</span>
+        <div class="row g6 grow" style="height: 24px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); min-width: 0">[[ic:lock s12]]<span class="mono xs trunc">accounts.google.com</span></div>
+        <span class="xs c-ok row g4 noshrink">[[ic:check s12]]Origin checked</span>
+      </div>
+      <a class="placeholder" href="BrowserSession.dc.html" aria-label="Open the full live view" style="border: 0; border-radius: 0; flex: 1; min-height: 96px; position: relative; place-items: center">
+        <span class="col g4" style="align-items: center"><span>LIVE VIEW · GOOGLE 2-STEP VERIFICATION</span><span style="color: var(--ink-2)">the page’s code field is focused</span></span>
+        <span class="row" style="position: absolute; right: 8px; bottom: 8px; color: var(--ink-2)">[[ic:expand s14]]</span>
+      </a>
+      <div class="row spread small" style="padding: 8px 12px; border-top: 1px solid var(--line)">
+        <span class="row g6"><span class="dot brand"></span><span class="strong">You hold the keyboard</span></span><span class="faint">The Operator is locked out</span>
+      </div>
+    </section>
+
+    <div class="col g6">
+      <div class="row spread"><span class="label">Type the code into the page</span><span class="xs faint">sent to the phone ending in 42</span></div>
+      <div class="row g8">
+        <input class="input mono" aria-label="Digit 1" inputmode="numeric" maxlength="1" value="4" style="height: 52px; padding: 0; text-align: center; font-size: 22px">
+        <input class="input mono" aria-label="Digit 2" inputmode="numeric" maxlength="1" value="8" style="height: 52px; padding: 0; text-align: center; font-size: 22px">
+        <input class="input mono" aria-label="Digit 3" inputmode="numeric" maxlength="1" value="2" style="height: 52px; padding: 0; text-align: center; font-size: 22px">
+        <input class="input mono" aria-label="Digit 4" inputmode="numeric" maxlength="1" value="9" style="height: 52px; padding: 0; text-align: center; font-size: 22px">
+        <input class="input mono" aria-label="Digit 5" inputmode="numeric" maxlength="1" value="" style="height: 52px; padding: 0; text-align: center; font-size: 22px; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-wash)">
+        <input class="input mono" aria-label="Digit 6" inputmode="numeric" maxlength="1" value="" style="height: 52px; padding: 0; text-align: center; font-size: 22px">
+      </div>
+    </div>
+
+    <div class="note sea">[[ic:shieldok]]<span><b>The agent never reads sign-in codes.</b> Not from the page, not from a phone, not from the mailbox. What you type goes straight to the page and is kept nowhere.</span></div>
+  </div>
+
+  <div class="col g6" style="padding: 10px 16px 8px; background: var(--chart); border-top: 1px solid var(--line)">
+    <button type="button" class="btn primary block">[[ic:cursor]]Hand back to the Operator</button>
+    <div class="row g8">
+      <button type="button" class="btn ghost" style="flex: 1">[[ic:user]]Ask Omar to take it</button>
+      <button type="button" class="btn ghost" style="flex: 1">[[ic:stop]]Stop the session</button>
+    </div>
+  </div>
+</div>

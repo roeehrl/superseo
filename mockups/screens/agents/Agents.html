@@ -1,0 +1,368 @@
+<!--
+name: Agents
+title: Agents: the live map
+page: agents
+row: Power mode: agents and control
+order: 1
+shell: app
+nav: agents
+mode: power
+crumbs: Codonic / Agents
+-->
+<div class="content">
+  <nav class="tabs flat" aria-label="Agents sections">
+    <a class="tab on" href="Agents.dc.html">[[ic:bot s14]]Live map</a>
+    <a class="tab" href="Instructions.dc.html">[[ic:layers s14]]Instructions</a>
+    <a class="tab" href="Control.dc.html">[[ic:sliders s14]]Control</a>
+    <a class="tab" href="Diagrams.dc.html">[[ic:diagram s14]]Diagrams</a>
+    <span class="grow"></span>
+    <span class="row g8 small faint" style="height: 36px"><span class="dot sea"></span>Live · updated 09:52:16 UTC</span>
+  </nav>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Tuesday 12 January 2027 · 09:52 UTC</div>
+      <h1 class="mt4">Three agents are working. Six runs wait for you.</h1>
+      <p class="sub">Who works for whom right now, what each one is doing, for how long, and what it has cost today. No agent on this map can send anything by itself: one that needs you stops and says so.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="Runs.dc.html">[[ic:pulse s14]]All runs</a>
+      <button type="button" class="btn">[[ic:terminal s14]]Show the call</button>
+      <button type="button" class="btn danger">[[ic:pause s14]]Pause all agents</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Working now</span>
+      <span class="v">3<small>and 2 subagents</small></span>
+      <div class="row g8" style="padding: 3px 2px"><span class="ag live">Or</span><span class="ag live">Mf</span><span class="ag live">Pd</span><span class="faint xs mono">→</span><span class="ag live">Ou</span><span class="ag live">Li</span></div>
+      <span class="src">run_steps · live</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Waiting for a person</span>
+      <span class="v c-brand">6<small>runs</small></span>
+      <span class="small dim">3 approvals · 1 hand-off · 1 question · 1 post by hand</span>
+      <span class="src">oldest since Mon 11 Jan, 22:14 UTC</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Spent today</span>
+      <span class="v">$1.84<small>of $6.00</small></span>
+      <div class="prog sea" style="margin: 6px 0 5px"><i style="width: 31%"></i></div>
+      <span class="src">model_calls · to 09:52 UTC</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Runs today</span>
+      <span class="v">42</span>
+      <span class="small dim">31 done · 3 running · 6 waiting · 1 failed · 1 stopped at its budget</span>
+      <span class="src">runs · since 00:00 UTC</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Model calls today</span>
+      <span class="v">242</span>
+      <span class="small dim">Anthropic 109 · Google Gemini 133. A fallback took over twice</span>
+      <span class="src">model_calls · to 09:52 UTC</span>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h">
+          <h3>Who works for whom</h3>
+          <div class="legend"><span><span class="dot sea" style="display: inline-block; margin-right: 6px"></span>Working</span><span><span class="dot brand" style="display: inline-block; margin-right: 6px"></span>Waits for a person</span><span><span class="dot ring" style="display: inline-block; margin-right: 6px"></span>Idle or queued</span></div>
+        </div>
+        <div class="row" style="gap: 10px; padding: 7px 29px 7px 16px; background: var(--chart); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow grow">Agent and what it is doing</span>
+          <span class="eyebrow" style="flex: none; width: 100px">State</span>
+          <span class="eyebrow right" style="flex: none; width: 46px">For</span>
+          <span class="eyebrow right" style="flex: none; width: 46px">Today</span>
+          <span style="flex: none; width: 26px"></span>
+        </div>
+        <div class="card-b">
+          <ul class="org">
+            <li>
+              <div class="agentcard live" style="gap: 10px">
+                <span class="ag lg live">Or</span>
+                <div class="col g2 grow">
+                  <div class="row g8"><span class="strong">Orchestrator</span><span class="tag">Codonic</span></div>
+                  <span class="small dim">Balancing today’s budget across 3 products</span>
+                </div>
+                <span style="flex: none; width: 100px"><span class="chip sea">Working</span></span>
+                <span class="mono small right" style="flex: none; width: 46px">00:38</span>
+                <span class="mono small right" style="flex: none; width: 46px">$0.18</span>
+                <button type="button" class="btn icon sm ghost" aria-label="Pause the Orchestrator">[[ic:pause s14]]</button>
+              </div>
+              <ul>
+                <li>
+                  <div class="agentcard live" style="gap: 10px">
+                    <span class="ag lg live">Mf</span>
+                    <div class="col g2 grow">
+                      <div class="row g8"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix supervisor</span><span class="xs c-brand strong">3 wait for you</span></div>
+                      <span class="small dim">Answering 2 studios that replied to the sequence</span>
+                    </div>
+                    <span style="flex: none; width: 100px"><span class="chip sea">Working</span></span>
+                    <span class="mono small right" style="flex: none; width: 46px">04:12</span>
+                    <span class="mono small right" style="flex: none; width: 46px">$0.81</span>
+                    <button type="button" class="btn icon sm ghost" aria-label="Pause the MrFix supervisor">[[ic:pause s14]]</button>
+                  </div>
+                  <ul>
+                    <li>
+                      <div class="agentcard live" style="gap: 10px; background: var(--sea-wash)">
+                        <span class="ag lg live" style="background: var(--card)">Ou</span>
+                        <div class="col g2 grow">
+                          <div class="row g8"><span class="strong">Outreach</span><span class="tag">run 9c21</span><span class="xs c-sea strong">Chosen</span></div>
+                          <span class="small dim">Writing 2 answers · step 9 of about 14</span>
+                        </div>
+                        <span style="flex: none; width: 100px"><span class="chip sea" style="background: var(--card)">Working</span></span>
+                        <span class="mono small right" style="flex: none; width: 46px">04:12</span>
+                        <span class="mono small right" style="flex: none; width: 46px">$0.26</span>
+                        <button type="button" class="btn icon sm ghost" aria-label="Pause the Outreach agent">[[ic:pause s14]]</button>
+                      </div>
+                    </li>
+                    <li>
+                      <div class="agentcard" style="gap: 10px">
+                        <span class="ag lg" style="background: var(--wash); color: var(--ink-2)">Rv</span>
+                        <div class="col g2 grow">
+                          <div class="row g8"><span class="strong">Reviewer</span></div>
+                          <span class="small dim">Next: reads both answers with a clean context</span>
+                        </div>
+                        <span style="flex: none; width: 100px"><span class="chip">Queued</span></span>
+                        <span class="mono small right faint" style="flex: none; width: 46px">–</span>
+                        <span class="mono small right" style="flex: none; width: 46px">$0.12</span>
+                        <span style="flex: none; width: 26px"></span>
+                      </div>
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  <div class="agentcard live" style="gap: 10px">
+                    <span class="ag lg live">Pd</span>
+                    <div class="col g2 grow">
+                      <div class="row g8"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad supervisor</span><span class="xs c-brand strong">2 wait for you</span></div>
+                      <span class="small dim">Morning sweep of drawing and tablet communities</span>
+                    </div>
+                    <span style="flex: none; width: 100px"><span class="chip sea">Working</span></span>
+                    <span class="mono small right" style="flex: none; width: 46px">01:47</span>
+                    <span class="mono small right" style="flex: none; width: 46px">$0.52</span>
+                    <button type="button" class="btn icon sm ghost" aria-label="Pause the Pad supervisor">[[ic:pause s14]]</button>
+                  </div>
+                  <ul>
+                    <li>
+                      <div class="agentcard live" style="gap: 10px">
+                        <span class="ag lg live">Li</span>
+                        <div class="col g2 grow">
+                          <div class="row g8"><span class="strong">Listener</span><span class="tag">run b47e</span></div>
+                          <span class="small dim">Reading 14 new threads · 9 read, 2 made tasks</span>
+                        </div>
+                        <span style="flex: none; width: 100px"><span class="chip sea">Working</span></span>
+                        <span class="mono small right" style="flex: none; width: 46px">01:47</span>
+                        <span class="mono small right" style="flex: none; width: 46px">$0.11</span>
+                        <button type="button" class="btn icon sm ghost" aria-label="Pause the Listener">[[ic:pause s14]]</button>
+                      </div>
+                    </li>
+                    <li>
+                      <div class="agentcard needs" style="gap: 10px">
+                        <span class="ag lg" style="background: var(--brand-wash); color: var(--brand-ink)">Op</span>
+                        <div class="col g2 grow">
+                          <div class="row g8"><span class="strong">Operator</span><span class="tag">run c5d0</span></div>
+                          <span class="small c-brand">Held: Play Console asks for a sign-in code</span>
+                        </div>
+                        <span style="flex: none; width: 100px"><span class="chip brand">Hand-off</span></span>
+                        <span class="mono small right" style="flex: none; width: 46px">12:08</span>
+                        <span class="mono small right" style="flex: none; width: 46px">$0.02</span>
+                        <a class="btn icon sm" href="BrowserSession.dc.html" aria-label="Take over the browser session">[[ic:hand s14]]</a>
+                      </div>
+                    </li>
+                  </ul>
+                </li>
+                <li>
+                  <div class="agentcard needs" style="gap: 10px">
+                    <span class="ag lg" style="background: var(--brand-wash); color: var(--brand-ink)">hs</span>
+                    <div class="col g2 grow">
+                      <div class="row g8"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh supervisor</span><span class="xs c-brand strong">1 waits for you</span></div>
+                      <span class="small c-brand">The Show HN for 0.9 is yours to write and post</span>
+                    </div>
+                    <span style="flex: none; width: 100px"><span class="chip brand">Waits for you</span></span>
+                    <span class="mono small right" style="flex: none; width: 46px">2h 12m</span>
+                    <span class="mono small right" style="flex: none; width: 46px">$0.33</span>
+                    <a class="btn icon sm" href="Brief.dc.html" aria-label="Read the Show HN brief">[[ic:right s14]]</a>
+                  </div>
+                  <ul>
+                    <li>
+                      <div class="agentcard" style="gap: 10px; border-style: dashed; background: transparent">
+                        <span class="ag lg" style="background: var(--wash); color: var(--ink-3)">Au</span>
+                        <div class="col g2 grow">
+                          <div class="row g8"><span class="strong dim">No subagent running</span></div>
+                          <span class="small faint">Last out: the Auditor on the README, back 09:08</span>
+                        </div>
+                        <span style="flex: none; width: 100px"><span class="chip line">Idle</span></span>
+                        <span class="mono small right faint" style="flex: none; width: 46px">–</span>
+                        <span class="mono small right" style="flex: none; width: 46px">$0.06</span>
+                        <span style="flex: none; width: 26px"></span>
+                      </div>
+                    </li>
+                  </ul>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>Only a supervisor changes its product’s plan, campaigns and queue. A subagent returns a result and stops. A supervisor’s cost includes its subagents.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The last four hours</h3>
+          <div class="legend"><span><i class="sea"></i>Working</span><span><i class="brand"></i>Something waits for a person</span><span><i style="border-color: var(--danger)"></i>Failed</span></div>
+        </div>
+        <div class="card-b">
+          <svg class="plot" viewBox="0 0 697 206" role="img" aria-label="When the Orchestrator and the three supervisors worked between 06:10 and 09:52 UTC, and since when each one has something waiting for a person">
+            <path class="grid" d="M96 24V186M219.8 24V186M368.3 24V186M516.8 24V186M665.3 24V186"></path>
+            <path class="grid" d="M96 66H690M96 106H690M96 146H690"></path>
+            <path class="axis" d="M96 186H690"></path>
+            <text x="219.8" y="201" text-anchor="middle">07:00</text><text x="368.3" y="201" text-anchor="middle">08:00</text><text x="516.8" y="201" text-anchor="middle">09:00</text><text x="665.3" y="201" text-anchor="middle">10:00</text>
+            <text x="0" y="50" style="font-size: 11px; fill: var(--ink-2)">Orchestrator</text>
+            <text x="0" y="90" style="font-size: 11px; fill: var(--ink-2)">MrFix</text>
+            <text x="0" y="130" style="font-size: 11px; fill: var(--ink-2)">Pad</text>
+            <text x="0" y="170" style="font-size: 11px; fill: var(--ink-2)">hopsesh</text>
+
+            <rect class="bar sea" x="170.3" y="38" width="7.4" height="12" rx="1.5"></rect>
+            <rect class="bar sea" x="393" y="38" width="7.4" height="12" rx="1.5"></rect>
+            <rect class="bar sea" x="641.5" y="38" width="4" height="12" rx="1.5"></rect>
+
+            <rect class="bar sea" x="593.5" y="78" width="14.9" height="12" rx="1.5"></rect>
+            <rect class="bar sea" x="635.6" y="78" width="9.9" height="12" rx="1.5"></rect>
+            <path class="ln brand" d="M96 96H645.5"></path>
+            <circle class="pt brand fill" cx="608.4" cy="96" r="2.5"></circle>
+            <text x="100" y="73">7f3a since Mon · 2d7c since 05:10</text><text x="590" y="73" text-anchor="end">3b90</text><text x="632" y="73" text-anchor="end">9c21</text>
+
+            <rect x="447.5" y="118" width="5" height="12" rx="1.5" style="fill: var(--danger)"></rect>
+            <rect class="bar sea" x="586" y="118" width="29.7" height="12" rx="1.5"></rect>
+            <rect class="bar sea" x="641.5" y="118" width="4" height="12" rx="1.5"></rect>
+            <path class="ln brand" d="M96 136H645.5"></path>
+            <circle class="pt brand fill" cx="615.8" cy="136" r="2.5"></circle>
+            <text x="100" y="113">51fa since 04:52</text><text x="447.5" y="113" style="fill: var(--danger)">d93b</text><text x="586" y="113">c5d0</text>
+
+            <rect class="bar sea" x="269.3" y="158" width="49.5" height="12" rx="1.5"></rect>
+            <rect class="bar sea" x="494.5" y="158" width="42" height="12" rx="1.5"></rect>
+            <path class="ln brand" d="M318.8 176H645.5"></path>
+            <circle class="pt brand fill" cx="318.8" cy="176" r="2.5"></circle>
+            <text x="269.3" y="153">a8e4</text><text x="494.5" y="153">6e0d</text>
+
+            <path class="axis" d="M645.5 16V186" style="stroke: var(--ink); stroke-dasharray: 2 3"></path>
+            <text x="645.5" y="11" text-anchor="middle" style="fill: var(--ink)">now 09:52</text>
+          </svg>
+        </div>
+        <div class="card-f"><span class="src">runs and run_steps · 06:10 to 09:52 UTC · a bar is a run with its subagents, a dot is where it stopped for a person</span></div>
+      </section>
+
+      <div class="cols c340">
+        <section class="card">
+          <div class="card-h"><h3>Six runs wait for a person</h3><a class="btn sm ghost" href="Runs.dc.html">Runs[[ic:right s12]]</a></div>
+          <div class="list">
+            <div class="li"><span class="pdot mrfix"></span><div class="body"><span class="small strong trunc">Nordic studios, second wave</span><span class="xs faint">Approval · run 7f3a · since Mon 22:14</span></div><a class="btn sm" href="RunDetail.dc.html">Trace</a></div>
+            <div class="li"><span class="pdot pad"></span><div class="body"><span class="small strong trunc">Play listing experiment B</span><span class="xs faint">Approval · run 51fa · since 04:52</span></div><a class="btn sm" href="Approvals.dc.html">Review</a></div>
+            <div class="li"><span class="pdot mrfix"></span><div class="body"><span class="small strong trunc">LinkedIn post on clashes</span><span class="xs faint">Approval · run 2d7c · since 05:10</span></div><a class="btn sm" href="Approvals.dc.html">Review</a></div>
+            <div class="li"><span class="pdot pad"></span><div class="body"><span class="small strong trunc">Sign-in code for Play Console</span><span class="xs faint">Hand-off · run c5d0 · since 09:40</span></div><a class="btn sm primary" href="BrowserSession.dc.html">Take over</a></div>
+            <div class="li"><span class="pdot mrfix"></span><div class="body"><span class="small strong trunc">Is the price per seat public?</span><span class="xs faint">Question · run 3b90 · since 09:37</span></div><a class="btn sm" href="Chats.dc.html">Answer</a></div>
+            <div class="li"><span class="pdot hopsesh"></span><div class="body"><span class="small strong trunc">Show HN for hopsesh 0.9</span><span class="xs faint">Post by hand · run a8e4 · since 07:40</span></div><a class="btn sm" href="Brief.dc.html">Brief</a></div>
+          </div>
+          <div class="card-f">[[ic:clock s14]]<span>A wait holds no process and costs nothing. It can last for days.</span></div>
+        </section>
+
+        <section class="card" style="display: flex; flex-direction: column">
+          <div class="card-h"><h3>Cost today by product</h3><span class="mono small">$1.84</span></div>
+          <div class="card-b col g4">
+            <div class="row" style="height: 12px; gap: 2px" role="img" aria-label="Today’s spend of 1.84 dollars against a budget of 6 dollars, split by product">
+              <span style="flex: 0 0 13.5%; height: 100%; background: var(--ink); border-radius: 2px 0 0 2px"></span>
+              <span style="flex: 0 0 8.7%; height: 100%; background: var(--sea)"></span>
+              <span style="flex: 0 0 5.5%; height: 100%; background: var(--ok)"></span>
+              <span style="flex: 0 0 3%; height: 100%; background: var(--ink-3)"></span>
+              <span style="flex: 1 1 0; height: 100%; background: var(--wash-2); border-radius: 0 2px 2px 0"></span>
+            </div>
+            <div class="row spread xs mono faint"><span>$0</span><span>31% of the day’s $6.00</span><span>$6.00</span></div>
+            <div class="hbar mt8" style="grid-template-columns: minmax(96px, 124px) 1fr auto"><span class="row g6 small"><span class="pdot mrfix" style="margin: 0"></span>MrFix</span><div class="track"><div class="fill" style="width: 32%"></div></div><span class="mono small">$0.81 <span class="faint">of 2.50</span></span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 124px) 1fr auto"><span class="row g6 small"><span class="pdot pad" style="margin: 0"></span>Pad</span><div class="track"><div class="fill sea" style="width: 30%"></div></div><span class="mono small">$0.52 <span class="faint">of 1.75</span></span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 124px) 1fr auto"><span class="row g6 small"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span><div class="track"><div class="fill ok" style="width: 26%"></div></div><span class="mono small">$0.33 <span class="faint">of 1.25</span></span></div>
+            <div class="hbar" style="grid-template-columns: minmax(96px, 124px) 1fr auto"><span class="row g6 small"><span class="dot" style="border-radius: 2px"></span>Organization</span><div class="track"><div class="fill mute" style="width: 36%; background: var(--ink-3)"></div></div><span class="mono small">$0.18 <span class="faint">of 0.50</span></span></div>
+            <div class="hr" style="margin: 8px 0"></div>
+            <div class="row spread small"><span class="dim">At this pace by midnight</span><span class="mono">about $4.10</span></div>
+            <div class="row spread small"><span class="dim">Most expensive run today</span><a class="mono link" href="RunDetail.dc.html">4f6e · $0.15</a></div>
+            <div class="row spread small"><span class="dim">Median cost of a finished run</span><span class="mono">$0.03</span></div>
+            <div class="row spread small"><span class="dim">Last 28 days</span><span class="mono">$117.30</span></div>
+            <span class="src mt8">model_calls, priced from tokens · to 09:52 UTC</span>
+          </div>
+          <div class="card-f" style="margin-top: auto">[[ic:wallet s14]]<span>A run stops at its budget, and says so.</span><span class="grow"></span><a class="link" href="Control.dc.html">Budgets</a></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h" style="padding: 12px 16px; gap: 12px">
+          <span class="ag lg live">Ou</span>
+          <div class="col g0 grow"><h3>Outreach</h3><span class="small dim">Subagent of the MrFix supervisor</span></div>
+          <span class="chip sea">Working 04:12</span>
+        </div>
+        <div class="card-b col g12">
+          <p class="small dim pretty">Finds and qualifies leads from public pages, and writes the emails of a sequence and the answers to replies. It returns its leads and its text to the supervisor and never sends anything itself.</p>
+          <div class="dl">
+            <dt>Doing now</dt><dd>Answers to 2 studios that replied to wave one of the Nordic sequence</dd>
+            <dt>Run</dt><dd><a class="mono link" href="Runs.dc.html">9c21</a> <span class="faint">· step 9 of about 14 · started 09:48:04</span></dd>
+            <dt>Cost</dt><dd><span class="mono">$0.09</span> <span class="faint">this run, of a budget of</span> <span class="mono">$0.40</span></dd>
+            <dt>Waits for you</dt><dd>No. The answers will, once the Reviewer has read them</dd>
+          </div>
+          <div class="prog sea"><i style="width: 64%"></i></div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow">Operations it may call</span><span class="badge">6</span><span class="grow"></span><span class="xs faint">When it writes. All of them read</span>
+        </div>
+        <div class="card-b tight col g8">
+          <div class="row g6 wrap">
+            <span class="tag">lead.get</span><span class="tag">campaign.get</span><span class="tag">thread.get</span><span class="tag">fact.list</span><span class="tag">fact.never_say_list</span><span class="tag">venue.get</span>
+          </div>
+          <div class="row top g8 small dim">[[ic:lock s14]]<span>No <span class="mono">WRITE</span> and no <span class="mono">DANGER</span>. The supervisor saves the draft with <span class="mono">draft.save</span>, and only a person releases it.</span></div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow">Model routes</span><span class="badge">2 tasks</span><span class="grow"></span><span class="xs faint">The platform’s, tuned over time</span>
+        </div>
+        <div class="list">
+          <div class="li top" style="padding: 9px 16px"><div class="body"><div class="row g8"><span class="mono small strong">outreach.write</span><span class="tag">Fixed</span></div><span class="small">Anthropic · most capable</span><span class="xs faint">Falls back to Google Gemini · most capable</span></div><div class="col g0 right"><span class="mono small">2 calls</span><span class="mono small faint">$0.09</span></div></div>
+          <div class="li top" style="padding: 9px 16px"><div class="body"><div class="row g8"><span class="mono small strong">outreach.qualify</span><span class="tag">Fixed</span></div><span class="small">Google Gemini · fast</span><span class="xs faint">Falls back to Anthropic · fast</span></div><div class="col g0 right"><span class="mono small">44 calls</span><span class="mono small faint">$0.17</span></div></div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow">Its instructions</span><span class="grow"></span><span class="xs faint">10 of the 11 layers · 4,310 tokens</span>
+        </div>
+        <div class="list">
+          <a class="li" href="Instructions.dc.html">[[ic:layers]]<div class="body"><span class="small strong">The assembled prompt, coloured by layer</span><span class="xs faint">Your layers: organization v7, product v4 · the locked safety layers in full</span></div>[[ic:right s14]]</a>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+          <span class="eyebrow">Recent runs</span><span class="grow"></span><a class="xs link" href="Runs.dc.html">All 2 today</a>
+        </div>
+        <div class="list">
+          <div class="li" style="padding: 8px 16px"><span class="dot sea"></span><div class="body"><span class="small strong trunc">Answers to 2 studios that replied</span><span class="xs faint mono">9c21 · 09:48 · running</span></div><span class="mono small">$0.09</span></div>
+          <div class="li" style="padding: 8px 16px"><span class="dot ok"></span><div class="body"><span class="small strong trunc">44 studio pages read, 6 leads kept</span><span class="xs faint mono">2b6e · 05:40 · 5m 18s · done</span></div><span class="mono small">$0.17</span></div>
+          <div class="li" style="padding: 8px 16px"><span class="dot brand"></span><div class="body"><span class="small strong trunc">3 emails for the second wave</span><span class="xs faint mono">7f3a · Mon 22:10 · 2m 44s · waits for approval</span></div><span class="mono small">$0.17</span></div>
+          <div class="li" style="padding: 8px 16px"><span class="dot ok"></span><div class="body"><span class="small strong trunc">61 Nordic leads qualified, 38 kept</span><span class="xs faint mono">7f3a · Mon 22:04 · 6m 02s · done</span></div><span class="mono small">$0.12</span></div>
+        </div>
+        <div class="card-f"><button type="button" class="btn sm">[[ic:pause s14]]Pause Outreach</button><a class="btn sm" href="Chats.dc.html">[[ic:chat s14]]Chat with it</a><span class="grow"></span><span class="xs faint">$0.26 today</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Pause</h3><span class="chip ok">All running</span></div>
+        <div class="list">
+          <div class="li" style="padding: 9px 16px"><span class="dot" style="border-radius: 2px; margin: 0 4px"></span><div class="body"><span class="small strong">Orchestrator</span><span class="xs faint">Budget and priorities across products</span></div><button type="button" class="switch on" aria-label="The Orchestrator is running"></button></div>
+          <div class="li" style="padding: 9px 16px"><span class="pdot mrfix"></span><div class="body"><span class="small strong">MrFix agents</span><span class="xs faint">Supervisor, Outreach, Reviewer queued</span></div><button type="button" class="switch on" aria-label="MrFix agents are running"></button></div>
+          <div class="li" style="padding: 9px 16px"><span class="pdot pad"></span><div class="body"><span class="small strong">Pad agents</span><span class="xs faint">Supervisor, Listener, Operator held</span></div><button type="button" class="switch on" aria-label="Pad agents are running"></button></div>
+          <div class="li" style="padding: 9px 16px"><span class="pdot hopsesh"></span><div class="body"><span class="small strong">hopsesh agents</span><span class="xs faint">Supervisor waiting, nothing running</span></div><button type="button" class="switch on" aria-label="hopsesh agents are running"></button></div>
+          <div class="li" style="padding: 9px 16px">[[ic:send s14]]<div class="body"><span class="small strong">All outbound work</span><span class="xs faint">Posts, emails and browser writes</span></div><a class="btn sm" href="Control.dc.html">Control</a></div>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>A pause stops new steps. A step in flight finishes, and waits stay saved.</span></div>
+      </section>
+    </div>
+  </div>
+</div>

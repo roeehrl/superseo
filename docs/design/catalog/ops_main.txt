@@ -1,0 +1,502 @@
+# name|effect|release|agents|role|screen|sentence      effect R/W/D   release n/c/p/s   agents y or n:Screen:reason
+## org|The organization itself, its pause switches, its logs, exports and deletion
+org.list|R|n|y|Signed in|Products|Lists the organizations the caller belongs to. An agent login sees only the one it is bound to (D41).
+org.get|R|n|y|Viewer|Settings|Returns the organization: name, plan, time zone, languages and the state of its pause switches.
+org.create|W|n|y|Signed in|Products|Creates an organization with the caller as its owner. An agent needs a new login to work in it. In the internal phase an organization is made with the `ops` tool, and the screen that would offer this line is not drawn.
+org.update|W|n|y|Admin|Settings|Changes the name, the time zone and the default language.
+org.search|R|n|y|Viewer|CommandPalette|Finds records by words across products, tasks, drafts, leads, venues and runs.
+org.agents_pause|D|c|y|Admin|Control|Stops every run of the organization. A running step finishes and nothing new starts (D43).
+org.agents_resume|D|c|y|Admin|Control|Lets the organization's runs start again.
+org.outbound_pause|D|c|y|Admin|Control|Stops every email, post and browser write of the organization. Approved work waits.
+org.outbound_resume|D|c|y|Admin|Control|Lets approved work go out again. Each send is checked again as it leaves.
+org.audit_list|R|n|y|Admin|AccessLog|Lists changes from the audit log: who, through what, which record and the outcome.
+org.access_list|R|n|y|Admin|AccessLog|Lists recorded reads: files an agent read, recordings watched, support sessions.
+org.query_run|R|n|y|Admin|Data|Runs one read-only query over the organization's reporting views, filtered by level.
+org.query_list|R|n|y|Admin|Data|Lists the organization's saved queries, and the caller's own history of the queries they ran.
+org.query_save|W|n|y|Admin|Data|Saves a query under a name, or changes a saved one. It stores the text and runs nothing.
+org.query_remove|W|n|y|Admin|Data|Removes a saved query. The history of what was run is kept.
+org.export_start|W|n|y|Admin|Data|Starts an export of chosen records to a file. An export is an ordinary operation (D34).
+org.export_list|R|n|y|Admin|Data|Lists exports with their state and their file.
+org.export_schedule_list|R|n|y|Admin|Data|Lists the exports that repeat: what each holds, how often, and its last and next run.
+org.export_schedule_set|W|n|y|Admin|Data|Makes, changes or ends an export that repeats. Each run is an export like any other and is listed by `org.export_list`.
+org.data_delete|D|p|y|Owner|Data|Asks to delete one class of the organization's data, with the counts shown (D33).
+org.delete|D|p|y|Owner|Settings|Asks to delete the organization and everything it holds (D33).
+## member|The people of the organization and their roles
+member.list|R|n|y|Viewer|Settings|Lists members with role, state and last sign-in, and the open invitations.
+member.invite|W|n|n:Settings:member|Admin|Settings|Invites a person by email with a role.
+member.invite_cancel|W|n|n:Settings:member|Admin|Settings|Withdraws an invitation.
+member.invite_resend|W|n|n:Settings:member|Admin|Settings|Sends an open invitation again, to the same address with the same role. The earlier link stops working.
+member.invite_accept|W|n|n:SignIn:member|Signed in|SignIn|Accepts an invitation under the invited person's own session.
+member.role_set|D|c|n:Settings:member|Admin|Settings|Changes a member's role. Only an owner makes or unmakes an owner.
+member.remove|D|c|n:Settings:member|Admin|Settings|Removes a member. Their agent logins and API tokens end at once.
+member.profile_update|W|n|y|Viewer|Settings|Changes the caller's own name, language and time zone.
+member.session_list|R|n|y|Viewer|Settings|Lists the caller's own sign-in sessions.
+member.session_end|D|c|y|Viewer|Settings|Ends one of the caller's own sign-in sessions.
+## billing|The plan and its invoices. Built in phase 9
+billing.get|R|n|y|Admin|Settings|Returns the plan, its limits, use against them and the next invoice.
+billing.invoice_list|R|n|y|Admin|Settings|Lists invoices, each with its file. They are read from the payment provider and are not stored.
+billing.portal_open|W|n|y|Owner|Settings|Returns a link to the payment provider's own page, where the owner types card details.
+billing.plan_change|D|p|y|Owner|Settings|Asks to change the plan, showing the plan and price before and after (D33).
+billing.cancel|D|p|y|Owner|Settings|Asks to end the paid plan at the end of the period (D33).
+## settings|The organization's settings, the autonomy table, breakpoints, route overrides
+settings.get|R|n|y|Viewer|Settings|Returns the settings, the autonomy table, the breakpoints and the route overrides.
+settings.update|W|n|y|Admin|Settings|Changes languages, reminder times, `lesson_review`, `share_lessons` and the organization's own level.
+settings.approver_rule_set|D|c|y|Admin|Settings|Sets who may approve a release: any member, admins only, or the owner of the account (D45).
+settings.approval_expiry_set|W|n|y|Admin|Settings|Sets how long an approval request waits, from 1 to 14 days.
+settings.autonomy_set|D|c|y|Admin|Control|Changes one row of the autonomy table. Refused if it would loosen the release rule.
+settings.breakpoint_set|W|n|y|Admin|Control|Adds a breakpoint from the closed list of chapter 23 §15.
+settings.breakpoint_remove|D|c|y|Admin|Control|Removes a breakpoint.
+settings.route_override_set|D|c|y|Admin|VenueDetail|Overrides one site's route for this organization (D30).
+settings.route_override_clear|W|n|y|Admin|VenueDetail|Returns a site to the rulebook's route.
+settings.signin_switch_set|D|c|y|Admin|Accounts|Turns sign-in by the platform from the vault on or off (D25).
+settings.retention_set|D|c|y|Admin|Data|Shortens or restores how long raw files, recordings and run content are kept.
+## product|Registered products and their profiles
+product.list|R|n|y|Viewer|Products|Lists products with type, state and what waits for a person in each.
+product.get|R|n|y|Viewer|ProductOverview|Returns one product: state, type, traits, supervisor and this window's reading per surface.
+product.register|W|n|y|Member|Onboard1Register|Registers a product from its links and starts the learning run.
+product.links_check|R|n|y|Member|Onboard1Register|Checks pasted links before a product exists. For each link it returns what kind of source it is, whether it can be reached, and the route it would be read by. No model is used.
+product.diagram_get|R|n|y|Viewer|Diagrams|Returns one diagram of a product as nodes and links: the strategy map, the flow, the relationship graph, the keyword map or the community map.
+product.update|W|n|y|Member|ProductProfile|Changes the name, type, languages and the weekly minutes the person can give.
+product.learn|W|n|y|Member|Onboard2Learning|Starts the Learner again on all sources or on one.
+product.profile_get|R|n|y|Viewer|ProductProfile|Returns the profile, its versions and the questions still open.
+product.profile_save|W|n|y|Member|ProductProfile|Saves a new version of the profile as proposed.
+product.question_answer|W|n|y|Member|Onboard3Profile|Answers one of the open questions about the product.
+product.profile_confirm|D|c|y|Member|Onboard3Profile|Confirms a proposed version of the profile as one act: its type, its audiences, and every fact and never-say entry the person kept in it. The confirmation names the counts. It starts the audits and the plan. No platform agent holds this line.
+product.pause|D|c|y|Admin|Control|Stops all runs and all outbound work for one product.
+product.resume|D|c|y|Admin|Control|Lets one product's runs and outbound work start again.
+product.archive|D|c|y|Admin|Products|Archives a product. Its work stops and its records stay readable.
+product.restore|W|n|y|Admin|Products|Brings an archived product back, paused.
+product.delete|D|c|y|Admin|Products|Deletes a product with its plan, drafts and numbers. Placements and the do-not-contact list stay (D33).
+## source|A product's links and repositories, audits, pages and pull requests
+source.list|R|n|y|Viewer|ProductProfile|Lists a product's sources with what was read from each and when.
+source.add|W|n|y|Member|Onboard1Register|Adds a link: a site, a store listing, a repository or documents.
+source.update|W|n|y|Member|ProductProfile|Picks the repository among those the GitHub App can see, and the folders and branch a pull request may use.
+source.remove|D|c|y|Member|ProductProfile|Removes a source. What was learned from it is marked.
+source.read|R|n|y|Member|ProductProfile|Reads one file or page of a source, and writes the access log.
+source.audit_start|W|n|y|Member|ProductSearch|Starts an audit of one source for one surface and answers with a run id.
+source.audit_get|R|n|y|Viewer|ProductSearch|Returns one audit with its counts and findings.
+source.finding_list|R|n|y|Viewer|ProductSearch|Lists findings by check, page and state.
+source.finding_update|W|n|y|Member|ProductSearch|Dismisses or reopens a finding, with a reason.
+source.page_list|R|n|y|Viewer|ProductSearch|Lists the product's pages with kind, state, index state and the window's numbers.
+source.page_get|R|n|y|Viewer|ProductSearch|Returns one page with its history and its query group.
+source.page_update|W|n|y|Member|ProductSearch|Sets a page's kind, query group or file, or marks it to be left alone.
+source.page_set_list|R|n|y|Viewer|ProductSearch|Lists page sets with their dataset, state and kill rule.
+source.page_set_update|W|n|y|Member|ProductSearch|Changes a page set. Refused to leave `pilot` without a recorded review.
+source.pull_request_open|D|c|y|Member|ProductSearch|Opens a pull request on a connected repository from a draft that passed its checks.
+source.pull_request_list|R|n|y|Viewer|ProductSearch|Lists pull requests by state, each with its task.
+source.pull_request_get|R|n|y|Viewer|ProductSearch|Returns one pull request with its change set and its state on the repository.
+source.indexnow_submit|W|n|y|Member|ProductSearch|Tells the IndexNow engines that addresses changed.
+source.release_draft_save|W|n|y|Member|ProductOpenSource|Saves release notes as a draft release on the connected repository. Publishing it stays with the maintainer.
+source.label_set|D|c|y|Member|ProductOpenSource|Sets labels on issues of the connected repository, from a list the maintainer accepted.
+source.install_list|R|n|y|Viewer|ProductOpenSource|Lists the product's install paths with their state and last test.
+source.install_save|W|n|y|Member|ProductOpenSource|Adds or changes an install path.
+source.trial_start|D|c|y|Member|AgentReadiness|Starts a trial of one coding agent with the product, and says first what it will cost.
+source.trial_list|R|n|y|Viewer|AgentReadiness|Lists trials with their result and the place they stopped.
+source.trial_get|R|n|y|Viewer|AgentReadiness|Returns one trial. Its transcript comes through `superseo_file`.
+## fact|The fact sheet and the never-say list
+fact.list|R|n|y|Viewer|ProductProfile|Lists the fact sheet: each fact with its state, its source and who confirmed it.
+fact.propose|W|n|y|Member|ProductProfile|Proposes a new fact, or a change to one, with its source.
+fact.confirm|D|c|y|Member|ProductProfile|Confirms a proposed fact. No platform agent holds this line.
+fact.reject|W|n|y|Member|ProductProfile|Rejects a proposed fact, with a reason.
+fact.retire|D|c|y|Member|ProductProfile|Retires a fact. Waiting drafts that state it are checked again.
+fact.never_say_list|R|n|y|Viewer|ProductProfile|Lists the never-say list of the organization and the product, and the trademark rules.
+fact.never_say_propose|W|n|y|Member|Onboard3Profile|Proposes an entry for the never-say list.
+fact.never_say_add|W|n|y|Member|ProductProfile|Adds an entry, or confirms a proposed one. Waiting drafts are checked again.
+fact.never_say_remove|D|c|y|Admin|ProductProfile|Removes an entry, with a typed reason.
+fact.names_get|R|n|y|Viewer|ProductProfile|Returns how the product's own names are written and which other products a draft may name.
+fact.names_set|D|c|y|Member|ProductProfile|Sets how the product's own names are written and which other products a draft may name. Waiting drafts are checked again. No platform agent holds this line.
+## audience|The groups of people a product is for
+audience.list|R|n|y|Viewer|ProductProfile|Lists a product's audiences with their state.
+audience.get|R|n|y|Viewer|Campaign|Returns one audience with its traits, roles, disqualifiers and signals.
+audience.save|W|n|y|Member|ProductProfile|Saves an audience as proposed.
+audience.confirm|W|n|y|Member|Campaign|Confirms a proposed audience.
+audience.remove|D|c|y|Member|ProductProfile|Removes an audience. Refused while a campaign uses it.
+## plan|Plans and plan items with their decision records
+plan.get|R|n|y|Viewer|ProductPlan|Returns the current plan with its items, their gates and their states.
+plan.version_list|R|n|y|Viewer|ProductPlan|Lists earlier versions of the plan with what changed.
+plan.item_get|R|n|y|Viewer|ProductPlan|Returns one plan item with its whole decision record.
+plan.item_propose|W|n|y|Member|ProductPlan|Proposes a plan item with its decision record.
+plan.item_revise|W|n|y|Member|ProductPlan|Changes a proposed or disputed item. It becomes proposed again.
+plan.item_accept|W|n|y|Member|Onboard4Plan|Accepts a proposed item, which lets the supervisor make its tasks.
+plan.item_dispute|W|n|y|Member|Onboard4Plan|Disputes an item with a reason, and opens a chat thread anchored to it.
+plan.item_withdraw|W|n|y|Member|ProductPlan|Withdraws an item, with the reason. Its open tasks are cancelled.
+plan.item_close|W|n|y|Member|ProductPlan|Marks a running item done, with what its proof showed.
+plan.replan|W|n|y|Member|ProductPlan|Starts the Planner now for the whole plan or for one item.
+## campaign|Campaigns: one product, one audience
+campaign.list|R|n|y|Viewer|ProductOverview|Lists a product's campaigns with state, audience and progress.
+campaign.get|R|n|y|Viewer|Campaign|Returns one campaign: audience, venues, tasks, budget and results.
+campaign.save|W|n|y|Member|Campaign|Makes or changes a campaign as proposed.
+campaign.confirm|W|n|y|Member|Campaign|Confirms a proposed campaign, its audience and its venues.
+campaign.pause|W|n|y|Member|Campaign|Pauses a campaign. Its tasks and sequences wait.
+campaign.resume|W|n|y|Member|Campaign|Resumes a paused campaign.
+campaign.finish|W|n|y|Member|Campaign|Ends a campaign as finished. Its results stay.
+campaign.discard|D|c|y|Member|Campaign|Discards a campaign and cancels its open tasks (D33). With a revision's id it also accepts that revision.
+## task|Single pieces of work
+task.list|R|n|y|Viewer|Calendar|Lists tasks by product, campaign, state, owner and date.
+task.get|R|n|y|Viewer|Main|Returns one task with its reason, draft or brief, venue rules and history.
+task.create|W|n|y|Member|Main|Creates a task from a plan item, an opportunity or a person's request.
+task.update|W|n|y|Member|Main|Changes a task's date, owner or note.
+task.gate_check|W|n|y|Member|Calendar|Checks a task's gates again now and stores their state.
+task.skip|W|n|y|Member|Main|Skips a task, with a reason the supervisor reads.
+task.snooze|W|n|y|Member|Main|Sets when the person wants to be reminded.
+task.complete|W|n|y|Member|Main|Marks done a task that has no post or send to record, with the proof the task asks for where it asks for one: an answered question, a list of leads that was reviewed, an experiment started by hand in the store's console.
+task.reopen|W|n|y|Member|Main|Reopens a skipped or closed task.
+task.cancel|W|n|y|Member|Main|Cancels a task, with a reason. An open approval request for it is withdrawn.
+## queue|The daily queue
+queue.get|R|n|y|Viewer|Main|Returns today's queue for one person in its three groups, with the minutes of each task.
+queue.calendar|R|n|y|Viewer|Calendar|Returns tasks, gates and dated changes by day.
+queue.refresh|W|n|y|Member|Main|Asks the supervisors to prepare the queue again now.
+## draft|Drafts, their versions and their checks
+draft.list|R|n|y|Viewer|Approvals|Lists drafts by product, venue and state.
+draft.get|R|n|y|Viewer|Draft|Returns a draft or a brief with its versions, their authors and the result of each check.
+draft.summary|R|n|y|Viewer|Instructions|Returns, over a period, how one role's drafts fared (approved as written, edited, sent back) and how often each of the eight checks stopped a draft.
+draft.check|R|n|y|Member|Brief|Runs the checks that code makes on a text and returns the problems. Saves nothing.
+draft.save|W|n|y|Member|Draft|Saves a new version with its author, and runs the eight checks on it.
+draft.recheck|W|n|y|Member|Draft|Runs the checks again on the current version.
+draft.check_override|D|c|y|Member|Draft|Accepts one flag that may be overridden, with a reason shown on the approval (chapter 23 §11).
+draft.discard|W|n|y|Member|Draft|Discards a draft. An open approval request for it is withdrawn.
+## approval|Releases by a person
+approval.list|R|n|y|Viewer|Approvals|Lists approval requests by state.
+approval.get|R|n|y|Viewer|ApprovalDetail|Returns one request: the exact payload, its fingerprint, its state and what happens after.
+approval.request|D|p|y|Member|ApprovalDetail|Asks a person to release one exact payload: a draft version, by one account and route.
+approval.cancel|W|n|y|Member|Approvals|Withdraws a request that is still waiting.
+approval.give|D|c|n:ApprovalDetail:approval|Member|ApprovalDetail|Approves a waiting request under the person's own session, with the hash the page showed.
+approval.send_back|W|n|n:ApprovalDetail:approval|Member|ApprovalDetail|Sends a waiting request back with a note.
+## placement|What went out, and where
+placement.list|R|n|y|Viewer|Placements|Lists placements by product, venue, route and state.
+placement.get|R|n|y|Viewer|Placements|Returns one placement with its address, link, live checks and replies.
+placement.record|W|n|y|Member|Main|Records that the person posted by hand, with the address, so tracking starts.
+placement.verify|W|n|y|Member|Placements|Records that a placement was seen live, with the evidence.
+placement.check|W|n|y|Member|Placements|Asks for a live check now.
+placement.removal_record|W|n|y|Member|Placements|Records that a placement was removed, by whom and why if known.
+placement.send_retry|D|c|y|Member|Placements|Tries again to send an approved payload that the provider refused. The hash is checked again.
+placement.reply_list|R|n|y|Viewer|Inbox|Lists replies to a placement that the Listener saw, as outside text.
+placement.export|R|n|y|Member|Placements|Returns the placements of a filter as a file, through `superseo_file`.
+## link|Tagged links
+link.mint|W|n|y|Member|Placements|Makes the one tagged link of a placement, a short link where asked, or a store token per channel.
+link.list|R|n|y|Viewer|Placements|Lists links with their placement and destination.
+link.get|R|n|y|Viewer|Placements|Returns one link.
+link.stats|R|n|y|Viewer|NumberLineage|Returns visits and clicks per tag, with source and date.
+link.retire|D|c|y|Member|Placements|Stops a short link from redirecting.
+## venue|The rulebook as the organization sees it, opportunities and listings
+venue.list|R|n|y|Viewer|Rulebook|Lists venues with route, text tier, pacing and when each was last verified.
+venue.get|R|n|y|Viewer|VenueDetail|Returns one venue's rulebook entry, the organization's override and the pacing left.
+venue.search|R|n|y|Member|Opportunities|Searches a venue for conversations by its listening route, within the read budget.
+venue.listen_set|W|n|y|Member|ProductCommunities|Sets what the Listener listens for at one venue for one product.
+venue.listen_get|R|n|y|Viewer|Opportunities|Returns what is listened for at one venue for one product, the health of each listening source, and what its paid reads have cost this month.
+venue.product_set|W|n|y|Member|ProductCommunities|Sets a product's tie to a venue: watching, active, paused or closed, and the account used.
+venue.report|W|n|y|Member|VenueDetail|Tells the platform that a rulebook entry looks wrong, with the rule as read.
+venue.request_add|W|n|y|Member|Rulebook|Asks the platform to add a place that is not in the rulebook.
+venue.override_set|W|n|y|Admin|VenueDetail|Tightens one venue for the organization: a stricter text tier, lower pacing, or a pause.
+venue.opportunity_list|R|n|y|Viewer|Opportunities|Lists conversations the Listener found, with their score and the reason.
+venue.opportunity_get|R|n|y|Viewer|Opportunities|Returns one conversation as outside text, with why it fits.
+venue.opportunity_add|W|n|y|Member|Opportunities|Adds a conversation by its address, to be scored like any other.
+venue.opportunity_queue|W|n|y|Member|Opportunities|Queues a task for one conversation.
+venue.opportunity_dismiss|W|n|y|Member|Opportunities|Dismisses one conversation, with a reason the Listener learns from.
+venue.listing_list|R|n|y|Viewer|AnswerSources|Lists the product's listings in directories, with their state and the facts they show.
+venue.listing_check|W|n|y|Member|AnswerSources|Reads a listing again and compares it with the fact sheet.
+## account|Connected accounts and their standing
+account.list|R|n|y|Viewer|Accounts|Lists accounts with venue, age, standing, promotional share and pacing left.
+account.get|R|n|y|Viewer|Accounts|Returns one account with its history, sessions and placements.
+account.add|W|n|y|Member|Accounts|Records an account the person holds at a venue, by its handle. No credential is given.
+account.update|W|n|y|Member|Accounts|Changes an account's label, owner or note.
+account.standing_check|W|n|y|Member|Accounts|Asks for a fresh reading of an account's age and standing.
+account.standing_report|W|n|y|Member|Accounts|Records what a person saw happen to an account: a warning, a hold, a restriction.
+account.pause|W|n|y|Member|Accounts|Pauses all work for one account.
+account.resume|D|c|y|Member|Accounts|Lets work for a paused account go on.
+account.remove|D|c|y|Admin|Accounts|Removes an account and its browser profile. Its placements stay.
+## store|New group (chapter 11). Store listings, tracked terms, reviews and listing experiments
+store.listing_get|R|n|y|Viewer|ProductStores|Returns a product's listing in one store and language as last read, with each field's limit.
+store.listing_history|R|n|y|Viewer|ProductStores|Lists the readings of a listing that differed, newest first.
+store.listing_refresh|W|n|y|Member|ProductStores|Reads a listing from the store now.
+store.keyword_list|R|n|y|Viewer|ProductStores|Lists the tracked terms of a listing with their dated readings.
+store.keyword_save|W|n|y|Member|ProductStores|Adds or removes a tracked term.
+store.review_list|R|n|y|Viewer|ProductStores|Lists reviews with their kind and the state of our reply.
+store.experiment_list|R|n|y|Viewer|ProductStores|Lists listing experiments with their state and progress. No result before the read date.
+store.experiment_get|R|n|y|Viewer|ProductStores|Returns one experiment and, after its read date, its result.
+store.experiment_save|W|n|y|Member|ProductStores|Saves a planned experiment: element, variant, share, dates, the size that would matter.
+store.experiment_start|D|p|y|Member|ProductStores|Asks to start an experiment in the store, or opens the by-hand task that does.
+store.experiment_stop|D|p|y|Member|ProductStores|Asks to stop a running experiment in the store.
+store.experiment_record|W|n|y|Member|ProductStores|Records what the console shows for an experiment. Refused before its read date.
+## asset|New group (chapter 11). Images, videos and captures
+asset.list|R|n|y|Viewer|ProductAssets|Lists assets with their state, their check and where they are used.
+asset.get|R|n|y|Viewer|ProductAssets|Returns one asset. The file comes through `superseo_file`.
+asset.save|W|n|y|Member|ProductAssets|Registers an uploaded or captured asset and runs the demo-data check.
+asset.capture_plan_get|R|n|y|Viewer|ProductAssets|Returns a product's capture plan: its scenes, and the sizes and languages each is recorded in.
+asset.capture_plan_save|W|n|y|Member|ProductAssets|Saves a product's capture plan: its scenes, and the sizes and languages each is recorded in.
+asset.capture_start|W|n|y|Member|ProductAssets|Starts a run of a capture script on a scripted demo.
+asset.remove|D|c|y|Member|ProductAssets|Removes an asset. Refused while a waiting draft uses it.
+## lead|The CRM
+lead.list|R|n|y|Viewer|Leads|Lists leads by product, kind, stage and owner.
+lead.get|R|n|y|Viewer|LeadDetail|Returns one lead with its people, facts, events and stage. Outside text is in fields marked as data.
+lead.find|W|n|y|Member|Leads|Starts an Outreach run that finds and qualifies up to 50 leads for an audience.
+lead.add|W|n|y|Member|Leads|Adds one lead with its source.
+lead.import|W|n|y|Member|Leads|Adds up to 50 leads, each with its source.
+lead.update|W|n|y|Member|LeadDetail|Changes a lead's details, owner or next step.
+lead.refresh|W|n|y|Member|LeadDetail|Starts an Outreach run that reads one lead's public facts again. Each fact gets a new read date, or is marked as changed.
+lead.person_add|W|n|y|Member|LeadDetail|Adds a person to a lead, with where the address was published.
+lead.person_update|W|n|y|Member|LeadDetail|Changes a person of a lead.
+lead.person_remove|W|n|y|Member|LeadDetail|Removes a person from a lead and from any sequence.
+lead.fact_remove|W|n|y|Member|LeadDetail|Removes a fact about a lead. Unsent messages that rest on it are held.
+lead.note_add|W|n|y|Member|LeadDetail|Adds a note.
+lead.qualify|W|n|y|Member|LeadDetail|Moves a lead to Qualified, with the facts that show it.
+lead.close|W|n|y|Member|LeadDetail|Closes a lead, with the reason.
+lead.reopen|W|n|y|Member|LeadDetail|Reopens a closed lead.
+lead.snooze|W|n|y|Member|LeadDetail|Snoozes a lead until a date, 90 days if none is given.
+lead.stage_set|W|n|y|Member|LeadDetail|Sets the stage by hand, which stops any sequence for that lead.
+lead.outcome_record|W|n|y|Member|LeadDetail|Records an outcome with its type and date.
+lead.merge|W|n|y|Member|LeadDetail|Joins two records of one lead, keeping both histories.
+lead.delete|D|c|y|Member|Leads|Deletes a lead and its threads. Do-not-contact entries stay.
+## thread|Mail threads
+thread.list|R|n|y|Viewer|Inbox|Lists threads by kind of reply and state.
+thread.get|R|n|y|Viewer|Inbox|Returns one thread, each message as outside text.
+thread.kind_set|W|n|y|Member|Inbox|Stores the kind of a reply: the Sorter's result, or a person's correction.
+thread.reply_draft|W|n|y|Member|Inbox|Starts or saves a drafted answer, through the checks.
+thread.reply_send|D|p|y|Member|Inbox|Asks a person to release one answer, bound to its text and its thread.
+thread.close|W|n|y|Member|Inbox|Marks a thread as needing nothing more.
+## outreach|Mailboxes and sequences
+outreach.mailbox_list|R|n|y|Viewer|Mailboxes|Lists mailboxes with state, cap and health.
+outreach.mailbox_get|R|n|y|Viewer|Mailboxes|Returns one mailbox: its sending checks, ramp, counts against each level and every pause.
+outreach.mailbox_check|W|n|y|Member|Mailboxes|Runs the sending checks now.
+outreach.mailbox_update|W|n|y|Admin|Mailboxes|Sets sending hours, sender name, the ceiling and the header switch. The ceiling is 20 by default and is raised, to 50 at most, only after four clean weeks at the ceiling.
+outreach.mailbox_pause|W|n|y|Member|Mailboxes|Stops sending from a mailbox.
+outreach.mailbox_resume|D|c|n:Mailboxes:guard|Member|Mailboxes|Starts sending again. After the mailbox paused itself, only the person whose mailbox it is or an organization owner may call it, and the cap comes back one step lower.
+outreach.sequence_list|R|n|y|Viewer|Sequences|Lists sequences with state, people, steps, counts and caps.
+outreach.sequence_get|R|n|y|Viewer|SequenceDetail|Returns one sequence: steps, people and their states, results and its release.
+outreach.sequence_create|W|n|y|Member|Sequences|Makes a sequence in Draft.
+outreach.sequence_update|W|n|y|Member|SequenceDetail|Changes a sequence in Draft: steps, waits, caps, dates, mailbox.
+outreach.sequence_enroll|W|n|y|Member|SequenceDetail|Adds people to a sequence in Draft.
+outreach.sequence_remove|W|n|y|Member|SequenceDetail|Removes a person from a sequence, at any time.
+outreach.sequence_preview|R|n|y|Viewer|SequenceDetail|Returns the sending plan, every message, the checks, the payload and its fingerprint.
+outreach.sequence_start|D|p|y|Member|ApprovalDetail|Asks a person to release the previewed payload of a sequence.
+outreach.sequence_pause|W|n|y|Member|SequenceDetail|Pauses a running sequence.
+outreach.sequence_resume|D|c|y|Member|SequenceDetail|Resumes inside the same release. Refused if the dates no longer fit.
+outreach.sequence_stop|D|c|y|Member|SequenceDetail|Ends a sequence and cancels its unsent steps for good.
+outreach.sequence_delete|D|c|y|Member|Sequences|Deletes a sequence that was never released.
+outreach.note_send|D|p|y|Member|ApprovalDetail|Asks a person to release a single note: one email to one person, bound to its text, its mailbox and its address. No follow-up is scheduled.
+## suppression|The do-not-contact list
+suppression.list|R|n|y|Viewer|Mailboxes|Lists the do-not-contact entries with the reason and source of each.
+suppression.check|R|n|y|Viewer|LeadDetail|Says whether an address or its domain is on the list.
+suppression.add|W|n|y|Member|LeadDetail|Adds an address or a domain. It applies at once, in every sequence.
+suppression.import|W|n|y|Member|Mailboxes|Adds many entries at once.
+suppression.remove|D|c|n:Mailboxes:guard|Admin|Mailboxes|Lifts an entry, with a typed reason, within the rule of chapter 14 §7.
+## metric|Collected numbers with their lineage
+metric.list|R|n|y|Viewer|Numbers|Lists the metrics, each with how to read it and what never to conclude.
+metric.get|R|n|y|Viewer|Numbers|Returns one value with its source, last day and lineage reference.
+metric.query|R|n|y|Viewer|ProductNumbers|Returns values by product, surface, dimension and window.
+metric.lineage|R|n|y|Viewer|NumberLineage|Traces one value to its snapshots, runs and raw rows.
+metric.source_list|R|n|y|Viewer|Numbers|Lists what is collected for a product, with the state of each source.
+metric.source_set|W|n|y|Member|Numbers|Turns a free source on or off for a product, or changes its schedule.
+metric.runs|R|n|y|Viewer|NumberLineage|Lists collector runs with their state and rows read.
+metric.collect|W|n|y|Member|Numbers|Runs one free collector now.
+metric.collect_paid|D|c|y|Member|Numbers|Runs one paid collector now, and says first what it will cost.
+metric.annotation_list|R|n|y|Viewer|ProductNumbers|Lists the dated marks that numbers are read against, by subject and period.
+metric.annotation_add|W|n|y|Member|ProductNumbers|Adds a dated mark to a subject.
+metric.value_record|W|n|y|Member|Numbers|Records an outcome a person enters, with a note.
+metric.answer_record|W|n|y|Member|Numbers|Stores one answer to "how did you hear about us".
+metric.check_list|R|n|y|Viewer|Insights|Lists mechanism checks with results and evidence.
+metric.export|R|n|y|Viewer|Data|Returns values with their sources as a file, through `superseo_file`.
+metric.search_report|R|n|y|Viewer|ProductSearch|Returns clicks, impressions, click rate and position by date, query, group, page, country or device.
+metric.query_group_list|R|n|y|Viewer|ProductSearch|Lists the groups of queries, each with its page and its numbers.
+metric.query_group_update|W|n|y|Member|ProductSearch|Renames a group, moves a query, or sets the page meant to answer the group.
+metric.earned_link_list|R|n|y|Viewer|ProductSearch|Lists links and mentions on other sites.
+metric.earned_link_update|W|n|y|Member|ProductSearch|Marks a mention as about this product or not.
+## sample|Samples of AI answers and of search results
+sample.set_get|R|n|y|Viewer|ProductAIAnswers|Returns the prompt set: its version, state, release, setting and engines.
+sample.prompt_list|R|n|y|Viewer|ProductAIAnswers|Lists the prompts with kind, origin, state and share.
+sample.prompt_get|R|n|y|Viewer|AnswerPrompt|Returns one prompt with its grid of runs.
+sample.prompt_add|W|n|y|Member|AnswerPrompt|Adds a prompt to the draft of the next version of the set.
+sample.prompt_retire|W|n|y|Member|AnswerPrompt|Retires a prompt in the draft of the next version. A wording is never edited.
+sample.set_release|D|p|y|Member|ProductAIAnswers|Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date.
+sample.schedule_get|R|n|y|Viewer|ProductAIAnswers|Returns the round's day, the runs a round, and which engines are on.
+sample.schedule_set|D|c|y|Member|ProductAIAnswers|Sets the sampling day, the runs a round and the paid readings, within the budget.
+sample.estimate|R|n|y|Viewer|ProductAIAnswers|Says what a round would cost and how long it would take.
+sample.run|D|c|y|Member|ProductAIAnswers|Starts an extra round now, and says first what it will cost. Its answers stay out of the headline.
+sample.round_list|R|n|y|Viewer|ProductAIAnswers|Lists rounds with their planned, read and failed runs, and their cost.
+sample.round_get|R|n|y|Viewer|ProductAIAnswers|Returns one round.
+sample.list|R|n|y|Viewer|AnswerPrompt|Lists observations by prompt or query, engine and round.
+sample.get|R|n|y|Viewer|AnswerPrompt|Returns one answer with its text as outside text, its mentions, its sources and its capture.
+sample.share|R|n|y|Viewer|ProductAIAnswers|Returns a share with its range, level and counts. Never a rank.
+sample.source_list|R|n|y|Viewer|AnswerSources|Lists cited sources with their share, their kind and whether the product is there.
+sample.source_get|R|n|y|Viewer|AnswerSources|Returns one cited source and the way in.
+sample.source_check|W|n|y|Member|AnswerSources|Reads a cited page again.
+sample.source_export|R|n|y|Member|AnswerSources|Returns the sources that answers cite as a file, through `superseo_file`.
+sample.named_list|R|n|y|Viewer|ProductAIAnswers|Lists the products named in answers.
+sample.named_update|W|n|y|Member|ProductAIAnswers|Confirms a competitor, or merges two names.
+sample.tracked_query_list|R|n|y|Viewer|ProductSearch|Lists the tracked search queries, each with its last confirmed reading.
+sample.tracked_query_add|W|n|y|Member|ProductSearch|Starts the readings of one search query in one setting.
+sample.tracked_query_remove|W|n|y|Member|ProductSearch|Stops tracking a search query. Its readings stay.
+## insight|What the numbers show
+insight.list|R|n|y|Viewer|Insights|Lists insights with their evidence references and how sure each is.
+insight.get|R|n|y|Viewer|Insights|Returns one insight with its evidence and the other explanations considered.
+insight.save|W|n|y|Member|Insights|Saves an insight with its evidence. A value in it must point at a stored number.
+insight.dispute|W|n|y|Member|Insights|Sends an insight back with an objection.
+insight.dismiss|W|n|y|Member|Insights|Marks an insight as seen and not acted on.
+## revision|Proposed changes to a campaign
+revision.list|R|n|y|Viewer|Insights|Lists revisions with their state.
+revision.get|R|n|y|Viewer|Revision|Returns one revision as a diff, with its insights, expected effect and risk.
+revision.propose|W|n|y|Member|Revision|Proposes a revision to a campaign as a diff.
+revision.accept|W|n|y|Member|Revision|Accepts a revision, and the supervisor applies its diff. One that discards a campaign is accepted through `campaign.discard`.
+revision.reject|W|n|y|Member|Revision|Rejects a revision, with a reason.
+revision.discuss|W|n|y|Member|Revision|Opens a chat thread anchored to the revision.
+## connection|Connections to providers
+connection.catalog|R|n|y|Viewer|Connections|Lists the providers that can be connected and what each gives.
+connection.list|R|n|y|Viewer|Connections|Lists connections with their health and what they are used for.
+connection.get|R|n|y|Viewer|Connections|Returns one connection: capabilities, limits, health and granted access. Never a secret.
+connection.connect|W|n|n:Connections:credential|Admin|Connections|Starts a provider's consent or app install, and stores what the provider returns.
+connection.reconnect|W|n|n:Connections:credential|Admin|Connections|Repeats the consent for a connection that lost its health, or changes what it may do.
+connection.check|W|n|y|Member|Connections|Runs the health check now.
+connection.update|W|n|y|Admin|Connections|Changes the label, or which property, app or repository is read among those granted.
+connection.pause|W|n|y|Admin|Connections|Pauses collecting and sending on one connection.
+connection.resume|W|n|y|Admin|Connections|Resumes a paused connection.
+connection.disconnect|D|c|y|Admin|Connections|Removes a connection and deletes its stored credential.
+## browser|Browser sessions, hand-offs, recordings, the vault
+browser.session_list|R|n|y|Viewer|Accounts|Lists sessions with account, task, state and place.
+browser.session_get|R|n|y|Viewer|BrowserSession|Returns one session: state, allow-list, action log and any hand-off.
+browser.session_open|W|n|y|Member|BrowserSession|Opens a session for one task with the allow-list the task fixes.
+browser.session_close|W|n|y|Member|BrowserSession|Closes a session. The broker writes the profile back first.
+browser.search|R|n|y|Member|RunDetail|Searches the open web and returns addresses with short extracts as outside text.
+browser.fetch|R|n|y|Member|RunDetail|Fetches a public address without a browser and returns its text as outside text.
+browser.read|R|n|y|Member|BrowserSession|Reads the page of an open session as an accessibility tree, and moves within the allow-list.
+browser.act|D|s|y|Member|BrowserSession|Types, presses or submits in a session. `person` inside a signed-in scope, `confirm` outside one (D26).
+browser.handoff_open|W|n|y|Member|BrowserSession|Holds the session and asks the person to take over.
+browser.handoff_list|R|n|y|Viewer|Main|Lists hand-offs that wait for a person.
+browser.handoff_assign|W|n|y|Member|BrowserSession|Names the member who should take a hand-off, and tells them. Any member who may take it still can.
+browser.handoff_take|W|n|n:BrowserSession:handoff|Member|BrowserSession|Gives the keyboard and pointer of a held session to the person in the live view.
+browser.handoff_return|W|n|n:BrowserSession:handoff|Member|BrowserSession|Hands the session back to the agent.
+browser.frame_get|R|n|y|Viewer|BrowserSession|Returns the current frame of a session through `superseo_file`. Never while a person is attached.
+browser.recording_list|R|n|y|Viewer|Accounts|Lists recordings by account and session.
+browser.recording_get|R|n|y|Member|BrowserSession|Returns a recording's action log and frames, and writes the access log.
+browser.recording_delete|D|c|y|Admin|Accounts|Deletes a recording before its retention ends.
+browser.vault_list|R|n|y|Viewer|Accounts|Lists vault entries by label and origin, never a value.
+browser.vault_set|W|n|n:Accounts:secret|Admin|Accounts|Stores or changes a sign-in secret for one origin. Write-only.
+browser.vault_remove|D|c|y|Admin|Accounts|Deletes a vault entry.
+browser.profile_list|R|n|y|Viewer|Accounts|Lists browser profiles with their place and state.
+browser.profile_reset|D|c|y|Admin|Accounts|Deletes a profile's cookies. The next session needs a fresh sign-in.
+## runner|Runners on the customer's machines
+runner.list|R|n|y|Viewer|Accounts|Lists runners with version, health and when each was last seen.
+runner.get|R|n|y|Viewer|Accounts|Returns one runner with the accounts it holds and its queue.
+runner.enroll_start|W|n|n:Accounts:runner|Admin|Accounts|Makes the one-time code that enrols a runner.
+runner.update|W|n|y|Admin|Accounts|Changes a runner's label.
+runner.revoke|D|c|y|Admin|Accounts|Ends a runner's connection and refuses its key from then on.
+## agent|Agents, their types, notes and directives
+agent.list|R|n|y|Viewer|Agents|Lists the orchestrator and the supervisors with state, today's cost and what each waits for.
+agent.get|R|n|y|Viewer|Agents|Returns one agent with its type, operations, safety profile and recent runs.
+agent.map|R|n|y|Viewer|Diagrams|Returns the agents and the hand-offs between them as a graph.
+agent.type_list|R|n|y|Viewer|Agents|Lists subagent types with what each may call.
+agent.type_save|W|n|y|Admin|Agents|Saves one of the organization's own subagent types.
+agent.type_remove|D|c|y|Admin|Agents|Removes one of the organization's own subagent types.
+agent.pause|W|n|y|Admin|Agents|Pauses one agent.
+agent.resume|W|n|y|Admin|Agents|Resumes one agent.
+agent.directive_set|W|n|y|Admin|Control|Sets a directive for one product: a budget share, a focus, a hold or a question.
+agent.note_list|R|n|y|Viewer|Agents|Lists the notes in an agent's working memory.
+agent.note_save|W|n|y|Member|Chats|Saves or changes a note in an agent's working memory.
+agent.note_remove|W|n|y|Member|Agents|Removes a note.
+agent.escalate|W|n|y|Member|Chats|Asks the orchestrator for a decision on one product's question.
+## run|Runs and their steps
+run.list|R|n|y|Viewer|Runs|Lists runs by agent, product, state and cost.
+run.get|R|n|y|Viewer|RunDetail|Returns one run as a tree of steps, at the organization's level.
+run.step_get|R|n|y|Viewer|RunDetail|Returns one step with its content, at the organization's level.
+run.activity|R|n|y|Viewer|Runs|Returns the steps stored per interval over a range, by kind: tool calls and model calls, with the marks where a run stopped for a person, stopped at its budget or failed. Counts only.
+run.start|W|n|y|Member|Runs|Starts a run of an agent type with a brief, under a parent.
+run.stop|D|c|y|Member|RunDetail|Stops a run. What it already recorded stays.
+run.retry|W|n|y|Member|RunDetail|Runs a failed run again with the same brief.
+run.replay|W|n|y|Member|RunDetail|Replays from one step with changed inputs. A replay cannot reach outward.
+run.fork|W|n|y|Member|RunDetail|Copies a run up to one step into a new run that goes on from there.
+run.trace_export|W|n|y|Admin|Data|Exports traces to a file, or to the organization's own trace store at the destination set with `run.trace_destination_set`.
+run.trace_destination_get|R|n|y|Admin|Data|Returns the standing destination for traces: its address, what is carried and when its header was set. Never the header.
+run.trace_destination_set|D|c|y|Admin|Data|Sets, changes or clears the outside address that traces are sent to, and what is carried. Its header is a secret: write-only, never returned.
+## instruction|Instruction layers
+instruction.list|R|n|y|Viewer|Instructions|Lists the layers with their versions, as far as the level shows.
+instruction.get|R|n|y|Viewer|Instructions|Returns the assembled prompt for a role, by layer, with placeholders above the level.
+instruction.version_list|R|n|y|Viewer|Instructions|Lists the versions of one layer with author and diff.
+instruction.save|W|n|y|Member|Instructions|Saves a draft version of a product, campaign or role layer. It changes no run until `instruction.activate` makes it current. The organization layer needs an admin.
+instruction.test|W|n|y|Member|Instructions|Runs a version, a draft included, on the organization's saved cases, and keeps the result with the version.
+instruction.activate|D|c|y|Admin|Instructions|Makes a draft version current: runs that start after it use it. The confirmation shows how the draft did on the saved cases, and says plainly when it was not tested.
+instruction.rollback|D|c|y|Member|Instructions|Makes an earlier version of a layer current again. Only a version that was current before: a draft is made current with `instruction.activate`.
+instruction.case_list|R|n|y|Viewer|Instructions|Lists the organization's saved cases for the test bench, by model task.
+instruction.case_save|W|n|y|Member|Instructions|Saves a case for the test bench, or changes one: frozen inputs and what is expected. A case is private to the organization.
+instruction.case_remove|W|n|y|Member|Instructions|Removes a saved case from the test bench. Results of past tests keep it.
+## knowledge|The knowledge browser
+knowledge.list|R|n|y|Viewer|Knowledge|Lists items by surface, by product type and by the date an item last changed, as far as the level shows.
+knowledge.get|R|n|y|Viewer|Knowledge|Returns one item, as far as the level shows.
+knowledge.search|R|n|y|Viewer|Knowledge|Finds items by words for a product, a surface or a venue.
+knowledge.used_by|R|n|y|Viewer|Knowledge|Lists the plan items and lessons that rest on an item.
+knowledge.pin|W|n|y|Member|Knowledge|Pins an item for a product. For the organization it needs an admin.
+knowledge.veto|W|n|y|Member|Knowledge|Vetoes an item, with a reason. For the organization it needs an admin.
+knowledge.clear|W|n|y|Member|Knowledge|Removes a pin or a veto.
+## lesson|The learning ledger
+lesson.list|R|n|y|Viewer|Lessons|Lists lessons with evidence, diff, scope and state.
+lesson.get|R|n|y|Viewer|Lessons|Returns one lesson with the runs and results since.
+lesson.shared_get|R|n|y|Viewer|Lessons|Returns the exact record that left the organization, or would leave.
+lesson.propose|W|n|y|Member|Lessons|Proposes a lesson with its evidence.
+lesson.accept|W|n|y|Member|Lessons|Accepts a proposed lesson, which makes a new instruction version.
+lesson.reject|W|n|y|Member|Lessons|Rejects a proposed lesson, with a reason.
+lesson.rollback|D|c|y|Member|Lessons|Removes a lesson's change from the instructions.
+## budget|Budgets and costs
+budget.get|R|n|y|Viewer|Control|Returns the budgets by organization, product, campaign and agent, with what is spent.
+budget.ledger|R|n|y|Viewer|Control|Returns the cost ledger by day, agent type, provider and tier.
+budget.quota_get|R|n|y|Viewer|Control|Returns queues and provider quotas with their use.
+budget.set|D|c|y|Admin|Control|Sets a budget by day or by month at one level.
+## chat|Threads with the orchestrator and the supervisors
+chat.thread_list|R|n|y|Viewer|Chats|Lists the caller's threads and the shared ones.
+chat.thread_get|R|n|y|Viewer|Chats|Returns one thread with its messages and what it is anchored to.
+chat.thread_open|W|n|y|Member|Chats|Opens a thread with an agent, anchored to a record if one is named.
+chat.send|W|n|y|Member|Chats|Sends a message and answers with a run id. `superseo_wait` returns the reply.
+chat.thread_share|W|n|y|Member|Chats|Shares a private thread with the organization (D48).
+chat.thread_unshare|W|n|y|Member|Chats|Makes a shared thread private again.
+chat.thread_archive|W|n|y|Member|Chats|Archives a thread.
+chat.thread_delete|D|c|y|Member|Chats|Deletes one of the caller's own threads.
+## notification|Notifications and devices
+notification.list|R|n|y|Viewer|Notifications|Lists the caller's notifications.
+notification.read_mark|W|n|y|Viewer|Notifications|Marks notifications as read.
+notification.pref_get|R|n|y|Viewer|Notifications|Returns the switches: each event against each channel.
+notification.pref_set|W|n|y|Viewer|Notifications|Changes one switch.
+notification.pref_reset|W|n|y|Viewer|Notifications|Returns every one of the caller's switches to its start value.
+notification.schedule_get|R|n|y|Viewer|Notifications|Returns the caller's own quiet hours and the time of their daily digest.
+notification.schedule_set|W|n|y|Viewer|Notifications|Sets the caller's own quiet hours and the time of their daily digest. Quiet hours never hold back a hand-off that waits, a mailbox that paused itself or a stop of all outbound work.
+notification.test_send|W|n|y|Viewer|Notifications|Sends one test notice to the caller's own devices.
+notification.device_list|R|n|y|Viewer|Notifications|Lists the caller's devices.
+notification.device_register|W|n|y|Viewer|PhoneNotifications|Registers a phone for push notifications.
+notification.device_remove|W|n|y|Viewer|Notifications|Removes a device.
+## event|The event cursor and webhooks
+event.cursor_get|R|n|y|Viewer|Data|Returns the newest event number of the organization.
+event.list|R|n|y|Viewer|Data|Lists events after a cursor, or says the cursor is too old.
+event.webhook_list|R|n|y|Admin|Data|Lists webhooks with their address, events and health.
+event.webhook_save|D|c|y|Admin|Data|Makes or changes a webhook, which sends the organization's events to an outside address.
+event.webhook_test|W|n|y|Admin|Data|Sends one test event to a webhook.
+event.webhook_resume|W|n|y|Admin|Data|Resumes a webhook that paused itself after a delivery failed 12 times over 24 hours. A webhook never resumes by itself. Deliveries start again with the next event.
+event.webhook_delivery_list|R|n|y|Admin|Data|Lists deliveries with their outcome.
+event.webhook_remove|D|c|y|Admin|Data|Removes a webhook.
+## file|Downloads and uploads
+file.list|R|n|y|Viewer|Data|Lists files the caller may read: exports, captures, uploads.
+file.get|R|n|y|Viewer|Data|Returns a file's details and a short-lived link. A recording writes the access log.
+file.upload_start|W|n|y|Member|ProductAssets|Returns an address to upload one file to, with its size limit.
+file.delete|D|c|y|Admin|Data|Deletes an export or an upload.
+## mcp|Agent logins, API tokens and the registry itself
+mcp.whoami|R|n|y|Viewer|AgentLogins|Returns the caller: person, organization, role, level, client and showing level.
+mcp.operation_list|R|n|y|Viewer|Operations|Lists the registry by group or by words, cut to the caller's level.
+mcp.operation_get|R|n|y|Viewer|ShowTheCall|Returns one operation's line and exact input schema.
+mcp.client_list|R|n|y|Viewer|AgentLogins|Lists registered clients, each marked verified or not.
+mcp.login_list|R|n|y|Viewer|AgentLogins|Lists agent logins: the caller's own, or all for an admin.
+mcp.login_approve|W|n|n:OAuthApprove:login|Viewer|OAuthApprove|Approves an agent's login for one organization at one level.
+mcp.login_refuse|W|n|n:OAuthApprove:login|Viewer|OAuthApprove|Refuses an agent's login. The client is told the person said no, and nothing is granted.
+mcp.login_end|W|n|y|Viewer|AgentLogins|Ends an agent login. An admin may end a member's.
+mcp.call_list|R|n|y|Viewer|AgentLogins|Lists calls through the connector: tool, operation, outcome, time. No bodies.
+mcp.token_list|R|n|y|Viewer|AgentLogins|Lists the caller's API tokens by label and expiry, never a value.
+mcp.token_create|W|n|n:AgentLogins:login|Viewer|AgentLogins|Issues an API token after a fresh sign-in. Shown once.
+mcp.token_revoke|W|n|y|Viewer|AgentLogins|Revokes an API token.
+## gui|The screen list, views and intents
+gui.manifest|R|n|y|Viewer|AgentShowing|Returns the screen list with each screen's parameters and its hash.
+gui.view_list|R|n|y|Viewer|AgentShowing|Lists the person's open tabs that registered a view.
+gui.view_state_get|R|n|y|Viewer|AgentShowing|Returns what a view shows: screen, parameters and, in the main app, content (D35).
+gui.intent_send|W|n|y|Viewer|AgentShowing|Sends `show`, `mark`, `clear` or `look` to a linked view. The page answers.
+gui.link_set|W|n|y|Viewer|AgentShowing|Links the agent to the person's focused tab.
+gui.link_remove|W|n|y|Viewer|AgentShowing|Ends the link. The bar's Disconnect calls it too.
+gui.prefs_get|R|n|y|Viewer|Settings|Returns the caller's own settings for this app: the showing level, the mode (Simple or Power) and the theme (day or night).
+gui.prefs_set|W|n|y|Viewer|Settings|Sets the caller's own settings for this app: the showing level (`off`, `result`, `checkpoints` or `steps`, D44), the mode (Simple or Power, D18) and the theme (day or night). They follow the person to every device.
+gui.view_register|W|n|n:AgentShowing:page|Viewer|AgentShowing|The page registers a tab as a view.
+gui.view_state_put|W|n|n:AgentShowing:page|Viewer|AgentShowing|The page reports its screen, parameters and unsaved-edits signal.
+gui.view_result_post|W|n|n:AgentShowing:page|Viewer|AgentShowing|The page answers an intent: `ok`, `held`, `stopped` and the rest.
+gui.showing_stop|W|n|n:AgentShowing:page|Viewer|AgentShowing|The bar's Stop: pauses showing in that tab. The work goes on (D43).
+gui.showing_resume|W|n|n:AgentShowing:page|Viewer|AgentShowing|The bar's Resume.

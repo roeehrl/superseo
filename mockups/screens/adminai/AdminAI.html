@@ -1,0 +1,335 @@
+<!--
+name: AdminAI
+title: AI: providers and models
+page: admin
+row: The intelligence
+order: 11
+shell: admin
+nav: ai
+crumbs: Platform / AI
+-->
+<div class="content">
+  <div class="row wrap spread g12">
+    <div class="seg" role="group" aria-label="AI views">
+      <a class="on" href="AdminAI.dc.html">[[ic:plug s14]]Providers and models</a><a href="AdminRoutes.dc.html">[[ic:route s14]]Tasks and routes</a><a href="AdminEvaluations.dc.html">[[ic:flask s14]]Evaluations and shadow runs</a>
+    </div>
+    <div class="row g8 wrap">
+      <span class="small faint">Tuesday 12 January 2027 · 09:42 UTC</span>
+      <button type="button" class="btn">[[ic:refresh s14]]Check both now</button>
+      <button type="button" class="btn primary">[[ic:plus s14]]Add a provider</button>
+    </div>
+  </div>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">2 providers · 6 tiers · 30 tasks routed across them</div>
+      <h1 class="mt4">Both providers answered their check four minutes ago.</h1>
+      <p class="sub">A provider is a plug-in behind one interface. Its key is write-only, its prices are data you edit here, and a route names a model by tier, never by version. Which tier does which task is not fixed in advance: it is tuned on <a class="link" href="AdminRoutes.dc.html">Tasks and routes</a> as the system is observed.</p>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Spent today</span>
+      <span class="v">$1.84 <small>of $6.00</small></span>
+      <div class="prog sea" style="margin: 5px 0 3px"><i style="width: 31%"></i></div>
+      <span class="src">model_calls · to 09:42 UTC</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Calls today</span>
+      <span class="v">412</span>
+      <div class="row g8"><svg class="spark" viewBox="0 0 72 22" aria-hidden="true"><path d="M1 19 7 18 13 18 19 15 25 16 31 11 37 12 43 7 49 9 55 5 61 8 67 4 71 6"></path><circle cx="71" cy="6" r="2.2"></circle></svg><span class="small dim">by hour</span></div>
+      <span class="src">148 Anthropic · 264 Gemini</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">A fallback took over</span>
+      <span class="v">3 <small>of 412 calls</small></span>
+      <span class="small dim">All three: rate limited on one pair</span>
+      <span class="src">traces · today</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">January to date</span>
+      <span class="v">$24.52 <small>of $180</small></span>
+      <div class="prog" style="margin: 5px 0 3px"><i style="width: 14%"></i></div>
+      <span class="src">recomputed from tokens</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Price table</span>
+      <span class="v">6 <small>pairs priced</small></span>
+      <span class="small c-brand">1 edit is not saved</span>
+      <span class="src">last saved 6 Jan 2027</span>
+    </div>
+  </div>
+
+  <div class="sechead"><span class="idx">01</span><h2>Providers</h2><span class="rule"></span><span class="small faint">Each is one adapter in <span class="mono">packages/llm</span>. Nothing outside it imports a provider’s SDK</span></div>
+
+  <section class="card">
+    <div class="card-h" style="padding: 12px 16px; gap: 12px">
+      <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex:none;font-family:var(--fd);font-weight:700;font-size:19px;background:var(--ink);color:var(--card)">A</span>
+      <div class="col g2 grow">
+        <div class="row g8 wrap"><h3 style="font-size: 17px; line-height: 22px; flex: none">Anthropic</h3><span class="tag">adapter anthropic</span><span class="tag">1.4.0</span></div>
+        <span class="xs faint">Slot 1 · plugged in 14 Dec 2026 · first choice for 5 of the 9 most used tasks, a later choice for 4</span>
+      </div>
+      <span class="chip ok">Check passed 09:38 UTC · 412 ms</span>
+      <button type="button" class="btn sm">[[ic:refresh s12]]Check now</button>
+      <button type="button" class="btn sm icon ghost" aria-label="More for Anthropic">[[ic:more s14]]</button>
+    </div>
+    <div class="row stretch wrap g0">
+      <div class="col g16" style="flex: 1 1 230px; min-width: 0; padding: 16px">
+        <div class="field">
+          <label for="key-a">API key · write-only</label>
+          <input id="key-a" class="input mono" type="text" value="••••••••••••••••••••4f7c" readonly="readonly">
+          <span class="hint">Set 3 Dec 2026, never shown again, here or over MCP. Rotation is due 3 Mar.</span>
+        </div>
+        <div class="row g8 wrap">
+          <button type="button" class="btn sm">[[ic:key s12]]Set a new key</button>
+          <button type="button" class="btn sm">[[ic:refresh s12]]Rotate</button>
+        </div>
+        <div class="col g6" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <div class="row spread"><span class="small strong">Live check</span><span class="mono xs faint">09:38:02 UTC</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">The key is accepted</span><span class="mono xs faint">96 ms</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">One call on each tier</span><span class="mono xs faint">3 of 3</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">Errors map to the shared set</span><span class="mono xs faint">8 of 8</span></div>
+        </div>
+      </div>
+      <div class="col g0" style="flex: 4 1 440px; min-width: 0; border-left: 1px solid var(--line)">
+        <table class="t dense" style="table-layout: fixed">
+          <thead><tr>
+            <th scope="col" style="width: 43%">Tier it offers</th><th scope="col" style="width: 19%">In · $/1M</th><th scope="col" style="width: 19%">Out · $/1M</th><th scope="col" style="width: 19%">Cached in</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--ink)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Most capable</span><span class="xs dim">first for 1 of the 9</span></div><span class="xs faint">200k context · tools · schema · images · cache · thinking</span></div></div></th>
+              <td><input class="input mono" type="text" value="6.00" aria-label="Anthropic, most capable, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="30.00" aria-label="Anthropic, most capable, output price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="0.60" aria-label="Anthropic, most capable, cached input price for a million tokens"></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Balanced</span><span class="xs dim">first for 4 of the 9</span></div><span class="xs faint">200k context · tools · schema · images · cache · thinking</span></div></div></th>
+              <td><input class="input mono" type="text" value="3.00" aria-label="Anthropic, balanced, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="15.00" aria-label="Anthropic, balanced, output price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="0.30" aria-label="Anthropic, balanced, cached input price for a million tokens"></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--line-2)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Fast</span><span class="xs faint">fallback only</span></div><span class="xs faint">200k context · tools · schema · images · cache</span></div></div></th>
+              <td><input class="input mono" type="text" value="0.80" aria-label="Anthropic, fast, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="4.00" aria-label="Anthropic, fast, output price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="0.08" aria-label="Anthropic, fast, cached input price for a million tokens"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="row g8 small faint" style="margin-top: auto; padding: 10px 12px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>Prices are sample figures and plain data. Saving one recomputes the cost ledger from stored tokens.</span></div>
+      </div>
+      <div class="col g12" style="flex: 1 1 240px; min-width: 0; padding: 16px; border-left: 1px solid var(--line)">
+        <div class="row g8">
+          <div class="field grow"><label for="bd-a">Budget a day, $</label><input id="bd-a" class="input mono" type="text" value="4.00"></div>
+          <div class="field grow"><label for="bm-a">Budget a month, $</label><input id="bm-a" class="input mono" type="text" value="120.00"></div>
+        </div>
+        <div class="col g4">
+          <div class="row spread small"><span class="dim">Today</span><span class="mono">$1.22 of $4.00</span></div>
+          <div class="prog"><i style="width: 30.5%"></i></div>
+        </div>
+        <div class="col g4">
+          <div class="row spread small"><span class="dim">January</span><span class="mono">$16.21 of $120.00</span></div>
+          <div class="prog"><i style="width: 13.5%"></i></div>
+        </div>
+        <div class="col g6" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <div class="row spread"><span class="small strong">Allowance</span><span class="xs faint">the provider’s limits · peak today</span></div>
+          <div class="row spread small"><span class="dim">Requests a minute</span><span class="mono">9 of 50</span></div>
+          <div class="row spread small"><span class="dim">Input tokens a minute</span><span class="mono">61k of 400k</span></div>
+          <div class="row spread small"><span class="dim">Output tokens a minute</span><span class="mono">12k of 80k</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:route s14]]<span>Of the 9 most used, first choice for <span class="mono">drafter.write</span>, <span class="mono">decide.judge</span>, <span class="mono">learner.read</span>, <span class="mono">analyst.read</span> and <span class="mono">operator.act</span></span><span class="grow"></span><span>When the budget is spent, routes skip to the next pair and say so in the trace</span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-h" style="padding: 12px 16px; gap: 12px">
+      <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex:none;font-family:var(--fd);font-weight:700;font-size:19px;border:2px solid var(--ink-2);color:var(--ink)">G</span>
+      <div class="col g2 grow">
+        <div class="row g8 wrap"><h3 style="font-size: 17px; line-height: 22px; flex: none">Google Gemini</h3><span class="tag">adapter gemini</span><span class="tag">1.2.1</span></div>
+        <span class="xs faint">Slot 2 · plugged in 14 Dec 2026 · first choice for 4 of the 9 most used tasks, a later choice for 5</span>
+      </div>
+      <span class="chip ok">Check passed 09:38 UTC · 388 ms</span>
+      <button type="button" class="btn sm">[[ic:refresh s12]]Check now</button>
+      <button type="button" class="btn sm icon ghost" aria-label="More for Google Gemini">[[ic:more s14]]</button>
+    </div>
+    <div class="row stretch wrap g0">
+      <div class="col g16" style="flex: 1 1 230px; min-width: 0; padding: 16px">
+        <div class="field">
+          <label for="key-g">API key · write-only</label>
+          <input id="key-g" class="input mono" type="text" value="••••••••••••••••••••9d21" readonly="readonly">
+          <span class="hint">Rotated 8 Jan 2027, and no call failed. Rotation is due 8 Apr.</span>
+        </div>
+        <div class="row g8 wrap">
+          <button type="button" class="btn sm">[[ic:key s12]]Set a new key</button>
+          <button type="button" class="btn sm">[[ic:refresh s12]]Rotate</button>
+        </div>
+        <div class="col g6" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <div class="row spread"><span class="small strong">Live check</span><span class="mono xs faint">09:38:03 UTC</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">The key is accepted</span><span class="mono xs faint">81 ms</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">One call on each tier</span><span class="mono xs faint">3 of 3</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="grow dim">Errors map to the shared set</span><span class="mono xs faint">8 of 8</span></div>
+        </div>
+      </div>
+      <div class="col g0" style="flex: 4 1 440px; min-width: 0; border-left: 1px solid var(--line)">
+        <table class="t dense" style="table-layout: fixed">
+          <thead><tr>
+            <th scope="col" style="width: 43%">Tier it offers</th><th scope="col" style="width: 19%">In · $/1M</th><th scope="col" style="width: 19%">Out · $/1M</th><th scope="col" style="width: 19%">Cached in</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--ink)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Most capable</span><span class="xs dim">first for 1 of the 9</span></div><span class="xs faint">1M context · tools · schema · images · cache · thinking</span></div></div></th>
+              <td><input class="input mono" type="text" value="2.50" aria-label="Gemini, most capable, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="12.00" aria-label="Gemini, most capable, output price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="0.25" aria-label="Gemini, most capable, cached input price for a million tokens"></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Balanced</span><span class="xs faint">a later choice</span></div><span class="xs faint">1M context · tools · schema · images · cache · thinking</span></div></div></th>
+              <td><input class="input mono" type="text" value="0.60" aria-label="Gemini, balanced, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="2.80" aria-label="Gemini, balanced, output price for a million tokens, edited and not saved" style="border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-wash)"></td>
+              <td><input class="input mono" type="text" value="0.06" aria-label="Gemini, balanced, cached input price for a million tokens"></td>
+            </tr>
+            <tr>
+              <th scope="row"><div class="cell" style="align-items: flex-start; gap: 10px"><span style="padding-top: 4px"><span style="display:inline-flex;align-items:flex-end;gap:2px;height:11px;flex:none" aria-hidden="true"><i style="width:3px;height:5px;border-radius:1px;background:var(--ink)"></i><i style="width:3px;height:8px;border-radius:1px;background:var(--line-2)"></i><i style="width:3px;height:11px;border-radius:1px;background:var(--line-2)"></i></span></span><div class="cell2 grow"><div class="row spread g8"><span class="strong">Fast</span><span class="xs dim">first for 3 of the 9</span></div><span class="xs faint">1M context · tools · schema · images</span></div></div></th>
+              <td><input class="input mono" type="text" value="0.10" aria-label="Gemini, fast, input price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="0.40" aria-label="Gemini, fast, output price for a million tokens"></td>
+              <td><input class="input mono" type="text" value="–" aria-label="Gemini, fast, cached input price for a million tokens" readonly="readonly"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="row g8 small c-brand" style="margin-top: auto; padding: 8px 12px; border-top: 1px solid var(--line); background: var(--brand-wash)">[[ic:edit s14]]<span class="grow">Not saved: balanced output <span class="mono del">3.00</span> <span class="mono ins">2.80</span>. Saving recomputes January to date: −$0.03.</span><button type="button" class="btn sm ghost">Discard</button><button type="button" class="btn sm">Save prices</button></div>
+      </div>
+      <div class="col g12" style="flex: 1 1 240px; min-width: 0; padding: 16px; border-left: 1px solid var(--line)">
+        <div class="row g8">
+          <div class="field grow"><label for="bd-g">Budget a day, $</label><input id="bd-g" class="input mono" type="text" value="2.00"></div>
+          <div class="field grow"><label for="bm-g">Budget a month, $</label><input id="bm-g" class="input mono" type="text" value="60.00"></div>
+        </div>
+        <div class="col g4">
+          <div class="row spread small"><span class="dim">Today</span><span class="mono">$0.62 of $2.00</span></div>
+          <div class="prog"><i style="width: 31%"></i></div>
+        </div>
+        <div class="col g4">
+          <div class="row spread small"><span class="dim">January</span><span class="mono">$8.31 of $60.00</span></div>
+          <div class="prog"><i style="width: 13.9%"></i></div>
+        </div>
+        <div class="col g6" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <div class="row spread"><span class="small strong">Allowance</span><span class="xs faint">the provider’s limits · peak today</span></div>
+          <div class="row spread small"><span class="c-wait">Requests a minute</span><span class="mono c-wait">60 of 60</span></div>
+          <div class="row spread small"><span class="dim">Input tokens a minute</span><span class="mono">212k of 1M</span></div>
+          <div class="row spread small"><span class="dim">Output tokens a minute</span><span class="mono">9k of 60k</span></div>
+          <span class="xs c-wait">Reached at 09:00, when the Listener scores new threads on the hour. Three calls went to the next pair.</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:route s14]]<span>Of the 9 most used, first choice for <span class="mono">reviewer.check</span>, <span class="mono">decide.route</span>, <span class="mono">listener.score</span> and <span class="mono">sorter.classify</span></span><span class="grow"></span><span>When the budget is spent, routes skip to the next pair and say so in the trace</span></div>
+  </section>
+
+  <div class="sechead"><span class="idx">02</span><h2>Add a provider</h2><span class="rule"></span><span class="small faint">One adapter, its entry in the registry, and the shared test suite</span></div>
+
+  <section class="card" style="border-style: dashed; border-color: var(--line-2); background: var(--chart)">
+    <div class="row stretch wrap g0">
+      <div class="col g12" style="flex: 1 1 300px; min-width: 0; padding: 16px">
+        <div class="row g12">
+          <span style="display:grid;place-items:center;width:40px;height:40px;border-radius:9px;flex:none;font-family:var(--fd);font-weight:700;font-size:19px;border:1.5px dashed var(--line-2);color:var(--ink-3)">[[ic:plus s20]]</span>
+          <div class="col g2"><h3 style="font-size: 17px; line-height: 22px">Slot 3 is empty</h3><span class="xs faint">A third provider plugs in the same way</span></div>
+        </div>
+        <ul class="tl" style="margin-top: 4px">
+          <li><div class="small strong">Write the adapter</div><div class="small dim">One folder in <span class="mono">packages/llm/adapters</span>. It translates the platform’s neutral messages, tool calls and results.</div></li>
+          <li><div class="small strong">Add its entry to the registry</div><div class="small dim">Its tiers, and what each one can do.</div></li>
+          <li><div class="small strong">Pass the shared test suite</div><div class="small dim">46 cases that every adapter passes before a route may offer it.</div></li>
+          <li><div class="small strong">Set its key and prices here</div><div class="small dim">The live check runs at once.</div></li>
+          <li style="padding-bottom: 0"><div class="small strong">Offer its pairs in routes</div><div class="small dim">Only where its capabilities cover the task.</div></li>
+        </ul>
+        <div class="row g8 wrap" style="margin-top: auto">
+          <button type="button" class="btn ink">[[ic:plus s14]]Add a provider</button>
+          <button type="button" class="btn ghost">[[ic:doc s14]]The adapter guide</button>
+        </div>
+      </div>
+      <div class="col g0" style="flex: 3 1 520px; min-width: 0; border-left: 1px dashed var(--line-2)">
+        <div class="row" style="min-height: 44px; padding: 8px 16px; border-bottom: 1px solid var(--line)"><h3 class="grow">What a provider adapter must supply</h3><span class="small faint">and how the two in place answer it</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 600px">
+            <thead><tr>
+              <th scope="col" style="width: 19%">Part</th><th scope="col" style="width: 49%">What it must do</th><th scope="col" style="width: 16%">anthropic</th><th scope="col" style="width: 16%">gemini</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono strong">generate</span></th><td class="small dim">One call: messages, tools, an optional output schema, and settings. Streaming is a flag.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>streams</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>streams</span></div></td></tr>
+              <tr><th scope="row"><span class="mono strong">capabilities</span></th><td class="small dim">What each model can do: tool calls, structured output, images, prompt caching, a context size, a thinking setting.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>3 tiers</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>3 tiers</span></div></td></tr>
+              <tr><th scope="row"><span class="mono strong">count</span> and <span class="mono strong">price</span></th><td class="small dim">Tokens in and out, mapped to cost through the price table on this page.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>exact</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>exact</span></div></td></tr>
+              <tr><th scope="row"><span class="mono strong">check</span></th><td class="small dim">A live check that the key works, shown above.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>412 ms</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>388 ms</span></div></td></tr>
+              <tr><th scope="row"><span class="strong">Errors</span></th><td class="small dim">Its own errors mapped to one set: <span class="mono">rate_limited</span>, <span class="mono">overloaded</span>, <span class="mono">timeout</span>, <span class="mono">refused</span>, <span class="mono">too_long</span>, <span class="mono">invalid_output</span>, <span class="mono">bad_request</span>, <span class="mono">auth</span>.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>8 of 8</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>8 of 8</span></div></td></tr>
+              <tr><th scope="row"><span class="strong">Shared test suite</span></th><td class="small dim">The same cases for every adapter, so a run can change provider between steps and a fallback can take over inside a run.</td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="mono">46 of 46</span></div></td><td><div class="cell small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span class="mono">46 of 46</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sechead"><span class="idx">03</span><h2>Spend</h2><span class="rule"></span><span class="small faint">28 days to 11 Jan · $60.10 · about $2.15 a day · one organization, Codonic</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Spend by provider, day by day</h3>
+          <div class="row g12 small dim"><span class="row g6"><span style="width: 10px; height: 10px; background: var(--ink); flex: none"></span>Anthropic · $41.87</span><span class="row g6"><span style="width: 10px; height: 10px; background: var(--wash-2); border: 1px solid var(--ink-2); flex: none"></span>Gemini · $18.23</span></div>
+        </div>
+        <div class="card-b">
+          <svg class="plot" viewBox="0 0 760 214" role="img" aria-label="Model spend for each of the 28 days to 11 January 2027, stacked by provider. Anthropic is the larger share. Every day is under the daily budget of 6 dollars"><path class="grid" d="M44 133.3H752M44 76.7H752"></path><path class="axis" d="M44 190H752"></path><path class="ln dash" d="M44 20H752" style="stroke: var(--wait-fill); stroke-width: 1.25"></path><text x="36" y="24" text-anchor="end">$6</text><text x="36" y="80" text-anchor="end">$4</text><text x="36" y="137" text-anchor="end">$2</text><text x="36" y="194" text-anchor="end">0</text><text x="752" y="13" text-anchor="end" style="fill: var(--wait)">daily budget $6.00</text><rect class="bar" x="49.1" y="93.1" width="15" height="96.9"></rect><rect x="49.6" y="59.1" width="14" height="32.5" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="74.4" y="109.7" width="15" height="80.3"></rect><rect x="74.9" y="80.1" width="14" height="28.2" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="99.7" y="129.8" width="15" height="60.2"></rect><rect x="100.2" y="106.4" width="14" height="21.9" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="125.0" y="140.4" width="15" height="49.6"></rect><rect x="125.5" y="122.0" width="14" height="16.9" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="150.3" y="168.2" width="15" height="21.8"></rect><rect x="150.8" y="158.8" width="14" height="7.9" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="175.6" y="171.5" width="15" height="18.5"></rect><rect x="176.1" y="163.9" width="14" height="6.1" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="200.9" y="136.0" width="15" height="54.0"></rect><rect x="201.4" y="116.1" width="14" height="18.5" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="226.1" y="132.1" width="15" height="57.9"></rect><rect x="226.6" y="109.5" width="14" height="21.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="251.4" y="137.2" width="15" height="52.8"></rect><rect x="251.9" y="118.6" width="14" height="17.1" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="276.7" y="155.1" width="15" height="34.9"></rect><rect x="277.2" y="141.6" width="14" height="12.1" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="302.0" y="173.3" width="15" height="16.7"></rect><rect x="302.5" y="166.2" width="14" height="5.6" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="327.3" y="170.7" width="15" height="19.3"></rect><rect x="327.8" y="162.8" width="14" height="6.4" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="352.6" y="169.8" width="15" height="20.2"></rect><rect x="353.1" y="161.1" width="14" height="7.2" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="377.9" y="139.5" width="15" height="50.5"></rect><rect x="378.4" y="120.9" width="14" height="17.2" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="403.1" y="134.7" width="15" height="55.3"></rect><rect x="403.6" y="113.2" width="14" height="20.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="428.4" y="140.8" width="15" height="49.2"></rect><rect x="428.9" y="122.6" width="14" height="16.7" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="453.7" y="159.4" width="15" height="30.6"></rect><rect x="454.2" y="146.9" width="14" height="11.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="479.0" y="172.5" width="15" height="17.5"></rect><rect x="479.5" y="165.1" width="14" height="6.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="504.3" y="169.1" width="15" height="20.9"></rect><rect x="504.8" y="160.5" width="14" height="7.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="529.6" y="167.8" width="15" height="22.2"></rect><rect x="530.1" y="158.3" width="14" height="8.0" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="554.9" y="123.0" width="15" height="67.0"></rect><rect x="555.4" y="98.2" width="14" height="23.3" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="580.1" y="131.2" width="15" height="58.8"></rect><rect x="580.6" y="103.6" width="14" height="26.2" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="605.4" y="141.0" width="15" height="49.0"></rect><rect x="605.9" y="115.8" width="14" height="23.7" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="630.7" y="142.9" width="15" height="47.1"></rect><rect x="631.2" y="119.7" width="14" height="21.7" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="656.0" y="139.3" width="15" height="50.7"></rect><rect x="656.5" y="113.2" width="14" height="24.6" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="681.3" y="167.7" width="15" height="22.3"></rect><rect x="681.8" y="155.7" width="14" height="10.5" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="706.6" y="167.9" width="15" height="22.1"></rect><rect x="707.1" y="156.6" width="14" height="9.9" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><rect class="bar" x="731.9" y="132.9" width="15" height="57.1"></rect><rect x="732.4" y="100.8" width="14" height="30.6" style="fill: var(--wash-2); stroke: var(--ink-2); stroke-width: 1"></rect><path class="axis" d="M574.0 190V44" style="stroke-dasharray: 2 4"></path><text x="568.0" y="48" text-anchor="end">5 Jan · drafter.write moved to the decision model</text><text x="48.6" y="48">3 products learned</text><text x="56.6" y="208" text-anchor="middle">15 Dec</text><text x="233.6" y="208" text-anchor="middle">22 Dec</text><text x="410.6" y="208" text-anchor="middle">29 Dec</text><text x="587.6" y="208" text-anchor="middle">5 Jan</text><text x="739.4" y="208" text-anchor="middle">11 Jan</text><path class="axis" d="M149.8 196H165.8"></path><path class="axis" d="M175.1 196H191.1"></path><path class="axis" d="M326.8 196H342.8"></path><path class="axis" d="M352.1 196H368.1"></path><path class="axis" d="M503.8 196H519.8"></path><path class="axis" d="M529.1 196H545.1"></path><path class="axis" d="M680.8 196H696.8"></path><path class="axis" d="M706.1 196H722.1"></path></svg>
+        </div>
+        <div class="card-f"><span class="src">model_calls · recomputed with today’s price table · weekends are marked under the axis</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Where it went, by task · the nine most used</h3><a class="btn sm ghost" href="AdminRoutes.dc.html">Routes[[ic:right s12]]</a></div>
+        <div class="card-b tight">
+          <div class="hbar"><span class="small mono">drafter.write</span><div class="track" style="display: flex"><div class="fill" style="width: 60.5%"></div><div class="fill" style="width: 24.7%; background: var(--ink-3)"></div></div><span class="mono small">$15.20</span></div>
+          <div class="hbar"><span class="small mono">learner.read</span><div class="track" style="display: flex"><div class="fill" style="width: 31.3%"></div><div class="fill" style="width: 14.3%; background: var(--ink-3)"></div></div><span class="mono small">$8.14</span></div>
+          <div class="hbar"><span class="small mono">analyst.read</span><div class="track" style="display: flex"><div class="fill" style="width: 37.7%"></div><div class="fill" style="width: 5.2%; background: var(--ink-3)"></div></div><span class="mono small">$7.65</span></div>
+          <div class="hbar"><span class="small mono">reviewer.check</span><div class="track" style="display: flex"><div class="fill" style="width: 12.3%"></div><div class="fill" style="width: 29%; background: var(--ink-3)"></div></div><span class="mono small">$7.37</span></div>
+          <div class="hbar"><span class="small mono">operator.act</span><div class="track" style="display: flex"><div class="fill" style="width: 31%"></div><div class="fill" style="width: 3%; background: var(--ink-3)"></div></div><span class="mono small">$6.02</span></div>
+          <div class="hbar"><span class="small mono">listener.score</span><div class="track" style="display: flex"><div class="fill" style="width: 2%"></div><div class="fill" style="width: 21%; background: var(--ink-3)"></div></div><span class="mono small">$4.18</span></div>
+          <div class="hbar"><span class="small mono">decide.judge</span><div class="track" style="display: flex"><div class="fill" style="width: 10%"></div><div class="fill" style="width: 6%; background: var(--ink-3)"></div></div><span class="mono small">$2.87</span></div>
+          <div class="hbar"><span class="small mono">sorter.classify</span><div class="track" style="display: flex"><div class="fill" style="width: 5%"></div><div class="fill" style="width: 2%; background: var(--ink-3)"></div></div><span class="mono small">$1.31</span></div>
+          <div class="hbar"><span class="small mono">decide.route</span><div class="track" style="display: flex"><div class="fill" style="width: 1%"></div><div class="fill" style="width: 4.5%; background: var(--ink-3)"></div></div><span class="mono small">$0.98</span></div>
+        </div>
+        <div class="card-f"><span class="row g6"><span style="width: 10px; height: 6px; background: var(--ink); flex: none"></span>Anthropic</span><span class="row g6"><span style="width: 10px; height: 6px; background: var(--ink-3); flex: none"></span>Gemini</span><span class="grow"></span><span>the 21 other tasks: $6.38 · 28 days to 11 Jan · bars share one scale</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Today, pair by pair</h3><span class="small faint">to 09:42 UTC</span></div>
+        <table class="t dense">
+          <thead><tr>
+            <th scope="col" style="width: 50%">Pair</th><th scope="col" style="width: 22%">Calls</th><th scope="col" style="width: 28%">Cost</th>
+          </tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span></th><td class="num">38</td><td class="num">$0.61</td></tr>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span></th><td class="num">96</td><td class="num">$0.52</td></tr>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></th><td class="num">14</td><td class="num">$0.09</td></tr>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span></th><td class="num">31</td><td class="num">$0.33</td></tr>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></th><td class="num">41</td><td class="num">$0.17</td></tr>
+            <tr><th scope="row"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span></th><td class="num">192</td><td class="num">$0.12</td></tr>
+          </tbody>
+          <tfoot><tr><td>Both providers</td><td class="num">412</td><td class="num">$1.84</td></tr></tfoot>
+        </table>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>What changed here</h3><a class="btn sm ghost" href="AdminRecords.dc.html">Audit log[[ic:right s12]]</a></div>
+        <div class="card-b">
+          <ul class="tl">
+            <li class="brand"><div class="when">Today 09:14 · not saved</div><div class="small strong">Gemini, balanced: output price 3.00 → 2.80</div><div class="small dim">Waits for Save prices</div></li>
+            <li><div class="when">Fri 8 Jan · PA</div><div class="small strong">Gemini key rotated</div><div class="small dim">Check passed 2 seconds later</div></li>
+            <li><div class="when">Wed 6 Jan · PA</div><div class="small strong">Gemini, fast: input price 0.12 → 0.10</div><div class="small dim">Ledger recomputed. December changed by −$0.21</div></li>
+            <li><div class="when">Sun 3 Jan · PA</div><div class="small strong">Anthropic budget a day 3.00 → 4.00</div><div class="small dim">After two days stopped at the budget</div></li>
+            <li style="padding-bottom: 0"><div class="when">Mon 14 Dec · PA</div><div class="small strong">Both adapters registered</div><div class="small dim">Shared suite 46 of 46 on each</div></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

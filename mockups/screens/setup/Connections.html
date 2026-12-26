@@ -1,0 +1,202 @@
+<!--
+name: Connections
+title: Connections
+page: setup
+row: Connections and accounts
+order: 1
+shell: app
+nav: connections
+crumbs: Codonic / Connections
+-->
+<div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">16 providers · last full check Tuesday 12 January, 06:10 UTC</div>
+      <h1 class="mt4">Fourteen providers are healthy. Bing needs a new key.</h1>
+      <p class="sub">Each connection asks for the least access that does its job. A credential goes in once and never comes out: no person, no agent and nobody at the platform can read it back.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:refresh s14]]Check all now</button>
+      <button type="button" class="btn ink">[[ic:plus s14]]Add a connection</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Healthy</span>
+      <span class="v">14<small style="margin-left: 6px">of 16</small></span>
+      <div class="prog ok"><i style="width: 87.5%"></i></div>
+      <span class="src">Live check of every connection · 12 Jan, 06:10 UTC</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Needs you</span>
+      <span class="v c-brand">1</span>
+      <span class="small">Bing Webmaster Tools refused its key</span>
+      <span class="src">Since Mon 11 Jan, 18:02 UTC · numbers only, nothing outgoing is blocked</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Not connected</span>
+      <span class="v">1</span>
+      <span class="small">Chrome Web Store. No product needs it yet</span>
+      <span class="src">Offered because the Planner tracks its API change in June</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Credentials</span>
+      <span class="v row g8">[[ic:lock s20]]Write-only</span>
+      <span class="small">12 kept in the vault. None can be read back, by anyone</span>
+      <span class="src">Agents ask a connection to act. They never hold a key</span>
+    </div>
+  </div>
+
+  <section class="card" id="reconnect" style="border-color: var(--brand)">
+    <div class="card-h">
+      <span class="chip brand">Needs you</span>
+      <h3>Bing Webmaster Tools stopped accepting its key</h3>
+      <span class="small faint">about 2 minutes</span>
+    </div>
+    <div class="card-b">
+      <div class="split" style="gap: 28px">
+        <div class="primary" style="gap: 12px">
+          <span class="eyebrow">What happened</span>
+          <ul class="tl">
+            <li class="ok"><div class="when">Mon 11 Jan · 06:10 UTC</div><div class="small strong">Last good sync</div><div class="small dim">Clicks, impressions and crawl data up to 9 Jan, for 2 sites.</div></li>
+            <li class="danger"><div class="when">Mon 11 Jan · 18:02 UTC</div><div class="small strong">Bing answered 401: the key is not valid</div><div class="small dim">A key stops working when somebody makes a new one in Bing Webmaster Tools, or deletes it.</div></li>
+            <li class="wait"><div class="when">Mon 11 Jan · 18:02 to 19:02 UTC</div><div class="small strong">Three more tries, then it stopped</div><div class="small dim">A refused key is not tried again and again. Omar and you were told by email and in the app.</div></li>
+            <li class="brand"><div class="when">Now</div><div class="small strong">Bing numbers for MrFix and Pad stop at 9 Jan</div><div class="small dim">Bing keeps six months, so the gap is filled the moment a key works again. Nothing else depends on this connection.</div></li>
+          </ul>
+        </div>
+        <div class="aside wide" style="gap: 12px">
+          <span class="eyebrow">Reconnect</span>
+          <ol class="col g8">
+            <li class="row top g8"><span class="mark-step" style="background: var(--ink)">1</span><span class="grow">In Bing Webmaster Tools, open Settings, then API access.</span><button type="button" class="btn sm">[[ic:open s12]]Open Bing</button></li>
+            <li class="row top g8"><span class="mark-step" style="background: var(--ink)">2</span><span class="grow">Make a new key there. The old one is already dead.</span></li>
+            <li class="row top g8"><span class="mark-step" style="background: var(--ink)">3</span><span class="grow">Paste it here. It is checked with one read before it is saved.</span></li>
+          </ol>
+          <div class="field">
+            <label for="bingkey">New API key</label>
+            <input class="input mono" id="bingkey" type="password" value="................................" autocomplete="off">
+            <span class="hint">[[ic:lock s12]] Write-only. After you save, it cannot be shown again, to you or to anyone.</span>
+          </div>
+          <div class="row g8">
+            <button type="button" class="btn primary">Save and check</button>
+            <button type="button" class="btn ghost">Not now</button>
+            <span class="grow"></span>
+            <span class="xs faint">Owner and admins only</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+    <div class="sechead mt8"><span class="idx">01</span><h2>Product sources</h2><span class="rule"></span><span class="small faint">What the agents read to learn the three products</span></div>
+  <section class="card">
+        <div class="scrollx">
+          <table class="t" style="min-width: 920px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 21%">Provider</th><th scope="col" style="width: 7%">Product</th><th scope="col" style="width: 12%">Health</th><th scope="col" style="width: 22%">The access it holds</th><th scope="col" style="width: 18%">Used for</th><th scope="col" style="width: 11%">Last read</th><th scope="col" style="width: 9%" aria-label="Action"></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">GH</span><div class="cell2"><span class="strong">GitHub App</span><span class="xs faint">3 repositories you chose</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 06:00</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Read code, open pull requests</span><span class="mono xs faint">contents:read, pull_requests:write</span></div></td><td><div class="cell2"><span class="small">The Learner reads the code. Fixes leave as pull requests</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 06:00</span><span class="xs faint">every read is logged</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">WW</span><div class="cell2"><span class="strong">The sites</span><span class="xs faint">2 sites, public pages</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Reachable</span><span class="xs faint">checked 05:40</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">No credential. Public pages only</span><span class="mono xs faint">fetched or read in the browser</span></div></td><td><div class="cell2"><span class="small">Learning the products, the audit, checking a post is live</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 05:40</span><span class="xs faint">214 pages read</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+  </section>
+
+    <div class="sechead mt8"><span class="idx">02</span><h2>Numbers</h2><span class="rule"></span><span class="small faint">Collected on a schedule by plain jobs. No model is involved</span></div>
+  <section class="card">
+        <div class="scrollx">
+          <table class="t" style="min-width: 920px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 21%">Provider</th><th scope="col" style="width: 7%">Product</th><th scope="col" style="width: 12%">Health</th><th scope="col" style="width: 22%">The access it holds</th><th scope="col" style="width: 18%">Used for</th><th scope="col" style="width: 11%">Last sync</th><th scope="col" style="width: 9%" aria-label="Action"></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">SC</span><div class="cell2"><span class="strong">Google Search Console</span><span class="xs faint">2 properties</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 06:10</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Read only, by Google sign-in</span><span class="mono xs faint">webmasters.readonly</span></div></td><td><div class="cell2"><span class="small">Clicks, impressions and position by query, page and device</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 06:10</span><span class="xs faint">data to 9 Jan</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">GA</span><div class="cell2"><span class="strong">Google Analytics</span><span class="xs faint">2 properties, same sign-in</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 06:10</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Read only, by Google sign-in</span><span class="mono xs faint">analytics.readonly</span></div></td><td><div class="cell2"><span class="small">Visits by channel, the AI assistant channel on its own</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 06:12</span><span class="xs faint">data to 10 Jan</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr class="sel"><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">Bi</span><div class="cell2"><span class="strong">Bing Webmaster Tools</span><span class="xs faint">2 sites</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip danger">Key refused</span><span class="xs faint">since 11 Jan 18:02</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">An API key, write-only</span><span class="mono xs faint">refused with 401</span></div></td><td><div class="cell2"><span class="small">Query, page and crawl data. Bing grounds Copilot’s answers</span></div></td><td><div class="cell2"><span class="mono small">11 Jan 06:10</span><span class="xs faint">data stops at 9 Jan</span></div></td><td style="text-align: right"><a class="btn sm" href="#reconnect">Reconnect</a></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">AS</span><div class="cell2"><span class="strong">App Store Connect</span><span class="xs faint">Team key · Pad for iPad</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot pad" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 05:10</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">A team key from the developer account</span><span class="mono xs faint">Sales and Reports · analytics on</span></div></td><td><div class="cell2"><span class="small">Impressions, page views, downloads by source. Reviews</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 05:10</span><span class="xs faint">data to 10 Jan</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">GP</span><div class="cell2"><span class="strong">Google Play Console</span><span class="xs faint">Service account · Pad</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot pad" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 05:20</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">A service account in Play Console</span><span class="mono xs faint">app information · bulk reports</span></div></td><td><div class="cell2"><span class="small">Listing, reviews, monthly reports by search term</span><a class="xs c-brand strong" href="BrowserSession.dc.html" style="margin-top: 2px">On screen only: a browser session waits for you</a></div></td><td><div class="cell2"><span class="mono small">12 Jan 05:20</span><span class="xs faint">data to 9 Jan</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">GH</span><div class="cell2"><span class="strong">GitHub traffic</span><span class="xs faint">codonic/hopsesh, via the App</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 06:00</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">One more permission, to see traffic</span><span class="mono xs faint">administration:read</span></div></td><td><div class="cell2"><span class="small">Views, clones, referrers, stars. GitHub keeps 14 days</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 06:00</span><span class="xs faint">read every day</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">CW</span><div class="cell2"><span class="strong">Chrome Web Store</span><span class="xs faint">Nothing to read yet</span></div></div></th><td><span class="faint">–</span></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip plain line">Not connected</span><span class="xs faint">never connected</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">None</span><span class="mono xs faint">would ask to read statistics</span></div></td><td><div class="cell2"><span class="small">Installs of a browser extension. No product is one today</span></div></td><td><div class="cell2"><span class="mono small">–</span><span class="xs faint">API v1 ends 30 Jun</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Connect</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+    <div class="card-f">[[ic:info s14]]<span>Providers revise recent days, so the last 3 days are read again each morning. Homebrew, Scoop and npm publish their counts and need no connection.</span><span class="grow"></span><a class="link" href="Numbers.dc.html">Numbers</a></div>
+  </section>
+
+    <div class="sechead mt8"><span class="idx">03</span><h2>Networks</h2><span class="rule"></span><span class="small faint">Where an approved post can leave by API</span></div>
+  <section class="card">
+        <div class="scrollx">
+          <table class="t" style="min-width: 920px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 21%">Provider</th><th scope="col" style="width: 7%">Product</th><th scope="col" style="width: 12%">Health</th><th scope="col" style="width: 22%">The access it holds</th><th scope="col" style="width: 18%">Used for</th><th scope="col" style="width: 11%">Last used</th><th scope="col" style="width: 9%" aria-label="Action"></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">in</span><div class="cell2"><span class="strong">LinkedIn</span><span class="xs faint">Dana Reyes · personal profile</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">renews itself 2 Mar</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Post and comment as Dana</span><span class="mono xs faint">w_member_social</span></div></td><td><div class="cell2"><span class="small">Approved posts, replies to a known post. No listening</span></div></td><td><div class="cell2"><span class="mono small">8 Jan 14:02</span><span class="xs faint">1 post went out</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">bs</span><div class="cell2"><span class="strong">Bluesky</span><span class="xs faint">@hopsesh.codonic.dev</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot pad" style="margin: 0"></span><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 09:45</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">An app password, write-only</span><span class="mono xs faint">read · post · reply</span></div></td><td><div class="cell2"><span class="small">Listening, approved posts and replies</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 09:45</span><span class="xs faint">listens every 15 min</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">Ma</span><div class="cell2"><span class="strong">Mastodon</span><span class="xs faint">@hopsesh@mastodon.example</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 09:45</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Sign-in on one server</span><span class="mono xs faint">read · write:statuses</span></div></td><td><div class="cell2"><span class="small">Listening, posts, replies. Generated text must be disclosed</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 09:45</span><span class="xs faint">listens every 15 min</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">YT</span><div class="cell2"><span class="strong">YouTube</span><span class="xs faint">Codonic channel</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot pad" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">quota 3% used today</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Upload and comment, by Google sign-in</span><span class="mono xs faint">youtube.upload · youtube.force-ssl</span></div></td><td><div class="cell2"><span class="small">Approved videos, and replies to comments under them</span></div></td><td><div class="cell2"><span class="mono small">11 Jan 16:30</span><span class="xs faint">1 reply went out</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">X</span><div class="cell2"><span class="strong">X</span><span class="xs faint">@codonic</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span><span class="pdot pad" style="margin: 0"></span><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">$16.60 credit left</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">API keys with credit, write-only</span><span class="mono xs faint">post · read, paid per request</span></div></td><td><div class="cell2"><span class="small">Posts by API. Replies by hand. Listening is paid per read</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 09:30</span><span class="xs faint">62 posts read today</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">dv</span><div class="cell2"><span class="strong">dev.to</span><span class="xs faint">codonic</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot hopsesh" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">checked 06:00</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">An API key, write-only</span><span class="mono xs faint">publish and update articles</span></div></td><td><div class="cell2"><span class="small">Approved articles. Comments under them go by hand</span></div></td><td><div class="cell2"><span class="mono small">7 Jan 10:12</span><span class="xs faint">1 article went out</span></div></td><td style="text-align: right"><button type="button" class="btn sm">Manage</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+    <div class="row wrap" style="gap: 16px 28px; padding: 14px 16px; border-top: 1px solid var(--line); background: var(--chart)">
+      <div class="col g4" style="flex: 2 1 320px">
+        <span class="eyebrow">X charges for every request</span>
+        <span class="small dim pretty">Listening on X is bought one post at a time, so it has its own budget. When the month’s budget is spent, listening on X stops until the first. Posting does not stop.</span>
+      </div>
+      <div class="row g20" style="flex: 1 1 250px">
+        <div class="col g0"><span class="mono strong">$0.005</span><span class="xs faint">a post read</span></div>
+        <div class="col g0"><span class="mono strong">$0.015</span><span class="xs faint">a post sent</span></div>
+        <div class="col g0"><span class="mono strong">$0.20</span><span class="xs faint">a post with a link</span></div>
+      </div>
+      <div class="col g6" style="flex: 2 1 300px">
+        <div class="row spread small"><span class="strong">Reads in January</span><span class="mono">$8.40 of $25.00</span></div>
+        <div class="prog sea"><i style="width: 33.6%"></i></div>
+        <div class="row spread"><span class="src">1,680 reads · X billing · to 12 Jan</span><button type="button" class="btn sm">Change the budget</button></div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:hand s14]]<span>Reddit, Hacker News, Product Hunt, Discord, Slack and Stack Overflow have no connection here: a person posts there by hand.</span><span class="grow"></span><a class="link" href="Rulebook.dc.html">Rulebook</a><a class="link" href="Accounts.dc.html">Accounts</a></div>
+  </section>
+
+    <div class="sechead mt8"><span class="idx">04</span><h2>Mail</h2><span class="rule"></span><span class="small faint">Two mailboxes, kept for outreach, on their own domain. One paused itself on Fri 8 Jan</span></div>
+  <section class="card">
+        <div class="scrollx">
+          <table class="t" style="min-width: 920px; table-layout: fixed">
+            <thead><tr>
+              <th scope="col" style="width: 21%">Provider</th><th scope="col" style="width: 7%">Product</th><th scope="col" style="width: 12%">Health</th><th scope="col" style="width: 22%">The access it holds</th><th scope="col" style="width: 18%">Used for</th><th scope="col" style="width: 11%">Last sync</th><th scope="col" style="width: 9%" aria-label="Action"></th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell" style="gap: 10px"><span class="mono" style="display: grid; place-items: center; width: 30px; height: 30px; flex: none; border: 1px solid var(--line-2); border-radius: 7px; background: var(--chart); font-size: 11px; font-weight: 600; color: var(--ink-2)">Gm</span><div class="cell2"><span class="strong">Gmail</span><span class="xs faint">dana@reach.codonic.dev · sending</span><span class="xs faint">omar@reach.codonic.dev · paused</span></div></div></th><td><div class="cell" style="gap: 4px"><span class="pdot mrfix" style="margin: 0"></span></div></td><td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Healthy</span><span class="xs faint">SPF, DKIM, DMARC ok</span></div></td><td><div class="cell2" style="gap: 2px"><span class="small">Send, and read replies to these two mailboxes</span><span class="mono xs faint">gmail.send · gmail.readonly</span></div></td><td><div class="cell2"><span class="small">Sequences a person released, and sorting the replies</span></div></td><td><div class="cell2"><span class="mono small">12 Jan 09:48</span><span class="xs faint">4 of 7 sent today</span></div></td><td style="text-align: right"><a class="btn sm" href="Mailboxes.dc.html">Manage</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+    <div class="card-f">[[ic:shieldok s14]]<span>No tracking pixel, no rewritten links, an opt-out in every message. A sign-in code that a site sends to one of these mailboxes is never read: it goes to you as a hand-off.</span><span class="grow"></span><a class="link" href="Mailboxes.dc.html">Mailboxes</a></div>
+  </section>
+
+  <div class="cols c420">
+    <section class="card">
+      <div class="card-h"><h3>How a credential is kept</h3><span class="tag">[[ic:lock s12]]write-only</span></div>
+      <div class="card-b">
+        <div class="dl">
+          <dt>Where</dt><dd>Encrypted in the vault. For an account that lives on your runner, in the vault on that machine</dd>
+          <dt>Who can read it</dt><dd>Nobody. Not you, not an agent, not your coding agent, not the platform’s own team</dd>
+          <dt>How agents use it</dt><dd>An agent calls an operation. The connection signs the request. The key never enters a prompt, a trace or a log</dd>
+          <dt>What you can see</dt><dd>That it exists, what it may do, when it was last used, and by which run</dd>
+          <dt>Disconnect</dt><dd>Deletes the credential here and revokes it at the provider where the provider allows it</dd>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-h"><h3>Dated changes the Planner is tracking</h3><a class="btn sm ghost" href="Calendar.dc.html">Calendar[[ic:right s12]]</a></div>
+      <div class="card-b">
+        <ul class="tl">
+          <li class="wait"><div class="when">30 Mar 2027 · in 11 weeks</div><div class="small strong">Reddit closes its public API</div><div class="small dim">No connection is lost: posting there is by hand already. Listening moves to Reddit’s own keyword monitor.</div></li>
+          <li class="sea"><div class="when">30 Mar 2027 · in 11 weeks</div><div class="small strong">The next revision of MCP</div><div class="small dim">The connector your coding agent uses is tested against it before that date.</div></li>
+          <li><div class="when">30 Jun 2027 · in 24 weeks</div><div class="small strong">Chrome Web Store API v1 ends</div><div class="small dim">Not connected today. If a product becomes an extension, it connects on the new version.</div></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</div>

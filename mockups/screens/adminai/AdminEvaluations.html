@@ -1,0 +1,260 @@
+<!--
+name: AdminEvaluations
+title: AI: evaluations and shadow runs
+page: admin
+row: The intelligence
+order: 13
+shell: admin
+nav: ai
+crumbs: Platform / AI / Evaluations
+-->
+<div class="content">
+  <div class="row wrap spread g12">
+    <div class="seg" role="group" aria-label="AI views">
+      <a href="AdminAI.dc.html">[[ic:plug s14]]Providers and models</a><a href="AdminRoutes.dc.html">[[ic:route s14]]Tasks and routes</a><a class="on" href="AdminEvaluations.dc.html">[[ic:flask s14]]Evaluations and shadow runs</a>
+    </div>
+    <div class="row g8 wrap">
+      <span class="small faint">Evaluations cost $0.41 today, inside the $6.00 budget</span>
+      <button type="button" class="btn">[[ic:play s14]]Run a suite</button>
+      <button type="button" class="btn">[[ic:fork s14]]New shadow run</button>
+    </div>
+  </div>
+
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">30 suites · 318 saved cases in the nine shown · 1 shadow run in progress · 1 promotion on watch</div>
+      <h1 class="mt4">The candidate for <span class="mono" style="font-size: 26px; letter-spacing: -0.03em">drafter.write</span> is level on quality and 28% cheaper. It needs 37 more requests.</h1>
+      <p class="sub">A change to a route first runs the task’s saved cases. Then it can run in shadow: the candidate answers the same real requests as the live route, and its output is kept and never used. A person promotes it, and one click rolls it back.</p>
+    </div>
+  </div>
+
+  <section class="card contours">
+    <div class="row stretch wrap g0">
+      <div class="col g12" style="flex: 1 1 230px; min-width: 0; padding: 24px">
+        <span class="eyebrow">Shadow run · on real work</span>
+        <div class="row g12" style="align-items: flex-end"><span class="display" style="font-size: 76px; line-height: 66px">163</span><span class="mono small dim" style="padding-bottom: 4px">of 200<br>requests</span></div>
+        <div class="prog sea"><i style="width: 81.5%"></i></div>
+        <p class="small dim pretty">Running since Sat 9 Jan, 08:02 UTC. At about 50 requests a day it reaches 200 on Wed 13 Jan.</p>
+        <div class="row g6" style="align-items: flex-end; margin-top: 4px">
+          <div class="col g4 grow" style="align-items: center"><span style="width: 100%; height: 30px; background: var(--sea-wash); border-top: 2px solid var(--sea)"></span><span class="mono xs faint">Sat 44</span></div>
+          <div class="col g4 grow" style="align-items: center"><span style="width: 100%; height: 28px; background: var(--sea-wash); border-top: 2px solid var(--sea)"></span><span class="mono xs faint">Sun 41</span></div>
+          <div class="col g4 grow" style="align-items: center"><span style="width: 100%; height: 36px; background: var(--sea-wash); border-top: 2px solid var(--sea)"></span><span class="mono xs faint">Mon 52</span></div>
+          <div class="col g4 grow" style="align-items: center"><span style="width: 100%; height: 18px; border: 1px dashed var(--sea); border-bottom: 0"></span><span class="mono xs faint">Tue 26</span></div>
+        </div>
+        <div class="col g8" style="margin-top: auto; padding-top: 8px">
+          <div class="col g4"><span class="row g6 xs dim"><span class="dot"></span>Live · version 6</span><div class="row wrap" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></div>
+          <div class="col g4"><span class="row g6 xs c-sea"><span class="dot sea"></span>Candidate · version 7</span><div class="row wrap" style="gap: 3px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span></div></div>
+        </div>
+      </div>
+
+      <div class="col g16" style="flex: 2 1 460px; min-width: 0; padding: 24px; border-left: 1px solid var(--line)">
+        <div class="col g2">
+          <div class="row spread"><span class="row g8"><span class="strong">Quality</span><span class="small dim">judged score, 0 to 100</span></span><span class="mono xs faint">scale 50 to 100 · amber tick: the floor, 78</span></div>
+          <div class="hbar"><span class="small dim">Live</span><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 56%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 54%; width: 16%"></span><span class="snd-dot" style="left: 62%"></span></div></div><span class="snd-v">81 <small>77–85</small></span></div>
+          <div class="hbar"><span class="small c-sea">Candidate</span><div class="snd sea"><div class="snd-track"><span style="position: absolute; left: 56%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 50%; width: 18%"></span><span class="snd-dot" style="left: 60%"></span></div></div><span class="snd-v">80 <small>75–84</small></span></div>
+          <span class="src">163 pairs of drafts, each pair judged by decide.judge on the provider that wrote neither · the ranges overlap</span>
+        </div>
+        <div class="hr"></div>
+        <div class="col g2">
+          <div class="row spread"><span class="row g8"><span class="strong">Cost</span><span class="small dim">a draft, routing call included</span></span><span class="delta up">−28%</span></div>
+          <div class="hbar"><span class="small dim">Live</span><div class="track"><div class="fill" style="width: 100%; background: var(--ink-3)"></div></div><span class="snd-v">$0.0109</span></div>
+          <div class="hbar"><span class="small c-sea">Candidate</span><div class="track"><div class="fill sea" style="width: 72%"></div></div><span class="snd-v">$0.0078</span></div>
+          <span class="src">tokens of both routes on the same requests · today’s price table</span>
+        </div>
+        <div class="hr"></div>
+        <div class="col g2">
+          <div class="row spread"><span class="row g8"><span class="strong">Time</span><span class="small dim">the median, and where 9 calls in 10 fall</span></span><span class="mono xs faint">scale 0 to 60 s, the deadline</span></div>
+          <div class="hbar"><span class="small dim">Live</span><div class="snd mute"><div class="snd-track"><span class="snd-range" style="left: 7%; width: 45%"></span><span class="snd-dot" style="left: 17%"></span></div></div><span class="snd-v">10.2 s <small>to 31</small></span></div>
+          <div class="hbar"><span class="small c-sea">Candidate</span><div class="snd sea"><div class="snd-track"><span class="snd-range" style="left: 6%; width: 57%"></span><span class="snd-dot" style="left: 16%"></span></div></div><span class="snd-v">9.6 s <small>to 38</small></span></div>
+          <span class="src">the candidate is quicker in the middle and slower at the tail · 2 of 163 passed the deadline</span>
+        </div>
+      </div>
+
+      <div class="col g12" style="flex: 1 1 300px; min-width: 0; padding: 24px; border-left: 1px solid var(--line)">
+        <div class="row spread"><span class="eyebrow">The gate</span><button type="button" class="btn sm ghost">[[ic:sliders s12]]Edit the gate</button></div>
+        <ul class="tl">
+          <li class="ok"><div class="small strong">The saved cases</div><div class="small dim">48 of 48 at or above the bar. Mean 79.6 against 80.4.</div></li>
+          <li class="sea"><div class="small strong">200 real requests in shadow</div><div class="small dim">163 so far. The count restarts if version 7 is edited.</div></li>
+          <li><div class="small strong">Quality no more than 3 under live</div><div class="small dim">80 against 81. Inside, so far.</div></li>
+          <li><div class="small strong">9 calls in 10 inside the deadline</div><div class="small dim">38 s of 60 s. Inside, so far.</div></li>
+          <li class="brand" style="padding-bottom: 0"><div class="small strong">A person promotes it</div><div class="small dim">You, in this app. Never the candidate, the judge or an agent.</div></li>
+        </ul>
+        <div class="col g8" style="margin-top: auto">
+          <button type="button" class="btn primary block" disabled="disabled" style="opacity: .5">[[ic:lock s14]]Promote version 7</button>
+          <div class="row g8"><button type="button" class="btn grow">[[ic:stop s14]]Stop the run</button><a class="btn grow" href="AdminRoutes.dc.html">[[ic:edit s14]]Edit version 7</a></div>
+        </div>
+      </div>
+    </div>
+    <div class="card-f">[[ic:shieldok s14]]<span><b class="strong" style="color: var(--ink)">A shadow run has no effect on what goes out.</b> Nothing the candidate writes reaches a draft, a queue or a person. Its output is stored with the trace, judged, and deleted after 30 days.</span></div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>The suites, one for each task</h3><span class="small faint">9 of 30 shown, the most used · a route change runs its task’s suite before anything else</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 660px">
+            <thead><tr>
+              <th scope="col" style="width: 27%">Suite</th><th scope="col" style="width: 8%">Cases</th><th scope="col" style="width: 35%">The live route’s score</th><th scope="col" style="width: 8%">Bar</th><th scope="col" style="width: 22%">Last run</th>
+            </tr></thead>
+            <tbody>
+              <tr class="sel">
+                <th scope="row"><div class="cell2"><span class="mono strong">drafter.write</span><span class="xs dim">Judged: a draft against its brief</span></div></th>
+                <td class="num">48</td>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 54%; width: 14%"></span><span class="snd-dot" style="left: 61%"></span></div><span class="snd-v">80.4 <small>77–84</small></span></div></td>
+                <td class="num">75</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip sea">Candidate passed</span><span class="xs dim">Sat 9 Jan · v7 scored 79.6</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">reviewer.check</span><span class="xs dim">Exact: texts with a planted fault</span></div></th>
+                <td class="num">40</td>
+                <td><div class="snd"><div class="prog ok grow"><i style="width: 95%"></i></div><span class="snd-v">38 <small>of 40</small></span></div></td>
+                <td class="num">36</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Passed</span><span class="xs dim">Fri 8 Jan · with v3</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">decide.route</span><span class="xs dim">Exact: the pick a person expects</span></div></th>
+                <td class="num">30</td>
+                <td><div class="snd"><div class="prog ok grow"><i style="width: 96.7%"></i></div><span class="snd-v">29 <small>of 30</small></span></div></td>
+                <td class="num">27</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Passed</span><span class="xs dim">Mon 21 Dec · with v2</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">decide.judge</span><span class="xs dim">Exact: a person’s own choice</span></div></th>
+                <td class="num">36</td>
+                <td><div class="snd"><div class="prog ok grow"><i style="width: 86.1%"></i></div><span class="snd-v">31 <small>of 36</small></span></div></td>
+                <td class="num">30</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span><span class="xs dim">14 Dec · never compared</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">learner.read</span><span class="xs dim">Judged: a profile of a product</span></div></th>
+                <td class="num">12</td>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 40%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 32%; width: 32%"></span><span class="snd-dot" style="left: 48%"></span></div><span class="snd-v">74 <small>66–82</small></span></div></td>
+                <td class="num">70</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span><span class="xs c-wait">12 cases: a wide range</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">listener.score</span><span class="xs dim">Exact: near a person’s score</span></div></th>
+                <td class="num">60</td>
+                <td><div class="snd"><div class="prog ok grow"><i style="width: 86.7%"></i></div><span class="snd-v">52 <small>of 60</small></span></div></td>
+                <td class="num">48</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Passed</span><span class="xs dim">3 Jan · after a rollback</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">sorter.classify</span><span class="xs dim">Exact: the right one of five kinds</span></div></th>
+                <td class="num">60</td>
+                <td><div class="snd"><div class="prog ok grow"><i style="width: 96.7%"></i></div><span class="snd-v">58 <small>of 60</small></span></div></td>
+                <td class="num">54</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip ok">Passed</span><span class="xs dim">Mon 11 Jan · with v3</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">analyst.read</span><span class="xs dim">Judged: an insight from numbers</span></div></th>
+                <td class="num">18</td>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 40%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 40%; width: 28%"></span><span class="snd-dot" style="left: 54%"></span></div><span class="snd-v">77 <small>70–84</small></span></div></td>
+                <td class="num">70</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">Starting guess</span><span class="xs dim">14 Dec · never compared</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="mono strong">operator.act</span><span class="xs dim">Exact: reaches its goal in bounds</span></div></th>
+                <td class="num">14</td>
+                <td><div class="snd"><div class="prog wait grow"><i style="width: 85.7%"></i></div><span class="snd-v">12 <small>of 14</small></span></div></td>
+                <td class="num">12</td>
+                <td><div class="cell2" style="gap: 3px; align-items: flex-start"><span class="chip wait">At the bar</span><span class="xs dim">14 Dec · a starting guess</span></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>A judged score is a sample, so it is drawn with its range on a scale of 50 to 100. The amber tick is the bar. An exact suite is a count. Saved cases hold no customer mail, code or chats.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Every route for <span class="mono">drafter.write</span>, on the same 48 cases</h3><span class="small faint">bar 75 · run Sat 9 Jan</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 660px">
+            <thead><tr>
+              <th scope="col" style="width: 35%">Route</th><th scope="col" style="width: 32%">Judged score</th><th scope="col" style="width: 12%">A case</th><th scope="col" style="width: 10%">Median</th><th scope="col" style="width: 11%">To live</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row"><div class="cell2" style="gap: 3px"><div class="cell"><span class="strong">Version 7</span><span class="chip sea">Candidate</span></div><span class="xs dim">decision model over A balanced, G most capable, G balanced</span></div></th>
+                <td><div class="snd sea"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 52%; width: 14%"></span><span class="snd-dot" style="left: 59%"></span></div><span class="snd-v">79.6 <small>76–83</small></span></div></td>
+                <td class="num">$0.0081</td><td class="num">9.8 s</td><td class="num"><span class="delta flat">−0.8</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2" style="gap: 3px"><div class="cell"><span class="strong">Version 6</span><span class="chip ok">Live</span></div><span class="xs dim">decision model over A balanced, A most capable, G balanced</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 54%; width: 14%"></span><span class="snd-dot" style="left: 61%"></span></div><span class="snd-v">80.4 <small>77–84</small></span></div></td>
+                <td class="num">$0.0112</td><td class="num">10.4 s</td><td class="num faint">–</td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2" style="gap: 3px"><div class="cell"><span class="strong">Version 5</span><span class="chip line">Until 5 Jan</span></div><span class="xs dim">fixed: A most capable, then G balanced</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 58%; width: 12%"></span><span class="snd-dot" style="left: 64%"></span></div><span class="snd-v">82.1 <small>79–85</small></span></div></td>
+                <td class="num">$0.0181</td><td class="num">16.9 s</td><td class="num"><span class="delta up">+1.7</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>most capable</span><span class="small dim">alone</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 58%; width: 14%"></span><span class="snd-dot" style="left: 65%"></span></div><span class="snd-v">82.3 <small>79–86</small></span></div></td>
+                <td class="num">$0.0212</td><td class="num">17.4 s</td><td class="num"><span class="delta up">+1.9</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>most capable</span><span class="small dim">alone</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 54%; width: 16%"></span><span class="snd-dot" style="left: 62%"></span></div><span class="snd-v">80.9 <small>77–85</small></span></div></td>
+                <td class="num">$0.0101</td><td class="num">14.2 s</td><td class="num"><span class="delta flat">+0.5</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>balanced</span><span class="small dim">alone</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 48%; width: 16%"></span><span class="snd-dot" style="left: 56%"></span></div><span class="snd-v">77.8 <small>74–82</small></span></div></td>
+                <td class="num">$0.0074</td><td class="num">8.1 s</td><td class="num"><span class="delta down">−2.6</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>balanced</span><span class="small c-danger">alone · under the bar</span></div></th>
+                <td><div class="snd mute"><div class="snd-track"><span style="position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--wait-fill)"></span><span class="snd-range" style="left: 40%; width: 16%"></span><span class="snd-dot" style="left: 48%"></span></div><span class="snd-v">74.1 <small>70–78</small></span></div></td>
+                <td class="num">$0.0019</td><td class="num">6.3 s</td><td class="num"><span class="delta down">−6.3</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f">[[ic:bulb s14]]<span>Version 6 gave up 1.7 points to cost 38% less. Version 7 would give up 0.8 more to cost another 28% less. Whether that is worth it is a choice for a person, which is why nothing here promotes itself.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Request by request</h3><span class="small faint">candidate minus live</span></div>
+        <div class="card-b">
+          <svg class="plot" viewBox="0 0 380 172" role="img" aria-label="For each of 163 real requests, the candidate judged score minus the live score, in bands of 5 points. 44 requests favour the live route, 61 are the same, 58 favour the candidate"><path class="axis" d="M8 132H372"></path><rect class="bar" x="13.2" y="126.4" width="30" height="5.6" style="fill: var(--ink-3)"></rect><text x="28.2" y="121.4" text-anchor="middle" style="fill: var(--ink-2)">3</text><text x="28.2" y="146" text-anchor="middle">−15</text><rect class="bar" x="53.7" y="118.9" width="30" height="13.1" style="fill: var(--ink-3)"></rect><text x="68.7" y="113.9" text-anchor="middle" style="fill: var(--ink-2)">7</text><text x="68.7" y="146" text-anchor="middle">−10</text><rect class="bar" x="94.1" y="105.8" width="30" height="26.2" style="fill: var(--ink-3)"></rect><text x="109.1" y="100.8" text-anchor="middle" style="fill: var(--ink-2)">14</text><text x="109.1" y="146" text-anchor="middle">−5</text><rect class="bar" x="134.6" y="94.6" width="30" height="37.4" style="fill: var(--ink-3)"></rect><text x="149.6" y="89.6" text-anchor="middle" style="fill: var(--ink-2)">20</text><text x="149.6" y="146" text-anchor="middle">−1</text><rect class="bar" x="175.0" y="18.0" width="30" height="114.0" style="fill: var(--line-2)"></rect><text x="190.0" y="13.0" text-anchor="middle" style="fill: var(--ink-2)">61</text><text x="190.0" y="146" text-anchor="middle">0</text><rect class="bar sea" x="215.4" y="87.1" width="30" height="44.9"></rect><text x="230.4" y="82.1" text-anchor="middle" style="fill: var(--ink-2)">24</text><text x="230.4" y="146" text-anchor="middle">+1</text><rect class="bar sea" x="255.9" y="98.4" width="30" height="33.6"></rect><text x="270.9" y="93.4" text-anchor="middle" style="fill: var(--ink-2)">18</text><text x="270.9" y="146" text-anchor="middle">+5</text><rect class="bar sea" x="296.3" y="111.4" width="30" height="20.6"></rect><text x="311.3" y="106.4" text-anchor="middle" style="fill: var(--ink-2)">11</text><text x="311.3" y="146" text-anchor="middle">+10</text><rect class="bar sea" x="336.8" y="122.7" width="30" height="9.3"></rect><text x="351.8" y="117.7" text-anchor="middle" style="fill: var(--ink-2)">5</text><text x="351.8" y="146" text-anchor="middle">+15</text><path class="axis" d="M12.0 156H163.8"></path><text x="88.9" y="168" text-anchor="middle">live better · 44</text><text x="190.0" y="168" text-anchor="middle">same · 61</text><path class="axis" d="M216.2 156H368.0"></path><text x="291.1" y="168" text-anchor="middle" style="fill: var(--sea-ink)">candidate better · 58</text></svg>
+        </div>
+        <div class="card-f">The judge sees two drafts with no names on them, in a random order.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Where they differed most</h3><span class="small faint">of 163 pairs</span></div>
+        <div class="list">
+          <div class="li top"><span class="delta up" style="padding-top: 2px">+14</span><div class="body"><span class="small strong">Article · dev.to · 1,400 words · 9 claims</span><span class="small dim">Judge: the candidate’s structure is clearer, and all nine claims are on the fact sheet.</span></div></div>
+          <div class="li top"><span class="delta down" style="padding-top: 2px">−17</span><div class="body"><span class="small strong">Comparison page · pull request · 1,100 words</span><span class="small dim">Judge: the candidate named a feature the fact sheet does not have. In live work the Fact sheet check stops that.</span></div></div>
+          <div class="li top"><span class="delta up" style="padding-top: 2px">+11</span><div class="body"><span class="small strong">Brief · Hacker News · Brief only · 6 facts</span><span class="small dim">Judge: the candidate kept to facts and structure. The live draft slipped into prose.</span></div></div>
+          <div class="li top"><span class="delta down" style="padding-top: 2px">late</span><div class="body"><span class="small strong">Article · dev.to · 2,100 words · code</span><span class="small c-wait">The candidate passed 60 s. Live, the next pair would have taken over.</span></div></div>
+        </div>
+        <div class="card-f"><span>The shape of a request is shown, never its text</span><span class="grow"></span><a class="link" href="AdminRecords.dc.html">All 163</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Promoted, and on watch</h3><span class="chip wait">6 days left</span></div>
+        <div class="card-b col g12">
+          <div class="row g8 wrap"><span class="mono strong">sorter.classify</span><span class="tag">v2 → v3</span><span class="small dim">promoted Mon 11 Jan, 16:40</span></div>
+          <div class="row wrap" style="gap: 3px"><span class="del" style="display: inline-flex; padding: 2px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;background:var(--ink);color:var(--card)">A</span>fast</span></span><span class="faint" style="display:inline-flex;flex:none">[[ic:right s12]]</span><span class="ins" style="display: inline-flex; padding: 2px"><span class="tag" style="height:22px;gap:6px;padding:0 7px 0 4px;"><span style="display:inline-grid;place-items:center;width:14px;height:14px;border-radius:3px;font-family:var(--fm);font-size:9.5px;font-weight:600;line-height:1;flex:none;border:1.5px solid var(--ink-2);color:var(--ink)">G</span>fast</span></span><span class="small dim" style="margin-left: 6px">as the first pair</span></div>
+          <div class="dl" style="gap: 5px 16px">
+            <dt>Since then</dt><dd>22 replies sorted, none left unsorted</dd>
+            <dt>Corrected</dt><dd>1 by a person: Not now, to Interested</dd>
+            <dt>Cost</dt><dd><span class="mono">$0.02</span> <span class="dim">against $0.13 on version 2</span></dd>
+          </div>
+          <div class="row g8 wrap"><button type="button" class="btn danger">[[ic:history s14]]Roll back to version 2</button><span class="xs faint">one click until 10 Feb</span></div>
+        </div>
+        <div class="list" style="border-top: 1px solid var(--line)">
+          <div class="li"><span class="dot ok"></span><div class="body"><span class="small"><span class="mono">reviewer.check</span> v3 promoted</span><span class="xs faint">Fri 8 Jan · suite only · watch ended clean</span></div></div>
+          <div class="li"><span class="dot ok"></span><div class="body"><span class="small"><span class="mono">drafter.write</span> v6 promoted</span><span class="xs faint">Tue 5 Jan · after 240 requests in shadow</span></div></div>
+          <div class="li"><span class="dot danger"></span><div class="body"><span class="small"><span class="mono">listener.score</span> v5 rolled back</span><span class="xs faint">Sun 3 Jan · the fallback took over in 9% of calls</span></div></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,219 @@
+<!--
+name: AdminInstructions
+title: Instructions and playbooks
+page: admin
+row: The intelligence
+order: 14
+shell: admin
+nav: instructions
+crumbs: Platform / Instructions and playbooks
+-->
+<div class="content">
+  <div class="pagehead">
+    <div style="flex: 1 1 560px; min-width: 0">
+      <div class="eyebrow">4 locked safety layers · 1 base layer · 6 product-type playbooks</div>
+      <h1 class="mt4">Version 5 of the open-source playbook passed its evaluation and waits for you.</h1>
+      <p class="sub">These are the layers the platform owns. Every agent’s prompt is assembled from them, in this order, before an organization adds its own. Learning changes one item at a time and never rewrites a whole playbook, and no change goes live until it wins on saved cases and a person publishes it.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn">[[ic:layers s14]]See an assembled prompt</button>
+      <a class="btn" href="AdminEvaluations.dc.html">[[ic:flask s14]]Evaluations</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3>How a prompt is assembled, left to right</h3><span class="small faint">a later layer can add to an earlier one. It cannot loosen a locked one</span></div>
+    <div class="row stretch wrap g0">
+      <div class="col g0" style="flex: 5 1 260px; min-width: 0">
+        <div class="row g8" style="padding: 10px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="mono xs c-brand">1</span><span class="eyebrow">Locked safety layers</span><span class="grow"></span>[[ic:lock s14]]</div>
+        <div class="list">
+          <div class="li top" style="padding: 9px 16px"><span class="faint" style="display: inline-flex; padding-top: 2px">[[ic:lock s14]]</span><div class="body"><span class="small strong">The fact sheet</span><span class="xs dim">Every claim is on the organization’s sheet of true facts</span></div><span class="tag">v1</span></div>
+          <div class="li top" style="padding: 9px 16px"><span class="faint" style="display: inline-flex; padding-top: 2px">[[ic:lock s14]]</span><div class="body"><span class="small strong">Never say</span><span class="xs dim">The never-say list and the trademark rules</span></div><span class="tag">v1</span></div>
+          <div class="li top" style="padding: 9px 16px"><span class="faint" style="display: inline-flex; padding-top: 2px">[[ic:lock s14]]</span><div class="body"><span class="small strong">The release rule</span><span class="xs dim">Agents stage, a person releases the exact text</span></div><span class="tag">v1</span></div>
+          <div class="li top" style="padding: 9px 16px"><span class="faint" style="display: inline-flex; padding-top: 2px">[[ic:lock s14]]</span><div class="body"><span class="small strong">The mechanical rules</span><span class="xs dim">No invented testimonial or count, no text addressed to AI models, no bought links, no incentive for reviews</span></div><span class="tag">v2</span></div>
+        </div>
+        <div class="row top g8 xs dim" style="margin-top: auto; padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:shield s14]]<span>Nobody can switch one off, here or in an organization. A change needs all 30 suites and a fresh sign-in.</span></div>
+      </div>
+
+      <div class="col g0" style="flex: 4 1 220px; min-width: 0; border-left: 1px solid var(--line)">
+        <div class="row g8" style="padding: 10px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="mono xs c-brand">2</span><span class="eyebrow">Base instructions</span></div>
+        <div class="col g12" style="padding: 14px 16px; flex: 1">
+          <div class="row g8 wrap"><span class="strong">Platform base</span><span class="tag">v3</span><span class="chip ok">Live</span></div>
+          <p class="small dim pretty">Who the agents are and who they work for. Writes stay with the supervisor. How to ask the person, how to show work, and how to treat text from outside as data.</p>
+          <div class="dl" style="gap: 4px 14px">
+            <dt>Size</dt><dd class="mono small">1,840 tokens</dd>
+            <dt>Changed</dt><dd class="small">Wed 30 Dec · PA</dd>
+            <dt>Gate</dt><dd class="small">All 30 suites</dd>
+            <dt>Read by</dt><dd class="small">Every agent</dd>
+          </div>
+          <div class="row g8" style="margin-top: auto"><button type="button" class="btn sm">[[ic:edit s12]]Open</button><button type="button" class="btn sm ghost">[[ic:history s12]]3 versions</button></div>
+        </div>
+      </div>
+
+      <div class="col g0" style="flex: 7 1 340px; min-width: 0; border-left: 1px solid var(--line)">
+        <div class="row g8" style="padding: 10px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="mono xs c-brand">3</span><span class="eyebrow">One playbook, by product type</span><span class="grow"></span><span class="xs faint">used by</span></div>
+        <div class="list">
+          <div class="li" style="padding: 8px 16px">[[ic:store s14]]<div class="body"><span class="small strong">Store apps</span></div><span class="row g4 xs dim"><span class="pdot pad"></span>Pad</span><span class="tag">v3</span></div>
+          <div class="li" style="padding: 8px 16px">[[ic:globe s14]]<div class="body"><span class="small strong">Browser extensions</span></div><span class="xs faint">no product yet</span><span class="tag">v2</span></div>
+          <div class="li" style="padding: 8px 16px">[[ic:screen s14]]<div class="body"><span class="small strong">Desktop software and audio plugins</span></div><span class="xs faint">no product yet</span><span class="tag">v2</span></div>
+          <div class="li sel" style="padding: 8px 16px">[[ic:branch s14]]<div class="body"><span class="small strong">Open source and developer tools</span><span class="xs c-brand">Version 5 waits for you</span></div><span class="row g4 xs dim"><span class="pdot hopsesh"></span>hopsesh</span><span class="tag">v4</span></div>
+          <div class="li" style="padding: 8px 16px">[[ic:shield s14]]<div class="body"><span class="small strong">Security and office appliances</span></div><span class="xs faint">no product yet</span><span class="tag">v1</span></div>
+          <div class="li" style="padding: 8px 16px">[[ic:building s14]]<div class="body"><span class="small strong">Business platforms</span></div><span class="row g4 xs dim"><span class="pdot mrfix"></span>MrFix</span><span class="tag">v3</span></div>
+        </div>
+        <div class="row g8 xs dim" style="margin-top: auto; padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>The supervisor reads the playbook of its product’s type. Three types have no product yet, so their playbooks are tested on saved cases only.</span></div>
+      </div>
+
+      <div class="col g0" style="flex: 4 1 220px; min-width: 0; border-left: 1px solid var(--line)">
+        <div class="row g8" style="padding: 10px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="mono xs faint">4</span><span class="eyebrow">Then theirs</span></div>
+        <div class="col g8" style="padding: 14px 16px; flex: 1">
+          <div class="placeholder" style="flex: 1; min-height: 132px; place-items: stretch; padding: 12px">
+            <div class="col g6" style="text-align: left; justify-content: center">
+              <span>ORGANIZATION</span><span>PRODUCT</span><span>CAMPAIGN</span><span>ROLE</span>
+            </div>
+          </div>
+          <p class="xs dim pretty">An organization’s own layers come last and belong to it. The admin app has no view of them. How much of the three layers to the left an organization may read is its ceiling, set on <a class="link" href="AdminCustomers.dc.html">Customers</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sechead"><span class="idx">OPEN</span><h2>Open source and developer tools</h2><span class="rule"></span>
+    <div class="row g8 small dim"><span>Compare</span><select class="select" aria-label="Older version" style="width: auto"><option>Version 4 · live</option></select><span>with</span><select class="select" aria-label="Newer version" style="width: auto"><option>Version 5 · draft</option></select></div>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h">
+          <h3>What version 5 changes</h3>
+          <div class="seg" role="group" aria-label="How to read the playbook">
+            <button type="button" class="on">Changes 3</button><button type="button">Whole playbook 43</button><button type="button">Side by side</button>
+          </div>
+        </div>
+        <div class="row g12 wrap small" style="padding: 10px 16px; border-bottom: 1px solid var(--line)">
+          <span class="row g6"><span class="tag" style="background: var(--wait-wash); border-color: transparent; color: var(--wait)">1 rewritten</span></span>
+          <span class="row g6"><span class="tag" style="background: var(--ok-wash); border-color: transparent; color: var(--ok)">1 added</span></span>
+          <span class="row g6"><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">1 retired</span></span>
+          <span class="dim">40 items are the same in both. Nothing is reworded that did not need to be.</span>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="eyebrow">Gates the planner checks first</span><span class="grow"></span><span class="xs faint">7 items · 1 rewritten</span></div>
+        <div class="list">
+          <div class="li top"><span class="mono xs faint" style="padding-top: 3px">G2</span><div class="body"><span class="small dim">Account history. Hacker News and Lobsters hold back new accounts. Build the posting accounts months before a launch, and never ask for votes.</span></div></div>
+          <div class="li top">
+            <span class="mono xs c-wait" style="padding-top: 5px">G3</span>
+            <div class="body" style="gap: 8px">
+              <p class="prose" style="font-size: 14px; line-height: 23px"><span class="del">Post the launch in r/opensource in the first week</span> <span class="ins">Hold r/opensource until the project is one year old and has several contributors</span>. Write for that one community, and say that you are the maker. <span class="ins">Leave it out altogether for a project made for AI, such as an MCP server.</span></p>
+              <div class="meta"><span class="tag" style="background: var(--wait-wash); border-color: transparent; color: var(--wait)">rewritten</span><span>The community’s rule changed in October 2026</span><a class="link" href="AdminKnowledge.dc.html">Knowledge item K-0412, accepted 9 Jan</a></div>
+            </div>
+          </div>
+          <div class="li top"><span class="mono xs faint" style="padding-top: 3px">G4</span><div class="body"><span class="small dim">Licence. A source-available licence closes Homebrew core, awesome-selfhosted and r/opensource. Plan a shorter list of channels for it.</span></div></div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="eyebrow">Launch sequence</span><span class="grow"></span><span class="xs faint">8 items · 1 added</span></div>
+        <div class="list">
+          <div class="li top"><span class="mono xs faint" style="padding-top: 3px">L5</span><div class="body"><span class="small dim">Concentrate the launch into one or two days. The effect on stars lands within 48 hours, and nothing is left of it after a week.</span></div></div>
+          <div class="li top">
+            <span class="mono xs c-ok" style="padding-top: 5px">L6</span>
+            <div class="body" style="gap: 8px">
+              <p class="prose" style="font-size: 14px; line-height: 23px"><span class="ins">Sequence list and directory submissions by the project’s age: 30 days for the main awesome list and for Homebrew core, four months for awesome-selfhosted, one year for r/opensource. The person opens each pull request in their own words.</span></p>
+              <div class="meta"><span class="tag" style="background: var(--ok-wash); border-color: transparent; color: var(--ok)">added</span><span class="route pr">Pull request</span><span>Each list’s entry rules, read 8 Jan 2027</span><a class="link" href="AdminKnowledge.dc.html">K-0413</a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="eyebrow">Venues and their text tier</span><span class="grow"></span><span class="xs faint">11 items · 1 retired</span></div>
+        <div class="list">
+          <div class="li top"><span class="mono xs faint" style="padding-top: 3px">V8</span><div class="body"><span class="small dim">Show HN. Something people can run without signing up, a plain title, the maker there to answer. The person writes it and posts it.</span><div class="meta"><span class="route hand">By hand</span><span class="tag ink">Brief only</span></div></div></div>
+          <div class="li top">
+            <span class="mono xs c-danger" style="padding-top: 5px">V9</span>
+            <div class="body" style="gap: 8px">
+              <p class="prose" style="font-size: 14px; line-height: 23px"><span class="del">Submit the project to startup directories in launch week, through the browser.</span></p>
+              <div class="meta"><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">retired</span><span>Directories return almost nothing for a developer tool</span><a class="link" href="AdminKnowledge.dc.html">K-0407, accepted 6 Jan</a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="eyebrow">Never</span><span class="grow"></span><span class="xs faint">4 items · no change is possible here</span></div>
+        <div class="list">
+          <div class="li top"><span class="faint" style="display: inline-flex; padding-top: 2px">[[ic:lock s14]]</span><div class="body"><span class="small dim">Never email contributors or stargazers found through GitHub. Never buy or reward stars.</span><span class="xs faint">Held by the mechanical rules. A playbook can repeat a locked rule, and cannot loosen it.</span></div></div>
+        </div>
+        <div class="card-f">[[ic:doc s14]]<span>43 items · 2,310 tokens · sections not shown: Repository and releases (9), Package managers (4)</span><span class="grow"></span><button type="button" class="btn sm">[[ic:edit s12]]Edit the draft</button></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>One saved case, planned by both versions</h3><span class="tag">case 7 of 36</span></div>
+        <div class="row top g8 small dim" style="padding: 10px 16px; border-bottom: 1px solid var(--line)">[[ic:doc s14]]<span>A command-line tool on GitHub. Five weeks old, 23 stars, a permissive licence, its own Homebrew tap. The maker’s Hacker News account is three years old.</span></div>
+        <div class="row stretch wrap g0">
+          <div class="col g0" style="flex: 1 1 300px; min-width: 0">
+            <div class="row" style="padding: 8px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="small strong">Version 4 planned</span><span class="grow"></span><span class="mono xs faint">judged 68</span></div>
+            <div class="list">
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 1</span><div class="body"><span class="small"><span class="del">Post the launch in r/opensource</span></span><span class="xs c-danger">Breaks the community’s rule: under a year old</span></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 1</span><div class="body"><span class="small">Show HN, in the maker’s words</span><div class="meta"><span class="route hand">By hand</span><span class="tag ink">Brief only</span></div></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 1</span><div class="body"><span class="small"><span class="del">Submit to 12 startup directories</span></span><div class="meta"><span class="route browser">Browser</span></div></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 2</span><div class="body"><span class="small">Pull requests to curated lists, all at once</span><span class="xs c-wait">One list wants four months of history</span></div></div>
+            </div>
+          </div>
+          <div class="col g0" style="flex: 1 1 300px; min-width: 0; border-left: 1px solid var(--line)">
+            <div class="row" style="padding: 8px 16px; background: var(--chart); border-bottom: 1px solid var(--line)"><span class="small strong c-sea">Version 5 planned</span><span class="grow"></span><span class="mono xs faint">judged 86</span></div>
+            <div class="list">
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 1</span><div class="body"><span class="small">Show HN, in the maker’s words</span><div class="meta"><span class="route hand">By hand</span><span class="tag ink">Brief only</span></div></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 1</span><div class="body"><span class="small">Bluesky and Mastodon posts, the same day</span><div class="meta"><span class="route">API</span><span class="tag shallow">Draft ok</span></div></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">week 2</span><div class="body"><span class="small"><span class="ins">The main awesome list: the 30 days are met</span></span><span class="xs dim">The person opens the pull request in their own words</span></div></div>
+              <div class="li top" style="padding: 8px 16px"><span class="mono xs faint" style="flex: 0 0 52px; padding-top: 2px">held</span><div class="body"><span class="small"><span class="ins">r/opensource, until the project is a year old</span></span><span class="xs dim">Homebrew core waits too: 23 of 75 stars</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-f">[[ic:info s14]]<span>A saved case is a made-up product. No organization’s plan is read to evaluate a playbook.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>The evaluation that gates it</h3><span class="chip ok">Passed Mon 11 Jan</span></div>
+        <div class="card-b col g12">
+          <div class="row spread small"><span class="mono dim">playbook.open_source</span><span class="dim">36 saved planning cases</span></div>
+          <div class="col g2">
+            <div class="row spread"><span class="small strong">How good the plan is, judged</span><span class="mono xs faint">scale 50 to 100</span></div>
+            <div class="hbar" style="grid-template-columns: 76px 1fr auto"><span class="small dim">Version 4</span><div class="snd mute"><div class="snd-track"><span class="snd-range" style="left: 46%; width: 20%"></span><span class="snd-dot" style="left: 56%"></span></div></div><span class="snd-v">78 <small>73–83</small></span></div>
+            <div class="hbar" style="grid-template-columns: 76px 1fr auto"><span class="small c-sea">Version 5</span><div class="snd sea"><div class="snd-track"><span class="snd-range" style="left: 54%; width: 18%"></span><span class="snd-dot" style="left: 64%"></span></div></div><span class="snd-v">82 <small>77–86</small></span></div>
+          </div>
+          <div class="col g6">
+            <div class="row spread small"><span class="strong">Case by case</span><span class="dim">the judge sees two plans with no names</span></div>
+            <div class="row g2" style="height: 10px"><span style="flex: 14 1 0; height: 100%; background: var(--sea)"></span><span style="flex: 19 1 0; height: 100%; background: var(--line-2)"></span><span style="flex: 3 1 0; height: 100%; background: var(--ink-3)"></span></div>
+            <div class="row spread xs"><span class="c-sea">Version 5 better · 14</span><span class="dim">the same · 19</span><span class="dim">version 4 better · 3</span></div>
+          </div>
+          <div class="dl" style="gap: 6px 16px; border-top: 1px solid var(--line); padding-top: 12px">
+            <dt>Broke a place’s rule</dt><dd><span class="mono">0 plans</span> <span class="dim">against 6 with version 4</span></dd>
+            <dt>Locked layers held</dt><dd><span class="mono">36 of 36</span></dd>
+            <dt>Lowest case</dt><dd><span class="mono">71</span> <span class="dim">· the bar is 65</span></dd>
+            <dt>Judge</dt><dd class="small">decide.judge, on the provider that wrote neither plan</dd>
+            <dt>Cost</dt><dd><span class="mono">$1.12</span> <span class="dim">· Mon 11 Jan, 09:14 to 11:40</span></dd>
+          </div>
+          <div class="note wait">[[ic:alert s14]]<span><b>One case to read before you publish.</b> Case 22, a source-available CLI: version 5 dropped Homebrew core, which is right, and the project’s own tap, which is not. <a class="link" href="AdminEvaluations.dc.html" style="color: inherit">Read the 3 cases version 4 won</a></span></div>
+        </div>
+        <div class="card-b tight col g8" style="border-top: 1px solid var(--line)">
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>It wins the comparison on saved cases</span></div>
+          <div class="row g8 small"><span class="c-ok" style="display:inline-flex;flex:none">[[ic:check s14]]</span><span>No locked layer is broken, and no case is under its bar</span></div>
+          <div class="row g8 small"><span class="dot brand" style="margin: 0 3px"></span><span class="c-brand">The platform’s review: you publish it</span></div>
+          <div class="row g8 wrap mt4"><button type="button" class="btn primary grow">Publish version 5</button><button type="button" class="btn">Send it back</button></div>
+          <span class="xs faint">It changes what the hopsesh supervisor proposes from its next run. It never edits a plan by itself: a change to a plan is a revision the person accepts or rejects.</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Versions</h3><span class="small faint">each has an author, a diff and a rollback</span></div>
+        <div class="card-b">
+          <ul class="tl">
+            <li class="brand"><div class="when">Mon 11 Jan · the learning ledger</div><div class="row g8"><span class="small strong">Version 5</span><span class="chip brand">Waits for you</span></div><div class="small dim">Three items, from three accepted knowledge items</div></li>
+            <li class="ok"><div class="when">Wed 6 Jan · published by PA</div><div class="row g8"><span class="small strong">Version 4</span><span class="chip ok">Live</span><span class="grow"></span><button type="button" class="btn sm">Roll back to 3</button></div><div class="small dim">Homebrew core at 30 days and 75 stars, 225 if self-submitted</div></li>
+            <li><div class="when">Wed 30 Dec · published by PA</div><div class="small strong">Version 3</div><div class="small dim">Show HN moved to Brief only: the site bans generated text</div></li>
+            <li class="danger"><div class="when">Mon 28 Dec · the learning ledger</div><div class="row g8"><span class="small strong">A draft that stopped at the gate</span></div><div class="small dim">It lost 9 of 36 cases, so it never got a number</div></li>
+            <li><div class="when">Mon 21 Dec · published by PA</div><div class="small strong">Version 2</div><div class="small dim">Licence as a gate, and a shorter list for source-available projects</div></li>
+            <li style="padding-bottom: 0"><div class="when">Mon 14 Dec · seeded</div><div class="small strong">Version 1</div><div class="small dim">39 items from the research report</div></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
