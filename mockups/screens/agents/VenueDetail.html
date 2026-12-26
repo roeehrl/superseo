@@ -13,7 +13,7 @@ crumbs: Codonic / Rulebook / Hacker News
     <div>
       <div class="eyebrow">Place · news.ycombinator.com · entry version 6</div>
       <h1 class="mt4">Hacker News: your own words, posted by you.</h1>
-      <p class="sub">A place for curiosity, not for promotion. It asks people not to post generated text and not to automate posting. So the platform never drafts and never posts here. It listens, gives you the facts, the structure and the timing, and records what you placed.</p>
+      <p class="sub">A place for curiosity, not for promotion. It asks people not to post generated text and not to automate posting. So the platform does not draft and does not post here: it listens, gives you the facts, the structure and the timing, and records what you placed. One switch could change that, and it is off.</p>
     </div>
     <div class="actions">
       <a class="btn primary" href="Brief.dc.html">[[ic:doc s14]]Open Thursday’s brief</a>
@@ -24,7 +24,7 @@ crumbs: Codonic / Rulebook / Hacker News
     <div class="kpi">
       <span class="eyebrow">Route</span>
       <span class="v" style="font-size: 24px">By hand</span>
-      <span class="small dim">For a post and for a reply. The rulebook’s default</span>
+      <span class="small dim">For a post and for a reply. The rulebook’s default. Posts as you: off</span>
       <span class="src">rulebook · entry version 6</span>
     </div>
     <div class="kpi">
@@ -68,7 +68,7 @@ crumbs: Codonic / Rulebook / Hacker News
           </div>
           <div class="li top" style="gap: 20px; padding: 14px 16px">
             <div class="body" style="gap: 6px"><p class="voice sm">“For the same reason, please don’t automate posting.”</p><span class="xs faint mono">Guidelines</span></div>
-            <div class="col g4" style="flex: 0 0 240px"><span class="eyebrow">So the platform</span><span class="small">Never signs in, never types, never submits. The route is <b>By hand</b> for every action.</span></div>
+            <div class="col g4" style="flex: 0 0 240px"><span class="eyebrow">So the platform</span><span class="small">Does not sign in, type or submit while “Posts as you” is off. The route is <b>By hand</b> for every action.</span></div>
           </div>
           <div class="li top" style="gap: 20px; padding: 14px 16px">
             <div class="body" style="gap: 6px"><p class="voice sm">“Don’t solicit upvotes, comments, or submissions.”</p><span class="xs faint mono">Guidelines · the FAQ: submissions, accounts and sites that break this are penalised or banned</span></div>
@@ -197,7 +197,7 @@ crumbs: Codonic / Rulebook / Hacker News
           <div class="row g8 small"><span class="chip line">None set</span><span class="dim">Codonic follows the rulebook here.</span></div>
           <div class="field"><label for="ov-route">Route for an approved post or reply</label><select class="select" id="ov-route"><option>By hand (the rulebook’s default)</option><option>Browser, signed in as Dana</option></select></div>
           <div class="field"><label for="ov-use">Use of this place</label><select class="select" id="ov-use"><option>Listen and brief (the default)</option><option>Listen only</option><option>Off</option></select></div>
-          <div class="row g8 small dim" style="padding: 7px 10px; border: 1px dashed var(--line-2); border-radius: var(--r2)">[[ic:lock s14]]<span><b>Text tier: Brief only.</b> A tier and pacing can be made stricter here, never looser.</span></div>
+          <div class="row g8 small dim" style="padding: 7px 10px; border: 1px dashed var(--line-2); border-radius: var(--r2)">[[ic:lock s14]]<span><b>Text tier: Brief only.</b> A tier and pacing can be made stricter here. Only the switch further down loosens the tier.</span></div>
           <div class="note danger">[[ic:alert]]<span><b>Posting through a browser breaks this site’s own rule.</b> Its guidelines say “please don’t automate posting”. The account is Dana’s own, and it can be penalised or banned. Even under an override, every post still waits for Dana’s approval of the exact text.</span></div>
         </div>
         <div class="card-f"><span><span class="mono">settings.route_override_set</span> · DANGER · asks you to confirm</span><span class="grow"></span><button type="button" class="btn sm">Save the override</button></div>
@@ -217,6 +217,40 @@ crumbs: Codonic / Rulebook / Hacker News
       </section>
     </div>
   </div>
+
+  <section class="card">
+    <div class="card-h">[[ic:hand]]<h3>Let the platform post here as me</h3><span class="small faint">One switch, for Codonic and the account danareyes</span><span class="tag">Admins</span><span class="row g6 small strong"><button type="button" class="switch" aria-label="Off: let the platform post here as me"></button>Off</span></div>
+    <div class="row top g8" style="padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--chart)"><span style="color: var(--ok); margin-top: 1px">[[ic:check s14]]</span><span class="small"><b>Off, and by hand stays the recommended state here.</b> Dana writes and posts in her own words, and the platform briefs her. A by-hand post is optional: nothing waits on it, and one that nobody posts ends as not posted while the supervisor plans around it.</span></div>
+    <div class="cols c340" style="gap: 0">
+      <div class="col g8" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <span class="eyebrow">Switched on, it does three things</span>
+        <div class="row top g8 small"><span class="mark-step" style="background: var(--ink)">1</span><span>The route becomes <span class="route browser">Browser</span>: the platform posts in a browser signed in as Dana.</span></div>
+        <div class="row top g8 small"><span class="mark-step" style="background: var(--ink)">2</span><span>The platform’s own draft may go out. Hacker News is treated as <span class="tag shallow">Draft ok</span> for Codonic, where the rulebook says <span class="tag ink">Brief only</span>.</span></div>
+        <div class="row top g8 small"><span class="mark-step" style="background: var(--ink)">3</span><span>A standing approval for posts and replies here becomes possible, of the kind <span class="mono">browser_post</span>.</span></div>
+        <span class="small dim pretty">It does nothing by itself. Without a standing approval every post still waits for Dana’s yes to the exact text.</span>
+      </div>
+      <div class="col g8" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <span class="eyebrow">What Hacker News says about it</span>
+        <p class="voice sm">“Please don’t put generated text in HN posts.” “For the same reason, please don’t automate posting.”</p>
+        <span class="xs faint mono">Guidelines · read Fri 8 Jan 2027</span>
+        <span class="eyebrow mt4" style="color: var(--danger)">What the account risks</span>
+        <div class="row top g8 small"><span style="color: var(--danger); margin-top: 1px">[[ic:flag s14]]</span><span>A post or a comment that reads as generated is flagged or removed</span></div>
+        <div class="row top g8 small"><span style="color: var(--danger); margin-top: 1px">[[ic:flag s14]]</span><span>The account can be restricted or banned. It is Dana’s own, 6 years old, with 412 karma</span></div>
+        <div class="row top g8 small"><span style="color: var(--danger); margin-top: 1px">[[ic:flag s14]]</span><span>The site it links to can be penalised with it</span></div>
+      </div>
+      <div class="col g8" style="padding: 14px 16px">
+        <span class="eyebrow">Its pacing is strict</span>
+        <div class="dl" style="gap: 8px 14px">
+          <dt>Launch posts</dt><dd class="small">1 in two quarters: half the rulebook’s pace</dd>
+          <dt>Any post</dt><dd class="small">Never more than 1 a day from this account here, a reply included</dd>
+          <dt>Promotion</dt><dd class="small">Still under 1 in 10 of what the account does</dd>
+          <dt>Checks</dt><dd class="small">All eight on every text, and a second reader before anything leaves by itself</dd>
+          <dt>It stops itself</dt><dd class="small">A removed post or a warning to the account pauses the standing approval at once</dd>
+        </div>
+      </div>
+    </div>
+    <div class="card-f"><span><span class="mono">venue.autopost_set</span> · DANGER · asks you to confirm, with this card in front of you · admins only, and no agent can call it</span><span class="grow"></span><button type="button" class="btn sm">Switch it on</button></div>
+  </section>
 
   <section class="card">
     <div class="card-h">[[ic:pin]]<h3>What we placed here before</h3><span class="small faint">2 placed · 1 planned · 1 left alone</span><a class="btn sm ghost" href="Placements.dc.html">Placements[[ic:right s12]]</a></div>

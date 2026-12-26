@@ -14,17 +14,20 @@ such as (D33), point to the owner's decisions in
 The groups, the three effects, the three strengths of release and the tools are from
 [01](01-operations-and-mcp.md). The names of the single operations are proposed here, and this
 chapter wins where another chapter uses a different name (§9). Screen names are the mockup
-screens listed at the end of `mockups/kit/BRIEF.md`.
+screens listed at the end of `mockups/kit/BRIEF.md`. Standing approvals, decisions taken when
+nobody answers, sign-in codes and notices are from
+[28-running-alone.md](28-running-alone.md) (D59 to D62), and that chapter is the home of
+their rules.
 
 There are {{N_MAIN}} operations in the main registry and {{N_ADMIN}} in the admin registry.
 
-## 1. How to read a line  (Decided in outline, D32 to D34)
+## 1. How to read a line  (Decided in outline, D32 to D34, D59)
 
 | Column | Meaning |
 |---|---|
 | Operation | `group.verb`, or `group.object_verb` when the group holds more than one kind of record: `draft.save`, `outreach.sequence_start` |
 | Effect | `READ` changes nothing except logs. `WRITE` changes records inside the platform. `DANGER` deletes, spends, stops or starts work for many, loosens a guard, or changes something outside the platform that other people can see |
-| Release | `none`: it runs. `confirm`: it runs only with `confirm: true` (D33). `person`: it stores an approval request and answers `pending_approval`, whoever called it (D33) |
+| Release | `none`: it runs. `confirm`: it runs only with `confirm: true` (D33). `person`: nothing leaves without a person's yes, whoever called it (D33). The yes is for that exact item, or it is a standing approval the item is inside (D59). So the call stores an approval row and answers `pending_approval`, or it answers `released` with `released_under` ([28-running-alone.md](28-running-alone.md) §2.3) |
 | Agents | `yes`, or `never` with the screen where a person does it (D34, §6) |
 | Lowest role | The lowest role that may call it: Viewer, Member, Admin or Owner in the main app. Read-only support, Scoped admin, Admin or Owner in the admin app, written Support, Scoped, Admin, Owner. "Signed in" means any signed-in person, with or without a membership |
 | Seen on | The screen where the result is seen. It is the registry's `show` field, and what `show.link` in an answer points to |
@@ -50,7 +53,9 @@ platform agent holds only the fixed list of its type
 | One route, one line, one effect | Where one act can be free or paid, or safe or dangerous, it is two lines: `metric.collect` and `metric.collect_paid` |
 | Release is fixed | With one exception, a `DANGER` line. `browser.act` is `person` inside a signed-in scope and `confirm` outside one (D26). The parity test runs both branches |
 | `confirm` for a platform agent | A platform agent passes `confirm: true` itself, as a system caller. The autonomy table can turn that into a wait for a person, row by row ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) |
-| `person` for everyone | A `person` line answers `pending_approval` to the page, to a platform agent and to a coding agent alike. The approval is given with `approval.give`, by a person, under their own session |
+| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59) |
+| A standing approval gets stricter by anyone, wider by a person only | Any caller may propose one, make one stricter, pause it or end it: `standing.propose`, `standing.tighten`, `standing.pause`, `standing.end`. Only a person gives, renews or resumes one. A wider scope is a new standing approval (28 §2.5) |
+| A decision that waits has a time | A proposed plan item, a proposed campaign, a proposed audience, a proposed revision, a proposed lesson, a prompt set version that waits and an open question each carry `answer_by` and `default_action`. When the time passes the platform takes its recommended option if that can be undone, and writes `decision.defaulted`. `decision.list` reads them across records, and `decision.undo` takes one back (D61, 28 §4) |
 | A line a person's role decides | Where the sentence says "needs an admin" for part of what the line does, the handler checks the role for that part and refuses with the role needed |
 | Every write is idempotent | `WRITE` and `DANGER` take an idempotency key. A repeat returns the first answer and acts once (01 §9) |
 | Every change writes an event | In the same transaction as the change. The events that move a record's state are in [21-state-machines.md](21-state-machines.md) |
@@ -63,9 +68,12 @@ The verbs mean the same thing in every group.
 | `list`, `get` | Read many, read one |
 | `add`, `create`, `update`, `remove`, `delete` | Plain records, changed field by field. `remove` takes something out of use and keeps its history. `delete` erases |
 | `save` | Create or change, in one call, a record that is authored whole or kept in versions: a draft, a profile, an audience, a campaign, an insight, an instruction layer |
-| `propose` | Create something that waits for a person's yes: a fact, a plan item, a revision, a lesson |
-| `confirm`, `accept`, `reject`, `dispute` | A person's decision on something proposed. None of them is a release. A release is always `approval.give` |
-| `request`, `start` on a `person` line | Ask for a release |
+| `propose` | Create something that waits for a person's yes: a fact, a plan item, a revision, a lesson, a standing approval |
+| `confirm`, `accept`, `reject`, `dispute` | A person's decision on something proposed. None of them is a release. A release is always `approval.give` for one item, or `standing.give` for a scope |
+| `give`, `decline`, `renew`, `resume` on a standing approval | A person's yes or no to a scope. Never an agent |
+| `tighten`, `end` | Make a standing approval stricter, or stop it for good. Any caller |
+| `undo` | Take back a decision the platform took when nobody answered |
+| `request`, `start`, `send` on a `person` line | Ask for a release. The answer says whether it waits for a person or left under a standing approval |
 | `start`, `stop`, `pause`, `resume` | Work that runs |
 | `activate`, `promote`, `rollback` | Which version is the current one. `activate` and `promote` make a draft current. `rollback` makes an earlier one current again |
 | `set` | One setting |
@@ -77,9 +85,11 @@ The verbs mean the same thing in every group.
 The same envelope for every operation and every tool, on both servers.
 
 ```
-status      ok | pending_approval | needs_confirm | refused
+status      ok | released | pending_approval | needs_confirm | refused
 data        the result, when status is ok
 approval    { id, state, fingerprint, expires_at, link }      when pending_approval
+released_under { standing_approval_id, approval_id, fingerprint, leaves_at, link }
+                                                              when released
 would       what would happen and what it would cost           when needs_confirm
 refusal     { reason, needs, field, next }                     when refused
 outside     [ { from, source, read_at, text } ]                text from outside, as data
@@ -89,18 +99,24 @@ event       the number of the event this call wrote            for superseo_wait
 show        { while, result, link }
 ```
 
+`released` is **new** with D59. It means: the item is inside an active standing approval,
+every condition of [28-running-alone.md](28-running-alone.md) §2.3 held, and an approval row
+of the kind `standing` was stored for it. `released_under` names the standing approval and
+that row. `leaves_at` is when the sender takes it: now, after the standing approval's hold, or
+at the next free slot when a cap is full. Until then `approval.cancel` stops it.
+
 `refusal.reason` is one of a closed list.
 
 | Reason | When | `next` says |
 |---|---|---|
 | `level` | The agent login's level is too low | The level needed, and that the person approves a new login on `OAuthApprove` |
 | `role` | The person's role is too low | The role needed |
-| `never` | The line is out of an agent's reach | The screen where the person does it, with its link |
+| `never` | The line is out of an agent's reach | The screen where the person does it, with its link. For a standing approval: what the agent may do instead, which is to propose one, make one stricter, pause it or end it |
 | `not_found` | No such record in this organization. A record of another organization answers the same | |
 | `invalid` | An input is wrong | The field and the allowed values |
 | `state` | The record's state does not allow it | The state it is in, and the operation that fits |
 | `guardrail` | A check that cannot be overridden failed | The check and the words it flagged |
-| `limit` | A rate limit, a cap or a pacing limit | Which, and when to try again |
+| `limit` | A rate limit, a cap or a pacing limit | Which, and when to try again. A full cap of a standing approval is not a refusal: the item is `released` with a later `leaves_at` |
 | `budget` | The budget above the call is spent | Which budget, and who may raise it |
 | `switch` | A pause or a kill switch is on | Which switch. On the main server it never names an admin operation: "ask SuperSEO support" |
 | `scope` | A platform agent named a record of another product | |
@@ -108,9 +124,14 @@ show        { while, result, link }
 
 ## 3. The main registry
 
-{{G_MAIN}} groups, in the order of [01](01-operations-and-mcp.md) §2. Two groups are **new**:
-`store` and `asset`, which [chapter 11](11-engine-stores.md) introduced. They are placed after
-`account`. The group `metric` also holds the search report, the query groups and the
+{{G_MAIN}} groups, in the order of [01](01-operations-and-mcp.md) §2. Five groups are **new**.
+`store` and `asset` are from [chapter 11](11-engine-stores.md), and are placed after
+`account`. `standing`, `decision` and `weekly` are from
+[chapter 28](28-running-alone.md), and are placed after `link`. The other lines that chapter
+28 adds are in groups that existed: `settings.default_wait_set`,
+`settings.backup_person_set`, `queue.runway_get`, `venue.autopost_set`,
+`account.code_source_set`, `notification.rule_list`, `notification.delivery_list` and
+`notification.snooze`. The group `metric` also holds the search report, the query groups and the
 annotations, and `venue` also holds opportunities and listings, because the first design has
 no group of their own for them. A listing test is a store experiment and has its lines in
 `store`, not in `metric` (§9).
@@ -145,6 +166,11 @@ Rules that hold for every admin line:
   ([25-running-it.md](25-running-it.md) §5).
 - A connector is code, and a new one arrives with a release. Only its key is set by an
   operation (`connector.key_set`), so there is no line that adds a connector.
+- The platform's rules for notices are rows of `notification_rules`
+  ([28-running-alone.md](28-running-alone.md) §8.4). They are read in the main registry with
+  `notification.rule_list`. No admin line changes them: this registry has no group for
+  settings of the whole platform, so a change to a rule arrives with a release, like a
+  connector. The notifier's health is part of `job.list`.
 - The main server never names one of these lines (D38).
 
 {{ADMIN_TABLES}}
@@ -167,7 +193,7 @@ the screen that covers it, and the parity test reads that list too.
 | The runner's connection | One outbound connection from the runner, with its own protocol | [24-security.md](24-security.md) §11 |
 | Health and version | No caller | Monitoring |
 
-## 6. The named exceptions to parity  (Decided, D34, with two proposed rows and one proposed class)
+## 6. The named exceptions to parity  (Decided, D34, D59, D60 and D62, with two proposed rows and one proposed class)
 
 **Decided:** some things only a person does. Each has a line marked `never` with the screen.
 The pipeline refuses such a line for every caller that is not a person on a first-party
@@ -185,8 +211,9 @@ itself, and which sets the first keys before the admin app exists
 | Enrol a runner (D34) | {{NEVER_M_runner}} | `Accounts` | Read `runner.list`. Revoke one with `runner.revoke` |
 | Approve or refuse an agent's login, issue an API token (D34) | {{NEVER_M_login}} | `OAuthApprove`, `AgentLogins` | Read `mcp.login_list` and `mcp.token_list`. End a login or revoke a token |
 | Invite or remove a member, change a role (D34) | {{NEVER_M_member}} | `Settings`, `SignIn` | Read `member.list` |
-| Type in a hand-off: a CAPTCHA, a device approval, a passkey, a sign-in code | {{NEVER_M_handoff}} | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7) |
-| Give an approval, or send one back (D33, D34) | {{NEVER_M_approval}} | `ApprovalDetail`, `PhoneApproval`, the approval page | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel` |
+| Type in a hand-off: a CAPTCHA, a device approval, a passkey, a code sent by SMS | {{NEVER_M_handoff}} | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7). An authenticator code and a code mailed to the connected mailbox need no hand-off where the account's `code_source` allows the broker to enter them (D62). No agent sees a code either way |
+| Give an approval, or send one back. Give, decline, renew or resume a standing approval (D33, D34, D59) | {{NEVER_M_approval}} | `ApprovalDetail`, `PhoneApproval`, the approval page, `StandingApprovalDetail` | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel`. For a standing approval: propose one with `standing.propose`, and make one stricter or stop it with `standing.tighten`, `standing.pause` and `standing.end` |
+| Let the platform act alone on a site or an account: post as the person on a by-hand site, enter sign-in codes (D60, D62) | {{NEVER_M_alone}} | `VenueDetail`, `Accounts` | Read the switch with `venue.get` and the code source with `account.get`. Queue a task for the person with `task.create`. Bring the person's tab to the screen with `superseo_gui_show` |
 | Resume a mailbox, or lift a do-not-contact entry | {{NEVER_M_guard}} | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. This row is not part of D34. It is **Proposed**: a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7). The owner is asked to confirm it ([06-phases.md](06-phases.md) §3) |
 | Set a model provider's key or a connector's app credential, in the admin app | {{NEVER_A_credential}} | `AdminAI`, `AdminConnectors` | Run the live check, read health |
 | Approve or refuse an agent's login on the admin server (D34) | {{NEVER_A_login}} | The admin API's own approval page | Read `mcp.login_list` and `audit.login_list`. End its own login with `mcp.login_end` |
@@ -211,7 +238,9 @@ Not exceptions, though they sound like them:
 | Thing | Why it is an ordinary line |
 |---|---|
 | An export (`org.export_start`, `metric.export`, `run.trace_export`) | **Decided** (D34): exporting is an ordinary operation |
-| A billing change, deleting the organization or its data | **Decided** (D33): an agent may ask. They are `person` lines and wait for the owner |
+| A billing change, deleting the organization or its data | **Decided** (D33): an agent may ask. They are `person` lines and wait for the owner. No standing approval covers them |
+| Proposing a standing approval, making one stricter, pausing it, ending it | **Decided** (D59): none of them gives a yes. Each asks a person, or makes the platform do less by itself (28 §2.5) |
+| Setting how long a decision waits, naming the backup person, leaving a notice until a date, undoing a decision taken by default, closing one's weekly review (`settings.default_wait_set`, `settings.backup_person_set`, `notification.snooze`, `decision.undo`, `weekly.close`) | Ordinary lines (28 §4, §7 and §8.2). The first is `DANGER` with `confirm` and needs Administer. None of them makes anything leave. No platform agent holds any of the five ([22-agent-specs.md](22-agent-specs.md)) |
 | Disconnecting, revoking, ending a login, deleting a vault entry | They take access away. None hands over a credential |
 | Confirming a fact or a whole profile, or setting how names are written (`fact.confirm`, `product.profile_confirm`, `fact.names_set`) | A person's coding agent may do it with `confirm: true`, after telling the person. No platform agent holds these lines, and a run that holds text from outside can never reach them (chapter 23 §13) |
 | Reading members, billing state, connection health, the vault list, the login log | Ordinary `READ` (01 §4) |
@@ -227,17 +256,17 @@ operations named here, through the same pipeline, and a test checks that each na
 | `superseo_operations` | Read-only | `mcp.operation_list`, `mcp.operation_get` |
 | `superseo_read` | Read-only | Any `READ` line |
 | `superseo_write` | Writes | Any `WRITE` line |
-| `superseo_act` | Destructive | Any `DANGER` line. Needs `confirm: true`, or answers `pending_approval` |
-| `superseo_overview` | Read-only | `mcp.whoami`, `org.get`, `product.list`, `run.list` for what is running, `approval.list` and `browser.handoff_list` for what waits, `queue.get` in brief |
+| `superseo_act` | Destructive | Any `DANGER` line. Needs `confirm: true`. A `person` line answers `pending_approval`, or `released` under a standing approval |
+| `superseo_overview` | Read-only | `mcp.whoami`, `org.get`, `product.list`, `run.list` for what is running, `queue.runway_get` for until when the platform runs alone and what stops first, `approval.list`, `decision.list` and `browser.handoff_list` for what waits, `standing.list` for what may leave by itself, `queue.get` in brief |
 | `superseo_queue` | Read-only | `queue.get`, then for each task `task.get`, `draft.get` and `venue.get` |
 | `superseo_product_register` | Writes | `product.register`, `source.add` |
 | `superseo_guide` | Read-only | `venue.get`, `fact.list`, `fact.never_say_list`, `knowledge.search`, `mcp.operation_get` for allowed values |
 | `superseo_draft_save` | Writes | `draft.check` as the dry run, then `draft.save` |
-| `superseo_release_request` | Destructive | `approval.request` for a draft, `outreach.sequence_preview` and `outreach.sequence_start` for a sequence, `outreach.note_send` for a single note by email, `thread.reply_send` for an answer. It always answers `pending_approval` |
+| `superseo_release_request` | Destructive | `approval.request` for a draft, `outreach.sequence_preview` and `outreach.sequence_start` for a sequence, `outreach.note_send` for a single note by email, `thread.reply_send` for an answer. It answers `released` with `released_under` when the item is inside an active standing approval and its text is the platform's or a member's, and `pending_approval` otherwise. For text the agent itself supplied it always answers `pending_approval` |
 | `superseo_placement_record` | Writes | `placement.record`, `link.get` |
 | `superseo_ask` | Writes | `chat.thread_open`, `chat.send`, then it waits as `superseo_wait` does and reads `chat.thread_get` |
 | `superseo_trace` | Read-only | `run.get`, `run.step_get` |
-| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get` or `approval.get` for the state |
+| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get` or `standing.get` for the state |
 | `superseo_watch` | Read-only | `event.cursor_get`, then the event stream of §5 |
 | `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, then the download of §5 |
 | `superseo_gui` | Read-only | `gui.manifest`, `gui.view_list`, `gui.prefs_get` |
@@ -261,10 +290,23 @@ public directory (01 §6).
 
 {{COUNT_TABLE}}
 
+"Open to an agent" is every line that is not `never`. The three rows under it count those
+lines by the level an agent login needs (§1). A login at Operate reaches the Read only lines
+too, and a login at Administer reaches all three rows. On the admin server there are two
+levels, so every `WRITE` and `DANGER` line that is open to an agent is counted at
+Administer.
+
 The {{N_PERSON_MAIN}} `person` lines of the main registry are {{PERSON_MAIN}}. Together with
 `browser.act`, the one line whose release depends on state, they are every way something
 leaves in a person's name, changes billing or deletes the organization's data. The admin
 registry has one: {{PERSON_ADMIN}}.
+
+{{N_STANDING}} of the {{N_PERSON_MAIN}}, and `browser.act` inside a signed-in scope, can
+answer `released` under a standing approval (D59): {{STANDING_LINES}}. The other
+{{N_WAITING}} always wait for a person's yes for the item: {{WAITING_LINES}}. One of those,
+`sample.set_release`, is decided by default when nobody answers and the version follows a
+released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). No line of the admin
+registry can answer `released`.
 
 The tables of §3 and §4 are generated from the registry by a script in
 `packages/api-contract`, and a test fails when this file and the registry differ. So the
@@ -310,8 +352,11 @@ the group, this catalog wins.
 | `event.webhook_resume` | `WRITE`, `none` | A parameter of `event.webhook_save` | Resuming a webhook that paused itself changes neither its address nor its events, so it needs no second confirmation |
 | `member.invite_resend` | `WRITE`, `none`, agents never | `member.invite_cancel` and then `member.invite` | One act. It is an invitation, so it is out of an agent's reach like the other two (D34) |
 | `abuse.mailbox_suspend`, `abuse.mailbox_resume` | `DANGER`, `confirm` | Stopping one mailbox only by `abuse.sending_suspend` | Stopping one mailbox harms a customer less than stopping all of the organization's sending ([24](24-security.md) §12) |
+| `standing.decline` | `WRITE`, `none`, agents never | | A no to a proposal is a person's decision on a scope, like the yes. It changes nothing outside, so it needs no `confirm` (28 §2.5) |
+| `notification.snooze`, `decision.undo`, `weekly.close` | `WRITE`, `none` | | Chapter 28 names them without saying whether an agent may call them. By rule 6 of §10 a line is `never` only by the owner's decision, so they are open to a person's coding agent. No platform agent holds one |
+| `account.code_source_set`, value `both` | `DANGER`, `confirm`, agents never | "or both" in 28 §5 | One setting has one value. `both` means `authenticator` and `mailbox_rule` |
 
-Five other kinds of name have the same dotted form and are not operations. None of them can
+Six other kinds of name have the same dotted form and are not operations. None of them can
 be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each is kept.
 
 | Kind | Examples | Where it is listed |
@@ -321,6 +366,7 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
 | Model task, written `<agent>.<task>` | `reviewer.check`, `guard.claims`, `outreach.qualify` | [22-agent-specs.md](22-agent-specs.md) §16.3 |
 | Event | `approval.approved`, `lead.stage_changed` | [21-state-machines.md](21-state-machines.md) |
 | Metric | `placement.live`, `store.rating` | [15-measurement.md](15-measurement.md) |
+| Job kind | `notify.send`, `notify.nudge`, `notify.digest`, `decision.default` | [21-state-machines.md](21-state-machines.md) §28 |
 
 ## 10. Rules for adding an operation  (Proposed, from G3 and G4 of the guidelines)
 
@@ -332,6 +378,9 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
 4. **Give it one effect.** If the input could make it more dangerous, split it into two lines.
 5. **Derive the release.** `person` if anything leaves in a person's name, changes billing, or
    deletes the organization's data. Otherwise `confirm` for `DANGER` and `none` for the rest.
+   A `person` line that a standing approval may cover says so in its sentence, with the word
+   `released_under`, and its kind is added to the closed list of
+   [28-running-alone.md](28-running-alone.md) §2.2. Without that, the line always waits.
 6. **`agents: never` only for the list of §6.** Adding a thing to that list is the owner's
    decision, not a developer's. Every `never` line names its screen.
 7. **Write the sentence for an agent.** It starts with a verb, says what changes, and names
@@ -347,8 +396,8 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
     a separate change, checked against the rule of two (chapter 23 §13).
 14. **Add it to a workflow tool's list** if a tool uses it.
 15. **Write the tests** of 01 §10: the happy path, each refusal, each level, `DANGER` without
-    `confirm` does nothing, a `person` line cannot run without an approval, and a second
-    organization's token sees nothing.
+    `confirm` does nothing, a `person` line cannot run without an approval of one of the two
+    kinds, and a second organization's token sees nothing.
 16. **Generate this chapter's tables again.** The parity test fails until the route, the
     line, the screen and this file agree. Today that means: change the line in
     [catalog/](catalog/README.md) and run `gen20.py`. This file is never edited by hand.
@@ -363,12 +412,15 @@ between, because they call by name and read the catalog at run time.
 |---|---|
 | A name that does not exist | `refused` with `not_found`, and the three closest names |
 | A `DANGER` line without `confirm: true` | `needs_confirm`, with what would happen and what it would cost. Nothing is done |
-| A `person` line | `pending_approval`, with the approval's id and link. Calling it again with the same idempotency key returns the same request |
+| A `person` line, outside every standing approval | `pending_approval`, with the approval's id and link. Calling it again with the same idempotency key returns the same request |
+| A `person` line, inside an active standing approval | `released`, with `released_under`. If a check flagged, the second reader disagreed, or the text came from a coding agent: `pending_approval`, and the request says why |
+| A standing approval's cap is full | `released`, with `leaves_at` at the next free slot. The item does not wait for a person |
+| A standing approval paused itself | Its items answer `pending_approval`. The trip is in `standing.get`, and a `stop` notice went to a person |
 | A `never` line called by an agent | `refused` with `never`, and the screen. The call is logged in `mcp_calls` |
 | A line above the login's level | `refused` with `level`. A Read only login is not even shown `superseo_write` and `superseo_act` |
 | An answer that is too long | The first part, with `part.narrow` saying which filter to add. 20,000 characters by default and 60,000 at most ([24-security.md](24-security.md) §14) |
 | A block above the organization's level | A labelled placeholder in its place. The rest of the answer is whole |
-| A pause or a kill switch is on | Reads work. A send answers `refused` with `switch`. Approved work waits and is not dropped ([25-running-it.md](25-running-it.md) §12) |
+| A pause or a kill switch is on | Reads work. A send answers `refused` with `switch`. Approved work waits and is not dropped ([25-running-it.md](25-running-it.md) §12). Nothing is released under a standing approval while it is on |
 | The registry and a tool disagree | The server does not start: the tool's list is checked at start as well as in the test |
 | The same call arrives twice | One effect. The second answer is the first, marked as a replay |
 
@@ -378,7 +430,7 @@ between, because they call by name and read the catalog at run time.
 |---|---|
 | 0 | `org`, `member`, `settings`, `product`, `source`, `mcp`, `event`, `file`, `notification`, and the pipeline with its answer envelope. The first admin lines, which the `ops` tool calls: model keys, routes, prices and kill switches |
 | 1 | `fact`, `audience`, `plan`, `agent`, `run`, `chat`, `knowledge` for reading, `instruction`, `browser.search` and `browser.fetch` |
-| 2 | `campaign`, `task`, `queue`, `draft`, `approval`, `placement`, `link`, `venue`, `account`, `asset` |
+| 2 | `campaign`, `task`, `queue`, `draft`, `approval`, `standing`, `decision`, `weekly`, `placement`, `link`, `venue`, `account`, `asset`. A kind of standing approval can be given from the phase that brings its route: posts and replies through an API here, store and listing kinds in phase 3, email in phase 4, the browser in phase 5 |
 | 3 | `metric`, `sample`, `insight`, `revision`, `store`, `connection` in full, `browser` for open-web sessions |
 | 4 | `lead`, `thread`, `outreach`, `suppression` |
 | 5 | `browser` in full, `runner` |

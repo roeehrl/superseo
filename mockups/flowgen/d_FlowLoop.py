@@ -21,12 +21,13 @@ def build():
     l3b = y3 + H3 + 24
     H = l3b + 48 + 64
     d = Diagram("FlowLoop", "The loop: from a product to its results and back",
-                "Each product has one supervisor. It turns this loop, starts a subagent for each separable job, and records the result. A person has the last word in six of the seven stages.",
-                "How the work moves", 1, W, H, source="Design 07 Blueprint · section 3 · Design 03 Agents · sections 2, 3 and 6")
+                "Each product has one supervisor. It turns this loop for days without a person, starts a subagent for each separable job, and records the result. A person has the last word in six of the seven stages.",
+                "How the work moves", 1, W, H, source="Design 07 Blueprint · section 3 · Design 03 Agents · sections 2, 3 and 6 · Design 28 Running alone · sections 2 and 4")
     lw = right + 24 - 64
     d.lane(64, L1, lw, l1b - L1, "The loop · one per product, turned by its supervisor")
     d.lane(64, L2, lw, l2b - L2, "What each stage produces")
     d.lane(64, L3, lw, l3b - L3, "Where a person decides")
+    d.label("With no answer in 24 hours, a<br>decision that can be undone is<br>taken as recommended. What<br>cannot be undone keeps waiting", xs[0], y3 + 10, CW, kind="note", align="left", lines=4)
 
     E = '<span class="eyebrow">{}</span>'
     d.card("reg", xs[0], y1, CW, SH, "person", [E.format("Once"), "<b>Register the product</b>", "its links and repository"], name="Register the product")
@@ -52,7 +53,7 @@ def build():
         "und": ["<b>Answers the questions</b>", "and confirms the profile", "and the facts"],
         "plan": ["<b>Accepts or disputes</b>", "each plan item, and sets", "the weekly effort"],
         "camp": ["<b>Confirms each audience</b>", "and its places. Connects", "what the plan needs"],
-        "queue": ["<b>Approves the text</b>", "exactly as it goes out,", "or sends it back"],
+        "queue": ["<b>Approves the text</b>", "exactly as it goes out, or", "gives a standing approval"],
         "follow": ["<b>Posts what goes by hand</b>", "and says so. Releases the", "drafted replies"],
         "rev": ["<b>Accepts or rejects</b>", "each revision. Pins or", "vetoes a tactic"],
     }

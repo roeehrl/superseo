@@ -22,19 +22,59 @@ crumbs: Codonic / Agents / Control
   <div class="pagehead">
     <div>
       <div class="eyebrow">Control · owners and admins</div>
-      <h1 class="mt4">Agents prepare, a person releases. Here you can only make that stricter.</h1>
-      <p class="sub">What needs a person, where a run must stop, what the agents may spend, and the switches that halt outbound work. Nothing on this screen can loosen the release rule.</p>
+      <h1 class="mt4">Agents prepare and, inside a standing approval, release. Outside one, a person releases.</h1>
+      <p class="sub">Until when the platform runs alone, what it decides when nobody answers, where a run must stop, what the agents may spend, and the switches that halt outbound work. Nothing on this screen can loosen the release rule, and no agent can give an approval of either kind.</p>
     </div>
   </div>
 
-  <div class="sechead"><span class="idx">01</span><h2>Switches</h2><span class="rule"></span><span class="small faint"><span class="mono">org.outbound_pause</span> · DANGER · asks you to confirm</span></div>
+  <section class="card">
+    <div class="split" style="gap: 0; align-items: stretch">
+      <div class="aside" style="flex-basis: 300px; padding: 16px; gap: 8px; border-right: 1px solid var(--line); background: var(--chart)">
+        <div class="row spread"><span class="eyebrow">Runs alone until</span><span class="chip sea">Codonic</span></div>
+        <span class="display" style="font-size: 30px; line-height: 34px">Mon 1 Feb</span>
+        <p class="small dim pretty">20 days from today, if nobody does anything. Three standing approvals end that day, and you are told 3 days before.</p>
+        <span class="small"><b>First stop</b> Thu 14 Jan, sooner and smaller: MrFix’s email outreach.</span>
+      </div>
+      <div class="primary" style="gap: 0; flex-basis: 600px">
+        <div class="cols c160" style="gap: 0; flex: 1">
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot mrfix" style="margin: 0"></span>MrFix</span><span class="chip wait">First stop</span></div>
+            <span class="display" style="font-size: 20px; line-height: 26px">Thu 14 Jan</span>
+            <span class="small dim">Email outreach stops when wave one’s last emails go. Everything else goes on</span>
+            <span class="xs dim mt4">Moves it: <a class="link" href="ApprovalDetail.dc.html">approve wave two</a>, or <a class="link" href="StandingApprovalDetail.dc.html">give the proposed standing approval</a></span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot pad" style="margin: 0"></span>Pad</span><span class="xs faint mono">20 days</span></div>
+            <span class="display" style="font-size: 20px; line-height: 26px">Mon 1 Feb</span>
+            <span class="small dim">Replies to reviews of 4 and 5 stars end then. Posts on X go on to Thu 4 Feb</span>
+            <span class="xs dim mt4">Moves it: renewing it. You are told on Fri 29 Jan</span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+            <div class="row spread"><span class="row g6 strong"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span><span class="xs faint mono">20 days</span></div>
+            <span class="display" style="font-size: 20px; line-height: 26px">Mon 1 Feb</span>
+            <span class="small dim">On Bluesky. Mastodon paused itself on Sat 9 Jan and is left until Thu 14 Jan</span>
+            <span class="xs dim mt4">Thursday’s Show HN is yours, by hand, and blocks nothing</span>
+          </div>
+          <div class="col g6" style="padding: 14px 16px">
+            <div class="row g6 strong">[[ic:send s14]]By itself</div>
+            <span class="display" style="font-size: 20px; line-height: 26px">20 went out</span>
+            <span class="small dim">Since Mon 4 Jan, 4 of them yesterday. 5 more were held for a person: 3 by a check, 2 by the second reader</span>
+            <a class="xs link mt4" href="StandingApprovals.dc.html">3 active, 1 paused, 1 proposed</a>
+          </div>
+        </div>
+        <div class="row g8 small dim" style="padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>The date is the earliest of: a standing approval’s end, planned work that none covers, a budget running out, a connection or a sign-in that lapses, a decision that keeps waiting.</span><span class="grow"></span><span class="xs faint mono" style="white-space: nowrap">queue.runway_get · READ</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">01</span><h2>Switches</h2><span class="rule"></span><span class="small faint"><span class="mono">org.outbound_pause</span> · DANGER · asks you to confirm</span></div>
 
   <section class="card">
     <div class="split" style="gap: 0; align-items: stretch">
       <div class="aside" style="flex-basis: 300px; padding: 16px; gap: 10px; border-right: 1px solid var(--line); background: var(--chart)">
         <div class="row spread"><span class="eyebrow">All outbound work</span><span class="chip ok">On</span></div>
         <div class="row g12"><button type="button" class="switch on" aria-label="All outbound work is on" style="transform: scale(1.5); margin: 6px 10px 6px 8px"></button><span class="display" style="font-size: 22px; line-height: 26px">Going out as approved</span></div>
-        <p class="small dim pretty">Posts, emails, browser writes and pull requests, for every product. The last one left today at 09:36.</p>
+        <p class="small dim pretty">Posts, emails, browser writes and pull requests, for every product: what you approved one by one, and what leaves under a standing approval. The last one left today at 09:36.</p>
         <button type="button" class="btn danger" style="align-self: flex-start">[[ic:pause s14]]Pause all outbound work</button>
       </div>
       <div class="primary" style="gap: 0; flex-basis: 600px">
@@ -47,12 +87,12 @@ crumbs: Codonic / Agents / Control
           <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
             <div class="row spread"><span class="row g6 strong"><span class="pdot pad" style="margin: 0"></span>Pad</span><button type="button" class="switch on" aria-label="Pad outbound work is on"></button></div>
             <span class="small dim">Listing experiment runs to Fri 15 Jan</span>
-            <span class="xs faint mono mt4">last out Mon 11 Jan 11:05<br>next: Play listing, once approved</span>
+            <span class="xs faint mono mt4">last out Mon 11 Jan 15:07, by itself<br>next: Play listing, once approved</span>
           </div>
           <div class="col g6" style="padding: 14px 16px; border-right: 1px solid var(--line)">
             <div class="row spread"><span class="row g6 strong"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span><button type="button" class="switch on" aria-label="hopsesh outbound work is on"></button></div>
             <span class="small dim">2 posts for the 0.9 launch wait for your approval, due Thursday</span>
-            <span class="xs faint mono mt4">last out today 09:14<br>next: Thu 14 Jan, Bluesky</span>
+            <span class="xs faint mono mt4">last out Mon 11 Jan 21:52, by itself<br>next: Thu 14 Jan, Bluesky</span>
           </div>
           <div class="col g6" style="padding: 14px 16px">
             <div class="row spread"><span class="row g6 strong">[[ic:bot s14]]All agents</span><button type="button" class="switch on" aria-label="All agents are running"></button></div>
@@ -61,7 +101,7 @@ crumbs: Codonic / Agents / Control
             <a class="xs link" href="Agents.dc.html">Pause one agent on the map</a>
           </div>
         </div>
-        <div class="row g8 small dim" style="padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>A pause sends nothing new. Approvals stay in your queue, waits stay saved, and collectors keep reading numbers.</span><span class="grow"></span><span class="xs faint mono">last pause: all outbound, Sun 3 Jan, 38 min, Omar Haddad</span></div>
+        <div class="row g8 small dim" style="padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>A pause sends nothing new, and that stops releases under a standing approval too. Standing approvals stay as given, approvals stay in your queue, waits stay saved, and collectors keep reading numbers.</span><span class="grow"></span><span class="xs faint mono">last pause: all outbound, Sun 3 Jan, 38 min, Omar Haddad</span></div>
       </div>
     </div>
   </section>
@@ -80,12 +120,12 @@ crumbs: Codonic / Agents / Control
             <tbody>
               <tr><th scope="row"><div class="cell2"><span class="strong">Research, audits, plans, drafts</span><span class="xs faint">Stays inside the platform</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The platform does it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or a person starts each learning run and each audit</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="strong">Queueing a task from a conversation</span><span class="xs faint">One the Listener found and scored</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The supervisor queues it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or a person picks from Opportunities</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
-              <tr><th scope="row"><div class="cell2"><span class="strong">A pull request on your repository</span><span class="xs faint">Merging always stays with you</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The supervisor opens it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">It waits for a person</span><span class="xs faint">You open each one, and confirm it</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip ok">Stricter</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A pull request on your repository</span><span class="xs faint">Merging always stays with you</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The supervisor opens it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or it waits for a person, who opens each one</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="strong">A browser write, not signed in</span><span class="xs faint">A directory or a contact form with no sign-in</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The Operator does it, inside the checks, and it is recorded</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">It waits for a person</span><span class="xs faint">A person is asked before each form</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip ok">Stricter</span></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="strong">Reading as the signed-in user</span><span class="xs faint">Pages that only an account can see</span></div></th><td><div class="cell2 g2"><span><span class="tag">none</span></span><span class="small dim">The Operator reads</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or it waits for a person, account by account</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="strong">A paid collection</span><span class="xs faint">A source that charges for what it reads</span></div></th><td><div class="cell2 g2"><span><span class="tag">confirm</span></span><span class="small dim">The supervisor starts it, inside the budget</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or it waits for a person, always or above an amount</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="strong">Applying a lesson</span><span class="xs faint">A change to your instructions that results suggest</span></div></th><td><div class="cell2 g2"><span><span class="tag">lesson_review</span></span><span class="small dim">A member reviews it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">As the default</span><span class="xs faint">Or <span class="mono">auto</span>, for a lesson that rests on no text from outside</span></div><button type="button" class="btn sm">Change</button></div></td><td><span class="chip line">Default</span></td></tr>
-              <tr><th scope="row"><div class="cell2"><span class="strong">A post, an email, a listing change</span><span class="xs faint">Through an API. Also a sequence, and a browser write where an account is signed in</span></div></th><td><div class="cell2 g2"><span class="row g6"><span class="tag ink">person</span>[[ic:lock s12]]</span><span class="small dim">A person releases it</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">Any member approves</span><span class="xs faint">Or admins only, or the owner of the account. Nothing weaker</span></div><a class="btn sm" href="Settings.dc.html">Change</a></div></td><td><span class="chip line">Default</span></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A post, an email, a listing change</span><span class="xs faint">Through an API. Also a sequence, and a browser write where an account is signed in</span></div></th><td><div class="cell2 g2"><span class="row g6"><span class="tag ink">person</span>[[ic:lock s12]]</span><span class="small dim">A person releases it, item by item or under a standing approval they gave</span></div></td><td><div class="cell"><div class="cell2 g2 grow"><span class="small">Any member approves</span><span class="xs faint">Or admins only, or the owner of the account. Nothing weaker</span><a class="xs link" href="StandingApprovals.dc.html" style="align-self: flex-start">3 standing approvals</a></div><a class="btn sm" href="Settings.dc.html">Change</a></div></td><td><span class="chip line">Default</span></td></tr>
             </tbody>
           </table>
         </div>
@@ -93,12 +133,12 @@ crumbs: Codonic / Agents / Control
           <span class="eyebrow">Always on</span><span class="grow"></span><span class="xs faint">You can read these. No setting switches them off</span>
         </div>
         <div class="cols c160" style="gap: 0">
-          <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]The release rule</span><span class="xs faint">Nothing goes out in a person’s name without that person</span></div>
+          <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]The release rule</span><span class="xs faint">Nothing leaves in a person’s name without their yes: for the item, or for a standing approval it is inside</span></div>
           <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]Fact sheet</span><span class="xs faint">Every claim in a draft is on the sheet</span></div>
           <div class="col g2" style="padding: 10px 16px; border-right: 1px solid var(--line)"><span class="row g6 small strong">[[ic:lock s12]]Never say</span><span class="xs faint">Your list, and trademark rules</span></div>
           <div class="col g2" style="padding: 10px 16px"><span class="row g6 small strong">[[ic:lock s12]]Mechanical rules</span><span class="xs faint">Published rules that carry penalties</span></div>
         </div>
-        <div class="card-f"><span>2 rows are stricter than the default. Each row is changed on its own, and each change asks you to confirm.</span><span class="grow"></span><span class="small faint" style="white-space: nowrap"><span class="mono">settings.autonomy_set</span> · DANGER</span></div>
+        <div class="card-f"><span>1 row is stricter than the default. Each row is changed on its own, and each change asks you to confirm.</span><span class="grow"></span><span class="small faint" style="white-space: nowrap"><span class="mono">settings.autonomy_set</span> · DANGER</span></div>
       </section>
     </div>
 
@@ -106,15 +146,15 @@ crumbs: Codonic / Agents / Control
       <section class="card">
         <div class="card-h"><h3>Breakpoints</h3><span class="small faint">4 on · 3 off</span></div>
         <div class="list">
-          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before contacting a new person" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before contacting a new person</span><span class="xs dim">Anyone who is not already in a released sequence</span><span class="xs faint mono">new_person · stopped 3 runs in 28 days</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before contacting a new person" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before contacting a new person</span><span class="xs dim">Anyone outside a released sequence and outside a standing approval’s audience</span><span class="xs faint mono">new_person · stopped 3 runs in 28 days</span></div></div>
           <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before the first post in a new community" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before the first post in a new community</span><span class="xs dim">A place where no Codonic account has posted</span><span class="xs faint mono">new_venue · stopped 1 run, on Wed 6 Jan</span></div></div>
           <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before the first use of a connected account" style="margin-top: 2px"></button><div class="body"><span class="small strong">Pause before the first use of a connected account</span><span class="xs dim">The first time work would leave from an account</span><span class="xs faint mono">new_account · stopped no run in 28 days</span></div></div>
-          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any pull request is opened" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any pull request is opened</span><span class="xs faint">Off. The table already makes each one wait for a person</span><span class="xs faint mono">pull_request</span></div></div>
+          <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any pull request is opened" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any pull request is opened</span><span class="xs faint">Off. The supervisor opens it, and merging stays with you</span><span class="xs faint mono">pull_request</span></div></div>
           <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any browser write" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any browser write</span><span class="xs faint">Off. In the table both kinds already wait for a person</span><span class="xs faint mono">browser_write</span></div></div>
           <div class="li top" style="padding: 10px 16px"><button type="button" class="switch" aria-label="Off: pause before any paid collection" style="margin-top: 2px"></button><div class="body"><span class="small strong dim">Pause before any paid collection</span><span class="xs faint">Off. A paid collection runs inside its budget</span><span class="xs faint mono">paid_collection</span></div></div>
           <div class="li top" style="padding: 10px 16px"><button type="button" class="switch on" aria-label="On: pause before a run spends more than its limit" style="margin-top: 2px"></button><div class="body"><div class="row g6 wrap"><span class="small strong">Pause before a run spends more than</span><input class="input mono" aria-label="Spend limit for one run" value="$0.50" style="flex: 0 0 62px; min-height: 24px; padding: 1px 8px; font-size: 12px"></div><span class="xs dim">The run asks before it goes on, and does not just stop</span><span class="xs faint mono">spend_over · stopped 2 runs in 28 days</span></div></div>
         </div>
-        <div class="card-f"><span>A closed list: these seven, each on or off. A stopped run waits and holds no process</span></div>
+        <div class="card-f"><span>A closed list: these seven, each on or off. A stopped run waits and holds no process, and no standing approval passes a breakpoint</span></div>
       </section>
 
       <section class="card">
@@ -127,7 +167,54 @@ crumbs: Codonic / Agents / Control
     </div>
   </div>
 
-  <div class="sechead mt8"><span class="idx">03</span><h2>Budgets and the cost ledger</h2><span class="rule"></span><span class="small faint">Prices are data, so cost is recomputed from tokens</span></div>
+  <div class="sechead mt8"><span class="idx">03</span><h2>Decides without you</h2><span class="rule"></span><span class="small faint"><span class="mono">settings.default_wait_set</span> · DANGER · asks you to confirm</span></div>
+
+  <section class="card">
+    <div class="split" style="gap: 0; align-items: stretch">
+      <div class="aside" style="flex-basis: 300px; padding: 16px; gap: 10px; border-right: 1px solid var(--line); background: var(--chart)">
+        <div class="row spread"><span class="eyebrow">The wait</span><span class="chip line">Default</span></div>
+        <span class="display" style="font-size: 22px; line-height: 26px">24 hours, then it decides</span>
+        <p class="small dim pretty">When a decision waits and nobody answers, the platform takes its own recommended option, if that can be undone. It records what it did, and you can undo it.</p>
+        <div class="row g8"><label class="label grow" for="wait-hours">Hours to wait, 0 to 168</label><input class="input mono" id="wait-hours" value="24" style="flex: 0 0 56px; text-align: right"><button type="button" class="btn sm">Save</button></div>
+        <div class="hr"></div>
+        <div class="row spread"><span class="small strong">4 decided without you</span><span class="xs faint mono">last 7 days</span></div>
+        <div class="col g4">
+          <div class="row top g8 small"><span class="mono xs faint" style="flex: 0 0 70px">Sat 9 Jan</span><span>2 plan items for Pad accepted</span></div>
+          <div class="row top g8 small"><span class="mono xs faint" style="flex: 0 0 70px">Sun 10 Jan</span><span>A revision of hopsesh’s “0.9 launch” accepted</span></div>
+          <div class="row top g8 small"><span class="mono xs faint" style="flex: 0 0 70px">Sun 10 Jan</span><span>1 lesson applied</span></div>
+        </div>
+        <span class="xs faint">Each can still be undone. Dana undid none in Monday’s review.</span>
+        <a class="xs link" href="WeeklyReview.dc.html" style="align-self: flex-start">Undo one in the weekly review</a>
+      </div>
+      <div class="primary" style="gap: 0; flex-basis: 600px">
+        <div class="scrollx" style="flex: 1">
+          <table class="t dense" style="min-width: 700px">
+            <thead><tr>
+              <th scope="col" style="width: 29%">A decision that waits</th><th scope="col" style="width: 18%">Can be undone</th><th scope="col" style="width: 31%">When the wait passes, the platform</th><th scope="col" style="width: 22%">At Codonic</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A proposed plan item</span><span class="xs faint">From the Planner, with its reason</span></div></th><td><span class="chip ok">Yes</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Accepts it</span><span class="xs faint">If it is inside the budget and needs no new connection</span></div></div></td><td><div class="cell2"><span class="small">2 accepted for Pad</span><span class="xs faint">Sat 9 Jan</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A proposed revision of a campaign</span><span class="xs faint">From the Analyst’s reading of the numbers</span></div></th><td><div class="cell2 g2"><span><span class="chip ok">Yes</span></span><span class="xs faint">not a discard</span></div></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Accepts it</span><span class="xs faint">Discarding a campaign keeps waiting</span></div></div></td><td><div class="cell2"><span class="small">1 accepted for hopsesh</span><span class="xs faint">Sun 10 Jan · “0.9 launch”</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A proposed campaign or audience</span><span class="xs faint">Inside the budget, with no new connection or account</span></div></th><td><div class="cell2 g2"><span><span class="chip ok">Yes</span></span><span class="xs faint">until its first item leaves</span></div></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Accepts it</span><span class="xs faint">What it sends still needs a yes of either kind</span></div></div></td><td><div class="cell2"><span class="small">None waits</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A lesson that rests on no text from outside</span></div></th><td><span class="chip ok">Yes</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Applies it</span><span class="xs faint">As a new version of your instructions</span></div></div></td><td><div class="cell2"><span class="small">1 applied</span><span class="xs faint">Sun 10 Jan</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A lesson that rests on text from outside</span></div></th><td><div class="cell2 g2"><span><span class="chip line plain">No</span></span><span class="xs faint">untrusted text would change instructions</span></div></td><td><div class="cell" style="align-items: flex-start"><span class="dot brand" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Keeps waiting</span></div></div></td><td><div class="cell2"><span class="small">None waits</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A question about a fact</span></div></th><td><span class="chip line plain">Never decided</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Writes the draft without the claim</span><span class="xs faint">The question stays open. No fact is ever confirmed by default</span></div></div></td><td><div class="cell2"><span class="small">Newest open: the price per seat</span><span class="xs faint">2 MrFix drafts went on without it</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A new version of a prompt set</span><span class="xs faint">Inside the sampling budget</span></div></th><td><span class="chip ok">Yes</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Releases it for the next round</span></div></div></td><td><div class="cell2"><span class="small">None waits</span><span class="xs faint">next round Mon 18 Jan</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A paid collection above the budget</span></div></th><td><span class="chip line plain">Costs money</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot brand" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Keeps waiting</span></div></div></td><td><div class="cell2"><span class="small">None waits</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A by-hand task nobody did</span></div></th><td><span class="xs faint">Nothing to undo</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Ends it as <span class="mono">not_posted</span></span><span class="xs faint">The supervisor plans around it</span></div></div></td><td><div class="cell2"><span class="small">3 offered today</span><span class="xs faint">each optional</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A hand-off nobody took in 60 minutes</span></div></th><td><span class="xs faint">Nothing to undo</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot sea" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Closes the session and tries the task later</span><span class="xs faint">At most 3 times, then it waits</span></div></div></td><td><div class="cell2"><span class="small">1 closed</span><span class="xs faint">Mon 11 Jan · a CAPTCHA</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">An approval request for one item</span></div></th><td><span class="chip line plain">Never defaulted</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot brand" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Keeps waiting</span><span class="xs faint">It expires after 7 days, as before</span></div></div></td><td><div class="cell2"><span class="small">4 wait</span><span class="xs faint">the oldest expires Mon 18 Jan</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A standing approval that ends</span></div></th><td><span class="chip line plain">Never renewed</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot brand" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Lets it end</span><span class="xs faint">You are told 3 days before</span></div></div></td><td><div class="cell2"><span class="small">3 end Mon 1 Feb</span><span class="xs faint">you are told Fri 29 Jan</span></div></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">A mailbox that paused itself</span></div></th><td><span class="chip line plain">Never resumed</span></td><td><div class="cell" style="align-items: flex-start"><span class="dot brand" style="margin-top: 5px"></span><div class="cell2"><span class="small strong">Waits for its owner</span></div></div></td><td><div class="cell2"><span class="small">omar@ since Fri 8 Jan</span><span class="xs faint">Omar chose to keep it paused</span></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row g8 small dim" style="padding: 10px 16px; border-top: 1px solid var(--line)">[[ic:info s14]]<span>Nothing blocks the rest. While one item waits for a person, the agents go on with every other item.</span><span class="grow"></span><span class="xs faint mono" style="white-space: nowrap">decision.list · decision.undo</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">04</span><h2>Budgets and the cost ledger</h2><span class="rule"></span><span class="small faint">Prices are data, so cost is recomputed from tokens</span></div>
 
   <div class="split">
     <div class="primary">
@@ -209,7 +296,7 @@ crumbs: Codonic / Agents / Control
     </div>
   </div>
 
-  <div class="sechead mt8"><span class="idx">04</span><h2>Queues, quotas and what you see</h2><span class="rule"></span></div>
+  <div class="sechead mt8"><span class="idx">05</span><h2>Queues, quotas and what you see</h2><span class="rule"></span></div>
 
   <div class="cols c340">
     <section class="card" style="display: flex; flex-direction: column">

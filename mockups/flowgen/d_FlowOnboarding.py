@@ -19,8 +19,8 @@ def build():
     lpb = yp + CH + 24
     H = lpb + 48 + 64
     d = Diagram("FlowOnboarding", "Registering a product",
-                "Five steps for the person. Agents read and propose, the person confirms, and only then does the first daily queue appear.",
-                "How the work moves", 2, W, H, source="Design 07 Blueprint · section 3 · Design 03 Agents · sections 2 and 3 · Design 05 Apps")
+                "Five steps for the person. Agents read and propose, the person confirms, and only then does the first daily queue appear. The last step offers starter standing approvals.",
+                "How the work moves", 2, W, H, source="Design 07 Blueprint · section 3 · Design 03 Agents · sections 2 and 3 · Design 05 Apps · Design 28 Running alone · section 7")
     lw = right + 24 - 64
     d.lane(64, LA, lw, lab - LA, "The platform’s agents")
     d.lane(64, LR, lw, lrb - LR, "What is proposed and kept")
@@ -35,6 +35,7 @@ def build():
     d.card("acc", xs[2], yp, CW, CH, "person", ["<b>Accepts or disputes</b>", "each item, one by one"])
     d.card("needs", xs[3], yr, CW, CH, "stored", ["<b>Campaigns, and their needs</b>", "accepted items grouped by", "audience, and the connections", "their tasks need"])
     d.card("conn", xs[3], yp, CW, CH, "person", [STEP.format("Step 5 · Connect"), "<b>Confirms and connects</b>", "each audience and its places.", "No agent can connect for them"], name="Connect")
+    d.card("alone", xs[4], yp, CW, CH, "person", [STEP.format("Step 5 · How much alone"), "<b>Chooses how much runs alone</b>", "starter standing approvals are", "offered, each with 3 examples"], name="Chooses how much runs alone")
     d.card("sup", xs[4], ya, CW, CH, "agent", ["<b>The supervisor builds</b>", "<b>the first daily queue</b>", "the Drafter prepares each task"], name="The supervisor builds the first daily queue")
     d.card("queue", xs[4], yr, CW, CH, "stored", ["<b>Today’s tasks</b>", "each with its draft or brief.", "A task that needs a missing", "connection waits"])
 
@@ -48,6 +49,9 @@ def build():
     d.edge("acc", "planner", "r", "r", fa=1/3, mid=g(2, 48), color="person", dash=True, label="disputed, in a chat", lseg=2, lanchor="end", say="From Accepts or disputes back to the Planner, when an item is disputed")
     d.edge("acc", "needs", "r", "l", fa=2/3, mid=g(2, 96), color="person", label="accepted", lseg=2, lanchor="end")
     d.edge("needs", "conn", "b", "t")
-    d.edge("conn", "sup", "r", "l", mid=g(3), color="person", label="confirmed", lseg=2, lanchor="end")
+    d.edge("conn", "sup", "r", "l", fa=1/3, mid=g(3), color="person", label="confirmed", lseg=2, lanchor="end")
+    d.edge("conn", "alone", "r", "l", fa=2/3, fb=2/3, color="person", say="From Connect to Chooses how much runs alone, the end of step 5")
+    d.edge("alone", "queue", "t", "b", color="person", label="what may leave by itself", lside="left",
+           say="From Chooses how much runs alone to Today’s tasks, which may then leave by themselves inside a standing approval")
     d.edge("sup", "queue", "b", "t", color="agent")
     return d

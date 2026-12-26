@@ -104,7 +104,7 @@ connector.quota_set|W|n|y|Admin|AdminConnectors|Sets how the platform's quota is
 connector.disable|D|c|y|Admin|AdminConnectors|Stops all use of one connector. Its collectors and senders wait.
 connector.enable|D|c|y|Admin|AdminConnectors|Lets a connector be used again.
 ## job|Jobs, queues and schedules
-job.list|R|n|y|Support|AdminOperations|Lists queues with depth, and jobs by state.
+job.list|R|n|y|Support|AdminOperations|Lists queues with depth, and jobs by state. The notifier is one of them: its queue, its oldest unsent notice and its failed sends by channel.
 job.stats|R|n|y|Support|AdminOperations|Returns each queue's depth over a range, against its alert line.
 job.get|R|n|y|Support|AdminOperations|Returns one job with its error. Never its content.
 job.retry|W|n|y|Scoped|AdminOperations|Queues a failed job again. A send is checked again as it leaves.
@@ -116,7 +116,7 @@ job.schedule_set|W|n|y|Admin|AdminOperations|Changes when a scheduled job runs.
 worker.list|R|n|y|Support|AdminOperations|Lists the workers with the health of each: its last heartbeat, the queues it serves, what it runs now and its failures.
 ## kill|The switches that stop things
 kill.list|R|n|y|Support|AdminOperations|Returns the state of every kill switch.
-kill.outbound|D|c|y|Owner|AdminOperations|Stops, or lets go on, every email, post and browser write of every organization.
+kill.outbound|D|c|y|Owner|AdminOperations|Stops, or lets go on, every email, post and browser write of every organization, releases under a standing approval included.
 kill.org_agents|D|c|y|Owner|AdminOperations|Stops, or lets go on, every run of one organization.
 kill.browser|D|c|y|Owner|AdminOperations|Stops new browser sessions and closes live ones with their write-back, or lets them go on.
 ## runner|Customers' runners: version and health only

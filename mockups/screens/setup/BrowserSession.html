@@ -16,7 +16,7 @@ crumbs: Codonic / Accounts and browser / Session
         <span class="eyebrow">Session bs-4417 · Pad · running on Mac mini, office</span>
       </div>
       <h1 class="mt4">Play Console is asking for a sign-in code. This step is yours.</h1>
-      <p class="sub">The Operator was reading numbers that Play Console shows only on screen. Google asked to verify the account with a code sent to a phone. The session is held exactly as it is until you enter the code and hand it back.</p>
+      <p class="sub">The Operator was reading numbers that Play Console shows only on screen. Google asked to verify the account with a code sent to a phone. The session is held exactly as it is until you enter the code and hand it back. If nobody does by 10:40, it closes and the task is tried again later. Nothing else waits on it.</p>
     </div>
     <div class="actions">
       <button type="button" class="btn">[[ic:user s14]]Ask Omar to take it</button>
@@ -26,7 +26,7 @@ crumbs: Codonic / Accounts and browser / Session
 
   <div class="row wrap" role="status" style="gap: 8px 20px; padding: 12px 16px; border-radius: var(--r2); background: var(--brand); color: var(--on-brand)">
     <span class="row g8">[[ic:pause s20]]<span class="mono strong" style="font-size: 13px; letter-spacing: .1em; text-transform: uppercase">Paused · needs you</span></span>
-    <span class="grow" style="flex-basis: 320px">The Operator never reads a sign-in code. It stopped and locked its own keyboard and mouse.</span>
+    <span class="grow" style="flex-basis: 320px"><b>Google sent a code by SMS to Dana’s phone. Only she can read it.</b> The Operator stopped and locked its own keyboard and mouse.</span>
     <span class="row g16">
       <span class="col g0"><span class="xs" style="letter-spacing: .08em; text-transform: uppercase">Waiting</span><span class="mono strong">12 min 08 s</span></span>
       <span class="col g0"><span class="xs" style="letter-spacing: .08em; text-transform: uppercase">Held until</span><span class="mono strong">10:40 UTC</span></span>
@@ -177,7 +177,7 @@ crumbs: Codonic / Accounts and browser / Session
               <tr><th scope="row"><span class="mono small">8</span></th><td class="mono small">09:36:40</td><td><div class="cell"><span>Read Listing clicks by search term</span><span class="tag">[[ic:image s12]]frame</span></div></td><td class="small dim">Store analysis</td><td class="small"><div class="cell"><span class="dot ok"></span>28 rows saved</div></td></tr>
               <tr><th scope="row"><span class="mono small">9</span></th><td class="mono small">09:39:51</td><td>Clicked Store listing experiments</td><td class="small dim">Pad · Grow users</td><td class="small"><div class="cell"><span class="dot sea"></span>Clicked</div></td></tr>
               <tr><th scope="row"><span class="mono small">10</span></th><td class="mono small">09:39:56</td><td>The site sent the browser to a sign-in check</td><td class="mono xs">accounts.google.com</td><td class="small"><div class="cell"><span class="dot ok"></span>Allowed</div></td></tr>
-              <tr><th scope="row"><span class="mono small">11</span></th><td class="mono small">09:40:01</td><td>Read the page: it asks for a 6-digit code</td><td class="small dim">Sign-in check</td><td class="small"><div class="cell"><span class="dot wait"></span>A code request</div></td></tr>
+              <tr><th scope="row"><span class="mono small">11</span></th><td class="mono small">09:40:01</td><td>Read the page: it asks for a code sent by SMS</td><td class="small dim">Sign-in check</td><td class="small"><div class="cell"><span class="dot wait"></span>A code request</div></td></tr>
               <tr class="sel"><th scope="row"><span class="mono small strong">12</span></th><td class="mono small">09:40:02</td><td class="strong"><div class="cell"><span>Stopped and locked its own input</span><span class="tag">[[ic:image s12]]frame</span></div></td><td class="small">Input gate</td><td class="small c-brand strong"><div class="cell"><span class="dot brand"></span>Held</div></td></tr>
               <tr><th scope="row"><span class="mono small">13</span></th><td class="mono small">09:40:03</td><td>Raised a hand-off and told Dana Reyes</td><td class="small dim">Push · email · in the app</td><td class="small"><div class="cell"><span class="dot ok"></span>Delivered</div></td></tr>
               <tr><th scope="row"><span class="mono small faint">14</span></th><td class="mono small faint">after you</td><td class="dim">Read the experiment’s status, save cookies, close</td><td class="small dim">Pad · Grow users</td><td class="small faint"><div class="cell"><span class="dot ring"></span>Planned</div></td></tr>
@@ -186,6 +186,8 @@ crumbs: Codonic / Accounts and browser / Session
         </div>
         <div class="card-f">[[ic:info s14]]<span>While it waits the Operator reads nothing. What a page says reaches it as data, never as an instruction.</span></div>
       </section>
+
+      <div class="note sea">[[ic:key]]<span><b>Most codes never reach you.</b> A code from an authenticator app or from the connected mailbox is entered without a person: the broker types it, and no agent sees it. This account’s code comes by SMS, so this one is yours. <a class="link" href="Accounts.dc.html">Sign-in codes</a></span></div>
     </div>
 
     <div class="aside">
@@ -248,7 +250,7 @@ crumbs: Codonic / Accounts and browser / Session
         <div class="card-h"><h3>Sites this session may touch</h3><span class="tag">per task</span></div>
         <div class="list">
           <div class="li"><span class="dot ok"></span><div class="body"><span class="mono small">play.google.com/console/*</span><span class="xs faint">Read only · 61 requests</span></div><span class="small c-ok">Allowed</span></div>
-          <div class="li"><span class="dot ok"></span><div class="body"><span class="mono small">accounts.google.com/*</span><span class="xs faint">Sign-in only, and only by a person</span></div><span class="small c-ok">Allowed</span></div>
+          <div class="li"><span class="dot ok"></span><div class="body"><span class="mono small">accounts.google.com/*</span><span class="xs faint">Sign-in only, by a person or by the broker</span></div><span class="small c-ok">Allowed</span></div>
           <div class="li"><span class="dot ok"></span><div class="body"><span class="mono small">*.gstatic.com</span><span class="xs faint">Page assets · 118 requests</span></div><span class="small c-ok">Allowed</span></div>
           <div class="li"><span class="dot danger"></span><div class="body"><span class="small strong">Every other address</span><span class="xs faint">1 refused at 09:27:48: <span class="mono">support.google.com</span></span></div><span class="small c-danger">Blocked</span></div>
         </div>
@@ -266,12 +268,13 @@ crumbs: Codonic / Accounts and browser / Session
             <dt>Pass</dt><dd>Single-use, signed by the runner</dd>
             <dt>Opened</dt><dd class="mono small">12 Jan, 09:21:10 UTC</dd>
             <dt>Cost so far</dt><dd><span class="mono small">$0.06</span> <span class="xs faint">13 steps · balanced model</span></dd>
+            <dt>Code source</dt><dd>None: a person enters it<div class="xs faint">Google sends this account’s code by SMS</div></dd>
             <dt>Hand-off</dt><dd>Raised at 09:40:02<div class="xs faint">Push, email and in the app</div></dd>
           </div>
         </div>
       </section>
 
-      <div class="note brand">[[ic:shieldok]]<span><b>A browser session never reads a sign-in code.</b> Not from a page, not from a phone, not from the outreach mailbox. A code, a CAPTCHA, a passkey or a device approval always goes to a person.</span></div>
+      <div class="note brand">[[ic:shieldok]]<span><b>The Operator never reads a sign-in code.</b> A code by SMS, a CAPTCHA, a passkey prompt or a device approval always goes to a person.</span></div>
     </div>
   </div>
 </div>

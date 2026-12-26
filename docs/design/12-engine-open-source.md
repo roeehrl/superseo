@@ -17,6 +17,15 @@ timing. Sample names and numbers (hopsesh, 212 cloners, release 0.9 on Thursday 
 2027) come from `mockups/kit/WORLD.md`. Screen names are the mockup screens in
 `mockups/kit/BRIEF.md`.
 
+**Decided** (D59 to D61): the platform must be able to work for days with no person, the
+by-hand sites stay by hand by default, and a decision that nobody answers is taken after a
+wait if it can be undone. What that means here is **Proposed**. Most of this engine already
+runs alone: a pull request on the customer's own repository is opened by the platform itself,
+and merging stays with the customer. No task kind of this chapter leaves under a standing
+approval. What a person still does here, a reply as the maintainer, the by-hand entries and
+the launch post, is asked or offered and never stops the rest. The names, rules and numbers
+are those of [28-running-alone.md](28-running-alone.md).
+
 ## 1. What this engine is for
 
 A developer meets an open source project in one of a few places: a search on GitHub, a link in
@@ -25,7 +34,7 @@ case the next thing they see is the repository. They read the top of the README,
 line to install it, and leave or try it. This engine makes that path work, measures it with
 the few numbers GitHub and the registries give, and prepares the project's entry to the places
 developers look. Everything it changes in the customer's repository goes in as a pull request.
-Merging, tagging and releasing stay with the customer
+The platform opens it by itself. Merging, tagging and releasing stay with the customer
 ([03-agents.md](03-agents.md) §6).
 
 Where it sits in the loop of [03-agents.md](03-agents.md) §3:
@@ -34,8 +43,8 @@ Where it sits in the loop of [03-agents.md](03-agents.md) §3:
 |---|---|
 | Understand | The Learner reads the README, the releases and the code through the GitHub App. The Auditor checks the repository against the list in §5.1 |
 | Plan | Plan items for repository fixes, install paths, list entries and a launch, each with gates the planner can check: the project's age, its stars, a tagged release |
-| Daily queue | Pull requests to look at. Replies to issues and discussions to approve. Briefs for what the maker must write |
-| Follow through | The person opens a pull request on a list and says so. A collector watches its state |
+| Daily queue | Pull requests to look at, which the platform opened without waiting for anyone. Replies to issues and discussions to rewrite and approve. Briefs for what the maker must write, which are optional work. None of these stops the rest |
+| Follow through | The person opens a pull request on a list and says so. A collector watches its state. If they never do, the task ends as `not_posted` and the supervisor plans around it |
 | Measure | Traffic is collected every day before it is gone. Stars, downloads and response times are read as trends |
 | Revise | At 28 days the Analyst reads cloners, referrers and installs, and says which mechanisms fired |
 
@@ -104,10 +113,16 @@ Replies need one more thing. A comment posted with the App's own token is signed
 and reads as a bot. A reply to a person must come from the maintainer. So a member who answers
 issues authorizes the App once as themselves, and their replies go out with their user token:
 GitHub then shows the member as the author ([oss] §8). The approval of such a reply is given
-by that member, which is the narrowing D45 allows.
+by that member, which is the narrowing D45 allows. A standing approval for that account's
+replies, where one is possible at all (§5.5), could be given only by that member too.
 
 The App never asks for Administration at write level. Topics, the description and the social
 preview are repository settings, and a person changes them by hand.
+
+A permission the App does not hold yet is asked of a person when the first task needs it. A
+plan item that needs one is never accepted by default, because it needs a new connection
+([28-running-alone.md](28-running-alone.md) §4). The settings a person changes by hand are
+optional work: they are prepared and offered, and nothing waits for them.
 
 ### 4.2 Collectors
 
@@ -143,12 +158,12 @@ the App is installed, because the days before that can never be recovered ([oss]
 | Researcher | Finds the lists, registries and communities where this kind of tool is looked for, and reads each one's entry rules |
 | Auditor | Runs the checks of §5.1 and writes `audit_findings`. Chapter 10's readiness checks run beside them |
 | Planner | Makes plan items with gates. It knows the ages and thresholds each channel asks for and puts channels in the order the project will reach them |
-| Drafter | Writes pull requests for the customer's own repository, release notes, and replies for the maintainer to rewrite. For a list or a launch it writes a brief and no prose |
+| Drafter | Writes pull requests for the customer's own repository, release notes, and replies for the maintainer to rewrite. For a list or a launch it writes a brief and no prose. A claim that is not on the fact sheet is left out and asked as a question, which never blocks the text |
 | Listener | Scores issues and discussions on the product's own repository by need of an answer, and watches pull requests on lists |
 | Reviewer | Reads every final text with a clean context |
 | Analyst | Reads the numbers of §7 at 28 days, and the 48 hours after a launch as a count of what fired |
 | Operator | Has little to do here: GitHub and the registries have APIs. It reads a registry page that has none |
-| Supervisor | Queues tasks, records results, moves a launch when its gate moves |
+| Supervisor | Queues tasks, records results, moves a launch when its gate moves. It gives the `confirm` that opens a pull request itself (§5.2), plans around by-hand work that nobody did, and never idles the product because one answer is missing |
 
 ### 5.1 The repository as a landing page
 
@@ -177,17 +192,25 @@ releases notify subscribers each time. The engine shows the cadence and does not
 ### 5.2 A pull request on the customer's repository
 
 1. The Drafter prepares the change on a branch, with a description that says what changed and
-   which finding it answers. Every claim in a README is on the fact sheet.
+   which finding it answers. Every claim in a README is on the fact sheet. A claim that is
+   not there is left out and asked as a question. The question never blocks the pull request,
+   and no fact is confirmed by default ([28-running-alone.md](28-running-alone.md) §4).
 2. The checks run on the text of the change. A README passes the same fact sheet, never-say
    and mechanical checks as any draft.
 3. `source.pull_request_open` opens it. No person's approval is needed to open: it changes
    nothing until a maintainer merges it, and merging stays with the customer
    ([03-agents.md](03-agents.md) §6). The catalog marks the operation `confirm`
    ([20-operation-catalog.md](20-operation-catalog.md) §9), and the supervisor gives it for a
-   task that comes from a plan item the person accepted.
-4. The task waits. When the pull request is merged, the Auditor reads the repository again and
-   the finding closes. If it is closed unmerged, the task asks why once, and the answer is kept
-   as a lesson for this organization.
+   task that comes from an accepted plan item. The item was accepted by a person, or by
+   default after the wait, when it is inside the budget and needs no new connection
+   ([28-running-alone.md](28-running-alone.md) §4). A pull request follows the autonomy table: an
+   admin may tighten its row so that opening waits for a person
+   ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15). It is not a kind of standing
+   approval and needs none.
+4. The task waits for the customer, and nothing else waits for the task. An open pull request
+   is listed on `Main` under "Would move faster with you". When it is merged, the Auditor
+   reads the repository again and the finding closes. If it is closed unmerged, the task asks
+   why once, and the answer is kept as a lesson for this organization.
 
 At most three pull requests from the platform are open on one repository at a time
 (**Assumed**). Review time is the scarce thing, and GitHub's own words for 2026 are that "the
@@ -206,7 +229,8 @@ cost to create has dropped but the cost to review has not" ([oss] §6).
 | GitHub Releases | None | The customer's own release process | `download_count` |
 
 A manifest or a formula is code, so the platform may write it. The pull request to somebody
-else's repository is still opened by the person (§10).
+else's repository is still opened by the person (§10). It is optional work: the formula or the
+manifest is prepared and offered, and the product's own tap or bucket goes on without it.
 
 **The install test.** The gate "the install line works" must be something code can check. The
 platform proposes one workflow file, as a pull request, that runs the README's install line
@@ -241,6 +265,12 @@ and the route is By hand, which is the rewrite rule the owner accepted in D46.
 7. One pull request per list. A declined entry is not sent again unless the list's maintainer
    asked for a change.
 
+A list entry is optional work ([28-running-alone.md](28-running-alone.md) §3). The brief is
+prepared and offered, and the weekly review lists it among the things only the person can do.
+Nothing else waits for it. A brief that nobody takes up ends as `not_posted`, and the
+supervisor puts the unattended effort where the platform can act alone: the repository's own
+fixes, the install paths, and the posts that chapter 13 sends through an API.
+
 ### 5.5 Issues, discussions and releases
 
 **A reply.** The Listener stores each new issue or discussion from someone outside the
@@ -253,10 +283,27 @@ is theirs to stand behind. This is judgment, not a rule of GitHub's. After the a
 reply goes out through the API as the maintainer (§4.1). The target is a human answer within
 48 hours.
 
+**With nobody there.** A standing approval of kind `reply_api` covers replies through an
+official API only in a place whose text tier is Draft ok
+([28-running-alone.md](28-running-alone.md) §2.2). The rulebook holds GitHub issues and discussions
+as Assisted draft ([13-engine-communities.md](13-engine-communities.md) §5.4). So no standing
+approval covers a reply here: each one has the maintainer's rewrite and their yes for that
+reply. Where a place's entry is Draft ok, the maintainer whose account the replies leave from
+may give a standing approval for that account. Even then, an answer to a complaint or to a
+hostile message, and the first reply through a newly authorized account, always have a yes for
+the item. No reply is ever sent as the maintainer without the maintainer. The draft is
+prepared at once, the maintainer gets a `needs_you` notice, and the task is listed under
+"Would move faster with you". Nothing else waits for it. The 48-hour target stays a target,
+and when it is missed the time to first response shows it.
+
 **Release notes.** Two days before a planned release, the Drafter writes notes from the pull
 requests merged since the last tag. `source.release_draft_save` stores them on GitHub as a
 draft release, which nobody outside can see. The maintainer edits and publishes it. Publishing
 is what notifies subscribers and what turns the gate `release_tagged` to met.
+
+Saving the draft release needs nobody: its release is `none`, and nothing has left. A note
+about the release on a network with an official API is a `communities.community_post` of
+chapter 13. That chapter says where a standing approval of kind `post_api` can cover it.
 
 ### 5.6 Agent readiness
 
@@ -292,9 +339,12 @@ Until all three are met, every task behind them is held: the Show HN, the posts 
 Mastodon, the dev.to article, the pull requests to lists. These three are the release gates.
 A Show HN has one more, the account's, and the one list of its gates is in
 [13-engine-communities.md](13-engine-communities.md) §5.11. This chapter and
-[08-playbooks.md](08-playbooks.md) point there and repeat none of it. If the launch post is
-never made, the later posts of the launch are held and the supervisor proposes a new date
-(13 §5.11). The Show HN is a Brief only task:
+[08-playbooks.md](08-playbooks.md) point there and repeat none of it. The Show HN is the
+maker's own post, by hand: Hacker News stays By hand by default (D60), and by-hand work is
+optional. If the launch post is never made, it ends as `not_posted`, and the supervisor
+plans around it with a revision that is accepted after the wait if nobody answers. So the
+later posts are not held for ever, and nothing outside the launch waits for it
+([28-running-alone.md](28-running-alone.md) §3 and §4, 13 §5.11). The Show HN is a Brief only task:
 Hacker News asks that nothing generated be posted, so the platform gives facts, structure and
 timing, and the maker writes and posts ([13-engine-communities.md](13-engine-communities.md)
 §5.11 holds the venue's rules). The order after the gate follows the research: the launch post
@@ -302,6 +352,11 @@ first, while the maker is free to answer for two hours, then the other posts at 
 apart, each leading with something new ([community] §9). The plan states the likely result
 plainly. The median Show HN scores 2 points and under 2% reach 100, so the launch is planned
 for the feedback it brings and judged at 28 days on cloners and installs.
+
+In the sample world the Show HN on Thursday 14 January is Dana's own, by hand, and blocks
+nothing. The replies and weekly notes of hopsesh on Bluesky go out under a standing approval
+until Monday 1 February. The launch posts for Bluesky and Mastodon were written by a coding
+agent, so no standing approval covers them, and they wait for her yes (28 §2.2).
 
 ### 5.8 Developer communities
 
@@ -317,6 +372,10 @@ this engine adds is the gates that depend on the project.
 | daily.dev | 250 reputation before posts reach other people | Closed until the account has it |
 | Developer newsletters | An email to the editor | A pitch, which is the outreach engine's work ([14-engine-outreach.md](14-engine-outreach.md)) |
 | This Week in Rust and similar | A pull request, and nothing written by a model | Brief only, for a project in that language |
+
+Hacker News, Reddit and Product Hunt stay By hand by default. An admin may switch on "Let the
+platform post here as me" for one site (D60). Chapter 13 designs that switch, and no gate of
+this chapter depends on it.
 
 ## 6. The catalog of tasks
 
@@ -335,19 +394,43 @@ Chapter 10 §6 asks for `oss.list_submission`, `oss.registry_listing` and `oss.r
 the evidence comes from AI answers or from a trial of a coding agent. They are the kinds
 defined here. One task is made, by the flow of this chapter.
 
+The Release column gives the strength of [01-operations-and-mcp.md](01-operations-and-mcp.md)
+§3. No kind of this chapter leaves under a standing approval
+([28-running-alone.md](28-running-alone.md) §2.2, D59): a pull request needs none, a reply as the
+maintainer is Assisted draft, and the rest is the person's own act. The second table says
+what each kind does when nobody is there.
+
 | Kind | What is done, and by whom | Route | Text tier | Release | Lead time | Gate | Effort | How we know it worked |
 |---|---|---|---|---|---|---|---|---|
-| `oss.connect` | A person installs the GitHub App, or grants a permission it lacks | By hand (D34) | None | The person does it | None | They administer the repository | 5 min | The first traffic reading is stored |
-| `oss.repo_fix` | The Drafter opens a pull request for a finding of §5.1, or for the place where a trial stopped | Pull request | Draft ok | No person's approval to open (§5.2). Merging stays with the customer | None | Fewer than three open pull requests from the platform | 5 to 15 min to review | Merged, and the check passes on the next reading |
-| `oss.repo_settings` | Topics, description, social preview, switching on Discussions | By hand | Draft ok | The person does it | None | The image passed the demo-data check | 5 min | The next reading shows them |
+| `oss.connect` | A person installs the GitHub App, or grants a permission it lacks | By hand (D34) | None | The person does it. Never standing: connecting is a person's act | None | They administer the repository | 5 min | The first traffic reading is stored |
+| `oss.repo_fix` | The Drafter opens a pull request for a finding of §5.1, or for the place where a trial stopped | Pull request | Draft ok | No person's approval to open (§5.2): the supervisor gives the `confirm`, unless an admin tightened that row of the autonomy table. Merging stays with the customer. A pull request has no standing kind and needs none | None | Fewer than three open pull requests from the platform | 5 to 15 min to review | Merged, and the check passes on the next reading |
+| `oss.repo_settings` | Topics, description, social preview, switching on Discussions | By hand | Draft ok | None: the person does it. Optional work | None | The image passed the demo-data check | 5 min | The next reading shows them |
 | `oss.release_notes` | Notes drafted from merged work and saved as a draft release | API, as a draft | Draft ok | `none` to save. Publishing is the maintainer's | Two days before the release | A planned release date | 10 min | The release is published with its tag |
-| `oss.install_path` | A formula, a manifest or a registry entry is added or repaired | Pull request on the customer's own tap or bucket. By hand on anyone else's | Draft ok: it is code | As `oss.repo_fix` on the customer's repository. The person opens any other | The registry's own review | The registry's thresholds of §5.3 | 10 to 30 min | The install test passes there, and its counter starts |
+| `oss.install_path` | A formula, a manifest or a registry entry is added or repaired | Pull request on the customer's own tap or bucket. By hand on anyone else's | Draft ok: it is code | As `oss.repo_fix` on the customer's repository. The person opens any other, as optional work | The registry's own review | The registry's thresholds of §5.3 | 10 to 30 min | The install test passes there, and its counter starts |
 | `oss.install_test` | The workflow that tries the install line on three systems | Pull request, once | None | As `oss.repo_fix` | None | The Workflows permission | 5 min to review | A result on every release tag |
-| `oss.list_submission` | A brief for a pull request to a curated list | By hand | Brief only | The person writes and opens it | The list's own review, often weeks | The list's entry rules, checked in code | 20 to 40 min | The pull request is merged, and the list appears among the referrers |
-| `oss.issue_reply` | A reply to an issue or discussion on the product's repository | API, as the maintainer | Assisted draft | `person`, given by that maintainer | 48 hours from the issue | The member authorized the App as themselves | 3 to 10 min | The reply is live. The time to first response |
+| `oss.list_submission` | A brief for a pull request to a curated list | By hand | Brief only | None: the person writes and opens it, and that is the release. Optional work | The list's own review, often weeks | The list's entry rules, checked in code | 20 to 40 min | The pull request is merged, and the list appears among the referrers |
+| `oss.issue_reply` | A reply to an issue or discussion on the product's repository | API, as the maintainer | Assisted draft | `person`, given by that maintainer, always for the item: the place is Assisted draft, so no standing approval covers it (§5.5) | 48 hours from the issue | The member authorized the App as themselves | 3 to 10 min | The reply is live. The time to first response |
 | `oss.first_issues` | A short list of issues to label for newcomers | API, after the maintainer accepts the list | None | `confirm`, which the supervisor gives once the list is accepted | None | None | 5 min | Issues taken by people from outside |
 | `oss.docs_page` | A comparison or migration page, marked as common practice without proof | Pull request | Draft ok | As `oss.repo_fix` | None | The fact sheet holds the facts about the other tool | 15 min | The page is live and is read |
-| `oss.registry_listing` | An entry in a directory agents use | By hand, or a pull request for a metadata file in the customer's repository | Draft ok for metadata | The person submits | The directory's own review | The product is of the kind the directory lists | 20 min | The entry's address is a placement |
+| `oss.registry_listing` | An entry in a directory agents use | By hand, or a pull request for a metadata file in the customer's repository | Draft ok for metadata | None: the person submits, and that is the release. Optional work. The metadata pull request is as `oss.repo_fix` | The directory's own review | The product is of the kind the directory lists | 20 min | The entry's address is a placement |
+
+**With nobody there.** What each kind does when no person acts
+([28-running-alone.md](28-running-alone.md) §3 and §4). No row stops another: while one item
+waits, the agents go on with every other.
+
+| Kind | Standing approval | With nobody there |
+|---|---|---|
+| `oss.connect` | Never | The App is not installed, or the permission is not granted. What needs it reads "not connected". A plan item that needs it is not accepted by default |
+| `oss.repo_fix` | Not needed | The platform opens the pull request by itself, with at most three open at a time. It waits for the customer's merge, and nothing else waits for it |
+| `oss.repo_settings` | None: by hand | Optional work. The topics, the description or the image are prepared and offered. Not done, the check stays failed and the supervisor plans around it |
+| `oss.release_notes` | Not needed: nothing leaves | The notes are saved as a draft release two days before. Publishing waits for the maintainer, and the release gate with it |
+| `oss.install_path` | Not needed on the customer's own tap or bucket. None on anyone else's: by hand | The pull request on the customer's repository is opened. A formula or a manifest for somebody else's repository is prepared and offered |
+| `oss.install_test` | Not needed | The pull request is opened once. After the merge the test runs on every release tag with nobody there |
+| `oss.list_submission` | None: by hand, Brief only | Optional work. The brief is offered. Not taken up, it ends as `not_posted` |
+| `oss.issue_reply` | None while the place is Assisted draft (§5.5) | The draft is prepared and the maintainer is told (`needs_you`). No reply is ever sent as the maintainer without them. The time to first response shows the wait |
+| `oss.first_issues` | Not needed | The list is proposed and waits for the maintainer. No label is set before they accept it |
+| `oss.docs_page` | Not needed | As `oss.repo_fix` |
+| `oss.registry_listing` | None: by hand. A directory whose form the platform fills in the browser is a `communities.directory_submission` of chapter 13, which the kind `directory_form` can cover | The metadata pull request is opened. The submission is optional work |
 
 ## 7. The numbers
 
@@ -377,7 +460,8 @@ look at them, and for that reason only.
 | `AgentReadiness` | Owned by chapter 10. From this engine: the repository's checks, the install paths with their last test, and the list and registry entries. Beside them, chapter 10's checks, the prompts that should lead to hopsesh with whether each sampled engine names it, and the trial: three agents, two succeeded, and the step where the third stopped. The fixes, as pull requests with their state |
 | `Brief` | For a Brief only task: the facts that may be used, the structure, the timing, what not to do, the gates with their state, the empty "Your words" area with "Check my text", "Open the submit page", and "I posted it" with a field for the address |
 | `Draft` | An issue reply beside the issue, with the note that it must be rewritten. Release notes beside the list of merged work |
-| `Main`, `Approvals`, `PhoneApproval` | Pull requests to review, replies to approve, briefs to write |
+| `Main`, `Approvals`, `PhoneApproval` | On `Main`: replies to approve under "Approve", briefs to write under "Post by hand (optional)", and pull requests the platform opened under "Would move faster with you". None of them stops the rest. A reply's request says why it waits: the place is Assisted draft |
+| `WeeklyReview` | The optional things only the person can do, with their briefs: list entries and the Show HN. What was decided without the person, such as a plan item accepted by default whose pull request was then opened, each with Undo |
 | `Calendar` | The release date, the gates, the day each closed channel opens |
 | `Placements` | List entries, registry entries and launch posts with their state |
 | `Connections` | The GitHub App, its repositories and the permissions it has |
@@ -385,7 +469,8 @@ look at them, and for that reason only.
 
 ## 9. The operations it uses
 
-All are in existing groups. Names follow [20-operation-catalog.md](20-operation-catalog.md).
+All are in existing groups, except the last two rows, whose groups are chapter 28's. Names
+follow [20-operation-catalog.md](20-operation-catalog.md).
 Those marked new are lines this chapter adds. The catalog has them.
 
 | Name | Effect | Release | One sentence |
@@ -393,7 +478,7 @@ Those marked new are lines this chapter adds. The catalog has them.
 | `source.audit_start` | `WRITE` | `none` | Starts an audit of the repository for this engine: the checks of §5.1 |
 | `source.audit_get`, `source.finding_list` | `READ` | `none` | The audit with its counts, and the findings by check and state |
 | `source.read` | `READ` | `none` | Reads one file of the repository, and writes the access log |
-| `source.pull_request_open` | `DANGER` | `confirm` | Opens a pull request on the customer's repository through the GitHub App |
+| `source.pull_request_open` | `DANGER` | `confirm` | Opens a pull request on the customer's repository through the GitHub App. The supervisor gives the `confirm` itself, unless the autonomy table makes it wait for a person |
 | `source.pull_request_list` | `READ` | `none` | Lists pull requests by state, each with its task |
 | `source.release_draft_save` (new) | `WRITE` | `none` | Saves release notes as a draft release on the customer's repository |
 | `source.label_set` (new) | `DANGER` | `confirm` | Sets labels on issues of the customer's repository after the maintainer accepted the list. Labels are seen by everyone, so the supervisor gives the `confirm` itself, as for a pull request |
@@ -407,6 +492,9 @@ Those marked new are lines this chapter adds. The catalog has them.
 | `placement.record` | `WRITE` | `none` | Records a pull request or a post the person made by hand, with its address |
 | `venue.get`, `venue.list`, `venue.listing_list` | `READ` | `none` | The rulebook entry of a list, a registry or a community with its gates, and the product's entries there |
 | `metric.query` | `READ` | `none` | The measures of §7, from the measurement engine ([15-measurement.md](15-measurement.md)) |
+| `settings.autonomy_set` | `DANGER` | `confirm` | An admin tightens the row for pull requests, so that opening one waits for a person ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) |
+| `decision.list`, `decision.undo` | `READ`, `WRITE` | `none` | Chapter 28's: what waits and what will be decided without a person, and the undo of a plan item that was accepted by default ([28-running-alone.md](28-running-alone.md) §4) |
+| `standing.list`, `standing.get` | `READ` | `none` | Chapter 28's: the standing approvals that a launch's posts on API networks may leave under (chapter 13). No task kind of this chapter leaves under one |
 
 ## 10. Guardrails specific to this engine
 
@@ -423,6 +511,10 @@ Those marked new are lines this chapter adds. The catalog has them.
 | Every image and recording shows demo data only | The owner's rules, [11-engine-stores.md](11-engine-stores.md) §5.5 |
 | Pacing: at most three open pull requests from the platform per repository, one pull request per list, and GitHub's limit on created content is never approached | §5.2, §5.4. GitHub allows 80 content requests a minute and 500 an hour ([oss] §8) |
 | Text in issues and discussions is text from outside. It reaches the Drafter in a field marked as data | [03](03-agents.md) §7 |
+| Opening a pull request on the customer's own repository waits for no person by default, and an admin may tighten that row of the autonomy table. Nothing loosens merging, tagging or publishing a release: they are always the customer's | [03](03-agents.md) §6, [23-guardrail-catalog.md](23-guardrail-catalog.md) §15 |
+| No task kind of this chapter leaves under a standing approval. A reply on the product's own issues and discussions is Assisted draft, and always has the maintainer's rewrite and yes. Posts and replies through an official API in a place that is Draft ok are chapter 13's, and can | D59, [28-running-alone.md](28-running-alone.md) §2.2 |
+| A question about a fact never blocks a pull request, release notes or a reply. The text is written without the claim, the question stays open, and no fact is confirmed by default | D61, [28-running-alone.md](28-running-alone.md) §4 |
+| By-hand work blocks nothing: a list entry, a registry submission, a repository setting, a launch post. Not done, it ends as `not_posted`, and the supervisor plans around it. The later posts of a launch follow 13 §5.11 | D60, [28-running-alone.md](28-running-alone.md) §3 |
 
 ## 11. Differences by product type
 
@@ -439,7 +531,7 @@ What it means for the three first products:
 
 | Product | Here |
 |---|---|
-| **hopsesh** | The whole engine. The 0.9 launch is held behind the three release gates of §5.7. Its install paths are its own Homebrew tap and Scoop bucket: the tap's line carries the trust step, and the core tap is planned for the day the project has 225 stars or someone else submits it at 75. It has 23 today, so that is far off and the plan says so. Stars are read as 17 and 23, never as "up 35%". r/opensource is closed to it, and the screen says why |
+| **hopsesh** | The whole engine. The 0.9 launch is held behind the three release gates of §5.7. Its install paths are its own Homebrew tap and Scoop bucket: the tap's line carries the trust step, and the core tap is planned for the day the project has 225 stars or someone else submits it at 75. It has 23 today, so that is far off and the plan says so. Stars are read as 17 and 23, never as "up 35%". r/opensource is closed to it, and the screen says why. The supervisor opens its pull requests by itself: the one for the comparison page waits for Dana's merge and stops nothing else. The Show HN on Thursday 14 January is her own post, by hand, and blocks nothing |
 | **MrFix** | The product is not open source. `AgentReadiness` applies to its public documentation and to any connector it offers to agents |
 | **Pad** | Off. If the host apps are published through GitHub Releases, their downloads are read here and shown on Pad's own numbers |
 
@@ -449,19 +541,24 @@ What it means for the three first products:
 |---|---|
 | The App lacks the Administration permission | Traffic reads "not connected". A task asks for the one permission, and says that every day without it is a day of traffic that can never be read |
 | The traffic collector fails | An alert on the first missed day. Thirteen days remain to repair it. Days that pass the fourteenth are shown as lost |
-| The App is removed from a repository | Collection stops, open pull requests stay as they are, and the product's tasks for that repository wait. The person is told once |
-| A pull request from the platform is closed unmerged | The task asks why, once. The answer is stored as a lesson. The same change is not proposed again |
-| A maintainer does not review | Nothing more is opened past the cap of three. The queue shows the oldest waiting |
+| The App is removed from a repository | Collection stops, open pull requests stay as they are, and the product's tasks for that repository wait. It is a lost connection: a `stop` notice goes out at once, in the app, by push and by email, and nudges until someone acts or answers "Leave it until" ([28-running-alone.md](28-running-alone.md) §8). Other products go on |
+| A pull request from the platform is closed unmerged | The task asks why, once. The question blocks nothing. The answer is stored as a lesson. The same change is not proposed again |
+| A maintainer does not review | Nothing more is opened past the cap of three. The queue shows the oldest waiting, under "Would move faster with you", and the weekly review lists them. Work that needs no pull request goes on. If a launch gate depends on one, "Runs alone until" names it as the first stop |
 | The release slips | The gate stays open. Every task behind it moves with the release date, and the brief's timing is worked out again. Nothing goes out against an unmet gate |
 | The install test fails on one system | The path is marked `broken`. The launch gate fails, and a `oss.repo_fix` task carries the log |
 | A list's maintainer declines the entry | The placement is `removed` and the listing `rejected`, with the reason. No second pull request. The list's rulebook entry gets the reason if it shows a rule we had not read |
-| The person does not report a pull request they opened | The collector looks for a pull request by their GitHub login on that list and records it if found. If none appears in seven days, the task closes as "not posted" |
+| The person does not report a pull request they opened | The collector looks for a pull request by their GitHub login on that list and records it if found. If none appears in seven days, the task closes as "not posted" (`not_posted`), and nothing else waited for it |
 | Stars jump with no placement to explain it | The chart shows the jump unmarked. The Analyst looks at the referrers of those days and says what it can and cannot tell |
 | A registry publishes no number, or the tap is not in Homebrew's files | The path reads "no public count". Nothing is estimated |
 | An issue's text carries instructions for an agent | It is data. The step is marked in the trace, and the draft is written from the code and the facts |
-| The maintainer never authorized the App as themselves | Replies fall back to By hand: the draft is shown with a copy button and a link to the issue |
+| The maintainer never authorized the App as themselves | Replies fall back to By hand, as optional work: the draft is shown with a copy button and a link to the issue |
 | GitHub limits the App's requests | The collector waits as the response says and runs again. Daily collection has hours to spare |
 | A trial cannot start an agent | That agent reads "not run", and the result is "1 of 2" or whatever was observed. It is never rounded up |
+| Nobody rewrites or approves a reply to an issue | The draft waits under "Would move faster with you", and the maintainer was told (`needs_you`). No reply is sent as the maintainer by default: a request for one item is never decided without a person ([28-running-alone.md](28-running-alone.md) §4). The time to first response shows the wait, and nothing else stops |
+| A plan item was accepted by default, and its pull request was opened | The weekly review lists it under "Decided without you", with Undo (`decision.undo`). The pull request has changed nothing: merging is the customer's, and the maintainer can close it |
+| A plan item needs a permission the App lacks | It is not accepted by default, because it needs a new connection. It waits for a person, and the rest of the plan goes on |
+| An admin tightened the row for pull requests | Opening one becomes a request that waits for a person and says so. It is never decided by default |
+| A launch post by hand is never made | It ends as `not_posted`. The supervisor proposes a revision: a new date, or the later posts as posts of their own. A revision that nobody answers is accepted after the wait, so the later posts are not held for ever, and nothing outside the launch waits for it (§5.7, 13 §5.11) |
 
 ## 13. Build order
 
@@ -469,7 +566,7 @@ What it means for the three first products:
 |---|---|
 | Before building | Two tests to add to [06-phases.md](06-phases.md) §1: that an App with Administration at read level gets traffic, and whether a small tap shows in Homebrew's public files |
 | 1 | The GitHub App with the permissions of §4.1. The Learner and the Auditor on a repository, with the checks of §5.1. `install_paths`. Rulebook entries for lists, registries and developer communities with their gates. Traffic collection starts here, because every day not collected is lost. 06 has this one collector in phase 1, ahead of the others in phase 3 |
-| 2 | `oss.repo_fix` pull requests. Release notes as draft releases. Briefs for lists and launches on `Brief`, with "Check my text" and "I posted it". Issue replies as Assisted drafts, sent as the maintainer. `tasks.gates` and `task.gate_check`. The install test |
+| 2 | `oss.repo_fix` pull requests, opened by the supervisor with no person, and the row of the autonomy table that can make them wait. Release notes as draft releases. Briefs for lists and launches on `Brief`, with "Check my text" and "I posted it", offered as optional work that blocks nothing. Issue replies as Assisted drafts, sent as the maintainer after their own yes, with the notices of [28-running-alone.md](28-running-alone.md) §8 for a reply that waits. Plan items accepted by default after the wait. `tasks.gates` and `task.gate_check`. The install test |
 | 3 | The remaining collectors of §4.2. Time to first response. `ProductOpenSource` in full. The Listener on the product's own issues, and the watch on list pull requests. Install paths and fixes for chapter 10's install trial |
 | 5 | Reading a registry that has no API through the browser |
 | 7 | Lists, registries and their gates in `AdminRulebook`, with re-verification of each list's contributing file |

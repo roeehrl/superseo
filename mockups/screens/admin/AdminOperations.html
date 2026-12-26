@@ -140,7 +140,7 @@ crumbs: Platform / Operations
             <tbody>
               <tr><th scope="row"><div class="cell2"><span class="mono strong small">sample.answer</span><span class="mono xs faint">job 48112 · Mon 16:41</span></div></th><td><div class="cell"><span class="pdot mrfix"></span><div class="cell2"><span class="small strong">MrFix</span><span class="xs faint">Codonic</span></div></div></td><td class="small">Gemini’s page did not finish loading in 90 s. The answer was asked again by a new job and stored at 17:22.</td><td class="num">5 of 5</td><td><span class="chip danger">Failed</span></td><td><button type="button" class="btn sm ghost">Dismiss</button></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="mono strong small">sample.answer</span><span class="mono xs faint">job 48207 · Mon 16:58</span></div></th><td><div class="cell"><span class="pdot mrfix"></span><div class="cell2"><span class="small strong">MrFix</span><span class="xs faint">Codonic</span></div></div></td><td class="small">Same cause, same engine. Asked again and stored at 17:22. The round is complete: 448 answers.</td><td class="num">5 of 5</td><td><span class="chip danger">Failed</span></td><td><button type="button" class="btn sm ghost">Dismiss</button></td></tr>
-              <tr><th scope="row"><div class="cell2"><span class="mono strong small">notify.push</span><span class="mono xs faint">job 49630 · Tue 08:01</span></div></th><td><div class="cell"><span class="pdot" style="background: var(--ink-3)"></span><div class="cell2"><span class="small strong">Device</span><span class="xs faint">Codonic</span></div></div></td><td class="small">The push service answered <span class="mono xs">DeviceNotRegistered</span>. The token was removed. The same notice went out by email.</td><td class="num">1 of 1</td><td><span class="chip danger">Failed</span></td><td><button type="button" class="btn sm ghost">Dismiss</button></td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="mono strong small">notify.send</span><span class="mono xs faint">job 49630 · Tue 08:01</span></div></th><td><div class="cell"><span class="pdot" style="background: var(--ink-3)"></span><div class="cell2"><span class="small strong">Device</span><span class="xs faint">Codonic</span></div></div></td><td class="small">The push service answered <span class="mono xs">DeviceNotRegistered</span>. The token was removed. The same notice went out by email.</td><td class="num">1 of 1</td><td><span class="chip danger">Failed</span></td><td><button type="button" class="btn sm ghost">Dismiss</button></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="mono strong small">collect.appstore_reports</span><span class="mono xs faint">job 49212 · Tue 02:14</span></div></th><td><div class="cell"><span class="pdot pad"></span><div class="cell2"><span class="small strong">Pad</span><span class="xs faint">Codonic</span></div></div></td><td class="small">App Store Connect answered <span class="mono xs">429</span> on one report segment. The file is kept 35 days, so there is room.</td><td class="num">3 of 5</td><td><div class="cell2" style="align-items: flex-start"><span class="chip wait">Retrying</span><span class="mono xs faint mt4">next 10:14</span></div></td><td><button type="button" class="btn sm">Run now</button></td></tr>
               <tr><th scope="row"><div class="cell2"><span class="mono strong small">mail.sync</span><span class="mono xs faint">job 49801 · Tue 09:39</span></div></th><td><div class="cell"><span class="pdot" style="background: var(--ink-3)"></span><div class="cell2"><span class="small strong">Mailbox</span><span class="xs faint">Codonic</span></div></div></td><td class="small">Gmail answered <span class="mono xs">503</span>. The push watch is still valid, so nothing is missed.</td><td class="num">2 of 8</td><td><div class="cell2" style="align-items: flex-start"><span class="chip wait">Retrying</span><span class="mono xs faint mt4">next 09:44</span></div></td><td><button type="button" class="btn sm">Run now</button></td></tr>
             </tbody>
@@ -174,7 +174,7 @@ crumbs: Platform / Operations
               <span class="strong">All outbound sending</span>
               <span class="chip wait">Confirming</span>
             </div>
-            <p class="small dim">Holds every email, every post by API and every browser write, for every organization. Reading, collecting and drafting go on. Approvals already given stay valid.</p>
+            <p class="small dim">Holds every email, every post by API and every browser write, for every organization, standing releases included. Reading, collecting and drafting go on. Approvals already given stay valid.</p>
           </div>
 
           <div class="col g12" style="border: 1px solid var(--danger); border-radius: var(--r2); padding: 14px; background: var(--chart)">
@@ -228,6 +228,28 @@ crumbs: Platform / Operations
 
     </div>
   </div>
+  <section class="card">
+    <div class="card-h">[[ic:bell]]<h3>Notices · 24 hours</h3><span class="small faint">How the platform reached a person when it needed one · counts only, never the text</span></div>
+    <div class="cols c200" style="gap: 0; border-bottom: 1px solid var(--line)">
+      <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Sent</span><span class="display" style="font-size: 24px; line-height: 28px">16</span><span class="small dim">3 stops · 7 needs you · 6 for your information</span></div>
+      <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Nudged</span><span class="display" style="font-size: 24px; line-height: 28px">2</span><span class="small dim">Both for Monday’s hand-off, at 16:25 and 16:40</span></div>
+      <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><span class="eyebrow">Sent to a backup</span><span class="display" style="font-size: 24px; line-height: 28px">0</span><span class="small dim">The last was Sat 9 Jan at 20:40, a stop nobody had acted on for 4 hours</span></div>
+      <div class="col g4" style="padding: 14px 16px"><span class="eyebrow">Not acted on</span><span class="display" style="font-size: 24px; line-height: 28px">8</span><span class="small dim">1 stop, sent at 09:40 · 7 needs you, none past its date</span></div>
+    </div>
+    <div class="scrollx">
+      <table class="t dense" style="min-width: 760px">
+        <thead><tr>
+          <th scope="col" style="width: 20%">Job</th><th scope="col" style="width: 37%">What it sends</th><th scope="col" style="width: 8%">Done</th><th scope="col" style="width: 8%">Failed</th><th scope="col" style="width: 27%">Next</th>
+        </tr></thead>
+        <tbody>
+          <tr><th scope="row"><div class="cell2"><span class="mono strong small">notify.send</span><span class="xs faint">One job for each person and channel</span></div></th><td class="small">A notice when its event arrives: in the app, by push, by email. A stop goes by all three at once, whatever the hour.</td><td class="num">64</td><td class="num c-danger">1</td><td class="small dim">As events arrive</td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono strong small">notify.nudge</span><span class="xs faint">Only while nobody has acted</span></div></th><td class="small">The same notice again. A stop after 1 hour and after 4 hours, when it also goes to the backup person, then once a day. A hand-off after 5 and 20 minutes. A needs-you notice once, 24 hours before its date.</td><td class="num">2</td><td class="num faint">0</td><td><div class="cell2"><span class="mono xs c-wait">09:45</span><span class="small dim">The hand-off of 09:40, unless someone acts first</span></div></td></tr>
+          <tr><th scope="row"><div class="cell2"><span class="mono strong small">notify.digest</span><span class="xs faint">One email a person</span></div></th><td class="small">What needs them, what went out by itself, what was decided without them, and until when it runs alone.</td><td class="num">4</td><td class="num faint">0</td><td><div class="cell2"><span class="mono xs faint">Wed</span><span class="small dim">Each person at their own hour</span></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-f"><span class="src">notification_deliveries · queue notify · Mon 09:42 to Tue 09:42 UTC</span><span class="grow"></span><span>A notice stops nudging the moment anyone acts on it, and says who did.</span></div>
+  </section>
   <section class="card">
     <div class="card-h">[[ic:clock]]<h3>Next on the clock</h3><span class="small faint">Scheduled and retrying · UTC</span></div>
     <div class="cols c160" style="gap: 0">

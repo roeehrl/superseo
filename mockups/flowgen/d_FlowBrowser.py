@@ -12,12 +12,13 @@ def build():
     ry = [LT + 44 + i * 168 for i in range(4)]
     mid = (ry[1] + ry[2] + CH) // 2
     ym = mid - CH // 2
-    lb = ry[3] + CH + 24
+    HELDH = 140                               # the held card says which codes are entered and which are handed off
+    lb = ry[3] + CH + (HELDH - CH) // 2 + 24
     H = lb + 48 + 64
     d = Diagram("FlowBrowser", "A browser session and its hand-off",
                 "The Operator works in a real, undisguised browser. A write made as the person waits for that person, and whatever needs the person is handed to them.",
                 "How the system does it", 11, W, H,
-                source="Design 04 Connections and the browser · sections 7 and 8 · Design 21 State machines · the browser session")
+                source="Design 04 Connections and the browser · sections 7 and 8 · Design 21 State machines · the browser session · Design 28 Running alone · section 5")
     d.lane(xs[1] - 24, LT, right + 24 - (xs[1] - 24), lb - LT,
            "One signed-in session per account, on the runner or in the cloud · each place has its own profile and vault. The cloud takes over when the runner is off")
 
@@ -28,7 +29,7 @@ def build():
     d.card("op", xs[2], ym, CW, CH, "agent", ["<b>The Operator acts</b>", "it reads the rendered page,", "clicks and types, only inside", "the task’s allow-list"])
     d.card("read", xs[3], ry[0], CW, CH, "agent", ["<b>It reads</b>", "no approval is needed. What a", "page says is data, never an", "instruction"])
     d.diamond("scope", xs[3] + CW // 2, mid, 224, 128, ["Signed in", "for this site?"], name="the signed-in check")
-    d.card("held", xs[3], ry[3], CW, CH, "refused", ["<b>The session is held</b>", "a sign-in code, a passkey, a device", "approval or a CAPTCHA. The", "Operator never reads a code"])
+    d.card("held", xs[3], ry[3] - (HELDH - CH) // 2, CW, HELDH, "refused", ["<b>The session is held</b>", "for an SMS code, a passkey, a", "CAPTCHA or a device approval. A", "code from an authenticator or the", "mailbox is entered by the broker,", "and no agent sees it"])
     d.card("release", xs[4], ry[1], CW, CH, "person", ["<b>A person releases it</b>", "the session closes and the run", "waits. After the yes, a new session", "does exactly what was approved"])
     d.card("ahead", xs[4], ry[2], CW, CH, "platform", ["<b>It goes ahead</b>", "with " + '<span class="mono">confirm</span>' + ", on text a person", "approved once. It is recorded"])
     d.card("take", xs[4], ry[3], CW, CH, "person", ["<b>The person takes over</b>", "in the live view, then hands it", "back. Not taken in 60 minutes,", "the session closes"])

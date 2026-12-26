@@ -14,17 +14,20 @@ such as (D33), point to the owner's decisions in
 The groups, the three effects, the three strengths of release and the tools are from
 [01](01-operations-and-mcp.md). The names of the single operations are proposed here, and this
 chapter wins where another chapter uses a different name (§9). Screen names are the mockup
-screens listed at the end of `mockups/kit/BRIEF.md`.
+screens listed at the end of `mockups/kit/BRIEF.md`. Standing approvals, decisions taken when
+nobody answers, sign-in codes and notices are from
+[28-running-alone.md](28-running-alone.md) (D59 to D62), and that chapter is the home of
+their rules.
 
-There are 458 operations in the main registry and 157 in the admin registry.
+There are 482 operations in the main registry and 157 in the admin registry.
 
-## 1. How to read a line  (Decided in outline, D32 to D34)
+## 1. How to read a line  (Decided in outline, D32 to D34, D59)
 
 | Column | Meaning |
 |---|---|
 | Operation | `group.verb`, or `group.object_verb` when the group holds more than one kind of record: `draft.save`, `outreach.sequence_start` |
 | Effect | `READ` changes nothing except logs. `WRITE` changes records inside the platform. `DANGER` deletes, spends, stops or starts work for many, loosens a guard, or changes something outside the platform that other people can see |
-| Release | `none`: it runs. `confirm`: it runs only with `confirm: true` (D33). `person`: it stores an approval request and answers `pending_approval`, whoever called it (D33) |
+| Release | `none`: it runs. `confirm`: it runs only with `confirm: true` (D33). `person`: nothing leaves without a person's yes, whoever called it (D33). The yes is for that exact item, or it is a standing approval the item is inside (D59). So the call stores an approval row and answers `pending_approval`, or it answers `released` with `released_under` ([28-running-alone.md](28-running-alone.md) §2.3) |
 | Agents | `yes`, or `never` with the screen where a person does it (D34, §6) |
 | Lowest role | The lowest role that may call it: Viewer, Member, Admin or Owner in the main app. Read-only support, Scoped admin, Admin or Owner in the admin app, written Support, Scoped, Admin, Owner. "Signed in" means any signed-in person, with or without a membership |
 | Seen on | The screen where the result is seen. It is the registry's `show` field, and what `show.link` in an answer points to |
@@ -50,7 +53,9 @@ platform agent holds only the fixed list of its type
 | One route, one line, one effect | Where one act can be free or paid, or safe or dangerous, it is two lines: `metric.collect` and `metric.collect_paid` |
 | Release is fixed | With one exception, a `DANGER` line. `browser.act` is `person` inside a signed-in scope and `confirm` outside one (D26). The parity test runs both branches |
 | `confirm` for a platform agent | A platform agent passes `confirm: true` itself, as a system caller. The autonomy table can turn that into a wait for a person, row by row ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) |
-| `person` for everyone | A `person` line answers `pending_approval` to the page, to a platform agent and to a coding agent alike. The approval is given with `approval.give`, by a person, under their own session |
+| `person` for everyone | A `person` line answers the same to the page, to a platform agent and to a coding agent. It answers `released` with `released_under` when the item is inside an active standing approval and its text was written by a platform writing agent or by a member, and `pending_approval` otherwise. Text that a person's coding agent supplied always answers `pending_approval`. The yes for one item is `approval.give`. A standing approval is `standing.give`. Each is given by a person, under their own session (D59) |
+| A standing approval gets stricter by anyone, wider by a person only | Any caller may propose one, make one stricter, pause it or end it: `standing.propose`, `standing.tighten`, `standing.pause`, `standing.end`. Only a person gives, renews or resumes one. A wider scope is a new standing approval (28 §2.5) |
+| A decision that waits has a time | A proposed plan item, a proposed campaign, a proposed audience, a proposed revision, a proposed lesson, a prompt set version that waits and an open question each carry `answer_by` and `default_action`. When the time passes the platform takes its recommended option if that can be undone, and writes `decision.defaulted`. `decision.list` reads them across records, and `decision.undo` takes one back (D61, 28 §4) |
 | A line a person's role decides | Where the sentence says "needs an admin" for part of what the line does, the handler checks the role for that part and refuses with the role needed |
 | Every write is idempotent | `WRITE` and `DANGER` take an idempotency key. A repeat returns the first answer and acts once (01 §9) |
 | Every change writes an event | In the same transaction as the change. The events that move a record's state are in [21-state-machines.md](21-state-machines.md) |
@@ -63,9 +68,12 @@ The verbs mean the same thing in every group.
 | `list`, `get` | Read many, read one |
 | `add`, `create`, `update`, `remove`, `delete` | Plain records, changed field by field. `remove` takes something out of use and keeps its history. `delete` erases |
 | `save` | Create or change, in one call, a record that is authored whole or kept in versions: a draft, a profile, an audience, a campaign, an insight, an instruction layer |
-| `propose` | Create something that waits for a person's yes: a fact, a plan item, a revision, a lesson |
-| `confirm`, `accept`, `reject`, `dispute` | A person's decision on something proposed. None of them is a release. A release is always `approval.give` |
-| `request`, `start` on a `person` line | Ask for a release |
+| `propose` | Create something that waits for a person's yes: a fact, a plan item, a revision, a lesson, a standing approval |
+| `confirm`, `accept`, `reject`, `dispute` | A person's decision on something proposed. None of them is a release. A release is always `approval.give` for one item, or `standing.give` for a scope |
+| `give`, `decline`, `renew`, `resume` on a standing approval | A person's yes or no to a scope. Never an agent |
+| `tighten`, `end` | Make a standing approval stricter, or stop it for good. Any caller |
+| `undo` | Take back a decision the platform took when nobody answered |
+| `request`, `start`, `send` on a `person` line | Ask for a release. The answer says whether it waits for a person or left under a standing approval |
 | `start`, `stop`, `pause`, `resume` | Work that runs |
 | `activate`, `promote`, `rollback` | Which version is the current one. `activate` and `promote` make a draft current. `rollback` makes an earlier one current again |
 | `set` | One setting |
@@ -77,9 +85,11 @@ The verbs mean the same thing in every group.
 The same envelope for every operation and every tool, on both servers.
 
 ```
-status      ok | pending_approval | needs_confirm | refused
+status      ok | released | pending_approval | needs_confirm | refused
 data        the result, when status is ok
 approval    { id, state, fingerprint, expires_at, link }      when pending_approval
+released_under { standing_approval_id, approval_id, fingerprint, leaves_at, link }
+                                                              when released
 would       what would happen and what it would cost           when needs_confirm
 refusal     { reason, needs, field, next }                     when refused
 outside     [ { from, source, read_at, text } ]                text from outside, as data
@@ -89,18 +99,24 @@ event       the number of the event this call wrote            for superseo_wait
 show        { while, result, link }
 ```
 
+`released` is **new** with D59. It means: the item is inside an active standing approval,
+every condition of [28-running-alone.md](28-running-alone.md) §2.3 held, and an approval row
+of the kind `standing` was stored for it. `released_under` names the standing approval and
+that row. `leaves_at` is when the sender takes it: now, after the standing approval's hold, or
+at the next free slot when a cap is full. Until then `approval.cancel` stops it.
+
 `refusal.reason` is one of a closed list.
 
 | Reason | When | `next` says |
 |---|---|---|
 | `level` | The agent login's level is too low | The level needed, and that the person approves a new login on `OAuthApprove` |
 | `role` | The person's role is too low | The role needed |
-| `never` | The line is out of an agent's reach | The screen where the person does it, with its link |
+| `never` | The line is out of an agent's reach | The screen where the person does it, with its link. For a standing approval: what the agent may do instead, which is to propose one, make one stricter, pause it or end it |
 | `not_found` | No such record in this organization. A record of another organization answers the same | |
 | `invalid` | An input is wrong | The field and the allowed values |
 | `state` | The record's state does not allow it | The state it is in, and the operation that fits |
 | `guardrail` | A check that cannot be overridden failed | The check and the words it flagged |
-| `limit` | A rate limit, a cap or a pacing limit | Which, and when to try again |
+| `limit` | A rate limit, a cap or a pacing limit | Which, and when to try again. A full cap of a standing approval is not a refusal: the item is `released` with a later `leaves_at` |
 | `budget` | The budget above the call is spent | Which budget, and who may raise it |
 | `switch` | A pause or a kill switch is on | Which switch. On the main server it never names an admin operation: "ask SuperSEO support" |
 | `scope` | A platform agent named a record of another product | |
@@ -108,9 +124,14 @@ show        { while, result, link }
 
 ## 3. The main registry
 
-43 groups, in the order of [01](01-operations-and-mcp.md) §2. Two groups are **new**:
-`store` and `asset`, which [chapter 11](11-engine-stores.md) introduced. They are placed after
-`account`. The group `metric` also holds the search report, the query groups and the
+46 groups, in the order of [01](01-operations-and-mcp.md) §2. Five groups are **new**.
+`store` and `asset` are from [chapter 11](11-engine-stores.md), and are placed after
+`account`. `standing`, `decision` and `weekly` are from
+[chapter 28](28-running-alone.md), and are placed after `link`. The other lines that chapter
+28 adds are in groups that existed: `settings.default_wait_set`,
+`settings.backup_person_set`, `queue.runway_get`, `venue.autopost_set`,
+`account.code_source_set`, `notification.rule_list`, `notification.delivery_list` and
+`notification.snooze`. The group `metric` also holds the search report, the query groups and the
 annotations, and `venue` also holds opportunities and listings, because the first design has
 no group of their own for them. A listing test is a store experiment and has its lines in
 `store`, not in `metric` (§9).
@@ -128,7 +149,7 @@ The organization itself, its pause switches, its logs, exports and deletion.
 | `org.search` | `READ` | `none` | yes | Viewer | `CommandPalette` | Finds records by words across products, tasks, drafts, leads, venues and runs. |
 | `org.agents_pause` | `DANGER` | `confirm` | yes | Admin | `Control` | Stops every run of the organization. A running step finishes and nothing new starts (D43). |
 | `org.agents_resume` | `DANGER` | `confirm` | yes | Admin | `Control` | Lets the organization's runs start again. |
-| `org.outbound_pause` | `DANGER` | `confirm` | yes | Admin | `Control` | Stops every email, post and browser write of the organization. Approved work waits. |
+| `org.outbound_pause` | `DANGER` | `confirm` | yes | Admin | `Control` | Stops every email, post and browser write of the organization, releases under a standing approval included. Approved work waits. |
 | `org.outbound_resume` | `DANGER` | `confirm` | yes | Admin | `Control` | Lets approved work go out again. Each send is checked again as it leaves. |
 | `org.audit_list` | `READ` | `none` | yes | Admin | `AccessLog` | Lists changes from the audit log: who, through what, which record and the outcome. |
 | `org.access_list` | `READ` | `none` | yes | Admin | `AccessLog` | Lists recorded reads: files an agent read, recordings watched, support sessions. |
@@ -178,17 +199,19 @@ The organization's settings, the autonomy table, breakpoints, route overrides.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `settings.get` | `READ` | `none` | yes | Viewer | `Settings` | Returns the settings, the autonomy table, the breakpoints and the route overrides. |
+| `settings.get` | `READ` | `none` | yes | Viewer | `Settings` | Returns the settings, the autonomy table, the breakpoints, the route overrides, how long a decision waits for a person (`default_wait_hours`) and the backup person. |
 | `settings.update` | `WRITE` | `none` | yes | Admin | `Settings` | Changes languages, reminder times, `lesson_review`, `share_lessons` and the organization's own level. |
 | `settings.approver_rule_set` | `DANGER` | `confirm` | yes | Admin | `Settings` | Sets who may approve a release: any member, admins only, or the owner of the account (D45). |
 | `settings.approval_expiry_set` | `WRITE` | `none` | yes | Admin | `Settings` | Sets how long an approval request waits, from 1 to 14 days. |
-| `settings.autonomy_set` | `DANGER` | `confirm` | yes | Admin | `Control` | Changes one row of the autonomy table. Refused if it would loosen the release rule. |
+| `settings.autonomy_set` | `DANGER` | `confirm` | yes | Admin | `Control` | Changes one row of the autonomy table. Refused if it would loosen the release rule. A standing approval is never set here: a person gives one with `standing.give`. |
 | `settings.breakpoint_set` | `WRITE` | `none` | yes | Admin | `Control` | Adds a breakpoint from the closed list of chapter 23 §15. |
 | `settings.breakpoint_remove` | `DANGER` | `confirm` | yes | Admin | `Control` | Removes a breakpoint. |
-| `settings.route_override_set` | `DANGER` | `confirm` | yes | Admin | `VenueDetail` | Overrides one site's route for this organization (D30). |
+| `settings.route_override_set` | `DANGER` | `confirm` | yes | Admin | `VenueDetail` | Overrides one site's route for this organization (D30). It changes the route only. The platform's own text goes out on a by-hand site only after `venue.autopost_set`. |
 | `settings.route_override_clear` | `WRITE` | `none` | yes | Admin | `VenueDetail` | Returns a site to the rulebook's route. |
-| `settings.signin_switch_set` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Turns sign-in by the platform from the vault on or off (D25). |
+| `settings.signin_switch_set` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Turns sign-in by the platform from the vault on or off (D25). Off, the platform enters no sign-in code either. |
 | `settings.retention_set` | `DANGER` | `confirm` | yes | Admin | `Data` | Shortens or restores how long raw files, recordings and run content are kept. |
+| `settings.default_wait_set` | `DANGER` | `confirm` | yes | Admin | `Control` | Sets how long a decision waits for a person before the platform takes its own recommended option, where that can be undone: 0 to 168 hours, 24 by default (D61). At 0 such a decision is taken at once. |
+| `settings.backup_person_set` | `WRITE` | `none` | yes | Admin | `Settings` | Names the member who is also told when a `stop` notice is not acted on in 4 hours, or clears the name. |
 
 ### `product`
 
@@ -203,9 +226,9 @@ Registered products and their profiles.
 | `product.diagram_get` | `READ` | `none` | yes | Viewer | `Diagrams` | Returns one diagram of a product as nodes and links: the strategy map, the flow, the relationship graph, the keyword map or the community map. |
 | `product.update` | `WRITE` | `none` | yes | Member | `ProductProfile` | Changes the name, type, languages and the weekly minutes the person can give. |
 | `product.learn` | `WRITE` | `none` | yes | Member | `Onboard2Learning` | Starts the Learner again on all sources or on one. |
-| `product.profile_get` | `READ` | `none` | yes | Viewer | `ProductProfile` | Returns the profile, its versions and the questions still open. |
+| `product.profile_get` | `READ` | `none` | yes | Viewer | `ProductProfile` | Returns the profile, its versions and the questions still open, each with its `answer_by`. |
 | `product.profile_save` | `WRITE` | `none` | yes | Member | `ProductProfile` | Saves a new version of the profile as proposed. |
-| `product.question_answer` | `WRITE` | `none` | yes | Member | `Onboard3Profile` | Answers one of the open questions about the product. |
+| `product.question_answer` | `WRITE` | `none` | yes | Member | `Onboard3Profile` | Answers one of the open questions about the product. Until it is answered, drafts are written without the claim it is about: a question stops no other work, and no fact is confirmed by default (D61). |
 | `product.profile_confirm` | `DANGER` | `confirm` | yes | Member | `Onboard3Profile` | Confirms a proposed version of the profile as one act: its type, its audiences, and every fact and never-say entry the person kept in it. The confirmation names the counts. It starts the audits and the plan. No platform agent holds this line. |
 | `product.pause` | `DANGER` | `confirm` | yes | Admin | `Control` | Stops all runs and all outbound work for one product. |
 | `product.resume` | `DANGER` | `confirm` | yes | Admin | `Control` | Lets one product's runs and outbound work start again. |
@@ -272,7 +295,7 @@ The groups of people a product is for.
 | `audience.list` | `READ` | `none` | yes | Viewer | `ProductProfile` | Lists a product's audiences with their state. |
 | `audience.get` | `READ` | `none` | yes | Viewer | `Campaign` | Returns one audience with its traits, roles, disqualifiers and signals. |
 | `audience.save` | `WRITE` | `none` | yes | Member | `ProductProfile` | Saves an audience as proposed. |
-| `audience.confirm` | `WRITE` | `none` | yes | Member | `Campaign` | Confirms a proposed audience. |
+| `audience.confirm` | `WRITE` | `none` | yes | Member | `Campaign` | Confirms a proposed audience. One that nobody answers by its `answer_by` is confirmed by default when it is inside the budget and needs no new connection or account (D61). |
 | `audience.remove` | `DANGER` | `confirm` | yes | Member | `ProductProfile` | Removes an audience. Refused while a campaign uses it. |
 
 ### `plan`
@@ -283,8 +306,8 @@ Plans and plan items with their decision records.
 |---|---|---|---|---|---|---|
 | `plan.get` | `READ` | `none` | yes | Viewer | `ProductPlan` | Returns the current plan with its items, their gates and their states. |
 | `plan.version_list` | `READ` | `none` | yes | Viewer | `ProductPlan` | Lists earlier versions of the plan with what changed. |
-| `plan.item_get` | `READ` | `none` | yes | Viewer | `ProductPlan` | Returns one plan item with its whole decision record. |
-| `plan.item_propose` | `WRITE` | `none` | yes | Member | `ProductPlan` | Proposes a plan item with its decision record. |
+| `plan.item_get` | `READ` | `none` | yes | Viewer | `ProductPlan` | Returns one plan item with its whole decision record. A proposed item carries `answer_by` and `default_action`: what the platform does if nobody answers by then. |
+| `plan.item_propose` | `WRITE` | `none` | yes | Member | `ProductPlan` | Proposes a plan item with its decision record. It gets `answer_by` and `default_action`: an item inside the budget that needs no new connection is accepted when nobody answers in time, and any other keeps waiting (D61). |
 | `plan.item_revise` | `WRITE` | `none` | yes | Member | `ProductPlan` | Changes a proposed or disputed item. It becomes proposed again. |
 | `plan.item_accept` | `WRITE` | `none` | yes | Member | `Onboard4Plan` | Accepts a proposed item, which lets the supervisor make its tasks. |
 | `plan.item_dispute` | `WRITE` | `none` | yes | Member | `Onboard4Plan` | Disputes an item with a reason, and opens a chat thread anchored to it. |
@@ -301,7 +324,7 @@ Campaigns: one product, one audience.
 | `campaign.list` | `READ` | `none` | yes | Viewer | `ProductOverview` | Lists a product's campaigns with state, audience and progress. |
 | `campaign.get` | `READ` | `none` | yes | Viewer | `Campaign` | Returns one campaign: audience, venues, tasks, budget and results. |
 | `campaign.save` | `WRITE` | `none` | yes | Member | `Campaign` | Makes or changes a campaign as proposed. |
-| `campaign.confirm` | `WRITE` | `none` | yes | Member | `Campaign` | Confirms a proposed campaign, its audience and its venues. |
+| `campaign.confirm` | `WRITE` | `none` | yes | Member | `Campaign` | Confirms a proposed campaign, its audience and its venues. One that nobody answers by its `answer_by` is confirmed by default when it is inside the budget and needs no new connection or account, and that can be undone until its first item has left (D61). |
 | `campaign.pause` | `WRITE` | `none` | yes | Member | `Campaign` | Pauses a campaign. Its tasks and sequences wait. |
 | `campaign.resume` | `WRITE` | `none` | yes | Member | `Campaign` | Resumes a paused campaign. |
 | `campaign.finish` | `WRITE` | `none` | yes | Member | `Campaign` | Ends a campaign as finished. Its results stay. |
@@ -330,9 +353,10 @@ The daily queue.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `queue.get` | `READ` | `none` | yes | Viewer | `Main` | Returns today's queue for one person in its three groups, with the minutes of each task. |
+| `queue.get` | `READ` | `none` | yes | Viewer | `Main` | Returns today's queue for one person in its three groups, with the minutes of each task. By-hand tasks are optional, and no task in the queue stops the rest. |
 | `queue.calendar` | `READ` | `none` | yes | Viewer | `Calendar` | Returns tasks, gates and dated changes by day. |
 | `queue.refresh` | `WRITE` | `none` | yes | Member | `Main` | Asks the supervisors to prepare the queue again now. |
+| `queue.runway_get` | `READ` | `none` | yes | Viewer | `Main` | Returns until when the planned outward work can go on if no person does anything: the streams with their dates, each product's date, and for the organization its first stop, with what stops and what a person can do now to move it, and the date it runs alone until. |
 
 ### `draft`
 
@@ -342,24 +366,24 @@ Drafts, their versions and their checks.
 |---|---|---|---|---|---|---|
 | `draft.list` | `READ` | `none` | yes | Viewer | `Approvals` | Lists drafts by product, venue and state. |
 | `draft.get` | `READ` | `none` | yes | Viewer | `Draft` | Returns a draft or a brief with its versions, their authors and the result of each check. |
-| `draft.summary` | `READ` | `none` | yes | Viewer | `Instructions` | Returns, over a period, how one role's drafts fared (approved as written, edited, sent back) and how often each of the eight checks stopped a draft. |
+| `draft.summary` | `READ` | `none` | yes | Viewer | `Instructions` | Returns, over a period, how one role's drafts fared (approved as written, edited, sent back, released under a standing approval) and how often each of the eight checks, or the second reader, stopped a draft. |
 | `draft.check` | `READ` | `none` | yes | Member | `Brief` | Runs the checks that code makes on a text and returns the problems. Saves nothing. |
 | `draft.save` | `WRITE` | `none` | yes | Member | `Draft` | Saves a new version with its author, and runs the eight checks on it. |
 | `draft.recheck` | `WRITE` | `none` | yes | Member | `Draft` | Runs the checks again on the current version. |
-| `draft.check_override` | `DANGER` | `confirm` | yes | Member | `Draft` | Accepts one flag that may be overridden, with a reason shown on the approval (chapter 23 §11). |
+| `draft.check_override` | `DANGER` | `confirm` | yes | Member | `Draft` | Accepts one flag that may be overridden, with a reason shown on the approval (chapter 23 §11). A version with an accepted flag never leaves under a standing approval: it waits for a person's yes. |
 | `draft.discard` | `WRITE` | `none` | yes | Member | `Draft` | Discards a draft. An open approval request for it is withdrawn. |
 
 ### `approval`
 
-Releases by a person.
+Releases: a person's yes for one item, and the row of every item that left under a standing approval.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `approval.list` | `READ` | `none` | yes | Viewer | `Approvals` | Lists approval requests by state. |
-| `approval.get` | `READ` | `none` | yes | Viewer | `ApprovalDetail` | Returns one request: the exact payload, its fingerprint, its state and what happens after. |
-| `approval.request` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks a person to release one exact payload: a draft version, by one account and route. |
-| `approval.cancel` | `WRITE` | `none` | yes | Member | `Approvals` | Withdraws a request that is still waiting. |
-| `approval.give` | `DANGER` | `confirm` | never: ApprovalDetail | Member | `ApprovalDetail` | Approves a waiting request under the person's own session, with the hash the page showed. |
+| `approval.list` | `READ` | `none` | yes | Viewer | `Approvals` | Lists approval rows by state and by kind: `item` for a request that waits for a person's yes, `standing` for an item that left under a standing approval, `breakpoint` for a request a breakpoint made. |
+| `approval.get` | `READ` | `none` | yes | Viewer | `ApprovalDetail` | Returns one approval row: its kind (`item`, `standing` or `breakpoint`), the exact payload, its fingerprint, its state, why it waits for a person or which standing approval it left under, what the second reader said, and what happens after. |
+| `approval.request` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks for the release of one exact payload: a draft version, by one account and route. Answers `released` with `released_under` when the payload is inside an active standing approval and its text is the platform's or a member's (chapter 28 §2.3). Otherwise it stores a request for a person and answers `pending_approval`. |
+| `approval.cancel` | `WRITE` | `none` | yes | Member | `Approvals` | Withdraws a request that is still waiting, or stops an approved item that has not left yet, such as one in the hold of a standing approval. |
+| `approval.give` | `DANGER` | `confirm` | never: ApprovalDetail | Member | `ApprovalDetail` | Approves a waiting request under the person's own session, with the hash the page showed. It is the yes for one item: a standing approval is given with `standing.give`. |
 | `approval.send_back` | `WRITE` | `none` | never: ApprovalDetail | Member | `ApprovalDetail` | Sends a waiting request back with a note. |
 
 ### `placement`
@@ -368,7 +392,7 @@ What went out, and where.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `placement.list` | `READ` | `none` | yes | Viewer | `Placements` | Lists placements by product, venue, route and state. |
+| `placement.list` | `READ` | `none` | yes | Viewer | `Placements` | Lists placements by product, venue, route, state and how each was released: a person's yes for the item, a standing approval, or by hand. |
 | `placement.get` | `READ` | `none` | yes | Viewer | `Placements` | Returns one placement with its address, link, live checks and replies. |
 | `placement.record` | `WRITE` | `none` | yes | Member | `Main` | Records that the person posted by hand, with the address, so tracking starts. |
 | `placement.verify` | `WRITE` | `none` | yes | Member | `Placements` | Records that a placement was seen live, with the evidence. |
@@ -390,6 +414,43 @@ Tagged links.
 | `link.stats` | `READ` | `none` | yes | Viewer | `NumberLineage` | Returns visits and clicks per tag, with source and date. |
 | `link.retire` | `DANGER` | `confirm` | yes | Member | `Placements` | Stops a short link from redirecting. |
 
+### `standing`
+
+New group (chapter 28). Standing approvals: a scope a person approves once, and what left under it.
+
+| Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
+|---|---|---|---|---|---|---|
+| `standing.list` | `READ` | `none` | yes | Viewer | `StandingApprovals` | Lists standing approvals by product and state, each with its scope in one sentence, its caps, what left under it and when it ends. |
+| `standing.get` | `READ` | `none` | yes | Viewer | `StandingApprovalDetail` | Returns one standing approval: scope, caps, budget and what is spent, dates, hold, its three example drafts, its fingerprint, its state and, when it paused itself, which trip. |
+| `standing.preview` | `READ` | `none` | yes | Member | `StandingApprovalDetail` | Says what would have left under a scope in the last 28 days and what would leave in the next 14, with three example drafts and their checks. Stores nothing. |
+| `standing.propose` | `WRITE` | `none` | yes | Member | `StandingApprovalDetail` | Proposes a standing approval for one product, kind, place, account and route, with caps, a budget and an end date. Nothing leaves under it until a person gives it. |
+| `standing.give` | `DANGER` | `confirm` | never: StandingApprovalDetail | Member | `StandingApprovalDetail` | Gives a proposed standing approval under the person's own session, with the fingerprint the page showed. It ends after 28 days unless another date is set, 90 days at most. Whoever may approve by the approver rule may give it (D45, D59). |
+| `standing.decline` | `WRITE` | `none` | never: StandingApprovalDetail | Member | `StandingApprovalDetail` | Declines a proposed standing approval, with a reason the supervisor reads. |
+| `standing.renew` | `DANGER` | `confirm` | never: StandingApprovalDetail | Member | `StandingApprovalDetail` | Gives an active or paused standing approval a new end date, 90 days ahead at most, with the same scope. A wider scope is a new standing approval. |
+| `standing.tighten` | `WRITE` | `none` | yes | Member | `StandingApprovalDetail` | Makes a standing approval stricter: lower caps, a lower budget, an earlier end or a longer hold. Refused if any value would be looser. |
+| `standing.pause` | `WRITE` | `none` | yes | Member | `StandingApprovals` | Pauses a standing approval. Items in its scope then wait for a person's yes. What already left stays. |
+| `standing.resume` | `DANGER` | `confirm` | never: StandingApprovalDetail | Member | `StandingApprovalDetail` | Lets a paused standing approval release again, after a trip or a person's pause. Refused while the cause of the trip still holds. |
+| `standing.end` | `WRITE` | `none` | yes | Member | `StandingApprovals` | Ends a standing approval for good. Items it released that have not left yet are cancelled. |
+| `standing.release_list` | `READ` | `none` | yes | Viewer | `StandingApprovalDetail` | Lists what left under one standing approval: each item with its approval row, its checks, what the second reader said and its placement. |
+
+### `decision`
+
+New group (chapter 28). What waits for a person's decision, and what was decided when nobody answered.
+
+| Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
+|---|---|---|---|---|---|---|
+| `decision.list` | `READ` | `none` | yes | Viewer | `WeeklyReview` | Lists what waits for a person's decision, each with its `answer_by` and what the platform will do then, and what was decided without a person, each with whether it can still be undone. |
+| `decision.undo` | `WRITE` | `none` | yes | Member | `WeeklyReview` | Undoes one decision that was taken by default. The record waits for a person again and is not decided by default a second time. Refused once it can no longer be undone. |
+
+### `weekly`
+
+New group (chapter 28). The weekly review.
+
+| Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
+|---|---|---|---|---|---|---|
+| `weekly.get` | `READ` | `none` | yes | Viewer | `WeeklyReview` | Returns the review of one week: what went out by itself, how it did, what was decided without a person, standing approvals that end soon or are proposed, open questions, optional by-hand work, and until when the platform runs alone. |
+| `weekly.close` | `WRITE` | `none` | yes | Member | `WeeklyReview` | Closes the caller's review of one week, with who closed it and when. It decides nothing: each act in the review is its own operation. |
+
 ### `venue`
 
 The rulebook as the organization sees it, opportunities and listings.
@@ -397,7 +458,7 @@ The rulebook as the organization sees it, opportunities and listings.
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
 | `venue.list` | `READ` | `none` | yes | Viewer | `Rulebook` | Lists venues with route, text tier, pacing and when each was last verified. |
-| `venue.get` | `READ` | `none` | yes | Viewer | `VenueDetail` | Returns one venue's rulebook entry, the organization's override and the pacing left. |
+| `venue.get` | `READ` | `none` | yes | Viewer | `VenueDetail` | Returns one venue's rulebook entry, the organization's override and the pacing left. For a by-hand site also the "posts as you" switch, what the place says about automated posts and what the account risks. |
 | `venue.search` | `READ` | `none` | yes | Member | `Opportunities` | Searches a venue for conversations by its listening route, within the read budget. |
 | `venue.listen_set` | `WRITE` | `none` | yes | Member | `ProductCommunities` | Sets what the Listener listens for at one venue for one product. |
 | `venue.listen_get` | `READ` | `none` | yes | Viewer | `Opportunities` | Returns what is listened for at one venue for one product, the health of each listening source, and what its paid reads have cost this month. |
@@ -405,6 +466,7 @@ The rulebook as the organization sees it, opportunities and listings.
 | `venue.report` | `WRITE` | `none` | yes | Member | `VenueDetail` | Tells the platform that a rulebook entry looks wrong, with the rule as read. |
 | `venue.request_add` | `WRITE` | `none` | yes | Member | `Rulebook` | Asks the platform to add a place that is not in the rulebook. |
 | `venue.override_set` | `WRITE` | `none` | yes | Admin | `VenueDetail` | Tightens one venue for the organization: a stricter text tier, lower pacing, or a pause. |
+| `venue.autopost_set` | `DANGER` | `confirm` | never: VenueDetail | Admin | `VenueDetail` | Turns "Let the platform post here as me" on or off for one by-hand site and one account (D60). On, the route is the browser signed in as the user, the platform's own draft may go out there, and a standing approval of the kind `browser_post` can be given. Each post still needs a yes, for the item or by a standing approval. The confirmation shows the place's own rule and what the account risks. |
 | `venue.opportunity_list` | `READ` | `none` | yes | Viewer | `Opportunities` | Lists conversations the Listener found, with their score and the reason. |
 | `venue.opportunity_get` | `READ` | `none` | yes | Viewer | `Opportunities` | Returns one conversation as outside text, with why it fits. |
 | `venue.opportunity_add` | `WRITE` | `none` | yes | Member | `Opportunities` | Adds a conversation by its address, to be scored like any other. |
@@ -420,7 +482,7 @@ Connected accounts and their standing.
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
 | `account.list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists accounts with venue, age, standing, promotional share and pacing left. |
-| `account.get` | `READ` | `none` | yes | Viewer | `Accounts` | Returns one account with its history, sessions and placements. |
+| `account.get` | `READ` | `none` | yes | Viewer | `Accounts` | Returns one account with its history, sessions, placements and where its sign-in codes come from (`code_source`). |
 | `account.add` | `WRITE` | `none` | yes | Member | `Accounts` | Records an account the person holds at a venue, by its handle. No credential is given. |
 | `account.update` | `WRITE` | `none` | yes | Member | `Accounts` | Changes an account's label, owner or note, or where its signed-in sessions run (`runs_on`: runner first, cloud only or runner only). |
 | `account.standing_check` | `WRITE` | `none` | yes | Member | `Accounts` | Asks for a fresh reading of an account's age and standing. |
@@ -428,6 +490,7 @@ Connected accounts and their standing.
 | `account.pause` | `WRITE` | `none` | yes | Member | `Accounts` | Pauses all work for one account. |
 | `account.resume` | `DANGER` | `confirm` | yes | Member | `Accounts` | Lets work for a paused account go on. |
 | `account.remove` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Removes an account and its browser profile. Its placements stay. |
+| `account.code_source_set` | `DANGER` | `confirm` | never: Accounts | Admin | `Accounts` | Sets where the platform may take a sign-in code for one account: `none`, `authenticator`, `mailbox_rule` or `both` (D62). The broker types the code. No agent and no screen sees it. |
 
 ### `store`
 
@@ -444,8 +507,8 @@ New group (chapter 11). Store listings, tracked terms, reviews and listing exper
 | `store.experiment_list` | `READ` | `none` | yes | Viewer | `ProductStores` | Lists listing experiments with their state and progress. No result before the read date. |
 | `store.experiment_get` | `READ` | `none` | yes | Viewer | `ProductStores` | Returns one experiment and, after its read date, its result. |
 | `store.experiment_save` | `WRITE` | `none` | yes | Member | `ProductStores` | Saves a planned experiment: element, variant, share, dates, the size that would matter. |
-| `store.experiment_start` | `DANGER` | `person` | yes | Member | `ProductStores` | Asks to start an experiment in the store, or opens the by-hand task that does. |
-| `store.experiment_stop` | `DANGER` | `person` | yes | Member | `ProductStores` | Asks to stop a running experiment in the store. |
+| `store.experiment_start` | `DANGER` | `person` | yes | Member | `ProductStores` | Asks to start an experiment in the store, or opens the by-hand task that does. It always waits for a person's yes: no standing approval covers it. |
+| `store.experiment_stop` | `DANGER` | `person` | yes | Member | `ProductStores` | Asks to stop a running experiment in the store. It always waits for a person's yes. |
 | `store.experiment_record` | `WRITE` | `none` | yes | Member | `ProductStores` | Records what the console shows for an experiment. Refused before its read date. |
 
 ### `asset`
@@ -499,7 +562,7 @@ Mail threads.
 | `thread.get` | `READ` | `none` | yes | Viewer | `Inbox` | Returns one thread, each message as outside text. |
 | `thread.kind_set` | `WRITE` | `none` | yes | Member | `Inbox` | Stores the kind of a reply: the Sorter's result, or a person's correction. |
 | `thread.reply_draft` | `WRITE` | `none` | yes | Member | `Inbox` | Starts or saves a drafted answer, through the checks. |
-| `thread.reply_send` | `DANGER` | `person` | yes | Member | `Inbox` | Asks a person to release one answer, bound to its text and its thread. |
+| `thread.reply_send` | `DANGER` | `person` | yes | Member | `Inbox` | Asks for the release of one answer, bound to its text and its thread. Answers `released` with `released_under` when the kind of the reply is inside an active standing approval (`email_answer`), and `pending_approval` otherwise. An answer to a complaint or to a hostile message always waits for a person. |
 | `thread.close` | `WRITE` | `none` | yes | Member | `Inbox` | Marks a thread as needing nothing more. |
 
 ### `outreach`
@@ -521,12 +584,12 @@ Mailboxes and sequences.
 | `outreach.sequence_enroll` | `WRITE` | `none` | yes | Member | `SequenceDetail` | Adds people to a sequence in Draft. |
 | `outreach.sequence_remove` | `WRITE` | `none` | yes | Member | `SequenceDetail` | Removes a person from a sequence, at any time. |
 | `outreach.sequence_preview` | `READ` | `none` | yes | Viewer | `SequenceDetail` | Returns the sending plan, every message, the checks, the payload and its fingerprint. |
-| `outreach.sequence_start` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks a person to release the previewed payload of a sequence. |
+| `outreach.sequence_start` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks for the release of the previewed payload of a sequence. Answers `released` with `released_under` when every person in it matches the audience rule of an active standing approval (`email_first`) and its caps fit, and `pending_approval` otherwise. |
 | `outreach.sequence_pause` | `WRITE` | `none` | yes | Member | `SequenceDetail` | Pauses a running sequence. |
 | `outreach.sequence_resume` | `DANGER` | `confirm` | yes | Member | `SequenceDetail` | Resumes inside the same release. Refused if the dates no longer fit. |
 | `outreach.sequence_stop` | `DANGER` | `confirm` | yes | Member | `SequenceDetail` | Ends a sequence and cancels its unsent steps for good. |
 | `outreach.sequence_delete` | `DANGER` | `confirm` | yes | Member | `Sequences` | Deletes a sequence that was never released. |
-| `outreach.note_send` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks a person to release a single note: one email to one person, bound to its text, its mailbox and its address. No follow-up is scheduled. |
+| `outreach.note_send` | `DANGER` | `person` | yes | Member | `ApprovalDetail` | Asks for the release of a single note: one email to one person, bound to its text, its mailbox and its address. No follow-up is scheduled. Answers `released` with `released_under` when the person matches the audience rule of an active standing approval (`email_first`), and `pending_approval` otherwise. |
 
 ### `suppression`
 
@@ -573,12 +636,12 @@ Samples of AI answers and of search results.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `sample.set_get` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Returns the prompt set: its version, state, release, setting and engines. |
+| `sample.set_get` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Returns the prompt set: its version, state, release, setting and engines, and for a version that waits its `answer_by` and `default_action`. |
 | `sample.prompt_list` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Lists the prompts with kind, origin, state and share. |
 | `sample.prompt_get` | `READ` | `none` | yes | Viewer | `AnswerPrompt` | Returns one prompt with its grid of runs. |
 | `sample.prompt_add` | `WRITE` | `none` | yes | Member | `AnswerPrompt` | Adds a prompt to the draft of the next version of the set. |
 | `sample.prompt_retire` | `WRITE` | `none` | yes | Member | `AnswerPrompt` | Retires a prompt in the draft of the next version. A wording is never edited. |
-| `sample.set_release` | `DANGER` | `person` | yes | Member | `ProductAIAnswers` | Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date. |
+| `sample.set_release` | `DANGER` | `person` | yes | Member | `ProductAIAnswers` | Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date. A later version that follows a released one and keeps its engines, runs and pacing, and the renewal of a set that ends, are released for the next round when nobody answers by the `answer_by`, inside the sampling budget (D61). The first prompt set of a product, and a version written by a coding agent, always wait. |
 | `sample.schedule_get` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Returns the round's day, the runs a round, and which engines are on. |
 | `sample.schedule_set` | `DANGER` | `confirm` | yes | Member | `ProductAIAnswers` | Sets the sampling day, the runs a round and the paid readings, within the budget. |
 | `sample.estimate` | `READ` | `none` | yes | Viewer | `ProductAIAnswers` | Says what a round would cost and how long it would take. |
@@ -617,8 +680,8 @@ Proposed changes to a campaign.
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
 | `revision.list` | `READ` | `none` | yes | Viewer | `Insights` | Lists revisions with their state. |
-| `revision.get` | `READ` | `none` | yes | Viewer | `Revision` | Returns one revision as a diff, with its insights, expected effect and risk. |
-| `revision.propose` | `WRITE` | `none` | yes | Member | `Revision` | Proposes a revision to a campaign as a diff. |
+| `revision.get` | `READ` | `none` | yes | Viewer | `Revision` | Returns one revision as a diff, with its insights, expected effect and risk. A proposed revision carries `answer_by` and `default_action`. |
+| `revision.propose` | `WRITE` | `none` | yes | Member | `Revision` | Proposes a revision to a campaign as a diff. It is accepted when nobody answers by its `answer_by`, unless it discards a campaign: that one keeps waiting (D61). |
 | `revision.accept` | `WRITE` | `none` | yes | Member | `Revision` | Accepts a revision, and the supervisor applies its diff. One that discards a campaign is accepted through `campaign.discard`. |
 | `revision.reject` | `WRITE` | `none` | yes | Member | `Revision` | Rejects a revision, with a reason. |
 | `revision.discuss` | `WRITE` | `none` | yes | Member | `Revision` | Opens a chat thread anchored to the revision. |
@@ -653,8 +716,8 @@ Browser sessions, hand-offs, recordings, the vault.
 | `browser.search` | `READ` | `none` | yes | Member | `RunDetail` | Searches the open web and returns addresses with short extracts as outside text. |
 | `browser.fetch` | `READ` | `none` | yes | Member | `RunDetail` | Fetches a public address without a browser and returns its text as outside text. |
 | `browser.read` | `READ` | `none` | yes | Member | `BrowserSession` | Reads the page of an open session as an accessibility tree, and moves within the allow-list. |
-| `browser.act` | `DANGER` | `confirm` or `person` | yes | Member | `BrowserSession` | Types, presses or submits in a session. `person` inside a signed-in scope, `confirm` outside one (D26). |
-| `browser.handoff_open` | `WRITE` | `none` | yes | Member | `BrowserSession` | Holds the session and asks the person to take over. |
+| `browser.act` | `DANGER` | `confirm` or `person` | yes | Member | `BrowserSession` | Types, presses or submits in a session. `person` inside a signed-in scope, `confirm` outside one (D26). Inside one it answers `released` with `released_under` when the write is inside an active standing approval, and `pending_approval` otherwise. |
+| `browser.handoff_open` | `WRITE` | `none` | yes | Member | `BrowserSession` | Holds the session and asks the person to take over: for a code sent by SMS, a CAPTCHA, a device approval or a passkey. An authenticator code, or a code mailed to the connected mailbox, is entered by the broker where the account's `code_source` allows it (D62). A hand-off nobody takes in 60 minutes closes the session, and the task is tried again later, 3 times at most. |
 | `browser.handoff_list` | `READ` | `none` | yes | Viewer | `Main` | Lists hand-offs that wait for a person. |
 | `browser.handoff_assign` | `WRITE` | `none` | yes | Member | `BrowserSession` | Names the member who should take a hand-off, and tells them. Any member who may take it still can. |
 | `browser.handoff_take` | `WRITE` | `none` | never: BrowserSession | Member | `BrowserSession` | Gives the keyboard and pointer of a held session to the person in the live view. |
@@ -663,8 +726,8 @@ Browser sessions, hand-offs, recordings, the vault.
 | `browser.recording_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists recordings by account and session. |
 | `browser.recording_get` | `READ` | `none` | yes | Member | `BrowserSession` | Returns a recording's action log and frames, and writes the access log. |
 | `browser.recording_delete` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Deletes a recording before its retention ends. |
-| `browser.vault_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists vault entries by label and origin, never a value. |
-| `browser.vault_set` | `WRITE` | `none` | never: Accounts | Admin | `Accounts` | Stores or changes a sign-in secret for one origin. Write-only. |
+| `browser.vault_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists vault entries by label, kind and origin, never a value. |
+| `browser.vault_set` | `WRITE` | `none` | never: Accounts | Admin | `Accounts` | Stores or changes a sign-in secret for one origin: a password, or an authenticator secret (kind `totp_seed`) from which the broker computes sign-in codes (D62). Write-only. |
 | `browser.vault_remove` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Deletes a vault entry. |
 | `browser.profile_list` | `READ` | `none` | yes | Viewer | `Accounts` | Lists browser profiles with their place, their state and how often each was challenged. |
 | `browser.profile_reset` | `DANGER` | `confirm` | yes | Admin | `Accounts` | Deletes a profile's cookies. The next session needs a fresh sign-in. |
@@ -758,9 +821,9 @@ The learning ledger.
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
 | `lesson.list` | `READ` | `none` | yes | Viewer | `Lessons` | Lists lessons with evidence, diff, scope and state. |
-| `lesson.get` | `READ` | `none` | yes | Viewer | `Lessons` | Returns one lesson with the runs and results since. |
+| `lesson.get` | `READ` | `none` | yes | Viewer | `Lessons` | Returns one lesson with the runs and results since. A proposed lesson carries `answer_by` and `default_action`. |
 | `lesson.shared_get` | `READ` | `none` | yes | Viewer | `Lessons` | Returns the exact record that left the organization, or would leave. |
-| `lesson.propose` | `WRITE` | `none` | yes | Member | `Lessons` | Proposes a lesson with its evidence. |
+| `lesson.propose` | `WRITE` | `none` | yes | Member | `Lessons` | Proposes a lesson with its evidence. It is applied when nobody answers by its `answer_by`, unless it rests on text from outside: that one waits for a person (D61). |
 | `lesson.accept` | `WRITE` | `none` | yes | Member | `Lessons` | Accepts a proposed lesson, which makes a new instruction version. |
 | `lesson.reject` | `WRITE` | `none` | yes | Member | `Lessons` | Rejects a proposed lesson, with a reason. |
 | `lesson.rollback` | `DANGER` | `confirm` | yes | Member | `Lessons` | Removes a lesson's change from the instructions. |
@@ -793,21 +856,24 @@ Threads with the orchestrator and the supervisors.
 
 ### `notification`
 
-Notifications and devices.
+Notices, their rules and deliveries, and devices.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `notification.list` | `READ` | `none` | yes | Viewer | `Notifications` | Lists the caller's notifications. |
+| `notification.list` | `READ` | `none` | yes | Viewer | `Notifications` | Lists the notices that reached the caller, each with its urgency (`stop`, `needs_you` or `fyi`), what it is about, and who acted on it or left it until when. |
 | `notification.read_mark` | `WRITE` | `none` | yes | Viewer | `Notifications` | Marks notifications as read. |
 | `notification.pref_get` | `READ` | `none` | yes | Viewer | `Notifications` | Returns the switches: each event against each channel. |
-| `notification.pref_set` | `WRITE` | `none` | yes | Viewer | `Notifications` | Changes one switch. |
+| `notification.pref_set` | `WRITE` | `none` | yes | Viewer | `Notifications` | Changes one switch. A channel may be turned off for `needs_you` and `fyi` notices. The last remaining channel of a `stop` notice cannot be. |
 | `notification.pref_reset` | `WRITE` | `none` | yes | Viewer | `Notifications` | Returns every one of the caller's switches to its start value. |
-| `notification.schedule_get` | `READ` | `none` | yes | Viewer | `Notifications` | Returns the caller's own quiet hours and the time of their daily digest. |
-| `notification.schedule_set` | `WRITE` | `none` | yes | Viewer | `Notifications` | Sets the caller's own quiet hours and the time of their daily digest. Quiet hours never hold back a hand-off that waits, a mailbox that paused itself or a stop of all outbound work. |
+| `notification.schedule_get` | `READ` | `none` | yes | Viewer | `Notifications` | Returns the caller's own quiet hours, the time of their daily digest and the day of their weekly review. |
+| `notification.schedule_set` | `WRITE` | `none` | yes | Viewer | `Notifications` | Sets the caller's own quiet hours, the time of their daily digest and the day of their weekly review. Quiet hours never hold back a `stop` notice. |
 | `notification.test_send` | `WRITE` | `none` | yes | Viewer | `Notifications` | Sends one test notice to the caller's own devices. |
 | `notification.device_list` | `READ` | `none` | yes | Viewer | `Notifications` | Lists the caller's devices. |
-| `notification.device_register` | `WRITE` | `none` | yes | Viewer | `PhoneNotifications` | Registers a phone for push notifications. |
+| `notification.device_register` | `WRITE` | `none` | yes | Viewer | `PhoneNotifications` | Registers a phone for push notifications, or a desktop browser where the person allowed web push. |
 | `notification.device_remove` | `WRITE` | `none` | yes | Viewer | `Notifications` | Removes a device. |
+| `notification.rule_list` | `READ` | `none` | yes | Viewer | `Notifications` | Lists the platform's rules for notices: for each event its urgency, its channels, its nudge times and who is reached. |
+| `notification.delivery_list` | `READ` | `none` | yes | Viewer | `Notifications` | Lists what was sent: each notice with its channel, to whom, when, whether it was opened and who acted on it. The caller's own, or everyone's for an admin. |
+| `notification.snooze` | `WRITE` | `none` | yes | Member | `Notifications` | Leaves a `stop` or `needs_you` notice until a date, 28 days ahead at most: the nudges stop until then, the thing stays as it is, and every screen that shows it says who left it and until when. With no date it ends the snooze. |
 
 ### `event`
 
@@ -903,6 +969,11 @@ Rules that hold for every admin line:
   ([25-running-it.md](25-running-it.md) §5).
 - A connector is code, and a new one arrives with a release. Only its key is set by an
   operation (`connector.key_set`), so there is no line that adds a connector.
+- The platform's rules for notices are rows of `notification_rules`
+  ([28-running-alone.md](28-running-alone.md) §8.4). They are read in the main registry with
+  `notification.rule_list`. No admin line changes them: this registry has no group for
+  settings of the whole platform, so a change to a rule arrives with a release, like a
+  connector. The notifier's health is part of `job.list`.
 - The main server never names one of these lines (D38).
 
 ### `customer`
@@ -1112,7 +1183,7 @@ Jobs, queues and schedules.
 
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
-| `job.list` | `READ` | `none` | yes | Support | `AdminOperations` | Lists queues with depth, and jobs by state. |
+| `job.list` | `READ` | `none` | yes | Support | `AdminOperations` | Lists queues with depth, and jobs by state. The notifier is one of them: its queue, its oldest unsent notice and its failed sends by channel. |
 | `job.stats` | `READ` | `none` | yes | Support | `AdminOperations` | Returns each queue's depth over a range, against its alert line. |
 | `job.get` | `READ` | `none` | yes | Support | `AdminOperations` | Returns one job with its error. Never its content. |
 | `job.retry` | `WRITE` | `none` | yes | Scoped | `AdminOperations` | Queues a failed job again. A send is checked again as it leaves. |
@@ -1136,7 +1207,7 @@ The switches that stop things.
 | Operation | Effect | Release | Agents | Lowest role | Seen on | One sentence |
 |---|---|---|---|---|---|---|
 | `kill.list` | `READ` | `none` | yes | Support | `AdminOperations` | Returns the state of every kill switch. |
-| `kill.outbound` | `DANGER` | `confirm` | yes | Owner | `AdminOperations` | Stops, or lets go on, every email, post and browser write of every organization. |
+| `kill.outbound` | `DANGER` | `confirm` | yes | Owner | `AdminOperations` | Stops, or lets go on, every email, post and browser write of every organization, releases under a standing approval included. |
 | `kill.org_agents` | `DANGER` | `confirm` | yes | Owner | `AdminOperations` | Stops, or lets go on, every run of one organization. |
 | `kill.browser` | `DANGER` | `confirm` | yes | Owner | `AdminOperations` | Stops new browser sessions and closes live ones with their write-back, or lets them go on. |
 
@@ -1270,12 +1341,12 @@ the screen that covers it, and the parity test reads that list too.
 | The runner's connection | One outbound connection from the runner, with its own protocol | [24-security.md](24-security.md) §11 |
 | Health and version | No caller | Monitoring |
 
-## 6. The named exceptions to parity  (Decided, D34, with two proposed rows and one proposed class)
+## 6. The named exceptions to parity  (Decided, D34, D59, D60 and D62, with two proposed rows and one proposed class)
 
 **Decided:** some things only a person does. Each has a line marked `never` with the screen.
 The pipeline refuses such a line for every caller that is not a person on a first-party
 session: the web app's session or the phone app's. An agent login or an API token is refused
-whatever its level ([24-security.md](24-security.md) §6). There are 24 such lines
+whatever its level ([24-security.md](24-security.md) §6). There are 30 such lines
 in the main registry and 16 in the admin registry. On the admin registry one more
 caller counts as the person: the `ops` tool, which the platform owner runs on the server
 itself, and which sets the first keys before the admin app exists
@@ -1288,8 +1359,9 @@ itself, and which sets the first keys before the admin app exists
 | Enrol a runner (D34) | `runner.enroll_start` | `Accounts` | Read `runner.list`. Revoke one with `runner.revoke` |
 | Approve or refuse an agent's login, issue an API token (D34) | `mcp.login_approve`, `mcp.login_refuse`, `mcp.token_create` | `OAuthApprove`, `AgentLogins` | Read `mcp.login_list` and `mcp.token_list`. End a login or revoke a token |
 | Invite or remove a member, change a role (D34) | `member.invite`, `member.invite_cancel`, `member.invite_resend`, `member.invite_accept`, `member.role_set`, `member.remove` | `Settings`, `SignIn` | Read `member.list` |
-| Type in a hand-off: a CAPTCHA, a device approval, a passkey, a sign-in code | `browser.handoff_take`, `browser.handoff_return` | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7) |
-| Give an approval, or send one back (D33, D34) | `approval.give`, `approval.send_back` | `ApprovalDetail`, `PhoneApproval`, the approval page | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel` |
+| Type in a hand-off: a CAPTCHA, a device approval, a passkey, a code sent by SMS | `browser.handoff_take`, `browser.handoff_return` | `BrowserSession`, `PhoneHandoff` | Open one with `browser.handoff_open`, read its state with `browser.session_get`, give the person the link. This row is not part of D34. It follows from the browser design ([04](04-connections-and-browser.md) §7). An authenticator code and a code mailed to the connected mailbox need no hand-off where the account's `code_source` allows the broker to enter them (D62). No agent sees a code either way |
+| Give an approval, or send one back. Give, decline, renew or resume a standing approval (D33, D34, D59) | `approval.give`, `approval.send_back`, `standing.give`, `standing.decline`, `standing.renew`, `standing.resume` | `ApprovalDetail`, `PhoneApproval`, the approval page, `StandingApprovalDetail` | Ask with a `person` line, read `approval.get`, wait with `superseo_wait`, withdraw its own request with `approval.cancel`. For a standing approval: propose one with `standing.propose`, and make one stricter or stop it with `standing.tighten`, `standing.pause` and `standing.end` |
+| Let the platform act alone on a site or an account: post as the person on a by-hand site, enter sign-in codes (D60, D62) | `venue.autopost_set`, `account.code_source_set` | `VenueDetail`, `Accounts` | Read the switch with `venue.get` and the code source with `account.get`. Queue a task for the person with `task.create`. Bring the person's tab to the screen with `superseo_gui_show` |
 | Resume a mailbox, or lift a do-not-contact entry | `outreach.mailbox_resume`, `suppression.remove` | `Mailboxes` | Pause a mailbox with `outreach.mailbox_pause` and add an entry with `suppression.add`, which only make sending safer. Read the cause with `outreach.mailbox_get` and the list with `suppression.list`. Queue a task for the person with `task.create`. This row is not part of D34. It is **Proposed**: a mailbox that paused itself is resumed only by the person whose mailbox it is or by an organization owner, and an entry is lifted only by an Admin ([14-engine-outreach.md](14-engine-outreach.md) §4.4 and §7). The owner is asked to confirm it ([06-phases.md](06-phases.md) §3) |
 | Set a model provider's key or a connector's app credential, in the admin app | `provider.key_set`, `connector.key_set` | `AdminAI`, `AdminConnectors` | Run the live check, read health |
 | Approve or refuse an agent's login on the admin server (D34) | `mcp.login_approve`, `mcp.login_refuse` | The admin API's own approval page | Read `mcp.login_list` and `audit.login_list`. End its own login with `mcp.login_end` |
@@ -1314,7 +1386,9 @@ Not exceptions, though they sound like them:
 | Thing | Why it is an ordinary line |
 |---|---|
 | An export (`org.export_start`, `metric.export`, `run.trace_export`) | **Decided** (D34): exporting is an ordinary operation |
-| A billing change, deleting the organization or its data | **Decided** (D33): an agent may ask. They are `person` lines and wait for the owner |
+| A billing change, deleting the organization or its data | **Decided** (D33): an agent may ask. They are `person` lines and wait for the owner. No standing approval covers them |
+| Proposing a standing approval, making one stricter, pausing it, ending it | **Decided** (D59): none of them gives a yes. Each asks a person, or makes the platform do less by itself (28 §2.5) |
+| Setting how long a decision waits, naming the backup person, leaving a notice until a date, undoing a decision taken by default, closing one's weekly review (`settings.default_wait_set`, `settings.backup_person_set`, `notification.snooze`, `decision.undo`, `weekly.close`) | Ordinary lines (28 §4, §7 and §8.2). The first is `DANGER` with `confirm` and needs Administer. None of them makes anything leave. No platform agent holds any of the five ([22-agent-specs.md](22-agent-specs.md)) |
 | Disconnecting, revoking, ending a login, deleting a vault entry | They take access away. None hands over a credential |
 | Confirming a fact or a whole profile, or setting how names are written (`fact.confirm`, `product.profile_confirm`, `fact.names_set`) | A person's coding agent may do it with `confirm: true`, after telling the person. No platform agent holds these lines, and a run that holds text from outside can never reach them (chapter 23 §13) |
 | Reading members, billing state, connection health, the vault list, the login log | Ordinary `READ` (01 §4) |
@@ -1330,17 +1404,17 @@ operations named here, through the same pipeline, and a test checks that each na
 | `superseo_operations` | Read-only | `mcp.operation_list`, `mcp.operation_get` |
 | `superseo_read` | Read-only | Any `READ` line |
 | `superseo_write` | Writes | Any `WRITE` line |
-| `superseo_act` | Destructive | Any `DANGER` line. Needs `confirm: true`, or answers `pending_approval` |
-| `superseo_overview` | Read-only | `mcp.whoami`, `org.get`, `product.list`, `run.list` for what is running, `approval.list` and `browser.handoff_list` for what waits, `queue.get` in brief |
+| `superseo_act` | Destructive | Any `DANGER` line. Needs `confirm: true`. A `person` line answers `pending_approval`, or `released` under a standing approval |
+| `superseo_overview` | Read-only | `mcp.whoami`, `org.get`, `product.list`, `run.list` for what is running, `queue.runway_get` for until when the platform runs alone and what stops first, `approval.list`, `decision.list` and `browser.handoff_list` for what waits, `standing.list` for what may leave by itself, `queue.get` in brief |
 | `superseo_queue` | Read-only | `queue.get`, then for each task `task.get`, `draft.get` and `venue.get` |
 | `superseo_product_register` | Writes | `product.register`, `source.add` |
 | `superseo_guide` | Read-only | `venue.get`, `fact.list`, `fact.never_say_list`, `knowledge.search`, `mcp.operation_get` for allowed values |
 | `superseo_draft_save` | Writes | `draft.check` as the dry run, then `draft.save` |
-| `superseo_release_request` | Destructive | `approval.request` for a draft, `outreach.sequence_preview` and `outreach.sequence_start` for a sequence, `outreach.note_send` for a single note by email, `thread.reply_send` for an answer. It always answers `pending_approval` |
+| `superseo_release_request` | Destructive | `approval.request` for a draft, `outreach.sequence_preview` and `outreach.sequence_start` for a sequence, `outreach.note_send` for a single note by email, `thread.reply_send` for an answer. It answers `released` with `released_under` when the item is inside an active standing approval and its text is the platform's or a member's, and `pending_approval` otherwise. For text the agent itself supplied it always answers `pending_approval` |
 | `superseo_placement_record` | Writes | `placement.record`, `link.get` |
 | `superseo_ask` | Writes | `chat.thread_open`, `chat.send`, then it waits as `superseo_wait` does and reads `chat.thread_get` |
 | `superseo_trace` | Read-only | `run.get`, `run.step_get` |
-| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get` or `approval.get` for the state |
+| `superseo_wait` | Read-only | `event.list` from a cursor, held up to 50 seconds, and `run.get`, `approval.get` or `standing.get` for the state |
 | `superseo_watch` | Read-only | `event.cursor_get`, then the event stream of §5 |
 | `superseo_file` | Read-only | `file.get`, `asset.get`, `browser.frame_get`, `browser.recording_get`, then the download of §5 |
 | `superseo_gui` | Read-only | `gui.manifest`, `gui.view_list`, `gui.prefs_get` |
@@ -1364,19 +1438,36 @@ public directory (01 §6).
 
 | Effect and release | Main registry | Admin registry | Both |
 |---|---|---|---|
-| `READ`, release `none` | 181 | 63 | 244 |
-| `WRITE`, release `none` | 205 | 48 | 253 |
-| `DANGER`, release `confirm` | 60 | 45 | 105 |
+| `READ`, release `none` | 190 | 63 | 253 |
+| `WRITE`, release `none` | 214 | 48 | 262 |
+| `DANGER`, release `confirm` | 66 | 45 | 111 |
 | `DANGER`, release `person` | 11 | 1 | 12 |
 | `DANGER`, release `confirm` or `person` by the state of the record | 1 | 0 | 1 |
-| **All lines** | 458 | 157 | 615 |
-| Of these, `agents: never` | 24 | 16 | 40 |
-| Groups | 43 | 27 | 70 |
+| **All lines** | 482 | 157 | 639 |
+| Of these, `agents: never` | 30 | 16 | 46 |
+| Of these, open to an agent | 452 | 141 | 593 |
+| Open to an agent login at Read only | 190 | 63 | 253 |
+| Added at Operate (main server only) | 204 | | 204 |
+| Added at Administer | 58 | 78 | 136 |
+| Groups | 46 | 27 | 73 |
+
+"Open to an agent" is every line that is not `never`. The three rows under it count those
+lines by the level an agent login needs (§1). A login at Operate reaches the Read only lines
+too, and a login at Administer reaches all three rows. On the admin server there are two
+levels, so every `WRITE` and `DANGER` line that is open to an agent is counted at
+Administer.
 
 The 11 `person` lines of the main registry are `org.data_delete`, `org.delete`, `billing.plan_change`, `billing.cancel`, `approval.request`, `store.experiment_start`, `store.experiment_stop`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`, `sample.set_release`. Together with
 `browser.act`, the one line whose release depends on state, they are every way something
 leaves in a person's name, changes billing or deletes the organization's data. The admin
 registry has one: `customer.delete`.
+
+4 of the 11, and `browser.act` inside a signed-in scope, can
+answer `released` under a standing approval (D59): `approval.request`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`. The other
+7 always wait for a person's yes for the item: `org.data_delete`, `org.delete`, `billing.plan_change`, `billing.cancel`, `store.experiment_start`, `store.experiment_stop`, `sample.set_release`. One of those,
+`sample.set_release`, is decided by default when nobody answers and the version follows a
+released one, or renews a set that ends (D61, [28-running-alone.md](28-running-alone.md) §4). No line of the admin
+registry can answer `released`.
 
 The tables of §3 and §4 are generated from the registry by a script in
 `packages/api-contract`, and a test fails when this file and the registry differ. So the
@@ -1422,8 +1513,11 @@ the group, this catalog wins.
 | `event.webhook_resume` | `WRITE`, `none` | A parameter of `event.webhook_save` | Resuming a webhook that paused itself changes neither its address nor its events, so it needs no second confirmation |
 | `member.invite_resend` | `WRITE`, `none`, agents never | `member.invite_cancel` and then `member.invite` | One act. It is an invitation, so it is out of an agent's reach like the other two (D34) |
 | `abuse.mailbox_suspend`, `abuse.mailbox_resume` | `DANGER`, `confirm` | Stopping one mailbox only by `abuse.sending_suspend` | Stopping one mailbox harms a customer less than stopping all of the organization's sending ([24](24-security.md) §12) |
+| `standing.decline` | `WRITE`, `none`, agents never | | A no to a proposal is a person's decision on a scope, like the yes. It changes nothing outside, so it needs no `confirm` (28 §2.5) |
+| `notification.snooze`, `decision.undo`, `weekly.close` | `WRITE`, `none` | | Chapter 28 names them without saying whether an agent may call them. By rule 6 of §10 a line is `never` only by the owner's decision, so they are open to a person's coding agent. No platform agent holds one |
+| `account.code_source_set`, value `both` | `DANGER`, `confirm`, agents never | "or both" in 28 §5 | One setting has one value. `both` means `authenticator` and `mailbox_rule` |
 
-Five other kinds of name have the same dotted form and are not operations. None of them can
+Six other kinds of name have the same dotted form and are not operations. None of them can
 be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each is kept.
 
 | Kind | Examples | Where it is listed |
@@ -1433,6 +1527,7 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
 | Model task, written `<agent>.<task>` | `reviewer.check`, `guard.claims`, `outreach.qualify` | [22-agent-specs.md](22-agent-specs.md) §16.3 |
 | Event | `approval.approved`, `lead.stage_changed` | [21-state-machines.md](21-state-machines.md) |
 | Metric | `placement.live`, `store.rating` | [15-measurement.md](15-measurement.md) |
+| Job kind | `notify.send`, `notify.nudge`, `notify.digest`, `decision.default` | [21-state-machines.md](21-state-machines.md) §28 |
 
 ## 10. Rules for adding an operation  (Proposed, from G3 and G4 of the guidelines)
 
@@ -1444,6 +1539,9 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
 4. **Give it one effect.** If the input could make it more dangerous, split it into two lines.
 5. **Derive the release.** `person` if anything leaves in a person's name, changes billing, or
    deletes the organization's data. Otherwise `confirm` for `DANGER` and `none` for the rest.
+   A `person` line that a standing approval may cover says so in its sentence, with the word
+   `released_under`, and its kind is added to the closed list of
+   [28-running-alone.md](28-running-alone.md) §2.2. Without that, the line always waits.
 6. **`agents: never` only for the list of §6.** Adding a thing to that list is the owner's
    decision, not a developer's. Every `never` line names its screen.
 7. **Write the sentence for an agent.** It starts with a verb, says what changes, and names
@@ -1459,8 +1557,8 @@ be called. [27-data-model-full.md](27-data-model-full.md) §21 says where each i
     a separate change, checked against the rule of two (chapter 23 §13).
 14. **Add it to a workflow tool's list** if a tool uses it.
 15. **Write the tests** of 01 §10: the happy path, each refusal, each level, `DANGER` without
-    `confirm` does nothing, a `person` line cannot run without an approval, and a second
-    organization's token sees nothing.
+    `confirm` does nothing, a `person` line cannot run without an approval of one of the two
+    kinds, and a second organization's token sees nothing.
 16. **Generate this chapter's tables again.** The parity test fails until the route, the
     line, the screen and this file agree. Today that means: change the line in
     [catalog/](catalog/README.md) and run `gen20.py`. This file is never edited by hand.
@@ -1475,12 +1573,15 @@ between, because they call by name and read the catalog at run time.
 |---|---|
 | A name that does not exist | `refused` with `not_found`, and the three closest names |
 | A `DANGER` line without `confirm: true` | `needs_confirm`, with what would happen and what it would cost. Nothing is done |
-| A `person` line | `pending_approval`, with the approval's id and link. Calling it again with the same idempotency key returns the same request |
+| A `person` line, outside every standing approval | `pending_approval`, with the approval's id and link. Calling it again with the same idempotency key returns the same request |
+| A `person` line, inside an active standing approval | `released`, with `released_under`. If a check flagged, the second reader disagreed, or the text came from a coding agent: `pending_approval`, and the request says why |
+| A standing approval's cap is full | `released`, with `leaves_at` at the next free slot. The item does not wait for a person |
+| A standing approval paused itself | Its items answer `pending_approval`. The trip is in `standing.get`, and a `stop` notice went to a person |
 | A `never` line called by an agent | `refused` with `never`, and the screen. The call is logged in `mcp_calls` |
 | A line above the login's level | `refused` with `level`. A Read only login is not even shown `superseo_write` and `superseo_act` |
 | An answer that is too long | The first part, with `part.narrow` saying which filter to add. 20,000 characters by default and 60,000 at most ([24-security.md](24-security.md) §14) |
 | A block above the organization's level | A labelled placeholder in its place. The rest of the answer is whole |
-| A pause or a kill switch is on | Reads work. A send answers `refused` with `switch`. Approved work waits and is not dropped ([25-running-it.md](25-running-it.md) §12) |
+| A pause or a kill switch is on | Reads work. A send answers `refused` with `switch`. Approved work waits and is not dropped ([25-running-it.md](25-running-it.md) §12). Nothing is released under a standing approval while it is on |
 | The registry and a tool disagree | The server does not start: the tool's list is checked at start as well as in the test |
 | The same call arrives twice | One effect. The second answer is the first, marked as a replay |
 
@@ -1490,7 +1591,7 @@ between, because they call by name and read the catalog at run time.
 |---|---|
 | 0 | `org`, `member`, `settings`, `product`, `source`, `mcp`, `event`, `file`, `notification`, and the pipeline with its answer envelope. The first admin lines, which the `ops` tool calls: model keys, routes, prices and kill switches |
 | 1 | `fact`, `audience`, `plan`, `agent`, `run`, `chat`, `knowledge` for reading, `instruction`, `browser.search` and `browser.fetch` |
-| 2 | `campaign`, `task`, `queue`, `draft`, `approval`, `placement`, `link`, `venue`, `account`, `asset` |
+| 2 | `campaign`, `task`, `queue`, `draft`, `approval`, `standing`, `decision`, `weekly`, `placement`, `link`, `venue`, `account`, `asset`. A kind of standing approval can be given from the phase that brings its route: posts and replies through an API here, store and listing kinds in phase 3, email in phase 4, the browser in phase 5 |
 | 3 | `metric`, `sample`, `insight`, `revision`, `store`, `connection` in full, `browser` for open-web sessions |
 | 4 | `lead`, `thread`, `outreach`, `suppression` |
 | 5 | `browser` in full, `runner` |

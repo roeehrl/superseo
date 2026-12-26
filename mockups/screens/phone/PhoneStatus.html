@@ -11,17 +11,28 @@ phtab: status
   <div class="col g2 grow">
     <div class="row g6"><span class="dot sea" style="box-shadow: 0 0 0 3px var(--sea-wash)"></span><span class="eyebrow">Live · Tue 12 Jan, 09:52</span></div>
     <h1>Three agents are working.</h1>
-    <span class="small dim">Two more are waiting for you. Nothing has failed today.</span>
+    <span class="small dim">One more is held for you. Nothing has failed today.</span>
   </div>
   <a class="btn icon ghost" href="PhoneNotifications.dc.html" aria-label="Notifications, 3 new" style="width: 44px; position: relative">[[ic:bell s20]]<span class="dot brand" style="position: absolute; top: 10px; right: 10px; box-shadow: 0 0 0 2px var(--chart)"></span></a>
 </header>
 <div class="ph-body" style="padding: 0; gap: 0">
   <div class="ruler" style="flex: none"></div>
 
-  <div class="row" style="padding: 5px 16px; background: var(--chart); border-bottom: 1px solid var(--line)">
-    <span class="eyebrow">Agents now</span><span class="grow"></span><span class="xs faint">3 working · 2 waiting for you</span>
+  <div class="col g0" style="padding: 5px 16px 8px; background: var(--chart); border-bottom: 1px solid var(--line)">
+    <div class="row"><span class="eyebrow">Runs alone until</span><span class="grow"></span><span class="row g6 xs faint"><span class="dot brand" style="box-shadow: 0 0 0 2px var(--brand-wash)"></span>first stop</span></div>
+    <div role="img" aria-label="MrFix’s email outreach runs by itself until Thu 14 Jan, its first stop, and would run on with your yes. Pad and hopsesh run by themselves until Mon 1 Feb." style="display: grid; grid-template-columns: max-content 1fr max-content; align-items: center; gap: 3px 12px; margin-top: 5px">
+      <span class="row g6 small strong"><span class="pdot mrfix" style="margin: 0"></span>MrFix</span>
+      <span style="position: relative; height: 15px"><span style="position: absolute; left: 10%; right: 0; top: 6px; height: 0; border-top: 2px dashed var(--brand)"></span><span style="position: absolute; left: 0; width: 10%; top: 5px; height: 5px; border-radius: 3px; background: var(--sea)"></span><span style="position: absolute; left: 0; top: 3px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--sea); box-shadow: 0 0 0 2px var(--chart)"></span><span style="position: absolute; left: 10%; top: 2px; width: 11px; height: 11px; margin-left: -5px; border-radius: 50%; background: var(--brand); box-shadow: 0 0 0 3px var(--brand-wash)"></span></span>
+      <span class="mono xs strong c-brand">Thu 14 Jan</span>
+      <span class="row g6 small strong"><span class="pdot pad" style="margin: 0"></span>Pad</span>
+      <span style="position: relative; height: 15px"><span style="position: absolute; left: 0; right: 0; top: 5px; height: 5px; border-radius: 3px; background: var(--sea)"></span><span style="position: absolute; right: 0; top: 0; width: 2px; height: 15px; background: var(--sea)"></span><span style="position: absolute; left: 0; top: 3px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--sea); box-shadow: 0 0 0 2px var(--chart)"></span></span>
+      <span class="mono xs">Mon 1 Feb</span>
+      <span class="row g6 small strong"><span class="pdot hopsesh" style="margin: 0"></span>hopsesh</span>
+      <span style="position: relative; height: 15px"><span style="position: absolute; left: 0; right: 0; top: 5px; height: 5px; border-radius: 3px; background: var(--sea)"></span><span style="position: absolute; right: 0; top: 0; width: 2px; height: 15px; background: var(--sea)"></span><span style="position: absolute; left: 0; top: 3px; width: 9px; height: 9px; margin-left: -4px; border-radius: 50%; background: var(--sea); box-shadow: 0 0 0 2px var(--chart)"></span></span>
+      <span class="mono xs">Mon 1 Feb</span>
+    </div>
   </div>
-  <div class="list" style="background: var(--card); flex: 5 1 auto">
+  <div class="list" style="background: var(--card); flex: 4 1 auto">
     <div class="li" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">
       <span class="ag live">Or</span>
       <div class="body"><span class="title small">Orchestrator</span><span class="small dim trunc">Balancing today’s budget across 3 products</span></div>
@@ -39,13 +50,8 @@ phtab: status
     </div>
     <a class="li" href="PhoneHandoff.dc.html" style="flex: 1 1 auto; padding: 6px 10px 6px 16px">
       <span class="ag" style="background: var(--brand-wash); color: var(--brand-ink)">Op</span>
-      <div class="body"><span class="title small">Operator, for Pad</span><span class="small c-brand trunc">Held 12 min for a sign-in code</span></div>
+      <div class="body"><span class="title small">Operator, for Pad</span><span class="small c-brand trunc">Held 12 min for a code by SMS</span></div>
       <span class="chip brand" style="height: 20px">Hand-off</span>[[ic:right s14]]
-    </a>
-    <a class="li" href="Brief.dc.html" style="flex: 1 1 auto; padding: 6px 10px 6px 16px">
-      <span class="ag" style="background: var(--ok-wash); color: var(--ok)">hs</span>
-      <div class="body"><span class="title small">hopsesh supervisor</span><span class="small c-brand trunc">Waits for you: the Show HN brief</span></div>
-      <span class="route hand">By hand</span>[[ic:right s14]]
     </a>
   </div>
 
@@ -58,19 +64,19 @@ phtab: status
       <span class="src" style="margin-top: auto; white-space: nowrap">Model calls · to 09:52</span>
     </div>
     <a class="card col g4" href="PhoneToday.dc.html" style="flex: 1; padding: 10px 12px">
-      <div class="row spread"><span class="eyebrow c-brand">Waits for you</span><span class="row faint">[[ic:right s14]]</span></div>
+      <div class="row spread"><span class="eyebrow c-brand">Yours today</span><span class="row faint">[[ic:right s14]]</span></div>
       <div class="row base g6"><span class="display" style="font-size: 26px; line-height: 30px">9</span><span class="small faint">about 35 min</span></div>
       <div style="display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; white-space: nowrap">
-        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Approve</span></div>
-        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">By hand</span></div>
-        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Unblock</span></div>
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Your yes</span></div>
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Only you</span></div>
+        <div class="col g4"><div class="row g2" style="height: 6px"><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i><i style="flex: 1; height: 100%; border-radius: 1px; background: var(--brand)"></i></div><span class="xs dim">Faster</span></div>
       </div>
       <span class="src" style="margin-top: auto">The queue · now</span>
     </a>
   </div>
 
   <div class="row" style="padding: 5px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
-    <span class="eyebrow">Went out</span><span class="badge">3</span><span class="grow"></span><span class="xs faint">Yesterday · clicks by tagged link</span>
+    <span class="eyebrow">Went out</span><span class="badge">3</span><span class="grow"></span><span class="xs faint">Yesterday · 4 more by itself</span>
   </div>
   <div class="list" style="background: var(--card); flex: 3 1 auto">
     <a class="li" href="Placements.dc.html" style="flex: 1 1 auto; padding: 6px 14px 6px 16px">

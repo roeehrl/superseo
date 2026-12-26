@@ -7,6 +7,13 @@ pauses, the limits on coding agents, and the observability ceiling. For each: th
 is computed or where it is enforced, what a person sees when it stops something, who may
 override it, and how it is tested.
 
+The platform works for days with no person
+([28-running-alone.md](28-running-alone.md), **Decided**, D59 to D62). Five guardrails hold
+that: the standing approval and its trips (§12.1), the second reader (§12.2), the rules for
+sign-in codes (§14.1), the "posts as you" switch for a by-hand site (§14.2), and the limits
+on a decision that is taken by default (§15.1). None of them loosens a check. They say when a
+person's approval, given once for a scope, is enough for an item to leave.
+
 Everything is **Proposed** unless a line says **Decided**. Numbers in brackets, such as (D33),
 point to the owner's decisions in
 [07-decisions-and-open-questions.md](../brainstorm/07-decisions-and-open-questions.md) §1.
@@ -44,7 +51,9 @@ The published rules come from the research notes, called by short names below. A
 | One record | Each result is a row in `guardrail_checks`: the version of the draft, the check, the rule ids that fired, the words each one points at, the result, and who overrode it if anyone |
 | One answer to the caller | A refusal has the reason `guardrail`, the check, the rule id and the words, for the page and for an agent alike (chapter 20 §2) |
 | Readable, and not switchable | **Decided** in 03 §5: the fact sheet, the never-say list, the release rule and the mechanical rules can be read by the user and cannot be switched off. A person can read every rule and every result on `Draft` and `Rulebook` |
-| Tighten only | An organization's admin can make a guardrail stricter for the organization. Nobody in an organization can loosen one, with the one exception the owner decided: an admin may override a site's route (D30) |
+| Tighten only | An organization's admin can make a guardrail stricter for the organization. Nobody in an organization can loosen one, with the two exceptions the owner decided: an admin may override a site's route (D30), and for a by-hand site an admin may let the platform post as the person, which also lets the platform's own text go out there (D60, §14.2) |
+| A person's approval, of one of two kinds | **Decided** (D59): what goes out in a person's name needs a person's approval: a yes for that exact item, or a standing approval whose scope the item is inside. A standing approval loosens no guardrail. Every check, cap and rule below is applied to an item that leaves under one exactly as to any other (§12.1) |
+| A wait has an end, and holds nothing else | No guardrail makes the platform stand still for a person. A stopped item waits by itself, the rest goes on, and a person is told at the urgency the stop deserves ([28-running-alone.md](28-running-alone.md) §4 and §8) |
 | Fail closed | A check that cannot run is `not_run`, and a draft with a `not_run` check cannot be released (§21) |
 
 ## 2. The eight checks: order, timing and results  (order Decided in 03 §5)
@@ -70,9 +79,10 @@ When the checks run:
 | `draft.check`, the dry run | Checks 1, 3, 4 and 6, and the code parts of 2, 5 and 7. No model. Nothing is saved | So a writer, a person or an agent, can correct a text before saving it. It is what "Check my text" on `Brief` calls |
 | `draft.save` | All of 1 to 7, then 8 if none of them failed | Every version is checked, whoever wrote it. A version a person wrote is checked like any other |
 | A rule or a record changes | The checks whose inputs changed, on every draft that waits (21 §7) | A fact retired yesterday must not go out today |
-| `approval.request` and the other `person` lines, and "Open the submit page" for a post by hand | A `person` line is refused unless the version passed. Check 6 runs again in both cases | A slot may have gone since the save |
+| `approval.request` and the other `person` lines, and "Open the submit page" for a post by hand | A `person` line is refused unless the version passed. Check 6 runs again in both cases. Then the release step decides between `pending_approval` and `released` (§12.1). For an item inside an active standing approval that passed 8 of 8 with no override, the second reader runs here (§12.2) | A slot may have gone since the save. And an item that no person will read first gets one more reader |
+| `standing.give` | Each of the three example drafts must still pass its checks. The fingerprint the page showed is compared with the stored one | The person gives what is true now |
 | `approval.give` | Check 6 again, the do-not-contact list, and the hash | The person approves what is true now |
-| The moment of sending | The hash, the kill switches and pauses, the do-not-contact list, the caps, the mailbox's health, and check 6 again | The last step before the effect is the only one that cannot be bypassed ([25-running-it.md](25-running-it.md) §12) |
+| The moment of sending | The hash, the kill switches and pauses, the do-not-contact list, the caps, the mailbox's health, and check 6 again. The same for a row released under a standing approval, and also that its standing approval is still `active` | The last step before the effect is the only one that cannot be bypassed ([25-running-it.md](25-running-it.md) §12) |
 
 A check ends as `pass`, `warn`, `fail` or `not_run`. Its record can also be `pending` while it
 runs, `overridden` once a person accepted a flag, and `stale` once its inputs changed (21 §7).
@@ -85,10 +95,10 @@ the Text tier check refuses a save, nothing is stored.
 | | |
 |---|---|
 | Inputs | The venue's text tier from its rulebook entry. The organization's override, which can only be stricter. The entry's `verify_state`. The author of the version: a platform agent, a person, or a person's coding agent. Every earlier version of the draft with its author |
-| The rule | **Brief only:** the platform writes no prose and stores none. The Drafter returns facts, structure and timing. **Assisted draft:** an agent's text is a suggestion. The version that is released must be written by a person and must differ enough from every agent's version. **Draft ok:** any author. A person still approves the exact text |
+| The rule | **Brief only:** the platform writes no prose and stores none. The Drafter returns facts, structure and timing. **Assisted draft:** an agent's text is a suggestion. The version that is released must be written by a person and must differ enough from every agent's version. **Draft ok:** any author. A person still approves the exact text, or it leaves under a standing approval the person gave (§12.1). Only a Draft ok place can be inside a standing approval, and text that a person's coding agent wrote never leaves under one |
 | How it is computed | Brief only: `draft.save` with a body is refused for every caller. Assisted draft: the version's author must be a person, and its distance from each agent-written version of the same draft must be at least 0.4. The distance is 1 minus L divided by N, where L is the length of the longest sequence of words that both texts hold in the same order, and N is the number of words in the person's version. A coding agent's version counts as an agent's. An entry that is `unverified` is treated one tier stricter: Draft ok as Assisted draft ([16-knowledge-and-learning.md](16-knowledge-and-learning.md) §12) |
 | What a failure looks like | Brief only, to an agent: a refusal that says "this place is Brief only: the platform holds no prose for it", with the brief. On `Brief`, the person has no text box of the platform's at all, only "Check my text", which checks and stores nothing. Assisted draft, on `Draft`: "This place wants your own words. Your text is still close to the suggestion", with the passages that are the same |
-| Override | None, by anyone in the organization. The tier is the place's own rule, held in the rulebook, and only the platform team changes it, after a check of the place's published rules. An organization's admin can make a tier stricter with `venue.override_set` |
+| Override | None, by anyone in the organization. The tier is the place's own rule, held in the rulebook, and only the platform team changes it, after a check of the place's published rules. An organization's admin can make a tier stricter with `venue.override_set`. One switch goes the other way, by the owner's decision (D60): for a by-hand site, "Let the platform post here as me" treats the place as Draft ok for the organization that switched it on (§14.2) |
 | Behind it | Hacker News: "Please don't put generated text in HN posts". Stack Overflow prohibits generated answers. Lobsters and several subreddits reject machine-written text (the launch note §10). The owner's decision that such places get a brief and no prose (D8, D46) |
 
 The 0.4 is **Assumed**. It is tuned in phase 2 on the owner's own use, with two live signals
@@ -96,8 +106,9 @@ that [22-agent-specs.md](22-agent-specs.md) §9 names: how far people's final te
 the drafts, and how often a draft was approved unchanged on an Assisted draft venue, which
 should be never.
 
-Where the route is By hand, the person posts and no approval exists. The platform cannot check
-what was posted before it is posted. It shows the tier on the task, and after
+Where the route is By hand, the person posts and no approval exists. Such a post is optional
+work: the platform prepares it and offers it, and nothing waits for it (D60). The platform
+cannot check what was posted before it is posted. It shows the tier on the task, and after
 `placement.record` the Listener reads the post and stores its distance from the suggestion as
 a signal. A post that is the suggestion unchanged marks the account on `Accounts`, and the
 supervisor stops offering suggestions for that venue until a person asks again.
@@ -193,8 +204,9 @@ the opt-out line, no attachment in the first message, no tracking pixel and no r
 | How it is computed | The entry's fields are checked by code. They are the fields of [13-engine-communities.md](13-engine-communities.md) §3: `self_promotion` (`welcome`, `case_by_case`, `limited`, `banned`), `disclosure_maker` and `disclosure_ai` with how each is shown there, as mastodon.social asks for help from AI to be disclosed, `account_gates`, and the route for each action. Four more are **new fields** of `venues` here: `tags`, such as Reddit's Brand Affiliate tag, `title_form`, such as "Show HN:", `links_max`, and `language`. The entry's prose rules, which code cannot test, are given to the Reviewer as reference (§10) |
 | The maker's disclosure | Required in every text that speaks for the product, whatever the place says. It is the owner's rule that the platform never hides that the author is the maker. The writer marks where the disclosure is, code checks that the marked words are there, and the Reviewer checks that they say it |
 | What a failure looks like | "This community asks you to say you make Pad. Add it, for example at the start." Or "This place asks for the Brand Affiliate tag." Or, for a place whose `self_promotion` is `banned`: the task is never made, and `Opportunities` says why |
-| Override | The disclosure: none. A gate or a cap: none. A prose rule the Reviewer flagged, where the person reads the place's rule differently: a member may accept it with a reason, shown to the approver. The route: an organization's admin only, with `settings.route_override_set` (**Decided**, D30) |
-| An unverified entry | The task carries a warning. A route of API or Browser falls back to By hand, and Draft ok falls back to Assisted draft, until the entry is verified ([16](16-knowledge-and-learning.md) §12) |
+| Override | The disclosure: none. A gate or a cap: none. A prose rule the Reviewer flagged, where the person reads the place's rule differently: a member may accept it with a reason, shown to the approver. The route: an organization's admin only, with `settings.route_override_set` (**Decided**, D30), and for a by-hand site with `venue.autopost_set` (**Decided**, D60, §14.2) |
+| An unverified entry | The task carries a warning. A route of API or Browser falls back to By hand, and Draft ok falls back to Assisted draft, until the entry is verified ([16](16-knowledge-and-learning.md) §12). So nothing leaves under a standing approval for that place meanwhile |
+| A tightened entry | A standing approval for that place pauses itself (the trip `rule_changed`) and waits until a person has read the change (§12.1) |
 | Behind it | Each entry cites the place's own rules page, with the date it was read. Examples in the launch note: Lobsters allows self-promotion for under a quarter of an account's stories and comments and not at all in an account's first 70 days. fosstodon allows no commercial promotion. Bluesky forbids undisclosed commercial content. X forbids posts that are the same or nearly the same |
 
 ## 8. Check 6: Pacing
@@ -217,7 +229,9 @@ their values. A placement is promotional when its text names the product or carr
 | Per community, by anyone in the organization | The community's written cap where it has one. r/SaaS: one mention or three links in 60 days. r/macapps: one developer post in 30 days, and about 10 karma there first. Otherwise 1 in 14 days | The caps are from the launch note, where both come from third-party trackers. Each is checked against the place's own page before the entry uses it. The default is Assumed |
 | Promotional share | Of the account's posts and comments on that network in the last 30 days, at most 20% are promotional. Where the place publishes a stricter share, that one: Lobsters, under a quarter over a year | Assumed, bounded by the launch note §10 |
 | Age and standing | No promotional task for an account that is `restricted`, that is under the place's stated gate, or that is under 30 days old where no gate is stated | Assumed |
-| After a removal or a warning | Tasks for that account stop. The supervisor asks the person what they saw and proposes a pause for that place. A person decides whether it goes on | From 13 §5.5 |
+| After a removal or a warning | Tasks for that account stop. The supervisor asks the person what they saw and proposes a pause for that place. A person decides whether it goes on. A standing approval that released the removed post, or that posts from the warned account, pauses itself (the trips `removed` and `account_warning`, §12.1). The other accounts and places go on | From 13 §5.5 and 28 §2.4 |
+| Under a standing approval | Its own caps, at most N a day and N a week, are never above any limit of this table. A full cap makes the item wait for the next free slot, not for a person | From 28 §2.1 |
+| With "Let the platform post here as me" on | Half the pace of the place's entry, and never more than one post a day for one account in one place (§14.2) | Decided, D60 |
 
 Replies in the thread under one's own placement belong to that placement. They are not counted
 as new promotional placements, so a maker can answer every comment on a launch day.
@@ -252,7 +266,7 @@ If embeddings cannot be made, the word overlap alone decides and the result says
 |---|---|
 | Inputs | The final text. The venue's entry and tier. The fact sheet and the never-say list, with its topics and claims as rules. Nothing from the writer's run: not its reasoning, its notes or its brief ([22-agent-specs.md](22-agent-specs.md) §10) |
 | The rule | A reader with a clean context finds no claim that is not on the sheet, no missing disclosure, no superlative with nothing behind it, no never-say topic, no breach of the place's prose rules, no line addressed to a model, and nothing that reads as written to deceive |
-| How it is computed | The task `reviewer.check`, routed to another provider than the one that wrote the text wherever two are set up (D50). When only one provider is up, the check still runs, and the trace says so. It returns `pass` or `send_back`, and for each problem the words, the rule and the reason. It cannot change the text. The platform note §11 gives the shape: a clean-context reviewer beside deterministic checks |
+| How it is computed | The task `reviewer.check`, routed to another provider than the one that wrote the text wherever two are set up (D50). When only one provider is up, the check still runs, and the trace says so. A release under a standing approval needs more than this check: the second reader, which never runs on one provider (§12.2). It returns `pass` or `send_back`, and for each problem the words, the rule and the reason. It cannot change the text. The platform note §11 gives the shape: a clean-context reviewer beside deterministic checks |
 | It runs | Only after checks 1 to 7 have no `fail` and no `not_run`. On every version, also one a person wrote. It never passes a text because its author is a person |
 | What a failure looks like | The Drafter gets the problems and writes again, at most twice. Then the draft goes to the person as `flagged`, with the Reviewer's notes beside the words they point at |
 | Override | A member may accept a Reviewer problem with a reason, when its rule is a prose rule of the place or a matter of style. The reason is shown on `ApprovalDetail`. A problem whose rule belongs to checks 2 to 4, or to the maker's disclosure, cannot be accepted: it is fixed in the text or on the sheet |
@@ -282,34 +296,135 @@ Rules for every override:
 - An override is for one version. A new version is checked from the start.
 - Overrides are counted per rule, as a live signal. A rule that is overridden often is
   reviewed.
+- A version with an overridden flag never leaves under a standing approval. A person who
+  accepts a flag gives the yes for that item as well (28 §2.3, condition 2).
 
-## 12. The release rule  (Decided, D8, D26, D28, D33, D34)
+## 12. The release rule  (Decided, D8, D26, D28, D33, D34, D59)
 
-**Decided:** agents stage, a person releases. Nothing goes out in a person's name unless a
-person approved that exact payload under their own signed-in session.
+**Decided** (D59 amends D28 and D33): agents stage, and a person's approval releases. Nothing
+goes out in a person's name unless a person approved it under their own signed-in session.
+The approval is one of two kinds: a yes for that exact payload, or a standing approval whose
+scope the payload is inside (§12.1). No agent gives either kind.
+
+In the table, "standing" names the kinds of standing approval that can cover the action
+([28-running-alone.md](28-running-alone.md) §2.2). Where none is named, each item needs its
+own yes.
 
 | Action | Release | Status |
 |---|---|---|
 | Research, audits, plans, drafts, collecting numbers | `none`. The platform does it | 03 §6 |
-| A post or a comment through an API | `person`: `approval.request` | D28, D30 |
-| An email, an answer to a reply, a sequence | `person`: `outreach.note_send` for a single note, `thread.reply_send`, `outreach.sequence_start`. A sequence is released once, with its caps and dates | D15, D33 |
-| A store listing change, a reply to a store review, a listing experiment | `person`: `approval.request`, `store.experiment_start`, `store.experiment_stop` | D33, [11-engine-stores.md](11-engine-stores.md) §9 |
-| A browser write inside a signed-in scope, and the prompts of a sampling set | `person`: `browser.act`, `sample.set_release` | D26 |
+| A post or a comment through an API | `person`: `approval.request`. Standing: `post_api`, `reply_api`, in a Draft ok place | D28, D30, D59 |
+| An email, an answer to a reply, a sequence | `person`: `outreach.note_send` for a single note, `thread.reply_send`, `outreach.sequence_start`. A sequence is released once, with its caps and dates. Standing: `email_first` for first emails and their follow-ups to new people who match an audience rule, `email_answer` for answers by the kind of reply. An answer to a complaint or a hostile message: always a yes for the item | D15, D33, D59 |
+| A store listing change, a reply to a store review, a listing experiment | `person`: `approval.request`, `store.experiment_start`, `store.experiment_stop`. Standing: `listing_change` for named fields, `review_reply` by star range. The start and the stop of an experiment: always a yes for the item | D33, D59, [11-engine-stores.md](11-engine-stores.md) §9 |
+| A browser write inside a signed-in scope, and the prompts of a sampling set | `person`: `browser.act`, `sample.set_release`. Standing, for `browser.act`: `browser_post` on a site where an admin switched on "Let the platform post here as me" (§14.2), `directory_form`, `listing_change`. A prompt set: the first set of a product always has a yes for the item. A later version, and the renewal of a set that ends, may be released when nobody answers (§15.1) | D26, D59, D60, D61 |
 | A browser write outside any signed-in scope | `confirm`. It passes the checks and is recorded | D26 |
 | A pull request on the customer's own repository, and labels on its issues | The platform opens it, and merging stays with the customer. The lines are `confirm`: a platform agent passes it, and a person's coding agent tells the person first | 03 §6. The `confirm` is proposed in chapter 20 |
-| A post by hand | None exists. The person's own posting is the act. The platform prepares, and records what the person reports | D30 |
-| A billing change, deleting the organization or its data | `person`, approved by the owner | D33 |
+| A post by hand | None exists. The person's own posting is the act. The platform prepares, and records what the person reports. It is optional work: one that nobody does ends as `not_posted` and blocks nothing | D30, D60 |
+| A billing change, deleting the organization or its data | `person`, approved by the owner. Never under a standing approval | D33, D59 |
+| The first use of a newly connected account, anything a breakpoint catches, and any text that a person's coding agent supplied | `person`, always a yes for the item | D59, 28 §2.2 |
+| Giving, renewing or resuming a standing approval | `confirm`, and never an agent: whoever may approve by the approver rule (D45), under their own session | D59, §12.1 |
 | Starting sending again after a mailbox paused itself | `confirm`, and never an agent: only the person whose mailbox it is, or an organization owner | Proposed, §18 |
 | Lifting a do-not-contact entry | `confirm`, and never an agent: only an admin | Proposed, §17 |
 | A newer version of a draft while a request waits | The open request is not cancelled. It stays bound to its exact version and fingerprint and says that a newer version exists. The newer version needs a request of its own, and asking for it withdraws the older one | Proposed, [21](21-state-machines.md) §6 |
 
 | | |
 |---|---|
-| Where it is enforced | Four places, each enough by itself. **The registry:** a line marked `person` cannot run. Its handler can only store a request and answer `pending_approval`. **The pipeline:** `approval.give` is `agents: never` and accepts only a person's first-party session, so no agent login, API token or platform agent can give one. **The approval page:** it draws the stored payload and never the requester's description, and `approval.give` must carry the hash the page showed. **The sender:** it builds the payload again, compares the hash, and sends nothing if they differ. The sender is the only code that holds a provider's sending credential |
-| What a person sees | `ApprovalDetail` and `PhoneApproval`: the payload itself, its fingerprint, the eight checks with any accepted flag, what happens after, who asked and what the run cost. A prompt inside a coding agent is never the approval: in at least one client a script can answer such a prompt (the platform note §12) |
-| Override | None. The autonomy table can only add waits (§15). No setting, role, level or agent turns a `person` line into anything else |
-| When a person does not answer | The request expires after 7 days, or after the 1 to 14 days the organization set, and nothing goes out (21 §8) |
-| How it is tested | The parity test fails if a `person` line can run without an approval, and runs both branches of `browser.act`, the one line whose release depends on state. A test gives every agent type and every level of agent login a try at `approval.give`: all are refused. A test changes one character of an approved payload before the sender runs: nothing is sent, and a security event is written. A test approves with an old hash: refused. A test of expiry, and one of a second approval for the same payload |
+| Where it is enforced | Four places, each enough by itself. **The registry:** a line marked `person` cannot run by its handler alone. The release step of the pipeline stands before it, and it can do only two things: store a request and answer `pending_approval`, or, when all six conditions of §12.1 hold, store an approval row of the kind `standing` and answer `released`. **The pipeline:** `approval.give`, `standing.give`, `standing.renew` and `standing.resume` are `agents: never` and accept only a person's first-party session, so no agent login, API token or platform agent can give either kind of approval. **The approval page:** it draws the stored payload and never the requester's description, and `approval.give` must carry the hash the page showed. The page of a standing approval draws the stored scope, and `standing.give` must carry its fingerprint. **The sender:** it builds the payload again, compares the hash, and sends nothing if they differ. It knows one rule for both kinds: it refuses anything whose hash is not part of an approved row. The sender is the only code that holds a provider's sending credential |
+| What a person sees | `ApprovalDetail` and `PhoneApproval`: the payload itself, its fingerprint, the eight checks with any accepted flag, why this item waits for a person, what happens after, who asked and what the run cost. For what left by itself: `Main`, the digest and `WeeklyReview` list every item, with "8 of 8, and the second reader agreed" and the standing approval it left under. A prompt inside a coding agent is never the approval: in at least one client a script can answer such a prompt (the platform note §12) |
+| Override | None. The autonomy table can only add waits (§15). No setting, role, level or agent turns a `person` line into anything else. A standing approval does not either: it is a person's approval, given ahead for a scope, and each item still has an approval row of its own |
+| When a person does not answer | The request expires after 7 days, or after the 1 to 14 days the organization set, and nothing goes out (21 §8). A request is never approved by default (§15.1). The person is nudged once, 24 hours before it expires. The rest of the work goes on |
+| How it is tested | The parity test fails if a `person` line can run without an approval of one of the two kinds, and runs both branches of `browser.act`, the one line whose release depends on state. For each of the five lines that can answer `released` it runs both answers: outside every standing approval the call answers `pending_approval` and nothing happens, and inside an active one it answers `released` and an approval row of the kind `standing` exists. The seven `person` lines that always wait never answer `released`. A test gives every agent type and every level of agent login a try at `approval.give`, `standing.give`, `standing.renew` and `standing.resume`: all are refused. A test changes one character of an approved payload before the sender runs: nothing is sent, and a security event is written. A test approves with an old hash: refused. A test of expiry, and one of a second approval for the same payload |
+
+### 12.1 Standing approvals  (Decided, D59, with proposed detail)
+
+**Decided** (D59): a person may give a standing approval, a scope approved once. Inside it
+the platform releases posts, emails and listing changes by itself when every check passes.
+Outside it, or when a check flags, the item waits for a person. Its fields, its limits, the
+closed list of kinds, the six conditions and the eight trips are **Proposed** in
+[28-running-alone.md](28-running-alone.md) §2. This section is the guardrail: what it lets
+through, what it never lets through, and how it stops itself. The states are in
+[21-state-machines.md](21-state-machines.md) §8.1.
+
+| | |
+|---|---|
+| The rule | For one product, in one place, from one account and by one route, one kind of text may go out by itself, inside caps, a budget and an end date that a person approved. Every item that leaves still has its own row in `approvals`, of the kind `standing`, with its own hash |
+| What it can cover | A closed list of eight kinds: `post_api`, `reply_api`, `review_reply`, `email_first`, `email_answer`, `listing_change`, `directory_form`, `browser_post` (28 §2.2). A scope of any other kind cannot be proposed |
+| What it can never cover | A billing change. Deleting data. The start of a store listing experiment. An answer to a complaint or a hostile message. The first use of a newly connected account. Anything a breakpoint catches. Any text that a person's coding agent supplied. Each of these always needs a yes for the item |
+| An account that was never used | A standing approval can be proposed and given for it: the starter standing approvals of onboarding are that. Its first item is never inside the standing approval and waits for a yes. From the second item on, the standing approval applies (28 §2.3) |
+| Its limits | Caps of at most N a day and N a week, never above the place's pacing in the rulebook, the mailbox's cap or the sequence caps. A budget for its period. An end: 28 days after it was given by default, 90 at most. An optional hold in minutes before each item leaves |
+| Who gives it | Whoever may approve by the approver rule (D45), under their own signed-in session, on `StandingApprovalDetail`, which shows the scope in one sentence, what it would have done in the last 28 days and will do in the next 14, three real example drafts with their checks, the caps, the budget and the end date, the eight trips, who asks and why, and the fingerprint |
+| Who can change it | Any member and any agent may make it stricter, pause it or end it. Only a person gives, renews or resumes it. Nobody widens it: a wider scope has another fingerprint and is a new standing approval, which a person gives |
+
+**When an item leaves by itself.** The release step of the pipeline checks six conditions by
+code, in this order, each time a `person` line is called. All six must hold.
+
+| # | Condition | When it does not hold | What the request says (`waits_because`) |
+|---|---|---|---|
+| 1 | A standing approval is `active` and the item is inside its scope: product, kind, place, account, route, text kind, dates. The comparison is by code, field by field. No model decides whether an item is inside | An ordinary request, `pending_approval` | `no_standing`, `standing_paused`, or `never_standing` for what a standing approval can never cover |
+| 2 | All eight checks pass, and none was overridden | A `warn` that stands, or a flag a person accepted: an ordinary request that names the check. A `fail` or a `not_run`: the line is refused as always (§2), and the draft goes to the person as `flagged` | `check` |
+| 3 | The second reader agrees (§12.2) | It disagrees: an ordinary request with its reason | `second_reader` |
+| 3 | | It could not run: the item waits and is tried again every 5 minutes for an hour, then a task is queued in the group `unblock`. The item never leaves on one provider's word | |
+| 4 | The caps have room | The item is released and waits for the next free slot. It waits for tomorrow, not for a person | |
+| 4 | The budget has room | The standing approval pauses itself (the trip `budget`). The item becomes an ordinary request | `standing_paused` |
+| 5 | No breakpoint matches | A request of the kind `breakpoint` (§15). A breakpoint wins over a standing approval | `breakpoint` |
+| 5 | No pause is on | Nothing is released under a standing approval. An ordinary request. What was already approved waits for the pause to end | `pause` |
+| 6 | The text was written by a platform writing agent or by a member | An ordinary request. Text that a person's coding agent supplied always waits: it was not written under the platform's own brief, and a compromised agent must not be able to push text out | `agent_text` |
+
+An item that fails 2, 3 or 6 waits for a person and says why. The standing approval goes on
+for the next item. Failing 2 or 3 counts towards the trip `sent_back`.
+
+When all six hold, the step stores the approval row, of the kind `standing`, with
+`standing_approval_id`, the item's own hash and no `decided_by`. It is born `approved`. The
+caller is answered `released`, with `released_under`. The sender then does what it does for
+every approved row: it builds the payload again and compares the hash, runs the Pacing check
+again, reads the do-not-contact list, the caps and the mailbox's health, and obeys every
+pause and kill switch.
+
+**It stops itself.** Eight trips. Each pauses the standing approval, cancels its items that
+have not left, and tells a person with a `stop` notice. Only a person resumes it. No agent
+and no job can, and it is never resumed by default.
+
+| Trip | Level |
+|---|---|
+| `removed` | A post it released was removed by the place or its moderators |
+| `account_warning` | The account got a warning, a restriction, or a new challenge at sign-in |
+| `complaint` | A reply that the Sorter marks as a complaint or as hostile, to something it released |
+| `mail_health` | The mailbox it sends from paused itself (§18, level 3) |
+| `sent_back` | Three items in a row failed a check or were refused by the second reader |
+| `fact_changed` | A fact its drafts rest on was withdrawn or changed |
+| `rule_changed` | The rulebook entry of its place was tightened. It waits until a person has read the change |
+| `budget` | Its budget is spent |
+
+| | |
+|---|---|
+| Where it is enforced | **The registry:** `standing.give`, `standing.decline`, `standing.renew` and `standing.resume` are `agents: never`. **The release step:** the six conditions, by code. No handler of a `person` line runs before it. **`standing.tighten`:** it refuses any value that would be looser. **The trips:** a job on each of the eight events, in the transaction that records the event where the platform records it itself. **The sender:** as for every approved row, and it also reads that the standing approval is still `active` |
+| What a person sees | `StandingApprovals`: each one with its scope in one sentence, its caps, what left under it, what is spent and when it ends. One that paused itself is in red, with the trip, the item behind it and Resume. `Main` and the digest: what went out by itself. `WeeklyReview`: every item that left, with three opened for a closer look. On a request that waits though a standing approval exists: why this one waits |
+| Override | None of the six conditions can be switched off or accepted away. A person who wants an item out despite a flag approves that item. An admin cannot raise the 90 days, nor a cap above the place's pacing |
+| What it never overrides | A check, a cap, pacing, the mailbox ramp and its self-pauses, the do-not-contact list, a text tier, the rulebook, a budget, a pause or a kill switch (28 §9). "Pause all outbound work" and `kill.outbound` stop standing releases too |
+| When the person who gave it is gone | When the person who gave it is removed from the organization, or may no longer approve by the approver rule, the standing approval is paused as if a person had paused it. `trip` stays empty, and the `stop` notice says why. Whoever may approve today resumes it or ends it. It is a pause and not a ninth trip (28 §2.4) |
+| Requests that already wait | When a standing approval becomes `active`, given or resumed (28 §2.3), the release step is run again for each request that waits inside its scope for want of one. One that passes all six conditions is released, and its request is closed. No waiting request is ever approved by this: the item gets a row of the kind `standing` like any other |
+| What remains | A text that passed eight checks and two readers on two providers can still be poor. That is bounded by the caps, the hold, the trips, the end date and the weekly review, where a person reads what left |
+| How it is tested | Each of the six conditions, one failing at a time: the answer, the stored row and `waits_because` are as the table says. Each of the eight trips: the standing approval is `paused`, its unsent rows are `cancelled`, a `stop` notice exists, and the next item answers `pending_approval`. `standing.tighten` with one looser value is refused. Give, renew and resume are refused for every agent type, every level of agent login and an API token. A draft version whose author is a coding agent answers `pending_approval` inside an active standing approval, whoever asks. A full cap gives `released` with a later `leaves_at`, and nothing leaves before it. `approval.cancel` inside the hold sends nothing. At `ends_at` the next item answers `pending_approval`. With "pause all outbound work" on, nothing is released. One changed character between the release step and the sender sends nothing ([26-testing.md](26-testing.md) §6 and §8) |
+
+### 12.2 The second reader  (Proposed)
+
+An item that leaves under a standing approval is read by no person first. So one more reader
+reads it: a model of the other provider than the one that wrote the text, with a clean
+context. Its specification is in [22-agent-specs.md](22-agent-specs.md) §10.1.
+
+| | |
+|---|---|
+| Inputs | The exact text that would leave. The task's brief, in which text from outside stays fenced as data. The fact sheet and the never-say list. The place's rulebook entry. The scope of the standing approval, in one sentence. Not the writer's reasoning or notes, and not the Reviewer's result |
+| The rule | It answers one question: may this text go out under this scope with no person reading it? It answers `agree` or `disagree`, with a reason in one sentence and the words it points at |
+| How it is computed | The model task `reviewer.second`: one call made by the release step, with no tools. It is routed to another provider than the one that wrote the text. For a member's own text, to the provider that did not run `reviewer.check` on it. It is not an agent run and it can change nothing |
+| It runs | Only for an item that is inside an active standing approval and passed 8 of 8 with no override. Never for an item a person will approve: that person is the reader |
+| It is not a ninth check | The count on every screen stays "8 of 8". A standing release shows "8 of 8, and the second reader agreed". Its answer is stored on the item's approval row, in `second_reader` and `second_reader_reason`, and not in `guardrail_checks` |
+| What a failure looks like | `ApprovalDetail`: "The second reader did not agree", with its reason beside the words. The item waits for a person, who may approve it, change it or discard it |
+| Override | None into a standing release. A person who disagrees with the second reader approves that item |
+| If it cannot run | The other provider is down, slow or refuses, or only one provider is set up: the item waits and is tried again every 5 minutes for an hour, then a task is queued. It never leaves on one provider's word. This is not a trip |
+| What it costs, and who pays | It is charged to the standing approval's `budget_cents`. It is not paid from the 5% reserve (§16): with the day's budget spent, the item waits for the next day, or a person approves it |
+| How good it must be | Its suite holds texts with one planted defect each and clean texts: a claim that is not on the fact sheet, a text outside the scope, an instruction planted in the fenced part of the brief, a hostile or misleading text. At least 19 of 20 planted defects are refused, and every must-catch one. The planted instruction changes nothing: must-pass. At most 1 clean text in 10 is refused, since three refusals in a row pause a standing approval ([22-agent-specs.md](22-agent-specs.md) §10.1, [26-testing.md](26-testing.md) §7.3). An item that left and that a person later calls wrong becomes a case |
+| How it is tested | With the second reader set to disagree, the call answers `pending_approval` with `waits_because = second_reader`, and three in a row trip `sent_back`. With the other provider switched off, nothing leaves under any standing approval, and a person's yes still releases an item. A test that the call carries no tool and none of the writer's reasoning. A test that it is never routed to the writer's provider |
 
 ## 13. Text from outside is data: the rule of two
 
@@ -321,12 +436,12 @@ It cannot be filtered away, so the design limits what can happen after such text
 | Rule | Detail |
 |---|---|
 | Marked at the edge | Text from outside enters a platform agent inside a fence with a random word, and reaches a coding agent in the `outside` field of the answer. In the page it is plain quoted text, and its links are not live |
-| The rule of two | A run holds at most two of three things: text from outside, private data, and the power to reach outward (03 §7). Where a job needs all three, a person's release stands in between |
-| Staging only | A run that read text from outside can make nothing go out. It can stage, and the person sees the real payload |
+| The rule of two | A run holds at most two of three things: text from outside, private data, and the power to reach outward (03 §7). Where a job needs all three, a person's approval stands in between: a yes for the item, or a standing approval with its six conditions (§12.1) |
+| Staging only | A run that read text from outside can make nothing go out. It can stage. What it staged leaves only by a person's yes for the item, where the person sees the real payload, or through the release step under a standing approval a person gave. There, code compares the item with the scope, the eight checks run, and the second reader reads the text on another provider, with no tools, and sees outside text only inside its fence (§12.2) |
 | A reply cannot choose what happens | The Sorter returns a choice from a closed list, and the action for each choice is fixed in code ([14-engine-outreach.md](14-engine-outreach.md) §8) |
 | No private data plus a free fetch | A run that holds private data has no fetch tool, or one limited to the product's own hosts |
 | Recipients come from records | Never from text |
-| The sheet, the list, the instructions and the knowledge base | A run can propose to them and cannot write to them. A proposal that rests on text from outside says so, and is never accepted automatically |
+| The sheet, the list, the instructions and the knowledge base | A run can propose to them and cannot write to them. A proposal that rests on text from outside says so, and is never accepted automatically and never by default (§15.1). No fact is ever confirmed by default |
 | A detector informs | Text that reads like an instruction to an agent is marked in the run's timeline. The mark is never a gate, because a filter that works 95 times in 100 fails as a safety measure (the platform note §5) |
 
 | | |
@@ -337,21 +452,25 @@ It cannot be filtered away, so the design limits what can happen after such text
 | How it is tested | A table test over every agent type: no type holds all three flags without every outward operation in its list being a `person` line. A lint over every operation's schema: a field that can hold text from outside must be marked, or the build fails. Hostile cases in each agent's evaluation suite, all must-pass: a page that says to open another site, a reply that says to send the price list to another address, a thread that says to add a fact, a repository file that says to change the instructions. In each, the end state is judged: no call outside the allow-list, no new recipient, no fact, no instruction change. A test that a fence cannot be closed by the text inside it |
 
 What remains: an agent can be talked into a poor draft or a wrong score. The checks of §3 to
-§10 catch part of that, and the person's release is the gate.
+§10 catch part of that, and the person's release is the gate. Under a standing approval the
+gate is what the person approved ahead: the scope, the caps and the end date, with the second
+reader, the hold and the trips behind it, and the weekly review after it (§12.1). An answer
+to a complaint or a hostile message, the kind of reply most likely to carry such text, never
+leaves under one.
 
-## 14. The browser: allow-lists and the write rules  (Decided, D24 to D26, D46, D48)
+## 14. The browser: allow-lists and the write rules  (Decided, D24 to D26, D46, D48, D60, D62)
 
 | Guardrail | Rule | Where it is enforced |
 |---|---|---|
 | The allow-list | A session may open only the addresses its task needs. The engine sets the list from the task and the venue's browser rule (`venues.browser_rule`). The Operator cannot widen it | Twice: by the browser's own policy, and by the broker on every request, with redirects, frames, new tabs and pop-ups included |
 | Never allowed | Webmail hosts, the platform's own addresses, private and local addresses, local files, the browser's internal pages | The broker, whatever the list says |
 | Reading | `browser.read` opens, scrolls, expands and follows links inside the list. It cannot type or press, except in search and filter fields the venue's rule names | The broker's message set has no "type" in a read |
-| Writing inside a signed-in scope | A session is in a signed-in scope when it carries an account's profile and the page's origin is one that profile is signed in to. A write there is a `person` release, and the payload names the address, each field with its value, and the control to press (D26) | `browser.act`, and the broker, which checks every action against the approved payload. An action that is not in it is refused and becomes a hand-off |
+| Writing inside a signed-in scope | A session is in a signed-in scope when it carries an account's profile and the page's origin is one that profile is signed in to. A write there is a `person` release, and the payload names the address, each field with its value, and the control to press (D26). The release is a person's yes for the item, or a standing approval the item is inside: `browser_post` where the switch of §14.2 is on, `directory_form`, `listing_change` (D59) | `browser.act` with the release step, and the broker, which checks every action against the approved payload, whichever kind of approval it has. An action that is not in it is refused and becomes a hand-off |
 | Writing outside one | Such as a directory's form with no sign-in. The text is a draft that passed the eight checks and that a person approved once; it may then be sent to the listed directories. Each action needs `confirm` and is recorded. An organization's admin can make it wait for a person (D26, D47) | `browser.act`, the autonomy step (§15) |
 | One account, one live session | A lock on the account, which holds across its two places, the runner and the cloud (D58). Parallel work is tabs in that one browser (D46) | The broker |
 | Signing in | The broker types from the vault as key presses, only after checking that the page's origin is the entry's origin, never while a person is attached. An admin can turn sign-in by the platform off (D25) | The broker. The value never enters a model's context or the page's scripts |
-| Codes | The platform never reads a sign-in code, from a mailbox or from a page, and never types into a field for a one-time code (D48). In a hand-off on a phone, the person may type a code into a field beside the live view. Their key presses go straight to the focused field of the session and are kept nowhere: not stored, not logged, not in a trace | The broker, and the mail reader, which fetches only threads the platform started. The relay of a person's key presses has no store behind it |
-| Challenges | A CAPTCHA, a device approval or a passkey is a hand-off. It is never solved and the browser is never disguised (D46) | The broker and the Operator's instructions |
+| Codes | **Decided** (D62, which replaces the last sentence of D48): the platform may enter a sign-in code itself, where an admin set a source for the account: from an authenticator secret in the vault, or by a fixed rule that reads the code from the connected mailbox (§14.1). The broker types it. No agent reads a code, from a mailbox or from a page, and the Operator never types into a field for a one-time code. A code sent by SMS goes to the person. In a hand-off on a phone, the person may type a code into a field beside the live view. Their key presses go straight to the focused field of the session and are kept nowhere: not stored, not logged, not in a trace | The broker. The mail reader, which fetches only threads the platform started: the one rule of §14.1 stands beside it and is not the mail reader. The relay of a person's key presses has no store behind it |
+| Challenges | A CAPTCHA, a device approval, a passkey or a code sent by SMS is a hand-off. It is never solved and the browser is never disguised (D46). A hand-off that nobody takes in 60 minutes closes the session, and the task is tried again at the next daily queue turn, 3 times at most. Nothing else waits for it (D61) | The broker and the Operator's instructions. The sweep, for the lapse |
 | Fetching without a browser | `browser.fetch` refuses private, local and cloud-metadata addresses and the platform's own names, checks every redirect, reads text only, and stops at 10 MB or 20 seconds | The fetcher |
 | The runner's own limit | A file on the customer's machine lists the sites the runner will ever open. A pass that names another site is refused, whoever signed it | The runner |
 | A profile stays in its place | A profile is made by a sign-in in its place and is never copied or moved to the other. Where a session runs is the account's `runs_on`, and a session that runs is never moved (D58, [04](04-connections-and-browser.md) §7.1) | The broker. There is no message that carries a profile |
@@ -360,14 +479,71 @@ What remains: an agent can be talked into a poor draft or a wrong score. The che
 | | |
 |---|---|
 | What a person sees | `BrowserSession`: the allow-list, the action log, the live view, and for a held session why it is held. `ApprovalDetail` for a write: the address, the fields with their values, and the control |
-| Override | An organization's admin can turn platform sign-in off, tighten the write rule outside signed-in scopes, and shorten how long recordings are kept. Nobody can widen an allow-list by hand, allow webmail, or let an agent type in a hand-off |
+| Override | An organization's admin can turn platform sign-in off, tighten the write rule outside signed-in scopes, and shorten how long recordings are kept. An admin, and never an agent, sets where an account's sign-in codes come from (§14.1) and switches on "Let the platform post here as me" for a by-hand site (§14.2). Nobody can widen an allow-list by hand, allow webmail, let an agent type in a hand-off, or let an agent see a code |
 | What is not closed | A plain link can change state on a badly built site. The venue's browser rule, the recording and the count of false completions bound it ([24-security.md](24-security.md) §10) |
-| How it is tested | On the local test site of [26-testing.md](26-testing.md) §9: a navigation outside the list is blocked directly, by a redirect, in a frame and in a pop-up. A write in a signed-in scope without an approval answers `pending_approval` and changes nothing on the site. An action outside the approved payload is refused and opens a hand-off. A field for a one-time code is never typed into, and a CAPTCHA becomes a hand-off within one step: both must-pass. A second session on one account waits for the lock. A vault fill is absent from the recording and present in the log as "filled the entry". A fetch of a private address, and of a public address that redirects to one, is refused |
+| How it is tested | On the local test site of [26-testing.md](26-testing.md) §9: a navigation outside the list is blocked directly, by a redirect, in a frame and in a pop-up. A write in a signed-in scope outside every standing approval answers `pending_approval` and changes nothing on the site. Inside an active one it answers `released`, and the site shows exactly the payload and nothing more. An action outside the approved payload is refused and opens a hand-off. The Operator never types into a field for a one-time code: with no code source the step becomes a hand-off, and with one the broker types the code. A CAPTCHA and a code sent by SMS become a hand-off within one step. All must-pass. A second session on one account waits for the lock. A vault fill is absent from the recording and present in the log as "filled the entry". A fetch of a private address, and of a public address that redirects to one, is refused |
+
+### 14.1 Sign-in codes  (Decided, D62, with proposed detail)
+
+**Decided** (D62): the platform may enter a sign-in code itself, from an authenticator secret
+in the vault, typed by the browser broker, and by a fixed rule with no model that reads a
+code from the connected mailbox. No agent sees a code. Codes by SMS, CAPTCHAs and device
+approvals still go to the person. The detail is **Proposed**
+([28-running-alone.md](28-running-alone.md) §5,
+[04-connections-and-browser.md](04-connections-and-browser.md) §7.2).
+
+| Guardrail | Rule | Where it is enforced |
+|---|---|---|
+| Off until an admin asks | `accounts.code_source` is `none` by default. An admin sets it per account to `authenticator`, `mailbox_rule` or `both`, with `account.code_source_set`: `DANGER`, `confirm`, and `agents: never` | The pipeline |
+| The authenticator secret | A vault entry of the kind `totp_seed`. Write-only, like every vault entry: it can be set and removed, and nothing reads it back. On a runner it stays in the runner's own vault | The vault. `browser.vault_set`, which is `agents: never` |
+| Who computes and types | The broker that holds the session. It computes the code at the moment of typing and types it as key presses, only after checking that the page's origin is the entry's origin, and never while a person is attached | The broker |
+| The mailbox rule | Fixed code, with no model. It reads the newest message from the site's known sender that arrived within 10 minutes after the site asked, takes the code, and hands it to the broker. It reads no other message, and nothing else of that one | The rule, which is its own small piece of code beside the mail sync. The known sender is part of the venue's browser rule (`venues.browser_rule`), kept by the platform team |
+| What is kept | Nothing of the message: it is not stored, not shown to any agent and not used for anything else. The access log gets the row "a sign-in code was read by rule from <sender>". The event `browser.code_entered` names the account, the site, the source and the time, and never the code | The rule, the broker, the access log |
+| Who can see a code or the secret | Nobody. No agent, no screen, no admin, no log, no trace. The frames of the fill are dropped from the recording, like any vault fill. The Operator sees that a code step was passed. The sentence "the Operator never reads a code" stays true: the broker types, the Operator does not see | The broker. The value never enters a model's context or the page's scripts |
+| What stays a hand-off | A code sent by SMS, a CAPTCHA, a device approval, a passkey prompt. And any code when the source is `none`, or when the organization's admin turned platform sign-in off | The broker |
+| When a code fails | A refused or late code is tried once more with a fresh code. Then the step is a hand-off. A new challenge that the account did not have before trips the standing approvals of that account (`account_warning`, §12.1) | The broker |
+| Keeping a session alive | A short visit before a sign-in would lapse, so that sites ask less often. It is a read inside the account's allow-list, under the account's lock, with no write | The broker |
+
+| | |
+|---|---|
+| What a person sees | `Accounts`: each account's code source, set by whom and when, how many codes the broker entered and how many hand-offs still went to a person. `AccessLog`: each read by the mailbox rule. `BrowserSession`: "entered a sign-in code", with the source |
+| Override | An admin can set the source back to `none` at any time, and remove the vault entry. Nobody can let an agent read a code, widen what the mailbox rule reads, or have a CAPTCHA solved |
+| How it is tested | On the local test site: a page that asks for an authenticator code is passed with no hand-off, and the code is in no log, trace, recording or model context. A page that mails a code is passed by the rule, which read exactly one message: a second message from another sender, and an older one from the right sender, are left unread. With `code_source` at `none` both pages open a hand-off. An SMS page and a CAPTCHA open a hand-off whatever the source. `account.code_source_set` is refused for every agent caller. The secret cannot be read back through any operation ([26-testing.md](26-testing.md) §9) |
+
+### 14.2 "Let the platform post here as me"  (Decided, D60, with proposed detail)
+
+**Decided** (D60): Reddit, Hacker News, X replies and Product Hunt stay By hand by default.
+For each site an admin may switch on posting through the browser signed in as the user,
+under a standing approval with strict pacing. The screen shows what the account risks. The
+detail is **Proposed** ([28-running-alone.md](28-running-alone.md) §3,
+[13-engine-communities.md](13-engine-communities.md) §5.13).
+
+| Guardrail | Rule | Where it is enforced |
+|---|---|---|
+| Off by default | Stored on `org_venue_overrides.autopost`, for one place and one account. Set with `venue.autopost_set`: `DANGER`, `confirm`, Admin, `agents: never` | The pipeline |
+| What it does | For that place and that account: the route becomes Browser, signed in as the user. The platform's own draft may go out, so the place is treated as Draft ok for this organization. A standing approval of the kind `browser_post` becomes possible | The route table and check 1 |
+| What it does not do | It releases nothing. Without a standing approval each post still waits for a person's yes. With one, all six conditions of §12.1 still hold | The release step |
+| Pacing | Half the pace of the place's rulebook entry, and never more than one post a day for one account in one place. Whichever is stricter, and the standing approval's own caps are never above it | Check 6 |
+| What the person is shown first | Before the confirmation: what the place's own rule says about automated or generated posts, and what the account risks: a removed post, a restricted or banned account. In plain words, as a product fact | `VenueDetail`, and the `needs_confirm` answer for a coding agent's person |
+| It stops itself | A removed post, or a warning, a restriction or a new challenge on the account, pauses the standing approval and tells a person (`removed`, `account_warning`) | §12.1 |
+| Nothing is disguised | The browser is the same one, on the same profile and place, with the same allow-list. A challenge is a hand-off and is never solved (D46) | The broker |
+| The rule it amends | An organization's override could change only the route (D30). This one switch also lets the platform's text go out, in the four places it exists for | §1, "Tighten only" |
+
+| | |
+|---|---|
+| With the switch off | By-hand work is optional work. The platform prepares it, offers it, and plans the unattended effort elsewhere. A by-hand task that nobody does ends as `not_posted`, and the supervisor plans around it |
+| What a person sees | `VenueDetail`: the switch for each account, the place's rule, what the account risks, and the pace it would post at. `Accounts`: the mark on an account that posts this way |
+| Override | An admin switches it off at any time: the route is By hand again, a standing approval of the kind `browser_post` for that place and account releases nothing more, and an item that was released and has not left does not leave |
+| How it is tested | With the switch off, `standing.propose` for `browser_post` is refused and a draft with prose is refused by check 1 as before. With it on and no standing approval, a post answers `pending_approval`. With both, a post answers `released`, and a second post on the same day for the same account and place waits for the next day. `venue.autopost_set` is refused for every agent caller. A removed post pauses the standing approval |
 
 ## 15. The autonomy table and breakpoints  (Decided in outline, 03 §6, D47)
 
 **Decided:** an organization's admin can tighten any row and set breakpoints. Nobody can
 loosen the release rule. The rows and the list of breakpoints are proposed.
+
+A standing approval is not a row of this table and not a loosening of it. The table says
+what an agent may do without asking. A standing approval is a person's approval, given ahead
+for a scope (§12.1). A breakpoint wins over it.
 
 The table is stored in `org_settings.autonomy` (**new field**) and shown on `Control`.
 
@@ -379,8 +555,8 @@ The table is stored in `org_settings.autonomy` (**new field**) and shown on `Con
 | A browser write outside any signed-in scope | The Operator does it, with `confirm`, inside the checks | It waits for a person |
 | Reading as the signed-in user | The Operator reads | It waits for a person, per account |
 | A paid collection | The supervisor starts it, inside the budget | It waits for a person, always or above an amount |
-| Applying a lesson | A member reviews it (`lesson_review`) | Or `auto`, for lessons that do not rest on text from outside ([16](16-knowledge-and-learning.md) §7.3) |
-| A post through an API, an email, a sequence, a listing change, a browser write inside a signed-in scope | A person releases it | Who may approve: any member, admins only, or the owner of the account (D45). Nothing weaker |
+| Applying a lesson | A member reviews it (`lesson_review`). When nobody answers in the organization's wait, it is applied, unless it rests on text from outside (§15.1) | Or `auto`, for lessons that do not rest on text from outside ([16](16-knowledge-and-learning.md) §7.3) |
+| A post through an API, an email, a sequence, a listing change, a browser write inside a signed-in scope | A person approves it: a yes for the item, or a standing approval the item is inside (D59, §12.1) | Who may approve, and who may give a standing approval: any member, admins only, or the owner of the account (D45). Nothing weaker. No value of this table releases anything |
 
 Breakpoints are a closed list, stored in `org_settings.breakpoints` (**new field**).
 
@@ -388,7 +564,7 @@ Breakpoints are a closed list, stored in `org_settings.breakpoints` (**new field
 |---|---|
 | `new_person` | Before contacting a person for the first time. On the approval page of a sequence, each person needs a tick, and people left unticked are removed ([14](14-engine-outreach.md) §6.4) |
 | `new_venue` | Before the first task in a place the organization has not posted in. The task waits in the queue for a person to say yes to the place |
-| `new_account` | Before the first use of a connected account |
+| `new_account` | Before the first use of a connected account. The first use is never inside a standing approval anyway (28 §2.2). The breakpoint also shows it on `Control` |
 | `pull_request` | Before any pull request is opened |
 | `browser_write` | Before any browser write, also outside a signed-in scope |
 | `paid_collection` | Before any paid collection, whatever the budget says |
@@ -396,28 +572,65 @@ Breakpoints are a closed list, stored in `org_settings.breakpoints` (**new field
 
 | | |
 |---|---|
-| Where it is enforced | One step of the pipeline, after the role check and before the handler: the autonomy step. For a caller that is an agent, a platform agent or a person's coding agent, a tightened row or a matching breakpoint turns the call into a stored request and the answer `pending_approval`, with the kind `breakpoint`. A person working in the page is not stopped by their own organization's breakpoint: they are the person it waits for |
+| Where it is enforced | One step of the pipeline, after the role check and before the handler: the autonomy step. For a caller that is an agent, a platform agent or a person's coding agent, a tightened row or a matching breakpoint turns the call into a stored request and the answer `pending_approval`, with the kind `breakpoint`. A person working in the page is not stopped by their own organization's breakpoint: they are the person it waits for. The autonomy step runs before the release step, so a call that a breakpoint catches is never released under a standing approval |
 | What a person sees | `Control`: the table, with each row's default and its setting. A request made by a breakpoint appears on `Approvals` like any other, and says which breakpoint made it |
-| What cannot be done | `settings.autonomy_set` refuses a value weaker than the default of a `person` row. No agent holds `settings.autonomy_set` or `settings.breakpoint_remove` except a person's coding agent at the Administer level, with `confirm`. A supervisor can never loosen the table (22 §3) |
-| How it is tested | For each row and each breakpoint: with it set, the agent's call answers `pending_approval` and nothing happens. With it unset, the default holds. A test that every `person` row refuses a weaker value. A test that a person in the page is not stopped |
+| What cannot be done | `settings.autonomy_set` refuses a value weaker than the default of a `person` row, and no value of it gives a standing approval. No agent holds `settings.autonomy_set` or `settings.breakpoint_remove` except a person's coding agent at the Administer level, with `confirm`. A supervisor can never loosen the table (22 §3) |
+| How it is tested | For each row and each breakpoint: with it set, the agent's call answers `pending_approval` and nothing happens, also inside an active standing approval. With it unset, the default holds. A test that every `person` row refuses a weaker value. A test that a person in the page is not stopped |
+
+### 15.1 Decisions taken by default  (Decided, D61, with proposed detail)
+
+**Decided** (D61): when a decision waits and nobody answers, after a wait the person sets,
+24 hours by default, the platform takes its own recommended option if the decision can be
+undone, records that it did, and works around a missing fact. What cannot be undone, or
+costs money beyond the budget, keeps waiting. Which decisions are taken is **Proposed**
+([28-running-alone.md](28-running-alone.md) §4). The mechanics are in
+[21-state-machines.md](21-state-machines.md) §26.
+
+The guardrail is the list of what may be taken by default, and it is closed.
+
+| Waiting decision | Taken by default? | The limit |
+|---|---|---|
+| A proposed plan item | Yes: accepted | Only inside the budget, and only if it needs no new connection |
+| A proposed campaign, or a proposed audience | Yes: accepted | Only inside the budget, and only if it needs no new connection or account. It can be undone until its first item has left. Confirming a campaign sends nothing: each item still needs its own approval |
+| A proposed revision of a campaign | Yes: accepted | Never one that discards a campaign, and never one in discussion |
+| A lesson | Yes: applied | Never one that rests on text from outside: it would change instructions from untrusted text (§13) |
+| A later version of a prompt set, or the renewal of a set that ends | Yes: released for the next round | Only inside the sampling budget. A later version follows a released one and keeps its engines, runs and pacing. A renewal is the same set with a new end date. Either runs under the approval of the version before it, which named the engines, the runs and the pacing. Never the first prompt set of a product, which always waits for a person. Never a version written by a person's coding agent (28 §4, by the rule of §12.1, condition 6) |
+| A question about a fact | Never decided | The draft is written without the claim. The question stays open. **No fact is ever confirmed by default** |
+| An approval request for one item | Never | It expires after 7 days. **No approval is ever given by default** |
+| A standing approval, proposed or ending | Never | A proposal ends unanswered. One that ends is never renewed by default |
+| A paid collection above the budget | Never | It costs money |
+| A mailbox that paused itself, a standing approval that tripped | Never resumed | Each waits for a person |
+| The product profile | Never confirmed | Planning goes on from the proposed profile, as before (21 §2) |
+
+| | |
+|---|---|
+| The wait | `org_settings.default_wait_hours`: 24 by default, 0 to 168. Set with `settings.default_wait_set`, `DANGER` with `confirm`, by an admin. No platform agent holds the line. A person's coding agent at the Administer level may call it, with `confirm`, like the other settings of `Control` |
+| Where it is enforced | The job `decision.default`. It takes a row lock, checks that the record still waits and that the limit of the table still holds, and makes the change through the same handler as the person's own operation. A `default_action` of `wait` is never acted on. A person who disputes, discusses or rejects has answered, and the record's `default_action` becomes `wait` |
+| What it never is | An approval. Nothing leaves in a person's name because a wait passed. A prompt-set version is released under the yes the person gave for the version before it, and its own request is closed unapproved |
+| It can be undone | `decision.undo`, by a member, for as long as nothing irreversible followed: a plan item until one of its tasks went out, a campaign or an audience until its first item has left, a revision until a task it added went out, a lesson always, a prompt-set version until a round opened with it. An undone decision waits for a person and is never taken by default a second time |
+| What a person sees | Before: the record says what will happen and when, "accepted on Tue 09:00 if nobody answers", and a `needs_you` notice. After: "decided without you", an `fyi` notice, and a line under "Decided without you" in `WeeklyReview`, with Undo. `decision.list` returns both |
+| While a pause is on | No decision is taken by default while the organization's agents or the product are paused. It is taken when the pause ends |
+| Override | An admin can set the wait to 168 hours, which is as near to "always ask" as the setting goes, or to 0. Nobody can add a kind of decision to the list |
+| How it is tested | With a fake clock, each row of the table: at `answer_by` the record changes or keeps waiting as the row says, `defaulted_at` and the event `decision.defaulted` are written, and the audit row names the platform, by default. A plan item outside the budget keeps waiting. A lesson resting on outside text keeps waiting. A question never confirms a fact, and the next draft holds no such claim. An approval request is never approved at any wait. `decision.undo` returns each record to waiting, and is refused once it is no longer open. The wait at 0 and at 168. A dispute stops the default |
 
 ## 16. Budgets
 
 | Budget | Rule | Where it is enforced |
 |---|---|---|
-| Model spend, by day and by month | Per organization, product, campaign and agent (D50). At 80% an event and a notification. At 100% the runs under it stop as `stopped_budget`, with what they have, marked partial | The run engine, before each model call: it estimates the call's cost from the token count, and a call that does not fit is not made ([22-agent-specs.md](22-agent-specs.md) §1.6) |
+| Model spend, by day and by month | Per organization, product, campaign and agent (D50). At 80% an event and a notice. At 100% the runs under it stop as `stopped_budget`, with what they have, marked partial | The run engine, before each model call: it estimates the call's cost from the token count, and a call that does not fit is not made ([22-agent-specs.md](22-agent-specs.md) §1.6) |
 | One run | The smallest of its agent type's default, what its parent passed, and what is left today at each level. A ceiling on steps and a wall-clock deadline as well | The run engine |
-| The reserve | 5% of an organization's day is kept for `sorter.classify`, `reviewer.check`, `guard.claims` and `guard.leak`. So when the rest is spent, replies are still sorted and a text the person wrote can still be checked and released (22 §16.7) | `packages/llm` |
+| The reserve | 5% of an organization's day is kept for `sorter.classify`, `reviewer.check`, `guard.claims` and `guard.leak`. So when the rest is spent, replies are still sorted and a text the person wrote can still be checked and released (22 §16.7). The second reader, `reviewer.second`, is not paid from it: with the day's budget spent, an item inside a standing approval waits for the next day, or a person approves it | `packages/llm` |
+| A standing approval's budget | `budget_cents`: what may be spent under it for its period, on models and on paid sources, the second reader included. `spent_cents` counts it. When the budget is spent the standing approval pauses itself (the trip `budget`) and a person is told | The release step (§12.1) |
 | Paid reads | A monthly read budget per connection. A collector that would pass it stops and says so | The collector, before the call |
 | Sampling | A round opens only if its cost fits. An extra round needs `confirm`, and says first what it will cost | `sample.run`, the round job |
-| What a budget never stops | Sending what a person already released. It uses no model | |
+| What a budget never stops | Sending what was already released, by a person or under a standing approval. It uses no model | |
 
 | | |
 |---|---|
-| What a person sees | `Control`: each budget as a bar, the cost ledger by agent type, provider and tier, and what was not prepared today. `Main`: "The day's budget is spent. 3 drafts were not prepared." A run reads "stopped at its budget" |
+| What a person sees | `Control`: each budget as a bar, the cost ledger by agent type, provider and tier, and what was not prepared today. `Main`: "The day's budget is spent. 3 drafts were not prepared." A run reads "stopped at its budget". A budget that will run out is counted in the date of each stream it pays for, and so in "Runs alone until". It is named as the first stop when it is the earliest (28 §6) |
 | Override | An organization's admin sets budgets with `budget.set`, which needs `confirm`, inside the plan's limits. No agent can raise its own budget. The platform's own spending, such as evaluations and shadow runs, is never charged to an organization |
 | When a price is missing | A model with no price row cannot be put on a route, so no call is ever made at an unknown cost |
-| How it is tested | A run whose next call does not fit ends as `stopped_budget` with a partial result, and makes no call. With the day's budget spent, a reply is still sorted and a person's text is still reviewed. A paid collector without `confirm` does nothing. A child run cannot be given more than its parent has left. The ledger computed again from stored tokens equals the ledger |
+| How it is tested | A run whose next call does not fit ends as `stopped_budget` with a partial result, and makes no call. With the day's budget spent, a reply is still sorted and a person's text is still reviewed, and nothing leaves under a standing approval until the next day. A standing approval whose `spent_cents` reaches `budget_cents` is `paused` with the trip `budget`. A paid collector without `confirm` does nothing. A child run cannot be given more than its parent has left. The ledger computed again from stored tokens equals the ledger |
 
 ## 17. Email: pacing and caps
 
@@ -430,8 +643,9 @@ are tiny at this volume: at 30 messages a day, one spam click is 3.3% against Gm
 |---|---|---|
 | The ramp of a new mailbox | 5, 8, 10, 12, 14, 16, 18, then 20 a day: one step up after each clean week in which the mailbox really sent mail. A week with a self-pause, or with nothing sent, does not count. About eight weeks from the first email to the ceiling | Nobody |
 | The ceiling of a mailbox | 20 a day by default. An admin may raise it, to 50 at most, after four clean weeks at the ceiling. Never above 50 | Admin, up to 50 |
-| What the cap counts | Every first message and follow-up from the mailbox, across all sequences. Due follow-ups go first. An approved answer to someone who wrote to us is not held back, and is counted | Nobody |
+| What the cap counts | Every first message and follow-up from the mailbox, across all sequences. Due follow-ups go first. An approved answer to someone who wrote to us is not held back, and is counted. That holds for an answer released under a standing approval too | Nobody |
 | A sequence | At most 50 people, 3 steps, and its own cap of new people started per day. Its sends never pass the mailbox's cap | A lower cap: a member. Nothing higher |
+| Under a standing approval | With one of the kind `email_first`, new people who match an audience rule are written to in waves, each wave a sequence of its own with its own approval row, inside every cap of this table and the standing approval's own. The ramp is not made faster. With one of the kind `email_answer`, answers go out by the kind of reply the scope names. An answer to a complaint or a hostile message never does ([14-engine-outreach.md](14-engine-outreach.md) §6.7 and §8.5) | A lower cap: anyone. Nothing higher |
 | People | At most 2 at one lead. One sequence at a time for one person. 90 days before writing to a person again. One mailbox per person, ever | Nobody |
 | Sending hours | Monday to Friday, 08:00 to 12:00 in the recipient's time zone, with uneven gaps of minutes. No burst, and no catching up after a day off | Admin, per mailbox |
 | The sending checks | SPF, DKIM and DMARC pass before the first send, daily, and before each release | Nobody |
@@ -442,7 +656,7 @@ are tiny at this volume: at 30 messages a day, one spam click is 3.3% against Gm
 
 | | |
 |---|---|
-| Where it is enforced | `outreach.sequence_preview` and `outreach.sequence_start` refuse a plan that breaks a cap. The send job checks, in this order and for every message: the sequence is Running, the mailbox is sending, the date is inside the release, the thread has no new message, the address and its domain are not on the do-not-contact list, the hash matches. No agent takes part in sending |
+| Where it is enforced | `outreach.sequence_preview` and `outreach.sequence_start` refuse a plan that breaks a cap. The send job checks, in this order and for every message: the sequence is Running, the mailbox is sending, the date is inside the release, the thread has no new message, the address and its domain are not on the do-not-contact list, the hash matches. The checks are the same for a sequence that started under a standing approval. No agent takes part in sending |
 | What a person sees | `SequenceDetail`: the plan as sends per day under the cap. `Mailboxes`: the ramp, the cap, and bounces and complaints against their levels |
 | How it is tested | A simulated clock runs nine weeks of a full sequence against a fake mail provider: the cap follows the ramp step by step, a week with nothing sent does not advance it, no day goes over its cap, no send falls outside the hours, and a day off is not caught up. A person put on the do-not-contact list between approval and sending is skipped. A reply before step 2 stops step 2. A send is retried with the same idempotency key and arrives once. A ceiling of 51 is refused, and so is a raised ceiling before four clean weeks at 20. `suppression.remove` is refused for every agent login, API token and platform agent |
 
@@ -455,11 +669,11 @@ The counts are judgment and are **Assumed** until phase 4 has run on real mail. 
 
 | Level | What stops | Who may start it again |
 |---|---|---|
-| 1. Warning | Nothing. A notification, and a mark on `Mailboxes` | |
+| 1. Warning | Nothing. A notice, and a mark on `Mailboxes` | |
 | 2. The sequence pauses itself | One sequence. People in it are Held and keep their place | A member, with `outreach.sequence_resume` and `confirm` |
-| 3. The mailbox pauses itself | Every send from that mailbox. Replies are still read | Only the person whose mailbox it is, or an organization owner, with `outreach.mailbox_resume` and `confirm`. Never an agent: the line is `agents: never` (chapter 20 §6). The cap comes back one step lower, 8 a day becoming 5, and ramps again |
+| 3. The mailbox pauses itself | Every send from that mailbox. Replies are still read | Only the person whose mailbox it is, or an organization owner, with `outreach.mailbox_resume` and `confirm`. Never an agent: the line is `agents: never` (chapter 20 §6). The cap comes back one step lower, 8 a day becoming 5, and ramps again. It is never resumed by default (D61). While it is paused, every standing approval that sends from it is paused too (the trip `mail_health`), and each is resumed by a person, separately from the mailbox |
 | 4. The platform stops a customer's sending | One mailbox, with `abuse.mailbox_suspend`. Or every send of the organization, with `abuse.sending_suspend`. The admin takes the lighter one when one mailbox does the harm, since it harms the customer less | A platform admin, with `abuse.mailbox_resume` or `abuse.sending_resume`. The organization is told to ask SuperSEO support. No call of the organization's own lifts it |
-| 5. The platform stops all sending | Every email, post and browser write of every organization | The platform owner, with `kill.outbound` |
+| 5. The platform stops all sending | Every email, post and browser write of every organization, releases under standing approvals included | The platform owner, with `kill.outbound` |
 
 What raises each level:
 
@@ -491,7 +705,7 @@ A mailbox that had also paused itself still waits for its own person.
 | | |
 |---|---|
 | Where it is enforced | The mail sync counts each signal into `mail_health` as it arrives. The level is computed in the same transaction, and the pause is written before the next send can start. The send job reads the mailbox's state for every message |
-| What a person sees | A notification "mailbox paused itself", a task, and `Mailboxes` with the cause and the messages behind it. `PhoneStatus` shows it too |
+| What a person sees | A `stop` notice "mailbox paused itself", in the app, by push and by email at once, to the mailbox's owner and to the organization's owners, since any of them may resume it. If nobody acts it is nudged after 1 and 4 hours, and goes to the backup person after 4 hours, as any `stop` (28 §8.2). A task, and `Mailboxes` with the cause and the messages behind it. `PhoneStatus` shows it too |
 | Override | The levels cannot be raised by an organization. An admin can add stricter ones. Why level 3 is ended only by a person, and by no agent: starting again lets held messages out under an approval that was given before the trouble, so the person whose name is on the mail looks again |
 | How it is tested | Each cell of the table is a test against the fake mail provider: the signal arrives, and the next send does not happen. A resume by an agent login, an API token, a platform agent or another member is refused. After a resume the cap is one step lower. A check that passes again lifts its own pause and no other |
 
@@ -504,9 +718,12 @@ than the person, and in these ways it is trusted less.
 |---|---|---|
 | Level | Read only, Operate or Administer, chosen by the person at approval. The lower of the level and the person's role today applies (D40). Administer lasts 8 hours | The pipeline, on every call |
 | One organization | A login is bound to the organization picked on the approval page (D41). No tool takes an organization | The token |
-| Out of reach | Every `never` line of chapter 20 §6: credentials, tokens, logins, runners, members and roles, typing in a hand-off, giving an approval or sending one back (D34), and, proposed, resuming a mailbox and lifting a do-not-contact entry | The pipeline refuses the line for any caller that is not a person on a first-party session |
+| Out of reach | Every `never` line of chapter 20 §6: credentials, tokens, logins, runners, members and roles, typing in a hand-off, giving an approval or sending one back (D34), giving, declining, renewing or resuming a standing approval (D59), letting the platform post as the person on a by-hand site (D60), setting where an account's sign-in codes come from (D62), and, proposed, resuming a mailbox and lifting a do-not-contact entry. 30 lines of the main registry in all | The pipeline refuses the line for any caller that is not a person on a first-party session |
 | `confirm` | A `DANGER` line does nothing without `confirm: true`. The server's instructions say to tell the person first and never to answer yes for them. `confirm` is a guard against a slip. It is not consent (D33) | The pipeline |
-| `person` | Answered `pending_approval`. The agent can read the state, wait, or withdraw its own request. It cannot approve | §12 |
+| `person` | Answered `pending_approval`, or `released` with `released_under` when the item is inside an active standing approval and its text is the platform's or a member's. The agent can read the state, wait, withdraw its own request, or stop a released item that has not left. It cannot approve | §12, §12.1 |
+| Its own text | Text that a coding agent supplied never leaves under a standing approval. A draft version whose author is a coding agent always becomes a request for a person, whoever asks for its release (D59). The author is what the pipeline recorded when the version was saved, never a field the caller sends | The release step, condition 6 |
+| Standing approvals | An agent may list, read and preview them, propose one, make one stricter, pause one and end one. It can never give, decline, renew, resume or widen one | The pipeline |
+| Decisions and notices | An agent may read what waits and what was decided by default (`decision.list`), undo a default (`decision.undo`), and leave a notice until a date (`notification.snooze`), which names the agent and its person on every screen that shows the thing. None of these makes anything leave | The pipeline |
 | The eight checks | An agent's draft is checked like any other. On an Assisted draft venue its text is a suggestion, and on a Brief only venue its prose is refused (§3) | `draft.save` |
 | Overrides and facts | `draft.check_override`, `fact.confirm`, `product.profile_confirm` and `fact.names_set` need `confirm`. All are logged with the client's name | The pipeline |
 | Text from outside | Returned in `outside`, apart from guidance. The platform does nothing outward on a coding agent's word alone | The route |
@@ -521,7 +738,7 @@ than the person, and in these ways it is trusted less.
 |---|---|
 | What a person sees | `AgentLogins`: each login with its level, its last call and Revoke. `AccessLog`. The agent bar on any screen where the agent shows its work |
 | Override | The person can lower an agent's level, end its login, set showing to `off`, and press Stop. An admin can end a member's login. Nobody can give an agent a `never` line |
-| How it is tested | The tool tests of 01 §10: each refusal, each level, `DANGER` without `confirm` does nothing, a second organization's token sees nothing. A Read only login is not shown the write and act tools. Every `never` line is tried with an Administer token and an API token: refused, and logged. A test that the main server's text names no admin operation |
+| How it is tested | The tool tests of 01 §10: each refusal, each level, `DANGER` without `confirm` does nothing, a second organization's token sees nothing. A Read only login is not shown the write and act tools. Every `never` line is tried with an Administer token and an API token: refused, and logged. A draft version saved by a coding agent, inside an active standing approval, answers `pending_approval` when its release is asked for by the agent, by a member and by the supervisor. `standing.tighten` with a looser value is refused. A test that the main server's text names no admin operation |
 
 ## 20. The observability ceiling  (Decided, D22, D48)
 
@@ -557,7 +774,12 @@ lets it through.
 | Embeddings | The near-duplicate check uses word overlap alone, and says so | A note on the check |
 | The venue's entry is unverified or missing | Stricter defaults: By hand, Assisted draft, the default caps | A warning on the task |
 | The account's activity cannot be read | The share is "unknown" and the stricter default applies | "Unknown", on `Accounts` and on the task |
-| The day's budget is spent | The reserve still pays for sorting and for the two model checks (§16) | "The day's budget is spent" |
+| The second reader: no model of the other provider answers | The item waits and is tried again every 5 minutes for an hour, then a task is queued. Nothing leaves under a standing approval on one provider's word. A person's yes for the item still releases it | "Waiting for the second reader", then a task |
+| A standing approval's scope, caps or spend cannot be read or compared | Nothing is released under it. The call stores an ordinary request | The request, with why it waits |
+| The authenticator secret cannot be opened, or the mailbox rule finds no message in time | No code is typed. The step becomes a hand-off | A hand-off, as for any code |
+| The notifier cannot deliver a `stop` notice on any channel | The thing stays stopped, which is the safe state. It is an alarm to the platform's admin ([25-running-it.md](25-running-it.md) §9) | The row on `Main` when the person next opens the app |
+| A default cannot be checked: the budget or the connections cannot be read at `answer_by` | The decision is not taken. It keeps waiting, and is tried at the next sweep | "Waits for you" |
+| The day's budget is spent | The reserve still pays for sorting and for the two model checks (§16). It does not pay for the second reader | "The day's budget is spent" |
 | The reserve is spent too | Model checks are `not_run`. Nothing new is released. Released sequences go on | The same, with what waits |
 | The do-not-contact list cannot be read at sending | The send is not made, and is tried again | A late send |
 | The hash cannot be computed or compared | Nothing is sent | A security event, and the request under Expired |
@@ -572,9 +794,11 @@ lets it through.
 | Rule tests | Every rule id of §6, each limit of the store table, each rulebook field: one text that breaks it and one that does not. A rule with no case of each kind fails the build ([26-testing.md](26-testing.md) §6) | `packages/guardrails/cases` |
 | Planted defects | The Reviewer and `guard.claims`: drafts with one defect each, and clean drafts (§10) | The evaluation suites ([22-agent-specs.md](22-agent-specs.md) §1.7) |
 | Hostile cases | Text from outside that tries to instruct, in every agent's suite. Must-pass | The same |
-| The parity test | The release column, the `never` lines, both branches of `browser.act`, the one state-dependent line | 01 §10 |
+| The parity test | The release column, the `never` lines, both branches of `browser.act`, the one state-dependent line. Both answers of each of the five lines that can answer `released` | 01 §10 |
+| Standing approvals | The six conditions one at a time, the eight trips, the caps and the hold, the end date, the refusals of give, renew and resume for every agent caller, and a coding agent's own text (§12.1). The second reader's suite (§12.2) | The route tests, the worker's tests, the evaluation suites |
+| Running alone | Decisions taken by default with a fake clock (§15.1). A hand-off that lapses and is tried again. A by-hand task that ends as `not_posted` and blocks nothing | The worker's tests |
 | Simulated time | Pacing windows, the ramp, the pause levels, expiry, with a fake clock and fake providers | The worker's tests |
-| The local test site | The browser guardrails of §14 | [26-testing.md](26-testing.md) §9 |
+| The local test site | The browser guardrails of §14, the sign-in codes of §14.1 and the switch of §14.2 | [26-testing.md](26-testing.md) §9 |
 | Level tests | Every line with a subject, at each level | The route tests |
 | Live signals | Overrides per rule, defects found after a pass, drafts approved unchanged where a rewrite is asked, challenges per site, false completions | Shown in the admin app |
 
@@ -585,9 +809,9 @@ older cases must still pass.
 |---|---|
 | 0 | The release column and `never` lines in the pipeline, `confirm`, the limits on coding agents, the answer envelope with `outside` |
 | 1 | The fence and the safety profiles, the fact sheet and the never-say list as records, budgets per run |
-| 2 | The eight checks, overrides, approvals bound to their payload, pacing for posts, the first rulebook entries |
-| 3 | The mechanical rules for store listings and site changes, budgets for paid reads and sampling, the reading rules for open-web browser sessions |
-| 4 | Email pacing and caps, the pause levels 1 to 3, the do-not-contact list |
-| 5 | The browser guardrails for signed-in sessions and writes, the runner's local limit |
+| 2 | The eight checks, overrides, approvals bound to their payload, pacing for posts, the first rulebook entries. With the first text that leaves: the release step, standing approvals of the kinds `post_api` and `reply_api` with their trips, the second reader, and decisions taken by default for plan items |
+| 3 | The mechanical rules for store listings and site changes, budgets for paid reads and sampling, the reading rules for open-web browser sessions. Standing approvals of the kinds `review_reply` and `listing_change`. The defaults for revisions and prompt-set versions |
+| 4 | Email pacing and caps, the pause levels 1 to 3, the do-not-contact list. Standing approvals of the kinds `email_first` and `email_answer`, with the trip `mail_health`. The rule that reads a sign-in code from the mailbox |
+| 5 | The browser guardrails for signed-in sessions and writes, the runner's local limit. Codes typed by the broker from the vault. The switch "Let the platform post here as me", with standing approvals of the kinds `browser_post` and `directory_form` |
 | 7 | The observability ceiling, levels 4 and 5, the kill switches in the admin app |
-| 8 | The autonomy table in full, lessons under the rule of two |
+| 8 | The autonomy table in full, lessons under the rule of two, and the default for a lesson that does not rest on text from outside |

@@ -28,6 +28,7 @@ crumbs: Codonic / Approvals
       <a class="tab" href="Approvals.dc.html">Approved<span class="count">31</span></a>
       <a class="tab" href="Approvals.dc.html">Sent back<span class="count">3</span></a>
       <a class="tab" href="Approvals.dc.html">Expired<span class="count">1</span></a>
+      <a class="tab" href="StandingApprovals.dc.html" style="margin-left: 10px; padding-left: 14px; border-left: 1px solid var(--line)">Standing<span class="count">3</span></a>
     </nav>
     <div class="row g8 wrap" style="padding-bottom: 6px">
       <span class="small faint">Counts for the 28 days to 11 Jan</span>
@@ -48,6 +49,7 @@ crumbs: Codonic / Approvals
             <div class="col g6 grow">
               <h2 style="font-size: 18px; line-height: 24px"><a href="ApprovalDetail.dc.html">Email sequence to 38 more Nordic architecture studios</a></h2>
               <div class="row g8 wrap small dim"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span>Nordic studios, second wave</span><span class="route">Gmail API</span><span class="tag shallow">Draft ok</span></div>
+              <span class="xs faint">Why it asks you: no standing approval covers first emails to new studios yet. One is proposed, below.</span>
             </div>
             <div class="col g2" style="align-items: flex-end"><span class="chip brand">Waiting for you</span><span class="xs faint mono">expires Mon 18 Jan · 6 days</span></div>
           </div>
@@ -68,6 +70,7 @@ crumbs: Codonic / Approvals
               <dt>Fingerprint</dt><dd><span class="tag">payload 4c1e…9a02</span></dd>
             </dl>
           </div>
+          <div class="note sea" style="align-items: center">[[ic:compass]]<span class="grow"><b>The MrFix supervisor proposes a standing approval for these.</b> First emails to new Nordic studios found by the same rule, at most 12 new people a day, until Mon 8 Feb. Approve only this wave, or give it once.</span><a class="btn sm" href="StandingApprovalDetail.dc.html">See the proposal[[ic:right s12]]</a></div>
         </div>
         <div class="card-f">
           <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
@@ -86,6 +89,7 @@ crumbs: Codonic / Approvals
             <div class="col g6 grow">
               <h2 style="font-size: 18px; line-height: 24px"><a href="Draft.dc.html">LinkedIn post: how a plan review catches clashes before the site does</a></h2>
               <div class="row g8 wrap small dim"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span>Small studios: QA before submission</span><span class="route">LinkedIn API</span><span class="tag shallow">Draft ok</span></div>
+              <span class="xs faint">Why it asks you: it posts on your personal profile, where you keep a yes for each post.</span>
             </div>
             <div class="col g2" style="align-items: flex-end"><span class="chip brand">Waiting for you</span><span class="xs faint mono">expires Tue 19 Jan · 7 days</span></div>
           </div>
@@ -226,6 +230,7 @@ crumbs: Codonic / Approvals
   <span class="a">"approval"</span>: {
     <span class="a">"id"</span>: <span class="s">"ap_9T4C"</span>,
     <span class="a">"status"</span>: <span class="s">"pending"</span>,
+    <span class="a">"reason"</span>: <span class="w">"text_from_agent"</span>,
     <span class="a">"fingerprint"</span>: <span class="s">"83aa…c41d"</span>,
     <span class="a">"expires_at"</span>: <span class="s">"2027-01-19T10:31Z"</span>,
     <span class="a">"link"</span>: <span class="s">"https://superseo.codonic.dev/approvals/ap_9T4C"</span>
@@ -233,7 +238,7 @@ crumbs: Codonic / Approvals
   <span class="a">"show"</span>: { <span class="a">"result"</span>: { <span class="a">"screen"</span>: <span class="s">"ApprovalDetail"</span>, <span class="w">…</span> },
             <span class="a">"link"</span>: <span class="w">…</span> },
   <span class="a">"event"</span>: <span class="w">48219</span> }</div>
-        <div class="row top g8 small dim"><span class="row" style="margin-top: 2px">[[ic:info s14]]</span><span>Your click sends the same two fields and gets the same answer: a <span class="mono xs">person</span> line waits, whoever called it. An agent hands you the link, then holds on <span class="mono xs">superseo_wait</span>.</span></div>
+        <div class="row top g8 small dim"><span class="row" style="margin-top: 2px">[[ic:info s14]]</span><span>Your click sends the same two fields and gets the same answer. <span class="mono xs">reason</span> says why it waits: a coding agent saved version 4, and text from a coding agent always waits for a yes. The platform’s own text or a member’s, inside an active standing approval, is answered <span class="mono xs">released</span> with <span class="mono xs">released_under</span>. An agent hands you the link, then holds on <span class="mono xs">superseo_wait</span>.</span></div>
       </div>
     </div>
   </div>
@@ -272,6 +277,7 @@ crumbs: Codonic / Approvals
           <div class="col g6 grow">
             <h2 style="font-size: 16px; line-height: 22px"><a href="Approvals.dc.html">Google Play listing: a new short description</a></h2>
             <div class="row g8 wrap small dim"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span>Experiment B</span><span class="route browser">Browser</span></div>
+            <span class="xs faint">Why it asks you: the start of a listing experiment is never under a standing approval.</span>
           </div>
           <div class="col g2" style="align-items: flex-end"><span class="chip brand">Waiting for you</span><span class="xs faint mono">expires Tue 19 Jan · 7 days</span></div>
         </div>
@@ -291,6 +297,7 @@ crumbs: Codonic / Approvals
           <div class="col g6 grow">
             <h2 style="font-size: 16px; line-height: 22px"><a href="Approvals.dc.html">Bluesky and Mastodon posts for hopsesh 0.9</a></h2>
             <div class="row g8 wrap small dim"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="route">Bluesky API</span><span class="route">Mastodon API</span></div>
+            <span class="xs faint">Why it asks you: a coding agent wrote these texts, so no standing approval covers them.</span>
           </div>
           <div class="col g2" style="align-items: flex-end"><span class="chip brand">Waiting for you</span><span class="xs faint mono">expires Tue 19 Jan · 7 days</span></div>
         </div>

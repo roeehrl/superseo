@@ -13,6 +13,12 @@ it. Where a state name was already used by a mockup screen or by another chapter
 State names and fields that are new here are marked **new**. Screen names are the mockup
 screens listed in `mockups/kit/BRIEF.md`.
 
+The platform works for days with no person
+([28-running-alone.md](28-running-alone.md), **Decided**, D59 to D62). So no machine here
+waits for a person for ever, and none holds other work while it waits. Three things are
+added for that: the standing approval (§8.1), the decision that is taken by default (§26)
+and the notice (§27). The jobs are listed in §28.
+
 ## 1. Rules for every machine
 
 | Rule | Detail |
@@ -24,6 +30,8 @@ screens listed in `mockups/kit/BRIEF.md`.
 | Timers | Every timer is a stored time on the record, such as `expires_at` or `next_send_at`. One sweep job a minute acts on what is due. No timer lives in a process, so a restart loses none, and a wait costs nothing |
 | Pauses are not states | The organization's pauses, a product's pause and the platform's kill switches ([25-running-it.md](25-running-it.md) §12) lie over every machine. A record keeps its state, and the step that would act waits. Only where a screen shows "paused" as the record's own state is it a state here |
 | Nothing is lost on a wait | Work that waits for a person, a date or a switch is never dropped. It either goes on, or reaches a timer in its table |
+| A wait has an end, and holds nothing else | Each machine that waits for a person has a stored time and says what happens then: the request expires, the decision is taken by default where it can be undone (§26), or it keeps waiting and says so. While one record waits, every other record goes on (28 §4) |
+| The release step | A `person` line does not move a record by its handler alone. The release step of the pipeline answers in one of two ways: `pending_approval`, and a request waits for a person, or `released`, and an approval row is born approved under a standing approval ([01](01-operations-and-mcp.md) §3.1, §8.1). So every machine below that has a state "waits for approval" also has a way past it with no person |
 
 Who may cause a change:
 
@@ -31,7 +39,7 @@ Who may cause a change:
 |---|---|
 | Member, Admin, Owner | A person with at least that role, or their coding agent within its level. "A person only" means the line is `agents: never` (D34) |
 | Supervisor | The product's supervisor, a platform agent. It records what subagents return ([03-agents.md](03-agents.md) §1) |
-| Job | A worker job with no model: the sweep, a collector, the mail sync |
+| Job | A worker job with no model: the sweep, a collector, the mail sync, the notifier, and the jobs of §28 |
 | Sender | The job that sends an approved payload by its route |
 | Broker | The browser broker, in the cloud or in a runner |
 | Provider | A signed notice from a provider, such as a merged pull request |
@@ -48,7 +56,7 @@ Who may cause a change:
 | `learning` | The Learner is reading the sources | `Onboard2Learning`: each source as it is read, what was found, the cost so far |
 | `profile_proposed` | A profile version waits, with open questions | `Onboard3Profile`: the profile, about four questions, the proposed facts and never-say entries |
 | `planning` | The audits, the market research and the Planner are running | `ProductOverview`: "Auditing and planning", with the runs |
-| `plan_proposed` | Plan items wait for a decision | `Onboard4Plan`: each item with its decision record, Accept and Dispute |
+| `plan_proposed` | Plan items wait for a decision. Each says when it will be accepted without the person, or that it keeps waiting (§26) | `Onboard4Plan`: each item with its decision record, Accept and Dispute |
 | `planned` | At least one item is accepted. The loop runs | `ProductOverview`, and the product's tasks on `Main` |
 | `archived` | Work has stopped. Records stay readable | `Products`, under Archived |
 
@@ -61,7 +69,7 @@ Who may cause a change:
 | `profile_proposed` | `planning` | The person confirms the profile, with `confirm: true`. In the same transaction every fact and never-say entry the person kept in it becomes `confirmed` | Member | `product.profile_confirm` | `product.profile_confirmed` | The version named is not the newest. Called without `confirm: true` |
 | `profile_proposed` | `planning` | Five days with no confirmation | Job | | `product.planning_started` | |
 | `planning` | `plan_proposed` | The Planner returns | Supervisor | `plan.item_propose` | `product.plan_proposed` | |
-| `plan_proposed` | `planned` | The first plan item is accepted | Member | `plan.item_accept` | `product.planned` | |
+| `plan_proposed` | `planned` | The first plan item is accepted, by a person or by default when nobody answered (§26) | Member, Job | `plan.item_accept` | `product.planned` | |
 | Any but `archived` | `archived` | A person archives it | Admin | `product.archive` | `product.archived` | A sequence of the product is Running, or a browser session is live. The refusal names it |
 | `archived` | `planned`, paused | A person restores it | Admin | `product.restore` | `product.restored` | |
 | `archived` | Deleted | A person deletes it | Admin | `product.delete` | `product.deleted` | The product is not archived |
@@ -69,9 +77,11 @@ Who may cause a change:
 Timers and notes:
 
 - A reminder goes to the queue 2 days after `profile_proposed` if questions are open. After 5
-  days the supervisor goes on with audits and a plan, marks every plan item that rests on an
-  unanswered question, and holds the campaigns that depend on one
-  ([22-agent-specs.md](22-agent-specs.md) §3).
+  days the supervisor goes on with audits and a plan, and marks every plan item that rests on
+  an unanswered question ([22-agent-specs.md](22-agent-specs.md) §3). A question holds
+  nothing: no campaign and no plan item waits for it, and a draft that would need the missing
+  fact is written without the claim (D61, §26). The profile itself is never confirmed by
+  default.
 - The Learner's run has 30 minutes. A run that fails twice becomes a task, "could not finish".
 - Once a product is `planned`, learning again does not move it back. The new profile version
   is proposed, and a task asks the person to confirm it.
@@ -94,7 +104,7 @@ stateDiagram-v2
   learning --> registered: nothing could be read
   profile_proposed --> planning: product.profile_confirm, or 5 days
   planning --> plan_proposed: the Planner returns
-  plan_proposed --> planned: first plan.item_accept
+  plan_proposed --> planned: the first item is accepted
   planned --> archived: product.archive
   archived --> planned: product.restore
   archived --> [*]: product.delete
@@ -104,12 +114,13 @@ stateDiagram-v2
 
 `plan_items.state`. The five states of the mockups, and `withdrawn`, which is **new**. The
 gate is a separate field, `gate_state` (**new**): `open`, `blocked_until` a date, `blocked_on`
-a named thing, or `unknown`.
+a named thing, or `unknown`. A proposed item carries `answer_by`, `default_action` and
+`defaulted_at` (**new**, 28 §4): it does not wait for ever (§26).
 
 | State | Meaning | What a person sees |
 |---|---|---|
-| `proposed` | Waits for the person | `Onboard4Plan`, `ProductPlan`: the decision record, the gate, Accept, Dispute |
-| `accepted` | The person agreed. No task exists yet | `ProductPlan`: "accepted", with the date its first task is due, or what its gate waits for |
+| `proposed` | Waits for the person, until `answer_by` | `Onboard4Plan`, `ProductPlan`: the decision record, the gate, Accept, Dispute, and "accepted on Tue 09:00 if nobody answers" or "waits for you" with the reason |
+| `accepted` | The person agreed, or nobody answered in time and the platform accepted it. No task exists yet | `ProductPlan`: "accepted", with the date its first task is due, or what its gate waits for. One accepted by default says "decided without you", with Undo |
 | `running` | It has tasks | `ProductPlan` with its tasks, and `Calendar` |
 | `done` | Its tasks are closed and its proof was read | `ProductPlan`: what the proof showed |
 | `disputed` | The person objected. A chat thread is open | `ProductPlan`: "disputed", with the thread. `Chats` |
@@ -119,6 +130,8 @@ a named thing, or `unknown`.
 |---|---|---|---|---|---|---|
 | | `proposed` | The Planner returns, or a person proposes | Supervisor, Member | `plan.item_propose` | `plan_item.proposed` | It is the same as an item that was disputed and not changed. It rests on a knowledge item the organization vetoed |
 | `proposed` | `accepted` | The person accepts | Member | `plan.item_accept` | `plan_item.accepted` | |
+| `proposed` | `accepted` | Nobody answered by `answer_by`, and `default_action` is `accept`: the item is inside the budget and needs no new connection. `defaulted_at` is set | Job | | `plan_item.accepted`, `decision.defaulted` | `default_action` is `wait`: the item stays `proposed` |
+| `accepted`, `running` | `proposed` | A person undoes the default. Tasks of the item that have not gone out are cancelled, and `default_action` becomes `wait` | Member | `decision.undo` | `decision.undone` | `defaulted_at` is empty. A task of the item already went out: the item is withdrawn with `plan.item_withdraw` instead |
 | `proposed`, `accepted`, `running` | `disputed` | The person disputes, with a reason | Member | `plan.item_dispute` | `plan_item.disputed` | No reason is given |
 | `disputed` | `proposed` | The Planner changes it | Supervisor, Member | `plan.item_revise` | `plan_item.revised` | Nothing changed |
 | `disputed` | `accepted` | The person accepts it after all | Member | `plan.item_accept` | `plan_item.accepted` | |
@@ -130,14 +143,19 @@ Timers and notes:
 
 - A disputed item never becomes a task. Open tasks of an item that becomes disputed are held.
 - A gate with a date opens on that date. The sweep tells the supervisor, which makes the tasks.
-- An item still `proposed` at the next 28-day reading is proposed again with fresh evidence,
-  or withdrawn. It is never left to go stale silently.
+- `answer_by` is the time the item was proposed plus the organization's wait,
+  `default_wait_hours`, 24 by default. `default_action` is `accept` for an item inside the
+  budget that needs no new connection, and `wait` for any other. A dispute is an answer: it
+  sets `default_action` to `wait`.
+- An item that keeps waiting and is still `proposed` at the next 28-day reading is proposed
+  again with fresh evidence, or withdrawn. It is never left to go stale silently.
 - A weekly item stays `running` until a revision ends it.
 
 ```mermaid
 stateDiagram-v2
   [*] --> proposed: plan.item_propose
-  proposed --> accepted: plan.item_accept
+  proposed --> accepted: plan.item_accept, or nobody answered by answer_by
+  accepted --> proposed: decision.undo
   proposed --> disputed: plan.item_dispute
   accepted --> disputed: plan.item_dispute
   running --> disputed: plan.item_dispute
@@ -157,7 +175,10 @@ stateDiagram-v2
 
 `tasks.state` (**new values**). A task also carries `queue_group` (**new**: `approve`,
 `post_by_hand`, `unblock`), which is the group it shows in on `Main`, and `held_reason`
-(**new**). Its gates are `tasks.gates` ([11-engine-stores.md](11-engine-stores.md) §3), each
+(**new**). The stored values stay. On the screen the third group now reads "Would move
+faster with you", and `post_by_hand` is optional work: no task in the queue stops another
+(28 §3 and §4). `handoff_tries` (**new**) counts how often the task was tried again after
+its hand-off lapsed. Its gates are `tasks.gates` ([11-engine-stores.md](11-engine-stores.md) §3), each
 `met`, `not_met`, `failed` or `unknown`. Its `kind` is written `<engine key>.<kind>`, and the
 part before the dot is `tasks.engine` ([07-blueprint.md](07-blueprint.md) §4).
 
@@ -165,12 +186,12 @@ part before the dot is `tasks.engine` ([07-blueprint.md](07-blueprint.md) §4).
 |---|---|---|
 | `scheduled` | It has a date. Nothing is prepared yet | `Calendar` |
 | `preparing` | An agent is making its draft, brief or session | `Calendar`, and `Runs` in power mode |
-| `needs_person` | It is in the queue | `Main` and `PhoneToday`, in its group, with its minutes |
+| `needs_person` | It is in the queue: a person's yes is asked, a by-hand post is offered, or the work would move faster with a person. It stops no other task | `Main` and `PhoneToday`, in its group, with its minutes |
 | `held` | It waits for something that is not a person's act today | `Calendar`, with the reason: a gate, a connection, a pacing slot, the budget, the runner, a pause |
-| `sending` | It was approved and the sender is working | `Main`: "sending", then gone from the queue |
+| `sending` | It was approved, by a person or under a standing approval, and the sender is working. An item in the hold of a standing approval, or behind a full cap, stays here until its `leaves_at` | `Main`: "sending", then gone from the queue. For a standing release: "went out by itself", or "leaves at 14:20" with Stop |
 | `done` | Its outcome is recorded | `Placements`, or the record it produced |
 | `skipped` | The person skipped it, with a reason | `Calendar`, greyed |
-| `not_posted` | It closed because nobody acted in time | `Calendar`: "not posted", with why |
+| `not_posted` | It closed because nobody acted in time. For a by-hand task this is a normal end: the work was optional, and the supervisor plans around it | `Calendar`: "not posted", with why |
 | `cancelled` | Its plan item or campaign went away, or a person cancelled it | `Calendar`, greyed |
 
 | From | To | Cause | Who | Operation | Event | Refused when |
@@ -179,14 +200,18 @@ part before the dot is `tasks.engine` ([07-blueprint.md](07-blueprint.md) §4).
 | `scheduled` | `preparing` | The daily queue turn finds it due and its gate open | Supervisor | `run.start` | `task.preparing` | |
 | `scheduled`, `preparing` | `held` | A gate is closed, a connection is missing, pacing has no slot, the budget is spent, the runner is off, a pause is on, or the launch post it follows was not made | Supervisor, Job | `task.update` | `task.held` | |
 | `held` | `scheduled` | The cause clears | Job | | `task.released` | |
-| `preparing` | `needs_person` | A draft passed its checks and its approval was asked. Or a brief is ready. Or an agent is blocked | Supervisor | `approval.request`, `draft.save`, `browser.handoff_open` | `task.needs_person` | |
+| `preparing` | `needs_person` | A draft passed its checks, a release was asked for, and the answer was `pending_approval`: no standing approval covers the item, or a condition of §8.1 did not hold. Or a brief is ready. Or the work would move faster with a person | Supervisor | `approval.request`, `draft.save`, `browser.handoff_open` | `task.needs_person` | |
+| `preparing` | `sending` | A draft passed its checks, a release was asked for, and the answer was `released`: the item left under a standing approval (§8.1). No person is asked | Supervisor | `approval.request`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`, `browser.act` | `task.sending`, `standing.released` | |
+| `needs_person` | `sending` | A standing approval that covers the item was given or resumed, and the release step, run again, released it (§8.1) | Job | | `task.sending`, `standing.released` | |
 | `needs_person` | `sending` | The approval is given | A person only | `approval.give` | `task.sending` | |
 | `needs_person` | `preparing` | The approval is sent back with a note | A person only | `approval.send_back` | `task.returned` | |
 | `sending` | `done` | The sender recorded the placement | Sender | | `task.done` | |
 | `sending` | `needs_person` | The provider refused the send | Sender | | `task.send_refused` | |
+| `sending` | `needs_person` | An item released under a standing approval was stopped before it left: a person stopped it inside its hold, or its standing approval paused or ended (§8.1) | Member, Job | `approval.cancel`, `standing.pause`, `standing.end` | `task.needs_person` | It already left |
 | `needs_person` | `done` | The person posted by hand, answered, merged, finished a hand-off, or did by hand a thing that is not a post and gave its proof | Member, Provider | `placement.record`, `task.complete`, `browser.handoff_return` | `task.done` | `task.complete` on a task whose outward part is a post or a send: that one is closed by its placement. `task.complete` without the proof a task asks for |
 | `needs_person` | `skipped` | The person skips it | Member | `task.skip` | `task.skipped` | No reason is given |
 | `needs_person` | `not_posted` | The approval expired, or a by-hand task was not reported and its conversation went stale | Job | | `task.not_posted` | |
+| `needs_person` | `scheduled` | Its hand-off lapsed after 60 minutes with nobody (§14), and `handoff_tries` is under 3. The task is tried again at the next daily queue turn | Job | | `task.retried` | `handoff_tries` is 3: the task stays `needs_person` and waits for the person, with a `stop` notice (§27) |
 | `skipped`, `not_posted` | `scheduled` | A person reopens it | Member | `task.reopen` | `task.reopened` | Its conversation is closed or its window has passed |
 | Any open state | `cancelled` | A person cancels it, or its plan item or campaign went away | Member, Supervisor | `task.cancel` | `task.cancelled` | It is `sending` |
 
@@ -198,15 +223,22 @@ Timers and notes:
   ([13](13-engine-communities.md) §5.8). The reply window is
   `venues.stale_after_hours` (**new**, 48 by default). After the reminder the Listener looks
   for the post. If the conversation is stale by that field, the task becomes `not_posted`.
+  That blocks nothing: by-hand work is prepared and offered, and the plan never counts on it
+  (D60, 28 §3).
+- A task whose item is inside a standing approval never enters the queue. It goes from
+  `preparing` to `sending` and the person reads about it afterwards, in the digest and in
+  the weekly review.
 - A task may ask for a proof where what the person does by hand is not a post. Two kinds do.
   A review of a list of leads (`outreach.list_review`, §10) is closed with `task.complete`
   once the person has read who qualified and removed anyone. A store experiment started by
   hand in the console (§25) is closed with `task.complete` and the date it was started
   there.
-- A launch post that was never made ends as `not_posted`, like any by-hand task. The later
-  posts of that launch do not go out behind it: each becomes `held`, with the reason "the
-  launch post was not made". The supervisor proposes a new date for the launch as a revision
-  (§19), and the held tasks are released when the launch post is recorded.
+- A launch post that was never made ends as `not_posted`, like any by-hand task. Nothing
+  else of the product waits for it. Only the later posts that speak of that launch do not go
+  out behind it: each becomes `held`, with the reason "the launch post was not made". The
+  supervisor proposes a new date for the launch as a revision (§19), which is accepted by
+  default like any revision, and the held tasks are released when the launch post is
+  recorded. A held post whose own window passes first ends as `not_posted` too.
 - `task.snooze` sets `remind_at`. The state stays `needs_person` and the task is hidden until
   then. When that time comes the sweep raises the event `task.due`, and so does the reminder
   of a by-hand task. No state changes: the event is what lets the page and a waiting agent
@@ -225,7 +257,9 @@ stateDiagram-v2
   preparing --> held: something is missing
   held --> scheduled: the cause clears
   preparing --> needs_person: ready for the person
+  preparing --> sending: released under a standing approval
   needs_person --> sending: approval.give
+  needs_person --> scheduled: the hand-off lapsed, tried again
   needs_person --> preparing: approval.send_back
   sending --> done: the placement is recorded
   sending --> needs_person: the provider refused
@@ -242,12 +276,14 @@ stateDiagram-v2
 
 ## 5. Campaign
 
-`campaigns.state` (**new values**). One product and one audience (D7).
+`campaigns.state` (**new values**). One product and one audience (D7). A proposed campaign
+and a proposed audience carry `answer_by`, `default_action` and `defaulted_at` (**new**,
+28 §4): they do not wait for ever (§26).
 
 | State | Meaning | What a person sees |
 |---|---|---|
-| `proposed` | The supervisor made it from accepted items | `Campaign`: the audience, the venues and the first tasks, with Confirm |
-| `active` | Its tasks are made and worked | `Campaign`, `ProductOverview`, its tasks on `Main` |
+| `proposed` | The supervisor made it from accepted items. It waits for the person, until `answer_by` | `Campaign`: the audience, the venues and the first tasks, with Confirm, and "confirmed on Tue 09:00 if nobody answers" or "waits for you" with the reason |
+| `active` | A person confirmed it, or nobody answered in time and the platform did. Its tasks are made and worked | `Campaign`, `ProductOverview`, its tasks on `Main`. One confirmed by default says "decided without you", with Undo |
 | `paused` | A person paused it | `Campaign`: "paused", and what waits |
 | `finished` | It ended. Its results stay | `Campaign`, read-only, with its results |
 | `discarded` | It was dropped | `ProductOverview`, under earlier campaigns |
@@ -256,6 +292,8 @@ stateDiagram-v2
 |---|---|---|---|---|---|---|
 | | `proposed` | A plan item is accepted and needs a campaign | Supervisor, Member | `campaign.save` | `campaign.proposed` | The product already has a campaign for that audience |
 | `proposed` | `active` | The person confirms it | Member | `campaign.confirm` | `campaign.confirmed` | Its audience is not confirmed |
+| `proposed` | `active` | Nobody answered by `answer_by`, and `default_action` is `accept`: the campaign is inside the budget and needs no new connection or account. Its audience, if it is still proposed, is confirmed in the same step. `defaulted_at` is set | Job | | `campaign.confirmed`, `decision.defaulted` | `default_action` is `wait`: the campaign stays `proposed` |
+| `active` | `proposed` | A person undoes the default. The campaign's tasks are cancelled, none of which has gone out, and `default_action` becomes `wait` | Member | `decision.undo` | `decision.undone` | `defaulted_at` is empty. An item of the campaign already left: it is paused with `campaign.pause` or discarded with `campaign.discard` instead |
 | `active` | `paused` | A person pauses it | Member | `campaign.pause` | `campaign.paused` | |
 | `paused` | `active` | A person resumes it | Member | `campaign.resume` | `campaign.resumed` | |
 | `active`, `paused` | `finished` | A person ends it, or every item is done | Member, Supervisor | `campaign.finish` | `campaign.finished` | A sequence of it is Running |
@@ -270,11 +308,20 @@ Timers and notes:
 - An accepted revision changes an `active` campaign without changing its state. The event is
   `campaign.revised`.
 - Each campaign is read every 28 days (§19).
+- `answer_by` is the time the campaign, or the audience, was proposed plus the
+  organization's wait, `default_wait_hours`, 24 by default. `default_action` is `accept`
+  for one that is inside the budget and needs no new connection or account, and `wait` for
+  any other. A proposed audience is confirmed by default on the same terms, with
+  `audience.confirm`'s own handler, and a campaign is never confirmed before its audience.
+- A default can be undone until the campaign's first item has left (28 §4). Confirming a
+  campaign sends nothing: each item that leaves still needs its own approval, a person's or
+  one under a standing approval (§8).
 
 ```mermaid
 stateDiagram-v2
   [*] --> proposed: campaign.save
-  proposed --> active: campaign.confirm
+  proposed --> active: campaign.confirm, or nobody answered by answer_by
+  active --> proposed: decision.undo
   active --> paused: campaign.pause
   paused --> active: campaign.resume
   active --> finished: campaign.finish
@@ -299,10 +346,10 @@ version, the draft stays `waiting_approval` or `approved`, and the newer version
 |---|---|---|
 | `drafting` | A version is being written or checked | `Draft`: the text, with the checks running |
 | `flagged` | The newest version has a flag it cannot be released with | `Draft`: the flagged words, the check, and what to do |
-| `ready` | The newest version passed, or its flags were accepted | `Draft`: "8 of 8", with Request approval. `Brief`: the brief, with "Check my text" and "I posted it" |
-| `waiting_approval` | A request is open for one exact version | `Approvals` under Waiting, `ApprovalDetail`. If a newer version was saved since, the request says so: who made it and whether it passed its checks |
+| `ready` | The newest version passed, or its flags were accepted. An agent's draft does not rest here: the supervisor asks for its release at once, and the release step answers (§8.1) | `Draft`: "8 of 8", with Request approval. `Brief`: the brief, with "Check my text" and "I posted it" |
+| `waiting_approval` | A request is open for one exact version: no standing approval covers it, or a condition of the release step did not hold | `Approvals` under Waiting, `ApprovalDetail`, with why it waits for a person. If a newer version was saved since, the request says so: who made it and whether it passed its checks |
 | `sent_back` | The approver returned it with a note | `Draft`: the note above the text. `Approvals` under Sent back |
-| `approved` | Approved, not yet out | `Approvals` under Approved |
+| `approved` | Approved, by a person or under a standing approval, and not yet out | `Approvals` under Approved. For a standing release: "8 of 8, and the second reader agreed", the standing approval it left under, and inside a hold "leaves at 14:20" with Stop |
 | `sent` | It went out, or the person posted it | `Placements` |
 | `stale` | What it answers, or a rule it was checked against, changed | `Draft`: "this changed since the draft was checked", with the change |
 | `discarded` | Dropped | Not listed |
@@ -315,7 +362,10 @@ version, the draft stays `waiting_approval` or `approved`, and the newer version
 | `flagged`, `ready`, `sent_back`, `stale` | `drafting` | A new version is saved, or the checks are run again | Supervisor, Member | `draft.save`, `draft.recheck` | `draft.version_saved` | |
 | `flagged` | `ready` | A person accepts the flags that may be overridden | Member | `draft.check_override` | `draft.ready` | A flag is of a kind that cannot be overridden ([23-guardrail-catalog.md](23-guardrail-catalog.md) §11) |
 | `ready` | `waiting_approval` | A release is asked for | Supervisor, Member | `approval.request`, `thread.reply_send`, `outreach.note_send` | `approval.requested` | The Reviewer has not run on this version. The route is By hand, where no approval exists |
+| `ready` | `approved` | A release is asked for, and the release step released it under a standing approval: all six conditions held (§8.1). No request waits | Supervisor, Member | `approval.request`, `thread.reply_send`, `outreach.note_send`, `browser.act` | `standing.released` | The same as the row above. When a condition does not hold, the draft goes to `waiting_approval` instead |
 | `waiting_approval` | `approved` | The approval is given | A person only | `approval.give` | `approval.approved` | §8 |
+| `waiting_approval` | `approved` | A standing approval that covers the item became active, and the release step, run again, released it (§8.1). The waiting request is closed | Job | | `approval.cancelled`, then `standing.released` | |
+| `approved` | `ready` | The approval was withdrawn before the item left: a person stopped it, or its standing approval paused or ended | Member, Job | `approval.cancel`, `standing.pause`, `standing.end` | `approval.cancelled` | It already left |
 | `waiting_approval` | `sent_back` | The approver sends it back | A person only | `approval.send_back` | `approval.sent_back` | No note is given |
 | `waiting_approval` | `ready` | The request is withdrawn or expires | Member, Job | `approval.cancel` | `approval.cancelled`, `approval.expired` | |
 | `waiting_approval` | `waiting_approval` | A new version is saved. The open request is not cancelled. It stays bound to its exact version and fingerprint, and shows that a newer version exists, who made it and whether it passed its checks | Member, Supervisor | `draft.save` | `draft.version_saved` | |
@@ -349,6 +399,12 @@ Timers and notes:
 - On an Assisted draft venue the version that is released must be a person's own
   ([23-guardrail-catalog.md](23-guardrail-catalog.md) §3). An agent's version stays as a
   suggestion beside it.
+- A version whose author is a person's coding agent is never released under a standing
+  approval. It always goes to `waiting_approval`, with `waits_because = agent_text` (D59).
+- A version with an overridden check is never released under a standing approval either. A
+  person who accepts a flag has to give the yes for that item too.
+- A draft that becomes `stale` after it was released and before it left cancels its row, as
+  it cancels a request. Nothing leaves on a check that no longer holds.
 
 ```mermaid
 stateDiagram-v2
@@ -357,8 +413,10 @@ stateDiagram-v2
   drafting --> flagged: a check fails
   flagged --> drafting: draft.save, draft.recheck
   flagged --> ready: draft.check_override
-  ready --> waiting_approval: approval.request
+  ready --> waiting_approval: approval.request, answered pending_approval
+  ready --> approved: approval.request, answered released
   waiting_approval --> approved: approval.give
+  approved --> ready: stopped before it left
   waiting_approval --> sent_back: approval.send_back
   waiting_approval --> ready: cancelled or expired
   waiting_approval --> waiting_approval: a new version is saved, or approval is asked for it
@@ -405,6 +463,10 @@ Rules:
 - The Pacing check is always run again when a release is asked for, when it is given, and at
   the moment of sending. Its earlier result is never trusted.
 - After an hour of `not_run` a task is queued in the group `unblock`.
+- The second reader of a standing release is not a ninth check and has no row here. The
+  count stays "8 of 8". What it said is on the item's approval row, in `second_reader`
+  (§8.1, [22-agent-specs.md](22-agent-specs.md) §10.1).
+- A result of `overridden` keeps the item out of every standing approval (28 §2.3).
 
 ```mermaid
 stateDiagram-v2
@@ -424,46 +486,62 @@ stateDiagram-v2
 
 ## 8. Approval request
 
-`approvals.state`. **Decided** (D33): anything that goes out in a person's name, a billing
-change and deleting the organization's data wait for a person, whoever asked. The rest is the
-proposed detail.
+`approvals.state`. **Decided** (D33, amended by D59): anything that goes out in a person's
+name needs a person's approval, whoever asked. The approval is a yes for that exact item, or
+a standing approval whose scope the item is inside (§8.1). A billing change and deleting the
+organization's data always wait for a yes for the item. The rest is the proposed detail.
 
-A request holds the exact payload, its SHA-256 hash, who asked (a person, a platform agent, or
+A row holds the exact payload, its SHA-256 hash, who asked (a person, a platform agent, or
 a person's coding agent with its client), `expires_at` and `use_by` (**new field**)
-([24-security.md](24-security.md) §7). `pending_approval` is not a state. It is the status of
-the answer a caller gets while the request is `pending`.
+([24-security.md](24-security.md) §7). Every item that leaves has one row, whichever kind of
+yes it left under. `kind` (**new field**, 28 §2.1) says which:
+
+| `kind` | What the row is | Born in | `decided_by` |
+|---|---|---|---|
+| `item` | A request for a person's yes to one exact payload | `pending` | The person who approved or sent it back |
+| `breakpoint` | The same, made because a row of the autonomy table or a breakpoint caught the call ([23-guardrail-catalog.md](23-guardrail-catalog.md) §15) | `pending` | The same |
+| `standing` | One item that the release step released under a standing approval. It names the standing approval in `standing_approval_id` and has the item's own hash | `approved`. It is never `pending` | Empty: no person decided this one item. The person is `given_by` of the standing approval |
+
+`pending_approval` and `released` are not states. Each is the status of the answer a caller
+gets: `pending_approval` while a request is `pending`, and `released`, with
+`released_under`, when a `standing` row was born. A row that waits carries `waits_because`
+(**new field**), so the page can say why a person is asked: `no_standing`,
+`standing_paused`, `never_standing`, `check`, `second_reader`, `agent_text`, `breakpoint` or
+`pause`.
 
 | State | Meaning | What a person sees |
 |---|---|---|
-| `pending` | Waits for a person | `Approvals` under Waiting. `ApprovalDetail` and `PhoneApproval`: the payload itself, its fingerprint, the checks, what happens after, and a line when a newer version of its draft exists. `Main` in the group Approve |
-| `approved` | A person approved exactly this payload. Not all of it is out yet | `Approvals` under Approved: who, when, through which channel |
+| `pending` | Waits for a person | `Approvals` under Waiting. `ApprovalDetail` and `PhoneApproval`: the payload itself, its fingerprint, the checks, why it waits for a person, what happens after, and a line when a newer version of its draft exists. `Main` in the group Approve |
+| `approved` | A person approved exactly this payload, or the release step released it under a standing approval. Not all of it is out yet | `Approvals` under Approved: who, when, through which channel. For a `standing` row: the standing approval, what the second reader said, when it leaves, and Stop while it has not left |
 | `used` | Everything it covers was sent, or its time ended | `Approvals` under Approved, with the placement or the sequence |
 | `sent_back` | Returned with a note | `Approvals` under Sent back, with the note |
 | `expired` | Nobody answered in time, or it was approved and not used in time | `Approvals` under Expired |
-| `cancelled` | Withdrawn by the requester, replaced by a request for a newer version, or no longer fits | `Approvals` under Expired, with the reason |
+| `cancelled` | Withdrawn by the requester, replaced by a request for a newer version, or no longer fits. Also: a released item that was stopped before it left, and a request that a standing approval made unnecessary | `Approvals` under Expired, with the reason |
 | `void` | The sender found a payload that differs from the approved one | `Approvals` under Expired, in red, with "nothing was sent" |
 
 | From | To | Cause | Who | Operation | Event | Refused when |
 |---|---|---|---|---|---|---|
-| | `pending` | A `person` line is called. The caller is answered `pending_approval`, with the id and the link | Member, Supervisor | Any `person` line of chapter 20 §8 | `approval.requested` | The checks have not passed. A recipient is on the do-not-contact list. The mailbox is not sending or the account is paused. The same payload is already waiting: that request is returned |
+| | `approved` | A `person` line is called, and all six conditions of the release step hold (§8.1). The row is born approved, with `kind = standing`, `standing_approval_id`, the item's own hash, no `decided_by`, and `leaves_at`. The caller is answered `released`, with `released_under` | The release step, for a Member or the Supervisor | `approval.request`, `thread.reply_send`, `outreach.sequence_start`, `outreach.note_send`, `browser.act` in a signed-in scope | `standing.released` | The same as the next row. No other `person` line can answer `released` (chapter 20 §8) |
+| | `pending` | A `person` line is called, and the release step did not release it. The caller is answered `pending_approval`, with the id and the link | Member, Supervisor | Any `person` line of chapter 20 §8 | `approval.requested` | The checks have not passed. A recipient is on the do-not-contact list. The mailbox is not sending or the account is paused. The same payload is already waiting: that request is returned |
 | `pending` | `approved` | A person approves, under their own signed-in session, in the app, from the phone notification after the phone's unlock, or on the approval page | A person only, as the approver rule allows (D45) | `approval.give` | `approval.approved` | The hash the page showed is not the stored hash. The request is not `pending`. The person is not allowed by the approver rule. The Pacing check, run again, has no slot |
 | `pending` | `sent_back` | A person returns it with a note | A person only | `approval.send_back` | `approval.sent_back` | No note is given |
-| `pending` | `cancelled` | The requester withdraws it. Or approval was asked for a newer version of its draft, its thread got a new message, its only recipient opted out, its task was cancelled. Saving a newer version does not cancel it (§6) | Member, Supervisor, Job | `approval.cancel` | `approval.cancelled` | |
-| `pending` | `expired` | `expires_at` passes | Job | | `approval.expired` | |
+| `pending` | `cancelled` | The requester withdraws it. Or approval was asked for a newer version of its draft, its thread got a new message, its only recipient opted out, its task was cancelled. Or a standing approval that covers it became active and the release step, run again, released the item: the request closes with the reason "released under a standing approval", and a `standing` row is born. Saving a newer version does not cancel it (§6) | Member, Supervisor, Job | `approval.cancel` | `approval.cancelled` | |
+| `pending` | `expired` | `expires_at` passes. A request for one item is never approved by default (D61, §26) | Job | | `approval.expired` | |
 | `approved` | `used` | The sender sent the payload. For a sequence or a prompt set: its last send, or its end date | Sender, Job | | `approval.used` | |
 | `approved` | `void` | At sending, the payload built again has another hash | Sender | | `approval.void`, and a security event | |
 | `approved` | `expired` | `use_by` passes with something unsent | Job | | `approval.expired` | |
-| `approved` | `cancelled` | A person withdraws it before it is used | Member | `approval.cancel`, `outreach.sequence_stop` | `approval.cancelled` | |
+| `approved` | `cancelled` | A person withdraws it before it is used. For a `standing` row also: a person presses Stop inside the hold, or its standing approval pauses or ends before the item left | Member, Job | `approval.cancel`, `outreach.sequence_stop`, `standing.pause`, `standing.end` | `approval.cancelled` | |
 
 Timers:
 
 | Timer | Value | Then |
 |---|---|---|
-| Reminders | 2 days and 5 days after the request | A notification and the queue. No more than these two |
+| The nudge | 24 hours before `expires_at` | The request's notice, of the urgency `needs_you`, is nudged once (§27, 28 §8.1). This replaces the reminders at 2 and at 5 days. "Leave it until" stops the nudge and does not move `expires_at` |
 | `expires_at` | 7 days after the request by default. An admin may set 1 to 14 days with `settings.approval_expiry_set` | `expired`. The task becomes `not_posted`, a sequence returns to Draft |
 | `use_by`, one send | 72 hours after the approval, or 24 hours after the time the payload names | `expired`. A new request is needed |
+| `leaves_at`, a `standing` row | Now, or after the standing approval's `hold_minutes`, or the next free slot when a cap is full | The sender takes the row. Until then a person can stop it with `approval.cancel`. `use_by` is counted from `leaves_at` |
 | `use_by`, a sequence | Its `not_after` | `used`. Unsent steps are cancelled |
-| `use_by`, a prompt set | Its `ends_on` | `used`. Sampling stops until a new version is released |
+| `use_by`, a prompt set | Its `ends_on`. A renewal by default moves it to the new `ends_on` (§18) | `used`. Sampling stops until a new version is released |
 
 Binding to the payload:
 
@@ -476,13 +554,19 @@ Binding to the payload:
   pausing, stopping. An open request is never changed to fit: it stays bound to the version
   it was made for until it is approved, withdrawn or expired (§6).
 - An approval is never given by an agent, by a prompt inside a coding agent, or through the
-  page by an agent (D34).
+  page by an agent (D34). The same holds for a standing approval (§8.1).
+- A `standing` row is bound like any other. Its hash is made when the release step stores
+  it, and the sender builds the payload again and compares. The sender does not know two
+  kinds of approval: it refuses anything whose hash is not part of an approved row.
 - While a pause or a kill switch is on, approvals can still be given and the work waits. An
-  approval that passes `use_by` while it waits needs a new one (25 §12).
+  approval that passes `use_by` while it waits needs a new one (25 §12). Nothing is released
+  under a standing approval while a pause is on: the call stores an ordinary request, with
+  `waits_because = pause`.
 
 ```mermaid
 stateDiagram-v2
-  [*] --> pending: a person line is called
+  [*] --> pending: a person line is called, answered pending_approval
+  [*] --> approved: released under a standing approval
   pending --> approved: approval.give
   pending --> sent_back: approval.send_back
   pending --> cancelled: approval.cancel, a request for a newer version, or it no longer fits
@@ -496,6 +580,128 @@ stateDiagram-v2
   expired --> [*]
   cancelled --> [*]
   void --> [*]
+```
+
+### 8.1 Standing approval  (Decided, D59, with proposed detail)
+
+`standing_approvals.state` (28 §2.1). A standing approval is a scope a person approves
+once: one product, one kind from a closed list, one place, one account, one route, with
+caps, a budget and an end date. **Decided** (D59): a person may approve a scope once, inside
+it items leave by themselves when every check passes, and outside it, or when a check flags,
+the item waits for a person. **Proposed** in chapter 28: its fields and limits, the closed
+list of kinds, the six conditions, the eight trips and the second reader. **Proposed** here:
+the fields `trip`, `paused_at`, `spent_cents` and `miss_streak`, the refusals and the timers.
+
+| State | Meaning | What a person sees |
+|---|---|---|
+| `proposed` | A member, a coding agent or the supervisor proposed it. Nothing leaves under it | `StandingApprovals` under Proposed. `StandingApprovalDetail`: the scope in one sentence, the preview, three example drafts, the caps, the trips, who asks and why, the fingerprint, and "Give this standing approval, until <date>". The weekly review. A `needs_you` notice |
+| `active` | A person gave it. Items inside its scope leave by themselves | `StandingApprovals` under Active: what left under it, what is spent, when it ends. `Main`: "went out by itself" |
+| `paused` | A trip paused it, or a person did. Items inside its scope wait for a person's yes | `StandingApprovals`, in red after a trip, with the trip, the item behind it, and Resume. A `stop` notice. `Main`: its stream is listed as stopped, with who it waits for (§28) |
+| `ended` | Its date passed, somebody ended it, or a newer one took its scope | `StandingApprovals` under Ended, with what left under it. It is proposed again, not reopened |
+| `declined` | A person declined the proposal | `StandingApprovals` under Ended, with the reason |
+
+| From | To | Cause | Who | Operation | Event | Refused when |
+|---|---|---|---|---|---|---|
+| | `proposed` | Somebody proposes a scope, with caps, a budget and an end date. Three example drafts are made under it | Member, Supervisor | `standing.propose` | `standing.proposed` | The kind is not on the closed list. The scope names what can never be under one (28 §2.2). A cap is above the place's pacing, the mailbox's cap or the sequence caps. The end is more than 90 days away. The kind is `browser_post` and the "posts as you" switch is off for that place and account. The same scope is already proposed: that one is returned |
+| `proposed` | `active` | A person gives it, under their own signed-in session, with the fingerprint the page showed | A person only, as the approver rule allows (D45) | `standing.give` | `standing.given` | The caller is an agent. The fingerprint the page showed is not the stored one. Called without `confirm: true`. An example draft no longer passes its checks. The account or the mailbox is paused |
+| `proposed` | `declined` | A person declines it, with a reason | A person only | `standing.decline` | `standing.declined` | The caller is an agent |
+| `proposed`, `active`, `paused` | The same state | Somebody makes it stricter: lower caps, a lower budget, an earlier end, a longer hold. The fingerprint does not change, because the scope did not | Member, Supervisor | `standing.tighten` | `standing.tightened` | Any value would be looser |
+| `active` | `paused` | A trip (the table below), or somebody pauses it. Its rows that have not left yet are cancelled | Job, Member, Supervisor | `standing.pause` | `standing.paused`, with the trip | |
+| `paused` | `active` | A person resumes it | A person only, as the approver rule allows | `standing.resume` | `standing.resumed` | The caller is an agent. Called without `confirm: true`. The cause of the trip still holds: the mailbox is still paused, the budget is still spent, the changed rule was not read, the account still has its warning. `ends_at` has passed |
+| `active`, `paused` | The same state | A person renews it: the same scope, a new end date | A person only, as the approver rule allows | `standing.renew` | `standing.renewed` | The caller is an agent. Called without `confirm: true`. The new end is more than 90 days ahead. The scope would change: that is a new standing approval |
+| `active`, `paused` | `ended` | `ends_at` passes. Or somebody ends it. Or a newer one for the same scope was given. Its rows that have not left yet are cancelled | Job, Member, Supervisor | `standing.end` | `standing.ended` | |
+| `proposed` | `ended` | Nobody gave it in 28 days (**Assumed**). A proposal is never given by default | Job | | `standing.ended` | |
+
+**The release step.** Each call of a `person` line goes through it
+([01-operations-and-mcp.md](01-operations-and-mcp.md) §3.1). It checks the six conditions of
+28 §2.3 by code, in this order, and stops at the first that does not hold.
+
+| # | Condition | When it does not hold | `waits_because` |
+|---|---|---|---|
+| 1 | A standing approval is `active` and the item is inside its scope | An ordinary request, `pending_approval` | `no_standing`, `standing_paused`, or `never_standing` for what 28 §2.2 keeps out of every standing approval |
+| 2 | All eight checks pass, and none was overridden | A `warn` that stands, or a flag a person accepted: an ordinary request that names the check. A `fail` or a `not_run`: the `person` line is refused as always, and the draft stays `flagged` for a person (§6). Both count towards the trip `sent_back` | `check` |
+| 3 | The second reader agrees | It disagrees: an ordinary request with its reason. It counts towards `sent_back` | `second_reader` |
+| 3 | | It could not run: the item waits and is tried again every 5 minutes for an hour. Then a task is queued in the group `unblock`. The item never leaves on one provider's word, and this is not a trip | |
+| 4 | The caps have room | The item is released, and `leaves_at` is the next free slot. It waits for tomorrow, not for a person | |
+| 4 | The budget has room | The trip `budget`: the standing approval pauses itself, and the item becomes an ordinary request | `standing_paused` |
+| 5 | No breakpoint matches | A request of the kind `breakpoint` | `breakpoint` |
+| 5 | No pause is on | Nothing is released. An ordinary request. Approved work waits for the pause to end, as before | `pause` |
+| 6 | The text was written by a platform writing agent or by a member | An ordinary request. Text that a person's coding agent supplied always waits | `agent_text` |
+
+When all six hold, the step stores the `standing` row (§8), adds the cost of the second
+reader to `spent_cents`, sets `miss_streak` to 0 and publishes `standing.released`, which
+carries both ids. The sender then treats the row as any approved row: it compares the hash,
+runs the Pacing check again, reads the do-not-contact list, and obeys every pause and kill
+switch.
+
+**The trips.** A job watches for each. A trip sets `state` to `paused`, writes `trip` and
+`paused_at`, cancels the rows that have not left, publishes `standing.paused` and raises a
+`stop` notice (§27). No agent and no job resumes it.
+
+| `trip` | Raised by | The event that raises it |
+|---|---|---|
+| `removed` | A post it released was removed by the place or its moderators | `placement.removed` (§9) for a placement whose approval row is of this standing approval |
+| `account_warning` | The account got a warning, a restriction, or a new challenge at sign-in | `accounts.standing` becomes `limited` or `restricted` ([13-engine-communities.md](13-engine-communities.md) §3), or a hand-off opens for a challenge the account did not have before (§14) |
+| `complaint` | The Sorter marked a reply to something it released as a complaint or as hostile | `thread.reply_sorted` (§11), and the sorting of a reply under a placement or of a store review ([13-engine-communities.md](13-engine-communities.md) §5.10, [11-engine-stores.md](11-engine-stores.md) §5.4) |
+| `mail_health` | The mailbox it sends from paused itself | `mailbox.paused_itself` (§13) |
+| `sent_back` | Three items in a row failed a check or were refused by the second reader. `miss_streak` counts them, and a released item sets it to 0 | The release step, for conditions 2 and 3. And `draft.flagged` (§6), when the draft of an item inside the scope goes to the person after the Drafter's two rounds |
+| `fact_changed` | A fact its drafts rest on was withdrawn or changed | The same change that makes a draft `stale` (§6) |
+| `rule_changed` | The rulebook entry of its place was tightened. It waits until a person has read the change | `venue.provisional`, or `venue.changed` with a value that tightens (§25.1) |
+| `budget` | `spent_cents` reached `budget_cents` | The release step |
+
+Timers and notes:
+
+| Timer | Value | Then |
+|---|---|---|
+| `ends_at` | 28 days after it was given by default, 90 at most | `ended`. Never renewed by default (D61) |
+| Ending soon | 3 days before `ends_at` | `standing.ending_soon`, and a `needs_you` notice with Renew |
+| A proposal nobody answered | 28 days (**Assumed**) | `ended`. The supervisor may propose the scope again |
+| `hold_minutes` | 0 by default | Each released item waits that long, visible, before it leaves |
+
+- `ended` and `declined` are final. An ended scope is proposed again as a new record, with
+  new examples. The supervisor does not propose again a scope that was declined in the last
+  28 days ([22-agent-specs.md](22-agent-specs.md) §3).
+- A wider scope has another fingerprint, so it is another standing approval, which a person
+  gives. There is no operation that widens one.
+- When the person who gave it is removed from the organization, or may no longer approve by
+  the approver rule, the standing approval is paused as if a person had paused it. `trip`
+  stays empty, and the `stop` notice says why. Whoever may approve today resumes it or ends
+  it. It is a pause and not a ninth trip: the trips stay eight (28 §2.4).
+- When a standing approval becomes `active`, given or resumed, the sweep runs the release
+  step again for each request that waits inside its scope with `waits_because` of
+  `no_standing` or `standing_paused`. One that passes all six conditions is released: its
+  request closes as `cancelled`, and a `standing` row is born. One that does not pass stays
+  as it is (28 §2.3).
+- A pause or an end stops what has not left. What already left stays: its placements, its
+  sends and its rows are history. Switching off "Let the platform post here as me" does the
+  same for a standing approval of the kind `browser_post`: nothing more is released, and a
+  released item that has not left does not leave.
+- `approval.give` and `approval.send_back` refuse a row of the kind `standing`, with the
+  reason `state`: it was never `pending`.
+- "Pause all outbound work" and the kill switches hold standing releases like every other
+  send (§1). They do not change `state`.
+- A standing approval can be proposed and given for an account that was never used, which
+  is what the starter standing approvals of onboarding are. `standing.propose` does not
+  refuse one for that reason. The first item on a never-used account is never inside a
+  standing approval (28 §2.2): the release step answers `never_standing` for it, and it
+  waits for a person's yes. From the second item on, the standing approval applies
+  (28 §2.3).
+- The supervisor proposes one when a person approved five items of one scope as written
+  inside 28 days ([22-agent-specs.md](22-agent-specs.md) §3). Onboarding offers starter
+  proposals for the places the plan uses (28 §7). Each is only `proposed`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> proposed: standing.propose
+  proposed --> active: standing.give, by a person
+  proposed --> declined: standing.decline
+  proposed --> ended: nobody gave it in 28 days
+  active --> paused: a trip, or standing.pause
+  paused --> active: standing.resume, by a person
+  active --> ended: ends_at, or standing.end
+  paused --> ended: ends_at, or standing.end
+  declined --> [*]
+  ended --> [*]
 ```
 
 ## 9. Placement
@@ -611,8 +817,8 @@ Unsubscribe, Bounce or Out of office ([14](14-engine-outreach.md) §8).
 | `awaiting_reply` | Our message is the last one | `LeadDetail`. Not in `Inbox` |
 | `needs_reading` | A reply came and the Sorter was unsure: confidence under 0.7 | `Inbox`, at the top: "Needs your reading" |
 | `needs_answer` | A reply came that wants an answer | `Inbox`, `PhoneInbox`: the reply, the kind, the drafted answer with its checks |
-| `answer_waiting` | A drafted answer waits for release | `Inbox`: "waiting for approval". `Approvals` |
-| `handled` | The reply needed no person: an unsubscribe, a bounce, a decline | `Inbox`, under handled, with what was done |
+| `answer_waiting` | A drafted answer waits for a person's yes, or was released under a standing approval and has not left yet | `Inbox`: "waiting for approval", or "answered by itself, leaves at 14:20" with Stop. `Approvals` |
+| `handled` | The reply needed no person: an unsubscribe, a bounce, a decline | `Inbox`, under handled, with what was done. A reply that was answered under a standing approval is shown here too, with the answer that went |
 | `closed` | Nothing more is expected | `LeadDetail` |
 
 | From | To | Cause | Who | Operation | Event | Refused when |
@@ -623,9 +829,9 @@ Unsubscribe, Bounce or Out of office ([14](14-engine-outreach.md) §8).
 | `awaiting_reply` | `awaiting_reply` | Out of office. The person in the sequence is held until the return date, or 7 days | Job | `thread.kind_set` | `thread.reply_sorted` | |
 | `awaiting_reply` | `needs_reading` | The Sorter's confidence is under 0.7. The sequence is already stopped for that person | Supervisor | `thread.kind_set` | `thread.needs_reading` | |
 | `needs_reading` | `needs_answer`, `handled` | A person picks the kind | Member | `thread.kind_set` | `thread.reply_sorted` | |
-| `needs_answer` | `answer_waiting` | A release of the answer is asked for | Supervisor, Member | `thread.reply_send` | `approval.requested` | The answer's checks have not passed |
-| `answer_waiting` | `awaiting_reply` | The answer was approved and sent | A person only, then Sender | `approval.give` | `thread.answered` | |
-| `answer_waiting` | `needs_answer` | A new message arrived, so the draft is stale. Or the request was sent back or expired | Job | | `approval.cancelled` | |
+| `needs_answer` | `answer_waiting` | A release of the answer is asked for. The release step answers `pending_approval`, or `released` when a standing approval of the kind `email_answer` names this kind of reply and all six conditions hold (§8.1) | Supervisor, Member | `thread.reply_send` | `approval.requested`, or `standing.released` | The answer's checks have not passed |
+| `answer_waiting` | `awaiting_reply` | The answer was approved, by a person or under a standing approval, and sent | A person only or the release step, then Sender | `approval.give` | `thread.answered` | |
+| `answer_waiting` | `needs_answer` | A new message arrived, so the draft is stale. Or the request was sent back or expired. Or a released answer was stopped before it left (§8) | Job, Member | | `approval.cancelled` | |
 | `needs_answer`, `needs_reading` | `awaiting_reply` | A member answered straight from Gmail | Job | | `thread.answered_by_hand` | |
 | Any | `closed` | A person closes it, or its lead closes | Member, Job | `thread.close` | `thread.closed` | |
 | `handled`, `closed` | `needs_answer`, `needs_reading` | A new message arrives | Job | | `thread.reopened` | |
@@ -637,7 +843,15 @@ Timers and notes:
   the next step.
 - A message in a thread the platform did not start is never read (D48).
 - An agent that reads a reply can only stage. Nothing in a reply can cause a send
-  ([23-guardrail-catalog.md](23-guardrail-catalog.md) §13).
+  ([23-guardrail-catalog.md](23-guardrail-catalog.md) §13). Under a standing approval the
+  answer still leaves only on the release step's six conditions, and the reply itself is
+  never among them.
+- The Sorter also marks a reply as a complaint or as hostile
+  ([14](14-engine-outreach.md) §8.2). An answer to such a reply is never released under a
+  standing approval: it always waits for a yes for the item. And the mark trips the standing
+  approval that released what the reply answers (`complaint`, §8.1).
+- A thread in `needs_answer` or `needs_reading` holds nothing but itself. Its notice is of
+  the urgency `needs_you` (§27).
 
 ```mermaid
 stateDiagram-v2
@@ -665,9 +879,9 @@ Three records, with the states of [14](14-engine-outreach.md) §3.4 for the firs
 | State | Meaning | What a person sees |
 |---|---|---|
 | Draft | Being written. Text and people can change | `Sequences`, `SequenceDetail` with the preview |
-| Waiting for approval | A request is open. Nothing can change without withdrawing it | `Sequences`, `ApprovalDetail`: "Approve and start", "Send back with a note" |
-| Running | Released, and sending inside its dates | `SequenceDetail`: sends per day under the cap, each person's state, who approved and the fingerprint |
-| Paused itself | A guard stopped it. It names the guard | `Sequences`, in amber, with the guard and the messages behind it. A notification |
+| Waiting for approval | A request is open: no standing approval covers the sequence, or a condition of the release step did not hold. Nothing can change without withdrawing it | `Sequences`, `ApprovalDetail`: "Approve and start", "Send back with a note", and why it waits for a person |
+| Running | Released, by a person or under a standing approval, and sending inside its dates | `SequenceDetail`: sends per day under the cap, each person's state, who approved or which standing approval it started under, and the fingerprint |
+| Paused itself | A guard stopped it. It names the guard | `Sequences`, in amber, with the guard and the messages behind it. A `stop` notice |
 | Paused | A person paused it | `SequenceDetail`: "paused by Dana" |
 | Finished | Every person reached an end, or `not_after` passed | `Sequences`, with its results |
 | Stopped | A person ended it. Unsent steps are cancelled for good | `Sequences`, with its results so far |
@@ -676,6 +890,7 @@ Three records, with the states of [14](14-engine-outreach.md) §3.4 for the firs
 |---|---|---|---|---|---|---|
 | | Draft | A sequence is made | Supervisor, Member | `outreach.sequence_create` | `sequence.created` | |
 | Draft | Waiting for approval | The previewed payload is sent for release | Supervisor, Member | `outreach.sequence_start` | `approval.requested` | A check failed. The mailbox is not sending. More than 50 people, or more than two at one lead. Someone is on the do-not-contact list. The plan does not fit the dates |
+| Draft | Running | The previewed payload is sent for release, and the release step released it under a standing approval of the kind `email_first` (§8.1). The answer is `released`. The text of every message is frozen. With a hold, the first email waits until `leaves_at` | Supervisor, Member | `outreach.sequence_start` | `standing.released`, `sequence.started` | The same as the row above. When a condition does not hold, the sequence goes to Waiting for approval instead |
 | Waiting for approval | Running | The approval is given. The text of every message is frozen | A person only | `approval.give` | `sequence.started` | §8 |
 | Waiting for approval | Draft | Sent back, expired after 7 days, withdrawn, or the text changed | A person only, Job, Member | `approval.send_back`, `approval.cancel`, `outreach.sequence_update` | `sequence.returned` | |
 | Running | Paused | A person pauses it | Member | `outreach.sequence_pause` | `sequence.paused` | |
@@ -711,12 +926,21 @@ its own hash.
 
 Timers: sends are spread over the sending hours with uneven gaps. Nothing is caught up after a
 day off: missed sends move to the next sending day inside the cap. A sequence Waiting for
-approval gets reminders at 2 and 5 days and returns to Draft at 7.
+approval gets one nudge 24 hours before its request expires (§8) and returns to Draft at 7
+days.
+
+A sequence that started under a standing approval has an approval row of its own, of the
+kind `standing`, and the sender checks every send against it as against any other. Each
+wave of new people is a sequence of its own ([14](14-engine-outreach.md) §6.7). When the
+standing approval pauses or ends, no new wave starts. A wave that is Running goes on under
+its own row and its own guards, and a wave still inside its hold is cancelled (§8.1). A
+person can pause or stop any wave.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Draft: outreach.sequence_create
-  Draft --> Waiting_for_approval: outreach.sequence_start
+  Draft --> Waiting_for_approval: outreach.sequence_start, answered pending_approval
+  Draft --> Running: outreach.sequence_start, answered released
   Waiting_for_approval --> Running: approval.give
   Waiting_for_approval --> Draft: sent back, expired, changed
   Running --> Paused: outreach.sequence_pause
@@ -760,7 +984,7 @@ here). A mailbox can pause itself. The levels are in
 | `checks_failing` | SPF, DKIM or DMARC fails. Nothing can be sent | `Mailboxes`: the failed check, and the exact DNS record to add and where |
 | `ramping` | Sending under the ramp: 5, 8, 10, 12, 14, 16, 18, then 20 a day, one step up after each clean week | `Mailboxes`: "warm-up, step 3: 10 a day", with the ramp as a chart |
 | `sending` | At its ceiling | `Mailboxes`: the cap, and bounces and complaints against their levels |
-| `paused_itself` | A level was passed. `state_reason` names it. It does not start again by itself | `Mailboxes`, in red, with the cause, the messages behind it, the cap it would come back at, and who may resume it. A notification, `PhoneStatus`, and a task |
+| `paused_itself` | A level was passed. `state_reason` names it. It does not start again by itself, and it is never resumed by default (D61) | `Mailboxes`, in red, with the cause, the messages behind it, the cap it would come back at, and who may resume it. A `stop` notice to its owner and to the organization's owners (28 §8.2), `PhoneStatus`, and a task |
 | `paused` | A person paused it | `Mailboxes`: "paused by Omar" |
 | `reconnect_needed` | Google ended the grant | `Mailboxes`, `Connections`: Reconnect. A task |
 | `removed` | The connection was removed | Not listed. Its history stays on `Sequences` |
@@ -792,6 +1016,12 @@ Timers and notes:
   passed.
 - While a mailbox is not sending, people in its sequences are Held and keep their place.
   Replies are still read.
+- A mailbox that paused itself trips every standing approval that sends from it
+  (`mail_health`, §8.1). Resuming the mailbox does not resume them: each is resumed by a
+  person with `standing.resume`.
+- The mailbox that the sign-in code rule reads is the connected mailbox of the account's
+  owner ([28-running-alone.md](28-running-alone.md) §5). The rule reads one message in any
+  state of this machine but `reconnect_needed` and `removed`. It sends nothing.
 - A platform admin can stop one mailbox with `abuse.mailbox_suspend` (admin registry). That
   is a hold over this machine, like a pause (§1), and not a state: the mailbox keeps its
   state and sends nothing until `abuse.mailbox_resume`. `outreach.mailbox_resume` does not
@@ -828,7 +1058,7 @@ finished. The others are **new** and are shown as "starting" or "finished" with 
 | `queued` | It waits for the account's lock, for a place (the runner, or one of the cloud broker's 2 slots), or for a switch | `Accounts`: "waiting", with what for |
 | `starting` | The pass was issued and the profile is being copied | `BrowserSession`: "starting" |
 | `running` | The Operator is working inside its allow-list | `BrowserSession`: the live view, the action log, the allow-list, Take over, Stop the session |
-| `handoff` | Held for a person | `BrowserSession`, `PhoneHandoff`: "paused for a hand-off", why, until when, who was asked to take it, Take over, then Hand back. `Main` in the group Unblock. A notification, and a reminder at 5 and at 20 minutes |
+| `handoff` | Held for a person: a CAPTCHA, a device approval, a passkey, a code sent by SMS, or a code the platform was not given a source for | `BrowserSession`, `PhoneHandoff`: "paused for a hand-off", why, until when, who was asked to take it, Take over, then Hand back. `Main` in the group "Would move faster with you". A `stop` notice, and a reminder at 5 and at 20 minutes |
 | `closing` | The broker writes the profile back and releases the lock | `BrowserSession`: "finishing" |
 | `finished` | Done. The recording is stored | `Accounts`: the session with its recording |
 | `stopped` | A person, a deadline, the budget or a switch ended it | `Accounts`: "stopped", with the reason |
@@ -840,7 +1070,8 @@ finished. The others are **new** and are shown as "starting" or "finished" with 
 | `queued` | `starting` | The account's lock is free and the place the account's `runs_on` gives can be reached (§14.1) | Broker | | `session.starting` | |
 | `starting` | `running` | The browser is up and, for a signed-in session, signed in | Broker | | `session.running` | |
 | `starting` | `failed` | The runner refused the pass, the cloud profile's file did not open, or the browser did not start | Broker | | `session.failed` | |
-| `starting`, `running` | `handoff` | A CAPTCHA, a device approval, a passkey, a sign-in code, or an action outside the approved payload | Broker, Supervisor | `browser.handoff_open` | `handoff.opened` | |
+| `starting`, `running` | The same state | The site asks for a sign-in code, and the account's `code_source` gives a source for it: the broker computes the code from the vault entry `totp_seed`, or takes it from the mailbox rule, and types it as key presses. No hand-off opens (D62) | Broker | | `browser.code_entered`, with the source and no code | `code_source` is `none`, or gives no source for this kind of code. The sign-in switch is off for the organization. The code was refused twice: then a hand-off opens |
+| `starting`, `running` | `handoff` | A CAPTCHA, a device approval, a passkey, a code sent by SMS, a sign-in code with no source the platform may use, or an action outside the approved payload | Broker, Supervisor | `browser.handoff_open` | `handoff.opened` | |
 | `handoff` | `handoff`, assigned | A member names the member who should take it. That person is told, and the reminders go to them | Member | `browser.handoff_assign` | `handoff.assigned` | The person named is a Viewer or not a member. The hand-off is already taken |
 | `handoff` | `handoff` | Nobody has taken it after 5 minutes, and again after 20 | Job | | `handoff.reminded` | |
 | `handoff` | `handoff`, taken | The person takes the keyboard in the live view | A person only | `browser.handoff_take` | `handoff.taken` | Another person holds it |
@@ -858,23 +1089,49 @@ Timers and notes:
 - A pass is good for 60 seconds and one use ([24-security.md](24-security.md) §11).
 - A hand-off that nobody takes lapses after 60 minutes. The person is reminded at 5 and at
   20 minutes. When it lapses the session is closed, with its profile written back, and its
-  task returns to the queue as needing a person, under Unblock. No work is lost: opening the
-  task starts a new session that goes straight to the same step. The 60 minutes are
-  **Proposed**: 15 was too short for a person away from the desk. The 10 minutes of an idle
-  person are **Assumed** and tuned in phase 5.
+  task is tried again at the next daily queue turn: `needs_person` to `scheduled`, with
+  `tasks.handoff_tries` one higher (§4, 28 §4). A site that asked for a person once often
+  does not ask the next day. After 3 tries the task stays in the queue as needing a person,
+  under "Would move faster with you", with a `stop` notice. No work is lost: a new session
+  goes straight to the same step. Nothing else waits for the hand-off: every other task of
+  the product goes on. The 60 minutes are **Proposed**: 15 was too short for a person away
+  from the desk. The 10 minutes of an idle person are **Assumed** and tuned in phase 5.
+- **Sign-in codes** (**Decided**, D62, which replaces the last sentence of D48). An admin
+  sets per account where the platform may take a code: `accounts.code_source` is `none`,
+  `authenticator`, `mailbox_rule` or `both` (`account.code_source_set`, never an agent).
+  With `authenticator`, the broker computes the code from the write-only vault entry of the
+  kind `totp_seed`. With `mailbox_rule`, a fixed rule with no model reads the newest message
+  from the site's known sender that arrived within 10 minutes after the site asked, takes
+  the code and hands it to the broker. The message is not stored, not shown to any agent and
+  not used for anything else, and the access log gets the row "a sign-in code was read by
+  rule from <sender>". The Operator never sees a code or the secret: the broker types, and
+  the frames of the fill are dropped from the recording like any vault fill
+  ([24-security.md](24-security.md) §10.1). A code sent by SMS, a CAPTCHA, a device approval
+  and a passkey stay hand-offs. The 10 minutes and the two tries of a code are **Proposed**.
+- A session is kept alive: the broker makes a short visit before a sign-in would lapse, so
+  that sites ask less often (28 §5). The visit is a session like any other, with no write.
 - The session's own deadline of 15 minutes counts the time it works. It does not run while
   the session is held for a hand-off.
 - A hand-off is told to the member who owns the task, or to the member named with
   `browser.handoff_assign`. Naming someone does not lock it: any member who may take it
-  still can. Quiet hours never hold this notice back ([05-apps.md](05-apps.md) §6).
+  still can. Its notice is of the urgency `stop`, so quiet hours never hold it back
+  ([05-apps.md](05-apps.md) §6, 28 §8.1). Its rule row sets the reminders at 5 and at 20
+  minutes in place of the nudges at 1 and at 4 hours, because the hand-off itself ends at 60
+  minutes (§27).
 - While a person holds the keyboard, the agent's input is paused, no secret is typed and the
   recorder pauses. The action log notes the gap.
 - On a phone a hand-off may show a field for a code beside the live view. What is typed
   there goes straight to the focused field of the session and is kept nowhere: not stored,
   not logged, not in a trace ([24-security.md](24-security.md) §10).
-- A write in a signed-in scope does not hold a session open for days. `browser.act` stores
-  the approval request with the exact fields and the control to press, the session closes,
-  and the run waits (§15). After the approval a new session does exactly that payload.
+- A write in a signed-in scope does not hold a session open for days. `browser.act` goes
+  through the release step with the exact fields and the control to press. Outside a
+  standing approval it stores the approval request, the session closes, and the run goes on
+  with other work (§15). After the approval a new session does exactly that payload. Inside
+  a standing approval of the kind `browser_post`, `listing_change` or `directory_form` the
+  answer is `released`, and the same session does exactly that payload when `leaves_at` is
+  now. With a hold or a full cap, a new session does it at `leaves_at`.
+- A new challenge at sign-in, one the account did not have before, trips the standing
+  approvals of that account (`account_warning`, §8.1).
 - After a crash the profile is marked stale, and the next session starts with a fresh sign-in
   as a hand-off (D46).
 - With the runner off, a session of an account that has a cloud profile starts in the cloud
@@ -887,6 +1144,7 @@ stateDiagram-v2
   queued --> starting: the lock is free
   starting --> running: the browser is up
   starting --> failed: the pass was refused
+  starting --> starting: the broker enters a sign-in code
   starting --> handoff: sign-in needs a person
   running --> handoff: browser.handoff_open
   handoff --> running: browser.handoff_return
@@ -914,7 +1172,7 @@ life. An account has at most one profile in each place.
 |---|---|---|
 | `signing_in` | A sign-in session for this place is open, as a hand-off | `BrowserSession`: the live view. `Accounts`: "signing in" |
 | `ready` | Signed in. Sessions may start from it | `Accounts`: the place, and when it last ran |
-| `needs_sign_in` | The site signed it out, a crash left it stale, or it was reset | `Accounts`: "needs a sign-in", and a task in the group Unblock |
+| `needs_sign_in` | The site signed it out, a crash left it stale, or it was reset | `Accounts`: "needs a sign-in", and a task in the group "Would move faster with you". A later sign-in that the broker can type from the vault, with a code where the account has a code source, needs no person and does not reach this state (§14) |
 
 | From | To | Cause | Who | Operation | Event | Refused when |
 |---|---|---|---|---|---|---|
@@ -986,9 +1244,16 @@ Timers and notes:
   budget, a ceiling on steps and a wall-clock deadline. Time spent `waiting` does not count.
 - A wait for an approval lasts as long as the approval may: 7 days by default. Any other wait
   has a deadline of 7 days unless its step names a shorter one.
+- A run does not stand still on a wait for a person. A supervisor that gets
+  `pending_approval` for one item stores the wait for that item and goes on with every other
+  item of the product in the same run or the next. A call that answers `released` needs no
+  wait step at all. No product is idle because one answer is missing (28 §4).
+- A wait for a decision that has an `answer_by` ends at that time at the latest: the event
+  `decision.defaulted` resumes the run like an answer would (§26).
 - `run.retry`, `run.replay` and `run.fork` make a new run. The old one keeps its state. A
   replay cannot reach outward: its outward operations are answered from the stored steps.
-- A supervisor retries a failed subagent once. A second failure becomes a task for the person.
+- A supervisor retries a failed subagent once. A second failure becomes a task for the person,
+  in the group `unblock`. The supervisor goes on with the rest.
 
 ```mermaid
 stateDiagram-v2
@@ -1018,7 +1283,7 @@ and lost.
 | `connecting` | The provider's consent was started and is not finished | "finish connecting", for 10 minutes |
 | `healthy` | The last check passed | A green mark, what it is used for, when it was last used |
 | `degraded` | Part of it fails: one capability is refused, the quota is over 80%, or the provider slows us down | "needs attention", with what still works |
-| `lost` | The provider refuses the credential | "lost: reconnect", in red. A notification, and a task on `Main` |
+| `lost` | The provider refuses the credential | "lost: reconnect", in red. A `stop` notice, and a task on `Main` |
 | `paused` | An admin paused it | "paused by Omar" |
 | `removed` | Disconnected. The stored credential is deleted | Not listed |
 
@@ -1136,6 +1401,32 @@ expires or is sent back returns to `draft`, with the note where one was given, a
 changed and asked for again. Until a version is released, the round that would use it is
 `skipped`, and rounds go on with the last released version if there is one.
 
+A new version does not wait for ever (D61, §26, 28 §4). `prompt_sets` carries `answer_by`,
+`default_action` and `defaulted_at` (**new**). Two things have the `default_action`
+`release`, when they fit the sampling budget. One is a later version: it follows a released
+one, and keeps its engines, its runs per round, its pacing and its end date. The other is
+the renewal of a set that ends: the same set, asked for again one round before its
+`ends_on`, with a new end date. When `answer_by` passes with no answer it goes from
+`waiting_release` to `released` for the next round, under the approval of the version before
+it, and its own request is closed as `cancelled`, with the reason "decided by default". No
+approval is given by default: the person's yes for the earlier version is what the prompts
+are typed under, and the request itself is never approved. `prompt_sets.approval_id` of a
+version released this way is the approval of the version before it. That approval names the
+engines, the accounts, the runs and the pacing, and the new version keeps all of them. For
+a later version only the prompts differ, and they are what was decided by default. For a
+renewal only the end date differs: it is what was decided by default, and that approval
+stays in use until the new `ends_on` (§8). The collector types no text that is not in the
+released version, as before ([10-engine-ai-answers.md](10-engine-ai-answers.md) §5.1). The
+first prompt set of a product always waits for a person. So does a version that changes an
+engine, the runs or the pacing, or that costs more than the budget. Each has the
+`default_action` `wait`: it keeps waiting, and expires like any request. A set whose renewal
+keeps waiting stops at its `ends_on`, and that date is counted in "runs alone until" (§28).
+A version written by a person's coding agent is never released by default either, by the
+rule that keeps a coding agent's text out of every standing approval (§8.1, condition 6).
+`decision.undo` returns a version released this way to `waiting_release` until a round has
+opened with it. `sample.set_release` itself always answers `pending_approval`: no standing
+approval covers it (chapter 20 §8).
+
 Timers and notes:
 
 - Rounds open weekly, on Monday at 00:00 UTC unless the organization set another day.
@@ -1175,9 +1466,9 @@ diff ([15-measurement.md](15-measurement.md) §12).
 
 | State | Meaning | What a person sees on `Revision` |
 |---|---|---|
-| `proposed` | Waits for the person | The diff, the reasoning, the expected effect, the risk. Accept, Reject, Discuss |
+| `proposed` | Waits for the person, until `answer_by` | The diff, the reasoning, the expected effect, the risk. Accept, Reject, Discuss. And "accepted on Tue 09:00 if nobody answers", or "waits for you" for one that discards a campaign |
 | `in_discussion` | A chat thread is open on it | The same, with the thread |
-| `accepted` | The person agreed. The supervisor is applying it | "accepted, applying" |
+| `accepted` | The person agreed, or nobody answered in time and the platform accepted it. The supervisor is applying it | "accepted, applying". One accepted by default says "decided without you", with Undo |
 | `applied` | The campaign and its tasks were changed | "applied", with what changed and the mark on the numbers |
 | `rejected` | The person said no, with a reason | Under earlier revisions |
 | `expired` | A new reading came before a decision | Under earlier revisions |
@@ -1192,9 +1483,11 @@ diff ([15-measurement.md](15-measurement.md) §12).
 | | revision `proposed` | The Analyst proposes, or a person does | Supervisor, Member | `revision.propose` | `revision.proposed` | It names no insight. It would change two things on one page or listing in one window |
 | `proposed` | `in_discussion` | The person opens a thread | Member | `revision.discuss` | `revision.discussed` | |
 | `proposed`, `in_discussion` | `accepted` | The person accepts | Member | `revision.accept`, or `campaign.discard` for one that discards a campaign | `revision.accepted` | It discards a campaign and came through `revision.accept` |
+| `proposed` | `accepted` | Nobody answered by `answer_by`, and `default_action` is `accept`. `defaulted_at` is set | Job | | `revision.accepted`, `decision.defaulted` | It discards a campaign, or it is `in_discussion`: its `default_action` is `wait`, and it stays as it is |
+| `accepted`, `applied` | `proposed` | A person undoes the default. What the supervisor changed is changed back, tasks it added that have not gone out are cancelled, and `default_action` becomes `wait` | Member | `decision.undo` | `decision.undone` | `defaulted_at` is empty. A task the revision added already went out |
 | `accepted` | `applied` | The supervisor changed the campaign | Supervisor | `campaign.save`, `task.create`, `task.cancel` | `revision.applied` | |
 | `proposed`, `in_discussion` | `rejected` | The person rejects, with a reason | Member | `revision.reject` | `revision.rejected` | No reason is given |
-| `proposed`, `in_discussion` | `expired` | The next 28-day reading | Job | | `revision.expired` | |
+| `proposed`, `in_discussion` | `expired` | The next 28-day reading comes, for one that kept waiting | Job | | `revision.expired` | |
 
 Timers and notes:
 
@@ -1203,12 +1496,19 @@ Timers and notes:
 - If the supervisor cannot apply an accepted revision, it stays `accepted` with the reason,
   and a task is queued.
 - A rejected revision and its reason can become a lesson (§20).
+- `answer_by` is the time it was proposed plus `default_wait_hours`. `default_action` is
+  `accept`, and `wait` for a revision that discards a campaign: a discard cannot be undone,
+  so it is never taken by default (28 §4). Opening a discussion is an answer and sets `wait`.
+- A revision accepted by default is applied like any other, and its mark on the numbers
+  says "decided without you".
 
 ```mermaid
 stateDiagram-v2
   [*] --> proposed: revision.propose
   proposed --> in_discussion: revision.discuss
-  proposed --> accepted: revision.accept
+  proposed --> accepted: revision.accept, or nobody answered by answer_by
+  accepted --> proposed: decision.undo
+  applied --> proposed: decision.undo
   in_discussion --> accepted: revision.accept
   accepted --> applied: the supervisor applies it
   proposed --> rejected: revision.reject
@@ -1238,8 +1538,8 @@ organization. Its scope is this product, this organization, or proposed for the 
 
 | State | Meaning | What a person sees on `Lessons` |
 |---|---|---|
-| `proposed` | A grader found the evidence supports it. It waits for a member | The sentence, the evidence, the one change to the instructions as a diff. Accept, Reject. A task |
-| `applied` | Its change is in the organization's instructions | "applied", with the instruction version, the prediction, and the runs and results since. Roll back |
+| `proposed` | A grader found the evidence supports it. It waits for a member, until `answer_by` | The sentence, the evidence, the one change to the instructions as a diff. Accept, Reject. And "applied on Tue 09:00 if nobody answers", or "waits for you" for one that rests on text from outside |
+| `applied` | Its change is in the organization's instructions | "applied", with the instruction version, the prediction, and the runs and results since. Roll back. One applied by default says "decided without you", with Undo |
 | `waiting_review` | It is applied here, and its shared record waits in the platform's review | "waiting for review", with the exact record that left |
 | `rejected` | A member said no | Under earlier lessons, with the reason |
 | `rolled_back` | Its change was taken out again | "rolled back", with by whom and why |
@@ -1249,19 +1549,29 @@ organization. Its scope is this product, this organization, or proposed for the 
 |---|---|---|---|---|---|---|
 | | `proposed` | A supervisor or the orchestrator proposes after a reading, or a person does | Supervisor, Member | `lesson.propose` | `lesson.proposed` | The evidence is weaker than 16 §7.2 asks. It rests on mail content, code or chat. It would change the fact sheet, the never-say list, the autonomy table or a rulebook override |
 | `proposed` | `applied` | A member accepts. Or `lesson_review` is `auto` | Member, Job | `lesson.accept` | `lesson.applied` | It conflicts with a locked layer or a rulebook entry. It rests on text from outside and `auto` is on: such a lesson always waits for a person |
+| `proposed` | `applied` | Nobody answered by `answer_by`, and `default_action` is `apply`. `defaulted_at` is set | Job | | `lesson.applied`, `decision.defaulted` | It rests on text from outside: its `default_action` is `wait`. It conflicts with a locked layer or a rulebook entry |
+| `applied`, `waiting_review` | `proposed` | A person undoes the default. Its change is taken out of the instructions, as a rollback does, and `default_action` becomes `wait` | Member | `decision.undo` | `decision.undone` | `defaulted_at` is empty |
 | `proposed` | `rejected` | A member rejects | Member | `lesson.reject` | `lesson.rejected` | |
-| `proposed` | `expired` | 28 days | Job | | `lesson.expired` | |
+| `proposed` | `expired` | 28 days, for one that kept waiting | Job | | `lesson.expired` | |
 | `applied` | `waiting_review` | It passed its check at one further reading, and `share_lessons` is on | Job | | `lesson.shared` | |
 | `waiting_review` | `applied` | The platform decided on the shared record. The organization's own change is not touched either way | Admin of the platform | `review.approve`, `review.reject` | `lesson.review_done` | |
 | `applied`, `waiting_review` | `rolled_back` | A person rolls it back | Member | `lesson.rollback` | `lesson.rolled_back` | Called without `confirm: true` |
 
 Timers: at each later reading the Analyst checks the prediction. A lesson that fails its
-check twice is put up for rollback with a task. A person decides.
+check twice is put up for rollback with a task. A person decides, and nothing waits for it.
+
+`answer_by` is the time the lesson was proposed plus `default_wait_hours`. `default_action`
+is `apply`, and `wait` for a lesson that rests on text from outside: it would change
+instructions from untrusted text, so it always waits for a person (28 §4,
+[23-guardrail-catalog.md](23-guardrail-catalog.md) §15.1). A lesson applied by default can
+always be undone, because a rollback is always open. With `lesson_review` set to `auto` a
+lesson is applied at once, as before, and no default is needed.
 
 ```mermaid
 stateDiagram-v2
   [*] --> proposed: lesson.propose
-  proposed --> applied: lesson.accept
+  proposed --> applied: lesson.accept, or nobody answered by answer_by
+  applied --> proposed: decision.undo
   proposed --> rejected: lesson.reject
   proposed --> expired: 28 days
   applied --> waiting_review: shared with the platform
@@ -1356,11 +1666,18 @@ stateDiagram-v2
 
 | Record | Timer | Value | Status |
 |---|---|---|---|
-| Product | Reminder for open questions, then planning goes on | 2 days, 5 days | From 22 §3 |
+| Product | Reminder for open questions, then planning goes on. A question holds no other work at any time | 2 days, 5 days | From 22 §3 and 28 §4 |
 | Task | The daily queue turn | 06:00, the organization's time | From 22 §3 |
 | Task | Reminder for a by-hand task, then stale | 24 hours, or half the venue's `stale_after_hours` when that half is under 24 hours. Then `stale_after_hours`, 48 by default | Proposed |
 | Check result | Retry of a check that could not run | Every 5 minutes for an hour, then a task | Proposed |
-| Approval | Reminders, expiry | 2 and 5 days, 7 days | From 01 §3 and 14 §17 |
+| Approval | The one nudge, expiry | 24 hours before expiry, 7 days | From 28 §8.1 and 01 §3. The nudge replaces the reminders at 2 and at 5 days |
+| Approval | `leaves_at` of a row released under a standing approval | Now, after `hold_minutes`, or the next free slot | From 28 §2.3 |
+| Standing approval | Its end, the notice before it, a proposal nobody gave | 28 days by default and 90 at most, 3 days before, 28 days | From 28 §2.1. The last is Assumed |
+| Standing approval | The second reader that could not run | Every 5 minutes for an hour, then a task | Proposed |
+| Decision | The wait before the platform takes its own recommended option | `default_wait_hours`: 24 by default, 0 to 168 | Decided (D61) |
+| Notice | Nudges of a `stop`. Its escalation. The nudge of a `needs_you`. The digest | After 1 hour and 4 hours, then once a day. The backup person after 4 hours, every owner after 24. Once, 24 hours before the thing expires or is decided. The person's `digest_at` | From 28 §8 |
+| Runs alone until | Computed again. The event `runway.low` | After each change that can move a date, and once a day. Once for a stream, when its date is less than 2 days away | From 28 §6 |
+| Weekly review | The day | The person's `review_day` | From 28 §7 |
 | Approval | `use_by` for one send | 72 hours after approval | Proposed |
 | Placement | Live checks | 10 minutes, 2, 24 and 48 hours, day 7, day 28 | Proposed |
 | Lead | Snooze with no date, closing after the last step, writing again | 90 days, 14 days, 90 days | From 14 |
@@ -1368,12 +1685,13 @@ stateDiagram-v2
 | Sequence | Soft bounce retries, out-of-office hold | 3 in 72 hours, the return date or 7 days | From 14 |
 | Mailbox | Sending checks, ramp step, the wait before a resume after Gmail's daily limit | Daily, weekly, 24 hours | From 14 §4 |
 | Browser session | Pass, no progress, session, hand-off reminders, hand-off pick-up, idle person, the runner offline before a session goes to the cloud | 60 seconds, 3 minutes, 15 minutes of working time, at 5 and at 20 minutes, 60 minutes, 10 minutes, 5 minutes | From 22 §1.6 and 24 §11. The reminders and the 60 minutes are Proposed. The last two are Assumed (§14.1, D58) |
+| Browser session | A task tried again after its hand-off lapsed. The message a sign-in code is read from. The visit that keeps a session alive | At the next daily queue turn, 3 times at most. It arrived within 10 minutes after the site asked. Before the sign-in would lapse | From 28 §4 and §5 |
 | Run | Wait deadline | The awaited approval's expiry, else 7 days | Proposed |
 | Connection | Health check, unfinished consent, consent ending | Hourly, 10 minutes, a task 2 days before | Proposed |
 | Agent login | Code, access token, renewal, Administer | 60 seconds, 15 minutes, 30 days, 8 hours | Decided (D40), detail from 24 §5 |
 | Sample round | Opening, closing | Weekly, 48 hours after opening | From 10 §4.2 |
-| Insight, revision | The reading | 28 days | From 03 §3 |
-| Lesson | Expiry | 28 days | From 16 §7.3 |
+| Insight, revision | The reading. A revision nobody answered | 28 days. Accepted at `answer_by` | From 03 §3 and 28 §4 |
+| Lesson | Applied when nobody answered. Expiry of one that keeps waiting | At `answer_by`. 28 days | From 28 §4 and 16 §7.3 |
 | Knowledge | Proposal expiry, verification | 90 days. 60, 90 or 180 days | From 16 |
 | Webhook | Tries of one failed delivery, then the webhook pauses itself | 12 tries over 24 hours, with growing gaps | Proposed, from 01 §8 |
 
@@ -1384,8 +1702,11 @@ stateDiagram-v2
 | The worker stops for an hour | Nothing is lost. The sweep acts on every stored time when it returns. Sends that fell in the gap move to the next sending slot inside the caps. Nothing is caught up in a burst |
 | Two calls try the same change at once | The handler takes a row lock and checks the state again. One wins. The other is refused with `state`, or returns the first answer if it carried the same idempotency key |
 | An event is delivered twice | The supervisor's turn reads by cursor and every write has an idempotency key, so one record results |
-| A person does not answer | Each machine that waits for a person has its own end: an approval expires, a by-hand task becomes `not_posted`, a hand-off lapses, a lesson expires, a revision expires. A question stays open, and only what depends on it is held |
-| A pause or a kill switch comes on | States do not change. The step that would act checks the switch at the last moment and waits. Timers go on running, so an approval can expire while it waits |
+| A person does not answer | Nothing else waits for it. Where the decision can be undone, the platform takes its own recommended option when `answer_by` passes: a plan item and a revision are accepted, a campaign and its audience are confirmed, a lesson is applied, a later version of a prompt set or the renewal of one that ends is released (§26). Everything else has its own end: a request for one item expires, a by-hand task becomes `not_posted`, a hand-off lapses and its task is tried again, a standing approval ends on its date. A question stays open, and drafts are written without the claim it is about. The notice is nudged until someone acts or leaves it until a date (§27) |
+| A standing approval trips | It pauses itself and a `stop` notice goes out. Its rows that have not left are cancelled, and their items become ordinary requests. What already left stays. Every other standing approval, and all work that needs no release, goes on (§8.1) |
+| The other provider cannot be reached | The second reader cannot run, so nothing leaves under a standing approval: each item waits and is tried again, and never leaves on one provider's word. A person's yes for an item still releases it. No standing approval is tripped by it |
+| The platform's own mail service is down | A `stop` notice still goes out in the app and by push. Its email is tried again when the service returns. A notice that reached nobody on any channel is an alarm to the platform's admin ([25-running-it.md](25-running-it.md) §9) |
+| A pause or a kill switch comes on | States do not change. The step that would act checks the switch at the last moment and waits. Timers go on running, so an approval can expire while it waits. Nothing is released under a standing approval while a pause is on, and no decision is taken by default while the organization's agents or the product are paused |
 | A record a machine depends on is deleted | Deleting is refused while something is running on it: a product with a Running sequence, a connection under a Running sequence, an audience under a campaign, an asset under a waiting draft |
 | The database is restored from a backup | Sending stays off until a reconciling job has compared what providers say was sent with `placements` and `sequence_messages` (25 §8). No state is moved by hand |
 | A state appears that the page does not know | The page shows the raw state with "update the app". The screen list and the state lists are generated from the same contract, so the test of 01 §10 catches it first |
@@ -1394,14 +1715,14 @@ stateDiagram-v2
 
 | Phase ([06-phases.md](06-phases.md)) | Machines |
 |---|---|
-| 0 | Run and step, agent login, the sweep job, the event names |
+| 0 | Run and step, agent login, the sweep job, the event names, the job kinds of §28 |
 | 1 | Product, plan item |
-| 2 | Campaign, task, draft and its versions, check results, approval request, placement |
-| 3 | Connection in full, sample round, insight and revision, browser session for the open web |
-| 4 | Lead, mail thread, sequence and its sends, mailbox |
-| 5 | Browser session with a sign-in, and hand-off |
+| 2 | Campaign, task, draft and its versions, check results, approval request, placement. With them: the standing approval for the kinds `post_api` and `reply_api`, the release step, the decision taken by default, the notice, and "runs alone until" |
+| 3 | Connection in full, sample round, insight and revision, browser session for the open web. The standing approval for `review_reply` and `listing_change` |
+| 4 | Lead, mail thread, sequence and its sends, mailbox. The standing approval for `email_first` and `email_answer`, with the trip `mail_health`. The rule that reads a sign-in code from the mailbox |
+| 5 | Browser session with a sign-in, and hand-off. Codes typed by the broker, and the hand-off that is tried again. The standing approval for `browser_post` and `directory_form` |
 | 7 | Knowledge item and proposal, on the admin side |
-| 8 | Lesson |
+| 8 | Lesson, with its default |
 
 Each machine is tested as a table: every row of its transition table is a test that the change
 happens and writes its event, and every pair of states that has no row is a test that the
@@ -1461,4 +1782,250 @@ Chapter 19 uses them in its steps.
 
 A rulebook entry is a platform record, so its events are written once for the platform and
 once in every organization that has a product tied to that venue. That is how a waiting
-agent in an organization learns that a rule changed.
+agent in an organization learns that a rule changed, and how a standing approval for that
+place is tripped (`rule_changed`, §8.1).
+
+## 26. Decisions taken by default  (Decided, D61, with proposed detail)
+
+**Decided** (D61): when a decision waits and nobody answers, after a wait the person sets
+the platform takes its own recommended option if the decision can be undone, records that it
+did, and works around a missing fact. What cannot be undone, or costs money beyond the
+budget, keeps waiting. Which decisions, the fields and the undo are **Proposed**
+([28-running-alone.md](28-running-alone.md) §4).
+
+Each record that waits for a person's decision carries three fields (**new**).
+
+| Field | Meaning |
+|---|---|
+| `answer_by` | The time by which an answer is asked: the time the record was proposed or asked, plus `org_settings.default_wait_hours` (24 by default, 0 to 168, `settings.default_wait_set`) |
+| `default_action` | What the platform does when `answer_by` passes with no answer: `accept`, `apply`, `release`, `write_without`, or `wait`. `wait` means it is never decided by default |
+| `defaulted_at` | When the platform took the default. Empty while a person decided, or nobody has |
+
+| Record | Waits in | `default_action` | What happens at `answer_by` | Undo is open |
+|---|---|---|---|---|
+| Plan item (§3) | `proposed` | `accept`, when it is inside the budget and needs no new connection. Otherwise `wait` | It becomes `accepted`, and its tasks are made as its gate allows | Until one of its tasks went out. After that it is withdrawn with `plan.item_withdraw` |
+| Campaign, and its audience (§5) | `proposed` | `accept`, when it is inside the budget and needs no new connection or account. Otherwise `wait` | The audience is confirmed and the campaign becomes `active`. Its tasks can be made | Until its first item has left. After that the campaign is paused with `campaign.pause` or discarded with `campaign.discard` |
+| Revision (§19) | `proposed` | `accept`. `wait` for one that discards a campaign, and for one in discussion | It becomes `accepted`, and the supervisor applies it | Until a task it added went out |
+| Lesson (§20) | `proposed` | `apply`. `wait` for one that rests on text from outside | It becomes `applied`: its change is in the organization's instructions | Always: it is what `lesson.rollback` does |
+| Prompt set version (§18) | `waiting_release` | `release`, for a later version that follows a released one and keeps its engines, runs and pacing, and for the renewal of a set that ends, when it fits the sampling budget and was not written by a person's coding agent. Otherwise `wait`: the first prompt set of a product always waits for a person | It becomes `released` for the next round, under the approval of the version before it. Its own request closes as `cancelled` | Until a round opened with it |
+| An open question of the product profile (§2) | Open | `write_without`, always | No state changes. From then on a draft that would need the fact is written without the claim. The question stays open and can be answered at any time | Nothing to undo |
+
+What is never decided by default, whatever the wait:
+
+| Waiting thing | What happens instead | Home |
+|---|---|---|
+| A fact | No fact is ever confirmed by default. The product profile is never confirmed by default | §2 |
+| An approval request for one item | It expires after 7 days. No approval is ever given by default | §8 |
+| A proposed standing approval, and one that ends | A proposal ends after 28 days. One that ends is never renewed by default: the person was told 3 days before | §8.1 |
+| A revision that discards a campaign | It keeps waiting until the next reading, then expires | §19 |
+| A lesson that rests on text from outside | It keeps waiting, then expires after 28 days | §20 |
+| A paid collection above the budget, or any plan item outside the budget | It keeps waiting | §3 |
+| A mailbox that paused itself | It waits for its owner or an organization owner | §13 |
+| A by-hand task nobody did | It ends as `not_posted`. The supervisor plans around it | §4 |
+| A hand-off nobody took in 60 minutes | The session closes and the task is tried again, 3 times at most. Then it waits | §14 |
+
+The decision itself has a short life over those fields. It is not a stored state: it is read
+from the record's own state, `answer_by` and `defaulted_at`.
+
+| From | To | Cause | Who | Operation | Event | Refused when |
+|---|---|---|---|---|---|---|
+| | Waiting | The record is proposed or asked. `answer_by` and `default_action` are set | Supervisor, Member | The record's own operation, such as `plan.item_propose` | The record's own event | |
+| Waiting | Decided by a person | A person accepts, applies, releases, rejects or answers | Member | The record's own operation | The record's own event | |
+| Waiting | Waiting, with `wait` | A person disputes or opens a discussion. That is an answer, so the platform will not decide in their place | Member | `plan.item_dispute`, `revision.discuss` | The record's own event | |
+| Waiting | Decided by default | `answer_by` passed, `default_action` is not `wait`, and the conditions of the table above still hold. The job makes the change through the same handler as the person's operation, sets `defaulted_at`, and raises an `fyi` notice | Job (`decision.default`) | | The record's own event, and `decision.defaulted` | The organization's agents or the product are paused: it is taken when the pause ends. The condition no longer holds, for example the budget was spent meanwhile: `default_action` becomes `wait` |
+| Decided by default | Waiting, with `wait` | A person undoes it. The record returns to the state it waited in, `defaulted_at` is cleared, and `default_action` becomes `wait`, so it is never decided by default a second time | Member | `decision.undo` | `decision.undone`, and the record's own event | `defaulted_at` is empty. Undo is no longer open, by the table above |
+
+Timers and notes:
+
+- The sweep finds the records whose `answer_by` has passed and queues one job of the kind
+  `decision.default` for each (§28). The job takes a row lock and checks the state again, so
+  an answer that arrives in the same minute wins.
+- `default_wait_hours` set to 0 takes such a decision at the next sweep. A change of the
+  setting applies to decisions asked after it. Those already waiting keep their `answer_by`.
+- The audit row of a default names the platform as the actor, with "by default", the
+  record, and the `default_wait_hours` that applied. No person and no agent is named as
+  having decided.
+- A waiting decision is told with a `needs_you` notice, nudged once 24 hours before
+  `answer_by` (§27). With a wait of 24 hours or less the first notice is that nudge. A
+  default that was taken is an `fyi` notice, and a line under "Decided without you" in the
+  weekly review, with Undo.
+- `decision.list` reads these records: what waits, with its `answer_by` and what will happen
+  then, and what was decided by default, with whether undo is still open.
+- Nothing blocks the rest. While one record waits, the agents go on with every other item,
+  and the supervisor never idles a product because one answer is missing (28 §4).
+- An agent can never make a default come sooner. `settings.default_wait_set` is open to a
+  person's coding agent with `confirm: true` like any setting, and no platform agent holds
+  it ([22-agent-specs.md](22-agent-specs.md) §1.9).
+
+```mermaid
+stateDiagram-v2
+  [*] --> waiting: proposed or asked, answer_by is set
+  waiting --> decided_by_person: a person decides
+  waiting --> waiting: a dispute or a discussion sets wait
+  waiting --> decided_by_default: answer_by passes, and it can be undone
+  decided_by_default --> waiting: decision.undo
+  decided_by_person --> [*]
+  decided_by_default --> [*]
+```
+
+## 27. Notice  (Proposed)
+
+`notifications.state` (**new values**). A notice is one thing that people of the
+organization are told about, to act on or to know. It is one row however many people and
+channels it reaches. Each send is a row of `notification_deliveries`. The rules are in
+[28-running-alone.md](28-running-alone.md) §8 and [05-apps.md](05-apps.md) §6. The platform's
+default for each event is a row of `notification_rules`.
+
+| Urgency | What is told | Channels and timing |
+|---|---|---|
+| `stop` | Work has stopped, or will within 24 hours: `standing.paused` after a trip, `mailbox.paused_itself`, `handoff.opened`, `connection.lost`, `mailbox.access_lost`, `pause.started` for outbound work, `runway.low` | In the app, push and email at once. Never held by quiet hours. A nudge after 1 hour and after 4 hours, then once a day, until someone acts |
+| `needs_you` | A person's yes is asked: `approval.requested`, `standing.proposed`, `standing.ending_soon`, a question about a fact, a reply to answer, a decision that will be taken by default | In the app at once. Push at once outside quiet hours. Email at once if the thing expires or is decided within 48 hours, otherwise in the digest. One nudge, 24 hours before it expires or is decided without the person |
+| `fyi` | Something went out by itself (`standing.released`), something was decided without the person (`decision.defaulted`), a result came in | In the app, and the digest. Never a push, never a nudge |
+
+| State | Meaning | What a person sees |
+|---|---|---|
+| `sent` | The first delivery went out | The bell, the row on `Main`, `Notifications`, with its urgency as a chip |
+| `nudged` | At least one nudge went out | The same, with "reminded 2 times" |
+| `escalated` | A `stop` that nobody acted on also went to the backup person, or to every owner | The same, with who else was told |
+| `snoozed` | Someone answered "Leave it until" with a date. No nudge goes out until then | Every screen that shows the thing says who left it and until when |
+| `acted` | Someone acted on the thing | "Dana resumed it, Mon 09:12". Under earlier notices |
+| `closed` | The thing ended with nobody acting: it expired, it was decided by default, or a job ended it | Under earlier notices, with how it ended |
+
+| From | To | Cause | Who | Operation | Event | Refused when |
+|---|---|---|---|---|---|---|
+| | `sent` | An event that has a row in `notification_rules` is published. One notice is made for the thing, and its first deliveries are sent to the person it belongs to | Job (`notify.send`) | | `notice.sent` | A notice for the same event and record is still open: no second one is made |
+| `sent`, `nudged`, `escalated` | `nudged` | `next_nudge_at` comes | Job (`notify.nudge`) | | `notice.nudged` | |
+| `sent`, `nudged` | `escalated` | A `stop` was not acted on in 4 hours: it also goes to the backup person. After 24 hours: to every owner | Job (`notify.nudge`) | | `notice.escalated` | No backup person is named: the 4-hour step is skipped |
+| `sent`, `nudged`, `escalated` | `snoozed` | Whoever may act on the thing answers "Leave it until" with a date | Member | `notification.snooze` | `notice.snoozed` | The urgency is `fyi`. The caller may not act on the thing. The date is more than 28 days ahead (28 §8.2) |
+| `snoozed` | `nudged` | The date comes, or the snooze is ended with no date. The nudges start again | Job, Member | `notification.snooze` | `notice.nudged` | |
+| `sent`, `nudged`, `escalated`, `snoozed` | `acted` | A person, or a person's coding agent, changes the record the notice is about: approves or sends back, gives or declines, resumes, takes the hand-off, reconnects, answers | Job, on the record's own event | The record's own operation | `notice.acted`, with who | |
+| `sent`, `nudged`, `escalated`, `snoozed` | `closed` | The thing ended with nobody acting | Job, on the record's own event | | `notice.closed` | |
+
+Timers and notes:
+
+- A notice goes first to the person it belongs to: the owner of the account or the mailbox,
+  the person who was asked, or otherwise whoever may approve by the approver rule. That is
+  `belongs_to`. A mailbox that paused itself belongs to more than one person: its owner and
+  the organization's owners are told at once, since any of them may resume it. The backup
+  person then follows as for any `stop` (28 §8.2).
+- A notice stops nudging the moment anyone acts, and says who did. A nudge that was planned
+  and not yet sent is dropped.
+- A snooze changes nothing but the nudges. The thing stays as it is, and its own timer goes
+  on: a request still expires, and a decision is still taken by default at its `answer_by`.
+  A snooze by a coding agent is named like a person's: `snoozed_by` holds the agent login
+  and the person it works for.
+- A rule row may give an event its own nudge times. Two rows do. A hand-off is a `stop` that
+  is nudged at 5 and at 20 minutes, because it lapses at 60 (§14). An approval request is a
+  `needs_you` with its one nudge 24 hours before `expires_at`, which replaces the reminders
+  at 2 and at 5 days (§8).
+- A person's own switches in `notification_prefs` may turn a channel off for `needs_you`
+  and `fyi`. The last remaining channel of a `stop` cannot be turned off. Quiet hours hold
+  the push and the email of a `needs_you`, and never a `stop`.
+- What one turn of a supervisor asks of one person at one urgency goes out as one push and
+  one email that lists each item ([05-apps.md](05-apps.md) §6.4). Each item is still its own
+  notice row, so each is acted on by itself.
+- Nothing is approved inside an email or by a link alone. The button opens the platform's
+  own page for the thing, under the person's sign-in
+  ([24-security.md](24-security.md) §7.2).
+- A `stop` notice that could not be delivered on any channel is an alarm to the platform's
+  admin. The thing stays stopped, which is the safe state.
+
+```mermaid
+stateDiagram-v2
+  [*] --> sent: an event with a rule
+  sent --> nudged: the nudge time comes
+  nudged --> nudged: the next nudge
+  sent --> escalated: a stop, 4 hours
+  nudged --> escalated: a stop, 4 hours, then 24
+  sent --> snoozed: notification.snooze
+  nudged --> snoozed: notification.snooze
+  escalated --> snoozed: notification.snooze
+  snoozed --> nudged: the date comes
+  sent --> acted: someone acts
+  nudged --> acted: someone acts
+  escalated --> acted: someone acts
+  snoozed --> acted: someone acts
+  sent --> closed: the thing ended
+  nudged --> closed: the thing ended
+  acted --> [*]
+  closed --> [*]
+```
+
+## 28. The jobs that let it run alone, and "runs alone until"  (Proposed)
+
+A job kind is the name of a piece of work the worker does with no model. It is written with
+a dot and is not an operation, an event or a model task
+([27-data-model-full.md](27-data-model-full.md) §21). The sweep of §1 queues most of them.
+These are the kinds that chapter 28 adds.
+
+| Job kind | Queued when | What it does |
+|---|---|---|
+| `notify.send` | An event that has a row in `notification_rules` is published | Makes the notice and sends its first deliveries (§27) |
+| `notify.nudge` | A notice's `next_nudge_at` comes, or an escalation step is due | Sends the nudge, or the escalation, unless someone acted meanwhile |
+| `notify.digest` | A person's `digest_at` comes | Sends one email: what needs the person, what went out by itself, what was decided without them, and "Runs alone until". On the person's `review_day` it is the weekly review's email |
+| `decision.default` | A record's `answer_by` passed with no answer | Takes the `default_action`, where it is not `wait` (§26) |
+| `standing.expire` | 3 days before a standing approval's `ends_at`, and at `ends_at` | Publishes `standing.ending_soon`, then sets `ended` (§8.1) |
+| `runway.compute` | After each change that can move a date, and once a day | Writes `streams` on the product, and `runs_alone_until`, `first_stop_at` and `first_stop` on the product and on the organization |
+
+**Runs alone until** (28 §6). Until when the planned outward work can go on if no person
+does anything. The job works it out for each stream, for each product and for the
+organization.
+
+A **stream** is one kind of planned outward work of one product in one place: MrFix's email
+outreach, Pad's replies to Play reviews, hopsesh on Bluesky. A stream's date is the earliest
+of these.
+
+| What can stop a stream | Read from |
+|---|---|
+| The end of the standing approval it runs under | `standing_approvals.ends_at` of the active one that its planned items need |
+| The day its planned items run out of approvals: items outside every standing approval, or the last email of an approved sequence | The tasks of the next days whose release would answer `pending_approval` (§4, §8.1), and the last planned send of a sequence that is Running (§12) |
+| The day its budget runs out | The product's budget against the stream's planned spend, and its standing approval's `budget_cents` against its `spent_cents` |
+| The day a connection or a sign-in it needs will lapse | Connections whose consent ends (§16), and accounts whose sign-in will lapse with no code source the platform may use (§14) |
+| A decision that will keep waiting and blocks it | Records whose `default_action` is `wait` and that its planned tasks depend on (§26) |
+
+- A stream that has already stopped has no date: its standing approval is `paused` (§8.1),
+  its mailbox is `paused_itself` or `paused` (§13), or all outbound work is paused. It is
+  listed as stopped, with who it waits for.
+- A product's date is the earliest date among its running streams: the first day on which
+  some of its planned work stops for want of a person. It is `runs_alone_until` of the
+  product. `first_stop_at` holds the same day, and `first_stop` names the stream, why it
+  stops and what a person can do now to move it. A product with no running stream has no
+  date.
+- The organization has two dates, always shown together. `first_stop_at` is the earliest
+  date among all its products, and `first_stop` says what stops then and the one thing a
+  person can do to move it. `runs_alone_until` is the latest of its products' dates: the
+  day from which every product has something stopped. In the sample MrFix has Thu 14 Jan,
+  and Pad and hopsesh have Mon 1 Feb. So Codonic runs alone until Mon 1 Feb, and its first
+  stop is Thu 14 Jan.
+- `queue.runway_get` returns the streams, each product's date and the organization's two
+  dates. `products.streams` (**new**) holds the streams as the job last worked them out:
+  for each its kind of work and place, its date or that it has stopped, why, and who it
+  waits for.
+- The metric `ops.runway_days` is kept for each product and for the organization. The
+  event `runway.low` is written for a stream whose date is less than 2 days away, and it
+  raises a `stop` notice that names that stream. It is written once for a stream, and not
+  again while that stream's date stays less than 2 days away.
+- The job changes no state of any other record. It only reads them.
+- On screens the words are "Runs alone until Mon 1 Feb" and "First stop: Thu 14 Jan". The
+  word "runway" is never on a screen.
+
+**The weekly review** has one small record, `weekly_reviews`: one row for a person and a
+week. `opened_at` is set the first time `weekly.get` is read for that week in the person's
+own session, and `closed_at` by `weekly.close`. It has no other state. Closing it decides
+nothing: each act in the review, such as Undo, Renew, Give or Decline, is its own operation
+on its own machine.
+
+**Events of this chapter's additions**, in one place:
+
+| Record | Events |
+|---|---|
+| Standing approval (§8.1) | `standing.proposed`, `standing.given`, `standing.declined`, `standing.tightened`, `standing.released`, `standing.paused`, `standing.resumed`, `standing.renewed`, `standing.ending_soon`, `standing.ended` |
+| Decision (§26) | `decision.defaulted`, `decision.undone` |
+| Notice (§27) | `notice.sent`, `notice.nudged`, `notice.escalated`, `notice.snoozed`, `notice.acted`, `notice.closed` |
+| Task (§4) | `task.retried` |
+| Browser session (§14) | `browser.code_entered` |
+| Product, for one of its streams | `runway.low` |
+
+Seven of these are added here to the names of chapter 28, each for a change that chapter
+describes without naming an event: `standing.declined`, `standing.tightened`,
+`standing.renewed`, `decision.undone`, `notice.snoozed`, `notice.closed` and `task.retried`.

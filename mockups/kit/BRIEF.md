@@ -67,7 +67,8 @@ known flaw, say so.
 
 | Group | Names |
 |---|---|
-| daily | Main, Approvals, ApprovalDetail, Draft, Brief, Inbox, Calendar, Chats |
+| daily | Main, Approvals, ApprovalDetail, Draft, Brief, Inbox, Calendar, Chats, WeeklyReview, StandingApprovals, StandingApprovalDetail |
+| notices | EmailStop, EmailNeedsYou, EmailDigest |
 | start | SignIn, Onboard1Register, Onboard2Learning, Onboard3Profile, Onboard4Plan, Onboard5Connect, Products |
 | product | ProductOverview, ProductProfile, ProductPlan, Campaign, ProductAssets, ProductNumbers |
 | surfaces | ProductSearch, ProductAIAnswers, AnswerPrompt, AnswerSources, AgentReadiness, ProductStores, ProductOpenSource, ProductCommunities |
@@ -79,4 +80,4 @@ known flaw, say so.
 | admin | AdminOperations, AdminCustomers, AdminAbuse, AdminSupport, AdminRecords, AdminRunners, AdminConnectors |
 | adminai | AdminAI, AdminRoutes, AdminEvaluations, AdminInstructions, AdminKnowledge, AdminRulebook |
 | phone | PhoneToday, PhoneApproval, PhoneHandoff, PhonePostByHand, PhoneInbox, PhoneReply, PhoneStatus, PhoneNotifications |
-| flows | FlowLoop, FlowOnboarding, FlowDraftToPlacement, FlowRelease, FlowOutreach, FlowBrowser, FlowAgentSignIn, FlowSampling, FlowLearning, FlowArchitecture |
+| flows | FlowLoop, FlowOnboarding, FlowDraftToPlacement, FlowRelease, FlowRunsAlone, FlowNotice, FlowOutreach, FlowBrowser, FlowAgentSignIn, FlowSampling, FlowLearning, FlowArchitecture |

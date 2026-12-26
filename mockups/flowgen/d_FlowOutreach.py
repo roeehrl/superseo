@@ -11,8 +11,9 @@ def build():
     x2.append(x2[3] + CW + FAN)
     x2.append(right - CW)
     L1 = 200
-    y1 = L1 + 44
-    l1b = y1 + CH + 24
+    RELH = 140                                 # the release card says two ways
+    y1 = L1 + 44 + (RELH - CH) // 2
+    l1b = L1 + 44 + RELH + 24
     yw = l1b + 40
     L2 = yw + 40
     RH = 84
@@ -24,8 +25,8 @@ def build():
     H = l2b + 48 + 64
     d = Diagram("FlowOutreach", "Email outreach",
                 "A sequence is released once by a person, with its caps and dates. A reply stops it for that person, and the reply’s kind decides what happens next.",
-                "How the work moves", 5, W, H,
-                source="Design 14 Outreach · sections 4, 6 and 8 · Design 04 Connections and the browser · section 6")
+                "How the work moves", 7, W, H,
+                source="Design 14 Outreach · sections 4, 6 and 8 · Design 04 Connections and the browser · section 6 · Design 28 Running alone · section 2")
     lw = right + 24 - 64
     d.lane(64, L1, lw, l1b - L1, "Prepare, and release once")
     d.lane(64, L2, lw, l2b - L2, "Send, listen and sort", "tr")
@@ -34,7 +35,7 @@ def build():
     d.card("list", x1[1], y1, CW, CH, "person", ["<b>The person reviews the list</b>", "reads who qualified, and why,", "and removes anyone"])
     d.card("draft", x1[2], y1, CW, CH, "agent", ["<b>Outreach drafts the sequence</b>", "one to three plain messages, with", "one line written for each person"])
     d.card("checks", x1[3], y1, CW, CH, "platform", ["<b>The checks run</b>", "the fact sheet, the never-say list,", "the rules and the Reviewer. Then", "the mailbox: SPF, DKIM, DMARC"])
-    d.card("rel", x1[4], y1, CW, CH, "person", ["<b>A person releases it once</b>", "every text and every person, with", "the caps and dates: here 3 steps,", "9 days, at most 12 a day"])
+    d.card("rel", x1[4], L1 + 44, CW, RELH, "person", ["<b>A person releases it once</b>", "every text and every person, with", "the caps and dates: here 3 steps,", "9 days, at most 12 a day. Or gives", "a standing approval, for new", "people who match an audience rule"])
     d.card("auth", x1[5], y1, CW, CH, "platform", ["<b>Before each send</b>", "the message is built again, and", "refused unless its hash is part", "of what was approved"])
     d.edge("find", "list", color="agent")
     d.edge("list", "draft", color="person")

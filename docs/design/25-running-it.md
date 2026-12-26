@@ -5,6 +5,11 @@ Mac mini, files and backups in R2 (D56). Signed-in browser sessions run on the r
 the cloud (D58). This chapter extends
 [00-overview.md](00-overview.md) §6 and agrees with it.
 
+The platform is built to work alone for days and to reach a person when it needs one (D59 to
+D62, [28-running-alone.md](28-running-alone.md)). What that asks of the operator is here: the
+notifier and the platform's own mail (§2, §4, §5), their alarms (§9), the switches that stop
+a standing approval (§12), and four runbooks (§13).
+
 Everything is **Proposed** unless a line says **Decided**. Sizes, thresholds and every figure
 in the cost table are **Assumed**: starting values to be corrected by what is measured. The
 numbers in brackets, such as (D56), point to the decisions in
@@ -16,7 +21,7 @@ numbers in brackets, such as (D56), point to the decisions in
 | 4, 5 | Addresses. Configuration, secrets and the `ops` tool |
 | 6, 7 | Deploying a release. Database migrations |
 | 8 | Backups and a tested restore |
-| 9, 10 | Monitoring and alerts. Logs and traces |
+| 9, 10 | Monitoring and alerts, with the notifier's health and what the operator sees of standing approvals. Logs and traces |
 | 11 | What it costs each month |
 | 12, 13 | The kill switches. Runbooks |
 | 14 | What changes when a second organization joins |
@@ -36,6 +41,7 @@ flowchart LR
     CA[a coding agent]
     M[model providers]
     P[provider APIs and websites]
+    N[mail-sending and push services]
   end
   subgraph Hetzner server
     C[caddy]
@@ -61,6 +67,7 @@ flowchart LR
   API & W --> RD
   W --> M
   W --> P
+  W --> N
   B --> P
   B -- dials in --> API
   MM -- one outbound connection --> C
@@ -82,7 +89,7 @@ moving the data.
 | `caddy` | The edge: HTTPS, and the web builds of both apps as static files | 128 MB |
 | `api` | The main routes, `/mcp`, the event stream, OAuth for agents, the endpoint runners and the broker dial | 640 MB |
 | `admin-api` | The admin routes and the admin `/mcp`. The same image, started with the admin route table | 256 MB |
-| `worker` | Agent runs, collectors, mail sending and reading, notifications, exports, the event dispatcher | 1.25 GB |
+| `worker` | Agent runs, collectors, mail sending and reading, the notifier, the sweep of stored timers, the "runs alone" job, exports, the event dispatcher | 1.25 GB |
 | `broker` | Cloud browser sessions: open-web reading, and signed-in sessions of accounts that have a cloud profile (D58). At most 2 sessions at once, signed-in and open-web together. It has a volume of its own, `profiles`, for the encrypted cloud profiles | 2 GB |
 | `postgres` | PostgreSQL with pgvector | 1.5 GB |
 | `redis` | Valkey. Limits, short caches, event fan-out. Nothing lives only there, so it keeps no file | 192 MB |
@@ -106,6 +113,24 @@ Run once and exit, from the same image as `api`: `migrate`, `backup`, `ops`.
 - **The worker runs jobs with graphile-worker.** Jobs that share a queue name run one at a
   time. That is used for three things that must never run twice at once: one mailbox, one
   browser account, one supervisor. Across queues the worker runs 6 jobs at once to start.
+- **What lets the platform work alone is jobs in the worker too** (Proposed,
+  [28-running-alone.md](28-running-alone.md)). No new container is needed.
+
+  | Job | What it does | When |
+  |---|---|---|
+  | `notify.send` | Sends one notice on one channel: in-app, push or email. It writes the row of `notification_deliveries` before it calls the outside service, with a key built from the notice and the channel, so a job that is run again sends once | Queued in the transaction of the event that causes the notice |
+  | `notify.nudge` | Sends the next nudge of a `stop` or a `needs_you` notice that nobody acted on, and passes a `stop` on to the backup person after 4 hours and to every owner after 24 | By the sweep, from the notice's stored next time |
+  | `notify.digest` | Builds and sends one person's digest. On the person's review day it is the weekly review's email | By the sweep, at the time the person chose |
+  | The sweep | The one-a-minute job of [21-state-machines.md](21-state-machines.md) §1. It acts on every stored time that is due, and queues the two jobs below | Every minute |
+  | `decision.default` | Takes the `default_action` of a waiting decision whose `answer_by` has passed, where the decision can be undone, and writes `decision.defaulted` | By the sweep |
+  | `standing.expire` | Raises `standing.ending_soon` 3 days before a standing approval's `ends_at`, and ends it on that date | By the sweep |
+  | `runway.compute` | Works out "runs alone until" for each stream, for each product and for the organization, and raises `runway.low` once for a stream whose date is less than 2 days away | After any event that can move the date, and once a day ([21](21-state-machines.md) §28) |
+
+  The second reader (`reviewer.second`) is a model call inside an agent run, on the other
+  provider than the one that wrote the text. So a standing release needs both providers up.
+  With one of them down the second reader cannot run, and no item leaves on one provider's
+  word: the item waits as "no model" and is tried again, like any task with no other pair
+  (§13). This last rule is **Proposed** here.
 
 **The runner:** the runner image on the owner's Mac mini, shown in the app as "Mac mini,
 office". It runs in a Linux virtual machine with 2 cores and 4 GB. The machine is set not to
@@ -148,7 +173,7 @@ networks:
 | `edge` | `caddy`, `api`, `admin-api` | The only path in from outside |
 | `data` | `api`, `admin-api`, `worker`, `postgres`, `redis` | No route to the internet. The database and Redis are on no other network |
 | `browse` | `api`, `broker` | The broker dials the API here, as a runner would over the internet. One protocol, one code path |
-| `out` | `worker`, `broker` | The way to the internet, for model calls, provider APIs and web pages |
+| `out` | `worker`, `broker` | The way to the internet, for model calls, provider APIs, web pages, and the mail-sending and push services the notifier calls |
 
 The broker visits pages anyone wrote. It is on no network that reaches the database.
 
@@ -183,10 +208,22 @@ Rules for every container:
   check. If it has none, `caddy` issues them from its own authority, and that authority is
   installed on the owner's machines. Which of the two depends on where the DNS is managed,
   which 00 §6 lists as a thing to check.
-- **Mail the platform sends to its own users**, such as a sign-in link or a notification, goes
-  through a mail-sending service, with its DNS records on `superseo.codonic.dev`. No
-  service is named yet. It is chosen when phase 0 is built. It has nothing to do with the
-  outreach mailbox.
+- **Mail the platform sends to its own users** goes through a mail-sending service, with its
+  DNS records on `superseo.codonic.dev`. That is a sign-in link, and every email of the
+  notifier: a `stop` notice, a `needs_you` notice, the digest and the weekly review's email
+  ([28-running-alone.md](28-running-alone.md) §8.3). No service is named yet. It is chosen
+  when phase 0 is built. It has nothing to do with the outreach mailbox.
+- **What the mail service must give** (Proposed): sending through an API with a key, the three
+  mail authentication records for the sending name, and a signed report back for each message:
+  accepted, delivered, bounced, or marked as spam. The report arrives at
+  `api.superseo.codonic.dev` and is written on the message's row of `notification_deliveries`.
+  A hard bounce marks that person's address as failing: the notifier stops mailing it, says so
+  on their Notifications screen, and uses the person's other channels. Every button in a
+  notice opens a page of the main app under the person's own sign-in. Nothing is approved
+  inside an email or by a link alone.
+- **Push** goes through the phone app's own push service, which is Expo's push service for
+  the iOS and Android builds, and through web push in a desktop browser where the person
+  allowed it. A device whose token is refused is removed, and the person registers it again.
 
 ## 5. Configuration, secrets and the `ops` tool
 
@@ -203,8 +240,9 @@ refuses to start when one is missing or unknown.
 | `MASTER_KEY_FILE`, `PASS_SIGNING_KEY_FILE`, `SESSION_SECRET_FILE` | The keys of [24-security.md](24-security.md) §8 |
 | `BACKUP_PUBLIC_KEY` | What backups are encrypted to. Its private half is not on the server |
 | `SIGNIN_GOOGLE_CLIENT`, `SIGNIN_GOOGLE_SECRET_FILE` | Google sign-in for the apps themselves |
-| `MAIL_FROM`, `MAIL_KEY_FILE` | The platform's own mail |
+| `MAIL_FROM`, `MAIL_KEY_FILE`, `MAIL_REPORT_SECRET_FILE` | The platform's own mail: sign-in links and the notifier's email. The third checks the signature on the mail service's reports of deliveries and bounces |
 | `PUSH_TOKEN_FILE` | Expo's push service |
+| `WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY_FILE` | Web push, for a desktop browser where the person allowed it |
 | `WORKER_JOBS`, `BROKER_MAX_SESSIONS` | 6 and 2 to start |
 | `MCP`, `OUTBOUND`, `AGENTS` | `on` or `off`. The hard form of three kill switches (§12) |
 | `LOG_LEVEL` | `info` |
@@ -273,6 +311,7 @@ What a deploy interrupts, and what the platform does about it:
 | A write that was half done | Every write from a run carries a key built from the run and the step, so the repeated step writes once ([22-agent-specs.md](22-agent-specs.md) §1.4) |
 | A send in progress | The sender marks an item `sending` before it calls the provider and `sent` after, with the provider's own id. An item found as `sending` after a restart is looked up at the provider first: for mail, by the message id the platform set. It is never sent again blindly. Where a provider cannot be asked, the item is marked "unknown" and the person is asked to look |
 | A browser session | It is given 5 minutes to finish. Then it is closed by the broker's rule, with the write-back, and its task is queued again |
+| A notice, a nudge or a timer | A `notify.send` job that was cut is run again and sends once, by its key. A nudge, a default or the end of a standing approval that fell due during the deploy is acted on by the first sweep after it, because each is a stored time and not a timer in a process. An item released under a standing approval follows the row "A send in progress" |
 
 **Other things that are released.**
 
@@ -320,6 +359,8 @@ What a deploy interrupts, and what the platform does about it:
 | Mail threads | Read again from the mailbox |
 | Drafts, approvals, runs and audit rows made in the gap | Gone. The person is told the time of the backup that was restored |
 | Open pages and agents | Their event cursor is ahead of the restored one, so they are told "missed: read the state again" (01 §8) |
+| Standing approvals | One that was paused, tightened or ended in the gap would come back as it was before, and would release by itself again. So the reconciling job's first step pauses every standing approval that is `active`, and a person who may approve reads each and resumes it (`standing.resume`). One that was given in the gap is gone, and is given again (**Proposed**) |
+| Decisions taken by default, and notices | A default taken in the gap is gone with its row, and the sweep takes it again when it is due. A notice sent in the gap may be sent a second time. The person is told the time of the backup that was restored |
 | **Things already sent in the gap** | The restored database does not know they went out, and would send them again. So after any restore, `OUTBOUND` stays `off` until a reconciling job has compared each mailbox's sent mail and each posted placement with the restored rows, and marked what already went out. The owner turns sending on again by hand |
 
 **The restore is rehearsed.** On the first Monday of each month the owner runs
@@ -363,6 +404,15 @@ from outside it:
 | The event dispatcher's lag | Over 10 seconds | Over 60 seconds |
 | The oldest waiting job: agent runs | Over 5 minutes | Over 30 minutes |
 | The oldest waiting job: mail | Over 10 minutes | Over 60 minutes |
+| The oldest waiting job: notices (`notify.send`, `notify.nudge`) | Over 2 minutes | Over 10 minutes |
+| The sweep of stored timers | Not run for 5 minutes | Not run for 15 minutes: nudges, defaults and the ends of standing approvals all hang on it |
+| A `stop` notice | One of its channels failed for a person. Not acted on after 4 hours, when it also went to the backup person | Neither push nor email delivered it to anyone within 5 minutes. The in-app notice does not count, since nobody may be looking. Not acted on after 24 hours, when it went to every owner |
+| The platform's own mail | Bounces over 2% of a day's messages. A message marked as spam. No delivery report for 30 minutes | The mail service refuses or does not answer for 10 minutes |
+| Push | A device token refused | Expo's push service and web push both failing for 15 minutes |
+| A digest | Not sent within an hour of the person's time | |
+| `runway.compute` | Not run for 26 hours | |
+| A first stop (`runway.low`) | A stream of an organization is less than 2 days from its date, which is also that organization's own `stop` notice | |
+| Standing approvals | One paused itself on a trip. More than a third of a week's items were held for a person (`ops.held_for_person` against `ops.released_standing`) | An item left under a standing approval that was not `active`, or outside its dates or caps. It is a security event, and sending is turned off first (§13) |
 | The oldest waiting job: collectors | Over 30 minutes | Over 6 hours |
 | Jobs that failed for good | Any | More than 10 in an hour |
 | The worker's heartbeat | | None for 10 minutes |
@@ -387,10 +437,55 @@ from outside it:
 | R2 errors | Over 1% for 10 minutes | |
 | Security events ([24-security.md](24-security.md) §13) | A refresh token used twice. A burst of failed sign-ins. A runner seen from a new address | An approval whose hash did not match. A refusal by a database policy. An admin name answering from the internet. Something shaped like a secret in a log |
 
-The owner, as the organization's user, also gets the product's own notifications for some of
-these: a mailbox paused itself, a connection lost health, a hand-off waits (05 §6). Those are
-the product speaking to its user. The table above is the platform speaking to its operator. In
-this phase they are the same person, and the two are still kept apart.
+The owner, as the organization's user, also gets the product's own notices for some of
+these: a mailbox paused itself, a connection lost health, a hand-off waits, a standing
+approval tripped, a stream is less than 2 days from its date. Each is a `stop` notice
+([28-running-alone.md](28-running-alone.md) §8.1, 05 §6). Those are the product speaking to
+its user. The table above is the platform speaking to its operator. In this phase they are the
+same person, and the two are still kept apart.
+
+### 9.1 The notifier's health, and what the operator sees of working alone  (Proposed)
+
+**A `stop` notice that could not be delivered is itself an alarm.** The notifier is the one
+part that must work when everything else has stopped. A `stop` goes out in the app, by push and
+by email at once, and quiet hours never hold it. When neither push nor email delivered it to
+anyone it was meant for within 5 minutes, the platform admin is paged, through the outside
+push service of this section and not through the notifier. The in-app notice does not count,
+since nobody may be looking. The page names the organization and the kind of
+event. It never carries the notice's text.
+
+The notifier's numbers are counted from `notification_deliveries` (channel, sent, opened,
+acted on, by whom) and from the events `notice.sent`, `notice.nudged`, `notice.escalated` and
+`notice.acted`. They are service metrics of §10, by organization and by urgency.
+
+| Number | What it tells |
+|---|---|
+| Seconds from the event to the first delivery, by urgency | Whether a `stop` is really sent at once |
+| Share of notices delivered, by channel | A channel that is failing for everyone, or for one person |
+| Nudges sent, and notices passed on to the backup person and to the owners | Whether people are reached the first time. Many nudges mean the first notice does not land |
+| `stop` notices open now, and the oldest | Work that has been stopped for long |
+| Hours from a notice to an act, by urgency | How long people take to answer. For approval requests the organization's own number is `ops.request_wait_hours` |
+| Notices left with "Leave it until" | Stops that a person chose to leave |
+
+**What the admin app shows of standing approvals: counts, never text.** A standing approval
+holds an organization's scope, its example drafts and what left under it. Those are the
+customer's own material, behind the walls of 02 §3. The admin app shows per organization, and
+until it exists in phase 7 the dashboards do:
+
+| Shown | Not shown |
+|---|---|
+| How many standing approvals are `proposed`, `active`, `paused` and `ended`, by kind | Their scope, place, account, examples or fingerprint |
+| How many paused themselves, by trip | The post, the reply or the complaint that tripped one |
+| Items that left under them, items held for a person, decisions taken by default, in the last 7 and 28 days | Any item, its text or its recipient |
+| Days each organization runs alone, and whether a `stop` is open | What stops first, in the organization's words |
+
+The counts are the five numbers of [15-measurement.md](15-measurement.md):
+`ops.runway_days`, `ops.released_standing`, `ops.held_for_person`, `ops.decided_by_default`
+and `ops.request_wait_hours`. The organization reads the same numbers with their detail in
+its own app, on `WeeklyReview` and `StandingApprovals`. To see what one standing approval
+released, a person of the organization calls `standing.release_list`. The platform's operator
+has no such read. In this phase the operator is also the organization's owner, and reads it in
+the main app as that person.
 
 ## 10. Logs and traces
 
@@ -399,11 +494,15 @@ this phase they are the same person, and the two are still kept apart.
 | Service logs | One JSON line per event to standard output, into the system journal: time, level, service, release, request id, trace id, organization id, kind of caller, operation, outcome, milliseconds | 14 days, or 2 GB |
 | The record of who did what | `audit_log`, `access_log`, `mcp_calls`, in the database ([24-security.md](24-security.md) §13) | By the rules of 02 §5 |
 | Agent traces | `runs`, `run_steps` and `run_content`, in the database. This is the trace store. It is what the Runs and RunDetail screens read (03 §8) | By the rules of 02 §5 |
-| Model calls | `model_calls`: task, pair, tokens, cost, time, outcome | The same |
+| Model calls | `model_calls`: task, pair, tokens, cost, time, outcome. The second reader's calls are there under the task `reviewer.second` | The same |
+| Notices | `notification_deliveries`: the notice, the person, the channel, sent, opened, acted on, by whom. The organization reads its own with `notification.delivery_list` | The same |
 | Metrics | Each service offers its numbers on the `data` network. The metrics store reads them every 30 seconds | 30 days |
 
 - A log line holds ids and outcomes. It never holds a body, a secret, an email, code, or text
-  from outside.
+  from outside. It never holds a sign-in code or an authenticator secret either. When the
+  broker enters a code (D62) the event `browser.code_entered` and the access log record that
+  a code was typed, for which account and from which source, and never the code. The emailed
+  message a code was read from is not stored.
 - Every answer and every refusal carries its request id, so the line for it can be found.
 - A slow request logs where its time went: the database, a provider, a model.
 - Agent traces go through one thin layer, pinned to one version of the OpenTelemetry
@@ -428,13 +527,13 @@ change there changes every figure below.
 | **Hosting** | | | | |
 | The server, its volume and its address | $20 | $25 | $30 | A 4-core, 8 GB cloud server at about €10 to €20, a 40 GB volume, one IPv4 address. To be read off the order page |
 | R2 | $0 | $1 | $5 | Under 60 GB. The first 10 GB are free, then about $0.015 a GB a month, and downloads are not charged |
-| The Mac mini, the domain, the private network, the outside checker, the platform's own mail | $0 | $5 | $10 | Already owned, or inside free allowances |
+| The Mac mini, the domain, the private network, the outside checker, the platform's own mail, push | $0 | $5 | $10 | Already owned, or inside free allowances. Notices and digests are under 300 emails a month for two people |
 | **Model calls, the organization** | | | | The ceiling is the sample budget of $6.00 a day for 31 days |
 | Supervisors and the Orchestrator | $10 | $20 | | 3 supervisors with 6 model turns a day at $0.03. Most turns are rules |
 | Chats | $5 | $12 | | 10 replies a day at $0.04 |
 | Learner, Auditor, Planner, Researcher | $6 | $12 | | 9 audits a month, some research, plan changes. Registering a product costs about $4 once |
 | Listener | $3 | $7 | | 300 candidates a day in batches, fast tier |
-| Drafter, Reviewer and the claims check | $15 | $28 | | 8 to 10 texts a day |
+| Drafter, Reviewer, the second reader and the claims check | $15 | $28 | | 8 to 10 texts a day. The second reader reads only what is inside a standing approval, about 3 texts a day, which adds about $1 a month inside these figures |
 | Outreach and Sorter | $10 | $25 | | 12 emails and 8 leads on a working day |
 | Analyst | $2 | $4 | | One reading per product per window, and a light weekly one |
 | Operator, and the reading of sampled answers | $20 | $55 | | Console readings weekly for each source and on reading days ([15-measurement.md](15-measurement.md) §4), three checks of placements a day, and about 4,500 sampled AI answers a window for the three products, read on the fast tier at about 0.7 cents each, inside a range of half a cent to 2 cents ([10-engine-ai-answers.md](10-engine-ai-answers.md) §4.5) |
@@ -457,10 +556,13 @@ and how many posts are read on X. Each is one setting.
 
 | Switch | Stops | Leaves running | Who | Where |
 |---|---|---|---|---|
-| `kill.outbound` | Every email, post and browser write, for every organization | Reading, drafting, checking. Approvals can still be given, and wait | The platform owner | AdminOperations, or `ops`. `OUTBOUND=off` is the hard form |
+| `kill.outbound` | Every email, post and browser write, for every organization. What would leave under a standing approval stops too | Reading, drafting, checking. Approvals of both kinds can still be given, and wait | The platform owner | AdminOperations, or `ops`. `OUTBOUND=off` is the hard form |
 | `kill.org_agents` | Every run of one organization. A running step finishes, nothing new starts | That organization's people working in the page | The platform owner | AdminOperations, or `ops`. `AGENTS=off` stops all organizations |
 | `org.agents_pause` | The same, set by the organization itself (D43) | | An admin of the organization, or their agent with `confirm` | Control |
-| `org.outbound_pause`, `product.pause` | All outbound work of the organization, or everything for one product | | The same | Control |
+| `org.outbound_pause`, `product.pause` | All outbound work of the organization, or everything for one product. "Pause all outbound work" stops standing releases too ([28-running-alone.md](28-running-alone.md) §9) | | The same | Control |
+| `standing.pause`, `standing.end` | What leaves under one standing approval. Items inside its scope then wait for a person, as ordinary requests | Everything outside it, and approval item by item | A member, or their agent: any caller may stop one or make it stricter. Only a person who may approve resumes it, with `standing.resume` | StandingApprovals, StandingApprovalDetail |
+| A standing approval pauses itself | The same, on one of the eight trips of [28-running-alone.md](28-running-alone.md) §2.4 | The same | The platform, by rule. Only a person resumes it. No agent can | StandingApprovals |
+| `venue.autopost_set`, switched off | The platform posting as the user on one by-hand site (D60) | Briefs and by-hand work for that site | An admin of the organization. No agent can | VenueDetail |
 | A mailbox pauses itself | Sending from that mailbox | Reading replies | The platform, by rule (04 §6). Only the person whose mailbox it is, or an organization owner, resumes it. No agent can | Mailboxes |
 | `abuse.mailbox_suspend` | Sending from one mailbox of one organization | Reading replies, and the organization's other sending | A platform admin, who lifts it with `abuse.mailbox_resume`. It does not resume a mailbox that paused itself | AdminAbuse |
 | `abuse.sending_suspend`, `abuse.suspend` | All of one organization's sending. Or the organization: its sign-in shows a notice and all its work stops | Reading and drafting, for the first | A platform admin. The platform owner for a suspension | AdminAbuse |
@@ -477,7 +579,8 @@ Rules for all of them:
 
 - A switch is checked at the last step before the effect: by the sender at the moment of
   sending, by `browser.act` at the moment of acting. Checking only when work is queued would
-  let approved work slip out.
+  let approved work slip out. An item released under a standing approval passes the same last
+  check, so one that was released a moment before a pause still stops at the sender.
 - Work that a switch stops waits. It is not dropped. An approval that expires while it waits
   needs a new one.
 - Turning a switch off needs `confirm`. Every change is an audit row and an event, and the
@@ -485,7 +588,9 @@ Rules for all of them:
 - A switch does not turn itself back on. After a restore, sending stays off until the
   reconciling job has run (§8).
 - Where each is stored: an organization's two pauses are fields of `org_settings`, and a
-  product's pause is a field of `products`, each with who set it and when. The platform's
+  product's pause is a field of `products`, each with who set it and when. A standing
+  approval's pause is its `state` in `standing_approvals`, and the "posts as you" switch is
+  `org_venue_overrides.autopost`. The platform's
   switches and suspensions are rows of `feature_switches`
   ([27-data-model-full.md](27-data-model-full.md) §18 and §19).
 
@@ -500,14 +605,14 @@ when it is over.
 |---|---|
 | Signs | The provider's failure alert. Fallbacks rising on AdminAI |
 | By itself | The pair is marked down for 60 seconds at a time and routes skip it. Runs go on with the next pair. A task with no other pair waits as "no model", and is tried every 5 minutes for 6 hours ([22-agent-specs.md](22-agent-specs.md) §16.6) |
-| To do | Check the provider's own status page. If it lasts, `provider.disable`, so nothing waits on it. Look at the routes marked as having one provider only. Reviews then run on the writer's provider, which the trace shows: read the next drafts with more care |
+| To do | Check the provider's own status page. If it lasts, `provider.disable`, so nothing waits on it. Look at the routes marked as having one provider only. Reviews then run on the writer's provider, which the trace shows: read the next drafts with more care. The second reader is never moved to the writer's provider. While one provider is down nothing leaves under a standing approval: those items wait as "no model", and a person can still approve one item at a time |
 | Over when | `provider.check` passes and the provider is enabled. Waiting runs go on by themselves |
 
 **A data provider is down, or a connection lost its health.**
 
 | | |
 |---|---|
-| Signs | The connection shows "lost health" on Connections. A collector's jobs fail |
+| Signs | The connection shows "lost health" on Connections. A collector's jobs fail. The person gets a `stop` notice when a connection or a sign-in is lost. One that is known to lapse on a date is named earlier, as the first stop of "Runs alone until" |
 | By itself | The collector retries with longer waits, five times in a day, and then waits for the next day's run. Numbers keep their last date, and the screens show that date. Nothing is estimated. Tasks that need that connection wait |
 | To do | If the token was revoked, the person reconnects on Connections: it is out of an agent's reach. If the provider is down, wait. For a source that forgets, such as GitHub traffic at 14 days, watch the "not collected" alert and collect by hand when it returns |
 | Over when | The health check passes and the missed days are collected |
@@ -516,9 +621,9 @@ when it is over.
 
 | | |
 |---|---|
-| Signs | The page, and the product's own notification. The reason is on Mailboxes, and it is one of the levels of [23-guardrail-catalog.md](23-guardrail-catalog.md) §18 and [14-engine-outreach.md](14-engine-outreach.md) §4.4: two hard bounces in a day, three in 7 days, or over 2% of the last 7 days once 100 were sent. Two complaints in 30 days. The first policy block from the receiving side. Google's own reported spam rate at 0.3%. A token that needs reconnecting stops sending too, as "Reconnect needed" ([email_outreach][mail]) |
-| By itself | Sending from that mailbox stops. Its sequences wait. Replies are still read and sorted. Opt-outs are still applied |
-| To do | Read the bounces: bad addresses mean the list was not checked, so remove them and check the rest of the list. For a complaint, add the address to the do-not-contact list, which the rule did already, and look at what was sent to them. For a policy block, check the domain's mail authentication on Mailboxes. Resume by hand, on Mailboxes: only the person whose mailbox it is, or an organization owner, can. The cap comes back one step lower by itself and ramps again ([14-engine-outreach.md](14-engine-outreach.md) §4.3). Never resume the same day as a policy block |
+| Signs | The page, and the product's own `stop` notice to the mailbox's owner and the organization's owners. The reason is on Mailboxes, and it is one of the levels of [23-guardrail-catalog.md](23-guardrail-catalog.md) §18 and [14-engine-outreach.md](14-engine-outreach.md) §4.4: two hard bounces in a day, three in 7 days, or over 2% of the last 7 days once 100 were sent. Two complaints in 30 days. The first policy block from the receiving side. Google's own reported spam rate at 0.3%. A token that needs reconnecting stops sending too, as "Reconnect needed" ([email_outreach][mail]) |
+| By itself | Sending from that mailbox stops. Its sequences wait. A standing approval that sends from it pauses itself too (`mail_health`). Replies are still read and sorted. Opt-outs are still applied. A mailbox is never resumed by default |
+| To do | Read the bounces: bad addresses mean the list was not checked, so remove them and check the rest of the list. For a complaint, add the address to the do-not-contact list, which the rule did already, and look at what was sent to them. For a policy block, check the domain's mail authentication on Mailboxes. Resume by hand, on Mailboxes: only the person whose mailbox it is, or an organization owner, can. The cap comes back one step lower by itself and ramps again ([14-engine-outreach.md](14-engine-outreach.md) §4.3). Never resume the same day as a policy block. A standing approval that paused with it is resumed apart, by a person who may approve (`standing.resume`) |
 | Over when | The mailbox is resumed, and a day passes under the limits |
 
 **A queue backs up.**
@@ -544,7 +649,7 @@ when it is over.
 | | |
 |---|---|
 | Signs | The 80% notice, then runs ending as `stopped_budget` on Runs |
-| By itself | Runs under that budget stop and return what they have, marked partial. The reserve of 5% keeps replies sorted and a person's own text checked ([22-agent-specs.md](22-agent-specs.md) §16.7). Nothing that was approved is held back: sending costs no model call. Budgets start again at midnight in the organization's time zone |
+| By itself | Runs under that budget stop and return what they have, marked partial. The reserve of 5% keeps replies sorted and a person's own text checked ([22-agent-specs.md](22-agent-specs.md) §16.7). Nothing that was approved is held back: sending costs no model call. Budgets start again at midnight in the organization's time zone. A standing approval has a budget of its own for its period. When that is spent it pauses itself (`budget`) and waits for a person |
 | To do | Look at the cost ledger on Control: which agent, which task. A normal busy day: raise the day's budget, which is an admin's operation. One run that spent far more than its kind: read it, since it points to a loop or a wrong route. Three times the usual rate in an hour is paged for that reason |
 | Over when | The budget is raised or the day turns, and stopped runs are started again by their supervisors |
 
@@ -553,9 +658,45 @@ when it is over.
 | | |
 |---|---|
 | Signs | A session with no progress on Accounts. A task that does not finish |
-| By itself | After 3 minutes with no progress the session is closed. The broker writes the profile back by its rule, releases the account's lock, and the task is tried once more, later. If it stopped at a challenge or a code, it is not a hang but a hand-off, and it waits for the person with a notification. It waits 60 minutes at most, with reminders at 5 and at 20 minutes. Then the session is closed and the task returns to the queue as needing a person ([21-state-machines.md](21-state-machines.md) §14) |
+| By itself | After 3 minutes with no progress the session is closed. The broker writes the profile back by its rule, releases the account's lock, and the task is tried once more, later. If it stopped at a code from an authenticator or from the connected mailbox, and the account has that source set, the broker enters the code and the session goes on (D62). If it stopped at a CAPTCHA, a code by SMS, a device approval or a passkey prompt, it is not a hang but a hand-off: a `stop` notice goes out at once, with nudges at 5 and at 20 minutes. It waits 60 minutes at most. Then the session is closed and the task is tried again later, at most 3 times. After the third it waits for a person, and nudges like any `stop`: after 1 hour, after 4 hours, then once a day ([28-running-alone.md](28-running-alone.md) §4 and §8.1, [21-state-machines.md](21-state-machines.md) §14) |
 | To do | Watch the recording to the last action. A page that changed: the task fails honestly, and the venue's browser rule may need an update. A session that will not close: `browser.session_close`, then check the lock is free. A profile marked stale: sign in again through the live view. If sessions hang on one site again and again, set that venue to By hand |
 | Over when | The lock is free and the next session for that account ends well |
+
+**A standing approval released something wrong.**
+
+| | |
+|---|---|
+| Signs | A person reports a post, a reply or an email that should not have gone. Or a trip says so: `removed`, `complaint` or `account_warning`. Or the page for an item that left under a standing approval which was not `active` |
+| By itself | On a trip the standing approval pauses itself, a `stop` notice goes to the person it belongs to, and nothing more leaves under it. Its other items wait as ordinary requests. Without a trip the platform does not know, and goes on |
+| To do | Stop the sending first: "Pause all outbound work" on Control (`org.outbound_pause`), which stops standing releases too. If the fault is in the release step itself, or more than one organization is touched, `kill.outbound`. Then find what left: `standing.release_list` lists every item that went out under that standing approval, each with its own approval row and fingerprint. The item's checks and the second reader's answer are on its draft, and Placements shows where each one is. Deal with each at its place: remove or correct a post by hand, and answer the person an email reached, since an email cannot be taken back. Then decide about the standing approval: end it (`standing.end`), or make it stricter with `standing.tighten`: lower caps, an earlier end, or a hold in `hold_minutes` so that each item waits in sight before it leaves. Read the run of the wrong item on RunDetail: which of the eight checks, or the second reader, should have caught it. If a fact was wrong, withdraw the fact, and every standing approval whose drafts rest on it pauses (`fact_changed`) |
+| Over when | Each wrong item is dealt with at its place. The standing approval is ended, or made stricter and resumed by a person (`standing.resume`). The case is a test before sending is turned on again ([26-testing.md](26-testing.md)). Outbound work is on |
+
+**A `stop` notice was not delivered.**
+
+| | |
+|---|---|
+| Signs | The page "a stop reached nobody" (§9.1). For the organization, `notification.delivery_list` shows the notice with neither push nor email delivered |
+| By itself | Each channel is tried again with longer waits. The in-app notice is written with the event, so it is there when anyone opens the app. After 4 hours with no act the notice goes to the backup person, after 24 hours to every owner, each on their own channels. What stopped stays stopped: a stop is the safe state, and nothing goes out because a notice failed |
+| To do | Find the channel that failed. Mail: the next runbook. Push: a refused token was removed, and the person registers the device again on Notifications. A person with no channel left: a `stop` cannot lose its last channel, so look at their rows of `notification_prefs` and at the address on their profile. Check the worker's heartbeat and the oldest `notify.send` job. Reach the person another way meanwhile. In this phase the operator is that person |
+| Over when | The notice shows as sent and acted on, or someone chose "Leave it until" a date. A test notice (`notification.test_send`) arrives on the person's devices |
+
+**The platform's own mail is down.**
+
+| | |
+|---|---|
+| Signs | The mail alert. Emailed sign-in links do not arrive. Digests are late |
+| By itself | Messages wait in the queue and are tried again for 24 hours (**Assumed**). Push and in-app notices carry on, so a `stop` still reaches a phone. An email for a request that has expired meanwhile is dropped, not sent late. Sign-in with Google still works |
+| To do | Read the service's own status page. If messages are refused and not merely late, check the mail authentication records of `superseo.codonic.dev` and the key in `MAIL_KEY_FILE`. If one person's address bounces, they correct it on their profile. If the service is gone for more than a day, change it: it sits behind one interface, and the change is its key, its records and `MAIL_FROM` |
+| Over when | An emailed sign-in link arrives, the queue has drained, and delivery reports come in again |
+
+**"Runs alone until" is wrong.**
+
+| | |
+|---|---|
+| Signs | Work stopped before the date that Today showed. Or a `stop` notice named a first stop that is not real. Or the alert that `runway.compute` has not run |
+| By itself | The date is worked out again after every event that can move it and once a day, so a stale value corrects itself. Nothing is sent and nothing is held because of this number. It only informs, and `runway.low` only sends a notice |
+| To do | Read `queue.runway_get` for the product: it lists the streams with their dates, and names what stops first and why. Compare the stream that is wrong with the five things its date is the earliest of: the end of the standing approval it runs under, the day its planned items run out of approvals, the day its budget runs out, the day a connection or a sign-in it needs will lapse, and a decision that keeps waiting and blocks it. Then check that the product's date is the earliest of its running streams, and that the organization's first stop and "Runs alone until" are the earliest and the latest of its products' dates ([28-running-alone.md](28-running-alone.md) §6). A wrong date comes from a wrong record among these, such as a connection with no known end. If the job is stuck, the runbook for a queue. If a false `stop` went out, the person answers "Leave it until", and the case becomes a test |
+| Over when | `queue.runway_get` agrees with the five, and the job runs on its hour |
 
 **More, in short.**
 
@@ -566,6 +707,8 @@ when it is over.
 | The disk fills | The alert comes at 70%. Logs are capped, so look at the database volume: the largest tables are the monthly partitions, and old ones are dropped by their kept-for period. Enlarge the volume, which needs no rebuild |
 | The server is lost | `infra/rebuild.md` (§8). Sending stays off until the reconciling job has run |
 | A migration fails | The deploy stops before the new API starts, so the old release is still serving. Fix the migration in a new file. If a destructive one half ran, restore the backup the deploy took |
+| The broker could not enter a sign-in code | The session becomes a hand-off, as every code was before D62. If it repeats for one account, set its code source to `none` with `account.code_source_set` and look at the site: a new kind of challenge at sign-in also pauses the standing approvals of that account (`account_warning`) |
+| Decisions were taken by default that should not have been | `decision.list` shows what was taken and what will be, and `decision.undo` undoes one while it can still be undone. An admin can lengthen the wait with `settings.default_wait_set`, up to 168 hours |
 
 ## 14. What changes when a second organization joins
 
@@ -584,6 +727,7 @@ all of them come before the lawyer's audit that the owner set as the gate (D29).
 | Google's mail scope | A personal or internal app for the owner alone | Google's verification, or the self-hosted route with the customer's own Google client (04 §6). This is phase 9 |
 | Model budgets | One budget | A budget and an allowance per organization, and the platform's own budget kept apart |
 | Alerts | To the owner | Split: the operator's alerts, and each organization's own notifications. A second person who can be paged |
+| Notices and working alone | One organization, whose owner is also the operator. Its backup person is its second member | Each organization sets its own backup person and its own wait before a decision is taken by default. A `stop` that reached nobody pages the platform admin, who sees which organization and never the text. The admin app shows counts of standing approvals for each organization (§9.1). The platform's own mail is sized for every organization's notices and digests |
 | Request tracing | None | A tracing system, since "which organization is slow, and where" is now a question |
 | The database | One instance, direct connections | A connection pool in front of it. The caller settings are already safe for one (24 §2) |
 | Support | None needed | "View as" with its limits, and the customer's own access log of every support session (D48) |
@@ -593,13 +737,13 @@ all of them come before the lawyer's audit that the owner set as the gate (D29).
 
 | Phase ([06-phases.md](06-phases.md)) | From this chapter |
 |---|---|
-| 0 | The server, the private network, the firewall, the five names and their certificates. The Compose stack without the broker. Configuration and secrets. `migrate`, `deploy.sh`, the release record. The nightly backup and the first restore drill. Health checks, the outside checker, the heartbeat, logs. The admin route table with the `ops` tool, for model keys, routes, prices and the first kill switches |
+| 0 | The server, the private network, the firewall, the five names and their certificates. The Compose stack without the broker. Configuration and secrets. The mail-sending service for the platform's own mail, with its records and its delivery reports. `migrate`, `deploy.sh`, the release record. The nightly backup and the first restore drill. Health checks, the outside checker, the heartbeat, logs. The admin route table with the `ops` tool, for model keys, routes, prices and the first kill switches |
 | 1 | The metrics store with the alerts for queues, model providers and spending |
-| 2 | The full rebuild, done once on purpose. `kill.outbound` and the check at sending. The send states `sending` and `sent` |
+| 2 | The full rebuild, done once on purpose. `kill.outbound` and the check at sending. The send states `sending` and `sent`. The notifier's three jobs, Expo push and web push, the sweep's two new jobs, `decision.default` and `standing.expire`, and `runway.compute`. The alerts of §9.1, the page for a `stop` that reached nobody first of all. The runbooks for a standing approval that released something wrong, for a `stop` that was not delivered, for the platform's own mail and for "Runs alone until" |
 | 3 | Alerts for collectors and for sources that forget. The `broker` container and its network, for open-web reading only |
-| 4 | The mailbox alerts and its runbook. The reconciling job |
-| 5 | Signed-in sessions on the broker, with its `profiles` volume and the alert for waiting sessions. The runner on the Mac mini, its signed releases, its alerts and its runbook. The fall-back to the cloud, tried once with the Mac mini switched off (D58) |
-| 7 | AdminOperations takes over from the dashboards for jobs, queues and switches |
+| 4 | The mailbox alerts and its runbook, with the trip `mail_health`. The reconciling job, with its first step that pauses every active standing approval after a restore |
+| 5 | Signed-in sessions on the broker, with its `profiles` volume and the alert for waiting sessions. The runner on the Mac mini, its signed releases, its alerts and its runbook. The fall-back to the cloud, tried once with the Mac mini switched off (D58). Sign-in codes entered by the broker, with `browser.code_entered` in the access log and never a code in a log (D62) |
+| 7 | AdminOperations takes over from the dashboards for jobs, queues and switches. The admin app shows the counts of §9.1 for each organization |
 | 9 | Everything in §14 |
 
 [browser]: ../../research_notes/SuperSEO%20discovery%20and%20outreach%20research/agent_browser_control.md

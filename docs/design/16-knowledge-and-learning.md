@@ -8,6 +8,10 @@ Everything is **Proposed** unless a line says **Decided**. Numbers in brackets, 
 point to the owner's decisions in
 [07-decisions-and-open-questions.md](../brainstorm/07-decisions-and-open-questions.md) §1.
 
+What happens to a lesson that nobody decides is in §7.3, and it follows
+[28-running-alone.md](28-running-alone.md) §4 (**Decided**, D61). §7.4 says where a person reads
+what was learned: the weekly review.
+
 | Short name | File |
 |---|---|
 | The agent note | [mcp_agent_platform.md](../../research_notes/SuperSEO%20discovery%20and%20outreach%20research/mcp_agent_platform.md), §8 and §10 |
@@ -65,8 +69,8 @@ The instruction layers, from the most general to the most specific:
 | Locked safety layers: the release rule, the fact sheet rule, the never-say rule, the mechanical rules, the rule for text from outside | Platform | The platform's admins only. Readable by every organization at every level, and never switched off |
 | Platform base, per agent role | Platform | The evaluation gate and review (§11, §10) |
 | Product-type playbook, one for each of the six types | Platform | The same |
-| Organization | The organization | Its admins, and accepted lessons |
-| Product, campaign, role | The organization | Its members, and accepted lessons |
+| Organization | The organization | Its admins, and lessons that were applied (§7.3) |
+| Product, campaign, role | The organization | Its members, and lessons that were applied (§7.3) |
 
 A more specific layer refines a more general one. Nothing refines the locked layers: where
 an item below conflicts with them, the item is flagged when it is saved and is left out of
@@ -85,7 +89,7 @@ came from. That is what lets one item be added, traced and rolled back.
 | `knowledge_versions` | New | Every version of an item with its diff and the proposal that made it |
 | `knowledge_support` | New | For an item: how many organizations' results support or contradict it. Each organization is stored only as a hash salted per item, so it is counted once and cannot be named |
 | `org_knowledge_prefs` | New | An organization's pin or veto of an item: the product if narrower, the reason, who, when |
-| `org_lessons` | Existing | `statement`, `scope` (product, organization, proposed for the platform), `state`, the evidence references, the prediction to check and by which reading, the instruction version it made, `shared_payload`, `shared_ref` |
+| `org_lessons` | Existing | `statement`, `scope` (product, organization, proposed for the platform), `state`, the evidence references, the prediction to check and by which reading, the instruction version it made, `shared_payload`, `shared_ref`. `answer_by` and `default_action` while it waits for a member, and `defaulted_at` when it was applied without one (§7.3) |
 | `learning_proposals` | Existing | The ledger. `kind`, `scope`, where it came from, the diff, the evidence, `eval_run_id`, `state`, who decided, when, and the version it produced. A proposal for the platform carries no organization |
 | `instructions`, `instruction_versions` | Existing | Each layer as items. Each version has an author (a person, their coding agent, a lesson, a platform admin), a diff and a state. For one of the organization's own layers the state is `draft`, `current` or `superseded`, and the version keeps the result of its last run on the test bench (§8) |
 | `instruction_cases` | New | An organization's own saved cases for the test bench: the model task, the frozen inputs, what is expected. Private to the organization (§8, §11.1) |
@@ -94,7 +98,7 @@ came from. That is what lets one item be added, traced and rolled back.
 | `venue_verifications` | New | Each check of a rulebook entry: the run, the pages read, the result, the diff it proposes, the decision |
 | `runs` | Existing, new fields | The instruction versions and knowledge item versions a run used. This is what links an action back to a lesson |
 | `plan_items` | Existing, new field | The knowledge items and lessons the item rests on |
-| `org_settings` | Existing, new fields | `lesson_review` (review, auto), `share_lessons` (on, off) |
+| `org_settings` | Existing, new fields | `lesson_review` (review, auto), `share_lessons` (on, off). The wait before a lesson is applied by default is `default_wait_hours`, a setting of [28-running-alone.md](28-running-alone.md) §4 |
 
 Platform rows carry no organization and are written only through the admin API
 ([02-data-model.md](02-data-model.md) §1).
@@ -181,7 +185,10 @@ Rules:
   stronger source, the provider changed its rule, a dated change arrived, results contradict
   it, or it was merged into another item.
 - When an item is retired, every plan item that rests on it is marked, and its supervisor
-  plans that part again. If a running campaign is touched, the person gets a task.
+  plans that part again. If a running campaign is touched, the person gets a task. The task
+  holds up nothing: the items planned again are proposed plan items, and one that nobody
+  answers is accepted after the organization's wait, if it is inside the budget and needs
+  no new connection (D61, [28-running-alone.md](28-running-alone.md) §4).
 - When a dated change is 30 days away, the Planner is told and Calendar shows it. On the
   day, the items and rulebook entries that depend on it go to review.
 
@@ -211,9 +218,10 @@ evidence, and the one change to the organization's instructions that follows fro
 |---|---|
 | Scope | This product, this organization, or proposed for the platform |
 | State | Proposed, applied, waiting for review, rejected, rolled back, expired |
-| Evidence | References to insights, mechanism checks, readings and decisions. Slots bound to values, as in [15-measurement.md](15-measurement.md) §6 |
+| Evidence | References to insights, mechanism checks, readings and decisions. Slots bound to values, as in [15-measurement.md](15-measurement.md) §6. A reference to a record that holds text from outside makes the lesson one that rests on text from outside (§7.3) |
 | Prediction | What should be seen if the lesson is right, and the reading that will check it |
 | Change | The instruction item it adds or edits, as a diff |
+| Decided by default | `answer_by` and `default_action` while it waits, and `defaulted_at` once it was applied without a person, as on every decision that can be taken when nobody answers ([28-running-alone.md](28-running-alone.md) §4) |
 
 ### 7.2 What a lesson can be built from
 
@@ -231,25 +239,72 @@ Never an insight at Possible or "too few to tell". Never mail content, repositor
 chat, which are walled ([02-data-model.md](02-data-model.md) §3 and §5): a lesson from
 outreach is built from counts and kinds of reply.
 
+A decision that the platform took by default is not the person's decision. A plan item, a
+revision or a lesson that carries `defaulted_at` never counts among "the same decision by
+the person three times", and is never evidence of what the person wants. An Undo is a
+decision by the person, and it counts.
+
 ### 7.3 Who proposes and who decides
 
 1. The supervisor proposes a lesson for its product after a reading, with `lesson.propose`.
    The orchestrator proposes one for the organization when two products show the same thing.
 2. A grader with a clean context checks that the evidence supports the sentence. It is the
    task `eval.grade`, and never the agent whose instruction would change.
-3. The lesson appears in Lessons as Proposed, with a task for the person.
-4. With `lesson_review` set to review, the default, a member accepts or rejects it. With
-   auto, a lesson that passed the grader is applied at once and shown, with its rollback.
+3. The lesson appears in Lessons as Proposed, with a task for the person and a `needs_you`
+   notice that says what happens if nobody answers, and when
+   ([28-running-alone.md](28-running-alone.md) §8.1).
+4. With `lesson_review` set to review, the default, the lesson is offered to a member, who
+   accepts or rejects it. If nobody answers within the organization's wait
+   (`default_wait_hours`, 24 by default), the platform applies it (**Decided**, D61;
+   [28-running-alone.md](28-running-alone.md) §4). With auto, a lesson that passed the grader is
+   applied at once, with no wait, and shown with its rollback.
 5. A lesson that rests on text from outside, such as a moderator's note or a maintainer's
    reason for closing a pull request, says so and names its source. It is never applied
-   automatically, whatever `lesson_review` says ([24-security.md](24-security.md) §9.3).
-6. A lesson not decided in 28 days expires. Its evidence is a block old by then.
+   automatically and never by default, whatever `lesson_review` says
+   ([24-security.md](24-security.md) §9.3). Applying it would change instructions from
+   untrusted text, so it keeps waiting for a member
+   ([28-running-alone.md](28-running-alone.md) §4).
+6. A lesson that keeps waiting and is not decided in 28 days expires. Its evidence is a
+   block old by then.
 7. At each later reading the Analyst checks the prediction. A lesson that fails its check
    twice is put up for rollback, with a task.
 
+How a lesson that nobody decided is applied, marked and undone:
+
+| Topic | Design |
+|---|---|
+| When | `answer_by` is set when the lesson becomes Proposed: that moment plus `default_wait_hours`. `default_action` is to apply. The sweep job acts on it when the time has passed, as it applies a lesson under auto ([21-state-machines.md](21-state-machines.md) §1 and §20) |
+| What is done | Exactly what a member's accept does (§8): the conflict check, the test bench where there are saved cases, then a new instruction version whose author is the lesson. A conflict stops it, and the lesson keeps waiting for a member |
+| The mark | `defaulted_at` on the lesson, and the event `decision.defaulted` beside the event that says it was applied. Lessons shows "Decided without you" with the date. The weekly review lists it under the same words (§7.4) |
+| Undo | `decision.undo`, for a Member, for as long as the lesson is applied: an instruction item can always be taken out again. It does what `lesson.rollback` does (§8, step 8): a new version without the item, and the lesson is Rolled back. The runs that used the version are listed. Their drafts are not withdrawn |
+| "Rests on text from outside" | Decided by code, never by a model's word. A lesson rests on text from outside when any of its evidence references points at a record that holds text marked as from outside: a reply, a thread, a review, a removal note, a page. A lesson built only from insights, mechanism counts, readings and the person's own decisions and edits does not. Where the code cannot tell, the lesson is treated as resting on text from outside |
+| Never by default | A lesson that rests on text from outside. A lesson that a person or their coding agent proposed with `lesson.propose` (**Proposed**): the default takes the platform's own recommended option (D61), and an agent outside the platform must not be able to change instructions with nobody's yes. A rollback put up after two failed checks: the lesson stays applied until a person decides. Anything in the platform's own layers (§9 to §11) |
+
 A lesson may change the organization's own layers and nothing else. It cannot add a fact to
-the fact sheet, change the never-say list, loosen the autonomy table, or set a rulebook
-override. Those stay with people.
+the fact sheet, change the never-say list, loosen the autonomy table, set a rulebook
+override, or give, widen, renew or resume a standing approval. Those stay with people.
+
+The fact sheet has no default at all. No fact is ever confirmed because nobody answered
+(**Decided**, D61). A question about a fact is asked, as a `needs_you` notice, and it never
+blocks: the draft is written without the claim, and the question stays open
+([28-running-alone.md](28-running-alone.md) §4). A fact that a person withdraws or changes trips
+`fact_changed` on every standing approval whose drafts rest on it, and that standing
+approval waits for a person ([28-running-alone.md](28-running-alone.md) §2.4).
+
+### 7.4 Where learning is read: the weekly review
+
+A person does not have to watch the ledger. Once a week, in one sitting, the weekly review
+shows what was learned: the screen `WeeklyReview`, read with `weekly.get` and closed with
+`weekly.close` ([28-running-alone.md](28-running-alone.md) §7).
+
+| Part of the review | What it shows of learning |
+|---|---|
+| How it did | The lessons applied in the week, by a member, at once under auto, or by default, each with its evidence and the one item it changed. The lessons whose prediction was checked at a reading, and whether it held |
+| Decided without you | Each lesson that was applied by default, with Undo, among the other decisions taken that way |
+| Open questions | Questions about facts that nobody has answered, each with the drafts that went on without the claim. With them, the two things here that only a person decides: a lesson that rests on text from outside, with its source named, and a rollback put up after two failed checks |
+
+Lessons stays the full ledger. The review is where a person who was away for the week reads
+it.
 
 ## 8. How a lesson changes the organization's instruction layer
 
@@ -257,7 +312,7 @@ override. Those stay with people.
 |---|---|
 | 1. The diff | The lesson names one item to add, edit or retire in one layer: organization, product, campaign or role |
 | 2. The conflict check | The item is checked against the locked layers and the rulebook entry. A conflict stops it and says with what |
-| 3. The test bench | If the organization has three or more saved cases for that task, the changed layer is run on them and the outputs are shown side by side. This informs the person. It is not a gate |
+| 3. The test bench | If the organization has three or more saved cases for that task, the changed layer is run on them and the outputs are shown side by side. This informs the person. It is not a gate. For a lesson applied by default the result is kept with the version and shown in the weekly review |
 | 4. Applying | A new `instruction_versions` row: the author is the lesson, the diff is the item. The lesson becomes Applied |
 | 5. Taking effect | Runs that start after it use the new version. Runs under way finish on the one they began with |
 | 6. Marking | An annotation is written on the product, so a later reading can see the change ([15-measurement.md](15-measurement.md) §5) |
@@ -277,7 +332,9 @@ The saved cases are the organization's own, rows of `instruction_cases`, read an
 `instruction.case_list`, `instruction.case_save` and `instruction.case_remove`.
 `instruction.rollback` makes a version current again that was current before. A lesson's
 item takes the same three steps inside `lesson.accept`: accepting the lesson is what makes
-its version current.
+its version current. A lesson applied by default takes the same steps, run by the sweep job
+as for auto (§7.3). A person's own edit of a layer has no default: a draft stays a draft
+until an Admin makes it current.
 
 ## 9. How a lesson is proposed for the platform
 
@@ -290,6 +347,8 @@ exact record before and after it leaves.
   further reading.
 - `share_lessons` is on. It is on by default, and an admin of the organization can turn it
   off. Lessons says plainly which it is.
+- A lesson that was applied by default is offered on the same terms. By then it has been
+  listed in a weekly review and has passed its check at one further reading.
 
 ### 9.2 What leaves
 
@@ -364,7 +423,10 @@ comparison result where one was needed, and how long it has waited.
 
 Rules:
 
-- A person decides every item. Nothing enters shared knowledge by itself.
+- A person decides every item. Nothing enters shared knowledge by itself. The default of D61
+  does not reach this queue: it covers an organization's own waiting decisions, and this
+  queue decides what every organization's agents are told
+  ([28-running-alone.md](28-running-alone.md) §4).
 - The reviewer sees no organization's name on a record that came from a lesson, and no route
   gives one.
 - A proposal that waits 90 days expires. It can be proposed again with fresh sources.
@@ -417,7 +479,7 @@ version, no older than 7 days.
 | Step | Design |
 |---|---|
 | Shadow | A version that won may run beside the live one on real requests for up to 7 days, with its output kept and never used. It is the shadow run of [22-agent-specs.md](22-agent-specs.md) §16.8, with a candidate instruction version in place of a candidate route: a share of live calls, a ceiling on cost, an end date, and never a call that carried mailbox content. Required for a change to the platform base, optional for one item of a playbook |
-| Review | A platform admin promotes it in AdminInstructions. The gate cannot be skipped |
+| Review | A platform admin promotes it in AdminInstructions. The gate cannot be skipped, and nothing here is decided by default, however long it waits |
 | The one exception | As in [26-testing.md](26-testing.md) §7.4, the platform owner can override everything except the `must_pass` cases, with a typed reason. The usual case here is retiring an item because a rule or an API changed, where waiting would cause harm. It is logged, and the version shows as "not evaluated" until a run passes |
 | Versions | A playbook has two parts ([08-playbooks.md](08-playbooks.md) §1): its instruction layer and its catalog of tactics. A playbook version is a numbered set of the two: the layer's item versions and the catalog rows' versions. States: draft, in evaluation, in shadow, live, retired. It is a row of `playbook_versions` ([27-data-model-full.md](27-data-model-full.md) §14) |
 | Taking effect | New runs use the live version. Runs under way finish on theirs |
@@ -432,15 +494,15 @@ has its own schedule ([04-connections-and-browser.md](04-connections-and-browser
 | Topic | Design |
 |---|---|
 | Schedule | `verify_every_days` per entry: 30 for places whose default route is By hand and for any entry with a dated change ahead, 90 for the rest |
-| Also checked when | A placement was removed or an account was warned there. A research finding names the place. A dated change arrives |
+| Also checked when | A placement was removed or an account was warned there. A research finding names the place. A dated change arrives. The first two also pause the standing approval that released the post, with the trips `removed` and `account_warning` ([28-running-alone.md](28-running-alone.md) §2.4) |
 | The run | A Researcher run with a verify brief reads the place's own rules pages and, for an API route, the provider's documents. It compares them with the entry: route per action, text tier, self-promotion rules, posting cap, gates, pacing |
 | No change | `last_verified_at` is stamped. The pages read are kept as evidence. No review |
-| A change that tightens | Applied at once as provisional, and queued in AdminRulebook for a person. Tighten first, ask after |
-| A change that loosens | Never applied by itself. It waits for a platform admin: By hand to API, Brief only to Draft ok, a higher cap |
+| A change that tightens | Applied at once as provisional, and queued in AdminRulebook for a person. Tighten first, ask after. Every standing approval for that place trips `rule_changed`: it pauses itself, a `stop` notice goes to a person of the organization, and it waits until that person has read the change and resumed it. No agent resumes it ([28-running-alone.md](28-running-alone.md) §2.4) |
+| A change that loosens | Never applied by itself. It waits for a platform admin: By hand to API, Brief only to Draft ok, a higher cap. A looser entry widens no standing approval: a wider scope is a new one, which a person gives |
 | Could not read | The page needs a sign-in or is gone. The entry becomes unverified and a platform admin is asked |
 | Overdue | 14 days past its date an entry becomes unverified |
-| What unverified does | Tasks for that place carry a warning. A route of API or Browser falls back to By hand. Draft ok falls back to Assisted draft. All of this lifts when the entry is verified |
-| Organizations' overrides (D30) | They stay. The organization's admin is told that the entry under the override changed or is unverified, with a task to look again |
+| What unverified does | Tasks for that place carry a warning. A route of API or Browser falls back to By hand. Draft ok falls back to Assisted draft. All of this lifts when the entry is verified. While it lasts, nothing is released there under a standing approval of any kind, also where the switch of D60 is on, and "Runs alone until" names the place as a stop. This is not a trip: the standing approval goes on by itself when the entry is verified with no change, and it trips `rule_changed` when the check finds a tightening |
+| Organizations' overrides (D30) | They stay. The organization's admin is told that the entry under the override changed or is unverified, with a task to look again. The switch "Let the platform post here as me" (D60) is such an override: it stays as the admin set it, and a standing approval of kind `browser_post` under it trips `rule_changed` like any other ([28-running-alone.md](28-running-alone.md) §3) |
 | History | Every check is a row in `venue_verifications`. VenueDetail shows the date, and AdminRulebook shows what is due |
 
 ## 13. The observability ceiling
@@ -502,7 +564,8 @@ never shown to an organization, at any level. It is in the admin app only.
 - An agent's chat answer is checked for text that overlaps a hidden block in its context.
   This deters and does not guarantee.
 - Recording never changes with the level. Raising the ceiling later shows the whole history.
-- Pin, veto, and accepting or rejecting a lesson work at every level.
+- Pin, veto, accepting or rejecting a lesson, and undoing one that was applied by default
+  work at every level.
 - Other organizations' results are in aggregate at every level, Full included.
 
 ## 14. What each agent does
@@ -511,7 +574,7 @@ never shown to an organization, at any level. It is in the admin app only.
 |---|---|
 | Researcher | Scan, Verify and Watch runs (§5.4), and the rulebook checks (§12), with `researcher.search` and `researcher.report`. Returns findings with sources. Writes nothing |
 | Analyst | Insights and mechanism counts at each reading, and the check of each applied lesson's prediction |
-| Supervisor | Proposes lessons for its product. Applies an accepted lesson to the product's layers. Plans again when a tactic is retired or vetoed |
+| Supervisor | Proposes lessons for its product. Applies a lesson to the product's layers once it was accepted, by a member or by the default of §7.3. Plans again when a tactic is retired or vetoed |
 | Orchestrator | Proposes lessons for the organization. Builds the record of §9 with `orchestrator.generalize` |
 | Grader | `eval.grade`: whether a lesson's evidence supports it, and which of two outputs is better in a comparison. `decide.judge`: whether a record could identify its source. Neither is given text from outside |
 | Planner, Drafter, Reviewer | Read the layers and the tactics, and name what they used |
@@ -520,15 +583,17 @@ never shown to an organization, at any level. It is in the admin app only.
 ## 15. Tasks and numbers
 
 Tasks in an organization's queue. None goes out in anyone's name, so there is no route or
-text tier. Task kinds start with the engine's key, `knowledge`
-([07-blueprint.md](07-blueprint.md) §4).
+text tier, and no standing approval covers them or is needed for them
+([28-running-alone.md](28-running-alone.md) §2.2). Task kinds start with the engine's key,
+`knowledge` ([07-blueprint.md](07-blueprint.md) §4). The last column says what the platform
+does when no person comes. None of these tasks holds up the rest of the work.
 
-| Task kind | What the person does | Release | Lead time | Gate | Effort | It worked when |
-|---|---|---|---|---|---|---|
-| `knowledge.lesson_review` | Reads a proposed lesson with its evidence and diff, accepts or rejects | `none` | Expires in 28 days | The grader passed it | 2 min | The lesson is applied or rejected, and its prediction is checked at the next reading |
-| `knowledge.lesson_rollback` | Decides on a lesson that failed its check twice | `confirm` to roll back | | Two failed checks | 2 min | A decision is recorded |
-| `knowledge.replan` | Looks at plan items that rested on a retired or vetoed tactic | `none` | | | 5 min | Each has a new basis or is dropped |
-| `knowledge.override_review` | An admin looks again at a rulebook override whose entry changed | `none` | | | 3 min | The override is kept or removed |
+| Task kind | What the person does | Release | Lead time | Gate | Effort | It worked when | When nobody is there |
+|---|---|---|---|---|---|---|---|
+| `knowledge.lesson_review` | Reads a proposed lesson with its evidence and diff, accepts or rejects | `none` | Decided by default after the organization's wait. One that keeps waiting expires in 28 days | The grader passed it | 2 min | The lesson is applied or rejected, and its prediction is checked at the next reading | The lesson is applied after the organization's wait, marked, with Undo. A lesson that rests on text from outside keeps waiting, and expires in 28 days (§7.3) |
+| `knowledge.lesson_rollback` | Decides on a lesson that failed its check twice | `confirm` to roll back | | Two failed checks | 2 min | A decision is recorded | Nothing is rolled back by default. The lesson stays applied, and the weekly review lists the task |
+| `knowledge.replan` | Looks at plan items that rested on a retired or vetoed tactic | `none` | | | 5 min | Each has a new basis or is dropped | The supervisor plans those items again without waiting. A newly proposed item that nobody answers is accepted after the organization's wait, if it is inside the budget and needs no new connection |
+| `knowledge.override_review` | An admin looks again at a rulebook override whose entry changed | `none` | | | 3 min | The override is kept or removed | The override stays as set. If the entry was tightened, the standing approvals for that place stay paused (`rule_changed`) until a person has read the change |
 
 The numbers of this chapter. All are read by the rules of [15-measurement.md](15-measurement.md) §11.
 
@@ -536,6 +601,7 @@ The numbers of this chapter. All are read by the rules of [15-measurement.md](15
 |---|---|---|---|
 | Lessons proposed, applied, rejected, rolled back | The ledger, 28 days | Counts | |
 | Lessons that passed their check | Readings | "4 of 6" | That a pass proves the lesson caused the result. One reading is one reading |
+| Lessons applied by default, and how many of them were undone | The events `decision.defaulted` and `decision.undo`: the lessons' part of `ops.decided_by_default` ([15-measurement.md](15-measurement.md) §7.9) | "3 applied without a person, 1 undone" | That a lesson nobody read was agreed with. Many undone says the grader lets too much through or the wait is too short, and not which of the two |
 | Items active, stale, retired. Items due | `knowledge_items` | The health of the base | |
 | Proposals waiting, and for how long | The ledger | The reviewer's backlog | |
 | Comparisons won and lost | `eval_runs` | Whether candidates are getting better | That a win on saved cases means better results for customers |
@@ -551,7 +617,8 @@ count of mechanisms, which is all this scale allows.
 | Screen | App | What it shows |
 |---|---|---|
 | Knowledge | Main, Power mode | The tactics, each with its sources and dates. Filters by surface and product type. For each: evidence strength, last verified, stale or not, pinned or vetoed. One item open: what it is, when it works, when it fails, the sources, the plan items that use it. Pin and Veto. A block above the level shows its placeholder |
-| Lessons | Main, Power mode | The ledger of this organization: date, lesson, evidence, scope, state, what it changed. Accept, Reject, Roll back. For a shared lesson, the exact record that left. The sentence: nothing that identifies the organization leaves it. The two settings, review or auto and sharing on or off |
+| Lessons | Main, Power mode | The ledger of this organization: date, lesson, evidence, scope, state, what it changed. Accept, Reject, Roll back. For a lesson that waits: when it will be decided without the person, or that it rests on text from outside and waits for a member. For a lesson applied by default: "Decided without you" with the date, and Undo. For a shared lesson, the exact record that left. The sentence: nothing that identifies the organization leaves it. The two settings, review or auto and sharing on or off |
+| WeeklyReview | Main | What was learned in the week, in the parts of §7.4: the lessons applied and how their predictions did, "Decided without you" with Undo, and the open questions |
 | Instructions | Main, Power mode | The assembled prompt by layer, the organization's layers to edit as drafts, versions, the saved cases and the test bench, and the control that makes a draft current. Items made by a lesson link to it |
 | AdminKnowledge | Admin | The review queue of §10, one item open with its sources, and Approve, Reject, Ask for more, Roll back. A research run can be started by hand |
 | AdminInstructions | Admin | The platform base, the six playbooks and the locked layers. One playbook open with its versions, a diff between two, the comparison that gated the change, the 28-day watch, Promote and Roll back |
@@ -575,7 +642,7 @@ Main registry, groups `knowledge`, `lesson`, `instruction` and `settings`
 | `knowledge.pin`, `knowledge.veto`, `knowledge.clear` | `WRITE` | `none` | Sets or removes the organization's pin or veto |
 | `lesson.list`, `lesson.get` | `READ` | `none` | The ledger with evidence, diffs and states |
 | `lesson.propose` | `WRITE` | `none` | A person or their agent proposes a lesson with its evidence |
-| `lesson.accept`, `lesson.reject` | `WRITE` | `none` | Decides a proposed lesson |
+| `lesson.accept`, `lesson.reject` | `WRITE` | `none` | Decides a proposed lesson. One that nobody decides is applied by default after the organization's wait, unless it rests on text from outside (§7.3) |
 | `lesson.rollback` | `DANGER` | `confirm` | Removes a lesson's change from the instructions |
 | `lesson.shared_get` | `READ` | `none` | The exact record that left, or would leave |
 | `instruction.list`, `instruction.get` | `READ` | `none` | The layers, and the assembled prompt for a role, with placeholders |
@@ -587,6 +654,16 @@ Main registry, groups `knowledge`, `lesson`, `instruction` and `settings`
 | `instruction.case_list` | `READ` | `none` | The organization's saved cases for the test bench |
 | `instruction.case_save`, `instruction.case_remove` | `WRITE` | `none` | Saves or changes a case, or takes one off the test bench |
 | `settings.update` | `WRITE` | `none` | `lesson_review`, `share_lessons`, and the organization's own level, for its admins |
+
+Four operations of [28-running-alone.md](28-running-alone.md) (§4 and §7) carry what this
+chapter decides by default and where it is read. That chapter holds their lines.
+
+| Name | Effect | Release | Does |
+|---|---|---|---|
+| `decision.list` | `READ` | `none` | What waits for a person, and what will be decided without one, and when. A proposed lesson is in it with its `answer_by`, or as one that keeps waiting |
+| `decision.undo` | `WRITE` | `none` | Undoes a decision that was taken by default. For a lesson it takes the item out of the instructions again, as `lesson.rollback` does (§7.3) |
+| `weekly.get` | `READ` | `none` | The weekly review of one week, with what was learned in it (§7.4) |
+| `weekly.close` | `WRITE` | `none` | Closes the review of one week |
 
 Admin registry. The groups `knowledge`, `review`, `instruction`, `playbook`, `evaluation`
 and `level` are in the first design. `venue` is a new admin group, since the first design
@@ -637,7 +714,16 @@ that customer's access log ([01-operations-and-mcp.md](01-operations-and-mcp.md)
 - The grader is never the agent whose work or instruction is judged.
 - A page read during research is data. It cannot add or change an item.
 - A customer's run never becomes a platform evaluation case.
-- A lesson cannot loosen the release rule, the autonomy table or a rulebook entry.
+- A lesson cannot loosen the release rule, the autonomy table or a rulebook entry, and it
+  cannot give, widen, renew or resume a standing approval.
+- A lesson that rests on text from outside is never applied automatically or by default. A
+  member decides it. Whether it rests on such text is decided by code from its evidence.
+- The default of D61 reaches an organization's own lessons only. Nothing in shared
+  knowledge, the platform's instructions, a playbook or the rulebook is ever decided by
+  default.
+- No fact is confirmed by default, and no lesson adds one. A missing fact is worked around:
+  the draft is written without the claim.
+- A decision taken by default is never evidence of what a person wants.
 
 ## 19. Differences by product type
 
@@ -658,8 +744,11 @@ that type.
 | A research run finds nothing, or fails | The item keeps its date and becomes stale when due. Stale items are still used, and marked |
 | Two sources disagree | The item's confidence drops and the proposal shows both. The reviewer decides, and may keep both conditions in "works when" and "fails when" |
 | A page tries to instruct the Researcher | It is data. The run can only return findings, and a person reviews each |
-| The reviewer does not answer | Nothing changes. A proposal expires after 90 days. A provisional tightening of the rulebook stays in force meanwhile |
-| The person does not decide a lesson | It expires after 28 days. Nothing was applied |
+| The reviewer does not answer | Nothing changes. A proposal expires after 90 days. A provisional tightening of the rulebook stays in force meanwhile. Nothing in the platform's review is decided by default |
+| The person does not decide a lesson | After the organization's wait it is applied by default, marked, and listed in the weekly review under "Decided without you" with Undo (§7.3). A lesson that rests on text from outside keeps waiting and expires after 28 days: nothing was applied |
+| A lesson applied by default was wrong | Undo, in the weekly review or on Lessons (`decision.undo`): its item is taken out and the lesson is Rolled back. If nobody undoes it, it still fails its check like any lesson |
+| A rulebook entry is tightened where a standing approval is active | The standing approval pauses itself (`rule_changed`) and a `stop` notice goes to a person. Nothing leaves there by itself until a person has read the change and resumed it (§12) |
+| A fact is withdrawn or changed | Every standing approval whose drafts rest on it pauses itself (`fact_changed`). Drafts are written without the claim until a person confirms a fact again |
 | A lesson was wrong | It fails its check, and after two failures a rollback is offered. Its version stays in history |
 | A playbook version makes things worse | The 28-day watch raises an alert, and a platform admin rolls back in one step. Runs record their versions, so the affected drafts can be listed |
 | A record might identify its source | It does not leave. The lesson stays the organization's own, and Lessons says why |
@@ -667,7 +756,7 @@ that type.
 | A grader's provider is down | The comparison waits. No candidate is promoted without it |
 | A rules page cannot be read | The entry becomes unverified, with the fallbacks of §12 |
 | An organization's level is lowered | The same history is filtered more. Nothing is deleted |
-| An organization vetoes a tactic that a running campaign uses | Tasks already released go on. Tasks not yet released are held, and the supervisor plans again |
+| An organization vetoes a tactic that a running campaign uses | Tasks already released go on. Tasks not yet released are held, also those a standing approval would have released, and the supervisor plans again |
 | A dated change arrives early | A Watch run or an admin sets the new date. Items and entries that depend on it go to review at once |
 
 ## 21. Build order
@@ -677,8 +766,8 @@ Tied to [06-phases.md](06-phases.md) §2.
 | Phase | Contents |
 |---|---|
 | 1 | The seed in `knowledge/`, `knowledge_items` with sources, retrieval for the Planner, the first rulebook entries with 2026-12-25 as their verified date, the instruction layers as items with versions, Knowledge as a read-only screen. Until the admin app exists, shared knowledge and the rulebook change only by a reviewed change to the seed files |
-| 2 | The organization's layers in the Drafter's prompt, with versions. Runs record the versions they used |
+| 2 | The organization's layers in the Drafter's prompt, with versions. Runs record the versions they used. With the first standing approvals: a tightened rulebook entry trips `rule_changed` and a withdrawn or changed fact trips `fact_changed` ([28-running-alone.md](28-running-alone.md) §2.4). The weekly review is built in this phase |
 | 3 | Insights and mechanism checks, which lessons will need |
 | 7 | The observability ceiling with its subjects and placeholders. AdminKnowledge, AdminInstructions and AdminRulebook. Scan, Verify and Watch runs. The evaluation suites, begun by hand in phase 1 ([22-agent-specs.md](22-agent-specs.md) §18), on AdminEvaluations |
-| 8 | `org_lessons` and the ledger, Lessons, pin and veto, the test bench, the comparison and the gate, shadow runs, sharing with the record of §9. Done when a lesson from results changed an instruction after winning its comparison |
+| 8 | `org_lessons` and the ledger, Lessons, pin and veto, the test bench, the comparison and the gate, shadow runs, sharing with the record of §9. Lessons applied by default after the organization's wait, with their mark, their Undo and their place in the weekly review (§7.3, §7.4). Done when a lesson from results changed an instruction after winning its comparison |
 | 9 | Default levels by plan, before anyone else is let in |

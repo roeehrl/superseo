@@ -155,7 +155,7 @@ LOGO = ('<svg class="logo" viewBox="0 0 26 26" aria-hidden="true">'
 APP_NAV = [
  ("Work", [("today", "Today", "home", "Main", None), ("approvals", "Approvals", "approve", "Approvals", ("4", True)),
            ("inbox", "Inbox", "inbox", "Inbox", ("7", False)), ("calendar", "Calendar", "calendar", "Calendar", None),
-           ("chats", "Chats", "chat", "Chats", None)]),
+           ("chats", "Chats", "chat", "Chats", None), ("review", "Weekly review", "compass", "WeeklyReview", None)]),
  ("Products", [("mrfix", "MrFix", "@mrfix", "ProductOverview", None), ("pad", "Pad", "@pad", "ProductStores", None),
                ("hopsesh", "hopsesh", "@hopsesh", "ProductOpenSource", None), ("products", "All products", "box", "Products", None)]),
  ("Reach", [("opportunities", "Opportunities", "radar", "Opportunities", ("12", False)), ("placements", "Placements", "pin", "Placements", None),

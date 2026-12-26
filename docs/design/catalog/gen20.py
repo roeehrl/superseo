@@ -9,6 +9,7 @@ G = os.path.dirname(os.path.abspath(__file__)) + os.sep
 OUT = os.path.normpath(os.path.join(G, '..', '20-operation-catalog.md'))
 EFF = {'R': 'READ', 'W': 'WRITE', 'D': 'DANGER'}
 REL = {'n': '`none`', 'c': '`confirm`', 'p': '`person`', 's': '`confirm` or `person`'}
+WHY = ['credential', 'secret', 'runner', 'login', 'member', 'handoff', 'approval', 'guard', 'alone', 'viewas', 'page']
 
 def load(path):
     groups, cur = [], None
@@ -30,6 +31,7 @@ def load(path):
         never = None
         if a != 'y':
             _, nscreen, why = a.split(':')
+            assert why in WHY, line
             never = (nscreen, why)
         cur['ops'].append(dict(name=name, e=e, r=r, never=never, role=role, screen=screen, sentence=sentence))
     return groups
@@ -55,6 +57,15 @@ def counts(groups):
             c[(o['e'], o['r'])] += 1
             if o['never']:
                 c['never'] += 1
+            else:
+                # The level an agent login needs (chapter 20 §1). A `never` line opens at no level.
+                c['open'] += 1
+                if o['e'] == 'R':
+                    c['read_only'] += 1
+                elif o['role'] in ('Admin', 'Owner'):
+                    c['administer'] += 1
+                else:
+                    c['operate'] += 1
             c['all'] += 1
     return c
 
@@ -75,6 +86,10 @@ count_table = '\n'.join([
     crow('`DANGER`, release `confirm` or `person` by the state of the record', ('D', 's')),
     crow('**All lines**', 'all'),
     crow('Of these, `agents: never`', 'never'),
+    crow('Of these, open to an agent', 'open'),
+    crow('Open to an agent login at Read only', 'read_only'),
+    f"| Added at Operate (main server only) | {cm['operate']} | | {cm['operate']} |",
+    f"| Added at Administer | {cm['administer']} | {ca['operate'] + ca['administer']} | {cm['administer'] + ca['operate'] + ca['administer']} |",
     f"| Groups | {len(main)} | {len(admin)} | {len(main) + len(admin)} |",
 ])
 
@@ -91,6 +106,10 @@ if sys.argv[1:] != ['--check']:
 
 person_lines = ', '.join(f"`{o['name']}`" for g in main for o in g['ops'] if o['r'] == 'p')
 person_admin = ', '.join(f"`{o['name']}`" for g in admin for o in g['ops'] if o['r'] == 'p')
+# The `person` lines that can answer `released` under a standing approval say so in their sentence.
+standing = [o['name'] for g in main for o in g['ops'] if o['r'] == 'p' and '`released_under`' in o['sentence']]
+waiting = [o['name'] for g in main for o in g['ops'] if o['r'] == 'p' and '`released_under`' not in o['sentence']]
+assert all('`released_under`' not in o['sentence'] for g in admin for o in g['ops'])
 
 tpl = open(G + 'tpl20.md').read()
 rep = {
@@ -102,8 +121,11 @@ rep = {
     '{{NEVER_MAIN}}': str(cm['never']), '{{NEVER_ADMIN}}': str(ca['never']),
     '{{PERSON_MAIN}}': person_lines, '{{PERSON_ADMIN}}': person_admin,
     '{{N_PERSON_MAIN}}': str(cm[('D', 'p')]),
+    '{{N_STANDING}}': str(len(standing)), '{{STANDING_LINES}}': ', '.join(f"`{n}`" for n in standing),
+    '{{N_WAITING}}': str(len(waiting)), '{{WAITING_LINES}}': ', '.join(f"`{n}`" for n in waiting),
+    '{{OPEN_MAIN}}': str(cm['open']), '{{OPEN_ADMIN}}': str(ca['open']),
 }
-for why in ['credential', 'secret', 'runner', 'login', 'member', 'handoff', 'approval', 'guard', 'viewas', 'page']:
+for why in WHY:
     rep['{{NEVER_M_%s}}' % why] = never_lines(main, why)
     rep['{{NEVER_A_%s}}' % why] = never_lines(admin, why)
 for k, v in rep.items():

@@ -35,9 +35,9 @@ def esc(s):
 
 
 class Card:
-    def __init__(self, cid, x, y, w, h, kind, lines, name=None, diamond=False, small=False):
+    def __init__(self, cid, x, y, w, h, kind, lines, name=None, diamond=False, small=False, left=False):
         self.id, self.x, self.y, self.w, self.h = cid, int(x), int(y), int(w), int(h)
-        self.kind, self.lines, self.diamond, self.small = kind, lines, diamond, small
+        self.kind, self.lines, self.diamond, self.small, self.left = kind, lines, diamond, small, left
         self.name = name or plain(lines[0])
 
     @property
@@ -68,13 +68,15 @@ class Diagram:
     def __init__(self, name, title, sub, row, order, w, h, source="", sheet=0):
         self.name, self.title, self.sub, self.row, self.order = name, title, sub, row, order
         self.w, self.h, self.source, self.sheet = int(w), int(h), source, sheet
+        self.sheets = 12        # how many diagrams there are; gen.py sets it from its list
         self.cards, self.edges, self.labels, self.lanes, self.rules = {}, [], [], [], []
         self.problems, self.legend_extra = [], []
         self.boxes, self.raws = [], []
         self.top = 208          # first y available to the drawing, under the header
 
     # ------------------------------------------------------------ building
-    def card(self, cid, x, y, w, h, kind, lines, name=None):
+    def card(self, cid, x, y, w, h, kind, lines, name=None, left=False):
+        """left: the text is set from the left edge, for a card that lists numbered lines."""
         if isinstance(lines, str):
             lines = [lines]
         need = len(lines) * 20 + 18
@@ -85,7 +87,7 @@ class Diagram:
                 self.problems.append(f"card {cid}: not whole px")
         if w % 2 or h % 2:
             self.problems.append(f"card {cid}: odd size {w}x{h}")
-        self.cards[cid] = Card(cid, x, y, w, h, kind, lines, name)
+        self.cards[cid] = Card(cid, x, y, w, h, kind, lines, name, left=left)
         return self.cards[cid]
 
     def diamond(self, cid, cx, cy, w, h, lines, name=None):
@@ -311,8 +313,9 @@ class Diagram:
                   f"background: {bg}; border: {bd}; border-radius: 6px; font-size: 13px; line-height: 16px{fg}")
         else:
             bg, bd, _ = KINDS[c.kind]
+            al = "justify-content: flex-start; text-align: left" if c.left else "justify-content: center; text-align: center"
             st = (f"position: absolute; left: {c.x}px; top: {c.y}px; width: {c.w}px; height: {c.h}px; box-sizing: border-box; "
-                  "padding: 8px 12px; display: flex; align-items: center; justify-content: center; text-align: center; "
+                  f"padding: 8px 12px; display: flex; align-items: center; {al}; "
                   f"background: {bg}; border: {bd}; border-radius: 6px; font-size: 14px; line-height: 20px")
         return f'<div style="{st}"><span>{body}</span></div>'
 
@@ -384,6 +387,6 @@ class Diagram:
             o.append(f'<div{cls} style="position: absolute; left: {l["x"]}px; top: {l["y"]}px; width: {l["w"]}px; {st}">{l["text"]}</div>')
         if self.source:
             o.append(f'<div class="eyebrow" style="position: absolute; left: 64px; top: {H - 80}px; white-space: nowrap">{self.source}</div>')
-            o.append(f'<div class="eyebrow" style="position: absolute; left: {W - 64 - 200}px; top: {H - 80}px; width: 200px; text-align: right">Workflows · {self.sheet:02d} of 10</div>')
+            o.append(f'<div class="eyebrow" style="position: absolute; left: {W - 64 - 200}px; top: {H - 80}px; width: 200px; text-align: right">Workflows · {self.sheet:02d} of {self.sheets:02d}</div>')
         o.append("</div>")
         return "\n".join(o) + "\n"

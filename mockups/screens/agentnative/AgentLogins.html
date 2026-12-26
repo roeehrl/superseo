@@ -175,8 +175,8 @@ crumbs: Codonic / Settings / Agent logins
         <div class="row spread"><h3 class="lg">Read only</h3><span class="tag">30 days, renewing</span></div>
         <p class="small dim pretty">Looks and never changes. Products, plans, drafts, numbers, runs, the queue and the catalog of operations.</p>
         <div class="col g6">
-          <div class="row spread small"><span class="row g6"><span class="tag">READ</span></span><span class="mono">181 of 458</span></div>
-          <div class="prog"><i style="width: 39.5%"></i></div>
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span></span><span class="mono">190 of 482</span></div>
+          <div class="prog"><i style="width: 39.4%"></i></div>
         </div>
         <ul class="col g6 small">
           <li class="row top g8">[[ic:check s14]]<span>Holds <span class="mono">superseo_read</span> and the reading tools</span></li>
@@ -186,14 +186,14 @@ crumbs: Codonic / Settings / Agent logins
       </div>
       <div class="col g12" style="background: var(--card); padding: 18px 20px; box-shadow: inset 0 0 0 2px var(--sea)">
         <div class="row spread"><h3 class="lg">Operate</h3><span class="chip sea">This login</span></div>
-        <p class="small dim pretty">Does the daily work with you: registers products, saves drafts, records placements, starts runs, asks for approvals.</p>
+        <p class="small dim pretty">Does the daily work with you: registers products, saves drafts, records placements, starts runs, asks for approvals, and proposes, pauses or ends a standing approval.</p>
         <div class="col g6">
-          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">378 of 458</span></div>
-          <div class="prog sea"><i style="width: 82.5%"></i></div>
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">394 of 482</span></div>
+          <div class="prog sea"><i style="width: 81.7%"></i></div>
         </div>
         <ul class="col g6 small">
           <li class="row top g8">[[ic:check s14]]<span>A <span class="mono">confirm</span> operation needs <span class="mono">confirm: true</span>, after it asked you</span></li>
-          <li class="row top g8">[[ic:check s14]]<span>A <span class="mono">person</span> operation answers <span class="mono">pending_approval</span> and waits for your click</span></li>
+          <li class="row top g8">[[ic:check s14]]<span>A <span class="mono">person</span> operation answers <span class="mono">pending_approval</span> and waits for your click, or <span class="mono">released</span> inside a standing approval you gave. Text the agent wrote always waits</span></li>
           <li class="row top g8">[[ic:check s14]]<span>30 days, renewing while it is used</span></li>
         </ul>
       </div>
@@ -201,13 +201,13 @@ crumbs: Codonic / Settings / Agent logins
         <div class="row spread"><h3 class="lg">Administer</h3><span class="tag buff">8 hours</span></div>
         <p class="small dim pretty">Also the organization’s settings: the autonomy table, per-site routes, budgets, the observability switch.</p>
         <div class="col g6">
-          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">434 of 458</span></div>
-          <div class="prog"><i style="width: 94.8%"></i></div>
+          <div class="row spread small"><span class="row g6"><span class="tag">READ</span><span class="tag" style="background: var(--wash-2); border-color: transparent; color: var(--ink)">WRITE</span><span class="tag" style="background: var(--danger-wash); border-color: transparent; color: var(--danger)">DANGER</span></span><span class="mono">452 of 482</span></div>
+          <div class="prog"><i style="width: 93.8%"></i></div>
         </div>
         <ul class="col g6 small">
           <li class="row top g8">[[ic:check s14]]<span>Offered to admins and the owner only, and never preselected</span></li>
           <li class="row top g8">[[ic:clock s14]]<span>Ends after 8 hours. Then you approve again</span></li>
-          <li class="row top g8">[[ic:lock s14]]<span>The last 24 operations are open to no agent</span></li>
+          <li class="row top g8">[[ic:lock s14]]<span>The last 30 operations are open to no agent</span></li>
         </ul>
       </div>
     </div>
@@ -250,13 +250,25 @@ crumbs: Codonic / Settings / Agent logins
           <tr>
             <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Give an approval, or send one back</span></div></th>
             <td><div class="cell2 mono small" style="gap: 2px"><span>approval.give</span><span>approval.send_back</span></div></td>
-            <td class="small dim">Nothing goes out in your name without your own click on the exact text. An agent can bring you to the request. It cannot press the button.</td>
+            <td class="small dim">Nothing goes out in your name without your yes: your own click on the exact text, or a standing approval you gave. An agent can bring you to the request. It cannot press the button.</td>
             <td class="small"><a class="link" href="Approvals.dc.html">Approvals</a>, or the phone notification</td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Give, renew or resume a standing approval</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>standing.give</span><span>standing.renew</span><span>standing.resume</span><span>standing.decline</span></div></td>
+            <td class="small dim">A standing approval lets what passes every check leave without a click for each item, so only a person gives one, renews it, or resumes it after it paused itself. An agent can propose one, make it stricter, pause it or end it, which only make releasing safer.</td>
+            <td class="small"><a class="link" href="StandingApprovals.dc.html">Standing approvals</a></td>
+          </tr>
+          <tr>
+            <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Let the platform act alone</span></div></th>
+            <td><div class="cell2 mono small" style="gap: 2px"><span>venue.autopost_set</span><span>account.code_source_set</span></div></td>
+            <td class="small dim">Posting as you on a by-hand site and entering sign-in codes for an account are switches only a person turns. An agent can read both, and queue a task that asks you.</td>
+            <td><div class="cell2 small"><a class="link" href="VenueDetail.dc.html">The place’s own page</a><a class="link" href="Accounts.dc.html">Accounts and browser</a></div></td>
           </tr>
           <tr>
             <th scope="row"><div class="cell">[[ic:lock s14]]<span class="strong">Type in a hand-off</span></div></th>
             <td><div class="cell2 mono small" style="gap: 2px"><span>browser.handoff_take</span><span>browser.handoff_return</span></div></td>
-            <td class="small dim">A CAPTCHA, a device approval or a passkey needs the person, in the live browser view.</td>
+            <td class="small dim">A code sent by SMS, a CAPTCHA, a device approval or a passkey needs the person, in the live browser view.</td>
             <td class="small"><a class="link" href="BrowserSession.dc.html">The browser session</a></td>
           </tr>
           <tr>
@@ -274,7 +286,7 @@ crumbs: Codonic / Settings / Agent logins
         </tbody>
       </table>
     </div>
-    <div class="card-f">[[ic:eye s14]]<span>Reading is not locked. Members, billing state, connection health, the vault’s list of entries without their values and this list of logins are ordinary <span class="mono">READ</span> operations. Each locked call answers with the reason and the link to its screen. <a class="link" href="Operations.dc.html">All 458 operations</a></span></div>
+    <div class="card-f">[[ic:eye s14]]<span>Reading is not locked. Members, billing state, connection health, the vault’s list of entries without their values and this list of logins are ordinary <span class="mono">READ</span> operations. Each locked call answers with the reason and the link to its screen. <a class="link" href="Operations.dc.html">All 482 operations</a></span></div>
   </section>
 
   <div class="sechead mt8"><span class="idx">03</span><h2>Connect another, or look back</h2><span class="rule"></span></div>

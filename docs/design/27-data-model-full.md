@@ -1,8 +1,9 @@
 # 27 — The data model, complete
 
 Every table of the platform in one list. [02-data-model.md](02-data-model.md) named the first
-tables. Chapters 07 to 26 each added tables and fields and marked them new. This chapter
-gathers them: for each table who owns it, which wall it sits behind, what one row is, its key
+tables. Chapters 07 to 26 each added tables and fields and marked them new, and
+[28-running-alone.md](28-running-alone.md) added the records by which the platform works
+alone for days (D59 to D62). This chapter gathers them: for each table who owns it, which wall it sits behind, what one row is, its key
 fields, and how long rows are kept where a chapter says so. It adds tables of its own only
 where a chapter plainly needed a record that no chapter had named. Those are owned by this
 chapter, marked "New, 27 §22", and listed in §22 with the reason for each.
@@ -58,13 +59,16 @@ organization is deleted, which removes the organization's rows and files as a un
 | `identities` | 02 §4 | Person | One person who can sign in | The Google identity or the email address | |
 | `organizations` | 02 §4 | Organization | One customer | Name, plan, time zone, languages | Deleting it is a `person` release |
 | `memberships` | 02 §2 and §4 | Organization | One person in one organization | The role: owner, admin, member or viewer | Removing one ends that person's sessions and agent logins at once (24 §4) |
-| `org_settings` | 02 §4. Fields from [23](23-guardrail-catalog.md) §15, 24 §3, [16](16-knowledge-and-learning.md) §4 | Organization | The settings of one organization | The observability ceiling set by the platform and the organization's own switch, `autonomy`, `breakpoints`, `approver_rule` (`any_member`, `admins`, `account_owner`), the sign-in setting, how long an approval waits (1 to 14 days), `lesson_review` (review, auto), `share_lessons` (on, off) | |
+| `org_settings` | 02 §4. Fields from [23](23-guardrail-catalog.md) §15, 24 §3, [16](16-knowledge-and-learning.md) §4, [28](28-running-alone.md) §4 and §8.2 | Organization | The settings of one organization | The observability ceiling set by the platform and the organization's own switch, `autonomy`, `breakpoints`, `approver_rule` (`any_member`, `admins`, `account_owner`), the sign-in setting, how long an approval waits (1 to 14 days), `lesson_review` (review, auto), `share_lessons` (on, off), `default_wait_hours` (how long a decision waits for a person: 24 by default, 0 to 168, D61), `backup_person_id` (the member who is also told when a `stop` notice is not acted on in 4 hours) | |
 | `invitations` | New, 27 §22. Used by [24](24-security.md) §4 | Organization | One invitation of one email address to one organization | `email`, `role`, `invited_by` (empty when the platform invited the first owner with `customer.invite`), the hash of its token, `state` (`open`, `accepted`, `cancelled`, `expired`), `expires_at` | An open invitation expires after 7 days (**Assumed**) |
 | `gui_prefs` | 02 §4. `mode` and `theme` from [20](20-operation-catalog.md) §3 `gui` | Person | One person's own settings in one app | The identity, the app, the showing level, `mode` (`simple`, `power`), `theme` (`day`, `night`). The admin app has no mode | |
-| `notifications` | 02 §4, [05](05-apps.md) §6 | Organization | One notice sent to one person | Who, what about, the channel, when read | |
-| `notification_prefs` | New, 27 §22. Used by 05 §6 | Organization | One person's switch for one kind of event on one channel, in one organization | The membership, the kind of event, the channel (`push`, `email`, `in_app`), on or off. A missing row means the default | |
-| `notification_schedules` | New, 27 §22. Used by 05 §6 | Organization | One person's quiet hours and the time of their daily digest, in one organization | The membership, `quiet_from`, `quiet_until`, the time zone, `digest_at`. A missing row, or an empty field, means off | |
-| `devices` | 02 §4 | Person | One phone registered for push | The push token | |
+| `notifications` | 02 §4, [05](05-apps.md) §6, [28](28-running-alone.md) §8. `state` from 21 §27 | Organization | One notice: one thing that people of the organization are told about, to act on or to know. A notice is one row however many people and channels it reaches | `event` (the event that raised it), the record it is about, `urgency` (`stop`, `needs_you`, `fyi`), `belongs_to` (the membership it goes to first), `state` (`sent`, `nudged`, `escalated`, `snoozed`, `acted`, `closed`), `next_nudge_at`, `snoozed_until` and `snoozed_by` ("Leave it until", set with `notification.snooze`), `acted_at`, `acted_by`. At most one notice that is not `acted` or `closed` exists for one event and one record | |
+| `notification_rules` | New, 28 §8.4 | Platform | The platform's rule for one event | `event`, `urgency`, `channels` (`in_app`, `push`, `email`, `digest`), the nudge times, who is reached: the person it belongs to, the backup person after 4 hours, every owner after 24. Read with `notification.rule_list` | Changed with a release. No operation writes it ([20](20-operation-catalog.md) §4) |
+| `notification_deliveries` | New, 28 §8.4 | Organization, log, monthly | One send of one notice to one person on one channel | The notice, the membership, `channel` (`in_app`, `push`, `email`, `digest`), `step` (`first`, `nudge`, `escalation`), `due_at` (when the step was due: with the notice, the membership and the channel it is unique, so a job that runs twice sends once), `sent_at`, `opened_at`, `failed_reason` (set when the channel could not deliver, or the mail service reported a bounce: [05](05-apps.md) §6.8). Whether the notice was acted on, and by whom, is read from its notice. Read with `notification.delivery_list` | 90 days (**Assumed**) |
+| `notification_prefs` | New, 27 §22. Used by 05 §6 | Organization | One person's switch for one kind of event on one channel, in one organization | The membership, the kind of event, the channel (`push`, `email`, `in_app`), on or off. A missing row means the default, which is the channels of the event's row in `notification_rules`. A channel may be off for a `needs_you` or an `fyi` notice. The last remaining channel of a `stop` notice cannot be turned off | |
+| `notification_schedules` | New, 27 §22. Used by 05 §6 | Organization | One person's quiet hours, the time of their daily digest and the day of their weekly review, in one organization | The membership, `quiet_from`, `quiet_until`, the time zone, `digest_at`, `review_day` (new, 28 §7: the day of the week the person chose for the weekly review). A missing row, or an empty field, means off. Quiet hours never hold a `stop` notice | |
+| `weekly_reviews` | New, 27 §22. Used by [28](28-running-alone.md) §7 | Organization | One person's weekly review of one week | The membership, `week_start`, `opened_at` (set the first time `weekly.get` is read for that week on the person's own session), `closed_at` (set by `weekly.close`), and the counts it showed: what went out by itself, what was decided without the person, what is asked. One row for a membership and a `week_start` | |
+| `devices` | 02 §4 | Person | One phone registered for push, or one desktop browser where the person allowed web push | The push token, or the browser's push subscription | |
 
 ## 3. Products, and what the platform knows of a product
 
@@ -72,20 +76,20 @@ organization is deleted, which removes the organization's rows and files as a un
 |---|---|---|---|---|---|
 | `products` | 02 §4. `state` from [21](21-state-machines.md) §2. `key` from [18a](18a-screens-product-work.md) §4 | Organization | One thing to be discovered | `key` (a short key, lower case, unique in its organization, set at registration and never changed, used in addresses as `/p/:product`), `type` (`store_app`, `browser_extension`, `desktop_plugin`, `open_source`, `appliance`, `business_platform`), `state` (`registered`, `learning`, `profile_proposed`, `planning`, `plan_proposed`, `planned`, `archived`), `weekly_minutes` | |
 | `product_sources` | 02 §4, [04](04-connections-and-browser.md) §2 | Product | One link, repository or store page of a product | What was learned from it. For a repository the GitHub App installation, `pr_paths`, `pr_base_branch`. For a store listing the store, the item's id and the storefront. `is_demo` | |
-| `product_profile` | 02 §4 | Product | One version of what the platform understands about the product | The version, the open questions, `traits` ([08](08-playbooks.md) §1) | |
+| `product_profile` | 02 §4 | Product | One version of what the platform understands about the product | The version, the open questions, `traits` ([08](08-playbooks.md) §1). Each open question carries when it was asked, `answer_by` and `default_action`, which for a question is always `write_without`: drafts are written without the claim, and the question stays open (28 §4) | |
 | `facts` | 02 §4, [23](23-guardrail-catalog.md) §4 | Organization, or product where narrower | One true statement a draft may make | The statement, its source, `state` (`proposed`, `confirmed`, `rejected`, `retired`). Retiring a fact marks every waiting draft that cites it as stale | |
 | `never_say` | 02 §4, 23 §5 | Organization, or product where narrower | One thing that is never said | The phrase or topic | |
 | `name_rules` | New, 23 §5 | Organization, or product where narrower | One name and how a draft may use it: the organization's part of the names and trademarks check | `kind` (`own_name`: how one of the product's own names is written. `other_product`: another product a draft may name), the spelling to use, who set it and when. Read with `fact.names_get` and set with `fact.names_set` | |
-| `audiences` | 02 §4. Outreach fields from [14](14-engine-outreach.md) §3.1 | Product | One defined group of people | `traits`, `roles`, `disqualifiers`, `signals`, each written so that a public fact can check it | |
+| `audiences` | 02 §4. Outreach fields from [14](14-engine-outreach.md) §3.1 | Product | One defined group of people | `traits`, `roles`, `disqualifiers`, `signals`, each written so that a public fact can check it. A proposed one carries `answer_by`, `default_action` and `defaulted_at` (28 §4) | |
 
 ## 4. Plans, campaigns and tasks
 
 | Table | Owned by | Wall | One row is | Key fields | Kept |
 |---|---|---|---|---|---|
 | `plans` | 02 §4 | Product | The current plan of one product | The product | |
-| `plan_items` | 02 §4, [07](07-blueprint.md) §2, 21 §3 | Product | One thing worth doing, with its decision record | What is proposed, the reasoning, dated evidence, rejected alternatives, confidence, gate, lead time, mechanism, how we will know, effort, `state` (`proposed`, `accepted`, `running`, `done`, `disputed`, `withdrawn`), `gate_state` (`open`, `blocked_until`, `blocked_on`, `unknown`), the knowledge items and lessons it rests on. A withdrawn item keeps its reason | |
-| `campaigns` | 02 §4, 21 §5 | Product | A plan of action for one product and one audience (D7) | `state` (`proposed`, `active`, `paused`, `finished`, `discarded`), `kind` (`ongoing`, `launch`) | |
-| `tasks` | 02 §4, 07 §3 and §4, 21 §4 | Product | One piece of work in the queue | `kind` and `engine` (§21), `plan_item_id`, venue, route, text tier, due date, owner, `state` (`scheduled`, `preparing`, `needs_person`, `held`, `sending`, `done`, `skipped`, `not_posted`, `cancelled`), `queue_group` (`approve`, `post_by_hand`, `unblock`), `held_reason`, `remind_at`, `gates` | |
+| `plan_items` | 02 §4, [07](07-blueprint.md) §2, 21 §3. The default from 28 §4 | Product | One thing worth doing, with its decision record | What is proposed, the reasoning, dated evidence, rejected alternatives, confidence, gate, lead time, mechanism, how we will know, effort, `state` (`proposed`, `accepted`, `running`, `done`, `disputed`, `withdrawn`), `gate_state` (`open`, `blocked_until`, `blocked_on`, `unknown`), the knowledge items and lessons it rests on, `answer_by`, `default_action` (`accept`, or `wait` for an item outside the budget or one that needs a new connection), `defaulted_at`. A withdrawn item keeps its reason | |
+| `campaigns` | 02 §4, 21 §5 | Product | A plan of action for one product and one audience (D7) | `state` (`proposed`, `active`, `paused`, `finished`, `discarded`), `kind` (`ongoing`, `launch`), `answer_by`, `default_action` (`accept`, or `wait` for a campaign outside the budget or one that needs a new connection or account), `defaulted_at` | |
+| `tasks` | 02 §4, 07 §3 and §4, 21 §4 | Product | One piece of work in the queue | `kind` and `engine` (§21), `plan_item_id`, venue, route, text tier, due date, owner, `state` (`scheduled`, `preparing`, `needs_person`, `held`, `sending`, `done`, `skipped`, `not_posted`, `cancelled`), `queue_group` (`approve`, `post_by_hand`, `unblock`; on screen the third is "Would move faster with you", and `post_by_hand` is optional work), `held_reason`, `remind_at`, `gates`, `handoff_tries` (0 to 3: how often the task was tried again after its hand-off lapsed) | |
 
 ## 5. Drafts, approvals and placements
 
@@ -94,7 +98,8 @@ organization is deleted, which removes the organization's rows and files as a un
 | `drafts` | 02 §4, 21 §6 | Product | Text for one venue. For a Brief only place, a brief with no prose | `state` (`drafting`, `flagged`, `ready`, `waiting_approval`, `sent_back`, `approved`, `sent`, `stale`, `discarded`), `fields` for a place with several fields | |
 | `draft_versions` | 02 §4, 21 §6 | Product | One saved version. It never changes | The author (an agent, the person, the person's coding agent), `check_state` (`checking`, `passed`, `flagged`, `not_run`), `facts_used`, `open_slots` | |
 | `guardrail_checks` | 02 §4, 21 §7, [23](23-guardrail-catalog.md) §2 | Product | One check on one version, or on one asset | The check, `result` (`pending`, `pass`, `warn`, `fail`, `not_run`, `overridden`, `stale`), what it flagged, who accepted a flag and why | |
-| `approvals` | 02 §4, 21 §8, 24 §7 | Organization | One request for a person's yes to one exact payload | The payload and its hash, who asked, who approved, under which session, through which channel, `state` (`pending`, `approved`, `used`, `sent_back`, `expired`, `cancelled`, `void`), `expires_at`, `use_by` | A request expires 7 days after it was made unless an admin set 1 to 14. One send must happen within 72 hours of the approval (21 §8) |
+| `approvals` | 02 §4, 21 §8, 24 §7, [28](28-running-alone.md) §2.1 | Organization | One item that leaves in a person's name, or one request that waits for a person's yes to one exact payload. Every item that leaves has one row, whichever kind of yes it left under | The payload and its hash, who asked, `kind` (`item`: a person's yes for that item. `standing`: it left under a standing approval. `breakpoint`: a breakpoint made the request), `standing_approval_id`, `decided_by` (who approved; empty on a `standing` row), under which session, through which channel, `state` (`pending`, `approved`, `used`, `sent_back`, `expired`, `cancelled`, `void`), `expires_at`, `use_by`, `leaves_at`, `waits_because` (`no_standing`, `standing_paused`, `never_standing`, `check`, `second_reader`, `agent_text`, `breakpoint`, `pause`), `second_reader` (`agreed`, `disagreed`, `not_run`; empty when it was not asked) and `second_reader_reason` | A request expires 7 days after it was made unless an admin set 1 to 14. One send must happen within 72 hours of the approval (21 §8). A `standing` row is born `approved` and is never `pending` |
+| `standing_approvals` | New, 28 §2.1. `state` from 21 §8.1 | Organization | One scope a person approved once (D59): for this product, in this place, from this account, this kind of text may go out by itself, inside these caps, until this date | `product_id`, `kind` (`post_api`, `reply_api`, `review_reply`, `email_first`, `email_answer`, `listing_change`, `directory_form`, `browser_post`), `venue_id`, `account_id`, `route`, `scope`, `caps`, `budget_cents`, `spent_cents`, `starts_at`, `ends_at`, `hold_minutes`, `examples`, `fingerprint` (a hash of the scope), `state` (`proposed`, `active`, `paused`, `ended`, `declined`), `given_by`, `given_at`, `trip` (which trip paused it: `removed`, `account_warning`, `complaint`, `mail_health`, `sent_back`, `fact_changed`, `rule_changed`, `budget`; empty when a person paused it), `paused_at`, `miss_streak` (items in a row that failed a check or were refused by the second reader), who proposed it and why. For one `fingerprint` at most one row is `proposed`, and at most one is `active` or `paused` | It always ends: 28 days after it was given by default, 90 at most. The row stays after it ended |
 | `placements` | 02 §4, 21 §9 | Product | One thing that went out | The address, the route, who posted it, `state` (`recorded`, `live`, `not_found`, `removed`), `verified_by` (`api`, `listener`, `person`), `live_verified_at`, `last_checked_at`, `live_text`, `capture`, and for a pull request `pr_number` and `pr_state` (`open`, `merged`, `closed`) | |
 | `links` | [15](15-measurement.md) §3 and §9 | Product | One tagged link of one placement, or one store campaign token of one channel | `tag`, form, destination, parameters. Made with `link.mint` | |
 
@@ -106,8 +111,8 @@ organization is deleted, which removes the organization's rows and files as a un
 |---|---|---|---|---|---|
 | `venues` | 02 §4. Fields from [13](13-engine-communities.md) §3 | Platform | One rulebook entry: a network, or a community inside it where its rules differ. A store listing, a review reply box, the customer's own repository and a kind of lead under the network `email` are entries too | `listen_route`, `post_route`, `reply_route`, `text_tier`, `tier_reason`, `self_promotion`, `disclosure_maker`, `disclosure_ai`, `pacing`, `account_gates`, `stale_after_hours`, `rules_source`, `fields`, `browser_rule`, `tags`, `title_form`, `links_max`, `language`, `last_verified_at`, `verify_every_days`, `verify_state` (verified, due, unverified) | |
 | `venue_verifications` | New, [16](16-knowledge-and-learning.md) §4 and §12 | Platform | One check of one rulebook entry | The run, the pages read, the result, the diff it proposes, the decision | The pages read are kept as evidence |
-| `org_venue_overrides` | 02 §4, 13 §3 | Organization | One organization's override for one venue (D30) | The route override, a tighter tier, stricter pacing | |
-| `accounts` | 02 §4. Fields from 13 §3 and [12](12-engine-open-source.md) §3 | Organization | One connected account on one network | `handle`, `created_on`, `karma`, `standing` (`good`, `new`, `limited`, `restricted`, `unknown`), `standing_reason`, `is_brand_account`, `github_login`, promotional share, recent activity, `runs_on` (`runner_first`, `cloud_only`, `runner_only`, new, D58) | Removing an account removes its browser profiles. Its placements stay |
+| `org_venue_overrides` | 02 §4, 13 §3, [28](28-running-alone.md) §3 | Organization | One organization's override for one venue (D30, D60) | The route override, a tighter tier, stricter pacing, `autopost` (new, D60: "Let the platform post here as me" for a by-hand site. It holds the accounts it is on for, and for each who switched it on and when. Empty means off. Set with `venue.autopost_set`, by an admin, never an agent) | |
+| `accounts` | 02 §4. Fields from 13 §3 and [12](12-engine-open-source.md) §3 | Organization | One connected account on one network | `handle`, `created_on`, `karma`, `standing` (`good`, `new`, `limited`, `restricted`, `unknown`), `standing_reason`, `is_brand_account`, `github_login`, promotional share, recent activity, `runs_on` (`runner_first`, `cloud_only`, `runner_only`, new, D58), `code_source` (`none`, `authenticator`, `mailbox_rule`, `both`, new, D62: where the platform may take a sign-in code for the account. Set with `account.code_source_set`) | Removing an account removes its browser profiles. Its placements stay |
 
 A product's tie to a venue, and the conversations found there, are in §11. A product's listing
 in a place is `venue_listings`, in §8.
@@ -136,7 +141,7 @@ and `product_id`. One answer is a row of `samples` (§13).
 
 | Table | Owned by | Wall | One row is | Key fields | Kept |
 |---|---|---|---|---|---|
-| `prompt_sets` | New, 10 §3. `state` also in 21 §18 | Product | One version of the set of prompts for one product in one setting | `version`, `state` (`draft`, `waiting_release`, `released`, `retired`), `approval_id`, `setting`, `engines`, `runs_per_round`, `ends_on` | |
+| `prompt_sets` | New, 10 §3. `state` also in 21 §18 | Product | One version of the set of prompts for one product in one setting | `version`, `state` (`draft`, `waiting_release`, `released`, `retired`), `approval_id`, `setting`, `engines`, `runs_per_round`, `ends_on`, `answer_by`, `default_action` (`release` for a later version that follows a released one and keeps its engines, runs and pacing, and for the renewal of a set that ends, when it fits the sampling budget and no coding agent wrote it; `wait` for any other, the first set of a product among them), `defaulted_at` | |
 | `prompts` | New, 10 §3 | Product | One question, as a person would type it | `text`, `need`, `kind`, `origin`, `origin_ref`, `state` (`pilot`, `active`, `retired`), `added_by` | A retired prompt keeps its answers |
 | `sample_rounds` | New, 10 §3. `state` from 21 §18 | Product | One weekly round of sampling, or one extra round | `set_version`, `trigger` (`schedule`, `person`), `opens_at`, `closed_at`, `planned`, `read`, `failed`, `cost`, `state` (`planned`, `open`, `closed`, `skipped`, `stopped`) | |
 | `answer_mentions` | New, 10 §3 | Product | One product named in one answer | `sample_id`, `named_product_id`, `order`, `stance`, `described`, `quote` | As long as the product exists (10 §4.3) |
@@ -215,7 +220,7 @@ Fields are from [15-measurement.md](15-measurement.md) §3.
 | `mechanism_checks` | New, 15 §3 and §11.2 | Product | One check that a task or placement did what it must do first | The check, `due_by`, result (fired, did not fire, unknown), the evidence | |
 | `readings` | New, 15 §3 and §5 | Product | One product's reading of one 28-day block | The block, `read_at`, state (due, read, read again), the Analyst's run | |
 | `insights` | 02 §4, 15 §3, 21 §19 | Product | One thing the numbers show | `product_id`, `campaign_id`, `reading_id`, surface, kind, the sentence with its slots, evidence references, `confidence`, `confidence_reason`, mechanism, other explanations considered, `state` (`new`, `disputed`, `dismissed`, `acted`, `superseded`), `revision_id` | |
-| `revisions` | 02 §4, 15 §3, 21 §19 | Product | One proposed change to a campaign, as a diff | `campaign_id`, the insights behind it, the diff, reasoning, expected effect, risk, `state` (`proposed`, `in_discussion`, `accepted`, `applied`, `rejected`, `expired`), who decided and when | Not decided when the next 28-day reading comes: it expires |
+| `revisions` | 02 §4, 15 §3, 21 §19 | Product | One proposed change to a campaign, as a diff | `campaign_id`, the insights behind it, the diff, reasoning, expected effect, risk, `state` (`proposed`, `in_discussion`, `accepted`, `applied`, `rejected`, `expired`), who decided and when, `answer_by`, `default_action` (`accept`, or `wait` for one that discards a campaign and for one in discussion), `defaulted_at` | Accepted by default when nobody answers by `answer_by` (28 §4). One that keeps waiting expires when the next 28-day reading comes |
 
 ## 14. Knowledge and learning
 
@@ -228,7 +233,7 @@ Fields are from [16-knowledge-and-learning.md](16-knowledge-and-learning.md) §4
 | `knowledge_versions` | New, 16 §4 | Platform | One version of one item | The diff, the proposal that made it | |
 | `knowledge_support` | New, 16 §4 | Platform | For one item, how many organizations' results support or contradict it | Each organization only as a hash salted per item, so it is counted once and cannot be named | |
 | `org_knowledge_prefs` | New, 16 §4 and §6 | Organization | One organization's pin or veto of one item | The product if narrower, the reason, who, when | |
-| `org_lessons` | 02 §4, 16 §4 and §7, 21 §20 | Organization | One thing this organization's results taught | `statement`, `scope` (product, organization, proposed for the platform), `state` (`proposed`, `applied`, `waiting_review`, `rejected`, `rolled_back`, `expired`), the evidence references, the prediction to check, the instruction version it made, `shared_payload`, `shared_ref` | Not decided in 28 days: it expires |
+| `org_lessons` | 02 §4, 16 §4 and §7, 21 §20 | Organization | One thing this organization's results taught | `statement`, `scope` (product, organization, proposed for the platform), `state` (`proposed`, `applied`, `waiting_review`, `rejected`, `rolled_back`, `expired`), the evidence references, the prediction to check, the instruction version it made, `shared_payload`, `shared_ref`, `answer_by`, `default_action` (`apply`, or `wait` for a lesson that rests on text from outside), `defaulted_at` | Applied by default when nobody answers by `answer_by` (28 §4). One that keeps waiting expires after 28 days |
 | `learning_proposals` | 02 §4, 16 §4 and §10, 21 §21 | Mixed | One proposed change to knowledge or instructions, in the ledger | `kind`, `scope`, where it came from, the diff, the evidence, `eval_run_id`, `state` (`proposed`, `comparing`, `compared`, `approved`, `rejected`, `rolled_back`, `expired`), who decided, when, the version it produced. A proposal for the platform carries no organization | Not decided in 90 days: it expires (21 §21) |
 | `instructions` | 02 §4, 16 §4 and §8, 22 §1.3 | Mixed | One layer of instructions: platform, product-type playbook, organization, product, campaign or role | The layer, its items | |
 | `instruction_versions` | 02 §4, 16 §4 and §8 | Mixed | One version of a layer | The author (a person, their coding agent, a lesson, a platform admin), the diff, `state`. For one of an organization's own layers the state is `draft`, `current` or `superseded` (21 §25), and the row keeps the result of its last test on the saved cases | |
@@ -260,11 +265,11 @@ Fields are from [16-knowledge-and-learning.md](16-knowledge-and-learning.md) §4
 | `connections` | 02 §4, 04 §3, 21 §16 | Organization | One connection to a provider | Kind, scopes, where its credential lives, `state` (`connecting`, `healthy`, `degraded`, `lost`, `paused`, `removed`) | |
 | `connection_secrets` | New, 24 §8 | Organization, secret, walled | A customer's provider token | The ciphertext, encrypted with the organization's data key, with the row's id and organization bound in | |
 | `org_keys` | New, 24 §8 | Organization, secret | One organization's data key, wrapped by the master key | The wrapped key. It is wrapped again when the master key changes, once a year | |
-| `vault_entries` | 02 §4, 24 §8 | Organization, secret, walled | One sign-in secret for a cloud browser session, signed-in sessions in the cloud included (D58), sealed to the broker's or a runner's public key. On a runner the platform holds only a label (D47) | A label, a kind, when it was set, when it was last used | |
+| `vault_entries` | 02 §4, 24 §8 | Organization, secret, walled | One sign-in secret for a cloud browser session, signed-in sessions in the cloud included (D58), sealed to the broker's or a runner's public key. On a runner the platform holds only a label (D47) | A label, the origin, `kind` (`password`, or `totp_seed`, new, D62: an authenticator secret from which the broker computes a sign-in code and types it), when it was set, when it was last used | |
 | `browser_profiles` | 02 §4, 24 §10 | Organization, walled | One profile of one account in one place. At most one for an account in each place (D58) | The account, `place` (`cloud`, `runner`), `runner_id` for a runner, `state` (`signing_in`, `ready`, `needs_sign_in`), `signed_in_origins`, and for a cloud profile its file and `wrapped_key` | Removed with its account. A cloud profile's file is in no backup |
 | `browser_sessions` | 02 §4, 21 §14 | Organization | One browser session | Its task, its allow-list, `place` and `runner_id`: where it ran (new, D58), `state` (`queued`, `starting`, `running`, `handoff`, `closing`, `finished`, `stopped`, `failed`) | |
 | `recordings` | 02 §4, 24 §10 | Organization, walled | The recording of one session. A file in R2, or on the runner | The session, the file | 30 days by default, and the organization can shorten that |
-| `handoffs` | 02 §4, 21 §14 | Organization | One step that waits for a person | The session, why, `state` (`open`, `taken`, `returned`, `lapsed`, `cancelled`), `assigned_to` (the member named with `browser.handoff_assign`, if any), when each reminder went out. Nothing a person types in a hand-off is a field of any table | |
+| `handoffs` | 02 §4, 21 §14 | Organization | One step that waits for a person | The session, why, `state` (`open`, `taken`, `returned`, `lapsed`, `cancelled`), `assigned_to` (the member named with `browser.handoff_assign`, if any), when each reminder went out. Nothing a person types in a hand-off is a field of any table. A code that the broker enters itself (D62) opens no hand-off and is a field of no table either | |
 | `runners` | 02 §4, 24 §11 | Organization | One enrolled machine | Version, health, last seen | |
 | `provider_apps` | 02 §4, 24 §8 | Platform, secret | The platform's own app credentials at one provider: Google, GitHub, X and others | The credential, encrypted with the platform's data key, and quota use. Changed once a year | |
 | `provider_keys` | New, 24 §8 | Platform, secret | One model provider's key | The ciphertext, encrypted with the platform's data key. Changed every 90 days | |
@@ -281,7 +286,7 @@ Fields are from [16-knowledge-and-learning.md](16-knowledge-and-learning.md) §4
 | `mcp_calls` | 02 §4, 24 §5 and §13 | Organization, log, monthly | One call through a connector, refused ones included | Who, level, client, tool, operation, outcome, milliseconds. No bodies | |
 | `events` | 02 §4, [01](01-operations-and-mcp.md) §8, 21 §1 | Organization, monthly | One change, numbered per organization. Its name is `record.what_happened` | The record's id, the state before and after, who caused it | 14 days |
 | `audit_log` | 02 §4, 24 §13 | Organization, log, monthly | One change: the operation, the record, both identities where there are two, the outcome, the time | Ids and names, never content. A hash of each day's rows is written to R2 each night, so a later change to an old row can be shown | |
-| `access_log` | 02 §4, 24 §13 | Organization, log, monthly | One read that deserves a record: an agent reading a repository file or a mail thread, a person watching a recording, a support session, an admin operation that named the customer | Who read, what, when | |
+| `access_log` | 02 §4, 24 §13 | Organization, log, monthly | One read that deserves a record: an agent reading a repository file or a mail thread, a person watching a recording, a support session, an admin operation that named the customer, a sign-in code read by rule from the connected mailbox ("a sign-in code was read by rule from <sender>", 28 §5) | Who read, what, when | |
 | `security_events` | New, 27 §22. Used by 24 §13 | Mixed, log, monthly | One security event | `kind` (`refresh_token_reuse`, `approval_hash_mismatch`, `policy_refusal`, `runner_pass_refused`, `possible_injection`), the organization where it concerns one, the record's id, when. Ids only, never content | |
 | `idempotency_keys` | New, 27 §22. Used by 01 §9 | Organization | One write that was answered | The key, the caller, the operation, a hash of the body, the stored answer, `expires_at`. Written in the transaction of the write, so the same key with the same body returns the first answer and the same key with another body is refused | 24 hours (**Assumed**) |
 | `files` | New, 27 §22. Used by 24 §2 | Organization | One file a person can list or download: an export, an upload, a capture, an exported trace | `kind` (`export`, `upload`, `capture`, `trace`), `state` (`preparing`, `ready`, `failed`, `deleted`), its key in R2, size, type, who made it, `expires_at`. A recording and a collector's raw file have their own tables | An export: 7 days (**Assumed**). An upload or a capture: as long as an asset uses it |
@@ -389,6 +394,17 @@ chapter fixed what it may hold.
 | `org_settings` | `approver_rule` | 24 §3 | Who may approve a release (D45) |
 | `org_settings` | `lesson_review`, `share_lessons` | 16 §4 | Whether a lesson waits for a member, and whether lessons may be offered to the platform |
 | `mcp_logins` | `state`, values | 21 §17 | `pending`, `active`, `expired`, `ended`, `refused` |
+| `approvals` | `kind`, `standing_approval_id`, `decided_by` | 28 §2.1, 21 §8 | `item`, `standing` or `breakpoint`. The standing approval an item left under. Who approved: empty on a `standing` row, which no person decided one by one |
+| `approvals` | `waits_because`, `second_reader`, `second_reader_reason`, `leaves_at` | 21 §8, 23 §12.1 and §12.2 | Why an item waits for a person though a standing approval exists or might. What the second reader said. When a released item may leave: now, after the hold, or at the next free slot under a full cap |
+| `plan_items`, `campaigns`, `audiences`, `revisions`, `org_lessons`, `prompt_sets`, and each open question of `product_profile` | `answer_by`, `default_action`, `defaulted_at` | 28 §4, 21 §26 | The time by which an answer is asked: when it was proposed plus `org_settings.default_wait_hours`. What the platform does then: `accept`, `apply`, `release`, `write_without`, or `wait` for a decision that is never taken by default. When it did. `decision.undo` clears `defaulted_at` and sets `default_action` to `wait` |
+| `org_settings` | `default_wait_hours`, `backup_person_id` | 28 §4 and §8.2 | How long a decision waits, set with `settings.default_wait_set`. The backup person, set with `settings.backup_person_set` |
+| `org_venue_overrides` | `autopost` | 28 §3 | The switch "Let the platform post here as me" for a by-hand site (D60) |
+| `accounts` | `code_source` | 28 §5 | Where the platform may take a sign-in code (D62) |
+| `vault_entries` | `kind`, the value `totp_seed` | 28 §5, 24 §8 | An authenticator secret. Write-only, like every vault entry |
+| `notifications` | `event`, `urgency`, `belongs_to`, `state`, `next_nudge_at`, `snoozed_until`, `snoozed_by`, `acted_at`, `acted_by` | 28 §8, 21 §27 | A notice is now one row for one thing, with its life. Each send is a row of `notification_deliveries` |
+| `notification_schedules` | `review_day` | 28 §7 | The day of the person's weekly review |
+| `tasks` | `handoff_tries` | 21 §4, 28 §4 | A task whose hand-off lapsed is tried again 3 times at most |
+| `products`, `organizations` | `runs_alone_until`, `first_stop_at`, `first_stop`. On `products` also `streams` | 28 §6, 21 §28 | Until when the planned outward work can go on if no person does anything, and what stops first and why. A product's `runs_alone_until` is the earliest date among its running streams, and its `first_stop_at` is the same day. An organization's `first_stop_at` is the earliest date among its products and its `runs_alone_until` the latest. `streams` holds the product's streams: for each its kind of work and place, its date or that it has stopped, why, and who it waits for. Written by the job `runway.compute`, read with `queue.runway_get` |
 
 ## 20. Database roles and row-level security
 
@@ -416,7 +432,11 @@ gives the detail. The tests are in [26-testing.md](26-testing.md) §5.
   `connection_secrets`, `browser_profiles` and `recordings`.
 - Every table is listed in the table-to-shape map, `services/db/tenancy-map.ts`, with one of
   the shapes `org`, `org_private`, `platform`, `secret`, `log` or `person`. A table that is
-  missing from the map fails the build.
+  missing from the map fails the build. The tables of chapter 28 have the shapes `org`
+  (`standing_approvals`, `weekly_reviews`), `log` (`notification_deliveries`) and `platform`
+  (`notification_rules`). None of them is on the walled list. The admin app shows standing
+  approvals as counts by kind and state for each organization, and no admin route returns
+  the example drafts of one or the text of an item that left under it.
 - `person` is a sixth shape, **new** here, for a table that belongs to one person and to no
   organization: `identities`, `sessions`, `gui_prefs` and `devices`. Its policy is one line:
   the row's identity equals `app.identity_id`. A "View as" session is not a row of
@@ -424,7 +444,7 @@ gives the detail. The tests are in [26-testing.md](26-testing.md) §5.
 
 ## 21. Keys that are kept in fields
 
-Five kinds of name are written with a dot and are not operations. Each has one owner.
+Six kinds of name are written with a dot and are not operations. Each has one owner.
 
 | Kind | Form | Example | Kept in | The list is in |
 |---|---|---|---|---|
@@ -433,6 +453,7 @@ Five kinds of name are written with a dot and are not operations. Each has one o
 | Model task | `<agent>.<task>` | `analyst.read_answer` | `model_routes.task`, `model_calls` | [22-agent-specs.md](22-agent-specs.md) §16.3 |
 | Event | `<record>.<what happened>` | `approval.approved` | `events` | [21-state-machines.md](21-state-machines.md), the Event column of each machine |
 | Metric | `<source>.<measure>` | `search.clicks` | `metric_defs.key`, `metric_snapshots` | [15-measurement.md](15-measurement.md) §7 |
+| Job kind | `<area>.<what it does>` | `notify.send` | The worker's task list. No table holds it | [21-state-machines.md](21-state-machines.md) §28 |
 
 The engine keys are those of [07-blueprint.md](07-blueprint.md) §4. A playbook's prefix is not
 an engine key: the row `store.reviews` asks for tasks of the kind `stores.review_reply`, and
@@ -461,7 +482,7 @@ plan asks for it. So the search and answers engines ask for
 
 ## 22. Records that were missing, and how each was settled
 
-Twenty-two records that a chapter plainly needed and that no chapter had named. Each is settled
+Twenty-three records that a chapter plainly needed and that no chapter had named. Each is settled
 here, as **Proposed**, and has moved into its area above. This chapter owns the new tables
 until the chapter that uses one takes it over. The numbers are kept, because other chapters
 point to them.
@@ -490,6 +511,7 @@ point to them.
 | 20 | Requests for a `person` line of the admin registry | `platform_approvals`, a platform table. An organization's `approvals` hold no platform request | §18 | 24 §12 |
 | 21 | The rules that hold for every runner | A row of `platform_settings` | §18 | 24 §11 |
 | 22 | Notices from providers about the platform's own sending | `provider_notices`, a platform table of dates and kinds | §18 | 18b, `AdminAbuse` |
+| 23 | That a person held their weekly review of one week, and when | `weekly_reviews`, per person and organization. `weekly.close` needs a record to write | §2 | 28 §7 |
 
 Nothing in this list is left for the owner. Each point follows from a rule that already
 stands: the walls of [02-data-model.md](02-data-model.md) §3, support access shown in the
@@ -497,7 +519,11 @@ customer's access log (D48), and billing through NimerPay (D47). Three periods a
 **Assumed** and are tuned when the system runs: 7 days for an open invitation and for an
 export file, and 24 hours for an idempotency key. Rows 17 to 22 came with the operations
 that the screens of chapter 18b needed ([18b-screens-control-and-admin.md](18b-screens-control-and-admin.md) §7).
-A fourth period is **Assumed** with them: 90 days for the history of queries run.
+A fourth period is **Assumed** with them: 90 days for the history of queries run. Row 23
+came with [28-running-alone.md](28-running-alone.md). The three tables that chapter names
+itself, `standing_approvals`, `notification_rules` and `notification_deliveries`, are owned
+by it and are not in this list. A fifth period is **Assumed** there: 90 days for a row of
+`notification_deliveries`.
 
 ## 23. Names that were settled
 
@@ -524,6 +550,10 @@ other chapter was changed in place.
 | The key of a product in an address | A new field proposed in 18a §4 | `products.key` | 02 §4, §3 and §19 here |
 | A person's mode and theme | Kept on the device | `gui_prefs.mode` and `gui_prefs.theme`, read and set with `gui.prefs_get` and `gui.prefs_set` | 02 §4, §2 and §19 here, 20 §3 |
 | The return of a snoozed task, and the reminder of a by-hand task | No event | `task.due`, raised by the sweep. No state changes | 21 §4 |
+| An organization's override for a venue | `venue_overrides` in 28 §3 | `org_venue_overrides`, as 02 and 13 have it. The new field is `org_venue_overrides.autopost` | 28 §3 |
+| A notice | One row of `notifications` for each person and channel | One row of `notifications` for each notice. Each send to one person on one channel is a row of `notification_deliveries` | §2 and §19 here |
+| Where an account's sign-in codes come from | "`none`, `authenticator`, `mailbox_rule`, or both" in 28 §5 | `accounts.code_source` with the four values `none`, `authenticator`, `mailbox_rule`, `both` | §6 here, 20 §3 `account` |
+| Who approved | "Who approved" in plain words | `approvals.decided_by`, as 28 §2.1 names it | §5 here |
 
 Three names were marked new by more than one chapter and are one thing each:
 `audit_findings` (defined in 09 §3, named in 22 §17), `opportunities` (defined in 13 §3, named

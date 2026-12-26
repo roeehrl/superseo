@@ -12,6 +12,10 @@ point to the owner's decisions in
 Rule 7 of the design is the base of this chapter: numbers carry their source
 ([00-overview.md](00-overview.md) §1).
 
+How the platform works when nobody is there is in [28-running-alone.md](28-running-alone.md)
+(**Decided**, D59 to D62). This chapter counts that work (§7.9), and says what happens to a
+reading and its revisions when nobody answers (§12.3).
+
 | Short name | File |
 |---|---|
 | The measurement note | [analytics_measurement.md](../../research_notes/SuperSEO%20discovery%20and%20outreach%20research/analytics_measurement.md) |
@@ -29,6 +33,10 @@ stages of the loop, shared by all of them.
 Its users have small numbers. A product with 23 stars or 12 replies cannot be steered by
 percentages. So the design counts facts first (did the page get indexed, was the link used)
 and compares outcomes only over 28 days, with the range said out loud.
+
+Measurement also counts the platform's own work: how long it can go on alone, what went out
+by itself, what was held for a person and what was decided without one (§7.9). Those numbers
+say how the platform ran. They never say how a product is doing.
 
 ## 2. What makes a number worth trusting
 
@@ -63,7 +71,7 @@ Each rule in this chapter answers a finding.
 | `prompt_sets`, `sample_rounds` | New, in [10-engine-ai-answers.md](10-engine-ai-answers.md) §3 | The released prompts and the weekly rounds that AI answer samples belong to (§8) |
 | `readings` | New | One per product and 28-day block: the block, `read_at`, state (due, read, read again), the Analyst's run |
 | `insights` | Existing | `product_id`, `campaign_id`, `reading_id`, surface, kind, the sentence with its slots, evidence references, `confidence`, `confidence_reason`, mechanism, other explanations considered, `state`, `revision_id` |
-| `revisions` | Existing | `campaign_id`, the insights behind it, the diff, reasoning, expected effect, risk, `state`, who decided and when |
+| `revisions` | Existing | `campaign_id`, the insights behind it, the diff, reasoning, expected effect, risk, `state`, who decided and when. `answer_by` and `default_action` while it waits, and `defaulted_at` when it was decided without a person (§12.3) |
 
 `metric_snapshots` and `samples` are only ever added to. A corrected value is a new row that
 points at the one it replaces. Raw files are kept for 13 months by default, and an
@@ -90,7 +98,12 @@ polls.
 - A failed run is tried again with growing waits, five times in a day, then with the next
   day's run. `metric_sources.state` goes from ok to late to at risk.
 - "At risk" means a quarter of the source's memory has passed with no good run: 3 days for
-  GitHub, 9 for Apple. It queues a task and sends a notification.
+  GitHub, 9 for Apple. It queues a task and sends a `stop` notice
+  ([28-running-alone.md](28-running-alone.md) §8.1): collection from that source has stopped, and
+  days will be lost.
+- A connection for numbers whose credential or sign-in will lapse on a known day is counted
+  in "Runs alone until" before it lapses ([28-running-alone.md](28-running-alone.md) §6). So the
+  person is told while there is still time, and not on the first failed run.
 
 ### 4.2 Schedules, and what expires where
 
@@ -106,7 +119,7 @@ polls.
 | **Chrome Web Store** | Daily, one call for each dimension | The last 5 days | **After 2 months** | Free |
 | Package counters: npm, PyPI, crates.io, Homebrew | Daily | | PyPI 180 days, crates.io 90 days per version, Homebrew rolling 30, 90 and 365 days | Free |
 | Site logs through a CDN's analytics API | Daily | | 31 days at the CDN the research read | Free on its basic plan |
-| Numbers that exist only on a screen | Weekly, and on reading days. Through the browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | | Bing's AI report shows about 3 months | A browser session, and now and then a hand-off |
+| Numbers that exist only on a screen | Weekly, and on reading days. Through the browser, as the signed-in user, on the runner or in the cloud by the account's `runs_on` (D58) | | Bing's AI report shows about 3 months | A browser session. A sign-in code is entered by the broker where the account has a code source (D62). A code by SMS, a CAPTCHA, a device approval or a passkey prompt is still a hand-off |
 | Web rank readings | Weekly for each target query. Daily for up to 10 queries, for 14 days around a change | A changed reading is taken again the next day | | About $0.0012 for a first results page at one vendor's standard rate (measurement note §8) |
 | Store rank readings | Weekly for each keyword and country | The same | | About the same for a Google Play results page |
 | AI answer samples | A weekly sampling day for each product: each prompt twice on each engine, at least 6 hours apart, through the consumer interface in the browser. The work of one sampling day is a round ([10-engine-ai-answers.md](10-engine-ai-answers.md) §4.2) | A failed run is tried once more inside the round | | Browser time and one model reading per answer |
@@ -117,7 +130,10 @@ any screen shows the number. What was not read in time cannot be bought back.
 
 A paid collection is a `DANGER` operation with `confirm`
 ([01-operations-and-mcp.md](01-operations-and-mcp.md) §3). A schedule of paid readings is
-confirmed once, when it is set, and it runs inside the product's budget.
+confirmed once, when it is set, and it runs inside the product's budget. A paid collection
+that would pass the budget is not run. It keeps waiting for a person, however long nobody
+answers: what costs money beyond the budget is never decided by default (**Decided**, D61;
+[28-running-alone.md](28-running-alone.md) §4).
 
 Each engine chapter lists its own collectors in full, with the provider's limits. This table
 is the whole set on one page, and the engine chapter wins where a detail differs.
@@ -256,7 +272,7 @@ Overviews as read from search results.
 | `placement.live` | The Listener saw it, or the person said so | Same day | Yes or no, and how it was checked | That "said so" is as strong as "seen" |
 | `placement.visits` | Analytics sessions with the placement's tag, or the short link's clicks | 1 day | Visits through a link that exists in one place. Ten of them are plain evidence about that placement | Reach. Most readers never click |
 | `placement.reactions` | The network's API where it has one, the screen otherwise | 1 day | Points, likes, comments, as the place counts them | Value |
-| `conversations.started` | Replies to placements and to mail | Same day | People who answered. The count the Today screen leads with | |
+| `conversations.started` | Replies to placements and to mail | Same day | People who answered. One of the figures on the Today screen | |
 
 ### 7.7 Email and the CRM
 
@@ -269,6 +285,26 @@ conversations, outcomes, bounces, complaints, unsubscribes, stage counts.
 |---|---|---|
 | `outcome.*` | `lead.outcome_record`, or `metric.value_record` | Demos, customers, coverage. The end of a funnel that no provider reports. The source reads "entered by Dana Reyes, 11 Jan" |
 | `selfreport.source` | `metric.answer_record`, called by the product's own sign-up form or by hand | The answer to "how did you hear about us", kept word for word. Read one by one at this scale, as a hint and not as a share |
+
+### 7.9 Running alone
+
+Five numbers about the platform's own work, from [28-running-alone.md](28-running-alone.md).
+They say how the platform ran while nobody was there. Their source is the platform's own
+records, so they have no collector, no connection and no raw file: `metric.lineage` opens the
+rows that were counted. In `metric_defs` their surface is `measure`, since they belong to no
+engine. They are never a step of a funnel, and never evidence for an insight about a surface.
+
+| Metric | Source | Fresh | How to read it | Never conclude |
+|---|---|---|---|---|
+| `ops.runway_days`, for each product and for the organization | `queue.runway_get`. The worker's job `runway.compute` works it out again after every event that can move it, and once a day. The value at the end of each day is kept as a snapshot | Same day | Whole days until "Runs alone until", if no person does anything. For a product that is the earliest date among its running streams. A stream is one kind of planned outward work of one product in one place, and its date is the earliest of: the end of the standing approval it runs under, the day its planned items run out of approvals, the day its budget runs out, the day a connection or a sign-in it needs will lapse, and a decision that keeps waiting and blocks it. A stream that has already stopped has no date. For the organization it is the latest of its products' dates, and it is always read beside the organization's "First stop", the earliest of them, with what stops and what a person can do now to move it ([28-running-alone.md](28-running-alone.md) §6). Screens say "Runs alone until Mon 1 Feb" and "First stop: Thu 14 Jan", never "runway". A stream whose date is less than 2 days away raises the event `runway.low`, once, and a `stop` notice that names the stream goes out | That nothing can stop sooner: a standing approval that trips, a challenge at a sign-in or a provider's failure cannot be foreseen. That a long figure means the work is good |
+| `ops.released_standing`, by product, kind of standing approval and place | The event `standing.released`: one for each item that left under a standing approval, with the item's own row in `approvals` (`kind = standing`) | Same day | "Went out by itself": a count. "20 since Mon 4 Jan: 4 on Bluesky, 3 on Mastodon, 11 review replies, 2 on X". Every item behind the count is listed in the weekly review and by `standing.release_list` | What the items brought: that is read from each placement's own numbers (§7.6, §9.4). That more is better: the caps set the most there can be |
+| `ops.held_for_person`, by reason | Approval requests made for an item that was inside the scope of an active standing approval and still could not leave by itself ([28-running-alone.md](28-running-alone.md) §2.3) | Same day | "Held for you": a count, by reason: a check, the second reader, or the writer, which is text that a person's coding agent supplied. Read beside what went out: "20 went out, 5 were held: 3 by a check, 2 by the second reader". An item that waits for tomorrow because a cap is full is not held for a person, and is not counted | A fault: a held item is the checks doing their work. A rate, while fewer than 100 items were read (§11.1) |
+| `ops.decided_by_default`, by kind of decision | The event `decision.defaulted`, and `decision.undo` for the ones taken back | Same day | "Decided without you": decisions the platform took after the organization's wait (`default_wait_hours`) because nobody answered, such as a plan item or a revision accepted, or a lesson applied ([28-running-alone.md](28-running-alone.md) §4). Always shown with how many were undone: "4, none undone" | That the person agreed. A decision taken by default is not a person's decision, and is never evidence of what the person wants. Many undone says that the wait is too short or that the recommendations are off, and not which of the two |
+| `ops.request_wait_hours` | `approvals`: from the time a request was asked to the time a person approved it or sent it back | Same day | The median hours a request waited for a person in the window, always with the count: "median 6 hours, 14 requests". Requests that expired or were withdrawn are counted beside it, not inside it | A change from one window to the next with under 30 requests in either (§11.1). A fault of the person: a long wait for one kind of item is a reason to propose a standing approval for it |
+
+The weekly review reads these five for its week, and Today reads the first
+([28-running-alone.md](28-running-alone.md) §7). A week shows what left, whether it is live and
+whether its link was used. What it changed is still judged at the 28-day reading (§5).
 
 ## 8. Samples and ranges
 
@@ -285,7 +321,7 @@ The two chapters state one method.
 |---|---|
 | The unit | One answer to one prompt on one engine at one time, read from the consumer interface. Answers from an API differ from the product people use (AI answers note §7) |
 | How many | 8 runs of each prompt on each engine in a block: two on each of four weekly sampling days. Seven or eight runs are where a clear leader shows in the research |
-| The prompt set | Owned by the AI answers engine: needs, each in several wordings, released by a person and versioned. A prompt that changes starts a new series |
+| The prompt set | Owned by the AI answers engine: needs, each in several wordings, released by a person and versioned. The first set of a product is always released by a person. A later version, or the renewal of a set that ends, that nobody answers within the organization's wait is released for the next round by default, if it is inside the sampling budget (D61, [28-running-alone.md](28-running-alone.md) §4). A prompt that changes starts a new series |
 | What is stored | Everything in `samples` (§3), with the setting: the model label the interface showed, signed in or not, language, and the country of the address the browser used |
 | "Named" | A plain match on the product's names from its profile. A model reads only the unclear cases, and the row says which method decided |
 | A failed run | A wall, a challenge or an error is not an answer. It is left out of the count and shown beside it. A cell, which is one prompt on one engine in one block, with fewer than 6 good runs of 8 is "thin" and stays out of pooled figures. An engine with over a fifth of its cells thin is "incomplete" for that block |
@@ -379,6 +415,10 @@ which are `store.experiment_*` ([11-engine-stores.md](11-engine-stores.md) §5.3
 its own: it is two blocks of a metric with an annotation between them, read at a reading.
 The rules below hold for every test, on any surface.
 
+- **The start is a person's yes for that test.** The start of a store listing experiment is
+  never under a standing approval, whatever its scope (D59,
+  [28-running-alone.md](28-running-alone.md) §2.2). A test that waits for its yes holds up nothing
+  else.
 - **The date is fixed at the start.** `read_after` is set when the test begins. Until then no
   interim result is collected or shown, to a person, to an agent or in an export. The screens
   show progress only: "day 11 of 14, not read before day 14". The Analyst's table has no row
@@ -394,7 +434,9 @@ The rules below hold for every test, on any surface.
   told from chance, and the plan says so. A small app should test one large thing.
 - **A winner is a change like any other.** It is applied as an ordinary listing change and
   judged again at the next reading, because a result on half the visitors and a result on all
-  of them are not the same thing.
+  of them are not the same thing. As a listing change it meets the release rule like any
+  other: a person's yes for it, or a standing approval of kind `listing_change` whose named
+  fields it is inside.
 - **A running test is an annotation** of the kind `test_running` on its subject. No other change to
   that subject is planned while it runs.
 
@@ -453,9 +495,10 @@ finding at this scale, because it says where to look.
 8. Reads the previous block again and reopens what moved.
 9. Proposes at most three revisions per campaign, each resting on an insight.
 10. Returns all of it to the supervisor, which records it with `insight.save` and
-    `revision.propose` and queues the reading for the person. The Analyst writes nothing
-    itself and reads no mail, code or chat. Its model tasks are `analyst.read` and
-    `analyst.revise`.
+    `revision.propose` and queues the reading for the person. The reading does not wait
+    for the person: a revision that nobody answers is decided as §12.3 says. The Analyst
+    writes nothing itself and reads no mail, code or chat. Its model tasks are
+    `analyst.read` and `analyst.revise`.
 
 A sample of each reading's insights is checked by a separate grader with a clean context,
 against the evidence alone ([03-agents.md](03-agents.md) §9 and §10.3).
@@ -504,23 +547,28 @@ A revision is a proposed change to one campaign (D10).
 | Accept | `revision.accept`. The supervisor applies the diff to the campaign and the queue. Nothing goes out by accepting: each new task meets the release rule on its own. A revision that discards a whole campaign is accepted through `campaign.discard`, with `confirm` |
 | Reject | With a reason, which is kept. A rejection is evidence for the learning ledger ([16-knowledge-and-learning.md](16-knowledge-and-learning.md) §7) |
 | Discuss | Opens a chat thread with the revision loaded ([05-apps.md](05-apps.md) §5) |
-| No answer | A revision is good until the next 28-day reading. It expires when that reading is made, since its numbers are then a block old ([21-state-machines.md](21-state-machines.md) §19). The new reading may propose it again from fresh ones |
+| No answer | **Decided** (D61): after the organization's wait (`default_wait_hours`, 24 by default) the platform accepts the revision, which is its own recommended option, and the supervisor applies the diff as it does for a person's accept. The revision has `answer_by` from the moment it is proposed. When it is accepted this way it gets `defaulted_at`, the event `decision.defaulted` is written, and the weekly review lists it under "Decided without you" with Undo ([28-running-alone.md](28-running-alone.md) §4). Accepting sends nothing out, which is why it can be undone |
+| Never by default | A revision that discards a whole campaign, which cannot be undone. A revision in discussion, or one whose insight is disputed: a person has answered. A revision that a person or their coding agent proposed (**Proposed**): the default takes the platform's own recommended option (D61), and an agent outside the platform must not be able to change a campaign with nobody's yes. These keep waiting. A revision that still waits when the next 28-day reading is made expires, since its numbers are then a block old ([21-state-machines.md](21-state-machines.md) §19). The new reading may propose it again from fresh ones |
+| Undo | `decision.undo`, for a Member, for as long as it can still be undone. The supervisor takes the diff out of the campaign and the queue again. A task that already went out under it stays out, and the undo names it. The undo is kept as that person's decision against the revision, with their reason, and is evidence for the learning ledger as a rejection is. An acceptance by default is never such evidence: nobody decided it |
 | One at a time | One open revision per subject. A new one replaces the old and says so |
 | A dispute | `insight.dispute` sends an insight back with the person's objection. The Analyst must answer it, and the revision waits |
 
 ## 13. The catalog of tasks
 
-None of these goes out in anyone's name, so none has a text tier. "Release" is the strength
-from [01-operations-and-mcp.md](01-operations-and-mcp.md) §3. Task kinds start with the
-engine's key, `measure` ([07-blueprint.md](07-blueprint.md) §4).
+None of these goes out in anyone's name, so none has a text tier. For the same reason no
+standing approval covers any of them, and none needs one
+([28-running-alone.md](28-running-alone.md) §2.2). "Release" is the strength from
+[01-operations-and-mcp.md](01-operations-and-mcp.md) §3. Task kinds start with the engine's
+key, `measure` ([07-blueprint.md](07-blueprint.md) §4). The last column says what the
+platform does when no person comes. None of these tasks holds up the rest of the work.
 
-| Task kind | What the person does | Route | Release | Lead time | Gate | Effort | It worked when |
-|---|---|---|---|---|---|---|---|
-| `measure.connect` | Connects a source of numbers on Connections | By hand | Named exception: a person connects | Apple needs one step by an account admin. Play needs an account-level permission | The provider account exists | 5 to 20 min | The first run succeeds and history is filled |
-| `measure.repair` | Reconnects a source that is late or at risk | By hand | Named exception | Before the source's memory runs out | | 5 min | `state` is ok |
-| `measure.handoff` | Types a sign-in code so a screen-only number can be read | By hand, in the live view | Named exception | | A browser session is held | 1 min | The value is read |
-| `measure.enter` | Enters an outcome no provider reports | None | `none` | | A funnel step with no source | 1 min | The step has a value and a source line |
-| `measure.reading` | Reads the block's insights, and accepts, rejects or discusses each revision | None | `none`, or `confirm` when a revision drops a campaign | Every 28 days, 7 days after the block | The block is complete | 10 min | Every revision has a decision |
+| Task kind | What the person does | Route | Release | Lead time | Gate | Effort | It worked when | When nobody is there |
+|---|---|---|---|---|---|---|---|---|
+| `measure.connect` | Connects a source of numbers on Connections | By hand | Named exception: a person connects | Apple needs one step by an account admin. Play needs an account-level permission | The provider account exists | 5 to 20 min | The first run succeeds and history is filled | It waits: only a person connects (D34). The number reads "Not connected", and a plan item that needs the new connection is not accepted by default |
+| `measure.repair` | Reconnects a source that is late or at risk | By hand | Named exception | Before the source's memory runs out | | 5 min | `state` is ok | It waits: only a person reconnects. The source is named in "Runs alone until" before it lapses where the day is known, and a `stop` notice goes out when it is lost. The other sources go on |
+| `measure.handoff` | Completes a sign-in step the platform cannot, so that a screen-only number can be read: a code by SMS, a CAPTCHA, a device approval or a passkey prompt. A code from an authenticator app or from the connected mailbox is entered by the broker and makes no task (D62) | By hand, in the live view | Named exception | | A browser session is held | 1 min | The value is read | Nobody takes it in 60 minutes: the session closes and the reading is tried again later, at most 3 times. Then it waits for a person, and the value keeps its last day |
+| `measure.enter` | Enters an outcome no provider reports | None | `none` | | A funnel step with no source | 1 min | The step has a value and a source line | The step stays an honest gap. Nothing is estimated |
+| `measure.reading` | Reads the block's insights, and accepts, rejects or discusses each revision | None | `none`, or `confirm` when a revision drops a campaign | Every 28 days, 7 days after the block | The block is complete | 10 min | Every revision has a decision, the person's or the default of §12.3 | A revision that nobody answers is accepted after the organization's wait and can be undone. One that drops a campaign keeps waiting (§12.3) |
 
 Reading a listing test is a task of the stores engine, `stores.experiment_read`, due from
 `read_after` ([11-engine-stores.md](11-engine-stores.md) §6). Where an engine has a connect
@@ -536,8 +584,9 @@ supplies numbers, such as Analytics.
 | NumberLineage | One value traced to its rows (§6): the parts, the runs, what was done, a sample of raw rows, freshness, the path as six steps, the log of corrections |
 | ProductNumbers | One product's funnel for its type (§17), with honest gaps. Splits by store or source, by keyword, and by link tag. The collectors for this product. Annotations on the chart, such as the start of a listing experiment |
 | Insights | Each insight as a card: the sentence, the numbers behind it with sources and a small chart, the confidence on the ladder of §12.2 and why, the mechanism, and the revision it leads to. A filter by product. "Too few to tell" is a card like any other |
-| Revision | One revision: the diff of the campaign, the reasoning, the expected effect and the risk, what will change in the queue, and Accept, Reject, Discuss |
-| Elsewhere | The product overview and each surface's workspace show the same values through the same routes. Calendar shows readings and test dates. Data holds exports and read-only queries. Each card's "show work" opens the Analyst's run |
+| Revision | One revision: the diff of the campaign, the reasoning, the expected effect and the risk, what will change in the queue, and Accept, Reject, Discuss. While it waits, the time at which it will be decided without the person. Once it was accepted that way, "Decided without you" with the date, and Undo |
+| WeeklyReview | The numbers of §7.9 for one week: what went out by itself, item by item, and how it did, each with its mechanism check and the visits on its tagged link, under the rules of §9.4 and §11. What was held for the person, by reason. "Decided without you", the revisions accepted by default among them, each with Undo. "Runs alone until" as it stands after the review. It gives no verdict on an outcome: that stays with the 28-day reading |
+| Elsewhere | Today leads with "Runs alone until" and "First stop", from `queue.runway_get`. The product overview and each surface's workspace show the same values through the same routes. Calendar shows readings and test dates. Data holds exports and read-only queries. Each card's "show work" opens the Analyst's run |
 
 ## 15. Operations
 
@@ -577,7 +626,7 @@ query groups and tracked queries in chapter 09, listing tests under `store` in c
 | `insight.dismiss` | `WRITE` | `none` | Marks an insight as seen and not acted on |
 | `revision.list`, `revision.get` | `READ` | `none` | Revisions with their diffs |
 | `revision.propose` | `WRITE` | `none` | A person or their agent proposes a revision |
-| `revision.accept` | `WRITE` | `none` | Applies the diff through the supervisor. A revision that discards a campaign is accepted through `campaign.discard`, which is `DANGER` with `confirm` |
+| `revision.accept` | `WRITE` | `none` | Applies the diff through the supervisor. A revision that discards a campaign is accepted through `campaign.discard`, which is `DANGER` with `confirm`. A revision that nobody answers is accepted by default after the organization's wait, and one that discards a campaign never is (§12.3) |
 | `revision.reject`, `revision.discuss` | `WRITE` | `none` | Rejects with a reason, or opens a thread |
 | `link.mint` | `WRITE` | `none` | Makes the one tagged link of a placement, a short link where asked, or a store token for one channel |
 | `link.list`, `link.get`, `link.stats` | `READ` | `none` | Links, and visits and clicks per tag |
@@ -586,14 +635,34 @@ query groups and tracked queries in chapter 09, listing tests under `store` in c
 Short links are served by a public redirect route. It has no operation, and it is listed
 with the routes a plain call cannot carry.
 
+Four operations of [28-running-alone.md](28-running-alone.md) (§4, §6 and §7) carry this
+chapter's numbers and decisions. They are in the groups `queue`, `weekly` and `decision`, and
+that chapter holds their lines.
+
+| Name | Effect | Release | Does |
+|---|---|---|---|
+| `queue.runway_get` | `READ` | `none` | The streams with their dates, each product's date, and the organization's two dates: its first stop, with what stops and what a person can do now to move it, and the date it runs alone until. The source of `ops.runway_days` |
+| `weekly.get` | `READ` | `none` | The weekly review of one week, with the numbers of §7.9 for that week |
+| `decision.list` | `READ` | `none` | What waits for a person, and what will be decided without one, and when. A proposed revision is in it with its `answer_by` |
+| `decision.undo` | `WRITE` | `none` | Undoes a decision that was taken by default, such as a revision accepted that way, for as long as it can still be undone (§12.3) |
+
 ## 16. Guardrails specific to measurement
 
 - A number that cannot name its source and its last day is not shown, in the page, over MCP,
   in an export or in chat.
 - An agent never types a number (§6).
 - The Analyst only reads. It changes no campaign and releases nothing.
+- A revision is accepted by default only where that can be undone. The supervisor applies
+  it, never the Analyst, and a revision that discards a campaign always waits for a person
+  (D61).
+- A decision taken by default is never counted as a person's decision, in a number or as
+  evidence.
+- The numbers of §7.9 describe the platform's own work. No insight about a surface rests on
+  them, and no screen calls "Runs alone until" a runway.
 - A combined value always shows its parts.
 - No result of a test is readable before its date, by anyone.
+- The start of a store listing experiment always needs a person's yes for that experiment.
+  No standing approval covers it.
 - No rank in an AI engine exists anywhere in the product.
 - Sampling sessions hold no private data and no customer's sign-in. The text of an answer is
   outside text and reaches agents as data ([03-agents.md](03-agents.md) §7).
@@ -603,7 +672,8 @@ with the routes a plain call cannot carry.
 - Mail content never enters a metric, only counts.
 - Other organizations' numbers are never shown. A store's peer bands are shown as the store
   gives them: anonymous.
-- A paid collection needs `confirm` and stops at its budget, and says so.
+- A paid collection needs `confirm` and stops at its budget, and says so. One that would
+  pass the budget waits for a person and is never run by default (D61).
 
 ## 17. Differences by product type
 
@@ -632,18 +702,20 @@ For the first three products:
 | What happens | What the platform does |
 |---|---|
 | A collector fails | Retries (§4.1). The value keeps its last day and is marked late. Nothing is filled in or estimated |
-| A source is about to forget days that were not read | "At risk": a notification and a `measure.repair` task, while the days can still be read |
+| A source is about to forget days that were not read | "At risk": a `stop` notice ([28-running-alone.md](28-running-alone.md) §8.1) and a `measure.repair` task, while the days can still be read. It nudges until someone acts or answers "Leave it until" |
 | Days were lost | An annotation of the kind `gap`. A window that touches the gap says so, and the Analyst does not compare across it |
 | A source revises a value | A new snapshot supersedes the old. The correction is logged. An insight whose basis moved is reopened at the next reading |
 | A source changes what a metric means | An annotation of the kind `source_break`. The series is drawn with a break and is not compared across it |
-| Access is lost | The connection's health turns, the collector stops asking, and a task is queued |
+| Access is lost | The connection's health turns, the collector stops asking, a task is queued, and a `stop` notice goes to the connection's owner. Where the day of the lapse was known, "Runs alone until" named it beforehand ([28-running-alone.md](28-running-alone.md) §6) |
 | A screen changed its layout | The browser reading fails its checks and stores no value. A wrong number is worse than none. The capture is kept for the repair |
-| A sign-in code is asked for during a screen reading | A hand-off. The value waits. The platform never reads the code (D48) |
+| A sign-in code is asked for during a screen reading | Where the account has a code source, the broker enters the code and the reading goes on. No agent and no screen sees a code (**Decided**, D62; [28-running-alone.md](28-running-alone.md) §5). A code by SMS, a CAPTCHA, a device approval or a passkey prompt is a hand-off, and the value waits. A hand-off that nobody takes in 60 minutes closes the session. The reading is tried again later, at most 3 times, and then waits for a person |
 | An AI engine blocks or challenges the sampling | The run is failed, tried once more, and counted as failed. The engine may be "incomplete" for the block, and no pooled figure uses it |
 | A rank reading is wrong | It does not survive the second day, or it loses to Search Console (§8.2) |
 | Numbers are too few | "Too few to tell", with the mechanisms counted. This is a normal reading |
 | The block is not complete on reading day | The reading waits up to 7 more days for the late source, then runs without it and says which metrics are missing |
-| The person does not come to a reading | A reminder. Revisions expire at the next 28-day reading. Nothing is applied without a decision |
+| The person does not come to a reading | Each proposed revision was told in a `needs_you` notice, which says when it will be decided without the person ([28-running-alone.md](28-running-alone.md) §8.1). After the organization's wait each revision is accepted by default, marked, and listed under "Decided without you" with Undo. A revision that discards a campaign keeps waiting, and expires at the next 28-day reading (§12.3) |
+| A revision accepted by default was wrong | Undo, in the weekly review or on Revision (`decision.undo`). The diff is taken out again, and what already went out under it is named. It is counted in `ops.decided_by_default` as undone |
+| A stream is less than 2 days from its date | The event `runway.low`, once for that stream, and a `stop` notice that names the stream and the one thing to do. Everything that does not depend on that stop goes on |
 | The sampling budget is spent | The round stops and says so. A part of a round is never shown as a whole one. The window then has fewer answers and a wider range, which is shown |
 | A person enters a wrong outcome | It can be corrected. The old entry stays as superseded, with who changed it |
 
@@ -654,10 +726,10 @@ Tied to [06-phases.md](06-phases.md) §2.
 | Phase | Contents |
 |---|---|
 | 1 | With the GitHub App: the GitHub traffic collector and the package counters, storing from the first day although no screen shows them yet. The phase plan puts these two ahead of the other collectors, because 14 days of memory cannot be bought back |
-| 2 | `links`, `link.mint`, tags in drafts, `placement.visits` from tagged sessions, `mechanism_checks` for placements |
-| 3 | `metric_defs`, the collectors for Search Console, Analytics, both stores and the Chrome Web Store, `metric.get` with lineage, Numbers, NumberLineage and ProductNumbers. Then samples with ranges, rank readings, tests, readings, the Analyst, Insights and Revision. Done when each product has its funnel and one revision was proposed from data |
+| 2 | `links`, `link.mint`, tags in drafts, `placement.visits` from tagged sessions, `mechanism_checks` for placements. With the first standing approvals: the five numbers of §7.9, `queue.runway_get` and the job `runway.compute`, read by Today and the weekly review. They become rows of `metric_defs` with lineage when that table arrives in phase 3 |
+| 3 | `metric_defs`, the collectors for Search Console, Analytics, both stores and the Chrome Web Store, `metric.get` with lineage, Numbers, NumberLineage and ProductNumbers. Then samples with ranges, rank readings, tests, readings, the Analyst, Insights and Revision, with a revision that nobody answers accepted by default and its Undo (§12.3). Done when each product has its funnel and one revision was proposed from data |
 | 5 | Numbers that exist only on a screen, through a signed-in browser session |
-| 7 | The platform's view of collector health across organizations, in the admin app's Operations |
+| 7 | The platform's view of collector health across organizations, in the admin app's Operations. The numbers of §7.9 across organizations, as counts and never as text ([25-running-it.md](25-running-it.md)) |
 | 8 | Readings, rejected revisions and mechanism counts feed the learning ledger |
 
 Before phase 3, tests 2 and 6 of [06-phases.md](06-phases.md) §1 settle two cells of this

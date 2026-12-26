@@ -45,6 +45,8 @@ settings.route_override_set
 settings.route_override_clear
 settings.signin_switch_set
 settings.retention_set
+settings.default_wait_set
+settings.backup_person_set
 product.list
 product.get
 product.register
@@ -133,6 +135,7 @@ task.cancel
 queue.get
 queue.calendar
 queue.refresh
+queue.runway_get
 draft.list
 draft.get
 draft.summary
@@ -161,6 +164,22 @@ link.list
 link.get
 link.stats
 link.retire
+standing.list
+standing.get
+standing.preview
+standing.propose
+standing.give
+standing.decline
+standing.renew
+standing.tighten
+standing.pause
+standing.resume
+standing.end
+standing.release_list
+decision.list
+decision.undo
+weekly.get
+weekly.close
 venue.list
 venue.get
 venue.search
@@ -170,6 +189,7 @@ venue.product_set
 venue.report
 venue.request_add
 venue.override_set
+venue.autopost_set
 venue.opportunity_list
 venue.opportunity_get
 venue.opportunity_add
@@ -186,6 +206,7 @@ account.standing_report
 account.pause
 account.resume
 account.remove
+account.code_source_set
 store.listing_get
 store.listing_history
 store.listing_refresh
@@ -419,6 +440,9 @@ notification.test_send
 notification.device_list
 notification.device_register
 notification.device_remove
+notification.rule_list
+notification.delivery_list
+notification.snooze
 event.cursor_get
 event.list
 event.webhook_list

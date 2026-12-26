@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write the flow diagrams to screens/flows/.
 
-  python3 flowgen/gen.py            all ten
+  python3 flowgen/gen.py            all twelve
   python3 flowgen/gen.py FlowLoop   one
 """
 import importlib, sys
@@ -11,8 +11,8 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / "screens" / "flows"
 sys.path.insert(0, str(HERE))
 
-NAMES = ["FlowLoop", "FlowOnboarding", "FlowDraftToPlacement", "FlowRelease", "FlowOutreach",
-         "FlowBrowser", "FlowAgentSignIn", "FlowSampling", "FlowLearning", "FlowArchitecture"]
+NAMES = ["FlowLoop", "FlowOnboarding", "FlowDraftToPlacement", "FlowRelease", "FlowRunsAlone", "FlowNotice",
+         "FlowOutreach", "FlowBrowser", "FlowAgentSignIn", "FlowSampling", "FlowLearning", "FlowArchitecture"]
 
 
 def main():
@@ -26,6 +26,7 @@ def main():
             continue
         d = mod.build()
         d.sheet = NAMES.index(name) + 1
+        d.sheets = len(NAMES)
         html = d.render()
         probs = d.check()
         hard = [p for p in probs if not p.startswith("note:")]

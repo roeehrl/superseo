@@ -234,10 +234,11 @@ These points settle places where screens could disagree. They win over anything 
     on Thu 14 Jan; one person's step 2 is held until Tue 19 Jan by an out-of-office reply.
 22. **What waits and what does not.** Only the four requests of point 8 wait for approval.
     Three drafted replies to Pad's store reviews are drafts nobody has asked approval for
-    yet. Three prepared pull requests for hopsesh are ready to open: opening one is a
-    confirmed act of the person who presses it, not an approval request.
-23. **After 10:45.** In `Chats`, Dana confirmed a fourteenth MrFix fact at 10:45 (F14: the
-    price per seat is public) and an eighth never-say phrase is proposed and waits for her.
+    yet. The hopsesh supervisor opened three pull requests for hopsesh by itself on Mon 11
+    Jan (#88, #89, #90): they are open, merging them stays with Dana, and none is an
+    approval request.
+23. **After 10:45.** In `Chats`, Dana confirmed a fourteenth MrFix fact at 10:45 (F14: "Pricing is
+    on request") and an eighth never-say phrase is proposed and waits for her.
     Screens whose clock is earlier keep 13 facts and 7 phrases.
 24. **MrFix's leads by stage** (the seven stages of design chapter 21): Found 7, Qualified
     57, In sequence 33, Replied 4, In conversation 5, Won 2, Closed 18. That is 126 leads.
@@ -261,3 +262,80 @@ These points settle places where screens could disagree. They win over anything 
     profiles were challenged once in the last 28 days (`play@`; its runner profile twice,
     `dana@` never). The internal server runs at most 2 cloud sessions at once. The platform
     switch "Signed-in sessions in the cloud" is on for Codonic.
+28. **The platform runs alone for days** (design chapter 28). A person may give a standing
+    approval for a scope; inside it, what passes every check and the second reader goes out
+    by itself. A decision nobody answers in 24 hours is taken if it can be undone. Three
+    urgencies of notice reach the person: stop, needs you, for your information. Screens
+    say "Runs alone until <date>" and "First stop". Where an earlier point says that only a
+    person's yes lets something leave, read it with this point: the yes is for the item or
+    for a standing approval the item is inside. Point 16's three "to unblock an agent" are
+    now three that "would move faster with you": none of the nine stops the rest. Point
+    22's three drafted replies to Pad's store reviews are the low-star ones.
+
+    - **Standing approvals at Codonic today: 3 active, 1 paused, 1 proposed.** Each is for one
+      place and one account.
+      1. *hopsesh on Bluesky: replies and weekly notes.* `@hopsesh.codonic.dev`, API, at most 4
+         a week. Given by Dana on Mon 4 Jan, ends Mon 1 Feb. 4 went out. Active.
+      2. *hopsesh on Mastodon: replies and weekly notes.* `@hopsesh@mastodon.example`, API, at
+         most 4 a week (a young account, already paced at half). Given by Dana on Mon 4 Jan, ends Mon 1
+         Feb. 3 went out. **It paused itself on Sat 9 Jan at 16:40 UTC** (`removed`): the
+         instance's moderators removed that day's weekly note as advertising. On Mon 11 Jan at
+         08:21, in the weekly review, Dana chose "Leave it until Thu 14 Jan". It is still
+         paused, and nothing nudges until Thursday.
+      3. *Pad on Google Play: replies to reviews of 4 and 5 stars.* API, at most 5 a day. Given
+         by Dana on Mon 4 Jan, ends Mon 1 Feb. 11 went out. Active. The three drafted replies to
+         low-star reviews are outside it, which is why they are still drafts.
+      4. *Pad on X: posts from `@codonic`.* API, at most 3 a week. Given by Omar on Thu 7 Jan,
+         ends Thu 4 Feb. 2 went out. Active, but since Sat 9 Jan the pacing check holds its
+         promotional posts (promotion is 46% of the account's last posts, the cap is 40%). Plain
+         posts still go under it, which is how the account comes back under its cap. A standing
+         approval never overrides a check.
+      5. **Proposed:** *MrFix, first emails to new Nordic studios.* By the MrFix supervisor on
+         Mon 11 Jan 22:14, with the request for wave two. Studios of 3 to 20 people in Norway,
+         Sweden, Denmark and Finland found by the same rule as waves one and two; at most 12 new
+         people a day; 3 steps over 9 days; from `dana@reach.codonic.dev`; until Mon 8 Feb;
+         budget $12. Dana can approve only wave two, or give the standing approval.
+    - **By-hand places.** Reddit, Hacker News, X replies and Product Hunt are all still by hand
+      at Codonic: "Posts as you" is off for each. By-hand work is optional and blocks nothing.
+    - **Why today's four requests still wait**, each for its own reason, shown on its card:
+      wave two has no standing approval yet (one is proposed); the LinkedIn post is on Dana's
+      personal profile, where she keeps a yes for each post; a listing experiment's start is
+      never under a standing approval; the Bluesky and Mastodon launch posts were written by a
+      coding agent, so no standing approval covers them.
+    - **Runs alone.** Codonic as a whole: until Mon 1 Feb, when three standing approvals end.
+      The first stop is sooner and smaller: MrFix's email outreach stops on Thu 14 Jan, when
+      wave one's last emails go, unless wave two is approved or the proposed standing approval
+      is given. Pad: until Mon 1 Feb. hopsesh: until Mon 1 Feb on Bluesky; the Show HN on Thu
+      14 Jan is Dana's own, by hand, and blocks nothing.
+    - **Went out by itself since Mon 4 Jan: 20** (4 Bluesky, 3 Mastodon, 11 review replies, 2 X
+      posts). Up to Sun 10 Jan: 16. Yesterday, Mon 11 Jan: 4 (3 review replies, 1 Bluesky
+      reply). 5 items were held for a person in that time: 3 by a check, 2 by the second
+      reader. So the second reader read 22 texts.
+    - **Decided without you, last 7 days: 4.** Two plan items for Pad accepted on Sat 9 Jan; a
+      revision of the hopsesh launch campaign accepted on Sun 10 Jan; one lesson applied on Sun
+      10 Jan. Each can still be undone; Dana undid none in Monday's review.
+      `default_wait_hours` is 24.
+    - **Today's nine things** stay nine, and none of them stops the rest: 3 approvals
+      recommended today (a fourth request is for Thursday), 3 by hand (optional), and 3 that
+      would move faster with Dana: the Play Console hand-off, the price question, and the pull
+      request for the comparison page, which the supervisor opened by itself and whose merge
+      stays with her. The headline is no longer the count.
+    - **The Play Console hand-off** at 09:40 stays: Google sent the code by **SMS** to Dana's
+      phone, which only she can read. `dana@codonic.dev` has its authenticator secret in the
+      vault since Mon 4 Jan: 6 codes were entered without anyone in 28 days. One code was read
+      from the mailbox by rule (a directory's sign-in, Fri 8 Jan).
+    - **The price question** (asked 09:37): two MrFix drafts went on without a price. Answering
+      lets later drafts say it.
+    - **The weekly review** is on Mondays. Dana opened the last one on Mon 11 Jan at 08:16 and
+      closed it at 08:30: 14 minutes. It covered the week of 4 to 10 Jan. The next is Mon 18
+      Jan. Omar Haddad is the backup person.
+    - **Notices in the last 7 days:** 5 `stop`, 11 `needs_you`, 31 `fyi` in digests. The stops:
+      (a) `omar@`'s mailbox paused itself on Fri 8 Jan 10:12; Omar and Dana were told at once;
+      Omar opened it at 10:31 and chose "Keep it paused", so nothing nudged after that. (b) The
+      Mastodon standing approval paused itself on Sat 9 Jan 16:40; email and push to Dana at
+      once, a nudge at 17:40, a nudge at 20:40 that also went to Omar as backup, one more on
+      Sun 16:40, then Dana's "Leave it until Thu 14 Jan" on Mon 08:21. (c) Three hand-offs,
+      which nudge after 5 and 20 minutes: a CAPTCHA at a directory on Mon 11 Jan 16:20, which
+      nobody took, so the session closed after 60 minutes and the task went back to the
+      queue; a bot check today at 08:02, which a person solved; and today's Play Console
+      code at 09:40, pushed and mailed to Dana at once and nudged at 09:45.

@@ -103,6 +103,7 @@ crumbs: Codonic / Settings
               <tr><th scope="row">Read everything Codonic has here</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td></tr>
               <tr><th scope="row">Work on products, campaigns, drafts, leads and chats</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td></tr>
               <tr class="sel"><th scope="row"><span class="strong">Approve a release</span></th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td></tr>
+              <tr class="sel"><th scope="row"><span class="strong">Give, renew or resume a standing approval</span></th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td></tr>
               <tr><th scope="row">Take over a browser session that stopped for a person</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="small dim">Own accounts</td><td class="faint">–</td></tr>
               <tr><th scope="row">Give a coding agent a login</th><td class="small dim">Any level</td><td class="small dim">Any level</td><td class="small dim">Up to Operate</td><td class="small dim">Read only</td></tr>
               <tr><th scope="row">Members, roles and invitations</th><td class="c-ok">[[ic:check s14]]</td><td class="c-ok">[[ic:check s14]]</td><td class="faint">–</td><td class="faint">–</td></tr>
@@ -113,7 +114,7 @@ crumbs: Codonic / Settings
             </tbody>
           </table>
         </div>
-        <div class="card-f">[[ic:info s14]]<span>An agent login can never hold more than the person behind it, and never the highlighted row.</span></div>
+        <div class="card-f">[[ic:info s14]]<span>An agent login can never hold more than the person behind it, and never the two highlighted rows.</span></div>
       </section>
     </div>
 
@@ -126,11 +127,11 @@ crumbs: Codonic / Settings
           <div class="li top"><button type="button" class="radio" role="radio" aria-checked="false" aria-label="The member who owns the connected account" style="margin-top: 2px"></button><div class="body"><span class="small strong">The member who owns the connected account</span><span class="small dim">Whoever connected the account a release leaves from, and nobody else.</span></div></div>
         </div>
         <div class="card-b tight col g8" style="border-top: 1px solid var(--line); background: var(--chart)">
-          <div class="row top g8 small">[[ic:lock s14]]<span><b>Always, whatever is chosen:</b> a post from a person’s own account is approved by that person. Nothing goes out in a name without that person’s yes to the exact text.</span></div>
-          <div class="row top g8 small">[[ic:bot s14]]<span>An agent never approves. A coding agent gets <span class="mono">pending_approval</span> and a link for you.</span></div>
+          <div class="row top g8 small">[[ic:lock s14]]<span><b>Always, whatever is chosen:</b> a post from a person’s own account is approved by that person. Nothing goes out in a name without that person’s yes: to the exact text, or to a standing approval the text is inside.</span></div>
+          <div class="row top g8 small">[[ic:bot s14]]<span>An agent never approves and never gives a standing approval. A coding agent gets <span class="mono">pending_approval</span> and a link for you.</span></div>
           <div class="row top g8 small">[[ic:shield s14]]<span>The rule is changed here and nowhere else, by an admin. Choosing another line asks you to confirm before anything changes: <span class="mono">settings.approver_rule_set</span> · DANGER.</span></div>
         </div>
-        <div class="card-f"><span>4 approvals wait now.</span><span class="grow"></span><a class="link" href="Approvals.dc.html">Approvals</a></div>
+        <div class="card-f"><span>4 approvals wait now.</span><span class="grow"></span><a class="link" href="Approvals.dc.html" style="white-space: nowrap">Approvals</a><a class="link" href="StandingApprovals.dc.html" style="white-space: nowrap">3 standing approvals</a></div>
       </section>
 
       <section class="card">
@@ -186,6 +187,30 @@ crumbs: Codonic / Settings
 
   <div class="sechead mt8"><span class="idx">03</span><h2>The organization</h2><span class="rule"></span><span class="small faint">superseo.codonic.dev</span></div>
 
+  <section class="card">
+    <div class="card-h"><h3>When nobody is at the desk</h3><span class="small faint">Runs alone until Mon 1 Feb</span></div>
+    <div class="cols c240" style="gap: 0">
+      <div class="field" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <label for="backup-person">Backup person</label>
+        <select class="select" id="backup-person"><option>Omar Haddad · Admin</option><option>Lin Wei · Member</option><option>Nobody</option></select>
+        <span class="hint">Told when a stop is not acted on in 4 hours. After 24 hours it goes to every owner. Last reached on Sat 9 Jan, 20:40.</span>
+        <span class="xs faint mono" style="margin-top: auto">settings.backup_person_set · admins</span>
+      </div>
+      <div class="field" style="padding: 14px 16px; border-right: 1px solid var(--line)">
+        <label for="review-day">Weekly review</label>
+        <select class="select" id="review-day"><option>Mondays</option><option>Tuesdays</option><option>Wednesdays</option><option>Thursdays</option><option>Fridays</option></select>
+        <span class="hint">Your one sitting of the week, about 15 minutes. The last was Mon 11 Jan, 14 minutes. The next is Mon 18 Jan.</span>
+        <a class="xs link" href="WeeklyReview.dc.html" style="margin-top: auto; align-self: flex-start">The weekly review</a>
+      </div>
+      <div class="field" style="padding: 14px 16px">
+        <span class="label">Wait before a decision is taken without you</span>
+        <div class="row spread" style="min-height: 32px; padding: 5px 10px; border: 1px dashed var(--line-2); border-radius: var(--r2)"><span class="mono small strong">24 hours</span><a class="link small" href="Control.dc.html">Change it in Control</a></div>
+        <span class="hint">Only where the decision can be undone. 4 were taken in the last 7 days, and none was undone.</span>
+        <span class="xs faint mono" style="margin-top: auto">settings.default_wait_set · admins</span>
+      </div>
+    </div>
+  </section>
+
   <div class="cols c340">
     <section class="card" style="display: flex; flex-direction: column">
       <div class="card-h"><h3>Languages</h3><button type="button" class="btn sm">[[ic:plus s12]]Add a locale</button></div>
@@ -225,7 +250,7 @@ crumbs: Codonic / Settings
     <section class="card" style="display: flex; flex-direction: column">
       <div class="card-h"><h3>Sign-in and the organization</h3></div>
       <div class="list">
-        <div class="li top"><div class="body"><span class="small strong">The platform may sign in to sites</span><span class="small dim">From the vault, typed as key presses. Off: you sign in yourself in the live view.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
+        <div class="li top"><div class="body"><span class="small strong">The platform may sign in to sites</span><span class="small dim">From the vault, typed as key presses, sign-in codes included where an account is set so. Off: you sign in yourself in the live view.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
         <div class="li top"><div class="body"><span class="small strong">Sign-in with a link sent by email</span><span class="small dim">Beside Google. Off: everyone signs in with Google.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
         <div class="li top"><div class="body"><span class="small strong">Support may view as you</span><span class="small dim">30 minutes, read-only, with a reason. Each visit is in your access log.</span></div><span class="switch on" role="img" aria-label="On"></span></div>
       </div>

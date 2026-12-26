@@ -123,7 +123,7 @@ barehead: <span class="small faint">Codonic · registering a product</span><a cl
                   
                 </div>
                 <div class="cols c200" style="gap: 12px 20px">
-                  <div class="col g4"><span class="eyebrow">What it is for</span><span class="small pretty">Reads what exists only on a screen, signed in as you: grouped AI queries in Search Console, a keyword monitor. It never reads a sign-in code: that is handed to you.</span></div>
+                  <div class="col g4"><span class="eyebrow">What it is for</span><span class="small pretty">Reads what exists only on a screen, signed in as you: grouped AI queries in Search Console, a keyword monitor. No agent ever sees a sign-in code. An authenticator’s code can be typed for you from the vault. One sent by SMS is handed to you.</span></div>
                   <div class="col g4"><span class="eyebrow">What it asks</span><ul class="col g4"><li class="row top g6"><span class="tag" style="flex: none">out</span><span class="small">One outbound connection. No open port</span></li><li class="row top g6"><span class="tag" style="flex: none">local</span><span class="small">A runner’s profiles, cookies and recordings stay on the machine</span></li><li class="row top g6"><span class="tag" style="flex: none">cloud</span><span class="small">A cloud profile is kept encrypted under your organization’s own key</span></li></ul></div>
                   <div class="col g4"><span class="eyebrow">Needed by</span><span class="small pretty">Listening, from week 2. Nothing in week 1 waits on it.</span></div>
                 </div>
@@ -139,6 +139,40 @@ barehead: <span class="small faint">Codonic · registering a product</span><a cl
             </div>
           </div>
           <div class="card-f">[[ic:lock s14]]<span>Every secret is write-only. No agent, no API and nobody at the platform can read a key, a password or a cookie back.</span></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h3>How much should it do alone?</h3><span class="small faint">2 offered · both off · nothing is switched on without your yes</span></div>
+          <div class="card-b" style="border-bottom: 1px solid var(--line)">
+            <p class="small pretty">A <b>standing approval</b> is a yes you give once: for one place, one account and one kind of text, with a cap and an end date. Inside it, a draft that passes all 8 checks and a second reader goes out by itself. Everything else still comes to you. It pauses itself if a post is removed or the account is warned, and tells you. It can start once the account is connected and its first post has had your own yes.</p>
+          </div>
+          <div class="list">
+            <div class="li top">
+              <span class="row" style="width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: var(--r2); justify-content: center; flex: none; background: var(--card)">[[ic:at s20]]</span>
+              <div class="body" style="gap: 8px">
+                <div class="row g8 wrap"><span class="strong" style="font-size: 15px">Bluesky: replies and weekly notes</span><span class="route">API</span><span class="tag shallow">Draft ok</span></div>
+                <span class="small dim pretty">A reply where someone asked a question hopsesh answers, and one note a week on what changed. At most 4 a week, for 28 days from your yes. The 0.9 post on Thu 14 Jan keeps its own yes.</span>
+                <div class="row g10 wrap"><a class="btn sm" href="StandingApprovalDetail.dc.html">[[ic:eye s12]]See 3 examples</a><span class="xs faint">written by the Drafter from your 33 facts · 8 of 8 checks on each</span></div>
+              </div>
+              <div class="row g8" style="flex: none"><span class="small faint">Off</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Standing approval for replies and weekly notes on Bluesky"></button></div>
+            </div>
+            <div class="li top">
+              <span class="row" style="width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: var(--r2); justify-content: center; flex: none; background: var(--card)">[[ic:megaphone s20]]</span>
+              <div class="body" style="gap: 8px">
+                <div class="row g8 wrap"><span class="strong" style="font-size: 15px">Mastodon: replies and weekly notes</span><span class="route">API</span><span class="tag shallow">Draft ok</span></div>
+                <span class="small dim pretty">The same two kinds of text, in other words: the same text never goes to two places. At most 4 a week: a young account is already paced at half. For 28 days from your yes.</span>
+                <div class="row g10 wrap"><a class="btn sm" href="StandingApprovalDetail.dc.html">[[ic:eye s12]]See 3 examples</a><span class="xs faint">written by the Drafter from your 33 facts · 8 of 8 checks on each</span></div>
+              </div>
+              <div class="row g8" style="flex: none"><span class="small faint">Off</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Standing approval for replies and weekly notes on Mastodon"></button></div>
+            </div>
+            <div class="li top" style="background: var(--chart)">
+              <span class="row" style="width: 40px; height: 40px; border: 1px solid var(--line-2); border-radius: var(--r2); justify-content: center; flex: none; background: var(--card)">[[ic:approve s20]]</span>
+              <div class="body" style="gap: 4px">
+                <div class="row g8 wrap"><span class="strong" style="font-size: 15px">Always your own yes</span><span class="chip brand">Never under a standing approval</span></div>
+                <span class="small dim pretty">Merging a pull request, the first post from a newly connected account, and any text your coding agent supplies. The Show HN is yours to write, and optional.</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-f">[[ic:info s14]]<span>You can also keep a yes for every item. Either choice can be changed later, in <a class="link" href="StandingApprovals.dc.html">Standing approvals</a>, and a standing approval always ends: after 28 days unless you renew it.</span></div>
         </section>
       </div>
 
@@ -192,7 +226,7 @@ barehead: <span class="small faint">Codonic · registering a product</span><a cl
           <div class="card-h"><h3>Once something is connected</h3></div>
           <div class="card-b">
             <dl class="dl" style="margin: 0">
-              <dt>Health</dt><dd>Checked every hour. A lost connection is a notification</dd>
+              <dt>Health</dt><dd>Checked every hour. A lost connection reaches you at once: in the app, by push and by email</dd>
               <dt>If it breaks</dt><dd>Only the items that need it wait, and they say so</dd>
               <dt>Removing</dt><dd>One step in <a class="link" href="Connections.dc.html">Connections</a>. The credential is deleted</dd>
             </dl>

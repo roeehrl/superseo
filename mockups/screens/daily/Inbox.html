@@ -13,7 +13,7 @@ crumbs: Codonic / Inbox
     <div style="flex: 1 1 480px; min-width: 0">
       <div class="eyebrow">Tuesday 12 January 2027 · 7 replies since Thursday · each one named by the Sorter</div>
       <h1 class="mt4">Two studios want to talk. One asked to stop, and that is already done.</h1>
-      <p class="sub">Replies to your emails and posts, sorted by kind. Where an answer is due, a draft is waiting. You release each one.</p>
+      <p class="sub">Replies to your emails and posts, sorted by kind. Where an answer to an email is due, a draft is waiting, and you release each one.</p>
     </div>
     <div class="actions">
       <a class="btn" href="Mailboxes.dc.html"><span class="dot ok"></span><span class="mono small">dana@reach.codonic.dev</span><span class="faint small">read 2 min ago</span></a>
@@ -26,7 +26,7 @@ crumbs: Codonic / Inbox
       <button type="button" class="on">All 7</button><button type="button"><span class="dot brand"></span>Interested 2</button><button type="button"><span class="dot wait"></span>Not now 1</button><button type="button"><span class="dot"></span>Out of office 1</button><button type="button"><span class="dot ok"></span>Unsubscribe 1</button><button type="button"><span class="dot danger"></span>Bounce 1</button><button type="button"><span class="dot sea"></span>Communities 1</button>
     </div>
     <div class="row g8 wrap small faint">
-      <span><span class="strong c-brand">3</span> wait for your answer</span><span>·</span><span><span class="strong c-ok">3</span> were handled without you</span><span>·</span><span>1 needs no answer</span>
+      <span><span class="strong c-brand">3</span> wait for your answer</span><span>·</span><span><span class="strong c-ok">4</span> were handled without you</span>
     </div>
   </div>
 
@@ -71,6 +71,10 @@ crumbs: Codonic / Inbox
               <div class="row g6 wrap xs faint mt4"><span class="pdot mrfix" style="margin: 0"></span><span>Proposed: write again Mon 1 Mar</span><span>·</span><span class="c-brand strong">A short thank-you waits</span></div>
             </div>
           </div>
+          <div class="col g6" style="padding: 10px 16px 12px; border-top: 1px solid var(--line)">
+            <span class="xs faint">Answers to “not now” and “out of office” replies can leave under a standing approval. Codonic has none, so each answer waits for your yes.</span>
+            <a class="btn sm" href="StandingApprovals.dc.html" style="align-self: flex-start">Make answers like this standing</a>
+          </div>
         </div>
 
         <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="dot"></span><span class="eyebrow">Out of office</span><span class="badge">1</span></div>
@@ -109,14 +113,14 @@ crumbs: Codonic / Inbox
           </div>
         </div>
 
-        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="dot sea"></span><span class="eyebrow">In communities</span><span class="badge">1</span></div>
+        <div class="row" style="padding: 8px 16px; background: var(--chart); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><span class="dot sea"></span><span class="eyebrow">In communities</span><span class="badge">1</span><span class="grow"></span><span class="xs faint">under a standing approval</span></div>
         <div class="list">
           <div class="li top">
             <span class="av">[[ic:at s12]]</span>
             <div class="body">
               <div class="row g6"><span class="small strong trunc">A developer on Bluesky</span><span class="grow"></span><span class="mono xs faint">Mon 21:30</span></div>
               <span class="voice sm">Does it work if the two machines run different agents?</span>
-              <div class="row g6 wrap xs faint mt4"><span class="pdot hopsesh" style="margin: 0"></span><span class="route" style="height: 18px">Bluesky API</span><span class="c-brand strong">Answer ready for you</span></div>
+              <div class="row g6 wrap xs faint mt4"><span class="pdot hopsesh" style="margin: 0"></span><span class="route" style="height: 18px">Bluesky API</span><span class="c-sea strong">Answered by itself, Mon 21:52</span></div>
             </div>
           </div>
         </div>
@@ -124,10 +128,11 @@ crumbs: Codonic / Inbox
       </section>
 
       <section class="card">
-        <div class="card-h"><h3>Handled without you</h3><span class="chip ok">3 since Thursday</span></div>
+        <div class="card-h"><h3>Handled without you</h3><span class="chip ok">4 since Thursday</span></div>
         <div class="card-b">
           <ul class="tl">
             <li class="ok"><div class="when">Today · 07:02:11</div><div class="small strong">An unsubscribe, applied in 4 seconds</div><div class="small dim">Katrin D. is on Codonic’s do-not-contact list for every campaign. Her steps 2 and 3 are cancelled. No answer was sent and nobody was asked.</div></li>
+            <li class="sea"><div class="when">Mon 11 Jan · 21:52</div><div class="small strong">A question on Bluesky, answered by itself</div><div class="small dim">Inside the standing approval for hopsesh on Bluesky. The answer passed 8 of 8 checks and the second reader agreed, so it left 22 minutes after the question.</div></li>
             <li class="ok"><div class="when">Fri 8 Jan · 14:02</div><div class="small strong">An automatic reply, recognised from its header</div><div class="small dim">No model read it. Step 2 for Anders B. waits until he is back.</div></li>
             <li class="ok" style="padding-bottom: 0"><div class="when">Thu 7 Jan · 09:13</div><div class="small strong">A hard bounce, counted</div><div class="small dim">The address is on the do-not-contact list and the lead is kept. The mailbox stands at 1 bounce in 28 days. It pauses itself at 2 in one day.</div></li>
           </ul>
@@ -229,6 +234,7 @@ crumbs: Codonic / Inbox
           <div class="col g0 grow" style="flex-basis: 260px">
             <span class="small">Leaves from <span class="mono">dana@reach.codonic.dev</span>, inside this thread</span>
             <span class="xs faint">Your click approves this exact text · payload 81fd…c2e0 · an agent cannot press it</span>
+            <span class="xs faint">An interested reply is never under a standing approval.</span>
           </div>
           <button type="button" class="btn ghost">Not interested</button>
           <button type="button" class="btn">[[ic:edit s14]]Edit</button>

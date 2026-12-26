@@ -13,7 +13,7 @@ crumbs: Codonic / Sequences / Mailboxes
     <div style="flex: 1 1 520px; min-width: 0">
       <div class="eyebrow">Email outreach · sending standing · Tuesday 12 January 2027</div>
       <h1 class="mt4" style="text-wrap: balance">Two mailboxes. One is sending, one paused itself on Friday.</h1>
-      <p class="sub">Outreach leaves from the Gmail mailboxes of two real people. Each one was brought up slowly on real mail, stays under a daily cap, and stops itself long before a mail provider would. Nobody on the do-not-contact list is ever written to.</p>
+      <p class="sub">Outreach leaves from the Gmail mailboxes of two real people. Each one was brought up slowly on real mail, stays under a daily cap, and stops itself long before a mail provider would. Nobody on the do-not-contact list is ever written to. A mailbox that pauses itself also pauses every standing approval that sends from it.</p>
     </div>
     <div class="actions">
       <a class="btn" href="Sequences.dc.html">[[ic:send s14]]Sequences</a>
@@ -165,6 +165,7 @@ crumbs: Codonic / Sequences / Mailboxes
           <span class="eyebrow">What it carries</span>
           <div class="row g8 small"><a class="link strong" href="SequenceDetail.dc.html">Nordic studios, first touch</a><span class="grow"></span><span class="mono">at most 12 a day · ends Thu 14 Jan</span></div>
           <div class="row g8 small"><span class="strong">Nordic studios, second wave</span><span class="chip brand">Waiting for approval</span><span class="grow"></span><span class="mono">from Wed 13 Jan</span></div>
+          <div class="row g8 small"><a class="link strong" href="StandingApprovalDetail.dc.html">New Nordic studios</a><span class="chip brand">Standing approval, proposed</span><span class="grow"></span><span class="mono">until Mon 8 Feb</span></div>
           <div class="row g8 small"><span class="strong">Engineering consultancies, first touch</span><span class="chip">Draft, held</span><span class="grow"></span><span class="mono">not before Mon 1 Feb</span></div>
           <div class="row g8 small"><span class="strong">Dana’s own replies</span><span class="grow"></span><span class="mono">1 to 3 a day</span></div>
         </div>
@@ -254,9 +255,10 @@ crumbs: Codonic / Sequences / Mailboxes
         </div>
         <div class="well col g12" style="margin-top: auto; background: var(--wait-wash); border-color: transparent">
           <div class="row top g8 small">[[ic:pause s16]]<span><span class="strong">It will not start again by itself.</span> A mailbox that paused itself comes back one step lower on the ramp. It was at 8 a day, so it resumes at 5. The two addresses stay on the do-not-contact list, and Outreach checks the other seven again before anything is sent.</span></div>
+          <div class="row top g8 small">[[ic:bell s16]]<span>Omar and Dana were told at 10:12 UTC, in the app, by push and by email. Omar opened it at 10:31 and chose <span class="strong">Keep it paused</span>, so nothing has nudged since.</span></div>
           <div class="row g8 wrap">
             <button type="button" class="btn primary">Resume at 5 a day</button>
-            <button type="button" class="btn">Keep it paused</button>
+            <span class="chip wait">Kept paused by Omar</span>
             <span class="grow"></span>
             <a class="link small" href="Chats.dc.html">Ask Omar first</a>
           </div>
@@ -388,7 +390,7 @@ crumbs: Codonic / Sequences / Mailboxes
             <td><span class="mono small">omar@</span></td>
             <td><div class="cell2"><span class="small"><span class="strong">2 bounces in one day.</span> Both were desk addresses that had passed the check a day earlier.</span><span class="xs faint">the line: 2 in a day</span></div></td>
             <td class="small dim">Trade press, first note: 1 first note and 5 follow-ups.</td>
-            <td><div class="cell2 g4"><span><span class="chip wait">Still paused</span></span><span class="xs dim">Waits for Omar or an organization owner.</span></div></td>
+            <td><div class="cell2 g4"><span><span class="chip wait">Still paused</span></span><span class="xs dim">Omar chose to keep it paused at 10:31. He or an organization owner resumes it.</span></div></td>
           </tr>
           <tr>
             <th scope="row"><div class="cell2"><span class="strong">Thu 17 Dec 2026</span><span class="mono xs faint">08:05 UTC</span></div></th>
@@ -407,7 +409,7 @@ crumbs: Codonic / Sequences / Mailboxes
         </tbody>
       </table>
     </div>
-    <div class="card-f">[[ic:history s14]]<span>A pause is never lifted by a timer. Each one ends when a named person has looked and said so, and each is kept here.</span></div>
+    <div class="card-f">[[ic:history s14]]<span>A pause is never lifted by a timer. Each one ends when a named person has looked and said so, and each is kept here. A standing approval that sends from a paused mailbox pauses with it, for the reason <span class="mono">mail_health</span>, and only a person resumes it. None sends from <span class="mono">omar@</span> today. The one proposed for MrFix would send from <span class="mono">dana@</span>.</span></div>
   </section>
 
   <div class="sechead mt8"><h2>The do-not-contact list</h2><span class="badge" style="align-self: center">23</span><span class="rule"></span><span class="small faint">one list for all of Codonic · read before every single send</span></div>

@@ -5,6 +5,11 @@ makes it something an agent can find, install and use. This is the surface the o
 about most: "make AI recommend products". Everything is **Proposed** unless a line says
 **Decided** or **Assumed**. Decisions are cited as (D33), from
 [07-decisions-and-open-questions.md](../brainstorm/07-decisions-and-open-questions.md) §1.
+How the platform goes on when nobody is there, and how it reaches a person, is in
+[28-running-alone.md](28-running-alone.md) (**Decided**, D59 to D62, with proposed detail).
+For this engine it means three things: the rounds run alone once a set is released (§5.1),
+a sampling account stays signed in without a person where it can (§4.1), and a gap that
+needs the person holds back only itself (§6).
 
 The evidence is in four research notes dated 2026-12-25, cited by a letter and a section
 number. **G** is [geo_ai_answers.md](../../research_notes/SuperSEO%20discovery%20and%20outreach%20research/geo_ai_answers.md),
@@ -43,7 +48,7 @@ Two rules stand over everything here.
 | Understand | The first draft of the prompt set, and the first check of agent readiness |
 | Plan | Plan items for the surface `answers`, each tied to a gap that was observed. The engine's key is `answers` ([07-blueprint.md](07-blueprint.md) §4), and its tasks carry `tasks.engine` = `answers` |
 | Campaigns | The prompt set follows the campaign's audience, language and country |
-| Daily queue | A listing to ask for, a thread to answer, a pull request to read, the prompt set to release |
+| Daily queue | A listing to ask for, a thread to answer, a pull request to read, the prompt set to release. None of them stops the rounds or the rest of the engine |
 | Follow through | Is the listing live, does the cited page now name the product |
 | Measure | The share of answers with its range, the sources the engines cite, the trials |
 | Revise | Changes to the prompt set and to the plan, once a window |
@@ -101,7 +106,7 @@ each carries `org_id` and `product_id`.
 
 | Table (new) | Holds | Fields that matter |
 |---|---|---|
-| `prompt_sets` | The versioned set of prompts for one product in one setting | `version`, `state` (`draft`, `waiting_release`, `released`, `retired`), `approval_id`, `setting` (country, language), `engines`, `runs_per_round`, `ends_on` |
+| `prompt_sets` | The versioned set of prompts for one product in one setting | `version`, `state` (`draft`, `waiting_release`, `released`, `retired`), `approval_id`, `setting` (country, language), `engines`, `runs_per_round`, `ends_on`. For a release that waits: `answer_by`, `default_action` and `defaulted_at` ([28-running-alone.md](28-running-alone.md) §4) |
 | `prompts` | One question, as a person would type it | `text`, `need` (what is wanted, shared by its wordings), `kind`, `origin`, `origin_ref`, `state` (`pilot`, `active`, `retired`), `added_by` |
 | `sample_rounds` | One round of sampling | `set_version`, `trigger` (`schedule`, `person`), `opens_at`, `closed_at`, `planned`, `read`, `failed`, `cost` |
 | `answer_mentions` | Each product named in one answer | `sample_id`, `named_product_id`, `order`, `stance` (`recommended`, `listed`, `in_passing`, `advised_against`), `described` (`accurate`, `incomplete`, `outdated`, `wrong`, `mixed_up`), `quote` |
@@ -138,7 +143,7 @@ holds. These are the fields of an answer, as this engine needs them.
 |---|---|---|---|
 | ChatGPT | The web app, a new conversation for each run | A sampling account (see below) | Its own retrieval, which overlaps little with Google's or Bing's results |
 | Perplexity | The web app | None | Its own index |
-| Gemini | The web app | A sampling account. Google sign-in is a person's hand-off ([04-connections-and-browser.md](04-connections-and-browser.md) §7) | Google |
+| Gemini | The web app | A sampling account. Google sign-in is a person's hand-off by default ([04-connections-and-browser.md](04-connections-and-browser.md) §7). A code it asks for follows "Staying signed in" below | Google |
 | Claude | The web app | A sampling account | Not named by its maker |
 | Google AI Overviews | The results page for the prompt, typed as a search | None | Google's search index |
 
@@ -160,6 +165,15 @@ holds. These are the fields of an answer, as this engine needs them.
   own history stays out of the answers, and the sampling stays out of the person's history.
   Each account is a row in `accounts` with its own browser profile in each place it is signed
   in, and one live session at a time across them.
+- **Staying signed in.** A round with a hand-off in it is not a round that runs alone. So the
+  sessions of a sampling account are kept alive: a short visit before a sign-in would lapse,
+  so that an engine asks less often. When an engine does ask for a code, the browser broker
+  enters it where the account has a code source: an authenticator secret kept in the vault,
+  or the fixed rule that reads a sign-in code from the connected mailbox (**Decided**, D62,
+  [28-running-alone.md](28-running-alone.md) §5). No agent and no screen sees a code. A code
+  by SMS, a CAPTCHA, a device approval and a passkey prompt still go to a person as a
+  hand-off. A sign-in that will lapse is counted in "Runs alone until" for the product (28
+  §6), so the person is told before the sampling stops, not after.
 - **Where the browser runs.** Signed-in engines run where the account's `runs_on` says: by
   default on the runner, and in the cloud when the runner is off (D58,
   [04-connections-and-browser.md](04-connections-and-browser.md) §7.1). The place of
@@ -193,8 +207,9 @@ sampling day, and each prompt twice on each engine. A round is the work of one s
    is 28 days, so it always holds four rounds.
 4. **Before it starts.** The set's version is released (§5.1), the schedule's cost was
    confirmed when it was set, the budget covers the reading, and each sampling account is
-   healthy. The two approvals are different things. The schedule is about money. The release
-   of the set is about the words that are typed.
+   healthy. The two approvals are different things. The schedule is about money, so it is
+   never set by default. The release of the set is about the words that are typed: a person
+   gives it, or for a later version the platform does after the wait (§5.1).
 5. **The canary.** Each adapter first asks one fixed, neutral question. If it cannot read the
    answer, that engine is skipped for the round with the reason `interface_changed`.
 6. **One run.** A new conversation, in the engine's temporary mode where it has one. The
@@ -269,7 +284,7 @@ the product's budget for sampling is spent, and says so.
 | Planner | Turns gaps into plan items with gates and lead times |
 | Drafter, Reviewer | Write and check the pages, the listing texts, the notes and the briefs |
 | Listener | Watches the cited threads, and finds the questions people ask in public |
-| Outreach | Drafts notes to authors and requests for reviews, which a person releases |
+| Outreach | Drafts notes to authors and requests for reviews. Each is a single note and an Assisted draft, so a person rewrites and releases each one, and no standing approval covers it |
 | Operator | Fills in a directory's form through the browser |
 | Supervisor | The only agent that changes the prompt set, the plan and the queue |
 | Collectors, the reader, the trial runner | Jobs. The reader makes one small model call for each answer, under a new model task name, `analyst.read_answer`, on the fast tier ([22-agent-specs.md](22-agent-specs.md) §16) |
@@ -325,13 +340,38 @@ version runs until then. Engines read with no sign-in would need no release unde
 rule is simpler: nothing is sampled from a set that is not released. Who may approve follows
 D45.
 
+**When nobody answers.** **Decided** (D61, [28-running-alone.md](28-running-alone.md) §4): a
+new version of a prompt set does not wait for ever. Its request carries an `answer_by` time,
+the organization's wait after it was asked (`default_wait_hours`, 24 by default), and it
+reaches the person as a `needs_you` notice (28 §8.1). If that time passes with no answer, and
+the reading stays inside the sampling budget, the platform releases the version for the next
+round. The step can be undone. The set records `defaulted_at`, the event
+`decision.defaulted` is written, and the weekly review lists it under "Decided without you"
+with Undo (`decision.undo`). After an undo the version before runs again from the next
+round, and the answers already stored keep their version.
+
+**Proposed**, as the reading of that rule here:
+
+- The first set of a product is always released by a person. It is the first use of the
+  sampling accounts, and nobody has yet read the prompts.
+- The new release of an unchanged set at `ends_on` is taken like a new version: asked for
+  one round earlier, and given by the platform after the wait when nobody answers.
+- A version written by a person's coding agent is never released by default. It waits for
+  a person, as a coding agent's text does everywhere (28 §2.2).
+- A version that changes an engine, the runs a round or the pacing waits for a person too:
+  the yes before it named those ([21-state-machines.md](21-state-machines.md) §18).
+- A set whose reading would pass the sampling budget keeps waiting, because that costs money.
+- No kind of standing approval covers a prompt set (28 §2.2), and none is needed: once a
+  version is released, the rounds run with nobody there.
+
 **Upkeep.**
 
 - A figure can be compared across windows only on the same prompts. So changes are few, and
   they take effect when a round opens.
 - Once a window the supervisor proposes changes with their reasons. Add: a new need seen in
   queries or communities, or a new product named in answers. Retire: no sign for three
-  windows that anyone asks it, or a duplicate.
+  windows that anyone asks it, or a duplicate. The changed set is a new version, and its
+  release follows the rule above: a person's yes, or the platform's own after the wait.
 - A wording is never edited. It is retired, and a new prompt is added.
 - A new prompt is `pilot` for its first four rounds. It is sampled and shown, and it is not
   in the headline figure.
@@ -383,18 +423,20 @@ After each round the Analyst does five things.
    ordered by the share of answers that cite them.
 5. **Diagnoses each prompt.** One of: `source_gap`, the pages cited for it do not name the
    product. `page_gap`, no page of the product's own answers it. `fact_gap`, the fact sheet
-   has nothing to answer it with, which becomes a question to the person. `memory_only`, the
+   has nothing to answer it with, which becomes a question to the person. The question holds
+   back nothing: no fact is confirmed by default, and the other gaps are worked on (28 §4).
+   `memory_only`, the
    engines answer it without searching and do not know the product. `none`.
 
 | The gap | The task that closes it | Route |
 |---|---|---|
-| A review directory's category page does not list the product | Ask for a listing | Browser, for a form with no sign-in |
-| A community thread where nobody names the product | Answer its open questions, as the maker | The place's own route and text tier, often By hand |
-| A comparison or list article written without the product | A note to the author, with the facts and an offer to try it | Email through the outreach engine, released by a person. The author is a lead of the kind `editor` ([14-engine-outreach.md](14-engine-outreach.md) §3.2) |
+| A review directory's category page does not list the product | Ask for a listing | Browser, for a form with no sign-in. The listing text is approved once. A standing approval of kind `directory_form` covers further directories of the named kind |
+| A community thread where nobody names the product | Answer its open questions, as the maker | The place's own route and text tier, often By hand. By hand is optional work, and nothing waits on it |
+| A comparison or list article written without the product | A note to the author, with the facts and an offer to try it | Email through the outreach engine, released by a person for each note. The author is a lead of the kind `editor` ([14-engine-outreach.md](14-engine-outreach.md) §3.2) |
 | No honest comparison on the product's own site | A comparison page ([chapter 09](09-engine-search.md) §5.2) | Pull request |
 | The product's own guide is cited | Keep it current | Pull request |
 | Another product's documentation is cited | A page of the product's own that answers the same question | Pull request |
-| Videos are cited | A demo video | The person records it. Upload by API after approval |
+| Videos are cited | A demo video | The person records it. Upload by API after the person's approval of that video |
 | `memory_only` | Nothing direct. The work of §5.4, and time | |
 
 ### 5.4 Being described by others
@@ -495,7 +537,8 @@ runs, and nothing is promised from it.
 | ChatGPT's plugin directory | A verified person or business | One remote server, explicit marks on every tool, five positive and three negative test cases, a demo recording, an account for the reviewer. Up to 25 keywords and three starter prompts (G5, P4) | The directory says its suggestions weigh real use and return visits (G5) |
 
 The person submits, in the directory's own portal and under their own sign-in. The platform
-prepares the entry and checks the server. Where a product has no MCP server, the Planner may
+prepares the entry and checks the server. Submitting is optional work of the person's own,
+and nothing else waits on it. Where a product has no MCP server, the Planner may
 propose building one, as a plan item that states the cost: a server to build and to keep
 running (G5). It is never proposed as a trick to be seen.
 
@@ -514,7 +557,9 @@ running (G5). It is never proposed as a trick to be seen.
    prompts that cite that source, read after one window and again after two. A plan item never
    forecasts a share.
 5. The person accepts, disputes in a chat, or presses "Plan it". Accepted items become tasks
-   in the queue.
+   in the queue. An item that nobody answers is accepted after the organization's wait, if it
+   is inside the budget and needs no new connection, and `decision.undo` takes it back
+   (**Decided**, D61, 28 §4).
 6. When a task's placement is live, an annotation is written. The trend chart shows it, for
    example "comparison page went live".
 7. After two windows the Analyst writes what happened, as a lesson in `org_lessons`. A kind of
@@ -539,25 +584,34 @@ that section explains. Pages of the product's own that this engine asks for are 
 ([chapter 09](09-engine-search.md) §6). Their plan item names the gap as its evidence. The
 person's time is **Assumed**.
 
-| Task kind | What is done, and by whom | Route · text tier · release | Lead time | Gate | Person's time | It worked when |
-|---|---|---|---|---|---|---|
-| `answers.prompt_set_release` | The person reads the set and approves it | In the app · `person` | Same day | Sampling accounts are connected | 10 min | The round runs |
-| `answers.crawler_access` | The platform allows the engines' search crawlers in `robots.txt`, and writes a brief for a firewall or CDN rule | PR, By hand for the CDN · Draft ok | About 24 hours at one engine (G1) | The choice about training crawlers is not touched | 5 min | Search-crawler hits appear in the logs |
-| `answers.facts_page` | A page of plain facts | PR · Draft ok | One window | Facts confirmed | 10 min | Indexed. `brand` prompts are answered accurately |
-| `communities.directory_submission` | A listing on a directory or review page that the engines cite | Browser for a form with no sign-in: the text is approved once, then no release for each directory. By hand where an account is needed · Draft ok | The place's own review | The place is in the rulebook. No payment for a position | 5 min | `listed`, the source names the product, then the share over two windows |
-| `answers.listing_fix` | A listing is brought back in line with the fact sheet | As above | Days | | 5 min | `facts_shown` matches |
-| `answers.author_ask` | A single note to the author of a cited comparison or list ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email, through the outreach engine · Assisted draft · `person` | Weeks | One email. A follow-up only when the person asks for one. Nothing is offered but the facts and a way to try it | 10 min | The page names the product at a later check |
-| `communities.community_reply` | An answer to an open question in a cited thread | The place's route and tier, often By hand and Assisted draft | Days | The account's age and standing, pacing, and the maker says they are the maker | 15 min | The answer is live and the thread is still cited |
-| `answers.review_request` | A request to customers for a review: a single note to each one ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email, through the outreach engine · Assisted draft · `person` | Weeks | Everyone in a segment, one email each. No reward | 10 min | Reviews are posted, as a count |
-| `answers.demo_video` | A brief for a demo video. The person records it | API upload · Brief only for the recording, Draft ok for title and description · `person` | One to two windows | Demo data only | 1 to 2 hours | Live, and later cited |
-| `answers.description_fix` | An engine describes the product wrongly. The Analyst finds the cited page that says so. The product's own page is fixed, or its author is asked. With no page behind it, the fact is stated plainly on the facts page | As the page or the note | One window, or the next model | | 10 min | `brand` prompts are answered accurately |
-| `answers.agent_docs_fix` | Documentation readable with no scripts, Markdown copies, and for a developer tool an `llms.txt` with links to it | PR · Draft ok | Days | The documentation is in a connected repository | 10 min | The checks pass |
-| `answers.agent_install_fix` | An install line that asks nothing, and a command line that an agent can drive | PR · Draft ok | Days | The line passed in the sandbox | 15 min | `install_no_prompt` passes, and a trial gets past the install |
-| `oss.repo_fix` | The README's first screen, package metadata, a changelog | PR · Draft ok | Days | | 15 min | The checks pass |
-| `oss.registry_listing` | A manifest or a `server.json` as a pull request. The person publishes it | PR, then By hand · Draft ok | The registry's own | The registry's entry rules | 15 min | `listed` |
-| `oss.list_submission` | A brief for a pull request to a curated list, which the person writes | By hand · Brief only | The list's review | The project's age, and the list's rule against machine-written requests (report findings 5 and 15) | 20 min | Merged |
-| `answers.agent_directory_submission` | The entry's fields, the test cases and a check of the tools. The person submits | By hand · Draft ok | Not published (P4) | The product has a remote MCP server | 1 hour | `listed`, then use |
-| `oss.repo_fix` | A fix at the place where a trial stopped | PR · Draft ok | Days | A stored trial | 10 min | The next trial passes that step |
+The column "With nobody there" says what becomes of a task when no person acts
+([28-running-alone.md](28-running-alone.md)). Most of this engine runs alone already: the
+rounds, the reading, the trials and every pull request, which the platform opens and the
+person merges. A standing approval can cover two of the borrowed kinds:
+`communities.directory_submission` with the kind `directory_form`, and
+`communities.community_reply` where the place allows it, as
+[chapter 13](13-engine-communities.md) §6 says. The email kinds are Assisted drafts and keep
+a person's yes for each note. A task that waits for the person holds back only itself.
+
+| Task kind | What is done, and by whom | Route · text tier · release | With nobody there | Lead time | Gate | Person's time | It worked when |
+|---|---|---|---|---|---|---|---|
+| `answers.prompt_set_release` | The person reads the set and approves it | In the app · `person`, or by default for a later version (D61) | The first set waits for a person. A later version, and the new release of an unchanged set, is released for the next round after the organization's wait, inside the sampling budget. A version written by a person's coding agent always waits (§5.1). The rounds then run alone | Same day | Sampling accounts are connected | 10 min | The round runs |
+| `answers.crawler_access` | The platform allows the engines' search crawlers in `robots.txt`, and writes a brief for a firewall or CDN rule | PR, By hand for the CDN · Draft ok | The pull request is opened. The merge and the CDN rule wait, and hold back only this fix | About 24 hours at one engine (G1) | The choice about training crawlers is not touched | 5 min | Search-crawler hits appear in the logs |
+| `answers.facts_page` | A page of plain facts | PR · Draft ok | Opened, from confirmed facts only. The merge waits | One window | Facts confirmed | 10 min | Indexed. `brand` prompts are answered accurately |
+| `communities.directory_submission` | A listing on a directory or review page that the engines cite | Browser for a form with no sign-in: the text is approved once, then no release for each directory. By hand where an account is needed and no standing approval of kind `directory_form` covers the form · Draft ok | Goes out once the listing text is approved. A standing approval of kind `directory_form` adds directories of the named kind, also a form inside a signed-in scope | The place's own review | The place is in the rulebook. No payment for a position | 5 min | `listed`, the source names the product, then the share over two windows |
+| `answers.listing_fix` | A listing is brought back in line with the fact sheet | As above | As above | Days | | 5 min | `facts_shown` matches |
+| `answers.author_ask` | A single note to the author of a cited comparison or list ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email, through the outreach engine · Assisted draft · `person`, for each note | Waits for the person's rewrite and yes: an Assisted draft, so no standing approval releases it | Weeks | One email. A follow-up only when the person asks for one. Nothing is offered but the facts and a way to try it | 10 min | The page names the product at a later check |
+| `communities.community_reply` | An answer to an open question in a cited thread | The place's route and tier, often By hand and Assisted draft | By hand it is optional work, and ends as `not_posted` when the thread goes stale. Where the place lets the platform send it, a standing approval can cover it: `reply_api`, or `browser_post` on a by-hand site with "posts as you" on ([chapter 13](13-engine-communities.md) §6) | Days | The account's age and standing, pacing, and the maker says they are the maker | 15 min | The answer is live and the thread is still cited |
+| `answers.review_request` | A request to customers for a review: a single note to each one ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email, through the outreach engine · Assisted draft · `person`, for each note | Waits for the person's rewrite and yes: an Assisted draft, so no standing approval releases it | Weeks | Everyone in a segment, one email each. No reward | 10 min | Reviews are posted, as a count |
+| `answers.demo_video` | A brief for a demo video. The person records it | API upload · Brief only for the recording, Draft ok for title and description · `person`, for each video | Waits: the recording is the person's own. Each upload has its own yes | One to two windows | Demo data only | 1 to 2 hours | Live, and later cited |
+| `answers.description_fix` | An engine describes the product wrongly. The Analyst finds the cited page that says so. The product's own page is fixed, or its author is asked. With no page behind it, the fact is stated plainly on the facts page | As the page or the note | As the page (opened, the merge waits) or the note (waits for the person) | One window, or the next model | | 10 min | `brand` prompts are answered accurately |
+| `answers.agent_docs_fix` | Documentation readable with no scripts, Markdown copies, and for a developer tool an `llms.txt` with links to it | PR · Draft ok | Opened. The merge waits | Days | The documentation is in a connected repository | 10 min | The checks pass |
+| `answers.agent_install_fix` | An install line that asks nothing, and a command line that an agent can drive | PR · Draft ok | Opened. The merge waits | Days | The line passed in the sandbox | 15 min | `install_no_prompt` passes, and a trial gets past the install |
+| `oss.repo_fix` | The README's first screen, package metadata, a changelog | PR · Draft ok | Opened. The merge waits | Days | | 15 min | The checks pass |
+| `oss.registry_listing` | A manifest or a `server.json` as a pull request. The person publishes it | PR, then By hand · Draft ok | The pull request is opened. Publishing is the person's | The registry's own | The registry's entry rules | 15 min | `listed` |
+| `oss.list_submission` | A brief for a pull request to a curated list, which the person writes | By hand · Brief only | Optional work in the person's own words. Not done: `not_posted` | The list's review | The project's age, and the list's rule against machine-written requests (report findings 5 and 15) | 20 min | Merged |
+| `answers.agent_directory_submission` | The entry's fields, the test cases and a check of the tools. The person submits | By hand · Draft ok | The entry is prepared. Submitting is the person's, under their own sign-in, and nothing waits on it | Not published (P4) | The product has a remote MCP server | 1 hour | `listed`, then use |
+| `oss.repo_fix` | A fix at the place where a trial stopped | PR · Draft ok | Opened. The merge waits | Days | A stored trial | 10 min | The next trial passes that step |
 
 ## 7. The numbers
 
@@ -653,8 +707,9 @@ step by step, because this engine's screens show every part of it.
 | AgentReadiness | The checks with their states. The prompts that should lead to the product, as soundings for each engine. The trial: which agents succeeded, and where one stopped. The fixes, as pull requests | `source.audit_get`, `source.trial_list`, `sample.share` |
 | Numbers, NumberLineage | The AI answers column for each product, with source and date. One share traced back to its rounds, runs and stored answers | `metric_snapshots`, `sample_rounds` |
 | Insights, Revision | The insights of §5.7 with their evidence, and a "too few answers to tell" where that is true | `insights`, `revisions` |
-| Approvals, ApprovalDetail | The release of a prompt set, as the exact prompts, engines, runs, pacing and end date | `approvals` |
-| Accounts, BrowserSession | The sampling accounts with their standing, and the recording of a round's session | `accounts`, `browser_sessions` |
+| Approvals, ApprovalDetail | The release of a prompt set, as the exact prompts, engines, runs, pacing and end date, and when it will be decided without the person | `approvals` |
+| WeeklyReview | A version that was released without a person, under "Decided without you", with Undo | `decision.list` |
+| Accounts, BrowserSession | The sampling accounts with their standing and where a sign-in code comes from, and the recording of a round's session | `accounts`, `browser_sessions` |
 | Runs | A round while it runs. This is where `sample.run` shows its work | `runs` |
 | FlowSampling | The path as a diagram: prompt set, round, reading, share, gap, task | |
 | AdminConnectors, AdminRulebook | The health of each engine's adapter with its canary, and each engine's pacing | Platform tables |
@@ -673,7 +728,7 @@ The lines are new, except the four marked "15", which are in
 | `sample.set_get` | `READ` | `none` | The prompt set: its version, state, release, setting and engines |
 | `sample.prompt_list`, `sample.prompt_get` | `READ` | `none` | The prompts with kind, need, origin, state and share, and one prompt with its grid of runs |
 | `sample.prompt_add`, `sample.prompt_retire` | `WRITE` | `none` | Changes the draft of the next version. A wording is never edited |
-| `sample.set_release` | `DANGER` | `person` | Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date |
+| `sample.set_release` | `DANGER` | `person` | Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date. A later version, or the renewal of a set that ends, that nobody answers within the organization's wait is released for the next round, inside the sampling budget. The first set of a product, and a version written by a person's coding agent, always wait (§5.1) |
 | `sample.schedule_get` | `READ` | `none` | The round's day, the runs a round, which engines are on, and the interface for each |
 | `sample.schedule_set` (15) | `DANGER` | `confirm` | Sets the sampling day, the runs a round and the engines, with the cost of a window shown first |
 | `sample.estimate` | `READ` | `none` | What a round would cost, and how long it would take |
@@ -695,7 +750,9 @@ and `metric.check_list` from chapter 15, and `plan.item_propose`, `plan.item_acc
 `task.create`, `draft.save`, `approval.request`, `approval.get`, `placement.record`,
 `insight.list`, `revision.propose` and `account.list`. Connecting a sampling account is a
 named exception to parity (D34). A coding agent that calls `sample.set_release` gets
-`pending_approval` with a link.
+`pending_approval` with a link. What was released without a person is read with
+`decision.list` and taken back with `decision.undo`, and `queue.runway_get` says when the
+sampling would stop and why ([28-running-alone.md](28-running-alone.md) §4 and §6).
 
 ## 10. What is forbidden, and what does not work
 
@@ -749,20 +806,21 @@ supervisor gives the reason.
 | What happens | What the platform does |
 |---|---|
 | An engine's interface changed | The canary fails. The engine is skipped for the round with `interface_changed`, and the platform team sees it on AdminConnectors. No figure is made from an adapter that failed its canary |
-| A challenge, or a forced sign-out | The run fails. After three in a row the engine pauses, and one hand-off goes to the person. The challenge rate of each engine is recorded |
+| A challenge, or a forced sign-out | The run fails. After a sign-out the broker signs in again from the vault, where platform sign-in is on for the account ([04-connections-and-browser.md](04-connections-and-browser.md) §7), and enters a sign-in code itself where the account has a code source (D62, §4.1). What it cannot pass, such as a CAPTCHA, a code by SMS or a device approval, pauses the engine after three in a row, and one hand-off goes to the person as a `stop` notice. A hand-off that nobody takes in 60 minutes closes. The sign-in is tried again later, at most 3 times, and then waits for a person (28 §4). The other engines go on. The challenge rate of each engine is recorded |
+| A sampling account's sign-in is about to lapse | A short visit keeps the session alive. If the engine will still end it on a known day, that day is counted in "Runs alone until" and named as the first stop (28 §6) |
 | The plan's limit is reached, or the engine answers with a smaller model | `rate_limited` pauses that engine for an hour. `setting_mismatch` repeats the run later in the round. If it still differs, the answer is stored and kept out of the headline |
 | The runner is off | After 5 minutes a sampling account with a cloud profile goes on in the cloud, and those answers carry the cloud's setting ([04-connections-and-browser.md](04-connections-and-browser.md) §7.1). An account set to "Runner only", or with no cloud profile, waits: the round closes after 48 hours with what it has, and the window is shown as incomplete |
 | A cell is thin, with fewer than 6 answers | It is shown as a count, with no percentage, and stays out of pooled figures |
 | The reader fails, or disagrees with the plain match | Pass 1 stands. The answer is flagged (§5.2) |
 | An engine ships a new model | The platform writes an `engine_release` annotation, also when the model's name in the interface changes. A new baseline starts for that engine, and it is not compared across the break |
-| The release of the prompt set runs out, or nobody approves | Sampling stops at `ends_on`. A reminder goes out one round earlier. The screens say "not sampled since", and no figure is carried forward |
+| The release of the prompt set runs out, or nobody approves | A new release is asked for one round earlier, as a `needs_you` notice. If nobody answers within the organization's wait, the platform gives it for the next round, inside the sampling budget (§5.1, D61). Sampling stops at `ends_on` only where that rule does not reach: the reading would pass the sampling budget, a person's coding agent wrote the version, or the product's first set was never released. Then the screens say "not sampled since", and no figure is carried forward |
 | A cited page cannot be read | `names_us` is `unknown`, and no gap is claimed |
 | The answers name a product that does not exist, or mix two names | The name waits in `named_products` as unconfirmed. In one study assistants recommended brands that had closed (G5) |
 | A source stops being cited, or stops naming the product | A `source_lost` insight. The plan items that rest on it are flagged |
 | A listing is refused | `rejected`, with the reason. It is not sent again without a change |
 | A trial's agent leaves its task | It can reach only the allowed addresses and holds no credential. Time and cost limits end it, and the container is thrown away |
-| The budget for sampling is spent | The round stops and says so. A part of a round is never shown as a whole one |
-| The person does nothing with the proposals | At most three stay open. A refused proposal is not made again for two windows |
+| The budget for sampling is spent | The round stops and says so. A part of a round is never shown as a whole one. A budget that is running out is counted in "Runs alone until" beforehand (28 §6). A reading above the budget is never started by default |
+| The person does nothing with the proposals | A proposed plan item is accepted after the organization's wait, if it is inside the budget and needs no new connection. It is listed under "Decided without you", with Undo (28 §4). One that needs a new connection or more money keeps waiting, and at most three stay open. A refused proposal is not made again for two windows |
 
 ## 13. Build order
 
@@ -772,9 +830,9 @@ Tied to [06-phases.md](06-phases.md) §2.
 |---|---|
 | 1. Understand and plan | The agent-readiness checks that need only fetching, the check of open doors for crawlers, a first draft of the prompt set from public words, the first plan items |
 | 2. Draft and follow through | Pages of the product's own and documentation fixes as pull requests. Listings, community answers and directory submissions by hand |
-| 3. Measure | Prompt sets, rounds, the reader, the share with its range, sources and gaps, the first-hand sources that have an API, the install trial |
+| 3. Measure | Prompt sets, rounds, the reader, the share with its range, sources and gaps, the first-hand sources that have an API, the install trial. The release of a later version by default |
 | 4. Outreach | Notes to authors and requests for reviews as released emails |
-| 5. Browser | Signed-in sampling, in the place the account's `runs_on` names, with the release of the prompt set. The screen-only sources. Listings through forms |
+| 5. Browser | Signed-in sampling, in the place the account's `runs_on` names, with the release of the prompt set. Sign-in codes entered by the broker, and sessions kept alive (D62). The screen-only sources. Listings through forms, and the standing kind `directory_form` |
 | 7. Admin | The adapters and their canaries on AdminConnectors, pacing on AdminRulebook, the trial agents on AdminAI |
 | 8. Learning and power tools | The pick trial. Lessons about which tasks moved a share |
 

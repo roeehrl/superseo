@@ -13,7 +13,7 @@ crumbs: Codonic / Sequences
     <div style="flex: 1 1 520px; min-width: 0">
       <div class="eyebrow">Email outreach · MrFix · Tuesday 12 January 2027</div>
       <h1 class="mt4" style="text-wrap: balance">One sequence is running, one waits for your yes, one paused itself.</h1>
-      <p class="sub">A sequence is released once, by a person: its text, its list, its caps and its dates. After that it can only do less than was approved. It stops for anyone who replies, holds a person, or pauses itself.</p>
+      <p class="sub">A sequence is released once, by a person: its text, its list, its caps and its dates. After that it can only do less than was approved. It stops for anyone who replies, holds a person, or pauses itself. A standing approval is the same yes for a rule that finds people, with an end date.</p>
     </div>
     <div class="actions">
       <a class="btn" href="Mailboxes.dc.html">[[ic:mail s14]]Mailboxes and do-not-contact</a>
@@ -31,8 +31,13 @@ crumbs: Codonic / Sequences
         </div>
         <div class="row g8 wrap">
           <a class="btn primary" href="ApprovalDetail.dc.html">Read the exact text[[ic:arrow s14]]</a>
+          <a class="btn" href="StandingApprovalDetail.dc.html">or give a standing approval until Mon 8 Feb</a>
           <span class="tag">payload 4c1e…9a02</span>
           <span class="chip ok">8 of 8 checks passed</span>
+        </div>
+        <div class="row top g10" style="border-top: 1px solid var(--line); padding-top: 12px">
+          <span class="row" style="color: var(--sea); flex: none; margin-top: 2px">[[ic:compass s14]]</span>
+          <span class="small dim pretty"><b>Runs alone until Thu 14 Jan.</b> Wave one’s last emails go that day. Then MrFix’s outreach stops, unless this wave is approved or the standing approval proposed with it is given: new Nordic studios found by the same rule, at most 12 new people a day, budget $12.</span>
         </div>
       </div>
     </div>
@@ -42,6 +47,7 @@ crumbs: Codonic / Sequences
         <div class="col g4">
           <span class="strong lg">Trade press, first note</span>
           <span class="small dim">Two addresses bounced in one day, so the mailbox stopped before the next send. One journalist was never written to and five follow-ups are held. It does not start again by itself.</span>
+          <span class="small dim">Omar and Dana were told at once, in the app, by push and by email. Omar opened it at 10:31 and chose to keep it paused, so nothing has nudged since.</span>
         </div>
         <div class="row g8 wrap">
           <a class="btn" href="Mailboxes.dc.html">See why, and decide</a>
@@ -146,8 +152,15 @@ crumbs: Codonic / Sequences
               </ul>
             </div>
           </div>
+          <div class="well row top g12 wrap">
+            <div class="col g4 grow" style="flex-basis: 380px; min-width: 0">
+              <div class="row g8 wrap"><span class="eyebrow">Or a standing approval, given once</span><span class="chip brand">1 proposed for MrFix</span></div>
+              <span class="small pretty">A person approves the rule that finds people in place of a list, with the same three texts, the caps, the mailbox, a budget and an end date. Studios that match then start without a new yes, and every email still gets its own approval record. It pauses itself on a complaint, when its mailbox pauses, or when three drafts in a row fail a check. Only a person gives, renews or resumes one.</span>
+            </div>
+            <a class="btn sm" href="StandingApprovalDetail.dc.html" style="flex: none">See what is proposed[[ic:right s12]]</a>
+          </div>
         </div>
-        <div class="card-f">[[ic:terminal s14]]<span>The same holds for every caller. <span class="mono">outreach.sequence_start</span> answers <span class="mono">pending_approval</span> to a coding agent and to our own agents alike.</span></div>
+        <div class="card-f">[[ic:terminal s14]]<span>The same holds for every caller. <span class="mono">outreach.sequence_start</span> answers <span class="mono">pending_approval</span> to a coding agent and to our own agents alike. Inside an active standing approval it answers <span class="mono">released</span>, for the platform’s own text only.</span></div>
       </section>
 
       <section class="card">

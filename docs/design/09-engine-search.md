@@ -4,6 +4,10 @@ How SuperSEO gets a product's own pages found in classic web search, on Google f
 second, and how it reads the result honestly. Everything is **Proposed** unless a line says
 **Decided** or **Assumed**. Decisions are cited as (D33), from
 [07-decisions-and-open-questions.md](../brainstorm/07-decisions-and-open-questions.md) §1.
+How the platform goes on when nobody is there, and how it reaches a person, is in
+[28-running-alone.md](28-running-alone.md) (**Decided**, D59 to D62, with proposed detail).
+This engine needs little of it: nearly all its outward work is a pull request, which the
+platform opens by itself.
 
 The evidence is in two research notes dated 2026-12-25, cited by a letter and a section
 number. **W** is [web_seo.md](../../research_notes/SuperSEO%20discovery%20and%20outreach%20research/web_seo.md)
@@ -30,7 +34,7 @@ search index (W6). What is particular to AI answers is in
 | Understand | The first audit, and the inventory of the site's pages |
 | Plan | Plan items for the surface `search`: fixes, new pages, refreshes and link work, each with its decision record |
 | Campaigns | A search task belongs to the campaign whose audience the page serves |
-| Daily queue | Pull requests to read, the person's own parts of a guide to fill in, pitches to write |
+| Daily queue | Pull requests to read, the person's own parts of a guide to fill in, pitches to write. Each holds back only its own page: the engine never waits as a whole |
 | Follow through | Was the pull request merged, is the change live, was the page indexed |
 | Measure | Clicks, impressions, click rate and position, per page and per group of queries |
 | Revise | Refresh, merge or remove a page, or stop a kind of page that did not work |
@@ -133,7 +137,7 @@ then on the platform keeps its own copy.
 | Drafter | Writes the change: the fix, the page, or for a pitch the brief |
 | Reviewer | Reads the final text with a clean context |
 | Listener | Reads journalists' requests and finds new mentions of the product (§5.4) |
-| Outreach | Drafts the emails of §5.4, which a person releases |
+| Outreach | Drafts the emails of §5.4. Each is a single note and an Assisted draft, so a person rewrites and releases each one, and no standing approval covers it |
 | Analyst | Reads the windows, finds competing pages and pages that need a refresh, proposes revisions (§5.5, §7) |
 | Supervisor | The only agent that changes the plan, the queue and the state of a page |
 
@@ -235,7 +239,10 @@ agent platform can overdo most easily, so the limits are strict.
 | It has a written `kill_rule`: pages with no impressions after three windows are improved or removed | It is a list that ranks the maker's own product |
 
 A set leaves `pilot` only when the pilot's review is recorded and the person accepts the next
-step. The platform never opens a pull request that adds more than 50 pages. The reason for the
+step. The review is a person's reading, and it is never taken by default: with no review the
+set stays a pilot, however long the wait
+([28-running-alone.md](28-running-alone.md) §4). The platform never opens a pull request that
+adds more than 50 pages. The reason for the
 strictness: pages made per query variation are a named spam pattern, and signals work across
 a site, so a bad set can pull the product pages down with it (W1, W3).
 
@@ -266,7 +273,8 @@ merging stays with the customer. The rest is the proposed way to do it.
    [20-operation-catalog.md](20-operation-catalog.md) §3, because a pull request is seen outside
    the platform. Nothing on the site changes until the customer
    merges, so the merge is the release. The supervisor opens the pull request itself and
-   gives the `confirm` as a system caller. An
+   gives the `confirm` as a system caller, with nobody there. No standing approval is
+   involved: 28 §2.2 has no kind for a pull request, and none is needed. An
    admin can use the autonomy table to make it wait for a person
    ([03-agents.md](03-agents.md) §6). Opening records the placement, in the state
    `recorded`, with the pull request's number and its tagged link
@@ -281,16 +289,18 @@ merging stays with the customer. The rest is the proposed way to do it.
 8. **After the merge.** The platform fetches the live page until it shows the change, then
    marks the placement `live`, sends the address to IndexNow, and writes an annotation. A
    mechanism check is set, as in chapter 15 §11.2: the page is indexed, due in 14 days.
-9. **No answer.** An open pull request is in the person's queue. The person is reminded after
-   3 days and after 10. After 30 days the platform closes it with a note, and the task
-   returns to the plan.
+9. **No answer.** An open pull request is in the person's queue, in the group "Would move
+   faster with you". It holds back its own page and nothing else: the supervisor goes on with
+   every other task. Its notice has the urgency `needs_you` (28 §8.1): it is in the person's
+   digest while it waits, with a nudge after 3 days and after 10. After 30 days the platform
+   closes it with a note, and the task returns to the plan. A merge is never made by default.
 10. **Closed without a merge.** The placement becomes `removed`. The person is asked why,
     in one tap. The answer becomes an organization lesson.
 
 Where the app may only read the repository, or the page has no file found, or the site lives
 in a site builder, the task carries a **change brief** in place of a pull request: the exact
 text and where it goes. The person applies it, or their coding agent does, and reports it with
-`superseo_placement_record`.
+`superseo_placement_record`. A change brief waits for them, and nothing else waits on it.
 
 ### 5.4 Earning links
 
@@ -298,10 +308,10 @@ The rule is on the ProductSearch screen: no link is bought, swapped or made by a
 
 | Work | How | Route and text tier |
 |---|---|---|
-| Answer a journalist's request | The Listener reads the request services and scores each request against the fact sheet. Their operator says about 21% of pitches read as machine-written and about 35% of journalists filter those out (W4). So the person writes the pitch | By hand. Brief only |
-| Publish a small data study | Numbers the organization owns: use of its own tools, added up so that nobody can be identified, or a small benchmark. A page with the data, then a pitch to a short, hand-approved list | Pull request for the page. Email for the pitch, through the outreach engine: the journalists are leads of the kind `editor`, with one message and one follow-up, released by a person ([14-engine-outreach.md](14-engine-outreach.md) §6) |
-| Be listed where buyers look | A short list of real directories from the rulebook. One listing in each | Browser for a form with no sign-in. By hand where an account is needed |
-| Ask for a link where the product is already named | The Listener finds mentions with no link. A short, polite note to the author | Email through the outreach engine, released by a person. Assisted draft |
+| Answer a journalist's request | The Listener reads the request services and scores each request against the fact sheet. Their operator says about 21% of pitches read as machine-written and about 35% of journalists filter those out (W4). So the person writes the pitch | By hand. Brief only. Optional work: a request that nobody answers closes, and nothing waited on it |
+| Publish a small data study | Numbers the organization owns: use of its own tools, added up so that nobody can be identified, or a small benchmark. A page with the data, then a pitch to a short, hand-approved list | Pull request for the page. Email for the pitch, through the outreach engine: the journalists are leads of the kind `editor`, with one message and one follow-up, released by a person for each note ([14-engine-outreach.md](14-engine-outreach.md) §6). The pitch is an Assisted draft, so no standing approval releases it |
+| Be listed where buyers look | A short list of real directories from the rulebook. One listing in each | Browser for a form with no sign-in: the listing text is approved once, then no yes for each form. A standing approval of kind `directory_form` adds directories of a named kind, also a form inside a signed-in scope (28 §2.2). Otherwise By hand where an account is needed |
+| Ask for a link where the product is already named | The Listener finds mentions with no link. A short, polite note to the author | Email through the outreach engine, released by a person for each note. Assisted draft |
 | Things worth linking to | The tools and guides of §5.2 | |
 
 Most directory and repository links are `nofollow` (W4). Their value is visits and mentions,
@@ -347,24 +357,32 @@ ask for these tasks are in [08-playbooks.md](08-playbooks.md) §3: `base.collect
 platform opens a pull request, with the release `confirm` that the supervisor gives itself (§5.3), and the person merges it. The
 person's time is **Assumed**.
 
-| Task kind | What is done, and by whom | Route · text tier · release | Lead time | Gate | Person's time | It worked when |
-|---|---|---|---|---|---|---|
-| `search.connect` | The person connects Search Console and Bing | In the app. A named exception | Same day | The person owns the property | 15 min | Both collectors are healthy |
-| `search.site_fix` | The platform fixes one failed check across one template | PR · Draft ok | Days to index. 28 days for field speed | The page is mapped to a file | 5 to 10 min | A later audit passes the check |
-| `search.page_new` | A product or use-case page from the fact sheet | PR · Draft ok | 1 to 3 months | Facts confirmed | 20 to 30 min | Indexed, then impressions for its group |
-| `search.guide_new` | A hands-on guide. The person fills the open slots | PR · Draft ok | 3 to 6 months before the kind is judged | Demand evidence. No open slot | 45 to 90 min | Indexed, impressions in the first window, later a position inside the top 20, then clicks |
-| `search.comparison_page` | An honest comparison with one other product | PR · Draft ok | 3 to 6 months | A dated source for every statement, and the person has confirmed each. Fewer than 5 exist | 30 to 60 min | As a guide, and named for "alternative" prompts in chapter 10 |
-| `search.free_tool` | A specification and page text. The person or their coding agent builds it | PR by the person · Draft ok for the text | 3 to 6 months | The tool passes `tool_works` | Hours | Indexed, clicks, uses of the tool |
-| `search.page_set_pilot` | 25 to 50 pages from a dataset | PR · Draft ok for the template text | 3 windows | An owned dataset. `completeness_min` met | 60 min, ten pages read | The pilot's pages are indexed and get impressions |
-| `search.page_set_expand` | The next batch of a set | PR | 3 windows | The pilot's review is recorded | 30 min | The kill rule removes little |
-| `search.page_refresh` | A real update of one page | PR · the page's own tier | One window | A trigger of §5.5 | 10 to 30 min | The trigger clears |
-| `search.page_merge` | Two competing pages become one, with a redirect | PR · Draft ok | One to two windows | Both marked `competing` | 15 min | One page holds the group's impressions |
-| `search.section_prune` | A weak section is improved, set to `noindex` or removed | PR · Draft ok | Months | No impressions for three windows, and improving was tried or refused | 15 min | The pages are gone from the index |
-| `search.page_translate` | One page in one more language | PR · Draft ok | 3 windows | Impressions from that country. A named reader of the language has read it | 30 min | `hreflang` passes, impressions from the country |
-| `search.journalist_request` | A brief for one request. The person writes and sends | By hand · Brief only · none | Hours. Requests close fast | The fact sheet covers the question | 15 min | A quote is published |
-| `search.data_study` | A data page, and a pitch to each person on a short list, as a single note ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | PR, then email · Draft ok for the page, Assisted draft for the pitch · `person` | First coverage in days, results within 6 months (W4) | The person confirms the data may be published | 2 hours | Coverage, new referring sites |
-| `communities.directory_submission` | One listing in a real directory. The kind is defined in [13-engine-communities.md](13-engine-communities.md) §6 | Browser or By hand · Draft ok · the text is approved once, then none for each form with no sign-in | The directory's own review | The directory is in the rulebook | 5 min | The listing is live, visits arrive |
-| `search.mention_reclaim` | A single note asking for a link ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email · Assisted draft · `person` | Weeks | Not on the do-not-contact list | 5 min | The mention became a link |
+The column "With nobody there" says what becomes of a task when no person acts
+([28-running-alone.md](28-running-alone.md)). No kind of this engine needs a standing
+approval. A pull request is opened by the platform and changes nothing on the site until the
+customer merges it. The two email kinds are Assisted drafts and keep a person's yes for each
+note. The one kind a standing approval can cover is the borrowed one,
+`communities.directory_submission`, with the kind `directory_form` (28 §2.2). A task that
+waits for a merge, an open slot or a confirmation holds back only itself.
+
+| Task kind | What is done, and by whom | Route · text tier · release | With nobody there | Lead time | Gate | Person's time | It worked when |
+|---|---|---|---|---|---|---|---|
+| `search.connect` | The person connects Search Console and Bing | In the app. A named exception | Waits: connecting is a person's act (D34). A connection that will lapse is counted in "Runs alone until" | Same day | The person owns the property | 15 min | Both collectors are healthy |
+| `search.site_fix` | The platform fixes one failed check across one template | PR · Draft ok | The pull request is opened. The merge waits, and holds back only this fix | Days to index. 28 days for field speed | The page is mapped to a file | 5 to 10 min | A later audit passes the check |
+| `search.page_new` | A product or use-case page from the fact sheet | PR · Draft ok | Opened, from confirmed facts only. The merge waits | 1 to 3 months | Facts confirmed | 20 to 30 min | Indexed, then impressions for its group |
+| `search.guide_new` | A hands-on guide. The person fills the open slots | PR · Draft ok | Waits for the open slots, which only the person can fill. After 14 days the task goes back to the plan | 3 to 6 months before the kind is judged | Demand evidence. No open slot | 45 to 90 min | Indexed, impressions in the first window, later a position inside the top 20, then clicks |
+| `search.comparison_page` | An honest comparison with one other product | PR · Draft ok | Opened with the confirmed statements only. With none confirmed it waits: no fact is confirmed by default | 3 to 6 months | A dated source for every statement, and the person has confirmed each. Fewer than 5 exist | 30 to 60 min | As a guide, and named for "alternative" prompts in chapter 10 |
+| `search.free_tool` | A specification and page text. The person or their coding agent builds it | PR by the person · Draft ok for the text | The specification and the text are prepared. Building it is the person's, and nothing waits on it | 3 to 6 months | The tool passes `tool_works` | Hours | Indexed, clicks, uses of the tool |
+| `search.page_set_pilot` | 25 to 50 pages from a dataset | PR · Draft ok for the template text | Opened. The merge waits | 3 windows | An owned dataset. `completeness_min` met | 60 min, ten pages read | The pilot's pages are indexed and get impressions |
+| `search.page_set_expand` | The next batch of a set | PR | Waits for the recorded review of the pilot, which is never taken by default | 3 windows | The pilot's review is recorded | 30 min | The kill rule removes little |
+| `search.page_refresh` | A real update of one page | PR · the page's own tier | Opened. The merge waits | One window | A trigger of §5.5 | 10 to 30 min | The trigger clears |
+| `search.page_merge` | Two competing pages become one, with a redirect | PR · Draft ok | Opened. The merge waits | One to two windows | Both marked `competing` | 15 min | One page holds the group's impressions |
+| `search.section_prune` | A weak section is improved, set to `noindex` or removed | PR · Draft ok | Opened. The merge waits | Months | No impressions for three windows, and improving was tried or refused | 15 min | The pages are gone from the index |
+| `search.page_translate` | One page in one more language | PR · Draft ok | Waits for the named reader of the language | 3 windows | Impressions from that country. A named reader of the language has read it | 30 min | `hreflang` passes, impressions from the country |
+| `search.journalist_request` | A brief for one request. The person writes and sends | By hand · Brief only · none | Optional work. With nobody there it ends as `not_posted` when the request closes | Hours. Requests close fast | The fact sheet covers the question | 15 min | A quote is published |
+| `search.data_study` | A data page, and a pitch to each person on a short list, as a single note ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | PR, then email · Draft ok for the page, Assisted draft for the pitch · `person`, for each pitch | The page's pull request is opened. Each pitch waits for the person's rewrite and yes: it is an Assisted draft, so no standing approval releases it | First coverage in days, results within 6 months (W4) | The person confirms the data may be published | 2 hours | Coverage, new referring sites |
+| `communities.directory_submission` | One listing in a real directory. The kind is defined in [13-engine-communities.md](13-engine-communities.md) §6 | Browser or By hand · Draft ok · the text is approved once, then none for each form with no sign-in, or under `directory_form` | Goes out once the listing text is approved. A standing approval of kind `directory_form` adds directories of the named kind, with no yes for each | The directory's own review | The directory is in the rulebook | 5 min | The listing is live, visits arrive |
+| `search.mention_reclaim` | A single note asking for a link ([14-engine-outreach.md](14-engine-outreach.md) §6.6) | Email · Assisted draft · `person`, for each note | Waits for the person's rewrite and yes: an Assisted draft, so no standing approval releases it | Weeks | Not on the do-not-contact list | 5 min | The mention became a link |
 
 ## 7. The numbers
 
@@ -457,7 +475,9 @@ It also uses lines that belong to other chapters. From [15-measurement.md](15-me
 and `sample.run`, which is `DANGER` with `confirm` and says what a reading costs before it
 runs. From the rest: `plan.item_propose`, `plan.item_accept`, `task.create`, `draft.save`,
 `approval.request`, `placement.record`, `insight.list`, `revision.propose` and
-`connection.check`.
+`connection.check`. A plan item or a revision that was accepted after the organization's wait
+is read with `decision.list` and taken back with `decision.undo`
+([28-running-alone.md](28-running-alone.md) §4).
 
 ## 10. Guardrails of this engine
 
@@ -499,21 +519,22 @@ fails one cannot become a pull request, and no setting turns them off.
 
 | What happens | What the platform does |
 |---|---|
-| A connection loses health | Its collectors stop and the screens show the last value with its date. A notification goes to the owner of the connection. After it is connected again the gap is read back, as far as the provider still holds it |
+| A connection loses health | Its collectors stop and the screens show the last value with its date. A `stop` notice goes to the owner of the connection, in the app, by push and by email (28 §8). A credential whose end is known is counted in "Runs alone until" and named as the first stop before it lapses (28 §6). After it is connected again the gap is read back, as far as the provider still holds it |
 | A quota is hit | The collector waits and tries again: 15 minutes for Search Console's load quota (M1). URL Inspection beyond 2,000 a day continues the next day, new pages first |
 | Numbers are revised | Recent days are read again every day. A value that changed after it was shown writes a correction, seen on NumberLineage |
 | A ranking update runs during a window | Verdicts are frozen (§7). The window is marked, and the comparison is repeated a week after the update ends |
 | The site blocks the crawl, or is down | The checks answer `could_not_check` with the reason. Nothing is marked failed or fixed |
 | The app may only read the repository | Tasks carry a change brief (§5.3). The Connections screen says what granting pull requests would allow |
-| A pull request waits unread | Reminders after 3 and 10 days, closed after 30 |
+| A pull request waits unread | It holds back only its own page. It stays in the digest, with a nudge after 3 and after 10 days, and is closed after 30 (§5.3) |
 | The base branch moved and the pull request conflicts | The platform opens a new one from the current branch and closes the old one with a link. It never rewrites history |
 | A change was merged and is not live | The placement stays "merged, not live". After 48 hours the person is asked whether the site was deployed |
-| The person does not fill the open slots | The draft stays gated. Filler is never written in their place. After 14 days the task goes back to the plan |
-| A results page shows a challenge, or looks corrupted | The reading is stored as failed and is not reported. A challenge goes to the person as a hand-off only when three follow in a row |
+| The person does not fill the open slots | The draft stays gated. Filler is never written in their place, and nothing is filled in by default. After 14 days the task goes back to the plan. Nothing else waited on it |
+| A results page shows a challenge, or looks corrupted | The reading is stored as failed and is not reported. A challenge goes to the person as a hand-off only when three follow in a row. A hand-off that nobody takes in 60 minutes closes, the reading is tried again later, at most 3 times, and the other readings go on (28 §4) |
 | A pilot of a page set gets no impressions | The kill rule applies: improve or remove. The set is frozen |
 | Clicks fall after a change went live | The Analyst proposes a revision that reverts it, as a pull request, with the evidence and the annotations of that period |
-| A manual action appears | All search tasks for the product pause, and the supervisor opens a thread with the person |
-| A paid source fails, or its budget is spent | Paid lookups stop and say so. The free sources go on |
+| A manual action appears | All search tasks for the product pause, and the supervisor opens a thread with the person. It is a `stop` notice: work has stopped, and only a person can read the action and decide |
+| A paid source fails, or its budget is spent | Paid lookups stop and say so. The free sources go on. A paid collection above the budget is never started by default: it keeps waiting for a person (28 §4) |
+| Nobody answers a proposed plan item or revision | After the organization's wait it is accepted, if it is inside the budget, needs no new connection and can be undone. It is listed under "Decided without you", with Undo (28 §4). A revision that would discard a campaign keeps waiting |
 
 ## 13. Build order
 
@@ -522,10 +543,10 @@ Tied to [06-phases.md](06-phases.md) §2.
 | Phase | What of this engine |
 |---|---|
 | 1. Understand and plan | The page inventory, the checks that need only fetching, `audits` and `audit_findings`, the first search plan items from public information |
-| 2. Draft and follow through | Change sets, `source.pull_request_open`, the checks of §10, change briefs, placements for pull requests, journalist and directory tasks by hand |
+| 2. Draft and follow through | Change sets, `source.pull_request_open`, the checks of §10, change briefs, placements for pull requests, journalist and directory tasks by hand. The notices for a pull request that waits, and plan items accepted by default |
 | 3. Measure | Search Console, Bing and Analytics collectors, `search_rows`, query groups, URL Inspection, IndexNow, Core Web Vitals, annotations, competing pages, refresh triggers, readings of results pages for a small set of tracked queries |
 | 4. Outreach | Data-study pitches and mention notes as released emails |
-| 5. Browser | The screen-only numbers of Search Console, the checks that need a rendered page at full scale, directory forms through the browser |
+| 5. Browser | The screen-only numbers of Search Console, the checks that need a rendered page at full scale, directory forms through the browser, and the standing kind `directory_form` |
 | 8. Learning and power tools | Lessons about which kinds of page worked for which product type, entering the ledger |
 
 Two things from [06-phases.md](06-phases.md) §1 are settled before phase 3 relies on them:

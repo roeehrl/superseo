@@ -22,7 +22,7 @@ python3 docs/design/catalog/gen20.py --check
 |---|---|
 | `ops_main.txt` | The main registry, one line per operation |
 | `ops_admin.txt` | The admin registry, the same format |
-| `tpl20.md` | The text of the chapter. The tables of §3 and §4, the counts of §8 and the `never` lists of §6 are filled in at the `{{…}}` marks |
+| `tpl20.md` | The text of the chapter. The tables of §3 and §4, the counts of §8 and the `never` lists of §6 are filled in at the `{{…}}` marks. The `person` lines that can answer `released` under a standing approval (§8) are found by the word `released_under` in their sentence |
 | `gen20.py` | The generator |
 | `names_main.txt`, `names_admin.txt` | Written by the generator: every name, one per line, for checking other chapters with `grep` |
 
@@ -37,7 +37,7 @@ name|effect|release|agents|lowest role|screen|One sentence.
 |---|---|
 | effect | `R` READ, `W` WRITE, `D` DANGER |
 | release | `n` none, `c` confirm, `p` person, `s` confirm or person by the state of the record. `D` always has `c`, `p` or `s`, and nothing else has |
-| agents | `y`, or `n:Screen:reason` for a line no agent may call. The reason is one of `credential`, `secret`, `runner`, `login`, `member`, `handoff`, `approval`, `guard`, `viewas`, `page`, and decides the row of §6 the line is listed in |
+| agents | `y`, or `n:Screen:reason` for a line no agent may call. The reason is one of `credential`, `secret`, `runner`, `login`, `member`, `handoff`, `approval`, `guard`, `alone`, `viewas`, `page`, and decides the row of §6 the line is listed in. `approval` also holds the lines that give, decline, renew or resume a standing approval. `alone` holds the two switches that let the platform act alone on a site or an account ([28-running-alone.md](../28-running-alone.md) §3 and §5). An unknown reason stops the generator |
 | lowest role | Viewer, Member, Admin, Owner or Signed in. In the admin registry: Support, Scoped, Admin, Owner |
 | screen | A screen name from `mockups/kit/BRIEF.md` |
 

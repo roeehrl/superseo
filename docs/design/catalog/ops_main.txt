@@ -7,7 +7,7 @@ org.update|W|n|y|Admin|Settings|Changes the name, the time zone and the default 
 org.search|R|n|y|Viewer|CommandPalette|Finds records by words across products, tasks, drafts, leads, venues and runs.
 org.agents_pause|D|c|y|Admin|Control|Stops every run of the organization. A running step finishes and nothing new starts (D43).
 org.agents_resume|D|c|y|Admin|Control|Lets the organization's runs start again.
-org.outbound_pause|D|c|y|Admin|Control|Stops every email, post and browser write of the organization. Approved work waits.
+org.outbound_pause|D|c|y|Admin|Control|Stops every email, post and browser write of the organization, releases under a standing approval included. Approved work waits.
 org.outbound_resume|D|c|y|Admin|Control|Lets approved work go out again. Each send is checked again as it leaves.
 org.audit_list|R|n|y|Admin|AccessLog|Lists changes from the audit log: who, through what, which record and the outcome.
 org.access_list|R|n|y|Admin|AccessLog|Lists recorded reads: files an agent read, recordings watched, support sessions.
@@ -39,17 +39,19 @@ billing.portal_open|W|n|y|Owner|Settings|Returns a link to the payment provider'
 billing.plan_change|D|p|y|Owner|Settings|Asks to change the plan, showing the plan and price before and after (D33).
 billing.cancel|D|p|y|Owner|Settings|Asks to end the paid plan at the end of the period (D33).
 ## settings|The organization's settings, the autonomy table, breakpoints, route overrides
-settings.get|R|n|y|Viewer|Settings|Returns the settings, the autonomy table, the breakpoints and the route overrides.
+settings.get|R|n|y|Viewer|Settings|Returns the settings, the autonomy table, the breakpoints, the route overrides, how long a decision waits for a person (`default_wait_hours`) and the backup person.
 settings.update|W|n|y|Admin|Settings|Changes languages, reminder times, `lesson_review`, `share_lessons` and the organization's own level.
 settings.approver_rule_set|D|c|y|Admin|Settings|Sets who may approve a release: any member, admins only, or the owner of the account (D45).
 settings.approval_expiry_set|W|n|y|Admin|Settings|Sets how long an approval request waits, from 1 to 14 days.
-settings.autonomy_set|D|c|y|Admin|Control|Changes one row of the autonomy table. Refused if it would loosen the release rule.
+settings.autonomy_set|D|c|y|Admin|Control|Changes one row of the autonomy table. Refused if it would loosen the release rule. A standing approval is never set here: a person gives one with `standing.give`.
 settings.breakpoint_set|W|n|y|Admin|Control|Adds a breakpoint from the closed list of chapter 23 §15.
 settings.breakpoint_remove|D|c|y|Admin|Control|Removes a breakpoint.
-settings.route_override_set|D|c|y|Admin|VenueDetail|Overrides one site's route for this organization (D30).
+settings.route_override_set|D|c|y|Admin|VenueDetail|Overrides one site's route for this organization (D30). It changes the route only. The platform's own text goes out on a by-hand site only after `venue.autopost_set`.
 settings.route_override_clear|W|n|y|Admin|VenueDetail|Returns a site to the rulebook's route.
-settings.signin_switch_set|D|c|y|Admin|Accounts|Turns sign-in by the platform from the vault on or off (D25).
+settings.signin_switch_set|D|c|y|Admin|Accounts|Turns sign-in by the platform from the vault on or off (D25). Off, the platform enters no sign-in code either.
 settings.retention_set|D|c|y|Admin|Data|Shortens or restores how long raw files, recordings and run content are kept.
+settings.default_wait_set|D|c|y|Admin|Control|Sets how long a decision waits for a person before the platform takes its own recommended option, where that can be undone: 0 to 168 hours, 24 by default (D61). At 0 such a decision is taken at once.
+settings.backup_person_set|W|n|y|Admin|Settings|Names the member who is also told when a `stop` notice is not acted on in 4 hours, or clears the name.
 ## product|Registered products and their profiles
 product.list|R|n|y|Viewer|Products|Lists products with type, state and what waits for a person in each.
 product.get|R|n|y|Viewer|ProductOverview|Returns one product: state, type, traits, supervisor and this window's reading per surface.
@@ -58,9 +60,9 @@ product.links_check|R|n|y|Member|Onboard1Register|Checks pasted links before a p
 product.diagram_get|R|n|y|Viewer|Diagrams|Returns one diagram of a product as nodes and links: the strategy map, the flow, the relationship graph, the keyword map or the community map.
 product.update|W|n|y|Member|ProductProfile|Changes the name, type, languages and the weekly minutes the person can give.
 product.learn|W|n|y|Member|Onboard2Learning|Starts the Learner again on all sources or on one.
-product.profile_get|R|n|y|Viewer|ProductProfile|Returns the profile, its versions and the questions still open.
+product.profile_get|R|n|y|Viewer|ProductProfile|Returns the profile, its versions and the questions still open, each with its `answer_by`.
 product.profile_save|W|n|y|Member|ProductProfile|Saves a new version of the profile as proposed.
-product.question_answer|W|n|y|Member|Onboard3Profile|Answers one of the open questions about the product.
+product.question_answer|W|n|y|Member|Onboard3Profile|Answers one of the open questions about the product. Until it is answered, drafts are written without the claim it is about: a question stops no other work, and no fact is confirmed by default (D61).
 product.profile_confirm|D|c|y|Member|Onboard3Profile|Confirms a proposed version of the profile as one act: its type, its audiences, and every fact and never-say entry the person kept in it. The confirmation names the counts. It starts the audits and the plan. No platform agent holds this line.
 product.pause|D|c|y|Admin|Control|Stops all runs and all outbound work for one product.
 product.resume|D|c|y|Admin|Control|Lets one product's runs and outbound work start again.
@@ -109,13 +111,13 @@ fact.names_set|D|c|y|Member|ProductProfile|Sets how the product's own names are 
 audience.list|R|n|y|Viewer|ProductProfile|Lists a product's audiences with their state.
 audience.get|R|n|y|Viewer|Campaign|Returns one audience with its traits, roles, disqualifiers and signals.
 audience.save|W|n|y|Member|ProductProfile|Saves an audience as proposed.
-audience.confirm|W|n|y|Member|Campaign|Confirms a proposed audience.
+audience.confirm|W|n|y|Member|Campaign|Confirms a proposed audience. One that nobody answers by its `answer_by` is confirmed by default when it is inside the budget and needs no new connection or account (D61).
 audience.remove|D|c|y|Member|ProductProfile|Removes an audience. Refused while a campaign uses it.
 ## plan|Plans and plan items with their decision records
 plan.get|R|n|y|Viewer|ProductPlan|Returns the current plan with its items, their gates and their states.
 plan.version_list|R|n|y|Viewer|ProductPlan|Lists earlier versions of the plan with what changed.
-plan.item_get|R|n|y|Viewer|ProductPlan|Returns one plan item with its whole decision record.
-plan.item_propose|W|n|y|Member|ProductPlan|Proposes a plan item with its decision record.
+plan.item_get|R|n|y|Viewer|ProductPlan|Returns one plan item with its whole decision record. A proposed item carries `answer_by` and `default_action`: what the platform does if nobody answers by then.
+plan.item_propose|W|n|y|Member|ProductPlan|Proposes a plan item with its decision record. It gets `answer_by` and `default_action`: an item inside the budget that needs no new connection is accepted when nobody answers in time, and any other keeps waiting (D61).
 plan.item_revise|W|n|y|Member|ProductPlan|Changes a proposed or disputed item. It becomes proposed again.
 plan.item_accept|W|n|y|Member|Onboard4Plan|Accepts a proposed item, which lets the supervisor make its tasks.
 plan.item_dispute|W|n|y|Member|Onboard4Plan|Disputes an item with a reason, and opens a chat thread anchored to it.
@@ -126,7 +128,7 @@ plan.replan|W|n|y|Member|ProductPlan|Starts the Planner now for the whole plan o
 campaign.list|R|n|y|Viewer|ProductOverview|Lists a product's campaigns with state, audience and progress.
 campaign.get|R|n|y|Viewer|Campaign|Returns one campaign: audience, venues, tasks, budget and results.
 campaign.save|W|n|y|Member|Campaign|Makes or changes a campaign as proposed.
-campaign.confirm|W|n|y|Member|Campaign|Confirms a proposed campaign, its audience and its venues.
+campaign.confirm|W|n|y|Member|Campaign|Confirms a proposed campaign, its audience and its venues. One that nobody answers by its `answer_by` is confirmed by default when it is inside the budget and needs no new connection or account, and that can be undone until its first item has left (D61).
 campaign.pause|W|n|y|Member|Campaign|Pauses a campaign. Its tasks and sequences wait.
 campaign.resume|W|n|y|Member|Campaign|Resumes a paused campaign.
 campaign.finish|W|n|y|Member|Campaign|Ends a campaign as finished. Its results stay.
@@ -143,27 +145,28 @@ task.complete|W|n|y|Member|Main|Marks done a task that has no post or send to re
 task.reopen|W|n|y|Member|Main|Reopens a skipped or closed task.
 task.cancel|W|n|y|Member|Main|Cancels a task, with a reason. An open approval request for it is withdrawn.
 ## queue|The daily queue
-queue.get|R|n|y|Viewer|Main|Returns today's queue for one person in its three groups, with the minutes of each task.
+queue.get|R|n|y|Viewer|Main|Returns today's queue for one person in its three groups, with the minutes of each task. By-hand tasks are optional, and no task in the queue stops the rest.
 queue.calendar|R|n|y|Viewer|Calendar|Returns tasks, gates and dated changes by day.
 queue.refresh|W|n|y|Member|Main|Asks the supervisors to prepare the queue again now.
+queue.runway_get|R|n|y|Viewer|Main|Returns until when the planned outward work can go on if no person does anything: the streams with their dates, each product's date, and for the organization its first stop, with what stops and what a person can do now to move it, and the date it runs alone until.
 ## draft|Drafts, their versions and their checks
 draft.list|R|n|y|Viewer|Approvals|Lists drafts by product, venue and state.
 draft.get|R|n|y|Viewer|Draft|Returns a draft or a brief with its versions, their authors and the result of each check.
-draft.summary|R|n|y|Viewer|Instructions|Returns, over a period, how one role's drafts fared (approved as written, edited, sent back) and how often each of the eight checks stopped a draft.
+draft.summary|R|n|y|Viewer|Instructions|Returns, over a period, how one role's drafts fared (approved as written, edited, sent back, released under a standing approval) and how often each of the eight checks, or the second reader, stopped a draft.
 draft.check|R|n|y|Member|Brief|Runs the checks that code makes on a text and returns the problems. Saves nothing.
 draft.save|W|n|y|Member|Draft|Saves a new version with its author, and runs the eight checks on it.
 draft.recheck|W|n|y|Member|Draft|Runs the checks again on the current version.
-draft.check_override|D|c|y|Member|Draft|Accepts one flag that may be overridden, with a reason shown on the approval (chapter 23 §11).
+draft.check_override|D|c|y|Member|Draft|Accepts one flag that may be overridden, with a reason shown on the approval (chapter 23 §11). A version with an accepted flag never leaves under a standing approval: it waits for a person's yes.
 draft.discard|W|n|y|Member|Draft|Discards a draft. An open approval request for it is withdrawn.
-## approval|Releases by a person
-approval.list|R|n|y|Viewer|Approvals|Lists approval requests by state.
-approval.get|R|n|y|Viewer|ApprovalDetail|Returns one request: the exact payload, its fingerprint, its state and what happens after.
-approval.request|D|p|y|Member|ApprovalDetail|Asks a person to release one exact payload: a draft version, by one account and route.
-approval.cancel|W|n|y|Member|Approvals|Withdraws a request that is still waiting.
-approval.give|D|c|n:ApprovalDetail:approval|Member|ApprovalDetail|Approves a waiting request under the person's own session, with the hash the page showed.
+## approval|Releases: a person's yes for one item, and the row of every item that left under a standing approval
+approval.list|R|n|y|Viewer|Approvals|Lists approval rows by state and by kind: `item` for a request that waits for a person's yes, `standing` for an item that left under a standing approval, `breakpoint` for a request a breakpoint made.
+approval.get|R|n|y|Viewer|ApprovalDetail|Returns one approval row: its kind (`item`, `standing` or `breakpoint`), the exact payload, its fingerprint, its state, why it waits for a person or which standing approval it left under, what the second reader said, and what happens after.
+approval.request|D|p|y|Member|ApprovalDetail|Asks for the release of one exact payload: a draft version, by one account and route. Answers `released` with `released_under` when the payload is inside an active standing approval and its text is the platform's or a member's (chapter 28 §2.3). Otherwise it stores a request for a person and answers `pending_approval`.
+approval.cancel|W|n|y|Member|Approvals|Withdraws a request that is still waiting, or stops an approved item that has not left yet, such as one in the hold of a standing approval.
+approval.give|D|c|n:ApprovalDetail:approval|Member|ApprovalDetail|Approves a waiting request under the person's own session, with the hash the page showed. It is the yes for one item: a standing approval is given with `standing.give`.
 approval.send_back|W|n|n:ApprovalDetail:approval|Member|ApprovalDetail|Sends a waiting request back with a note.
 ## placement|What went out, and where
-placement.list|R|n|y|Viewer|Placements|Lists placements by product, venue, route and state.
+placement.list|R|n|y|Viewer|Placements|Lists placements by product, venue, route, state and how each was released: a person's yes for the item, a standing approval, or by hand.
 placement.get|R|n|y|Viewer|Placements|Returns one placement with its address, link, live checks and replies.
 placement.record|W|n|y|Member|Main|Records that the person posted by hand, with the address, so tracking starts.
 placement.verify|W|n|y|Member|Placements|Records that a placement was seen live, with the evidence.
@@ -178,9 +181,28 @@ link.list|R|n|y|Viewer|Placements|Lists links with their placement and destinati
 link.get|R|n|y|Viewer|Placements|Returns one link.
 link.stats|R|n|y|Viewer|NumberLineage|Returns visits and clicks per tag, with source and date.
 link.retire|D|c|y|Member|Placements|Stops a short link from redirecting.
+## standing|New group (chapter 28). Standing approvals: a scope a person approves once, and what left under it
+standing.list|R|n|y|Viewer|StandingApprovals|Lists standing approvals by product and state, each with its scope in one sentence, its caps, what left under it and when it ends.
+standing.get|R|n|y|Viewer|StandingApprovalDetail|Returns one standing approval: scope, caps, budget and what is spent, dates, hold, its three example drafts, its fingerprint, its state and, when it paused itself, which trip.
+standing.preview|R|n|y|Member|StandingApprovalDetail|Says what would have left under a scope in the last 28 days and what would leave in the next 14, with three example drafts and their checks. Stores nothing.
+standing.propose|W|n|y|Member|StandingApprovalDetail|Proposes a standing approval for one product, kind, place, account and route, with caps, a budget and an end date. Nothing leaves under it until a person gives it.
+standing.give|D|c|n:StandingApprovalDetail:approval|Member|StandingApprovalDetail|Gives a proposed standing approval under the person's own session, with the fingerprint the page showed. It ends after 28 days unless another date is set, 90 days at most. Whoever may approve by the approver rule may give it (D45, D59).
+standing.decline|W|n|n:StandingApprovalDetail:approval|Member|StandingApprovalDetail|Declines a proposed standing approval, with a reason the supervisor reads.
+standing.renew|D|c|n:StandingApprovalDetail:approval|Member|StandingApprovalDetail|Gives an active or paused standing approval a new end date, 90 days ahead at most, with the same scope. A wider scope is a new standing approval.
+standing.tighten|W|n|y|Member|StandingApprovalDetail|Makes a standing approval stricter: lower caps, a lower budget, an earlier end or a longer hold. Refused if any value would be looser.
+standing.pause|W|n|y|Member|StandingApprovals|Pauses a standing approval. Items in its scope then wait for a person's yes. What already left stays.
+standing.resume|D|c|n:StandingApprovalDetail:approval|Member|StandingApprovalDetail|Lets a paused standing approval release again, after a trip or a person's pause. Refused while the cause of the trip still holds.
+standing.end|W|n|y|Member|StandingApprovals|Ends a standing approval for good. Items it released that have not left yet are cancelled.
+standing.release_list|R|n|y|Viewer|StandingApprovalDetail|Lists what left under one standing approval: each item with its approval row, its checks, what the second reader said and its placement.
+## decision|New group (chapter 28). What waits for a person's decision, and what was decided when nobody answered
+decision.list|R|n|y|Viewer|WeeklyReview|Lists what waits for a person's decision, each with its `answer_by` and what the platform will do then, and what was decided without a person, each with whether it can still be undone.
+decision.undo|W|n|y|Member|WeeklyReview|Undoes one decision that was taken by default. The record waits for a person again and is not decided by default a second time. Refused once it can no longer be undone.
+## weekly|New group (chapter 28). The weekly review
+weekly.get|R|n|y|Viewer|WeeklyReview|Returns the review of one week: what went out by itself, how it did, what was decided without a person, standing approvals that end soon or are proposed, open questions, optional by-hand work, and until when the platform runs alone.
+weekly.close|W|n|y|Member|WeeklyReview|Closes the caller's review of one week, with who closed it and when. It decides nothing: each act in the review is its own operation.
 ## venue|The rulebook as the organization sees it, opportunities and listings
 venue.list|R|n|y|Viewer|Rulebook|Lists venues with route, text tier, pacing and when each was last verified.
-venue.get|R|n|y|Viewer|VenueDetail|Returns one venue's rulebook entry, the organization's override and the pacing left.
+venue.get|R|n|y|Viewer|VenueDetail|Returns one venue's rulebook entry, the organization's override and the pacing left. For a by-hand site also the "posts as you" switch, what the place says about automated posts and what the account risks.
 venue.search|R|n|y|Member|Opportunities|Searches a venue for conversations by its listening route, within the read budget.
 venue.listen_set|W|n|y|Member|ProductCommunities|Sets what the Listener listens for at one venue for one product.
 venue.listen_get|R|n|y|Viewer|Opportunities|Returns what is listened for at one venue for one product, the health of each listening source, and what its paid reads have cost this month.
@@ -188,6 +210,7 @@ venue.product_set|W|n|y|Member|ProductCommunities|Sets a product's tie to a venu
 venue.report|W|n|y|Member|VenueDetail|Tells the platform that a rulebook entry looks wrong, with the rule as read.
 venue.request_add|W|n|y|Member|Rulebook|Asks the platform to add a place that is not in the rulebook.
 venue.override_set|W|n|y|Admin|VenueDetail|Tightens one venue for the organization: a stricter text tier, lower pacing, or a pause.
+venue.autopost_set|D|c|n:VenueDetail:alone|Admin|VenueDetail|Turns "Let the platform post here as me" on or off for one by-hand site and one account (D60). On, the route is the browser signed in as the user, the platform's own draft may go out there, and a standing approval of the kind `browser_post` can be given. Each post still needs a yes, for the item or by a standing approval. The confirmation shows the place's own rule and what the account risks.
 venue.opportunity_list|R|n|y|Viewer|Opportunities|Lists conversations the Listener found, with their score and the reason.
 venue.opportunity_get|R|n|y|Viewer|Opportunities|Returns one conversation as outside text, with why it fits.
 venue.opportunity_add|W|n|y|Member|Opportunities|Adds a conversation by its address, to be scored like any other.
@@ -197,7 +220,7 @@ venue.listing_list|R|n|y|Viewer|AnswerSources|Lists the product's listings in di
 venue.listing_check|W|n|y|Member|AnswerSources|Reads a listing again and compares it with the fact sheet.
 ## account|Connected accounts and their standing
 account.list|R|n|y|Viewer|Accounts|Lists accounts with venue, age, standing, promotional share and pacing left.
-account.get|R|n|y|Viewer|Accounts|Returns one account with its history, sessions and placements.
+account.get|R|n|y|Viewer|Accounts|Returns one account with its history, sessions, placements and where its sign-in codes come from (`code_source`).
 account.add|W|n|y|Member|Accounts|Records an account the person holds at a venue, by its handle. No credential is given.
 account.update|W|n|y|Member|Accounts|Changes an account's label, owner or note, or where its signed-in sessions run (`runs_on`: runner first, cloud only or runner only).
 account.standing_check|W|n|y|Member|Accounts|Asks for a fresh reading of an account's age and standing.
@@ -205,6 +228,7 @@ account.standing_report|W|n|y|Member|Accounts|Records what a person saw happen t
 account.pause|W|n|y|Member|Accounts|Pauses all work for one account.
 account.resume|D|c|y|Member|Accounts|Lets work for a paused account go on.
 account.remove|D|c|y|Admin|Accounts|Removes an account and its browser profile. Its placements stay.
+account.code_source_set|D|c|n:Accounts:alone|Admin|Accounts|Sets where the platform may take a sign-in code for one account: `none`, `authenticator`, `mailbox_rule` or `both` (D62). The broker types the code. No agent and no screen sees it.
 ## store|New group (chapter 11). Store listings, tracked terms, reviews and listing experiments
 store.listing_get|R|n|y|Viewer|ProductStores|Returns a product's listing in one store and language as last read, with each field's limit.
 store.listing_history|R|n|y|Viewer|ProductStores|Lists the readings of a listing that differed, newest first.
@@ -215,8 +239,8 @@ store.review_list|R|n|y|Viewer|ProductStores|Lists reviews with their kind and t
 store.experiment_list|R|n|y|Viewer|ProductStores|Lists listing experiments with their state and progress. No result before the read date.
 store.experiment_get|R|n|y|Viewer|ProductStores|Returns one experiment and, after its read date, its result.
 store.experiment_save|W|n|y|Member|ProductStores|Saves a planned experiment: element, variant, share, dates, the size that would matter.
-store.experiment_start|D|p|y|Member|ProductStores|Asks to start an experiment in the store, or opens the by-hand task that does.
-store.experiment_stop|D|p|y|Member|ProductStores|Asks to stop a running experiment in the store.
+store.experiment_start|D|p|y|Member|ProductStores|Asks to start an experiment in the store, or opens the by-hand task that does. It always waits for a person's yes: no standing approval covers it.
+store.experiment_stop|D|p|y|Member|ProductStores|Asks to stop a running experiment in the store. It always waits for a person's yes.
 store.experiment_record|W|n|y|Member|ProductStores|Records what the console shows for an experiment. Refused before its read date.
 ## asset|New group (chapter 11). Images, videos and captures
 asset.list|R|n|y|Viewer|ProductAssets|Lists assets with their state, their check and where they are used.
@@ -252,7 +276,7 @@ thread.list|R|n|y|Viewer|Inbox|Lists threads by kind of reply and state.
 thread.get|R|n|y|Viewer|Inbox|Returns one thread, each message as outside text.
 thread.kind_set|W|n|y|Member|Inbox|Stores the kind of a reply: the Sorter's result, or a person's correction.
 thread.reply_draft|W|n|y|Member|Inbox|Starts or saves a drafted answer, through the checks.
-thread.reply_send|D|p|y|Member|Inbox|Asks a person to release one answer, bound to its text and its thread.
+thread.reply_send|D|p|y|Member|Inbox|Asks for the release of one answer, bound to its text and its thread. Answers `released` with `released_under` when the kind of the reply is inside an active standing approval (`email_answer`), and `pending_approval` otherwise. An answer to a complaint or to a hostile message always waits for a person.
 thread.close|W|n|y|Member|Inbox|Marks a thread as needing nothing more.
 ## outreach|Mailboxes and sequences
 outreach.mailbox_list|R|n|y|Viewer|Mailboxes|Lists mailboxes with state, cap and health.
@@ -268,12 +292,12 @@ outreach.sequence_update|W|n|y|Member|SequenceDetail|Changes a sequence in Draft
 outreach.sequence_enroll|W|n|y|Member|SequenceDetail|Adds people to a sequence in Draft.
 outreach.sequence_remove|W|n|y|Member|SequenceDetail|Removes a person from a sequence, at any time.
 outreach.sequence_preview|R|n|y|Viewer|SequenceDetail|Returns the sending plan, every message, the checks, the payload and its fingerprint.
-outreach.sequence_start|D|p|y|Member|ApprovalDetail|Asks a person to release the previewed payload of a sequence.
+outreach.sequence_start|D|p|y|Member|ApprovalDetail|Asks for the release of the previewed payload of a sequence. Answers `released` with `released_under` when every person in it matches the audience rule of an active standing approval (`email_first`) and its caps fit, and `pending_approval` otherwise.
 outreach.sequence_pause|W|n|y|Member|SequenceDetail|Pauses a running sequence.
 outreach.sequence_resume|D|c|y|Member|SequenceDetail|Resumes inside the same release. Refused if the dates no longer fit.
 outreach.sequence_stop|D|c|y|Member|SequenceDetail|Ends a sequence and cancels its unsent steps for good.
 outreach.sequence_delete|D|c|y|Member|Sequences|Deletes a sequence that was never released.
-outreach.note_send|D|p|y|Member|ApprovalDetail|Asks a person to release a single note: one email to one person, bound to its text, its mailbox and its address. No follow-up is scheduled.
+outreach.note_send|D|p|y|Member|ApprovalDetail|Asks for the release of a single note: one email to one person, bound to its text, its mailbox and its address. No follow-up is scheduled. Answers `released` with `released_under` when the person matches the audience rule of an active standing approval (`email_first`), and `pending_approval` otherwise.
 ## suppression|The do-not-contact list
 suppression.list|R|n|y|Viewer|Mailboxes|Lists the do-not-contact entries with the reason and source of each.
 suppression.check|R|n|y|Viewer|LeadDetail|Says whether an address or its domain is on the list.
@@ -302,12 +326,12 @@ metric.query_group_update|W|n|y|Member|ProductSearch|Renames a group, moves a qu
 metric.earned_link_list|R|n|y|Viewer|ProductSearch|Lists links and mentions on other sites.
 metric.earned_link_update|W|n|y|Member|ProductSearch|Marks a mention as about this product or not.
 ## sample|Samples of AI answers and of search results
-sample.set_get|R|n|y|Viewer|ProductAIAnswers|Returns the prompt set: its version, state, release, setting and engines.
+sample.set_get|R|n|y|Viewer|ProductAIAnswers|Returns the prompt set: its version, state, release, setting and engines, and for a version that waits its `answer_by` and `default_action`.
 sample.prompt_list|R|n|y|Viewer|ProductAIAnswers|Lists the prompts with kind, origin, state and share.
 sample.prompt_get|R|n|y|Viewer|AnswerPrompt|Returns one prompt with its grid of runs.
 sample.prompt_add|W|n|y|Member|AnswerPrompt|Adds a prompt to the draft of the next version of the set.
 sample.prompt_retire|W|n|y|Member|AnswerPrompt|Retires a prompt in the draft of the next version. A wording is never edited.
-sample.set_release|D|p|y|Member|ProductAIAnswers|Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date.
+sample.set_release|D|p|y|Member|ProductAIAnswers|Asks a person to release a version of the prompt set, with its engines, runs, pacing and end date. A later version that follows a released one and keeps its engines, runs and pacing, and the renewal of a set that ends, are released for the next round when nobody answers by the `answer_by`, inside the sampling budget (D61). The first prompt set of a product, and a version written by a coding agent, always wait.
 sample.schedule_get|R|n|y|Viewer|ProductAIAnswers|Returns the round's day, the runs a round, and which engines are on.
 sample.schedule_set|D|c|y|Member|ProductAIAnswers|Sets the sampling day, the runs a round and the paid readings, within the budget.
 sample.estimate|R|n|y|Viewer|ProductAIAnswers|Says what a round would cost and how long it would take.
@@ -334,8 +358,8 @@ insight.dispute|W|n|y|Member|Insights|Sends an insight back with an objection.
 insight.dismiss|W|n|y|Member|Insights|Marks an insight as seen and not acted on.
 ## revision|Proposed changes to a campaign
 revision.list|R|n|y|Viewer|Insights|Lists revisions with their state.
-revision.get|R|n|y|Viewer|Revision|Returns one revision as a diff, with its insights, expected effect and risk.
-revision.propose|W|n|y|Member|Revision|Proposes a revision to a campaign as a diff.
+revision.get|R|n|y|Viewer|Revision|Returns one revision as a diff, with its insights, expected effect and risk. A proposed revision carries `answer_by` and `default_action`.
+revision.propose|W|n|y|Member|Revision|Proposes a revision to a campaign as a diff. It is accepted when nobody answers by its `answer_by`, unless it discards a campaign: that one keeps waiting (D61).
 revision.accept|W|n|y|Member|Revision|Accepts a revision, and the supervisor applies its diff. One that discards a campaign is accepted through `campaign.discard`.
 revision.reject|W|n|y|Member|Revision|Rejects a revision, with a reason.
 revision.discuss|W|n|y|Member|Revision|Opens a chat thread anchored to the revision.
@@ -358,8 +382,8 @@ browser.session_close|W|n|y|Member|BrowserSession|Closes a session. The broker w
 browser.search|R|n|y|Member|RunDetail|Searches the open web and returns addresses with short extracts as outside text.
 browser.fetch|R|n|y|Member|RunDetail|Fetches a public address without a browser and returns its text as outside text.
 browser.read|R|n|y|Member|BrowserSession|Reads the page of an open session as an accessibility tree, and moves within the allow-list.
-browser.act|D|s|y|Member|BrowserSession|Types, presses or submits in a session. `person` inside a signed-in scope, `confirm` outside one (D26).
-browser.handoff_open|W|n|y|Member|BrowserSession|Holds the session and asks the person to take over.
+browser.act|D|s|y|Member|BrowserSession|Types, presses or submits in a session. `person` inside a signed-in scope, `confirm` outside one (D26). Inside one it answers `released` with `released_under` when the write is inside an active standing approval, and `pending_approval` otherwise.
+browser.handoff_open|W|n|y|Member|BrowserSession|Holds the session and asks the person to take over: for a code sent by SMS, a CAPTCHA, a device approval or a passkey. An authenticator code, or a code mailed to the connected mailbox, is entered by the broker where the account's `code_source` allows it (D62). A hand-off nobody takes in 60 minutes closes the session, and the task is tried again later, 3 times at most.
 browser.handoff_list|R|n|y|Viewer|Main|Lists hand-offs that wait for a person.
 browser.handoff_assign|W|n|y|Member|BrowserSession|Names the member who should take a hand-off, and tells them. Any member who may take it still can.
 browser.handoff_take|W|n|n:BrowserSession:handoff|Member|BrowserSession|Gives the keyboard and pointer of a held session to the person in the live view.
@@ -368,8 +392,8 @@ browser.frame_get|R|n|y|Viewer|BrowserSession|Returns the current frame of a ses
 browser.recording_list|R|n|y|Viewer|Accounts|Lists recordings by account and session.
 browser.recording_get|R|n|y|Member|BrowserSession|Returns a recording's action log and frames, and writes the access log.
 browser.recording_delete|D|c|y|Admin|Accounts|Deletes a recording before its retention ends.
-browser.vault_list|R|n|y|Viewer|Accounts|Lists vault entries by label and origin, never a value.
-browser.vault_set|W|n|n:Accounts:secret|Admin|Accounts|Stores or changes a sign-in secret for one origin. Write-only.
+browser.vault_list|R|n|y|Viewer|Accounts|Lists vault entries by label, kind and origin, never a value.
+browser.vault_set|W|n|n:Accounts:secret|Admin|Accounts|Stores or changes a sign-in secret for one origin: a password, or an authenticator secret (kind `totp_seed`) from which the broker computes sign-in codes (D62). Write-only.
 browser.vault_remove|D|c|y|Admin|Accounts|Deletes a vault entry.
 browser.profile_list|R|n|y|Viewer|Accounts|Lists browser profiles with their place, their state and how often each was challenged.
 browser.profile_reset|D|c|y|Admin|Accounts|Deletes a profile's cookies. The next session needs a fresh sign-in.
@@ -427,9 +451,9 @@ knowledge.veto|W|n|y|Member|Knowledge|Vetoes an item, with a reason. For the org
 knowledge.clear|W|n|y|Member|Knowledge|Removes a pin or a veto.
 ## lesson|The learning ledger
 lesson.list|R|n|y|Viewer|Lessons|Lists lessons with evidence, diff, scope and state.
-lesson.get|R|n|y|Viewer|Lessons|Returns one lesson with the runs and results since.
+lesson.get|R|n|y|Viewer|Lessons|Returns one lesson with the runs and results since. A proposed lesson carries `answer_by` and `default_action`.
 lesson.shared_get|R|n|y|Viewer|Lessons|Returns the exact record that left the organization, or would leave.
-lesson.propose|W|n|y|Member|Lessons|Proposes a lesson with its evidence.
+lesson.propose|W|n|y|Member|Lessons|Proposes a lesson with its evidence. It is applied when nobody answers by its `answer_by`, unless it rests on text from outside: that one waits for a person (D61).
 lesson.accept|W|n|y|Member|Lessons|Accepts a proposed lesson, which makes a new instruction version.
 lesson.reject|W|n|y|Member|Lessons|Rejects a proposed lesson, with a reason.
 lesson.rollback|D|c|y|Member|Lessons|Removes a lesson's change from the instructions.
@@ -447,18 +471,21 @@ chat.thread_share|W|n|y|Member|Chats|Shares a private thread with the organizati
 chat.thread_unshare|W|n|y|Member|Chats|Makes a shared thread private again.
 chat.thread_archive|W|n|y|Member|Chats|Archives a thread.
 chat.thread_delete|D|c|y|Member|Chats|Deletes one of the caller's own threads.
-## notification|Notifications and devices
-notification.list|R|n|y|Viewer|Notifications|Lists the caller's notifications.
+## notification|Notices, their rules and deliveries, and devices
+notification.list|R|n|y|Viewer|Notifications|Lists the notices that reached the caller, each with its urgency (`stop`, `needs_you` or `fyi`), what it is about, and who acted on it or left it until when.
 notification.read_mark|W|n|y|Viewer|Notifications|Marks notifications as read.
 notification.pref_get|R|n|y|Viewer|Notifications|Returns the switches: each event against each channel.
-notification.pref_set|W|n|y|Viewer|Notifications|Changes one switch.
+notification.pref_set|W|n|y|Viewer|Notifications|Changes one switch. A channel may be turned off for `needs_you` and `fyi` notices. The last remaining channel of a `stop` notice cannot be.
 notification.pref_reset|W|n|y|Viewer|Notifications|Returns every one of the caller's switches to its start value.
-notification.schedule_get|R|n|y|Viewer|Notifications|Returns the caller's own quiet hours and the time of their daily digest.
-notification.schedule_set|W|n|y|Viewer|Notifications|Sets the caller's own quiet hours and the time of their daily digest. Quiet hours never hold back a hand-off that waits, a mailbox that paused itself or a stop of all outbound work.
+notification.schedule_get|R|n|y|Viewer|Notifications|Returns the caller's own quiet hours, the time of their daily digest and the day of their weekly review.
+notification.schedule_set|W|n|y|Viewer|Notifications|Sets the caller's own quiet hours, the time of their daily digest and the day of their weekly review. Quiet hours never hold back a `stop` notice.
 notification.test_send|W|n|y|Viewer|Notifications|Sends one test notice to the caller's own devices.
 notification.device_list|R|n|y|Viewer|Notifications|Lists the caller's devices.
-notification.device_register|W|n|y|Viewer|PhoneNotifications|Registers a phone for push notifications.
+notification.device_register|W|n|y|Viewer|PhoneNotifications|Registers a phone for push notifications, or a desktop browser where the person allowed web push.
 notification.device_remove|W|n|y|Viewer|Notifications|Removes a device.
+notification.rule_list|R|n|y|Viewer|Notifications|Lists the platform's rules for notices: for each event its urgency, its channels, its nudge times and who is reached.
+notification.delivery_list|R|n|y|Viewer|Notifications|Lists what was sent: each notice with its channel, to whom, when, whether it was opened and who acted on it. The caller's own, or everyone's for an admin.
+notification.snooze|W|n|y|Member|Notifications|Leaves a `stop` or `needs_you` notice until a date, 28 days ahead at most: the nudges stop until then, the thing stays as it is, and every screen that shows it says who left it and until when. With no date it ends the snooze.
 ## event|The event cursor and webhooks
 event.cursor_get|R|n|y|Viewer|Data|Returns the newest event number of the organization.
 event.list|R|n|y|Viewer|Data|Lists events after a cursor, or says the cursor is too old.
