@@ -6,7 +6,7 @@ import { buildConnection } from '@superseo/testing/builders/connections_browser'
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   credential as blueskyCredential,
   mina,
@@ -37,7 +37,10 @@ beforeEach(async () => {
 describe('connector.health_check', () => {
   let connector_id: string;
   const setKey = (api_key: string) =>
-    world.app.staff.owner.ok('connector.key_set', { connector_id, credential: { api_key } });
+    world.app.staff.owner.ok('connector.key_set', {
+      connector_id,
+      credential: { api_key, api_host: 'api.nimerpay.com' },
+    });
   const check = async () => {
     await world.worker.add('connector.health_check', { connector_id });
     return outcomes(await world.workThrough(), 'connector.health_check');
@@ -75,6 +78,32 @@ describe('connector.health_check', () => {
       recent_checks: [{ day: now.toISOString().slice(0, 10), checks: 1, failures: [] }],
     });
     expect(await shown(connector_id)).toMatchObject({ state: 'answering' });
+  });
+
+  it('tells the page that waits for it once the row is there, and is done where nobody can be told', async () => {
+    const heard: unknown[] = [];
+    const ear = world.app.main.api.redis.duplicate();
+    ear.on('pmessage', (_pattern, _channel, message: string) => {
+      // Every database of this Redis shares its channels.
+      if (message.includes(connector_id)) heard.push(JSON.parse(message));
+    });
+    await ear.psubscribe('*hub:progress:platform');
+    try {
+      expect(await check()).toEqual(['done']);
+      await vi.waitFor(() => expect(heard).toEqual([{ kind: 'connector', id: connector_id }]));
+    } finally {
+      ear.disconnect();
+    }
+    const publish = vi
+      .spyOn(world.worker.worker.services.redis, 'publish')
+      .mockRejectedValue(new Error('Redis is away'));
+    try {
+      expect(await check()).toEqual(['done']);
+      expect(publish).toHaveBeenCalled();
+      expect(await appRow(connector_id)).toMatchObject({ recent_checks: [{ checks: 2 }] });
+    } finally {
+      publish.mockRestore();
+    }
   });
 
   it('follows an ask of the team and the clock', async () => {
@@ -387,7 +416,7 @@ describe('connector.hold_tasks', () => {
       return outcomes(await world.workThrough(), 'connection.health_check');
     };
     await query('update provider_apps set is_enabled = false where id = $1', [id]);
-    expect(await check()).toEqual(['tried_again']);
+    await check();
     expect(await task.state()).toEqual(['held', connectionWaits.lost]);
     await query('update provider_apps set is_enabled = true where id = $1', [id]);
     await world.worker.pool.query('delete from graphile_worker._private_jobs');

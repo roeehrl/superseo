@@ -151,7 +151,6 @@ export default screenWords('PhoneApproval', {
   'newer.checking': 'Checks are running',
   'newer.flagged': 'A check flagged it',
   'newer.not_run': 'A check could not run',
-  'newer.stale': 'Its checks no longer hold',
   'newer.open': 'Open the newer version',
 
   // What follows

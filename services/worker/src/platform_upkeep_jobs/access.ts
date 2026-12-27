@@ -34,33 +34,36 @@ async function readHeld({ trx }: PortCall<Trx>, orgId: string): Promise<Held[]> 
   const rows = await trx
     .selectFrom('connections as c')
     .select(['c.id', 'c.provider', 'c.state', 'c.external_id'])
-    .where('c.org_id', '=', orgId)
-    .where('c.state', '<>', 'connecting')
-    .where((eb) =>
-      eb.or([
-        eb('c.state', '<>', 'removed'),
-        eb.exists(
+    .select((eb) =>
+      eb
+        .exists(
           eb
             .selectFrom('connection_secrets as s')
             .select('s.id')
             .whereRef('s.org_id', '=', 'c.org_id')
             .whereRef('s.connection_id', '=', 'c.id'),
-        ),
-      ]),
+        )
+        .as('has_credential'),
     )
+    .where('c.org_id', '=', orgId)
+    .where('c.state', '<>', 'connecting')
     .orderBy('c.id')
     .execute();
   const held: Held[] = [];
-  for (const { id, provider, state, external_id } of rows) {
+  for (const { id, provider, state, external_id, has_credential } of rows) {
     const adapter = known.get(provider);
     const isInstalled =
       adapter?.revoke !== undefined && adapter.connect.kind === 'app_install' && external_id !== null;
+    // Nothing is held of it: no credential, and no installation that the platform's own app could use.
+    if (!has_credential && (!isInstalled || state === 'removed')) continue;
     let end = await endOf({ trx }, { id, provider, state, external_id });
     if (end === 'stays' && isInstalled) {
-      // Another connection of the same organization goes as well, and is no reason to leave the installation.
+      // A connection of the same organization goes as well, and is no reason to leave the installation.
       const others = await sql`select from app.connections_by_external(${provider}, ${external_id})
         where org_id <> ${orgId}`.execute(trx);
-      if (others.rows.length === 0) end = 'ends';
+      // It is that organization's access, and no person has to end it for this one.
+      if (others.rows.length > 0) continue;
+      end = 'ends';
     }
     held.push({
       id,

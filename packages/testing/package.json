@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./answers": "./src/answers.ts",
     "./clock": "./src/clock.ts",
     "./ids": "./src/ids.ts",
     "./fakes": "./src/fakes/index.ts",

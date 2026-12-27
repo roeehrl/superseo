@@ -45,7 +45,10 @@ beforeAll(async () => {
   world = await createWorld();
   const { app } = world;
   const [connector] = await query("select id from provider_apps where provider = 'nimerpay'");
-  await app.staff.owner.ok('connector.key_set', { connector_id: connector.id, credential: { api_key: key } });
+  await app.staff.owner.ok('connector.key_set', {
+    connector_id: connector.id,
+    credential: { api_key: key, api_host: 'api.nimerpay.com' },
+  });
   const limits = Object.fromEntries(planLimits.map((limit) => [limit.key, null]));
   for (const [plan, amount_cents] of [
     ['solo', 1900],
@@ -205,37 +208,67 @@ describe('billing.apply', () => {
     expect(await queued('billing.apply')).toMatchObject([{ in_minutes: 10, attempts: 0 }]);
   });
 
-  const failsForGood = async (answers: Answers) => {
-    world.answer(answers);
-    await approved('billing.plan_change', { plan: 'studio' });
-    const ends = outcomes(await world.workOn('billing.apply'), 'billing.apply');
-    for (const wait of [minute, 5 * minute, 30 * minute, 2 * hour]) {
+  const usualWaits = [minute, 5 * minute, 30 * minute, 2 * hour];
+  const twoWeeks = [...usualWaits, ...Array.from({ length: 14 }, () => day)];
+  /** Each wait of the job, with the change on its way before each. */
+  const triedFor = async (waits: readonly number[]) => {
+    const ends: string[] = [];
+    for (const wait of waits) {
       expect((await organization()).billing_change).toMatchObject({ state: 'waiting' });
       await world.app.clock.advance(wait);
       ends.push(...outcomes(await world.workThrough(), 'billing.apply'));
     }
-    expect(ends).toEqual(['tried_again', 'tried_again', 'tried_again', 'tried_again', 'failed']);
-    const keys = new Set(changes().map(({ headers }) => headers.get('idempotency-key')));
-    expect(keys.size, 'each try has the same key').toBe(1);
-    expect(await organization()).toMatchObject({ plan: 'solo' });
-    world.answer(() => Response.json(paid));
-    return (await billing()).change;
+    return ends;
   };
 
-  it.each<[string, Answers]>([
-    ['refuses the key of the platform', () => error(401, 'bad_key')],
-    ['is down', () => error(503, 'down')],
-    ['answers something else', () => Response.json({ surprise: true })],
+  it('finds out that a change was made whose answers did not arrive, days later and with the same key', async () => {
+    await query('update organizations set billing_ref = null where id = $1', [org_id]);
+    const lost: Answers = ({ url }) =>
+      url.endsWith('/customers') ? Response.json({ id: 'cus_new' }) : new Response('', { status: 504 });
+    world.answer(lost);
+    await approved('billing.plan_change', { plan: 'studio' });
+    expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['tried_again']);
+    expect(await triedFor([...usualWaits, day])).toEqual(Array.from({ length: 5 }, () => 'tried_again'));
+    const before = new Set(changes().map(({ headers }) => headers.get('idempotency-key')));
+    world.answer(({ url }) => Response.json(url.endsWith('/customers') ? { id: 'cus_new' } : paid));
+    expect(await triedFor([day])).toEqual(['done']);
+    for (const { headers } of changes()) expect(before).toContain(headers.get('idempotency-key'));
+    expect(await organization()).toMatchObject({
+      plan: 'studio',
+      billing_ref: 'cus_new',
+      billing_change: null,
+    });
+  }, 20_000);
+
+  it.each<[string, string | null, string, Answers]>([
+    ['refuses the key of the platform', customer, 'your invoices', () => error(401, 'bad_key')],
+    ['is down', customer, 'your invoices', () => error(503, 'down')],
+    ['is down for one who never paid', null, 'your card was charged', () => error(503, 'down')],
+    ['answers something else', customer, 'your invoices', () => Response.json({ surprise: true })],
   ])(
-    'tells the owner to look, after the last try, where the provider %s',
-    async (_, answers) => {
-      const change = await failsForGood(answers);
-      expect(change).toMatchObject({ state: 'refused', note: expect.stringContaining('did not confirm') });
-      const [job] = await world.worker.queued('billing.apply');
+    'tells the owner to look, after two weeks, where the provider %s',
+    async (_, ref, words, answers) => {
+      await query('update organizations set billing_ref = $2 where id = $1', [org_id, ref]);
+      world.answer(answers);
+      await approved('billing.plan_change', { plan: 'studio' });
+      expect(outcomes(await world.workOn('billing.apply'), 'billing.apply')).toEqual(['tried_again']);
+      expect(await triedFor(twoWeeks)).toEqual([...twoWeeks.slice(1).map(() => 'tried_again'), 'failed']);
+      const keys = new Set(changes().map(({ headers }) => headers.get('idempotency-key')));
+      expect(keys.size, 'each try has the same key').toBe(1);
+      expect(await organization()).toMatchObject({ plan: 'solo' });
+      const { note, state } = (await organization()).billing_change;
+      expect(state).toBe('refused');
+      expect(note).toContain('did not confirm');
+      expect(note).toContain(words);
+      const [job] = (await world.worker.queued('billing.apply')).filter(({ attempts }) => attempts > 0);
       expect(job?.last_error).toEqual(expect.any(String));
       expect(job?.last_error).not.toContain(key);
+      // What stands at the provider is read again, where a customer is known.
+      expect((await world.worker.queued('billing.read')).map(({ payload }) => payload)).toEqual(
+        ref === null ? [] : [{ org_id }],
+      );
     },
-    20_000,
+    30_000,
   );
 });
 

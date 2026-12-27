@@ -85,7 +85,10 @@ export async function endPaidPlan(
     return { state: repeated ? 'over' : 'ended' };
   } catch (error) {
     if (isConnectorError(error, 'not_found')) {
-      ctx.log.warn({ approval_id }, 'The payment provider does not know the customer of a deleted organization');
+      ctx.log.warn(
+        { approval_id },
+        'The payment provider does not know the customer of a deleted organization',
+      );
       return { state: 'over' };
     }
     const until = waitsFor(error, ctx.clock.now());

@@ -25,7 +25,7 @@ import {
 import { createJobContext } from '../src/context.ts';
 import { classNoteKey, organizationNoteKey, repeatDeletions } from '../src/platform_upkeep_jobs/deletions.ts';
 import { connectProvider } from '../src/testing.ts';
-import { createWorld, minute, outcomes, type World } from './platform_upkeep/world.ts';
+import { createWorld, day, hour, minute, outcomes, type World } from './platform_upkeep/world.ts';
 
 const org_id = codonic.id;
 let world: World;
@@ -67,6 +67,15 @@ async function approved(name: 'org.data_delete' | 'org.delete', input: object): 
   expect(await app.runApproved(answer.approval.id)).toMatchObject({ status: 'ok' });
   return answer.approval.id;
 }
+/** What the job wrote of an approval, in the log of the organization or in that of the platform. */
+const logged = async (approval_id: string) =>
+  (
+    await query(
+      `select org_id, about_org_id, operation, outcome, details - 'approval_id' as details from audit_log
+       where job_kind = 'data.delete' and details ->> 'approval_id' = $1 order by at, id`,
+      [approval_id],
+    )
+  ).map(({ org_id: own, about_org_id, ...row }) => ({ ...row, org: own, about: about_org_id }));
 const again = async (approval_id: string, of = org_id) => {
   await world.worker.add('data.delete', { org_id: of, approval_id });
   return outcomes(await world.workThrough(), 'data.delete');
@@ -114,8 +123,27 @@ describe('data.delete of a class', () => {
       noted_at: world.app.clock.now().toISOString(),
     });
 
-    // A second run finds nothing, and writes no second note.
+    // The owner reads what went and when, where every change of the organization is.
+    const log = await logged(id);
+    expect(log).toEqual([
+      {
+        operation: 'org.data_delete',
+        outcome: 'ok',
+        org: org_id,
+        about: null,
+        details: { step: 'deleted', data_class: 'recordings', rows: 1, files: 1, not_reached: 0 },
+      },
+    ]);
+    const shown = await world.app.as.owner.ok('org.audit_list', { operation: 'org.data_delete' });
+    expect(shown.items.find(({ caller }) => caller.job_kind === 'data.delete')).toMatchObject({
+      outcome: 'ok',
+      at: world.app.clock.now().toISOString(),
+      details: { data_class: 'recordings', rows: 1 },
+    });
+
+    // A second run finds nothing, and writes no second note and no second row.
     expect(await again(id)).toEqual(['done']);
+    expect(await logged(id)).toEqual(log);
     expect(await world.app.find('recordings', later.id)).toMatchObject({ state: 'stored' });
     expect(noted(classNoteKey(org_id, 'recordings', 2))).toBeNull();
 
@@ -141,13 +169,38 @@ describe('data.delete of a class', () => {
     expect(await world.app.find('recordings', one.id)).toMatchObject({ state: 'deleted' });
   });
 
+  it('goes on every day for two weeks, and then tells the owner that it failed, who may have it tried again', async () => {
+    const one = await recording();
+    await world.app.clock.advance(1_000);
+    const id = await approved('org.data_delete', { data_class: 'recordings' });
+    const waits = [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 14 }, () => day)];
+    world.app.fakes.files.fail();
+    const ends = outcomes(await world.workOn('data.delete'), 'data.delete');
+    for (const wait of waits) {
+      expect(await logged(id)).toEqual([]);
+      await world.app.clock.advance(wait);
+      world.app.fakes.files.fail();
+      ends.push(...outcomes(await world.workThrough(), 'data.delete'));
+    }
+    expect(ends).toEqual([...waits.map(() => 'tried_again'), 'failed']);
+    const failed = { operation: 'org.data_delete', outcome: 'failed', org: org_id };
+    expect(await logged(id)).toMatchObject([
+      { ...failed, details: { step: 'failed', data_class: 'recordings' } },
+    ]);
+    expect(await world.app.find('recordings', one.id)).toMatchObject({ state: 'stored' });
+    await world.worker.pool.query('delete from graphile_worker._private_jobs');
+    expect(await again(id)).toEqual(['done']);
+    expect(await world.app.find('recordings', one.id)).toMatchObject({ state: 'deleted' });
+    expect((await logged(id)).map(({ outcome }) => outcome)).toEqual(['failed', 'ok']);
+  }, 30_000);
+
   it('waits while a sequence writes to the leads, and keeps the do-not-contact list', async () => {
     const { build } = world.app;
     const product = await buildProduct(build, { org_id });
     const lead = await buildLead(build, { org_id, product_id: product.id });
     const stop = await buildSuppression(build, { org_id });
     await world.app.clock.advance(1_000);
-    await approved('org.data_delete', { data_class: 'leads' });
+    const id = await approved('org.data_delete', { data_class: 'leads' });
     const connection = await buildConnection(build, { org_id });
     const mailbox = await buildMailbox(build, {
       org_id,
@@ -167,6 +220,22 @@ describe('data.delete of a class', () => {
     expect(noted(classNoteKey(org_id, 'leads', 1))).toBeNull();
     const [job] = await world.worker.queued('data.delete');
     expect(job).toMatchObject({ attempts: 0 });
+    // Said once, however often it looks.
+    await world.app.clock.advance(10 * minute);
+    expect(outcomes(await world.workThrough(), 'data.delete')).toEqual(['waits']);
+    expect(await logged(id)).toEqual([
+      {
+        operation: 'org.data_delete',
+        outcome: 'refused',
+        org: org_id,
+        about: null,
+        details: {
+          step: 'waits',
+          waits_for: 'sequence',
+          why: expect.stringContaining('"To buyers" is running'),
+        },
+      },
+    ]);
     await query('delete from sequences where id = $1', [sequence.id]);
     await world.app.clock.advance(10 * minute);
     expect(outcomes(await world.workThrough(), 'data.delete')).toEqual(['done']);
@@ -210,6 +279,199 @@ describe('after a restore', () => {
     expect(await world.app.find('leads', since.id)).toBeDefined();
     expect(await repeatDeletions(context())).toEqual({ organizations: 0, rows: 0 });
   });
+});
+
+describe('what ends outside before an organization goes', () => {
+  const xCredential = (name: string) => ({
+    client_id: 'the-client',
+    client_secret: 'the-secret',
+    access_token: `access-of-${name}`,
+    refresh_token: `refresh-of-${name}`,
+  });
+  const customer = 'cus_mill';
+  const paid = {
+    next_invoice: { on: '2027-02-01', amount_cents: 4900, currency: 'USD' },
+    period_ends_on: '2027-01-31',
+    ends_with_period: false,
+    needs_card: false,
+  };
+  const ending = { ...paid, next_invoice: null, ends_with_period: true };
+  const nothing = { next_invoice: null, period_ends_on: null, ends_with_period: false, needs_card: false };
+  const payments = () =>
+    world.asked
+      .filter(({ url }) => url.startsWith('https://api.nimerpay.com/'))
+      .map(({ method, url }) => `${method} ${new URL(url).pathname}`);
+  const subscription = `/v1/customers/${customer}/subscription`;
+  const revoked = () =>
+    world.asked.filter(({ url }) => url.includes('/oauth2/revoke')).map(({ body }) => body);
+
+  beforeAll(async () => {
+    const [connector] = await query("select id from provider_apps where provider = 'nimerpay'");
+    await world.app.staff.owner.ok('connector.key_set', {
+      connector_id: connector.id,
+      credential: { api_key: 'the-payment-key', api_host: 'api.nimerpay.com' },
+    });
+  });
+
+  /** An organization of its own, whose deletion the platform asked for and approved. */
+  async function mill(values: { billing_ref?: string; billing_change?: string } = {}) {
+    const { app } = world;
+    const { id } = await buildOrganization(app.build, { name: 'Old Mill' });
+    await query('update organizations set billing_ref = $2, billing_change = $3::jsonb where id = $1', [
+      id,
+      values.billing_ref ?? null,
+      values.billing_change ?? null,
+    ]);
+    const approve = async () => {
+      const asked = await app.staff.owner.call('customer.delete', { org_id: id, reason: 'They closed' });
+      if (asked.status !== 'pending_approval') throw new Error(JSON.stringify(asked));
+      const approval_id = asked.approval.id;
+      const { fingerprint } = await app.staff.owner.ok('approval.get', { approval_id });
+      await app.staff.owner.ok('approval.approve', { approval_id, fingerprint });
+      return approval_id;
+    };
+    const isThere = async () => (await app.find('organizations', id)) !== undefined;
+    const x = (name: string) =>
+      connectProvider(app, {
+        org_id: id,
+        provider: 'x',
+        credential: xCredential(name),
+        values: { external_id: name },
+      });
+    return { id, approve, isThere, x };
+  }
+  const work = async () => outcomes(await world.workThrough(), 'data.delete');
+
+  it('ends the paid plan with the approval as the key, and only then deletes', async () => {
+    const one = await mill({ billing_ref: customer });
+    const approval_id = await one.approve();
+    world.answer(async ({ method }) => {
+      expect(await one.isThere(), 'the organization is there while the provider is asked').toBe(true);
+      return Response.json(method === 'DELETE' ? ending : paid);
+    });
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
+    expect(payments()).toEqual([`GET ${subscription}`, `DELETE ${subscription}`]);
+    expect(await one.isThere()).toBe(false);
+    expect(await logged(approval_id)).toMatchObject([{ outcome: 'ok', about: one.id }]);
+  });
+
+  it.each<[string, string | undefined, () => Response, string[]]>([
+    ['never paid', undefined, () => Response.json(paid), []],
+    ['pays for nothing any more', customer, () => Response.json(nothing), [`GET ${subscription}`]],
+    ['ended its plan itself', customer, () => Response.json(ending), [`GET ${subscription}`]],
+    [
+      'the provider does not know',
+      customer,
+      () => Response.json({ error: { code: 'no_customer' } }, { status: 404 }),
+      [`GET ${subscription}`],
+    ],
+  ])('ends no plan of one that %s', async (_, billing_ref, answer, asked) => {
+    const one = await mill(billing_ref === undefined ? {} : { billing_ref });
+    await one.approve();
+    world.answer(answer);
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
+    expect(payments()).toEqual(asked);
+    expect(await one.isThere()).toBe(false);
+  });
+
+  it('stays whole until the payment provider has answered, and then gives the other providers all their tries', async () => {
+    const one = await mill({ billing_ref: customer });
+    await one.x('one');
+    const approval_id = await one.approve();
+    world.answer(() => new Response('', { status: 503 }));
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
+    for (const wait of [minute, 5 * minute, 30 * minute, 2 * hour, day]) {
+      await world.app.clock.advance(wait);
+      expect(await work()).toEqual(['tried_again']);
+    }
+    expect(await one.isThere()).toBe(true);
+    expect(revoked()).toEqual([]);
+    expect(noted(organizationNoteKey(one.id))).toBeNull();
+    world.answer(({ url, method }) =>
+      url.includes('nimerpay')
+        ? Response.json(method === 'DELETE' ? ending : paid)
+        : new Response('', { status: 503 }),
+    );
+    await world.app.clock.advance(day);
+    expect(await work()).toEqual(['waits', 'tried_again']);
+    world.answer(({ url }) => (url.includes('nimerpay') ? Response.json(ending) : new Response('')));
+    await world.app.clock.advance(minute);
+    expect(await work()).toEqual(['done']);
+    expect(revoked()).toEqual(['token=refresh-of-one', 'token=access-of-one']);
+    expect(await one.isThere()).toBe(false);
+    expect(await logged(approval_id)).toMatchObject([{ details: {} }]);
+  }, 30_000);
+
+  it('waits for a change of the plan that is on its way, and for a provider that asks for a wait', async () => {
+    const one = await mill({ billing_change: JSON.stringify({ state: 'waiting' }) });
+    const approval_id = await one.approve();
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['waits']);
+    expect(payments()).toEqual([]);
+    await query('update organizations set billing_change = null, billing_ref = $2 where id = $1', [
+      one.id,
+      customer,
+    ]);
+    world.answer(() => new Response('', { status: 429, headers: { 'retry-after': '1800' } }));
+    await world.app.clock.advance(10 * minute);
+    expect(await work()).toEqual(['waits']);
+    expect(await one.isThere()).toBe(true);
+    // The platform asked for it, so the platform reads it, and not the customer.
+    const waits = { operation: 'customer.delete', outcome: 'refused', org: null, about: one.id };
+    expect(await logged(approval_id)).toMatchObject([
+      { ...waits, details: { step: 'waits', waits_for: 'billing_change' } },
+      { ...waits, details: { step: 'waits', waits_for: 'payment_provider' } },
+    ]);
+    world.answer(({ method }) => Response.json(method === 'DELETE' ? ending : paid));
+    await world.app.clock.advance(31 * minute);
+    expect(await work()).toEqual(['done']);
+    expect(await one.isThere()).toBe(false);
+  });
+
+  it('ends the access of a connection that was disconnected a moment ago too', async () => {
+    const one = await mill();
+    // As `connection.disconnect` leaves it until its own job has run.
+    const removed = await one.x('removed');
+    await query("update connections set state = 'removed' where id = $1", [removed]);
+    await one.x('healthy');
+    await one.approve();
+    world.answer(() => new Response(''));
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
+    expect(revoked().sort()).toEqual([
+      'token=access-of-healthy',
+      'token=access-of-removed',
+      'token=refresh-of-healthy',
+      'token=refresh-of-removed',
+    ]);
+    expect(await one.isThere()).toBe(false);
+  });
+
+  it('asks a provider that is down for four tries, no other twice, and writes down what stays', async () => {
+    const one = await mill();
+    const ended = await one.x('up');
+    await one.x('down');
+    const approval_id = await one.approve();
+    world.answer(({ body }) => new Response('', { status: String(body).endsWith('-of-up') ? 200 : 503 }));
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
+    expect(await world.app.find('connections', ended)).toMatchObject({ state: 'removed' });
+    for (const wait of [minute, 5 * minute]) {
+      await world.app.clock.advance(wait);
+      expect(await work()).toEqual(['tried_again']);
+    }
+    expect(await one.isThere()).toBe(true);
+    await world.app.clock.advance(30 * minute);
+    expect(await work()).toEqual(['done']);
+    expect(await one.isThere()).toBe(false);
+    expect(revoked().filter((body) => String(body).endsWith('-of-up'))).toHaveLength(2);
+    expect(await logged(approval_id)).toMatchObject([
+      {
+        operation: 'customer.delete',
+        org: null,
+        about: one.id,
+        details: { step: 'access_stays', access_stays: 1, providers: ['x'] },
+      },
+      { operation: 'customer.delete', details: {} },
+    ]);
+  }, 30_000);
 });
 
 describe('data.delete of an organization', () => {
@@ -273,7 +535,7 @@ describe('data.delete of an organization', () => {
       values: { external_id: mina.did, host: 'bsky.social' },
     });
     const id = await approved('org.delete', {});
-    // One provider ends the access, and one does not answer, which holds up nothing.
+    // One provider ends the access, and one does not answer, which holds it up for 36 minutes.
     world.answer(({ url }) => new Response('', { status: url.includes('/oauth2/revoke') ? 200 : 503 }));
     const told: unknown[] = [];
     // The way to the runners, of which the fake of the browser has none.
@@ -284,7 +546,13 @@ describe('data.delete of an organization', () => {
         return true;
       },
     });
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
+    expect(told).toEqual([]);
+    for (const wait of [minute, 5 * minute, 30 * minute]) {
+      expect(await app.find('organizations', org_id)).toBeDefined();
+      await app.clock.advance(wait);
+      await world.workThrough();
+    }
     expect(told).toEqual([
       { runner_id: runner.id, message: { kind: 'profile_reset', profile_id: profile.id } },
     ]);
@@ -295,6 +563,14 @@ describe('data.delete of an organization', () => {
     expect(isThere(own)).toBe(false);
     expect(await query('select 1 from connections where org_id = $1', [org_id])).toEqual([]);
     expect(noted(organizationNoteKey(org_id))).toMatchObject({ operation: 'org.delete', approval_id: id });
+    expect(await logged(id)).toMatchObject([
+      {
+        org: null,
+        about: org_id,
+        details: { step: 'access_stays', access_stays: 1, providers: ['bluesky'] },
+      },
+      { org: null, about: org_id, operation: 'org.delete', outcome: 'ok' },
+    ]);
     // The runner finds no organization, and there is nothing left to do.
     expect(await again(id)).toEqual(['no_organization']);
 

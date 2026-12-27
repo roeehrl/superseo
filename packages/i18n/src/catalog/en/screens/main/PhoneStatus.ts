@@ -48,8 +48,6 @@ export default screenWords('PhoneStatus', {
   'agents.no_agent': 'No agent is here yet. One begins with the first product.',
   'agents.does': '{agent}: {what}',
   'agents.busy': 'At work',
-  'agents.for': 'For {time}',
-  'agents.since': 'Since {at}',
   'agent.working': 'Working',
   'agent.queued': 'In the queue',
   'agent.waiting': 'Waits for a model',
