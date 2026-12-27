@@ -1,3 +1,4 @@
+import { knowledgeCaptureKey } from '@superseo/api/knowledge';
 import { codonic, tidewater } from '@superseo/api/testing';
 import { ConnectorError } from '@superseo/connectors';
 import {

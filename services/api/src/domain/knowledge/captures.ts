@@ -26,8 +26,8 @@ export const knowledgeCaptureKey = (
 };
 
 interface Source {
-  readonly url: string | null;
-  readonly read_on: string;
+  readonly url: string | Date | null;
+  readonly read_on: string | Date;
   /** False: only seen in a list of results, so there is no page of it. */
   readonly opened: boolean;
 }
@@ -43,7 +43,7 @@ export async function capturesOf(
   for (const [index, { url, read_on, opened }] of sources.entries()) {
     let address: string | null = null;
     for (const reader of url === null || !opened ? [] : readBy) {
-      const key = knowledgeCaptureKey(reader, { url: url as string, read_on });
+      const key = knowledgeCaptureKey(reader, { url: String(url), read_on: String(read_on) });
       if ((await files.head(key)) === null) continue;
       const name = `source-${index + 1}.txt`;
       address = await files.downloadLink(key, { name, lasts_seconds: captureSeconds });
