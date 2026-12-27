@@ -1,0 +1,32 @@
+{
+  "key": "phone-call-banner",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "phone-call-banner.png"
+    ],
+    "images": [
+      "2813cccb-d304-8da6-899b-7a3664253a3a"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "names": [
+        "Pekka Rantala"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": [
+        "Pekka Rantala"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

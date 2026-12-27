@@ -304,13 +304,17 @@ export async function readWaiting(
 
 /** The stops that the platform set for these organizations: all sending, everything, or one mailbox. */
 export async function readStops(ctx: ReadContext, orgIds: readonly string[]) {
-  const rows = await ctx.trx
-    .selectFrom('feature_switches')
-    .select(['key', 'org_id', 'mailbox_id', 'reason', 'set_by', 'set_at'])
-    .where('is_on', '=', true)
-    .where('org_id', 'in', [...orgIds])
-    .where('key', 'in', ['abuse.sending_suspend', 'abuse.suspend', 'abuse.mailbox_suspend'])
-    .execute();
+  // An empty `in ()` is no SQL: with no organization to ask about, nothing is stopped.
+  const rows =
+    orgIds.length === 0
+      ? []
+      : await ctx.trx
+          .selectFrom('feature_switches')
+          .select(['key', 'org_id', 'mailbox_id', 'reason', 'set_by', 'set_at'])
+          .where('is_on', '=', true)
+          .where('org_id', 'in', [...orgIds])
+          .where('key', 'in', ['abuse.sending_suspend', 'abuse.suspend', 'abuse.mailbox_suspend'])
+          .execute();
   const staff = await staffNames(
     ctx,
     rows.map((row) => row.set_by),

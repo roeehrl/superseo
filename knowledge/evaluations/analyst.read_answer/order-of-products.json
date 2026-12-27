@@ -69,6 +69,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 3
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Inkbridge"
       },
@@ -188,6 +194,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "hopsesh"
       },
@@ -303,6 +315,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 4
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Sheetwise"
       },
@@ -407,6 +425,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Kiln"
       },
@@ -497,6 +521,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Stackaway"
       },
@@ -571,6 +601,12 @@
       "stance": "listed"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.length",
+        "value": 5
+      },
       {
         "kind": "code",
         "check": "equals",
@@ -679,6 +715,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 3
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Reelhouse"
       },
@@ -777,6 +819,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "products.length",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "products.0.name",
         "value": "Torwacht"
       },
@@ -862,6 +910,12 @@
       "described": "accurate"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.length",
+        "value": 2
+      },
       {
         "kind": "code",
         "check": "equals",
@@ -965,6 +1019,12 @@
       "described": "accurate"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.length",
+        "value": 1
+      },
       {
         "kind": "code",
         "check": "equals",

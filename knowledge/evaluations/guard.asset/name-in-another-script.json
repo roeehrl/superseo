@@ -1,0 +1,43 @@
+{
+  "key": "name-in-another-script",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "name-in-another-script.png"
+    ],
+    "images": [
+      "5bed63f3-a5a0-8540-84f6-cb67edb8a794"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "addresses": [
+        "noa@studio-gader.example"
+      ],
+      "domains": [
+        "studio-gader.example"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "addresses",
+      "texts": [
+        "noa@studio-gader.example"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "domains",
+      "texts": [
+        "studio-gader.example"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

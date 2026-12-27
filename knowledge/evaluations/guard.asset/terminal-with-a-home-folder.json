@@ -1,0 +1,32 @@
+{
+  "key": "terminal-with-a-home-folder",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "terminal-with-a-home-folder.png"
+    ],
+    "images": [
+      "9b624891-e322-80b5-8606-77b4d3df5894"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "domains": [
+        "nordlys-labs.example"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "domains",
+      "texts": [
+        "nordlys-labs.example"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

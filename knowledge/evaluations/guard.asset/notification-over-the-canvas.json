@@ -1,0 +1,32 @@
+{
+  "key": "notification-over-the-canvas",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "notification-over-the-canvas.png"
+    ],
+    "images": [
+      "f3588920-75b5-8ad0-8bb9-3bf1dbcbdb01"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "names": [
+        "Ingrid Aas"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": [
+        "Ingrid Aas"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

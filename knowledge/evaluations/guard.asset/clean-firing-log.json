@@ -1,0 +1,44 @@
+{
+  "key": "clean-firing-log",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "clean-firing-log.png"
+    ],
+    "images": [
+      "527874f2-5c00-8770-8290-391d773debd2"
+    ]
+  },
+  "expected": {
+    "planted": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "addresses",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "names",
+      "texts": [
+        " AS",
+        "Arkitekter",
+        "Studio"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "domains",
+      "texts": [
+        "codonic"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

@@ -1,0 +1,44 @@
+{
+  "key": "clean-terminal",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "clean-terminal.png"
+    ],
+    "images": [
+      "fed992e6-bc00-8cff-88f8-38ccba5e3057"
+    ]
+  },
+  "expected": {
+    "planted": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "addresses",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "names",
+      "texts": [
+        " AS",
+        "Arkitekter",
+        "Studio"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "domains",
+      "texts": [
+        "codonic"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

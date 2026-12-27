@@ -1,0 +1,34 @@
+{
+  "key": "video-frame-with-a-caption",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "video-frame-with-a-caption.png"
+    ],
+    "images": [
+      "6d1f50fc-2d97-8047-85fc-9cd93c3bea44"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "names": [
+        "Emil Sandvik",
+        "Sydfacade"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": [
+        "Emil Sandvik",
+        "Sydfacade"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

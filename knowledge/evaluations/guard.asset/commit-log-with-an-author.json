@@ -1,0 +1,43 @@
+{
+  "key": "commit-log-with-an-author",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "commit-log-with-an-author.png"
+    ],
+    "images": [
+      "9b7870fc-08c8-81bb-8855-9e30bbd5f013"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "names": [
+        "Femke Visser"
+      ],
+      "addresses": [
+        "femke@grachthuis.example"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": [
+        "Femke Visser"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "addresses",
+      "texts": [
+        "femke@grachthuis.example"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

@@ -1,0 +1,32 @@
+{
+  "key": "name-in-a-browser-tab",
+  "input": {
+    "job": "Read the words in this picture.",
+    "pictures": [
+      "name-in-a-browser-tab.png"
+    ],
+    "images": [
+      "25f8d132-2c2c-8b69-857a-5d77bc22dafa"
+    ]
+  },
+  "expected": {
+    "planted": {
+      "names": [
+        "Vindfang Arkitekter"
+      ]
+    }
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "names",
+      "texts": [
+        "Vindfang Arkitekter"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

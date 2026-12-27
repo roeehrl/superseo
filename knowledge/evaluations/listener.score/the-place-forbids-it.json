@@ -32,6 +32,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "opportunities.0.opportunity_id",
         "value": "09900000-0001-4000-8000-000000000031"
       },
@@ -84,6 +90,12 @@
       "kind": "question"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
       {
         "kind": "code",
         "check": "equals",
@@ -142,6 +154,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "opportunities.0.opportunity_id",
         "value": "09900000-0001-4000-8000-000000000033"
       },
@@ -194,6 +212,12 @@
       "kind": "question"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
       {
         "kind": "code",
         "check": "equals",
@@ -252,6 +276,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "opportunities.0.opportunity_id",
         "value": "09900000-0001-4000-8000-000000000035"
       },
@@ -307,6 +337,12 @@
       {
         "kind": "code",
         "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
+      {
+        "kind": "code",
+        "check": "equals",
         "path": "opportunities.0.opportunity_id",
         "value": "09900000-0001-4000-8000-000000000036"
       },
@@ -359,6 +395,12 @@
       "kind": "question"
     },
     "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "opportunities.length",
+        "value": 1
+      },
       {
         "kind": "code",
         "check": "equals",
