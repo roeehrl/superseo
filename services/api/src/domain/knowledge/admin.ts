@@ -8,6 +8,7 @@ import type { knowledgeTouchesSchema } from '@superseo/api-contract/ops/admin/re
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
+import { capturesOf, readersOfItem } from './captures.ts';
 import {
   changeOf,
   contentOf,
@@ -119,9 +120,11 @@ export async function showAdminItems(
 export async function showAdminItem(ctx: ReadContext, row: ItemRow): Promise<Wire<AdminKnowledgeItem>> {
   const [shown] = await showAdminItems(ctx, [row]);
   if (shown === undefined) throw new Error('The item was read and is not there');
+  const captures = await capturesOf(ctx, await readersOfItem(ctx, row.id), shown.sources);
   return {
     ...shown,
     ...contentOf(row),
+    sources: shown.sources.map((source, n) => ({ ...source, capture_url: captures[n] ?? null })),
     created_at: row.created_at,
     retired: await retiredOf(ctx, row),
     playbooks: (await playbooksOf(ctx, [row.id])).map(({ product_type, version, item_version }) => ({

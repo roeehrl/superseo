@@ -130,7 +130,7 @@ export default screenWords('Operations', {
   'one.call': 'The call a coding agent makes',
   'one.call_about': 'An example, with the required fields. Nothing here is run.',
   'one.call_some':
-    'An example, with the first of its fields. None is required by itself, and the operation needs some of them. Nothing here is run.',
+    'An example, with the fields that say most. None is required by itself, and the operation needs some of them. Nothing here is run.',
   'one.workflow': 'Workflow tools',
   'one.level': 'Agent level needed',
   'one.route': 'Route',

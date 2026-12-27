@@ -6,7 +6,7 @@ import { sql } from 'kysely';
 import pg from 'pg';
 import { started } from '../../../api/test/routes/main/outreach/world.ts';
 import { connectProvider, type TestWorker } from '../../src/testing.ts';
-import { find, org_id, overWaits as oldWaits, query, type Row } from '../mailbox_reading/world.ts';
+import { find, org_id, query, type Row } from '../mailbox_reading/world.ts';
 import type { SendingGmail } from './outside.ts';
 
 /**
@@ -23,7 +23,6 @@ pg.Client.prototype.query = function (this: pg.Client, ...asked: unknown[]) {
 
 /** Moves the clock while a call to the outside waits between its own tries, and stands still for all that is real. */
 export async function overWaits<Result>(app: TestApp, work: Promise<Result>): Promise<Result> {
-  if (process.env.OLD) { const a = app.clock.now().getTime(); const b = Date.now(); const w = await oldWaits(app, work); console.log('DRIFT', app.clock.now().getTime() - a, 'real', Date.now() - b); return w; }
   let isOver = false;
   const over = () => {
     isOver = true;

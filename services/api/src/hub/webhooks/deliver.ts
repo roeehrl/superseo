@@ -5,10 +5,9 @@
  * and writes it down. A try that fails queues the next one, 12 in all over 24 hours. After the twelfth the
  * webhook pauses itself, and only a person resumes it.
  */
-import { eventKeptDays, isEventName } from '@superseo/api-contract/manifest/events';
+import { eventKeptDays } from '@superseo/api-contract/manifest/events';
 import type { JobPort, MachinePort, PortCall, SecretsPort } from '@superseo/api-contract/ports';
 import type { Clock, IdSource } from '@superseo/api-contract/primitives';
-import { isMainOperation } from '@superseo/api-contract/registry';
 import type { Database, Trx, Webhooks } from '@superseo/db';
 import type { Redis } from 'ioredis';
 import type { Selectable } from 'kysely';
@@ -21,12 +20,6 @@ import { isSuccess, type WebhookAnswer, type WebhookSender } from './send.ts';
 import { signedHeaders } from './sign.ts';
 
 type Webhook = Selectable<Webhooks>;
-
-/** Whether a name may be one of a webhook's events: an event, an operation that stands for its own, or `x.*`. */
-export function isWebhookEvent(name: string): boolean {
-  if (isEventName(name) || isMainOperation(name)) return true;
-  return name.endsWith('.*') && /^[a-z][a-z_]*\.\*$/.test(name);
-}
 
 const wants = (webhook: Pick<Webhook, 'events'>, name: string): boolean =>
   webhook.events.includes(name) || webhook.events.includes(`${name.slice(0, name.indexOf('.'))}.*`);

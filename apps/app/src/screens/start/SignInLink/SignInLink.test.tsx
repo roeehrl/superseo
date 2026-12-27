@@ -17,7 +17,7 @@ beforeAll(() => mainWords.load('en', 'SignIn'));
 
 /** As `services/api/src/auth/plugin.ts` says it. */
 const elsewhere =
-  'Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.';
+  'It is a link of another browser. Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.';
 
 conformsToList('SignInLink', { params, auth });
 
@@ -59,7 +59,7 @@ describe('the link of an email', () => {
     [
       'opened in another browser',
       refused('state', elsewhere, { needs: 'a link of another browser' }),
-      'This link was asked for in another browser',
+      'This link does not work in this browser',
       elsewhere,
     ],
   ])('offers a new one when it was %s', async (_, answer, title, words) => {

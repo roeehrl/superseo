@@ -10,6 +10,7 @@ import { machinesOfWork } from '@superseo/api-contract/manifest/machines/index.a
 import { machinesB } from '@superseo/api-contract/manifest/machines/index.b';
 import { recordMachines } from '@superseo/api-contract/manifest/machines/index.c';
 import { noticeRules, unnamedNotices, urgencyTimings } from '@superseo/api-contract/manifest/notices';
+import { standingKinds } from '@superseo/api-contract/manifest/standing-kinds';
 import { refusalReasons } from '@superseo/api-contract/primitives';
 import { effects, neverReasons, releases } from '@superseo/api-contract/registry';
 import { mainScreenManifest } from '@superseo/api-contract/screens';
@@ -55,6 +56,7 @@ const families: Readonly<Record<string, readonly string[]>> = {
   observability: observabilityLevels.map(({ key }) => key),
   // The closed lists of `mail_threads.reply_kind`, `gui_prefs.showing_level` and `gui_prefs.mode`.
   reply_kind: ['interested', 'not_now', 'unsubscribe', 'bounce', 'out_of_office'],
+  standing_kind: standingKinds.map(({ key }) => key),
   showing: ['off', 'result', 'checkpoints', 'steps'],
   mode: ['simple', 'power'],
   theme: ['day', 'night'],

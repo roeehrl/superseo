@@ -283,10 +283,7 @@ function OneOf({
   const label = labelOf(name);
   return (
     <Inner title={label} {...note}>
-      <Field
-        label={t('palette.which', { what: label })}
-        error={chosen === null ? around.errors[path] : undefined}
-      >
+      <Field label={t('palette.which', { what: label })} error={around.errors[path]}>
         <Select
           options={plan.options.map((one, place) => ({ value: String(place), label: labelOf(one.name) }))}
           value={chosen === null ? null : String(chosen)}
@@ -437,7 +434,7 @@ function Plain({ plan, name, path, needed, value, onChange, around }: PlanProps 
         <Field {...field}>
           <Row gap={8}>
             <Mono>{String(plan.value)}</Mono>
-            {needed || typeof plan.value !== 'boolean' ? null : (
+            {needed ? null : (
               <Button
                 label={t(value === undefined ? 'palette.give' : 'palette.leave_out', { what: label })}
                 kind="ghost"

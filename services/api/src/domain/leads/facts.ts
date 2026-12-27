@@ -5,6 +5,7 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { readRequests } from '../runs/rows.ts';
+import { capturesOf, checkCapture, type Reading } from './captures.ts';
 import type { LeadRow } from './shared.ts';
 
 export type FactInput = z.output<typeof leadFactInputSchema>;
@@ -70,8 +71,11 @@ export async function recordFacts(
   ctx: WriteContext,
   leadId: string,
   facts: readonly FactInput[],
+  /** The run that read the pages, and the product of the lead. */
+  reading: Reading,
   isSecond = false,
 ): Promise<Recorded> {
+  const captureOf = capturesOf(ctx, reading);
   const held = await ctx.trx
     .selectFrom('lead_facts')
     .select(['id', 'claim', 'criterion', 'source_url', 'read_at'])
@@ -91,19 +95,30 @@ export async function recordFacts(
       .execute();
     changed += 1;
   };
-  for (const { claim, evidence, used_for, criterion, result } of facts) {
+  for (const { claim, evidence, used_for, criterion, result, capture_file_id: given } of facts) {
     const asked = evidence.read_at === undefined ? ctx.now : new Date(evidence.read_at);
     // Nobody reads a page tomorrow.
     const read_at = new Date(Math.min(asked.getTime(), ctx.now.getTime()));
     const quote = evidence.quote.trim() === '' ? null : evidence.quote;
+    const capture = () =>
+      given === undefined ? captureOf(evidence.source) : checkCapture(ctx, given, reading.product_id);
     const samePage = held.filter(({ source_url }) => source_url === evidence.source);
     const same = samePage.find((one) => plain(one.claim) === plain(claim));
     if (same !== undefined) {
       seen.add(same.id);
       if (read_at <= same.read_at) continue;
+      const capture_file_id = await capture();
       await ctx.trx
         .updateTable('lead_facts')
-        .set({ read_at, used_for, criterion, result, ...(quote === null ? {} : { quote }) })
+        .set({
+          read_at,
+          used_for,
+          criterion,
+          result,
+          ...(quote === null ? {} : { quote }),
+          // The capture shows the page on the day that the fact names. An older one stays only where none is newer.
+          ...(capture_file_id === null ? {} : { capture_file_id }),
+        })
         .where('org_id', '=', ctx.orgId)
         .where('id', '=', same.id)
         .execute();
@@ -131,6 +146,7 @@ export async function recordFacts(
         used_for,
         criterion,
         result,
+        capture_file_id: await capture(),
       })
       .returning(['id', 'claim', 'criterion', 'source_url', 'read_at'])
       .executeTakeFirstOrThrow();

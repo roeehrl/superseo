@@ -301,10 +301,10 @@ export function Plans({ plans }: { plans: readonly Plan[] }) {
               head: t('adminCustomers.plans.changed'),
               share: 1.4,
               text: ({ changed_at }) => changed_at ?? '',
-              cell: ({ changed_at, changed_by }) => (
+              cell: ({ changed_at, changed_by, is_sold }) => (
                 <Text size="small" tone="dim">
                   {changed_at === null
-                    ? t('adminCustomers.plans.never')
+                    ? t(is_sold ? 'adminCustomers.plans.never_sold' : 'adminCustomers.plans.never')
                     : [format.date(changed_at), ...(changed_by === null ? [] : [changed_by])].join(dot)}
                 </Text>
               ),

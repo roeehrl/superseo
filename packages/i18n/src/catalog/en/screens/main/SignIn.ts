@@ -105,7 +105,7 @@ export default screenWords('SignIn', {
   'link.title': 'One press, and you are signed in',
   'link.text': 'You asked for this link by email. It works once, and only in the browser that asked for it.',
   'link.go': 'Sign in',
-  'link.elsewhere_title': 'This link was asked for in another browser',
+  'link.elsewhere_title': 'This link does not work in this browser',
   'link.over_title': 'This link no longer works',
   'link.none_title': 'There is no link here',
   'link.none': 'Open the link in the email again, or ask for a new one.',

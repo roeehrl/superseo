@@ -5,6 +5,7 @@
  * An intent is taken first and done second. The page says what it will do, and does it only when the server
  * took the answer: one that came too late moves nothing, because the agent was told already that nobody saw it.
  */
+import type { Refusal } from '@superseo/api-contract/primitives';
 import { type Locale, screenName } from '@superseo/i18n';
 import type { AnchorRegistry, Box } from '@superseo/ui';
 import { roleReaches } from '../data/use-act.ts';
@@ -54,7 +55,8 @@ export interface AgentPage extends Store<AgentState> {
   host(): PageHost | null;
   stop(): void;
   resume(): void;
-  disconnect(): Promise<void>;
+  /** Null once the link is gone. A refusal is said beside the button, and an answer that did not come throws. */
+  disconnect(): Promise<Refusal | null>;
   clear(): void;
   closeMark(key: string): void;
   goNow(): void;
@@ -515,9 +517,10 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
     stop: () => setStopped(true),
     resume: () => setStopped(false),
     async disconnect() {
-      if (view === null) return;
+      if (view === null) return null;
       const answer = await call('gui.link_remove', { view_id: view.id });
       if (answer.status === 'ok') hear(null);
+      return answer.status === 'refused' ? answer.refusal : null;
     },
     clear,
     closeMark: (key) => drop((mark) => mark.key === key),

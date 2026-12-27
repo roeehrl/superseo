@@ -23,6 +23,7 @@ import { describeGate, readRuns, runRows } from '../evaluations/comparisons.ts';
 import { findSuite } from '../evaluations/suites.ts';
 import { staffNames } from '../fleet/names.ts';
 import { touchesOf } from './admin.ts';
+import { capturesOf } from './captures.ts';
 import { contentOf, type ItemRow, items, readContent, showDiff, showSource } from './item.ts';
 
 export type StoredProposal = Selectable<LearningProposals>;
@@ -244,6 +245,7 @@ export async function showProposal(ctx: ReadContext, row: StoredProposal): Promi
   const readSources = evidenceOf(row).map((source, n) =>
     showSource(ctx, source, `proposal ${row.id}, source ${n + 1}`),
   );
+  const captures = await capturesOf(ctx, [row.origin_run_id ?? row.id], readSources);
   const showChange = async (
     change: ItemChangeInProposal,
     n: number,
@@ -298,7 +300,7 @@ export async function showProposal(ctx: ReadContext, row: StoredProposal): Promi
     weakened_by: diff.weakened_by,
     changes,
     record: diff.record,
-    read_sources: readSources,
+    read_sources: readSources.map((source, n) => ({ ...source, capture_url: captures[n] ?? null })),
     touches: (await touchesOf(ctx, itemIdsOf(row, diff)))(),
     proposed_by: {
       by:

@@ -1,13 +1,17 @@
 /** The bar of a linked agent, over everything while the link lasts. 18b section 4.6. */
-import { type HeldReason, heldWord, showingWord } from '@superseo/i18n';
+import type { Effect } from '@superseo/api-contract/registry';
+import { type HeldReason, heldWord, screenName, showingWord } from '@superseo/i18n';
 import {
   AgentBar,
   type AgentBarAct,
   Drawer,
   IconButton,
+  Link,
   List,
   ListRow,
   Menu,
+  Mono,
+  Row,
   SectionHead,
   Stack,
   Text,
@@ -18,10 +22,13 @@ import { type HostInstance, View } from 'react-native';
 import { ActAnswer } from '../answer/act.tsx';
 import { Reading } from '../answer/read.tsx';
 import { useReadOperation } from '../data/read.ts';
-import type { ScreenInfo } from '../define/app.ts';
+import { roleReaches, useRole } from '../data/use-act.ts';
+import { addressOf } from '../define/address.ts';
+import { type ScreenInfo, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import type { HoldReason } from '../define/holds.ts';
 import { useStore } from '../define/store.ts';
+import { EffectTag } from '../palette/effect.tsx';
 import { setsPreference, usePreferences } from '../session/use-session.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { useAgentPage, useAgentState } from './context.tsx';
@@ -59,6 +66,8 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
   const title = useStore(engine.title);
   const prefs = usePreferences();
   const [open, setOpen] = useState<'list' | 'level' | null>(null);
+  /** Why Disconnect did not end this link, which goes on until it did. */
+  const [fault, setFault] = useState<{ readonly linked_at: string; readonly why: string } | null>(null);
   const bar = useRef<HostInstance>(null);
   if (agent === null || link === null) return null;
 
@@ -69,6 +78,26 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
     : waiting !== null
       ? heldWord(locale, heldAs[waiting.reason])
       : t(isAdmin ? 'shell.agent.administering' : 'shell.agent.showing', { what });
+
+  const { words } = engine;
+  const setting = prefs.act.now;
+  const whyOf = (refusal: { readonly next?: { readonly text: string } | undefined }) =>
+    refusal.next?.text ?? words('refused.no_reason');
+  /** Said in the bar itself: what was pressed there did not happen. */
+  const { linked_at } = link;
+  const notDone =
+    (fault?.linked_at === linked_at ? fault.why : undefined) ??
+    (setting.state === 'refused'
+      ? whyOf(setting.refusal)
+      : setting.state === 'failed'
+        ? words('fault.title')
+        : undefined);
+  async function disconnect(page: typeof agent): Promise<void> {
+    setFault(null);
+    const refusal = await page?.disconnect().catch(() => undefined);
+    if (refusal === null) return;
+    setFault({ linked_at, why: refusal === undefined ? words('fault.title') : whyOf(refusal) });
+  }
 
   const acts: AgentBarAct[] = [];
   const add = (
@@ -95,19 +124,14 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
   // Until the person's own choice was read there is no level to say.
   if (prefs.showing_level !== null)
     add('level', showingWord(locale, prefs.showing_level), () => setOpen('level'), 'eye');
-  add(
-    'disconnect',
-    t('shell.agent.disconnect'),
-    () => void agent.disconnect().catch(() => {}),
-    'stop',
-    'gui.link_remove',
-  );
+  add('disconnect', t('shell.agent.disconnect'), () => void disconnect(agent), 'stop', 'gui.link_remove');
 
   return (
     <View ref={bar}>
       <AgentBar
         name={link.name}
         sentence={sentence}
+        detail={notDone}
         held={waiting !== null || stopped}
         administering={isAdmin}
         acts={acts}
@@ -143,7 +167,7 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
         <Stack>
           <ActAnswer act={prefs.act} label={t('shell.person.showing')} />
           <MarkList />
-          <CallList login={link.login_id} />
+          <CallList login={link.login_id} onLeave={() => setOpen(null)} />
         </Stack>
       </Drawer>
     </View>
@@ -182,20 +206,29 @@ interface CallRow {
   readonly id: string;
   readonly at: string;
   readonly operation: string | null;
+  readonly effect: Effect | null;
   readonly tool: string;
   readonly outcome: 'ok' | 'released' | 'pending_approval' | 'needs_confirm' | 'refused' | 'failed';
 }
 const callsShown = 20;
+/** Each app has the calls of its own connector, and a page with all of them. */
+const logs = {
+  main: { operation: 'mcp.call_list', screen: 'AccessLog', params: {} },
+  admin: { operation: 'audit.call_list', screen: 'AdminRecords', params: { part: 'logins' } },
+} as const;
 
 /** What the agent called last, with no body of a call: this list never has one. */
-function CallList({ login }: { login: string | null }) {
-  const { app, words } = useEngine();
-  const { t } = useFrameWords();
-  const has = app.operations['mcp.call_list'] !== undefined && login !== null;
-  const read = useReadOperation('mcp.call_list', has ? { login_id: login, limit: callsShown } : null, {
+function CallList({ login, onLeave }: { login: string | null; onLeave: () => void }) {
+  const engine = useEngine();
+  const { app, words } = engine;
+  const { t, locale } = useFrameWords();
+  const role = useRole();
+  const { operation: list, screen: name, params } = logs[app.server];
+  const read = useReadOperation(list, login === null ? null : { login_id: login, limit: callsShown }, {
     events: [],
   });
-  if (!has) return null;
+  if (login === null) return null;
+  const log = screenOf(app, name);
   return (
     <Stack>
       <SectionHead title={t('shell.agent.calls')} level={3} />
@@ -205,17 +238,42 @@ function CallList({ login }: { login: string | null }) {
           if (items.length === 0) return <Text tone="faint">{t('shell.agent.no_calls')}</Text>;
           return (
             <List label={t('shell.agent.calls')}>
-              {items.map(({ id, at, operation, tool, outcome }) => (
+              {items.map(({ id, at, operation, effect, tool, outcome }) => (
                 <ListRow
                   key={id}
-                  title={operation ?? tool}
-                  meta={`${words.format.time(at)} · ${t(`call.outcome.${outcome}`)}`}
+                  title={tool}
+                  meta={
+                    <>
+                      {operation === null ? null : <Mono size="small">{operation}</Mono>}
+                      <Text
+                        size="small"
+                        tone={outcome === 'refused' || outcome === 'failed' ? 'foul' : 'dim'}
+                      >
+                        {t(`call.outcome.${outcome}`)}
+                      </Text>
+                    </>
+                  }
+                  trail={
+                    <>
+                      {effect === null ? null : <EffectTag effect={effect} />}
+                      <Text size="small" tone="faint">
+                        {words.format.time(at)}
+                      </Text>
+                    </>
+                  }
                 />
               ))}
             </List>
           );
         }}
       </Reading>
+      {log === undefined || !roleReaches(app.server, role, log.role) ? null : (
+        <Row>
+          <Link href={addressOf(log, params)} anchor="agent-log" onPress={onLeave}>
+            {screenName(locale, name)}
+          </Link>
+        </Row>
+      )}
     </Stack>
   );
 }

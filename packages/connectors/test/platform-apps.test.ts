@@ -112,7 +112,7 @@ describe('a service that the platform runs itself', () => {
     expect(checked).toMatchObject({
       health: 'answering',
       detail: 'It answers. These engines behind it did not: qwant (CAPTCHA)',
-      quotas: [{ name: 'Web search', unit: 'searches today for organizations', used: 0, limit: null }],
+      quotas: [{ name: 'Web search', unit: 'requests today for organizations', used: 0, limit: null }],
     });
     expect(asked()).toEqual(['GET http://searxng:8080/search']);
   });

@@ -11,7 +11,6 @@ import { buildProduct } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { knowledgeCaptureKey } from '../src/research_jobs/pages.ts';
 import { createWorld, day, noWords, stored, type World } from './research/world.ts';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });

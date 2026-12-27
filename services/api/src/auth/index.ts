@@ -21,10 +21,7 @@ export { createResendMailer } from './mail/resend.ts';
 export { endSession, type ListedSession, listSessions } from './sessions.ts';
 export {
   enableViewAsWriting,
-  endViewAs,
   noteViewAsScreen,
-  openViewAs,
   startViewAs,
   type ViewAsSession,
-  viewAsHistory,
 } from './view-as.ts';

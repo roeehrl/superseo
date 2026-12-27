@@ -30,6 +30,12 @@ export interface FormOptions<Input, Data> extends Pick<ActOptions<Data, Input>, 
    * nothing is overwritten: `changed` says so, with both (18a section 6).
    */
   readonly source?: Partial<Input> | undefined;
+  /**
+   * Where the page goes once it is done, such as to the record that was made: `thenGo: ({ id }) => go('Lead', { lead: id })`.
+   * It comes after `onDone`, when the form has let go of its edits, so nobody is asked about them. What was typed after
+   * the send is an edit that would be lost: then the page stays.
+   */
+  readonly thenGo?: ((data: Data, input: Input) => void) | undefined;
   /** Who changed it last, by name. */
   readonly sourceBy?: string | undefined;
 }
@@ -152,6 +158,9 @@ export function useFormOperation(
   const heldBeside = useRef(beside);
   /** The fields as they stood when they were sent. */
   const asSent = useRef<{ readonly record: string; readonly values: Values } | null>(null);
+  /** What was answered about the record that stands here, for `thenGo`. State, so that it comes with the clean form. */
+  const [answered, setAnswered] = useState<{ readonly data: unknown; readonly input: Values } | null>(null);
+  const tookOurs = useRef(false);
   const act = useActOperation(operation, {
     ...(options.refresh === undefined ? {} : { refresh: options.refresh }),
     forgets: true,
@@ -159,6 +168,7 @@ export function useFormOperation(
     onTaken: () => {
       const sent = asSent.current;
       asSent.current = null;
+      tookOurs.current = sent !== null && sent.record === record;
       if (sent === null || sent.record !== record) return;
       if (contract === null) {
         // Nobody can say which of these is a secret, so none of them stays.
@@ -177,8 +187,19 @@ export function useFormOperation(
       setSettled(source);
       heldBeside.current = beside;
     },
-    onDone: (data: unknown, input: Values) => options.onDone?.(data, input),
+    onDone: (data: unknown, input: Values) => {
+      options.onDone?.(data, input);
+      if (options.thenGo !== undefined && tookOurs.current) setAnswered({ data, input });
+    },
   } as ActOptions<never, never>);
+
+  const { thenGo } = options;
+  useEffect(() => {
+    if (answered === null) return;
+    // The hold of the edits was given back just before this, with the render that made the form clean.
+    setAnswered(null);
+    if (!isDirty) thenGo?.(answered.data, answered.input);
+  }, [answered, isDirty, thenGo]);
 
   const { close } = act;
   useEffect(() => {

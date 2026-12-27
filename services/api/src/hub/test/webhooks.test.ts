@@ -15,7 +15,7 @@ import { createSweep } from '../../domain/machines/sweep.ts';
 import { silentLog } from '../../log.ts';
 import { createDispatcher } from '../dispatcher.ts';
 import { webhookAddressProblem } from '../webhooks/address.ts';
-import { createDeliveries, type Deliveries, isWebhookEvent, webhookConsumer } from '../webhooks/deliver.ts';
+import { createDeliveries, type Deliveries, webhookConsumer } from '../webhooks/deliver.ts';
 import { nextTryAt, triesMost } from '../webhooks/schedule.ts';
 import { makeSigningSecret, openSigningSecret } from '../webhooks/secret.ts';
 import { createWebhookSender } from '../webhooks/send.ts';
@@ -135,10 +135,6 @@ test('the dispatcher queues one job for each event that a webhook of the organiz
     })),
   );
   expect(await tries(theirs.id)).toEqual([]);
-  expect(isWebhookEvent('run.*') && isWebhookEvent('run.done') && isWebhookEvent('fact.confirm')).toBe(true);
-  expect(isWebhookEvent('run.dance') || isWebhookEvent('*') || isWebhookEvent('customer.note_add')).toBe(
-    false,
-  );
 });
 
 test('a delivery is signed, carries the event as an admin reads it, and is written down once', async () => {

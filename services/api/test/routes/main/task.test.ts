@@ -570,6 +570,27 @@ describe('task.create', () => {
     }
   });
 
+  test('a launch that is near waits until the rules of its place were read again', async () => {
+    const launch = async (values: object, due_date = today) => {
+      const venue = await buildVenue(app.build, values);
+      const input = { ...asked(), kind: 'communities.launch_post' as const, venue_id: venue.id, due_date };
+      return { venue, task: await app.as.member.ok('task.create', input) };
+    };
+    const old = await launch({ verify_state: 'verified', last_verified_at: new Date('2026-12-01T00:00:00Z') });
+    expect(old.task).toMatchObject({
+      state: 'held',
+      held_reason: 'the rules of its place are read again before the launch',
+    });
+    expect(app.fakes.jobs.of('research.verify').at(-1)).toMatchObject({
+      payload: { venue_id: old.venue.id, trigger: 'launch' },
+    });
+    const queued = app.fakes.jobs.of('research.verify').length;
+    const fresh = await launch({ verify_state: 'verified', last_verified_at: app.clock.now() });
+    const far = await launch({ verify_state: 'unverified' }, '2027-02-19');
+    for (const { task } of [fresh, far]) expect(task).toMatchObject({ state: 'scheduled' });
+    expect(app.fakes.jobs.of('research.verify')).toHaveLength(queued);
+  });
+
   test('a launch has the gates of its place, whatever the plan says', async () => {
     const venue = await buildVenue(app.build, { network: 'hacker_news', text_tier: 'brief_only' });
     const launch = { ...asked(), kind: 'communities.launch_post' as const };

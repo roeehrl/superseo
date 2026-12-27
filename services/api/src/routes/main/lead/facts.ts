@@ -9,6 +9,7 @@ import {
   addedTo,
   checkFacts,
   checkRun,
+  dropCapture,
   findLead,
   forgetFact,
   isSecondReading,
@@ -49,6 +50,7 @@ export const facts = mainPart(contracts, {
         return { ...about, messages_held: 0, sequences_returned: [], drafts_stale: [] };
       }
       const forgotten = await forgetFact(ctx, fact_id);
+      await dropCapture(ctx, fact_id);
       const { score } = await judgeLead(ctx, lead);
       await ctx.trx
         .updateTable('leads')
@@ -92,8 +94,10 @@ export const facts = mainPart(contracts, {
       }
       checkFacts(given);
       if (run_id !== undefined) await checkRun(ctx, run_id, lead.product_id);
-      const isSecond = await isSecondReading(ctx, lead, run_id ?? ctx.who.run_id);
-      const recorded = await recordFacts(ctx, lead.id, given, isSecond);
+      const reading = run_id ?? ctx.who.run_id;
+      const isSecond = await isSecondReading(ctx, lead, reading);
+      const { product_id } = lead;
+      const recorded = await recordFacts(ctx, lead.id, given, { run_id: reading, product_id }, isSecond);
       const set: Updateable<Leads> = { ...addedTo(lead, placeAndSize(ctx, about)).set };
       // The texts of a sequence are written for one kind, so the kind is settled before there is one.
       if (kind !== undefined && kind !== lead.kind && lead.stage === 'found') {

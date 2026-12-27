@@ -223,21 +223,6 @@ export async function describeGate(
   return { ...gateOf(runs[0], ask, await readMustPass(ctx, runs), ctx.now), comparison };
 }
 
-/**
- * The test whether a version of an instruction layer won its comparison, for `instruction.promote` and
- * `review.approve`. A playbook's is in ./playbooks.ts.
- */
-export const instructionGate = (
-  ctx: ReadContext,
-  version: { id: string; eval_run_id: string | null },
-  options: { mustWin: boolean; currentVersionId: string | null },
-): Promise<ComparisonGate> =>
-  describeGate(ctx, version.eval_run_id, {
-    isAbout: (candidate) => candidate.instruction_version_id === version.id,
-    mustWin: options.mustWin,
-    isAgainstLive: (baseline) => (baseline?.instruction_version_id ?? null) === options.currentVersionId,
-  });
-
 /** The runs that are under way for a task, or for every task. */
 export async function readRunning(ctx: ReadContext, task?: ModelTaskKey): Promise<RunRow[]> {
   return readRuns(

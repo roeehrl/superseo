@@ -1,11 +1,12 @@
 /** The operation that is chosen in the command box: its line, the form of its input, and what running it answered. */
 import { isBuiltContract } from '@superseo/api-contract/ops/contract';
-import { effectWord, neverReasonWord, releaseWord } from '@superseo/i18n';
+import { effectWord, levelWord, neverReasonWord, releaseWord, screenName } from '@superseo/i18n';
 import {
   Announce,
   Button,
   Code,
   Col,
+  Facts,
   jsonParts,
   Kbd,
   Link,
@@ -15,7 +16,7 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import { type RefObject, useEffect, useImperativeHandle, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { ActAnswer } from '../answer/act.tsx';
 import { Reading } from '../answer/read.tsx';
 import { nameOfScreen, PrintedCallCode } from '../call/panel.tsx';
@@ -33,14 +34,16 @@ import { useActOperation } from '../data/use-act.ts';
 import { addressOf } from '../define/address.ts';
 import { type AppDefinition, contractOf, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
-import { problemsOf } from '../form/problems.ts';
 import { CopyButton } from '../records/copy.tsx';
+import { type StandingNamed, useStandingName } from '../records/standing.ts';
 import { useFrameWords } from '../shell/words.ts';
-import { EffectTag } from './effect.tsx';
+import { EffectTag, ReleaseChip } from './effect.tsx';
+import { problemsIn } from './errors.ts';
+import { EstimateOf } from './estimate.tsx';
 import { type Known, SchemaForm } from './form.tsx';
 import { type MadeResult, madeResult } from './made.ts';
 import { filledIn, hasUnread, labelOf, planOf } from './schema.ts';
-import { addressWith } from './search.ts';
+import { addressNear } from './search.ts';
 
 /** What the keys of the box do to the operation that is chosen. */
 export interface ChosenHandle {
@@ -68,8 +71,9 @@ export function ChosenOperation(props: ChosenOperationProps) {
   return (
     <Stack>
       <Row wrap>
-        <Mono>{line.name}</Mono>
+        <Mono weight={600}>{line.name}</Mono>
         <EffectTag effect={line.effect} />
+        <ReleaseChip release={line.release} />
       </Row>
       <Text>{line.sentence}</Text>
       <Text size="small" tone="faint">
@@ -86,9 +90,9 @@ function Runs(props: ChosenOperationProps & { detail: OperationDetail }) {
   const { t, locale } = useFrameWords();
   const schema = detail.input_schema as JsonSchema;
   const isElsewhere = detail.never !== null || holdsSecret(schema);
-  const screenOfIt = screenOf(app, detail.never?.screen ?? detail.screen);
-  const address = screenOfIt === undefined ? null : addressWith(screenOfIt, known);
-  const screenTitle = nameOfScreen(locale, screenOfIt !== undefined, detail.never?.screen ?? detail.screen);
+  const near = addressNear(app, detail.never?.screen ?? detail.screen, known);
+  const address = near?.address ?? null;
+  const shows = addressNear(app, detail.screen, known);
 
   // Above the role it is shown, and off with the role that it needs.
   const why = line.in_role ? null : words('refused.role', { role: words.role(line.role) });
@@ -114,8 +118,9 @@ function Runs(props: ChosenOperationProps & { detail: OperationDetail }) {
           actions={
             address === null ? null : (
               <Button
-                label={t('palette.elsewhere_open', { screen: screenTitle })}
+                label={t('palette.elsewhere_open', { screen: screenName(locale, near?.name as never) })}
                 kind="ink"
+                anchor="palette-elsewhere"
                 disabled={why !== null}
                 {...(why === null ? {} : { reason: why })}
                 onPress={() => onGo(address)}
@@ -123,20 +128,46 @@ function Runs(props: ChosenOperationProps & { detail: OperationDetail }) {
             )
           }
         >
-          {t('palette.elsewhere')}
+          {/* The page itself calls what has no screen, and nobody does that by hand. */}
+          {address === null ? null : t('palette.elsewhere')}
         </Note>
       ) : (
         <Runnable {...props} schema={schema} why={why} address={address} />
       )}
-      <Col gap={4}>
-        <Text size="small" weight={600}>
-          {t('palette.who')}
-        </Text>
-        <Text size="small">{t('call.who_person', { role: words.role(detail.role) })}</Text>
-        {detail.screen === '' ? null : (
-          <Text size="small">{`${t('palette.shows_on')}: ${nameOfScreen(locale, screenOf(app, detail.screen) !== undefined, detail.screen)}`}</Text>
-        )}
-      </Col>
+      <Facts
+        items={[
+          {
+            key: 'who',
+            term: t('palette.who'),
+            value: (
+              <Col gap={2}>
+                <Text size="small">{t('call.who_person', { role: words.role(detail.role) })}</Text>
+                <Text size="small">
+                  {detail.level === null
+                    ? t('call.agents_never')
+                    : t('call.who_agent', { level: levelWord(locale, detail.level) })}
+                </Text>
+              </Col>
+            ),
+          },
+          ...(detail.screen === ''
+            ? []
+            : [
+                {
+                  key: 'shows',
+                  term: t('palette.shows_on'),
+                  value:
+                    shows?.name === detail.screen ? (
+                      <Link onPress={() => onGo(shows.address)}>
+                        {nameOfScreen(locale, true, detail.screen)}
+                      </Link>
+                    ) : (
+                      nameOfScreen(locale, screenOf(app, detail.screen) !== undefined, detail.screen)
+                    ),
+                },
+              ]),
+        ]}
+      />
     </Stack>
   );
 }
@@ -166,8 +197,11 @@ function Runnable({
   const [input, setInput] = useState(() => filledIn(schema, known));
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   /** What a READ was run with. Its answer stands in the box. */
-  const [asked, setAsked] = useState<Readonly<Record<string, unknown>> | null>(null);
-  const act = useActOperation(name, { onDone: onRan });
+  const [asked, setAsked] = useState<{
+    readonly input: Readonly<Record<string, unknown>>;
+    readonly run: number;
+  } | null>(null);
+  const act = useActOperation(name, { onTaken: onRan });
   const { asks, waitsForPerson } = stateOfRelease(line.release);
   const off = why ?? act.whyNot;
 
@@ -175,11 +209,11 @@ function Runnable({
     if (off !== null || act.isBusy || hasUnread(input)) return;
     const contract = await contractOf(app, name);
     const checked = isBuiltContract(contract) ? contract.input.safeParse(input) : null;
-    const problems = checked === null || checked.success ? {} : problemsOf(checked.error, input, words);
+    const problems = checked === null || checked.success ? {} : problemsIn(checked.error, plan, input, words);
     setErrors(problems);
     if (Object.keys(problems).length > 0) return;
     if (effect === 'READ') {
-      setAsked(input);
+      setAsked({ input, run: (asked?.run ?? 0) + 1 });
       onRan();
     } else await act.act(input);
   }
@@ -189,15 +223,20 @@ function Runnable({
   // A request is opened where a person decides on it. What a standing approval let go is said here, with its link.
   const { now } = act;
   const made = now.state === 'ok' ? (addressOfResult(app, now.show) ?? address) : null;
+  const under = now.state === 'released' ? now.under.standing_approval_id : null;
+  const standing = useReadOperation('standing.get', under === null ? null : { standing_approval_id: under }, {
+    events: [],
+  }).data as StandingNamed | null;
+  const nameOfStanding = useStandingName();
   const link = now.state === 'waits' ? now.approval.link : null;
   useEffect(() => {
     if (link === null) return;
-    onRan();
     onGo(engine.inside(link) ?? '/approvals');
-  }, [link, engine, onRan, onGo]);
+  }, [link, engine, onGo]);
 
   const fields = plan.kind === 'group' ? plan.fields.length : 0;
-  const stray = Object.entries(errors).filter(([path]) => path === '');
+  // What is wrong with the whole stands over the button, and not over a field.
+  const { '': stray, ...atFields } = errors;
   const call = callOf({
     server: app.server,
     line: detail,
@@ -217,17 +256,18 @@ function Runnable({
           setInput(next);
           setErrors({});
         }}
-        errors={errors}
+        errors={atFields}
         known={choices}
         page={known}
         onSubmit={() => void run()}
       />
-      {stray.map(([path, text]) => (
-        <Note key={path} state="foul" title={text} told />
-      ))}
+      {stray === undefined ? null : <Note state="foul" title={stray} told anchor="palette-error" />}
       <Text size="small" tone="faint">
-        {t(waitsForPerson ? 'palette.asks_person' : asks ? 'palette.asks_first' : 'palette.no_cost')}
+        {line.release === 'by_state'
+          ? t('call.by_record')
+          : t(waitsForPerson ? 'palette.asks_person' : asks ? 'palette.asks_first' : 'palette.no_cost')}
       </Text>
+      {off === null ? <EstimateOf operation={name} input={input} /> : null}
       <Row wrap>
         <Button
           label={t('palette.run')}
@@ -251,9 +291,13 @@ function Runnable({
           </Note>
         </Announce>
       ) : now.state === 'waits' ? null : (
-        <ActAnswer act={act} label={t('palette.confirm', { operation: name })} />
+        <ActAnswer
+          act={act}
+          label={t('palette.confirm', { operation: name })}
+          standing={() => (standing === null ? undefined : nameOfStanding(standing))}
+        />
       )}
-      {asked === null ? null : <ReadAnswer key={JSON.stringify(asked)} operation={name} input={asked} />}
+      {asked === null ? null : <ReadAnswer key={JSON.stringify(asked.input)} operation={name} {...asked} />}
       {call === null ? null : (
         <Col gap={4}>
           <Text size="small" weight={600}>
@@ -310,9 +354,29 @@ function Made({ operation, data }: { operation: string; data: unknown }) {
   );
 }
 
-function ReadAnswer({ operation, input }: { operation: string; input: Readonly<Record<string, unknown>> }) {
+/** Each run asks again: what the page read of the same input may be from this morning. */
+function ReadAnswer({
+  operation,
+  input,
+  run,
+}: {
+  operation: string;
+  input: Readonly<Record<string, unknown>>;
+  run: number;
+}) {
   const { t } = useFrameWords();
   const read = useReadOperation(operation, input, { events: [] });
+  const wasThere = useRef(read.state !== 'loading');
+  const { retry } = read;
+  const again = useRef(retry);
+  useEffect(() => {
+    again.current = retry;
+  });
+  // Once for each run.
+  useEffect(() => {
+    if (wasThere.current) again.current();
+    wasThere.current = true;
+  }, [run]);
   return (
     <Col gap={4}>
       <Text size="small" weight={600}>
@@ -320,7 +384,7 @@ function ReadAnswer({ operation, input }: { operation: string; input: Readonly<R
       </Text>
       <Reading read={read}>
         {(data) => (
-          <Code label={t('palette.answer')} maxHeight={320}>
+          <Code label={t('palette.answer')} maxHeight={320} anchor="palette-answer">
             {jsonParts(data)}
           </Code>
         )}

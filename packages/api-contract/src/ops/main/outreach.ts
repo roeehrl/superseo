@@ -140,6 +140,14 @@ export const mailboxSchema = z.strictObject({
 
 const mailboxDetailSchema = mailboxSchema.extend({
   checks: z.array(mailboxCheckSchema),
+  /** The opt-out link of a new message. On a host of the mailbox's own domain it looks like the sender. */
+  opt_out: z.strictObject({
+    host: z.string(),
+    /** False: it is the platform's, until the record is there. */
+    is_own: z.boolean(),
+    /** The record to add at the domain. Null: it is there, or the address is a free one. */
+    record_to_add: dnsRecordSchema.nullable(),
+  }),
   ramp: z.strictObject({
     started_at: timestampSchema.nullable(),
     /** The caps of the steps, from the first to the default ceiling. */

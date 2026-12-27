@@ -351,10 +351,10 @@ describe('mcp.operation_get', () => {
   });
 
   // One call for each line of the registry.
-  test('knows every operation that is built', { timeout: 60_000 }, async () => {
+  test('knows every operation', { timeout: 60_000 }, async () => {
     for (const { name, group } of lines) {
       const contract = (await contractsOf('main', group)).operations[name];
-      if (contract === undefined || !isBuiltContract(contract)) continue;
+      expect(contract !== undefined && isBuiltContract(contract), name).toBe(true);
       const { input_schema } = await app.as.owner.ok('mcp.operation_get', { name });
       expect(input_schema.type, name).toBe('object');
     }

@@ -60,7 +60,7 @@ function Line({ line }: { line: Detail }) {
   const placeOf = usePlaceOf();
   const roleOf = useRoleWords();
   const schema = line.input_schema as JsonSchema;
-  const example = exampleOf(schema, line.effect !== 'READ');
+  const example = exampleOf(schema, line.effect === 'READ' ? null : `${line.group}_id`);
   const call = callOf({ server: app.server, line, input: example, secret: t('call.secret') });
   const place = placeOf(line.screen);
   const fields = fieldsOf(schema);

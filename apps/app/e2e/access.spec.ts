@@ -43,15 +43,18 @@ test('a link of an email needs a press, and works once', async ({ open, platform
   await again.getByTestId('finish').click();
   // It is another browser too, and that is said first. Nothing changed in the meantime.
   await expect(again.getByRole('heading', { level: 1 })).toHaveText(
-    'This link was asked for in another browser',
+    'This link does not work in this browser',
   );
   await expect(again.getByTestId('link-refused')).toHaveText(
-    'Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.',
+    'It is a link of another browser. Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.',
   );
 
+  // Used, in the browser that asked for it. The server forgot that it asked, and may say so.
   await page.goto(link);
   await page.getByTestId('finish').click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link no longer works');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    /^This link (no longer works|does not work in this browser)$/,
+  );
   await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [tokenIn(link)] });
 });
 

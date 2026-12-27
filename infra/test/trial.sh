@@ -6,7 +6,8 @@
 #   KEEP=yes bash infra/test/trial.sh [<step> ...]               some steps, and what they made stays
 #   bash infra/test/trial.sh down                                removes it
 #
-# The steps, in this order: images first people again next broken-migration unhealthy rollback secrets backup drill restore switches
+# The steps, in this order: images first people again next broken-migration unhealthy rollback searchless secrets backup drill restore
+# switches
 # A trial needs docker, age, git, rsync, jq, openssl, and the packages of this repository. TRIAL_DIR is its folder.
 # TRIAL_SOURCE is another copy of the repository to take the files and the images from. BUILD_CA and
 # NIMERPAY_REPOSITORY_KEY_FILE: see build-images.sh.
@@ -37,6 +38,7 @@ compose() { (cd "$SUPERSEO_ROOT/infra" && docker compose "$@"); }
 sql() { compose exec -T postgres psql --username=postgres --dbname=superseo --no-align --tuples-only --set=ON_ERROR_STOP=1 "$@"; }
 running() { compose exec -T "$1" printenv RELEASE | tr -d '\r'; }
 commit_of() { git -C "$repo" rev-parse "refs/tags/$1"; }
+health_of() { docker inspect --format '{{.State.Health.Status}}' "$(compose ps --all --quiet "$1")"; }
 started_at() { docker inspect --format '{{.State.StartedAt}}' "$(compose ps --quiet "$1")"; }
 
 # A release that differs from the first by a few files. Its images are those of the first with these files over them, so
@@ -161,9 +163,10 @@ people() {
 again() {
   title 'The same deploy a second time'
   local before
-  before="$(started_at api) $(started_at worker) $(started_at broker) $(started_at postgres)"
+  before="$(started_at api) $(started_at worker) $(started_at broker) $(started_at postgres) $(started_at searxng)"
   gives 0 bash "$repo/infra/deploy.sh" first --notes 'The first release'
-  same 'no program was started again' "$before" "$(started_at api) $(started_at worker) $(started_at broker) $(started_at postgres)"
+  same 'no program was started again' "$before" \
+    "$(started_at api) $(started_at worker) $(started_at broker) $(started_at postgres) $(started_at searxng)"
   gives 0 bash "$repo/infra/deploy.sh" first
   same 'one release record' 1 "$(sql --command "select count(*) from releases where kind = 'server'")"
   # What a developer's machine has no place for is not among the settings.
@@ -173,15 +176,17 @@ again() {
 next() {
   title 'A second release onto the running stack, with a migration that rewrites data'
   printf -- '-- destructive\ncreate table app.trial_one (word text);\ndrop table app.trial_one;\n' >"$repo/services/db/migrations/9001_trial.sql"
+  echo '# A line that the first release did not have.' >>"$repo/infra/searxng/settings.yml"
   release_from_first second
   git -C "$repo" update-ref refs/remotes/origin/main second
-  local database
-  database="$(started_at postgres)"
+  local database search
+  database="$(started_at postgres)" search="$(started_at searxng)"
   gives 0 bash "$repo/infra/deploy.sh" second --notes 'The second release'
   says 'A backup first: 9001_trial'
   same 'the API is the new one' "$(commit_of second)" "$(running api)"
   same 'the broker is the new one' "$(commit_of second)" "$(running broker)"
   same 'the database went on' "$database" "$(started_at postgres)"
+  if [ "$search" != "$(started_at searxng)" ]; then good 'the search read its new settings'; else bad 'the search has its old settings'; fi
   same 'its record names the migration' '{9001_trial}' "$(sql --command "select migrations from releases where commit_sha = '$(commit_of second)'")"
 }
 
@@ -220,6 +225,19 @@ rollback() {
   same 'and it stays the first' "$(commit_of first)" "$(running api)"
   gives 0 bash "$repo/infra/deploy.sh" second
   same 'the API is the second again' "$(commit_of second)" "$(running api)"
+}
+
+searchless() {
+  title 'A release whose search of the open web does not come up, which holds nothing up'
+  echo 'exit 1' >"$repo/infra/searxng/start.sh"
+  release_from_first searchless
+  gives 0 bash "$repo/infra/deploy.sh" searchless --unmerged
+  says 'searxng is not healthy. The rest goes on without it'
+  same 'the API is the new one' "$(commit_of searchless)" "$(running api)"
+  same 'the broker is the new one' "$(commit_of searchless)" "$(running broker)"
+  git -C "$repo" checkout --quiet second -- infra/searxng
+  gives 0 bash "$repo/infra/deploy.sh" second
+  same 'the search is there again' healthy "$(health_of searxng)"
 }
 
 secrets() {
@@ -291,7 +309,12 @@ restore() {
   export SUPERSEO_BACKUP_KEY="$dir/backup.key"
   printf 'no\n' | gives 1 bash "$repo/infra/backup/restore.sh"
   says 'Nothing was changed'
+  # The search of the open web does not come up, on this server and at this moment.
+  compose stop searxng
+  echo 'exit 1' >"$SUPERSEO_ROOT/infra/searxng/start.sh"
   printf '%s\n' "${name%%-*}" | gives 0 bash "$repo/infra/backup/restore.sh"
+  says 'searxng is not healthy. The rest goes on without it'
+  same 'the reconciling job has run all the same' 'reconciled yes' "$(sed -n 2p "$SUPERSEO_ROOT/restored")"
   same 'what came after the backup is gone' '' "$(sql --command "select to_regclass('public.after_the_backup')")"
   same 'sending is off' 1 "$(grep -c '^OUTBOUND=off$' "$env")"
   same 'in the worker too' off "$(compose exec -T worker printenv OUTBOUND | tr -d '\r')"
@@ -299,6 +322,8 @@ restore() {
   gives 1 bash "$repo/infra/deploy.sh" --switch OUTBOUND on
   gives 0 bash "$repo/infra/backup/restore.sh" --sending-on
   same 'sending is on' on "$(compose exec -T worker printenv OUTBOUND | tr -d '\r')"
+  cp "$SUPERSEO_ROOT/releases/$(cat "$SUPERSEO_ROOT/live")/infra/searxng/start.sh" "$SUPERSEO_ROOT/infra/searxng/start.sh"
+  compose up --detach --wait searxng
   gives 1 bash "$repo/infra/backup/restore.sh" --sending-on
 }
 
@@ -323,12 +348,12 @@ down() {
 
 steps=("$@")
 if [ "${1:-}" = down ]; then down; exit; fi
-[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback secrets backup drill restore switches)
+[ "$#" -gt 0 ] || steps=(images first people again next broken-migration unhealthy rollback searchless secrets backup drill restore switches)
 [ "${KEEP:-}" = yes ] || trap down EXIT
 for step in "${steps[@]}"; do
   case "$step" in
-    images | first | people | again | next | broken-migration | unhealthy | rollback | secrets | backup | drill | restore | switches) "$step" ;;
-    *) sed -n '2,14s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    images | first | people | again | next | broken-migration | unhealthy | rollback | searchless | secrets | backup | drill | restore | switches) "$step" ;;
+    *) sed -n '2,15s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
   esac
 done
 title 'All of it went as it should'

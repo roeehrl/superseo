@@ -1,10 +1,10 @@
 /** A person says that a post of ours was taken down. Chapter 13 section 5.9, chapter 21 section 9. */
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/placement';
-import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { tripStanding } from '../release/trips.ts';
 import { runwayJob } from '../runway/index.ts';
+import { readAgainAfter } from '../venues/requests.ts';
 import { findAccount } from './accounts.ts';
 import { asideOf } from './aside.ts';
 import { askForReading } from './change-account.ts';
@@ -64,12 +64,7 @@ export async function recordRemoval(ctx: WriteContext, input: Input) {
     }
   }
   // The rules of the place may have changed, so its entry is read again (16 section 12).
-  await sql`select app.venue_mark_due(${row.venue_id})`.execute(ctx.trx);
-  await ctx.enqueue({
-    kind: 'research.verify',
-    payload: { venue_id: row.venue_id },
-    key: `research.verify:${row.venue_id}`,
-  });
+  await readAgainAfter(ctx, row.venue_id, 'removal');
   await ctx.enqueue(runwayJob(ctx.orgId));
   ctx.audit({ details: { standing_approvals_paused: paused, tasks_held } });
   return { standing_approvals_paused: paused, tasks_held };

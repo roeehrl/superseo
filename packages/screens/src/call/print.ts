@@ -59,28 +59,59 @@ export function holdsSecret(schema: JsonSchema): boolean {
   ].some(holdsSecret);
 }
 
-/** The input with a sentence in the place of every secret, whether it was typed yet or not. */
+const oneOf = (schema: JsonSchema): readonly JsonSchema[] => [
+  ...(schema.anyOf ?? []),
+  ...(schema.oneOf ?? []),
+];
+
+/** Whether the field is a secret itself, also one that may be none. */
+const isSecret = (schema: JsonSchema): boolean =>
+  schema.writeOnly === true || oneOf(schema).some(isSecret) || (schema.allOf ?? []).some(isSecret);
+
+/** Whether a value may be of this shape, by the words that tell the shapes of a choice apart. */
+function mayBe(schema: JsonSchema, value: unknown): boolean {
+  if (schema.const !== undefined) return schema.const === value;
+  if (schema.enum !== undefined) return schema.enum.includes(value);
+  if (schema.type === 'null') return value === null;
+  if (!isRecord(value)) return schema.type !== 'object';
+  const { properties: known } = schema;
+  if (known === undefined) return schema.type === 'object' || schema.type === undefined;
+  return (
+    Object.keys(value).every((name) => known[name] !== undefined || schema.additionalProperties !== false) &&
+    Object.entries(known).every(([name, one]) => one.const === undefined || value[name] === one.const)
+  );
+}
+
+/**
+ * The input with a sentence in the place of every secret, whether it was typed yet or not. Of a choice, no shape says
+ * a secret that it holds, and what is not typed yet is said of the shape that the input has.
+ */
 export function withoutSecrets(input: unknown, schema: JsonSchema, said: string): unknown {
-  if (schema.writeOnly === true) return said;
-  const choices = choicesOf(schema);
-  if (choices.length > 0) {
-    const [first] = choices.filter(holdsSecret);
-    if (first === undefined) return input;
-    return choices.filter(holdsSecret).reduce((value, one) => withoutSecrets(value, one, said), input);
-  }
-  if (Array.isArray(input) && typeof schema.items === 'object') {
+  return blanked(input, schema, said, true);
+}
+
+function blanked(input: unknown, schema: JsonSchema, said: string, saysUntyped: boolean): unknown {
+  if (schema.writeOnly === true) return input === undefined && !saysUntyped ? input : said;
+  let now = input;
+  for (const one of schema.allOf ?? []) now = blanked(now, one, said, saysUntyped);
+  const shapes = oneOf(schema);
+  const mine = shapes.find((one) => mayBe(one, input));
+  if (mine?.type === 'null') return now;
+  for (const one of shapes.filter(holdsSecret)) now = blanked(now, one, said, saysUntyped && one === mine);
+  if (Array.isArray(now) && typeof schema.items === 'object') {
     const { items } = schema;
-    return input.map((one) => withoutSecrets(one, items, said));
+    return now.map((one) => blanked(one, items, said, saysUntyped));
   }
-  if (!isRecord(input)) return input;
+  if (!isRecord(now)) return now;
   const known = schema.properties ?? {};
   const more = typeof schema.additionalProperties === 'object' ? schema.additionalProperties : null;
-  const given = Object.entries(input).map(([name, value]) => {
+  const held = now;
+  const given = Object.entries(held).map(([name, value]) => {
     const of = known[name] ?? more;
-    return [name, of === null ? value : withoutSecrets(value, of, said)] as const;
+    return [name, of === null ? value : blanked(value, of, said, saysUntyped)] as const;
   });
   const untyped = Object.entries(known)
-    .filter(([name, one]) => one.writeOnly === true && input[name] === undefined)
+    .filter(([name, one]) => saysUntyped && isSecret(one) && held[name] === undefined)
     .map(([name]) => [name, said] as const);
   return Object.fromEntries([...given, ...untyped]);
 }

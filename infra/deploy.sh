@@ -88,7 +88,6 @@ start() { # <service> ...
 }
 # The order of section 6. Whoever has not changed is left alone by compose.
 start_all() {
-  local service
   say 'The database and Redis' && start postgres redis || return
   say 'The API and the admin API' && start api admin-api || return
   say 'The edge, with the web builds' && start caddy || return
@@ -97,15 +96,17 @@ start_all() {
   # It takes no new session, and ends when the last one has or after 5 minutes.
   say 'The broker' && start broker || return
   if [ -e "$root/metrics-changed" ]; then in_live up --detach --no-deps --force-recreate metrics grafana 2>/dev/null || true; fi
-  if [ -e "$root/searxng-changed" ]; then in_live up --detach --no-deps --force-recreate searxng 2>/dev/null || true; fi
-  for service in $(in_live config --services); do
-    case "$service" in
-      postgres | redis | api | admin-api | caddy | worker | broker) ;;
-      # What only watches holds no release up, and neither does the search of the open web: what needs it waits.
-      *) start "$service" || echo "$service is not healthy. The release goes on without it" >&2 ;;
-    esac
-  done
-  rm -f "$root/metrics-changed" "$root/searxng-changed"
+  # A file that it reads has changed, which compose does not see.
+  if [ -e "$root/searxng-changed" ]; then
+    if in_live up --detach --no-deps --force-recreate searxng; then
+      rm -f "$root/searxng-changed"
+    else
+      echo 'searxng was not started again, so it has not read its new settings. The next deploy tries it again' >&2
+    fi
+  fi
+  say 'What watches it, and the search of the open web'
+  up_beside
+  rm -f "$root/metrics-changed"
 }
 go_back() { # <commit>: after a step that failed
   echo "Putting $1 back" >&2

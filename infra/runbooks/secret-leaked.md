@@ -27,6 +27,7 @@ Nothing. No program can know it. Every use of an operation is in the audit log, 
 | The key that signs passes | | `infra/secrets/secrets.sh change pass_signing_key`, and after an hour `infra/secrets/secrets.sh finish pass_signing_key` |
 | The master key | | `infra/secrets/secrets.sh change master_key`, then `infra/secrets/secrets.sh finish master_key`. Who had it **and** a copy of the database has every connection too: then change those as well |
 | A password of the database or of Redis | | `infra/secrets/secrets.sh change <postgres_password, database_url_api, database_url_admin, database_url_worker, database_url_backup or redis_url>` |
+| The secret of the web search | | `infra/secrets/secrets.sh change searxng_secret`. Only the search starts again |
 | A key of the cloud broker | | `infra/secrets/secrets.sh change broker_identity_key --yes`, and `broker_sealing_key` the same way. Site passwords for the cloud are then typed in again |
 | The private key of the backups | A new R2 key: who has the old one still has to be kept from the files | A new one with `age-keygen`, its public half as `BACKUP_PUBLIC_KEY` in `/opt/superseo/infra/.env`, and a backup now. Keep the old one for the backups that are there |
 | The key of the runner's releases | | Step 2 below |

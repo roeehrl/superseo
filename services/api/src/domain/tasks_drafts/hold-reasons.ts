@@ -7,6 +7,8 @@ export const itemDisputed = 'the plan item is disputed';
 export const campaignPaused = 'the campaign is paused';
 export const productPaused = 'The product is paused';
 export const launchNotMade = 'the launch post was not made';
+/** 13 section 5.12: "the launch task waits for that run". */
+export const launchUnread = 'the rules of its place are read again before the launch';
 export const vetoedReason = 'It rests on knowledge that was vetoed.';
 export const heldOverPace = 'Its account went over the pace of this place with a post by hand.';
 

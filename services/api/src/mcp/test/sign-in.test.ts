@@ -6,7 +6,7 @@ import { sessionOf } from '@superseo/testing/world';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createOauthPlugin } from '../../oauth/plugin.ts';
 import { sessionCookie } from '../../server/security.ts';
-import { createMcpTest, type McpTest, waitsFor } from './app.ts';
+import { createMcpTest, type McpTest } from './app.ts';
 
 let mcp: McpTest;
 beforeAll(async () => {
@@ -50,9 +50,7 @@ for (const [server, identityId, level] of [
   ['main', people.dana.identityId, 'operate'],
   ['admin', staff.owner.identityId, 'read_only'],
 ] as const) {
-  const waiting = waitsFor(server, 'mcp.login_approve', 'mcp.login_refuse');
-
-  test.skipIf(waiting.length > 0)(`an agent signs in and works: ${server}`, async () => {
+  test(`an agent signs in and works: ${server}`, async () => {
     const agent = mcp.scripted(server, {
       openBrowser: personAt(server, identityId, { decision: 'approve', level }),
     });
@@ -63,7 +61,7 @@ for (const [server, identityId, level] of [
     expect(agent.opened).toHaveLength(1);
   });
 
-  test.skipIf(waiting.length > 0)(`a person who says no gives nothing: ${server}`, async () => {
+  test(`a person who says no gives nothing: ${server}`, async () => {
     const agent = mcp.scripted(server, { openBrowser: personAt(server, identityId, { decision: 'deny' }) });
     await expect(agent.listTools()).rejects.toMatchObject({ code: 'access_denied' });
   });

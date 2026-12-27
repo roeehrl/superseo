@@ -4,7 +4,6 @@
  */
 import { codonic, people, staff } from '@superseo/api/testing';
 import { guardrailChecks } from '@superseo/api-contract/manifest/guardrails';
-import type { Server } from '@superseo/api-contract/ops';
 import { prepareQueue } from '@superseo/db/queue';
 import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { buildAgent } from '@superseo/testing/builders/knowledge_agents';
@@ -12,7 +11,7 @@ import { buildFact, buildNeverSay, buildProduct } from '@superseo/testing/builde
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
-import { type Agent, builtOf, createMcpTest, type McpTest, toolWaitsFor, waitsFor } from './app.ts';
+import { type Agent, createMcpTest, type McpTest } from './app.ts';
 
 let mcp: McpTest;
 let dana: Agent;
@@ -34,21 +33,6 @@ beforeAll(async () => {
 });
 afterAll(() => mcp.close());
 beforeEach(() => mcp.app.fakes.rates.stopUntil(null));
-
-/** What the tests of this file still wait for. */
-const skipped: Record<Server, string[]> = { main: [], admin: [] };
-
-/** A test of tools that waits for what they run, and for the operations it calls beside them. */
-function over(
-  tools: readonly string[],
-  name: string,
-  work: () => Promise<void>,
-  { server = 'main' as Server, beside = [] as string[] } = {},
-) {
-  const waiting = [...toolWaitsFor(server, ...tools), ...waitsFor(server, ...beside)];
-  if (waiting.length > 0) skipped[server].push(...waiting);
-  test.skipIf(waiting.length > 0)(name, work);
-}
 
 const good = (told: { isError: boolean; answer: { data?: { missing?: unknown } } }) => {
   expect(told.answer).toMatchObject({ status: 'ok' });
@@ -89,7 +73,7 @@ const passes = (draftId: string, versionId: string) =>
     await trx.updateTable('drafts').set({ state: 'ready' }).where('id', '=', draftId).execute();
   });
 
-over(['overview'], 'superseo_overview reads the whole organization, and nothing of another', async () => {
+test('superseo_overview reads the whole organization, and nothing of another', async () => {
   const told = await dana.use('overview');
   good(told);
   expect(JSON.stringify(told.answer.data.organization)).toContain('Codonic');
@@ -99,13 +83,13 @@ over(['overview'], 'superseo_overview reads the whole organization, and nothing 
   expect(JSON.stringify(other.raw)).not.toContain('Codonic');
 });
 
-over(['queue'], 'superseo_queue returns a list, and one task by its id', async () => {
+test('superseo_queue returns a list, and one task by its id', async () => {
   good(await dana.use('queue'));
   const task = { task_id: '00000000-0000-4000-8000-000000000001' };
   expect((await dana.use('queue', task)).answer.refusal.reason).toBe('not_found');
 });
 
-over(['product_register'], 'superseo_product_register registers it and starts its run', async () => {
+test('superseo_product_register registers it and starts its run', async () => {
   const told = await dana.use('product_register', {
     name: 'MrFix',
     links: ['https://mrfix.example', 'https://github.com/codonic/mrfix'],
@@ -118,7 +102,7 @@ over(['product_register'], 'superseo_product_register registers it and starts it
   expect(rows.map(({ name }) => name)).toContain('MrFix');
 });
 
-over(['guide'], 'superseo_guide holds the facts and what must never be said', async () => {
+test('superseo_guide holds the facts and what must never be said', async () => {
   await buildFact(mcp.app.build, {
     org_id: codonic.id,
     product_id: product,
@@ -132,7 +116,7 @@ over(['guide'], 'superseo_guide holds the facts and what must never be said', as
   expect((await ravi.use('guide', { product_id: product })).answer.data?.facts?.items ?? []).toEqual([]);
 });
 
-over(['draft_save'], 'superseo_draft_save checks without saving, and saves', async () => {
+test('superseo_draft_save checks without saving, and saves', async () => {
   const count = async () =>
     (
       await mcp.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
@@ -147,7 +131,7 @@ over(['draft_save'], 'superseo_draft_save checks without saving, and saves', asy
   expect(await count()).toBe(before + 1);
 });
 
-over(['draft_save', 'release_request'], "an agent's own text waits for a person", async () => {
+test("an agent's own text waits for a person", async () => {
   const place = await buildVenue(mcp.app.build, {
     post_route: 'api',
     verify_state: 'verified',
@@ -172,7 +156,7 @@ over(['draft_save', 'release_request'], "an agent's own text waits for a person"
   expect((await ravi.use('release_request', input)).answer.refusal.reason).toBe('not_found');
 });
 
-over(['placement_record'], 'superseo_placement_record keeps the address of a post', async () => {
+test('superseo_placement_record keeps the address of a post', async () => {
   const told = await dana.use('placement_record', {
     product_id: product,
     venue_id: venue,
@@ -181,26 +165,26 @@ over(['placement_record'], 'superseo_placement_record keeps the address of a pos
   good(told);
 });
 
-over(['ask'], 'superseo_ask sends the message and says which run answers', async () => {
+test('superseo_ask sends the message and says which run answers', async () => {
   const told = await dana.use('ask', { message: 'What is next?', seconds: 0 });
   good(told);
   expect(told.answer.data).toMatchObject({ settled: false, run_id: expect.any(String) });
 });
 
-over(['trace'], 'superseo_trace reads a run of the organization alone', async () => {
+test('superseo_trace reads a run of the organization alone', async () => {
   const { id } = await buildRun();
   good(await dana.use('trace', { run_id: id }));
   expect((await ravi.use('trace', { run_id: id })).answer.refusal.reason).toBe('not_found');
 });
 
-over(['wait'], 'superseo_wait follows nothing of another organization', async () => {
+test('superseo_wait follows nothing of another organization', async () => {
   const { id } = await buildRun();
   for (const kind of ['run', 'approval', 'standing', 'handoff', 'job']) {
     expect((await ravi.use('wait', { kind, id, seconds: 0 })).answer.refusal.reason, kind).toBe('not_found');
   }
 });
 
-over(['file'], 'superseo_file gives a link for a few minutes', async () => {
+test('superseo_file gives a link for a few minutes', async () => {
   const file = await mcp.app.build.row('files', {
     org_id: codonic.id,
     kind: 'export',
@@ -220,56 +204,36 @@ over(['file'], 'superseo_file gives a link for a few minutes', async () => {
 for (const server of ['main', 'admin'] as const) {
   const agent = () => (server === 'main' ? dana : owner);
 
-  over(
-    ['operations'],
-    `the catalog of the ${server} server gives the exact schema`,
-    async () => {
-      const name = 'approval.list';
-      const told = await agent().use('operations', { operation: name });
-      good(told);
-      expect(told.answer.data.name).toBe(name);
-      good(await agent().use('operations', { group: 'approval' }));
-    },
-    { server },
-  );
+  test(`the catalog of the ${server} server gives the exact schema`, async () => {
+    const name = 'approval.list';
+    const told = await agent().use('operations', { operation: name });
+    good(told);
+    expect(told.answer.data.name).toBe(name);
+    good(await agent().use('operations', { group: 'approval' }));
+  });
 
-  over(
-    ['gui', 'gui_show', 'gui_state', 'gui_mark', 'open_gui'],
-    `without an open page nothing is shown, and that is no failure: ${server}`,
-    async () => {
-      const screen = server === 'main' ? 'Main' : 'AdminOperations';
-      good(await agent().use('gui'));
-      for (const [tool, input] of [
-        ['gui_show', { screen }],
-        ['gui_mark', { clear: true }],
-      ] as const) {
-        const told = await agent().use(tool, input);
-        expect([told.isError, told.answer.data.shown], tool).toEqual([false, false]);
-      }
-      expect((await agent().use('open_gui', { screen })).answer.data.link).toMatch(/^https:/);
-    },
-    { server },
-  );
+  test(`without an open page nothing is shown, and that is no failure: ${server}`, async () => {
+    const screen = server === 'main' ? 'Main' : 'AdminOperations';
+    good(await agent().use('gui'));
+    for (const [tool, input] of [
+      ['gui_show', { screen }],
+      ['gui_mark', { clear: true }],
+    ] as const) {
+      const told = await agent().use(tool, input);
+      expect([told.isError, told.answer.data.shown], tool).toEqual([false, false]);
+    }
+    expect((await agent().use('open_gui', { screen })).answer.data.link).toMatch(/^https:/);
+  });
 }
 
-over(
-  ['overview'],
-  'superseoadmin_overview reads the platform',
-  async () => good(await owner.use('overview')),
-  { server: 'admin' },
-);
+test('superseoadmin_overview reads the platform', async () => good(await owner.use('overview')));
 
-over(
-  ['wait'],
-  'superseoadmin_wait finds no request that is not there',
-  async () => {
-    const id = '00000000-0000-4000-8000-000000000001';
-    expect((await owner.use('wait', { kind: 'approval', id, seconds: 0 })).answer.refusal.reason).toBe(
-      'not_found',
-    );
-  },
-  { server: 'admin' },
-);
+test('superseoadmin_wait finds no request that is not there', async () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  expect((await owner.use('wait', { kind: 'approval', id, seconds: 0 })).answer.refusal.reason).toBe(
+    'not_found',
+  );
+});
 
 test("superseoadmin_file gives the platform's own export, and no file of a customer", async () => {
   const row = (org_id: string | null, r2_key: string) =>
@@ -288,10 +252,4 @@ test("superseoadmin_file gives the platform's own export, and no file of a custo
   const told = await owner.use('file', { file_id: own.id });
   expect(told.answer.data).toMatchObject({ name: 'audit.csv', link: expect.stringContaining('https://') });
   expect((await owner.use('file', { file_id: customers.id })).answer.refusal.reason).toBe('not_found');
-});
-
-test('no test is skipped for an operation that is built', async () => {
-  for (const server of ['main', 'admin'] as const) {
-    expect(await builtOf(mcp.app, server, skipped[server]), server).toEqual([]);
-  }
 });

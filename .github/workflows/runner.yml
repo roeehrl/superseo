@@ -1,5 +1,6 @@
 # A release of the runner, the program on a machine of the owner (chapter 24 section 11, chapter 25 section 6). A tag such as
 # runner/1.4.0 builds its image. No machine takes it before the owner has signed its digest with infra/runner/sign.sh.
+# Why the sign-in to ghcr.io is a token of the owner's: main.yml.
 name: Runner
 
 on:
@@ -15,7 +16,6 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: read
-      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,8 +28,8 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
       - env:
           REGISTRY: ghcr.io/${{ github.repository }}
           NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}

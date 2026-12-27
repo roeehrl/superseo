@@ -280,6 +280,8 @@ takes the operations of the line and no other. What is typed is the contract: `D
   secret, and a form has it already: a secret field is empty after the answer, and "Show the call" leaves it out.
 - Nothing is shown as done before the answer. The four that may be are `notification.read_mark`,
   `notification.snooze`, `gui.prefs_set` and `task.snooze`, with `shows`.
+- A form that leads to another page once it is done says where with `thenGo` of `useForm`. A `go` in `onDone` comes while
+  the edits are still held, and would ask the person about them.
 - A form is given `source`, the record as it was read, and draws `ChangedNote`. A form with edits, a confirmation and
   a field that is typed in hold an agent back by themselves. A dialog of your own says `useHold('dialog', isOpen)`.
 - What a person can come back to is a parameter of the address, through `useParams`, and never a state: a filter, a
@@ -307,6 +309,9 @@ takes the operations of the line and no other. What is typed is the contract: `D
 - A control that calls an operation and is no `ActButton` says so with `call={{ operation, input }}`. One that changes
   only what you look at has none, and "Show the call" says so.
 - Text from outside is `<Outside text={...} />` with an entry of `outside`, and is never put into a sentence of ours.
+- The name of a standing approval is `useStandingName()` of `@superseo/screens/records`, and its kind alone
+  `standingKindWord(locale, kind)`. A day of the contract, `2027-01-12`, goes to `format.day` as it is. Where a day begins
+  in the zone of an answer is `midnightOf(day, zone)` of the same place, with `dayIn`, `plusDays` and `startOfDay`.
 - A link to a record is `<RecordLink kind id>`. It takes the table, `drafts`, and the word of a log, `draft`.
 - A file that is made in the page is `platform.files.save({ name, contentType, text })`, on a phone too.
 - An anchor is the `anchor` of a ui piece. Each mark of the line has one, `login-<id>` among them, and so has each
@@ -331,6 +336,7 @@ type them: `Answers<'main'>`, `DataOf`, `ok(data, { part })`, `refused`, `needsC
 pnpm --filter @superseo/<app or admin> test <Name>
 pnpm --filter @superseo/<app or admin> typecheck
 bash scripts/screen-shot.sh <Name>            the mockup and the page side by side, in apps/app/dist/shots
+bash scripts/screen-shot.sh --sample <Name>   over the sample world, where e2e/shots has a file for it too
 bash scripts/screen-shot.sh --as sam <Name>   as another member, or for an admin screen as one of the staff
 bash scripts/screen-shot.sh --app admin <Name>   where both apps have the page; --as nobody is without a session
 bash scripts/with-lock.sh pnpm --filter @superseo/<app or admin> exec playwright test <words>
@@ -342,6 +348,11 @@ browser and a whole package of tests run one at a time, through `scripts/with-lo
 itself. The typecheck of an app has its `e2e` folder too, and with it the servers: run it through the lock as well.
 An end-to-end test ends with `endsWell`: the audit rows, the events, and no secret in any log.
 `E2E_BUILD=keep` takes the build that is there, for when only the test changed.
+
+**The sample world** is what the mockups show: `@superseo/testing/world/sample`, with fixed ids in `sampleIds`. A picture is
+drawn over it, and then a screen needs no file in `e2e/shots`. An end-to-end test asks for it with
+`test.use({ platformOptions: { sample: true } })`, and counts from nothing without. A test of the API fills it with
+`await seedSample(app.owner, app.clock)`.
 
 **Drawings and products.** A `Chart`, a diagram, `Lanes` and `Rose` take `form`: `words` where the screen is not drawn
 for a phone, `table` for the values. A `Chart` needs `none`, what it says while no value is there. A table that sorts

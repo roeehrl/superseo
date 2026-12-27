@@ -931,6 +931,22 @@ describe('lesson.shared_get', () => {
       'would_leave',
       'did not hold',
     ],
+    ...(
+      [
+        ['not_whole', 'fill the record'],
+        ['nothing_general', 'Nothing general'],
+        ['names', 'without a name'],
+        ['could_identify', 'second check'],
+      ] as const
+    ).map(
+      ([withheld_reason, why]) =>
+        [
+          { state: 'applied', prediction_held: true, withheld_reason, withheld_at: new Date(0) },
+          true,
+          'stays',
+          why,
+        ] as const,
+    ),
     [{ state: 'applied' }, false, 'stays', 'turned the sharing'],
     [{ state: 'rejected' }, true, 'stays', 'rejected'],
   ])('%j with sharing %s: %s', async (values, share_lessons, status, why) => {

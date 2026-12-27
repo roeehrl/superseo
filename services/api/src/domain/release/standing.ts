@@ -164,7 +164,7 @@ async function checkScope(desk: Act, input: ScopeInput): Promise<Known> {
 }
 
 /** The records that a scope names are the organization's own, and the audience says what the scope says. */
-async function checkNamed(desk: Desk, read: KindAndScope, productId: string): Promise<void> {
+async function checkNamed(desk: Act, read: KindAndScope, productId: string): Promise<void> {
   const campaign = 'campaign' in read.scope ? read.scope.campaign : null;
   if (campaign !== null) {
     const row = await desk.trx
@@ -298,7 +298,7 @@ const scopeInputOf = (row: StandingRow): ScopeInput => ({
 });
 
 /** One example as the person sees it: the whole text and how its checks stand. */
-async function exampleOf(desk: Desk, known: Known, versionId: string): Promise<JsonObject> {
+async function exampleOf(desk: Act, known: Known, versionId: string): Promise<JsonObject> {
   const version = await readVersion(desk.trx, desk.orgId, versionId);
   if (version === null) throw refuse.notFound('draft version');
   const kinds: readonly string[] | null =

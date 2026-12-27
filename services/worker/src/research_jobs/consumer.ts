@@ -8,8 +8,9 @@
  *   a proposal expires       the organization whose shared lesson was behind it has the lesson applied again
  *                            (./expired.ts)
  *   an entry is unverified   the admins of the overrides on it are asked to look again (./override-review.ts)
+ *   an entry is verified     a launch there that waited for the reading goes on (../jobs/venue.apply_change.ts)
  *
- * The last two are the platform's own events, and their jobs go over the organizations.
+ * The last three are the platform's own events, and their jobs go over the organizations.
  */
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
@@ -17,6 +18,7 @@ import { sql } from 'kysely';
 import { asSupervisor } from '../agent_reading_jobs/supervisor.ts';
 import { type EventConsumer, jobCall } from '../api.ts';
 import { defineConsumer } from '../define.ts';
+import { launchesGoOn } from './round.ts';
 
 const runEnds: ReadonlySet<string> = new Set(['run.done', 'run.failed', 'run.stopped', 'run.stopped_budget']);
 
@@ -87,6 +89,8 @@ async function takePlatform(
         payload: { venue_id: id, stage: 'unverified', since: at.toISOString() },
         key: `venue.apply_change:${id}:unverified`,
       });
+    } else if (name === 'venue.verified') {
+      await launchesGoOn(call, id);
     }
   }
 }

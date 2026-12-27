@@ -67,20 +67,6 @@ function typed(reason: string): string {
 const seconds = (from: Date, to: Date): number =>
   Math.max(0, Math.floor((to.getTime() - from.getTime()) / 1000));
 
-/** The session that is open now, or undefined. */
-export async function openViewAs(
-  ctx: Pick<WriteContext, 'trx' | 'now'>,
-  identityId: string,
-): Promise<ViewAsSession | undefined> {
-  return ctx.trx
-    .selectFrom('support_sessions')
-    .selectAll()
-    .where('identity_id', '=', identityId)
-    .where('ended_at', 'is', null)
-    .where('ends_at', '>', ctx.now)
-    .executeTakeFirst();
-}
-
 /** For support.view_as_start. The pipeline has checked the role, the confirmation and the fresh sign-in. */
 export async function startViewAs(
   ctx: ViewAsContext,
@@ -127,7 +113,7 @@ export async function startViewAs(
     if (before.org_id !== orgId) {
       throw refuse.state('closing', `The session in ${before.org_name} is closing. Try again in a minute.`);
     }
-    await close(trx, caller, before, before.ends_at, 'ran_out');
+    await closeLapsed(trx, caller, before);
   }
 
   const session = await trx
@@ -184,35 +170,21 @@ export async function enableViewAsWriting(
   return changed;
 }
 
-/** For support.view_as_end. */
-export async function endViewAs(ctx: ViewAsContext, id: string): Promise<ViewAsSession> {
-  const { caller, session } = await lockOpen(ctx, id);
-  return close(ctx.trx, caller, session, ctx.now, 'by_hand');
-}
-
-async function close(
-  trx: Trx,
-  caller: ReturnType<typeof ownerOf>,
-  session: ViewAsSession,
-  at: Date,
-  how: 'by_hand' | 'ran_out',
-): Promise<ViewAsSession> {
-  const ended = await trx
+/** The row of a session whose 30 minutes are over, as the sweep closes it. `support.view_as_end` ends one by hand. */
+async function closeLapsed(trx: Trx, caller: ApiCaller, session: ViewAsSession): Promise<void> {
+  await trx
     .updateTable('support_sessions')
-    .set({ ended_at: at, how_ended: how, ended_by: how === 'by_hand' ? caller.identityId : null })
+    .set({ ended_at: session.ends_at, how_ended: 'ran_out' })
     .where('id', '=', session.id)
-    .returningAll()
-    .executeTakeFirstOrThrow();
-  if (session.org_id !== null) {
-    await tell(trx, caller, {
-      orgId: session.org_id,
-      sessionId: session.id,
-      step: 'ended',
-      reason: session.reason,
-      durationSeconds: seconds(session.started_at, at),
-    });
-  }
-  return ended;
+    .execute();
+  if (session.org_id === null) return;
+  await tell(trx, caller, {
+    orgId: session.org_id,
+    sessionId: session.id,
+    step: 'ended',
+    reason: session.reason,
+    durationSeconds: seconds(session.started_at, session.ends_at),
+  });
 }
 
 /** The customer's log names each screen that was opened inside the session. */
@@ -235,14 +207,4 @@ export async function noteViewAsScreen(
     reason,
     subject: screen,
   });
-}
-
-/** The sessions of the whole team, the newest first, for support.view_as_list. */
-export async function viewAsHistory(
-  trx: Trx,
-  page: { limit: number; before?: Date | undefined },
-): Promise<readonly ViewAsSession[]> {
-  let query = trx.selectFrom('support_sessions').selectAll();
-  if (page.before !== undefined) query = query.where('started_at', '<', page.before);
-  return query.orderBy('started_at', 'desc').orderBy('id', 'desc').limit(page.limit).execute();
 }

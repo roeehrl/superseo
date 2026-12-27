@@ -28,6 +28,7 @@ import { type Gathered, gather, pageWith, report } from './loop.ts';
 import { dayOf, runIdOf } from './model.ts';
 import { type KeptPage, keepPages } from './pages.ts';
 import { type CheckReason, changesAhead, placesOfChange, readPlaces } from './places.ts';
+import { launchesGoOn } from './round.ts';
 import { searchFailed } from './search.ts';
 
 const startsMost = 8;
@@ -402,6 +403,8 @@ async function verified(
     await sql`select app.tell_tied_of_venue(${entry.id}::uuid, 'venue.verified', ${entry.verify_state},
       'verified')`.execute(call.trx);
   }
+  // Also where it was verified all the time: a launch waits for a reading that is late enough.
+  if (!isOpen) await launchesGoOn(call, entry.id);
   await writeCheck(write, entry.id, finished, { result: 'no_change' });
   if (reports.length > 0 && !isOpen) {
     await sql`select app.answer_venue_requests(${reports.map(({ id }) => id)}::uuid[], ${entry.id}::uuid,

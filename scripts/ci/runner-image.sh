@@ -16,6 +16,8 @@ if docker buildx imagetools inspect "$image" >/dev/null 2>&1; then
   echo "$image is there already. Take the next version" >&2
   exit 1
 fi
+# It stays private as the others do, and a workflow does not create it (scripts/ci/images.sh).
+bash scripts/ci/images.sh ours runner
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/source"

@@ -3,6 +3,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { deskOf, follow } from '../release/desk.ts';
+import { onlyFactsUse } from './captures.ts';
 import type { LeadRow } from './shared.ts';
 import { dropDraft, droppable, type StoppedLead, stopLead, withdrawAnswer } from './stop.ts';
 
@@ -80,7 +81,8 @@ async function dropFiles(ctx: WriteContext, leadId: string): Promise<number> {
     select f.capture_file_id from lead_facts f
       where f.org_id = ${ctx.orgId} and f.lead_id = ${leadId} and f.capture_file_id is not null
         and not exists (select from lead_facts o where o.org_id = f.org_id and o.lead_id <> f.lead_id
-          and o.capture_file_id = f.capture_file_id)`.execute(ctx.trx);
+          and o.capture_file_id = f.capture_file_id)
+        and ${onlyFactsUse(sql`f.capture_file_id`)}`.execute(ctx.trx);
   let dropped = 0;
   for (const { id } of rows) {
     const gone = await follow(deskOf(ctx), 'files', id, { from: ['ready', 'failed'], to: 'deleted' });

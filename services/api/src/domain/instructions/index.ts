@@ -11,6 +11,7 @@ export * from './platform.ts';
 export * from './platform-gate.ts';
 export * from './platform-service.ts';
 export * from './platform-watch.ts';
+export * from './predictions.ts';
 export * from './save.ts';
 export * from './shared-record.ts';
 export * from './versions.ts';

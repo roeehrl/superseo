@@ -257,7 +257,7 @@ export default adminRoutes(contracts, {
   'venue.verify': {
     async run(ctx, { venue_id }) {
       const entry = await findEntry(ctx, venue_id);
-      await queueCheckOf(ctx, entry.id);
+      await queueCheckOf(ctx, entry.id, 'admin');
       ctx.record({ kind: 'venue', id: entry.id, name: entry.name });
       return {
         venue: refOf(entry),

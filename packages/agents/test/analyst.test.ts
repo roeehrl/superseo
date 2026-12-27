@@ -54,6 +54,7 @@ const insight = (more = {}): Insight => ({
   other_explanations: [],
   replaces_id: null,
   answers_objection: false,
+  checks_lesson: null,
   ...more,
 });
 
@@ -250,6 +251,62 @@ describe('the Analyst', () => {
     expect(run.state).toBe('done');
     expect(types.inputs('insight.save')).toHaveLength(2);
     expect(types.inputs('revision.propose').map(({ subject }) => subject)).toEqual(['/b']);
+  });
+
+  it('checks what an applied lesson predicted at the reading of a block, once, and at no other look', async () => {
+    const [reading_id, lesson_id] = [id(), id()];
+    const applied = {
+      id: lesson_id,
+      statement: 'A first line that names the problem',
+      prediction: { text: 'More of the posts are answered' },
+    };
+    types.answers({
+      'metric.query': { items: values },
+      'sample.share': { items: shares },
+      'lesson.list': ({ input }: { input: Record<string, unknown> }) =>
+        ok({ items: input.state === 'applied' ? [applied] : [] }),
+      'insight.save': () => ok({ id: id() }),
+    });
+    const says = (key: string, more: object = {}) =>
+      insight({ key, checks_lesson: { lesson_id, held: false }, ...more });
+    const few = { confidence: 'too_few_to_tell', rows: ['m3'], slots: [], sentence: 'It was too early.' };
+    types.world.script(
+      'analyst.read',
+      { output: { insights: [says('few', few), says('one'), says('two')] } },
+      { output: { insights: [says('one'), says('two')] } },
+      { output: { insights: [says('elsewhere')] } },
+      { output: { insights: [insight()] } },
+    );
+    types.world.script('analyst.revise', revise(), revise());
+    await types.run('analyst', { reading_id });
+    expect(types.shown('analyst.read')).toContain('More of the posts are answered');
+    expect(types.inputs('insight.save')).toMatchObject([
+      { reading_id, checks_lesson: { lesson_id, held: false } },
+    ]);
+    // The daily look reads no closed block, so it has nothing to check them by.
+    await types.run('analyst', {});
+    expect(types.inputs('insight.save').at(-1)).toMatchObject({ checks_lesson: null });
+  });
+
+  it('says of a lesson what should be seen if it is right', async () => {
+    types.answers({
+      'metric.query': { items: values },
+      'sample.share': { items: shares },
+      'insight.save': { id: id() },
+    });
+    types.world.script('analyst.read', { output: { insights: [insight()] } });
+    const lesson = {
+      statement: 'Name the problem first',
+      change: 'Name the problem first.',
+      insights: ['rise'],
+    };
+    const prediction = 'More of the posts are answered';
+    types.world.script('analyst.revise', {
+      output: { revisions: [], lessons: [{ ...lesson, prediction }, lesson] },
+    });
+    await types.run('analyst', {});
+    expect(types.inputs('lesson.propose')).toMatchObject([{ prediction }, {}]);
+    expect(types.inputs('lesson.propose')[1]).not.toHaveProperty('prediction');
   });
 
   it('answers an objection, with the checks that it was given', async () => {

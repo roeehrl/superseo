@@ -18,6 +18,7 @@ import type { GroupLoaders } from '../../../pipeline/routes.ts';
 import { codonic, createTestApp, type MainCalls, type TestCallOptions } from '../../../testing.ts';
 import type { Plugin } from '../../../wiring/define.ts';
 import { asJob } from '../../machines/call.ts';
+import { createSweep } from '../../machines/index.ts';
 import {
   cancelApproval,
   type Desk,
@@ -25,6 +26,7 @@ import {
   deskFor,
   deskOf,
   endStanding,
+  expireStanding,
   giveApproval,
   giveStanding,
   markRuleRead,
@@ -341,6 +343,27 @@ export async function createReleaseWorld(
       (call) => work(deskFor(call, api.ports.machines, api.config.hard)),
     );
   };
+  /** The sweep of a minute, and what the job `standing.expire` does with a standing approval that it queued. */
+  const sweep = async () => {
+    const { api } = app.main;
+    const { admin, system } = app.database;
+    const { machines } = api.ports;
+    const { due, failed } = await createSweep({
+      app: api.database,
+      admin,
+      system,
+      clock,
+      ids: api.ids,
+      jobs: api.ports.jobs,
+      machines,
+    }).organization(org_id, clock.now());
+    if (failed.length > 0) throw new Error(`The sweep failed: ${JSON.stringify(failed)}`);
+    for (const { jobs } of due)
+      for (const { kind, payload } of jobs)
+        if (kind === 'standing.expire')
+          await asWorker((desk) => expireStanding(desk, String(payload?.standing_approval_id)), kind);
+    return (timer: string) => due.filter((one) => one.timer === timer).map(({ record }) => record.id);
+  };
   /** Its checks failed, as `draft.run_checks` says it at its end, after so many rounds of the writer. */
   const flag = async (
     version: { id: string; draft_id: string },
@@ -425,6 +448,7 @@ export async function createReleaseWorld(
     propose,
     standing,
     asWorker,
+    sweep,
     row,
     standingRow,
     change,

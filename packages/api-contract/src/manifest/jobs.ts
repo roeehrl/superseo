@@ -409,7 +409,7 @@ export const jobs = [
     does: 'Sends the next due message of a running sequence from its mailbox, after checking state, date, replies, the do-not-contact list and the hash, inside the day’s cap.',
     schedule:
       'At the enrollment’s `next_send_at`, inside the sending hours, with uneven gaps of several minutes',
-    on: ['sweep'],
+    on: ['sweep', 'event'],
     payload: ['org_id', 'sequence_id', 'enrollment_id'],
     models: [],
     retry:
@@ -1278,18 +1278,18 @@ export const jobs = [
   {
     key: 'venue.apply_change',
     namedBy: 'manifest',
-    does: 'Carries a change of a rulebook entry into the organizations: their waiting drafts for the place are checked again, a stricter rule pauses their standing approvals there, and an admin is asked to look at an override of the entry, also when the entry is not verified any more.',
+    does: 'Carries a change of a rulebook entry into the organizations: their waiting drafts for the place are checked again, a stricter rule pauses their standing approvals there, and an admin is asked to look at an override of the entry, also when the entry is not verified any more. Once it is verified again, the launches there that waited for that go on.',
     schedule:
-      'When a change is applied as provisional, accepted or refused, and when an entry becomes unverified',
+      'When a change is applied as provisional, accepted or refused, and when an entry becomes unverified or is verified again',
     on: ['operation', 'change', 'event'],
     // Without `org_id` it queues one job for each organization, so that one that fails holds no other back.
     // `stage`: `applied` when it begins to hold as provisional, `decided` when a person decided about it, and
-    // `unverified`, which names the entry and the moment instead of a change.
+    // `unverified`, which names the entry and the moment instead of a change. `verified` names the entry alone.
     payload: ['venue_verification_id', 'venue_id', 'stage', 'since', 'org_id'],
     models: [],
     retry: null,
     queue: null,
-    events: ['standing.paused', 'task.created'],
+    events: ['standing.paused', 'task.created', 'task.released'],
     operations: ['venue.change_approve', 'venue.change_reject'],
     source: '16 §12, 19 §21, 21 §8.1',
   },

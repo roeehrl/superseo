@@ -68,14 +68,17 @@ const findOr = async (ctx: JobContext, orgId: string, id: string): Promise<Lesso
 const isReady = ({ state, scope, shared_at, prediction_held }: LessonRow): boolean =>
   state === 'applied' && scope !== 'platform' && shared_at === null && prediction_held === true;
 
-/** One sentence that passes the check of code, or null. */
+/** Which check kept a lesson back, as `org_lessons.withheld_reason` holds it. What it found stands nowhere. */
+type Withheld = 'not_whole' | 'nothing_general' | 'names' | 'could_identify';
+
+/** One sentence that passes the check of code, or why there is none. */
 async function writeClaim(
   ctx: JobContext,
   org_id: string,
   lesson: LessonRow,
   record: SharedLesson,
   known: Known,
-): Promise<string | null | Later> {
+): Promise<{ readonly claim: string } | { readonly withheld: Withheld } | Later> {
   const { claim: _, relates_to: __, ...fields } = record;
   const own = JSON.stringify(
     {
@@ -108,13 +111,13 @@ async function writeClaim(
     });
     if (isLater(answer)) return answer;
     const claim = answer.output.claim?.trim() ?? '';
-    if (claim === '') return null;
+    if (claim === '') return { withheld: 'nothing_general' };
     const why = whyNot(claim, known);
-    if (why === null) return claim;
+    if (why === null) return { claim };
     wrong = why;
   }
-  ctx.log.info({ org_id, org_lesson_id: lesson.id, why: wrong }, 'The lesson stays with its organization');
-  return null;
+  ctx.log.info({ org_id, org_lesson_id: lesson.id, why: wrong }, 'No sentence passed the check of names');
+  return { withheld: 'names' };
 }
 
 export async function share(
@@ -131,17 +134,29 @@ export async function share(
     known: await readNames(call.trx, org_id),
   }));
   if (!read.is_on) return undefined;
-  const stays = (why: string): undefined => {
+  const stays = async (why: Withheld): Promise<undefined> => {
     ctx.log.info({ org_id, org_lesson_id: id, why }, 'The lesson stays with its organization');
+    await ctx.inOrg(org_id, ({ trx }) =>
+      trx
+        .updateTable('org_lessons')
+        .set({ withheld_reason: why, withheld_at: ctx.clock.now() })
+        .where('org_id', '=', org_id)
+        .where('id', '=', id)
+        .where('state', '=', 'applied')
+        // Written anew while the models answered: what they said is of the old words.
+        .where('statement', '=', lesson.statement)
+        .execute(),
+    );
     return undefined;
   };
   // Nothing is asked of a model for a record that could not leave whatever it says.
-  if (recordOf(read.record, 'A sentence') === null) return stays('the record is not whole');
-  const claim = await writeClaim(ctx, org_id, lesson, read.record, read.known);
-  if (claim === null) return undefined;
-  if (typeof claim !== 'string') return claim;
+  if (recordOf(read.record, 'A sentence') === null) return stays('not_whole');
+  const written = await writeClaim(ctx, org_id, lesson, read.record, read.known);
+  if (isLater(written)) return written;
+  if ('withheld' in written) return stays(written.withheld);
+  const { claim } = written;
   const record = recordOf(read.record, claim);
-  if (record === null) return stays('the record is not whole');
+  if (record === null) return stays('not_whole');
 
   const { relates_to: _, ...shown } = record;
   const judged = await ask(ctx, {
@@ -166,7 +181,7 @@ export async function share(
   });
   if (isLater(judged)) return judged;
   const { choice, confidence } = judged.output;
-  if (choice !== 'no' || confidence < sureFrom) return stays(`the judge said ${choice}`);
+  if (choice !== 'no' || confidence < sureFrom) return stays('could_identify');
 
   const left = await ctx.inOrg(org_id, async (call) => {
     const write = contextFor(call, ctx);
@@ -176,17 +191,23 @@ export async function share(
       return null;
     }
     const names = await readNames(call.trx, org_id);
-    if (whyNot(claim, names) !== null) return null;
+    if (whyNot(claim, names) !== null) return 'names' as const;
     await write.transition({
       table: 'org_lessons',
       id,
       from: ['applied'],
       to: 'waiting_review',
       event: 'lesson.shared',
-      set: { shared_payload: stored({ ...read.record, claim }), shared_ref: write.ids.next() },
+      set: {
+        shared_payload: stored({ ...read.record, claim }),
+        shared_ref: write.ids.next(),
+        withheld_reason: null,
+        withheld_at: null,
+      },
     });
     return findLesson(write, id);
   });
+  if (left === 'names') return stays(left);
   return left === null ? undefined : handIn(ctx, org_id, left);
 }
 

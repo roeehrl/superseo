@@ -50,6 +50,7 @@ export {
   screenName,
   showingWord,
   staffRoleWord,
+  standingKindWord,
   stateWord,
   textTierWord,
   themeWord,

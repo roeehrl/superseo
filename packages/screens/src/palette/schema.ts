@@ -76,6 +76,14 @@ function choiceOf(options: readonly JsonSchema[]): FieldPlan {
   };
 }
 
+/** What each row of a list is. Of a pair the contract says each place, and here all of them are of one kind. */
+function itemOf({ items, prefixItems: places = [] }: JsonSchema): FieldPlan {
+  if (typeof items === 'object') return planOf(items);
+  const [first, ...others] = places.map(planOf);
+  const isOne = others.every((one) => JSON.stringify(one) === JSON.stringify(first));
+  return first !== undefined && isOne ? first : { kind: 'any' };
+}
+
 export function planOf(schema: JsonSchema): FieldPlan {
   if (schema.writeOnly === true) return { kind: 'secret' };
   const options = schema.anyOf ?? schema.oneOf;
@@ -106,10 +114,7 @@ export function planOf(schema: JsonSchema): FieldPlan {
     case 'boolean':
       return { kind: 'yes_no' };
     case 'array':
-      return {
-        kind: 'list',
-        item: typeof schema.items === 'object' ? planOf(schema.items) : { kind: 'any' },
-      };
+      return { kind: 'list', item: itemOf(schema) };
     case 'object': {
       const { properties, additionalProperties: more } = schema;
       if (properties === undefined || Object.keys(properties).length === 0) {

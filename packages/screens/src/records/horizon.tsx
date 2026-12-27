@@ -9,7 +9,7 @@ import { useEngine } from '../define/engine.ts';
 import type { DataOf } from '../define/types.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { useRecordAddress } from './link.tsx';
-import { startOfDay, weeksOf } from './moment.ts';
+import { dayIn, midnightOf, plusDays, startOfDay, weeksOf } from './moment.ts';
 
 export type RunsAlone = DataOf<'main', 'queue.runway_get'>;
 type ProductLine = RunsAlone['products'][number];
@@ -76,10 +76,10 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
   );
   const end =
     Math.max(today + 7 * dayMs, ...(line === null ? [] : [line.until.at]), ...(board ? ends : [])) + dayMs;
-  const captions = weeksOf(today, end).map((at) => ({
-    at,
-    label: words.format.day(new Date(at).toISOString()),
-  }));
+  const captions = weeksOf(today, end).map((_, week) => {
+    const on = plusDays(dayIn(now, data.time_zone), week * 7);
+    return { at: midnightOf(on, data.time_zone), label: words.format.day(on) };
+  });
 
   return (
     <Stack>

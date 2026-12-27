@@ -54,6 +54,16 @@ export const words = {
   'reply_kind.bounce': 'Bounce',
   'reply_kind.out_of_office': 'Out of office',
 
+  // What a standing approval lets go (28 section 2.2)
+  'standing_kind.post_api': 'Posts through the API',
+  'standing_kind.reply_api': 'Replies in threads',
+  'standing_kind.review_reply': 'Replies to store reviews',
+  'standing_kind.email_first': 'First emails and follow-ups',
+  'standing_kind.email_answer': 'Answers to email replies',
+  'standing_kind.listing_change': 'Changes to a listing',
+  'standing_kind.directory_form': 'Listings in directories',
+  'standing_kind.browser_post': 'Posts through your browser',
+
   // How much an agent shows in the page (01 section 11)
   'showing.off': 'Off',
   'showing.result': 'Result',

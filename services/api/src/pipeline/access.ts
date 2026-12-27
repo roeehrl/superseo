@@ -136,9 +136,6 @@ const freshOperations: Readonly<
   },
 };
 
-export const operationsWithFreshSignIn = (server: Server): readonly string[] =>
-  Object.keys(freshOperations[server]);
-
 /** Holds for the call itself, and for the yes that makes a request for it run. */
 export function checkFreshSignIn(
   entry: Pick<OperationEntry, 'name'>,

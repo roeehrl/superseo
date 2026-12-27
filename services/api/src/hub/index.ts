@@ -48,7 +48,6 @@ export {
   type DeliveryDone,
   type DeliveryJob,
   type DeliveryParts,
-  isWebhookEvent,
   webhookConsumer,
 } from './webhooks/deliver.ts';
 export { nextTryAt, triesMost } from './webhooks/schedule.ts';

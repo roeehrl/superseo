@@ -42,12 +42,11 @@ jobs:
       - run: pnpm exec npay catalogue validate
       - name: The names of the plans are those of the file
         run: pnpm exec npay catalogue names --out packages/testing/src/plans.generated.ts --check
+      # Red as well where the file is based on an older version: the push after the merge would be refused.
       - name: What the sandbox would change
         env:
           NIMERPAY_SANDBOX_KEY: ${{ secrets.NIMERPAY_SANDBOX_KEY }}
-        run: |
-          pnpm exec npay catalogue plan --env sandbox >plan.yaml
-          { echo '### What this would change in the sandbox'; echo '```yaml'; cat plan.yaml; echo '```'; } >>"$GITHUB_STEP_SUMMARY"
+        run: node scripts/ci/billing/catalogue.ts plan sandbox
 
   sandbox:
     name: Sandbox

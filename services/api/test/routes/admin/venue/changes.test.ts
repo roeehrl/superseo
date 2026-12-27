@@ -170,7 +170,7 @@ describe('venue.verify', () => {
     });
     expect(answer.cost_most_micros).toBeGreaterThan(0);
     expect(app.fakes.jobs.of('research.verify')).toContainEqual(
-      expect.objectContaining({ payload: { venue_id: venue.id }, key: `research.verify:${venue.id}` }),
+      expect.objectContaining({ payload: { venue_id: venue.id, trigger: 'admin' }, key: `research.verify:${venue.id}` }),
     );
     expect(await app.staff.admin.refused('venue.verify', { venue_id: missing })).toMatchObject({
       reason: 'not_found',
@@ -589,6 +589,10 @@ describe('what a change means in an organization', () => {
     expect(await app.find('org_venue_overrides', own.id)).toMatchObject({
       review_asked_at: app.clock.now(),
     });
+    const { rows: asked } = await app.owner.query(
+      `select kind, state from tasks where record_id = '${own.id}'`,
+    );
+    expect(asked).toEqual([{ kind: 'knowledge.override_review', state: 'needs_person' }]);
     expect(await carry(id, 'decided')).toMatchObject({ standing_paused: [], reviews_asked: 0 });
     // The other organization has nothing there.
     expect(await carry(id, 'decided', tidewater.id)).toMatchObject({ standing_paused: [], reviews_asked: 0 });

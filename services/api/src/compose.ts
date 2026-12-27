@@ -15,6 +15,7 @@ import { createIdentify } from './pipeline/identify.ts';
 import { createRouteTable, type GroupLoaders } from './pipeline/routes.ts';
 import { createPipeline } from './pipeline/run.ts';
 import type { WholePorts } from './ports.ts';
+import { createSecurityNotes } from './security-notes.ts';
 import { createServer } from './server/create.ts';
 import { registerUnbuilt } from './server/operations.ts';
 import type { Api, JoinedPort, Plugin } from './wiring/define.ts';
@@ -81,28 +82,46 @@ export async function compose(config: Config): Promise<Program> {
   const clock = systemClock;
   const ids = randomIds;
   const { server } = config;
-  const log = createLog({ level: config.values.LOG_LEVEL, clock, fields: { server } });
+  let database: Database | undefined;
+  const notes = createSecurityNotes({ server, clock, database: () => database, log: () => log });
+  const log: Log = createLog({
+    level: config.values.LOG_LEVEL,
+    clock,
+    fields: { server },
+    onSecret: () => void notes.note('secret_in_log'),
+  });
   if (server === 'main') {
     const missing = missingAdapters(await loadConnectors());
     refuseUnbuilt({ config, log }, 'The main server', 'the provider adapters', missing);
   }
-  const database = createDatabase({
+  const opened = createDatabase({
     connectionString: config.secret('DATABASE_URL_FILE'),
     role: server === 'main' ? 'superseo_api' : 'superseo_admin',
     clock,
   });
+  database = opened;
   const redis = new Redis(config.secret('REDIS_URL_FILE'), { lazyConnect: true, maxRetriesPerRequest: 3 });
   redis.on('error', (error) => log.error({ error }, 'Redis'));
   const close = async () => {
     redis.disconnect();
-    await database.close();
+    await opened.close();
   };
   try {
     const ports: { -readonly [Name in keyof Ports<Trx>]?: Ports<Trx>[Name] } = {
       jobs: createJobs(),
       rates: createRates({ redis, clock }),
     };
-    const parts = { server, config, database, redis, clock, ids, log, fetch, ports: ports as Ports<Trx> };
+    const parts = {
+      server,
+      config,
+      database: opened,
+      redis,
+      clock,
+      ids,
+      log,
+      fetch,
+      ports: ports as Ports<Trx>,
+    };
     const joined: Pick<Ports<Trx>, JoinedPort> = await loadPorts(parts);
     Object.assign(ports, joined);
     const api = assemble({ ...parts, ports: ports as WholePorts, loaders: await groupLoaders(server) });

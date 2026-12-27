@@ -373,7 +373,8 @@ export default screenWords('AdminCustomers', {
   'plans.not_offered': 'Not offered',
   'plans.on_it': 'On it',
   'plans.changed': 'Last saved',
-  'plans.never': 'Never saved: whoever pays for it does not get it yet',
+  'plans.never': 'Never saved',
+  'plans.never_sold': 'Never saved: whoever pays for it does not get it yet',
   'plans.save_about':
     'The whole plan is saved. The organizations on it stay as they are until it is assigned to them again.',
   'plans.key': 'Key',

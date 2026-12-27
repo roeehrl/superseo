@@ -28,6 +28,8 @@ import { between, firstDay, type HealthRow, type Line, linesOf, sumOf } from '..
 import { readSendingLevels } from '../controls/levels.ts';
 import { deskOf } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
+import { optOutHostOf } from './messages.ts';
+import { optOutRecord } from './opt-out-host.ts';
 import { checksOf, failingOf, pausesOf, type StoredPause } from './shapes.ts';
 
 export type MailboxRow = Selectable<Mailboxes>;
@@ -353,6 +355,11 @@ export async function mailboxDetail(ctx: ReadContext, row: MailboxRow): Promise<
   return {
     ...showOne(ctx, row, around, named),
     checks: checksOf(row.checks),
+    opt_out: {
+      host: optOutHostOf(ctx, row.opt_out_host),
+      is_own: row.opt_out_host !== null,
+      record_to_add: row.opt_out_host === null ? optOutRecord(row, ctx.connectors.opt_out_host) : null,
+    },
     ramp: {
       started_at: row.ramp_started_at,
       steps: emailPacing.ramp,

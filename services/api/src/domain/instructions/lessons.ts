@@ -73,7 +73,10 @@ export function itemChangeOf(change: LessonChange): ItemChange {
 }
 
 /** How often a prediction fails before a person is asked about a rollback: 16 section 7.3, step 7. */
-const failuresForRollback = 2;
+export const failuresForRollback = 2;
+
+export const predictionReadingOf = (row: Pick<LessonRow, 'prediction_reading'>) =>
+  predictionReadingSchema.safeParse(row.prediction_reading).data ?? null;
 
 const refsIn = (
   row: LessonRow,
@@ -140,7 +143,7 @@ export async function showLessons(
       test: testOf(row),
       prediction: {
         text: row.prediction,
-        reading: predictionReadingSchema.safeParse(row.prediction_reading).data ?? null,
+        reading: predictionReadingOf(row),
         held: row.prediction_held,
         checked_at: row.prediction_checked_at?.toISOString() ?? null,
         failures: row.prediction_failures,

@@ -1,6 +1,7 @@
 import { AnchorProvider, type AnchorRegistry, isAsking, useTheme } from '@superseo/ui';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import type { ScreenInfo } from '../define/app.ts';
+import { usePlace } from '../define/place.tsx';
 import { isCommand, onWindow } from '../shell/window.ts';
 import { Palette } from './palette.tsx';
 
@@ -19,6 +20,9 @@ export interface PaletteProviderProps {
 export function PaletteProvider({ screen, isOn, chrome, children }: PaletteProviderProps) {
   const { width } = useTheme();
   const [isOpen, setOpen] = useState(false);
+  // Back, or a link of the panel over it, leads away from the page that it was opened on.
+  const { address } = usePlace();
+  useEffect(() => setOpen(false), [address]);
   const has = isOn && width !== 'phone';
   useEffect(() => {
     if (!has) return;

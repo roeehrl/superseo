@@ -49,21 +49,42 @@ address of this server. An engine that takes the server for a robot shows it a c
    image="$(sed -n 's/^ *image: \(searxng.*\)$/\1/p' infra/compose.yml)"
    docker run --rm --detach --name searxng-try --publish 127.0.0.1:8899:8080 --env SEARXNG_SECRET=try \
      --volume "$PWD/infra/searxng/settings.yml:/etc/searxng/settings.yml:ro" "$image"
+   until curl -sf http://127.0.0.1:8899/healthz >/dev/null; do sleep 1; done
    curl 'http://127.0.0.1:8899/search?format=json&q=site:github.com+notes'
-   docker rm --force searxng-try
    ```
+
+   An engine that did not answer stands under `unresponsive_engines`, at the end. If that is DuckDuckGo with `CAPTCHA`, ask once more after some
+   seconds. When you have seen enough: `docker rm --force searxng-try`.
 
    Then it goes out as a release does. From your Mac an engine may answer that refuses the server. What an engine is asked holds words
    about your products and those of your customers: choose whom you tell them. In the tries of the build, Yandex answered and kept
    to `site:`. It is not switched on, because that choice is yours.
 5. **A newer SearXNG.** It has a new image every few days, and an old one loses engine after engine. The line `image:` of the service in
    `infra/compose.yml` has the tag and the digest. `docker buildx imagetools inspect searxng/searxng:<tag>` prints the digest of the new one.
-6. **No engine lets this server in any more.** Run the SearXNG at another address, such as on a machine at home in the private network,
-   with the same `settings.yml`, and give its address as `WEB_SEARCH_ORIGIN` in `/opt/superseo/infra/.env`. Then on the **Server**:
+6. **No engine lets this server in any more.** Run the SearXNG at another address, on a machine of the private network, such as one at home. It
+   has no sign-in and no limiter, so nobody on the internet may reach it: it listens on the private address of that machine alone, which
+   `tailscale ip -4` prints there. It keeps no log, which would hold what your customers searched for. **That machine**, with Docker, in a copy of this repository:
 
    ```
+   address="$(tailscale ip -4)"
+   image="$(sed -n 's/^ *image: \(searxng.*\)$/\1/p' infra/compose.yml)"
+   docker run --detach --name searxng --restart unless-stopped --log-driver none --publish "$address:8080:8080" \
+     --env SEARXNG_SECRET="$(openssl rand -hex 24)" \
+     --volume "$PWD/infra/searxng/settings.yml:/etc/searxng/settings.yml:ro" "$image"
+   until curl -sf "http://$address:8080/healthz" >/dev/null; do sleep 1; done
+   echo "WEB_SEARCH_ORIGIN=http://$address:8080"
+   ```
+
+   The last line is what goes into `/opt/superseo/infra/.env`, in the place of the one that is there. Exactly so: with `http://`, with the port, and **with no
+   slash at the end**, or the API and the worker do not start. Then on the **Server**, where the first line has to print `200`. Give it the same
+   address:
+
+   ```
+   docker compose exec worker node -e "fetch('http://<private address>:8080/healthz').then(r => console.log(r.status))"
    docker compose up --detach --wait api worker
    ```
+
+   If they do not come up, put `WEB_SEARCH_ORIGIN=http://searxng:8080` back and run the last line again.
 
    A paid search service instead is another adapter in the place of `packages/connectors/src/providers/web_search`.
 

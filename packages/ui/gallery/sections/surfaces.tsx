@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   Chip,
+  Col,
   Cols,
   type Column,
   Delta,
@@ -152,6 +153,20 @@ function Cards() {
         note="to 11 Jan"
         actions={<Button label="Open" size="small" />}
         footer="Read this morning."
+      >
+        <Text>What a card holds.</Text>
+      </Card>
+      <Card
+        title="With a way on"
+        footer={
+          <Col anchor="footer-column">
+            <Text size="small" tone="dim">
+              A sentence over a button takes the lines that it needs, and is not cut at the edge of a narrow
+              card.
+            </Text>
+            <Button label="Open the week" size="small" />
+          </Col>
+        }
       >
         <Text>What a card holds.</Text>
       </Card>

@@ -17,13 +17,11 @@ export {
   tierOn,
 } from './place.ts';
 export { approvePlatform, platformOwner, rejectPlatform } from './platform.ts';
-export { approvedAsWritten } from './proposals.ts';
 export {
   type AboutRequest,
   cancelAbout,
   cancelApproval,
   giveApproval,
-  newerVersion,
   sendBackApproval,
   showsHash,
 } from './requests.ts';
@@ -59,5 +57,5 @@ export {
 } from './standing.ts';
 export { type StandingRow, spend } from './standing-stop.ts';
 export { finishReading, giveUpReading, type ReadVersion, recheckWaiting } from './step.ts';
-export { expireStanding, type Swept, sweepReleases } from './timers.ts';
+export { expireStanding } from './timers.ts';
 export { countMiss, pauseAutopost, pauseWhereGiverGone, tripStanding, wouldPauseUnder } from './trips.ts';

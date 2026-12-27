@@ -5,7 +5,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createDispatcher, type Dispatcher } from '../../hub/index.ts';
 import { jobIn, someId, tell, until } from '../../hub/test/parts.ts';
 import { silentLog } from '../../log.ts';
-import { type Agent, createMcpTest, type McpTest, waitsFor } from './app.ts';
+import { type Agent, createMcpTest, type McpTest } from './app.ts';
 
 let mcp: McpTest;
 let dana: Agent;
@@ -107,43 +107,39 @@ test('a scoped admin watches the customers of the scope alone', async () => {
   );
 });
 
-const runs = waitsFor('main', 'run.get');
-test.skipIf(runs.length > 0)(
-  'a wait ends when the run is done, and says where to go on until then',
-  async () => {
-    const { id } = await mcp.app.build.row('runs', {
-      org_id: codonic.id,
-      agent_type: 'learner',
-      trigger: 'event',
-      state: 'running',
-      budget_micros: 1_000_000,
-      max_steps: 40,
-    });
-    const still = await dana.use('wait', { kind: 'run', id, seconds: 0 });
-    expect(still.answer.data).toMatchObject({ settled: false, state: 'running' });
-    const held = dana.use('wait', { kind: 'run', id, cursor: still.answer.data.cursor });
-    await until(() => mcp.app.clock.waiting === 1);
-    await mcp.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
-      trx
-        .updateTable('runs')
-        .set({ state: 'done', finished_at: mcp.app.clock.now() })
-        .where('id', '=', id)
-        .execute(),
-    );
-    await tell(mcp.app, {
-      name: 'run.done',
-      record: { kind: 'run', id },
-      state_before: 'running',
-      state_after: 'done',
-    });
-    await dispatcher.drain();
-    const done = await held;
-    expect(done.answer.data).toMatchObject({ settled: true, state: 'done' });
-    expect(done.answer.data.progress.at(-1)).toContain('run.done: running to done');
-    const ravi = await mcp.agent('administer', people.ravi.identityId).use('wait', { kind: 'run', id });
-    expect(ravi.answer.refusal.reason).toBe('not_found');
-  },
-);
+test('a wait ends when the run is done, and says where to go on until then', async () => {
+  const { id } = await mcp.app.build.row('runs', {
+    org_id: codonic.id,
+    agent_type: 'learner',
+    trigger: 'event',
+    state: 'running',
+    budget_micros: 1_000_000,
+    max_steps: 40,
+  });
+  const still = await dana.use('wait', { kind: 'run', id, seconds: 0 });
+  expect(still.answer.data).toMatchObject({ settled: false, state: 'running' });
+  const held = dana.use('wait', { kind: 'run', id, cursor: still.answer.data.cursor });
+  await until(() => mcp.app.clock.waiting === 1);
+  await mcp.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx
+      .updateTable('runs')
+      .set({ state: 'done', finished_at: mcp.app.clock.now() })
+      .where('id', '=', id)
+      .execute(),
+  );
+  await tell(mcp.app, {
+    name: 'run.done',
+    record: { kind: 'run', id },
+    state_before: 'running',
+    state_after: 'done',
+  });
+  await dispatcher.drain();
+  const done = await held;
+  expect(done.answer.data).toMatchObject({ settled: true, state: 'done' });
+  expect(done.answer.data.progress.at(-1)).toContain('run.done: running to done');
+  const ravi = await mcp.agent('administer', people.ravi.identityId).use('wait', { kind: 'run', id });
+  expect(ravi.answer.refusal.reason).toBe('not_found');
+});
 
 test('a login holds four calls at a time', async () => {
   const held = [1, 2, 3, 4].map(() => dana.use('watch', { seconds: 20 }));

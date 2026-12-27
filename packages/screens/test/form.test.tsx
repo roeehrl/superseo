@@ -225,6 +225,43 @@ describe('what the server took', () => {
   });
 });
 
+describe('a form that leads to another page', () => {
+  const operation = 'fact.never_say_add';
+  const start = { initial: { product_id: product, kind: 'phrase', value: '', reason: '' } };
+  const made = { entry: entry('best'), drafts_checked_again: 0 };
+  const saved = { [operation]: ok(made) };
+
+  it('goes there once it is clean, and nobody is asked about the edits', async () => {
+    const here: { go: () => void } = { go: () => {} };
+    const thenGo = vi.fn(() => here.go());
+    const { set, submit, engine, address } = await formOf(operation, { ...start, thenGo }, saved);
+    here.go = () => engine.go('/today');
+    await set({ value: 'best' });
+    expect(thenGo).not.toHaveBeenCalled();
+    await submit();
+    expect(thenGo).toHaveBeenCalledExactlyOnceWith(made, expect.objectContaining({ value: 'best' }));
+    expect(page.queryByRole('alertdialog')).toBeNull();
+    expect(address()).toBe('/today');
+  });
+
+  it('stays where something was typed after the send, and where it was not done', async () => {
+    const thenGo = vi.fn();
+    const { form, set, submit, api, settle } = await formOf(operation, { ...start, thenGo }, saved);
+    await set({ value: 'best' });
+    act(() => {
+      form().submit();
+      form().set({ value: 'best ever' });
+    });
+    await settle();
+    expect(form().act.now.state).toBe('ok');
+    expect(form().isDirty).toBe(true);
+    api.answer({ [operation]: waits() } as never);
+    await submit();
+    expect(form().isDirty).toBe(false);
+    expect(thenGo).not.toHaveBeenCalled();
+  });
+});
+
 describe('the record of a form', () => {
   const other = fixedId('product', 'other');
   it('takes their fields, and leaves an edit of another one unsaved', async () => {

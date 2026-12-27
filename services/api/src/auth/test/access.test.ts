@@ -310,7 +310,7 @@ describe('"View as"', () => {
 
   test('reads one organization, and the customer sees who, when, how long and why', async () => {
     const browser = await ownerPage();
-    const started = await begin(browser, { membership_id: people.sam.membershipId, role: 'owner' });
+    const started = await begin(browser, { membership_id: people.sam.membershipId });
     expect(started.body.data).toMatchObject({ reads_as_role: 'viewer', ends_at: '2027-01-12T09:30:00.000Z' });
     const { id } = started.body.data;
     const inside = { 'x-superseo-support-session': id };
@@ -323,7 +323,7 @@ describe('"View as"', () => {
     expect((await browser.post('/auth/view-as/screen', { screen: 'Approvals' })).status).toBe(410);
 
     await world.app.clock.advance(minutes(4));
-    const target = { org_id: codonic.id, id };
+    const target = { org_id: codonic.id, session_id: id };
     expect((await call(browser, 'support.view_as_write_enable', { ...target, reason: ' ' })).status).toBe(
       400,
     );
@@ -363,7 +363,7 @@ describe('"View as"', () => {
     expect((await browser.get('/auth/session', inside)).status).toBe(200);
     await world.app.clock.advance(1);
     expect((await browser.get('/auth/session', inside)).status).toBe(410);
-    const target = { org_id: codonic.id, id };
+    const target = { org_id: codonic.id, session_id: id };
     expect((await call(browser, 'support.view_as_write_enable', { ...target, reason: 'x' })).status).toBe(
       409,
     );
@@ -400,8 +400,8 @@ describe('"View as"', () => {
     await world.app.clock.advance(minutes(11));
     expect((await begin(browser)).body.refusal.reason).toBe('expired');
     const listed = await browser.get('/v1/support/view_as_list');
-    expect(listed.body.data.open).toBeNull();
-    expect(listed.body.data.reasons).toContain('Ticket 41');
+    expect(listed.body.data.open).toEqual([]);
+    expect(listed.body.data.items.map(({ reason }: { reason: string }) => reason)).toContain('Ticket 41');
   });
 
   test('is one person’s own, and signing out needs its end first', async () => {
@@ -414,6 +414,6 @@ describe('"View as"', () => {
     const other = world.admin();
     await world.withGoogle(other, { sub: 'padmin', email: staff.admin.email, hd: 'superseo.example' });
     expect((await other.get('/auth/session', inside)).status).toBe(410);
-    await call(browser, 'support.view_as_end', { org_id: codonic.id, id });
+    await call(browser, 'support.view_as_end', { org_id: codonic.id, session_id: id });
   });
 });

@@ -7,6 +7,7 @@ import { sql } from 'kysely';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { mainRoutes } from '../../declare.ts';
+import { recordPrediction } from '../../domain/instructions/predictions.ts';
 import { showChecks } from '../../domain/metrics/checks.ts';
 import {
   type Claim,
@@ -395,6 +396,22 @@ export default mainRoutes(contracts, {
           to: 'superseded',
           set: { superseded_by: id },
         });
+      }
+      const checks = input.checks_lesson ?? null;
+      if (checks !== null) {
+        if (ctx.caller.kind !== 'platform_agent')
+          throw refuse.invalid(
+            'checks_lesson',
+            'Only an agent of the platform checks what a lesson predicted.',
+          );
+        if (written.reading_id === null)
+          throw refuse.invalid('reading_id', 'A prediction is checked at a reading. Name it.');
+        // Too little to go by is no check: the next reading looks again.
+        if (confidence === 'too_few_to_tell' || kind === 'missing_number')
+          throw refuse.invalid('checks_lesson', 'The numbers are too few to say whether it held.');
+        const reading_id = written.reading_id;
+        await recordPrediction(ctx, { ...checks, reading_id, product_id: productId, sentence });
+        ctx.audit({ details: { ...checks, reading_id } });
       }
       if (input.reading_id != null) {
         await markReading(ctx, { id: input.reading_id, runId, productId, today });

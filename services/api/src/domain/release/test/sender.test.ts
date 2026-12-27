@@ -11,7 +11,6 @@ import {
   markSent,
   mayLeave,
   pauseWhereGiverGone,
-  sweepReleases,
   tripStanding,
 } from '../index.ts';
 import { createReleaseWorld, type DraftOptions, type ReleaseWorld } from './world.ts';
@@ -127,8 +126,7 @@ describe.each(['a person', 'a standing approval'])('an item let out by %s', (by)
     const item = await make();
     world.clock.advance(3 * day);
     expect((await leave(item)).outcome).toBe('never');
-    const swept = await world.asWorker((desk) => sweepReleases(desk), 'sweep.timers');
-    expect(swept.approvals_expired).toEqual([item.id]);
+    expect((await world.sweep())('approval_use_by')).toEqual([item.id]);
     expect((await world.row(item.id)).state).toBe('expired');
   });
 

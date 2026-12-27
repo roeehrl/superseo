@@ -187,7 +187,7 @@ export async function addLead(ctx: WriteContext, ready: ReadyLead, batch: Batch)
   const same = await findSame(ctx, batch.product_id, ready);
   if (same !== undefined) {
     // It is not added twice, and what was read about it now is not lost.
-    const { added, renewed, changed } = await recordFacts(ctx, same.id, given.facts);
+    const { added, renewed, changed } = await recordFacts(ctx, same.id, given.facts, batch);
     const more = await addPeople(ctx, same.id, people);
     const { isFilled, not_taken } = await fillIn(ctx, same, ready, batch);
     const isNoted = await noteSource(ctx, same.id, given.source_note ?? '', batch);
@@ -218,7 +218,7 @@ export async function addLead(ctx: WriteContext, ready: ReadyLead, batch: Batch)
     })
     .returning('id')
     .executeTakeFirstOrThrow();
-  await recordFacts(ctx, id, given.facts);
+  await recordFacts(ctx, id, given.facts, batch);
   await addPeople(ctx, id, people);
   await writeLine(deskOf(ctx), id, {
     kind: 'found',

@@ -34,6 +34,15 @@ describe('the configuration', () => {
     expect(problems({ ...testEnvironment('admin'), ROUTE_TABLE: 'both' })).toContain('ROUTE_TABLE');
   });
 
+  test('says of an address that is no origin what one is', () => {
+    const search = (address: string) => problems({ ...testEnvironment('main'), WEB_SEARCH_ORIGIN: address });
+    expect(search('http://100.64.0.9:8080')).toBe('');
+    // A copied address ends in a slash. One without its scheme cannot be read at all.
+    for (const address of ['http://100.64.0.9:8080/', '100.64.0.9:8080', 'searxng', '']) {
+      expect(search(address), address).toContain('WEB_SEARCH_ORIGIN: An origin');
+    }
+  });
+
   test('knows what the system itself gives to a program that is started with nothing', () => {
     const given = JSON.parse(
       execFileSync(process.execPath, ['-p', 'JSON.stringify(process.env)'], { env: {}, encoding: 'utf8' }),

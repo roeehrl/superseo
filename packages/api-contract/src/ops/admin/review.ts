@@ -144,6 +144,9 @@ export const proposalRowSchema = proposalRefSchema.extend({
 });
 export type ProposalRow = z.infer<typeof proposalRowSchema>;
 
+/** The copy of a page as a run read it, for 15 minutes. Null where none was kept, as of a source that a person named. */
+export const captureUrlSchema = z.url().nullable();
+
 /** How much rests on the items it changes. Counts, and never an organization's name. */
 export const knowledgeTouchesSchema = z.strictObject({
   plan_items: count,
@@ -174,7 +177,9 @@ export const proposalSchema = proposalRowSchema.extend({
   ),
   record: sharedLessonRecordSchema.nullable(),
   /** What each one says stands in the answer's `outside`, under the name in `quoted_as`. */
-  read_sources: z.array(shownSourceSchema.extend({ url: z.string().nullable() })),
+  read_sources: z.array(
+    shownSourceSchema.extend({ url: z.string().nullable(), capture_url: captureUrlSchema }),
+  ),
   touches: knowledgeTouchesSchema,
   proposed_by: z.strictObject({
     by: z.enum(['research_run', 'lesson', 'staff']),

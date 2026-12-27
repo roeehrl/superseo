@@ -334,19 +334,24 @@ describe('one line', () => {
     expect(drawn.address()).toBe('/settings/operations?group=draft');
   });
 
-  it('shows its first fields where none is required by itself, and says that it needs some', async () => {
-    const properties = Object.fromEntries(
-      ['draft_id', 'text', 'note', 'based_on', 'kind', 'sixth'].map((name) => [name, { type: 'string' }]),
-    );
-    const input_schema = { type: 'object', properties };
+  it('shows the record and what is written where nothing is required by itself, and says that it needs some', async () => {
+    const input_schema = {
+      type: 'object',
+      properties: {
+        draft_id: { anyOf: [{ type: 'string', format: 'uuid' }, { type: 'null' }] },
+        task_id: { type: 'string', format: 'uuid' },
+        kind: { enum: ['text', 'brief'] },
+        body: { anyOf: [{ type: 'string', maxLength: 200_000 }, { type: 'null' }] },
+        note: { type: 'string', maxLength: 4000 },
+      },
+    };
     const change = await draw(
       { params: { operation: 'draft.save' } },
       { 'mcp.operation_get': ok(detailOf('draft.save', { input_schema })) },
     );
     const call = page.getByRole('region', { name: 'The call a coding agent makes' }).textContent ?? '';
-    for (const field of ['draft_id', 'text', 'note', 'based_on', 'kind'])
-      expect(call).toContain(`"${field}"`);
-    expect(call).not.toContain('sixth');
+    for (const field of ['draft_id', 'body', 'note']) expect(call).toContain(`"${field}"`);
+    for (const field of ['task_id', 'kind']) expect(call).not.toContain(field);
     expect(part('operation').getByText(/the operation needs some of them/)).not.toBeNull();
     change.unmount();
     // A read with no field is a call that works.

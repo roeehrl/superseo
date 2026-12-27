@@ -217,31 +217,3 @@ export async function cancelAbout(
   }
   return rows.map((row) => row.id);
 }
-
-/** The newer version that a request does not hold, for the line on its page. Null: it holds the newest. */
-export async function newerVersion(desk: Pick<Desk, 'trx' | 'orgId'>, row: ApprovalRow) {
-  if (row.draft_version_id === null) return null;
-  const newest = await desk.trx
-    .selectFrom('draft_versions as held')
-    .innerJoin('draft_versions as newer', (join) =>
-      join
-        .onRef('newer.draft_id', '=', 'held.draft_id')
-        .onRef('newer.org_id', '=', 'held.org_id')
-        .onRef('newer.version', '>', 'held.version'),
-    )
-    .select([
-      'newer.id',
-      'newer.version',
-      'newer.author_kind',
-      'newer.author_id',
-      'newer.author_agent_type',
-      'newer.check_state',
-      'newer.created_at',
-    ])
-    .where('held.org_id', '=', desk.orgId)
-    .where('held.id', '=', row.draft_version_id)
-    .orderBy('newer.version', 'desc')
-    .limit(1)
-    .executeTakeFirst();
-  return newest ?? null;
-}

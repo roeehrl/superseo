@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { readBrokerKeys } from './domain/browser/broker-keys.ts';
 
-const origin = z.url().refine((value) => new URL(value).origin === value, {
+const origin = z.url().refine((value) => URL.canParse(value) && new URL(value).origin === value, {
   error: 'An origin: the scheme and the host, with no path and no slash at the end',
 });
 const file = z.string().startsWith('/', { error: 'The full path of a file' });

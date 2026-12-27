@@ -292,6 +292,11 @@ export const leadFactInputSchema = z.strictObject({
   used_for: factUseSchema,
   criterion: z.string().trim().max(500).nullable().default(null),
   result: factResultSchema.nullable().default(null),
+  /**
+   * A picture of the page, by its file: a capture or an upload. Left out: the page as the run opened it is kept as
+   * the capture, where a run read it.
+   */
+  capture_file_id: idSchema.optional(),
 });
 
 const personFields = {

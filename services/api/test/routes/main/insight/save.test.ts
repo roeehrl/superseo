@@ -1,7 +1,7 @@
 /** `insight.save`, and what `insight.list` and `insight.get` show of it. */
 import { createTestApp, people, type TestApp } from '@superseo/api/testing';
 import type { MainInput } from '@superseo/api-contract/ops';
-import { buildRun } from '@superseo/testing/builders/knowledge_agents';
+import { buildOrgLesson, buildRun } from '@superseo/testing/builders/knowledge_agents';
 import {
   buildAnnotation,
   buildInsight,
@@ -726,5 +726,104 @@ describe('insight.list', () => {
     await expect(reader.refused('insight.get', { insight_id: hidden.id })).resolves.toMatchObject({
       reason: 'scope',
     });
+  });
+});
+
+describe('the check of what a lesson predicted', () => {
+  const later = (days: number) => new Date(app.clock.now().getTime() + days * 86_400_000);
+  /** A lesson that is applied for months, and readings of closed blocks since. */
+  async function applied(values: object = {}) {
+    const { product, clicks } = await grown(app);
+    const { child, caller } = await supervised(app, product.id);
+    const lesson = await buildOrgLesson(app.build, {
+      org_id,
+      product_id: product.id,
+      state: 'applied',
+      applied_at: later(-120),
+      statement: `Name the problem first ${product.id}`,
+      ...values,
+    });
+    const block = (block_start: string) =>
+      buildReading(app.build, { org_id, product_id: product.id, block_start });
+    const [first, second, old] = [
+      await block('2026-11-09'),
+      await block('2026-12-07'),
+      await block('2026-07-01'),
+    ];
+    const run = await child();
+    const input = (reading_id: string | null, held: boolean, lesson_id = lesson.id) =>
+      ({
+        ...words(clicks),
+        product_id: product.id,
+        run_id: run.id,
+        reading_id,
+        checks_lesson: { lesson_id, held },
+      }) as MainInput<'insight.save'>;
+    const tasks = async () =>
+      (await app.as.member.ok('task.list', { product_id: product.id })).items.filter(
+        ({ kind }) => kind === 'knowledge.lesson_rollback',
+      );
+    const prediction = async () =>
+      (await app.as.viewer.ok('lesson.get', { lesson_id: lesson.id })).prediction;
+    return { product, lesson, caller, input, tasks, prediction, readings: { first, second, old } };
+  }
+
+  test('is kept with its reading, and a second failure puts the lesson up for rollback', async () => {
+    const { caller, input, tasks, prediction, readings, lesson } = await applied();
+    expect(await prediction()).toMatchObject({ held: null, checked_at: null, failures: 0 });
+    await caller.ok('insight.save', input(readings.first.id, false));
+    expect(await prediction()).toMatchObject({
+      held: false,
+      checked_at: app.clock.now().toISOString(),
+      failures: 1,
+      reading: { reading_id: readings.first.id },
+      is_up_for_rollback: false,
+    });
+    // The same reading says it again, and it is no second failure.
+    await caller.ok('insight.save', input(readings.first.id, false));
+    expect(await prediction()).toMatchObject({ failures: 1 });
+    expect(await tasks()).toEqual([]);
+    await caller.ok('insight.save', input(readings.second.id, false));
+    expect(await prediction()).toMatchObject({ failures: 2, is_up_for_rollback: true });
+    const [task, ...others] = await tasks();
+    expect(others).toEqual([]);
+    expect(task).toMatchObject({ state: 'needs_person', group: 'unblock' });
+    expect(await app.find('org_lessons', lesson.id)).toMatchObject({ state: 'applied' });
+    // The person decides, and the task ends with it.
+    await app.as.member.ok('lesson.rollback', { id: lesson.id, reason: 'It did not hold twice' });
+    expect(await app.find('tasks', task?.id ?? '')).toMatchObject({ state: 'done' });
+  });
+
+  test('that held is one step towards sharing it', async () => {
+    const { caller, input, prediction, readings, lesson } = await applied();
+    await caller.ok('insight.save', input(readings.first.id, true));
+    expect(await prediction()).toMatchObject({ held: true, failures: 0 });
+    const shared = await app.as.viewer.ok('lesson.shared_get', { lesson_id: lesson.id });
+    expect(shared).toMatchObject({ status: 'would_leave', why: expect.stringContaining('It has held') });
+  });
+
+  test('is refused where it says nothing of that lesson', async () => {
+    const { caller, input, readings, lesson, prediction } = await applied();
+    const other = await applied({ state: 'proposed', applied_at: null });
+    expect(await caller.refused('insight.save', input(null, true))).toMatchObject(invalid('reading_id'));
+    expect(await caller.refused('insight.save', input(readings.old.id, true))).toMatchObject(
+      invalid('checks_lesson'),
+    );
+    expect(
+      await caller.refused('insight.save', input(readings.first.id, true, other.lesson.id)),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(
+      await other.caller.refused('insight.save', other.input(other.readings.first.id, true)),
+    ).toMatchObject({ reason: 'state' });
+    const { run_id: _, ...typed } = input(readings.first.id, true);
+    expect(await refused(typed)).toMatchObject(invalid('checks_lesson'));
+    expect(
+      await caller.refused('insight.save', {
+        ...input(readings.first.id, true),
+        confidence: 'too_few_to_tell',
+      }),
+    ).toMatchObject(invalid('checks_lesson'));
+    expect(await prediction()).toMatchObject({ held: null });
+    expect(lesson.state).toBe('applied');
   });
 });

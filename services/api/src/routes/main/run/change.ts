@@ -26,6 +26,7 @@ import {
   readRuns,
   showRuns,
 } from '../../../domain/runs/rows.ts';
+import { waitsForReading } from '../../../domain/tasks_drafts/let-go.ts';
 import { mustBeThere } from '../../../named.ts';
 
 type StartedRun = z.infer<typeof runStartedSchema>;
@@ -164,12 +165,19 @@ async function prepareTask(
   if (!isSupervisor || agentType !== 'drafter' || typeof taskId !== 'string') return;
   const task = await ctx.trx
     .selectFrom('tasks')
-    .select(['state', 'product_id'])
+    .select(['state', 'product_id', 'kind', 'venue_id', 'due_date'])
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', taskId)
     .executeTakeFirst();
   if (task === undefined || task.product_id !== productId) throw refuse.notFound('task');
-  if (task.state === 'scheduled') await ctx.transition({ table: 'tasks', id: taskId, to: 'preparing' });
+  if (task.state !== 'scheduled') return;
+  if (await waitsForReading(ctx, task))
+    throw refuse.state(
+      'waiting for the rulebook',
+      'The rules of its place are read again before the launch. It goes on once they are verified.',
+      'task.get',
+    );
+  await ctx.transition({ table: 'tasks', id: taskId, to: 'preparing' });
 }
 
 /** What a call of `run.start` asks of the engine, with its records looked up. */

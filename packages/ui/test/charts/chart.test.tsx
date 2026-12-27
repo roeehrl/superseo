@@ -214,6 +214,15 @@ it('says each entry of a legend in words', () => {
   expect(screen.getByText('Ours')).toBeDefined();
 });
 
+it('draws the square of a stop in a legend as the lanes draw it', () => {
+  const { container } = draw(
+    <Legend entries={[{ label: 'Stopped itself', tone: 'ours', mark: 'square' }]} />,
+  );
+  const shape = container.querySelector('svg rect');
+  expect(shape?.getAttribute('width')).toBe('8');
+  expect(shape?.getAttribute('rx')).toBeNull();
+});
+
 it('tells an agent the table, and keeps words from outside apart from ours', () => {
   const registry = createAnchorRegistry();
   const table = {

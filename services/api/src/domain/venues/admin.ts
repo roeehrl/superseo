@@ -266,7 +266,7 @@ async function evidenceOf(
       // Only a copy of the rulebook's own is handed out here, whatever a row says.
       capture_url: key?.startsWith(captureFolder)
         ? await ctx.files.downloadLink(key, {
-            name: `rules-${index + 1}.html`,
+            name: `rules-${index + 1}${/\.\w+$/.exec(key)?.[0] ?? '.html'}`,
             lasts_seconds: captureSeconds,
           })
         : null,

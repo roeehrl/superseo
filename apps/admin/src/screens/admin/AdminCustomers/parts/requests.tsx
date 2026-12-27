@@ -11,7 +11,6 @@ import {
   Chip,
   Col,
   Drawer,
-  Empty,
   Facts,
   Link,
   List,
@@ -231,7 +230,14 @@ export function Requests({ org }: { org: string }) {
         </Link>
       }
     >
-      <ListReading read={list} empty={<Empty icon="check">{t('adminCustomers.requests.none')}</Empty>}>
+      <ListReading
+        read={list}
+        empty={
+          <Col pad={16}>
+            <Text tone="dim">{t('adminCustomers.requests.none')}</Text>
+          </Col>
+        }
+      >
         {(requests) => (
           <List label={t('adminCustomers.requests.title')}>
             {requests.map((request, place) => (

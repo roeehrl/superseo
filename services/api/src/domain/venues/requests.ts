@@ -89,13 +89,30 @@ const store = (
     .returningAll()
     .executeTakeFirstOrThrow();
 
+/** Why an entry is read again, in the words of `venue_verifications.trigger`. */
+type CheckTrigger = 'admin' | 'report' | 'removal' | 'account_warning' | 'launch';
+
 /** Has an entry read again. A check that waits already is not asked for twice. */
-export const queueCheckOf = (ctx: WriteContext, venueId: string): Promise<void> =>
+export const queueCheckOf = (
+  ctx: Pick<WriteContext, 'enqueue'>,
+  venueId: string,
+  trigger?: CheckTrigger,
+): Promise<void> =>
   ctx.enqueue({
     kind: 'research.verify',
-    payload: { venue_id: venueId },
+    payload: { venue_id: venueId, ...(trigger === undefined ? {} : { trigger }) },
     key: `research.verify:${venueId}`,
   });
+
+/** Something happened at the place, so its rules may have changed (16 section 12): it is due, and is read again. */
+export async function readAgainAfter(
+  ctx: Pick<WriteContext, 'enqueue' | 'trx'>,
+  venueId: string,
+  trigger: 'report' | 'removal' | 'account_warning',
+): Promise<void> {
+  await sql`select app.venue_mark_due(${venueId})`.execute(ctx.trx);
+  await queueCheckOf(ctx, venueId, trigger);
+}
 
 /** Keeps the rule as it was read, and has the entry read again. One that waits already is not asked for twice. */
 export async function reportEntry(
@@ -110,8 +127,7 @@ export async function reportEntry(
     url,
     detail: rule,
   });
-  await sql`select app.venue_mark_due(${entry.id})`.execute(ctx.trx);
-  await queueCheckOf(ctx, entry.id);
+  await readAgainAfter(ctx, entry.id, 'report');
   ctx.record({ kind: 'venue_request', id: row.id, name: entry.name });
   return row;
 }

@@ -13,6 +13,7 @@ import { isInOwnThread, type Place, readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
 import { expectListing, listingKinds } from '../venues/listing-row.ts';
+import { queueCheckOf } from '../venues/requests.ts';
 import {
   assertGateRecords,
   gateOf,
@@ -23,7 +24,8 @@ import {
   readGates,
   unmetOf,
 } from './gates.ts';
-import { campaignPaused } from './hold-reasons.ts';
+import { campaignPaused, launchUnread } from './hold-reasons.ts';
+import { waitsForReading } from './let-go.ts';
 import { assertRecord } from './records.ts';
 import { engineOf, kindAbout, routeOf, tierFor } from './resolve.ts';
 import { assertDay, assertOwner, gateDeskOf, openStates } from './tasks.ts';
@@ -367,7 +369,14 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
   const unmet = unmetOf(checked);
   // Nobody is asked for work that cannot go on yet: with a gate that is not met it is held, whatever group it
   // was to wait in (13 section 5.11). The same holds for the work of a paused campaign.
-  const held_reason = isPaused ? campaignPaused : unmet.length > 0 ? gateReason(unmet) : null;
+  const isUnread = await waitsForReading(ctx, { kind, venue_id, due_date });
+  const held_reason = isPaused
+    ? campaignPaused
+    : unmet.length > 0
+      ? gateReason(unmet)
+      : isUnread
+        ? launchUnread
+        : null;
   const group = held_reason === null ? input.group : undefined;
   const { id } = await ctx.trx
     .insertInto('tasks')
@@ -441,6 +450,7 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
     }
   }
 
+  if (isUnread && venue_id !== null) await queueCheckOf(ctx, venue_id, 'launch');
   const listing = listingKinds[kind];
   if (listing !== undefined && venue_id !== null) {
     await expectListing(ctx, { product_id: input.product_id, venue_id, kind: listing });

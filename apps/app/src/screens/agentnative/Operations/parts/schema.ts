@@ -59,14 +59,17 @@ export const fieldsOf = (schema: JsonSchema): readonly InputField[] =>
     isNeeded: schema.required?.includes(name) === true,
   }));
 
-/** As many fields as tell what a line is about, where its schema asks for none by itself. */
-const someFields = 5;
+/** A field that takes so much is what a person or an agent writes, and not a word of a list. */
+const longText = 1000;
+const isWritten = (schema: JsonSchema): boolean =>
+  (schema.maxLength ?? 0) >= longText || choicesOf(schema).some(isWritten);
+const fewFields = 5;
 
 /**
- * The least that the schema takes: its required fields, with a value of the right kind in each. `needsSome`: where
- * none is required, the first ones of the contract, which are what the line is about.
+ * The least that the schema takes: its required fields, with a value of the right kind in each. A change whose schema
+ * requires none by itself would change nothing so: it has the record, `recordField`, and what is written into it.
  */
-export function exampleOf(schema: JsonSchema, needsSome = false): unknown {
+export function exampleOf(schema: JsonSchema, recordField: string | null = null): unknown {
   if (schema.const !== undefined) return schema.const;
   if (schema.enum !== undefined) return schema.enum[0];
   const [first] = choicesOf(schema);
@@ -74,7 +77,7 @@ export function exampleOf(schema: JsonSchema, needsSome = false): unknown {
   switch (typesOf(schema)[0]) {
     case 'object':
       return Object.fromEntries(
-        fieldsShown(schema, needsSome).map(({ name, schema: one }) => [name, exampleOf(one)]),
+        fieldsShown(schema, recordField).map(({ name, schema: one }) => [name, exampleOf(one)]),
       );
     case 'array':
       return typeof schema.items === 'object' ? [exampleOf(schema.items)] : [];
@@ -90,8 +93,10 @@ export function exampleOf(schema: JsonSchema, needsSome = false): unknown {
   }
 }
 
-function fieldsShown(schema: JsonSchema, needsSome: boolean): readonly InputField[] {
+function fieldsShown(schema: JsonSchema, recordField: string | null): readonly InputField[] {
   const fields = fieldsOf(schema);
   const needed = fields.filter(({ isNeeded }) => isNeeded);
-  return needed.length > 0 || !needsSome ? needed : fields.slice(0, someFields);
+  if (needed.length > 0 || recordField === null) return needed;
+  const telling = fields.filter(({ name, schema: one }) => name === recordField || isWritten(one));
+  return telling.length > 0 ? telling : fields.slice(0, fewFields);
 }

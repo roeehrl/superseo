@@ -13,6 +13,7 @@ import { some } from '../products/find.ts';
 import { follow } from '../release/desk.ts';
 import { tripStanding } from '../release/trips.ts';
 import { runwayJob } from '../runway/index.ts';
+import { readAgainAfter } from '../venues/requests.ts';
 import { findAccount, mustBeKept } from './accounts.ts';
 import { asideOf } from './aside.ts';
 import { askForReading, recorded } from './change-account.ts';
@@ -71,6 +72,8 @@ export async function reportStanding(ctx: WriteContext, { account_id, saw, note 
   const { paused } = await tripStanding(asideOf(ctx), 'account_warning', about);
   const tasks_held = await holdTasks(ctx, account.id, 'warned');
   await askForLook(ctx, account, `${saysSeen[saw]}. Its tasks wait until you decide.`);
+  // Its network may have new rules (16 section 12).
+  await readAgainAfter(ctx, account.venue_id, 'account_warning');
   await ctx.enqueue(runwayJob(ctx.orgId));
   return { standing_approvals_paused: paused, tasks_held };
 }

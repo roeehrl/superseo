@@ -5,6 +5,8 @@ export {
   type Database,
   type DatabaseOptions,
   json,
+  type NoticedKind,
+  noteSecurityEvent,
   type TransactionOptions,
   type Trx,
 } from './database.ts';

@@ -5,8 +5,9 @@
 #   it from that moment, and one that is not saved is paid for and not given. `archived: true` takes a plan off sale.
 # - `tax` says what the buyer is told, and changes no charge: that follows the seller's own rule. When a seller's rule changes, so
 #   do these lines.
-# - After a push that changed something NimerPay is one version ahead: `npay catalogue pull --env live` before the next edit.
-# - Comments up here stay when NimerPay writes the file. Those further down are lost.
+# - After a push that changed something NimerPay is one version ahead, and an older file is refused. So before each edit, with its key
+#   in NIMERPAY_SANDBOX_KEY: `node scripts/ci/billing/catalogue.ts pull sandbox`. Once it is sold for real money, `live` with NIMERPAY_LIVE_KEY.
+# - That keeps the comments up here. `npay catalogue pull` drops them, and both drop those further down.
 languages: {default: en, also: [he]}
 customers_are: organisations
 brand:

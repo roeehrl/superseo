@@ -9,6 +9,7 @@
  *   ownItems, visibleItems, sayOf       the items as an organization has them, and as its level shows them
  *   showOwnRows, showOwnItem            `knowledge.list`, `knowledge.search` and `knowledge.get` of the main server
  *   showAdminItems, showAdminItem       the same on the admin server
+ *   knowledgeCaptureKey                 where the copy stands of a page that a research run read
  *   touchesOf                           how much rests on items, over all organizations, as counts
  *   findProposal, diffOfProposal        a proposal of the platform and what it would change
  *   needsComparison                     whether it has to win a comparison before it is approved
@@ -22,6 +23,7 @@
  *   carryKnowledge                      what a decision means in one organization, for the job `knowledge.apply_change`
  */
 export { showAdminItem, showAdminItems, type Touches, touchesOf } from './admin.ts';
+export { knowledgeCaptureKey } from './captures.ts';
 export {
   approve,
   propose,

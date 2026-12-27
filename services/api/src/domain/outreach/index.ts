@@ -9,6 +9,7 @@ export * from './list.ts';
 export * from './mailbox.ts';
 export { writeMessages } from './messages.ts';
 export { askNote, noteActsOn, sendNote } from './note.ts';
+export * from './opt-out-host.ts';
 export * from './people.ts';
 export * from './plan.ts';
 export * from './reach.ts';

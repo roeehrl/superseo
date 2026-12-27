@@ -6,7 +6,17 @@ import { type Tone, tones } from './layers.ts';
 import { diamond, line, type Shapes } from './shapes.ts';
 
 export type LegendMark =
-  'line' | 'dashed' | 'dotted' | 'band' | 'dashed-band' | 'bar' | 'open-bar' | 'dot' | 'ring' | 'diamond';
+  | 'line'
+  | 'dashed'
+  | 'dotted'
+  | 'band'
+  | 'dashed-band'
+  | 'bar'
+  | 'open-bar'
+  | 'dot'
+  | 'ring'
+  | 'diamond'
+  | 'square';
 
 export interface LegendEntry {
   label: string;
@@ -58,6 +68,8 @@ function sample(mark: LegendMark, tone: Tone): Shapes {
       return [{ kind: 'circle', x: 8, y: 6, r: 3.5, fill: 'card', stroke: colour, width: 2 }];
     case 'diamond':
       return [diamond(8, 6, 4.5, { fill: colour })];
+    case 'square':
+      return [{ kind: 'rect', x: 4, y: 2, w: 8, h: 8, fill: colour }];
   }
 }
 

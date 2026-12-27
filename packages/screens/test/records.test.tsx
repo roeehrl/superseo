@@ -2,26 +2,33 @@
 import { fixedId } from '@superseo/testing/ids';
 import { screen as page } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { type ZodType, z } from 'zod';
+import { ActAnswer } from '../src/answer/index.ts';
+import { useActOperation } from '../src/data/use-act.ts';
 import { contractOf } from '../src/define/app.ts';
 import {
   ActorName,
   DecidedWithoutYou,
   DecisionWaits,
+  dayIn,
   HeldForYou,
   MissingNumber,
+  midnightOf,
   Outside,
+  plusDays,
   RecordLink,
   RouteMark,
   type RunsAlone,
   RunsAloneUntil,
   RunWay,
   SourceMark,
+  startOfDay,
   UrgencyMark,
+  useStandingName,
   WentOutByItself,
 } from '../src/records/index.ts';
-import { startOfDay, weeksOf } from '../src/records/moment.ts';
+import { weeksOf } from '../src/records/moment.ts';
 import { useFrameWords } from '../src/shell/words.ts';
 import { expectNoViolation } from '../src/testing/index.ts';
 import { main, mainApp, mrfix, pad, pages } from './frames.tsx';
@@ -88,7 +95,44 @@ const runs: RunsAlone = {
   ],
 };
 
+describe('a day in a time zone', () => {
+  const at = (day: string, zone: string) => new Date(midnightOf(day, zone)).toISOString();
+
+  it('begins at its midnight, also on a day on which the clocks change', () => {
+    expect(at('2027-01-12', 'Europe/Berlin')).toBe('2027-01-11T23:00:00.000Z');
+    expect(at('2027-01-12', 'UTC')).toBe('2027-01-12T00:00:00.000Z');
+    expect(at('2027-03-28', 'Europe/Berlin')).toBe('2027-03-27T23:00:00.000Z');
+    expect(at('2027-03-29', 'Europe/Berlin')).toBe('2027-03-28T22:00:00.000Z');
+    // The clocks of Auckland go back at 3 at night, which is still the day before in UTC.
+    expect(at('2027-04-04', 'Pacific/Auckland')).toBe('2027-04-03T11:00:00.000Z');
+    // Midnight comes twice in Havana, and the first one is the beginning.
+    expect(at('2026-11-01', 'America/Havana')).toBe('2026-11-01T04:00:00.000Z');
+    // Santiago has no midnight on this day: its clocks go from 23:59 to 01:00.
+    expect(at('2026-09-06', 'America/Santiago')).toBe('2026-09-06T04:00:00.000Z');
+  });
+
+  it('is found from any moment of it', () => {
+    expect(dayIn('2027-01-12T23:30:00.000Z', 'Europe/Berlin')).toBe('2027-01-13');
+    expect(dayIn(Date.parse('2027-01-12T03:00:00.000Z'), 'America/New_York')).toBe('2027-01-11');
+    // Noon of a day that has 23 hours: a sum of hours would end at 23:00 of the day before.
+    const noon = Date.parse('2027-03-28T10:00:00.000Z');
+    expect(new Date(startOfDay(noon, 'Europe/Berlin')).toISOString()).toBe('2027-03-27T23:00:00.000Z');
+    expect(plusDays('2027-02-28', 1)).toBe('2027-03-01');
+    expect(plusDays('2027-01-01', -1)).toBe('2026-12-31');
+  });
+});
+
 describe('runs alone until', () => {
+  it('names the days of the organization under its line, over a change of the clocks too', async () => {
+    const until = '2027-04-20T09:00:00.000Z';
+    const far = { ...runs, time_zone: 'Pacific/Auckland', runs_alone_until: until };
+    const { container } = await show(<RunsAloneUntil data={far} />);
+    // It is Tuesday there too, and every seventh day is one.
+    const captions = (container.textContent ?? '').match(/(Mon|Tue|Wed) \d+ (Jan|Feb|Mar|Apr)/g) ?? [];
+    expect(captions).toContain('Tue 6 Apr');
+    expect(captions).not.toContain('Mon 5 Apr');
+  });
+
   it('has the date, the first stop by name, what moves it, and what stopped already', async () => {
     const { container } = await show(<RunsAloneUntil data={runs} />);
     const text = container.textContent ?? '';
@@ -207,6 +251,59 @@ describe('the marks of a record', () => {
     await drawn.press('Undo');
     expect(drawn.api.callsOf('decision.undo' as never)).toMatchObject([{ input: { decision_id: id } }]);
     expect(page.queryByRole('button', { name: 'Undo' })).toBeNull();
+  });
+
+  it('undo it from a list, with its name, what the page reads besides, and an answer that stays', async () => {
+    const id = fixedId('decision', 'one');
+    const List = () => {
+      const undo = useActOperation('decision.undo', { refresh: ['weekly.get'] }) as never;
+      return (
+        <>
+          <DecidedWithoutYou decision={{ id, at, can_undo: true }} name="Post in r/bim" undo={undo} />
+          <ActAnswer act={undo} label="Undo" done="It waits for a person again." />
+        </>
+      );
+    };
+    const drawn = await show(<List />, { 'decision.undo': undone });
+    await drawn.press('Undo Post in r/bim');
+    expect(drawn.api.callsOf('decision.undo' as never)).toMatchObject([{ input: { decision_id: id } }]);
+    expect(page.queryByRole('button', { name: /Undo/ })).toBeNull();
+    expect(drawn.container.textContent?.split('It waits for a person again.')).toHaveLength(2);
+  });
+
+  it('read again what an Undo changes on the page, beside the list of decisions', async () => {
+    const id = fixedId('decision', 'one');
+    const drawn = await show(
+      <DecidedWithoutYou
+        decision={{ id, at, can_undo: true }}
+        refresh={['weekly.get', 'queue.runway_get']}
+      />,
+      { 'decision.undo': undone },
+    );
+    const refresh = vi.spyOn(drawn.engine.cache, 'refresh');
+    await drawn.press('Undo');
+    expect(refresh).toHaveBeenCalledWith(['decision.list', 'weekly.get', 'queue.runway_get']);
+    expect(drawn.container.textContent).toContain('Undone');
+  });
+
+  it('call a standing approval by what it lets go, whose, and where', async () => {
+    const Names = () => {
+      const nameOf = useStandingName();
+      const product = { name: 'hopsesh' };
+      return (
+        <>
+          <p>{nameOf({ kind: 'post_api', product, place: { name: 'Bluesky' } })}</p>
+          <p>{nameOf({ kind: 'directory_form', product, place: null })}</p>
+          <p>{nameOf({ kind: 'email_first', product: null, place: null })}</p>
+        </>
+      );
+    };
+    const { container } = await show(<Names />);
+    expect([...container.querySelectorAll('p')].map((one) => one.textContent)).toEqual([
+      'Posts through the API, hopsesh in Bluesky',
+      'Listings in directories, hopsesh',
+      'First emails and follow-ups, a product that is no longer here',
+    ]);
   });
 
   it('say where a number is from, and never 0 for one that is missing', async () => {

@@ -8,7 +8,7 @@
  * The token, the login, the person and their role are read from the database for every request. Nothing is
  * cached, so an ended login and a lowered role hold for the next call.
  */
-import { type LoginLevel, loginLevel } from '@superseo/api-contract/manifest/access';
+import { loginLevel } from '@superseo/api-contract/manifest/access';
 import { askSupport, RefusedError } from '@superseo/api-contract/ops';
 import type { PersonAgentCaller } from '@superseo/api-contract/ports';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -21,7 +21,7 @@ import { directoryMetadataPath, resourceMetadataPath } from './metadata.ts';
 export interface Challenge {
   readonly ok: false;
   readonly code: 401 | 403 | 503;
-  readonly error: 'invalid_token' | 'insufficient_scope' | 'invalid_request' | 'temporarily_unavailable';
+  readonly error: 'invalid_token' | 'invalid_request' | 'temporarily_unavailable';
   readonly text: string;
   /** The value of `WWW-Authenticate`. It is how a client with no token finds the way to sign in. */
   readonly authenticate: string | null;
@@ -88,18 +88,6 @@ export async function authenticateAgent(api: Api, request: FastifyRequest): Prom
     return refused('This token is unknown here, has ended or is past its time.', true);
   }
 }
-
-/** The answer to a call that needs a higher level: the client asks the person for a login at that scope. */
-export const needsLevel = (api: Api, level: LoginLevel): Challenge => {
-  const text = `This needs a login at the level ${level}.`;
-  return {
-    ok: false,
-    code: 403,
-    error: 'insufficient_scope',
-    text,
-    authenticate: challenge(api, loginLevel(level).scope, { code: 'insufficient_scope', text }),
-  };
-};
 
 export function sendChallenge(reply: FastifyReply, refused: Challenge): FastifyReply {
   if (refused.authenticate !== null) reply.header('www-authenticate', refused.authenticate);

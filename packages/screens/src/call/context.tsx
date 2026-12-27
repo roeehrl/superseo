@@ -1,6 +1,7 @@
 import { AnchorProvider, type AnchorRegistry, useAnchorRegistry, useTheme } from '@superseo/ui';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useEngine } from '../define/engine.ts';
+import { usePlace } from '../define/place.tsx';
 import { usePreferences } from '../session/use-session.ts';
 import { onWindow } from '../shell/window.ts';
 import { CallPanel } from './panel.tsx';
@@ -57,6 +58,9 @@ export function CallProvider({ chrome, children }: CallProviderProps) {
   const [shown, setShown] = useState<Shown | null>(null);
   const canShow = useCanShowCalls() && width !== 'phone';
   const registries = useMemo(() => [chrome, ...(page === null ? [] : [page])], [chrome, page]);
+  // The control is gone with its page.
+  const { address } = usePlace();
+  useEffect(() => setShown(null), [address]);
   const isOpen = useRef(false);
   useEffect(() => {
     isOpen.current = shown !== null;

@@ -18,7 +18,6 @@ import {
   resendInvitation,
 } from '../invitations.ts';
 import { endSession, listSessions } from '../sessions.ts';
-import { enableViewAsWriting, endViewAs, openViewAs, startViewAs, viewAsHistory } from '../view-as.ts';
 
 const id = z.strictObject({ id: z.string() });
 const invited = z.strictObject({ id: z.string(), email: z.string(), role: z.string() });
@@ -123,65 +122,6 @@ const member = group('main', 'member', {
   ],
 });
 
-const inOrg = z.strictObject({ org_id: z.uuid(), id: z.uuid() });
-const session = z.strictObject({ id: z.string(), ends_at: z.string(), reads_as_role: z.string() });
-const sessionOut = (ctx: WriteContext, row: { id: string; ends_at: Date; reads_as_role: string }) => {
-  ctx.record({ kind: 'support_session', id: row.id });
-  return { id: row.id, ends_at: row.ends_at, reads_as_role: row.reads_as_role };
-};
-
-const support = group('admin', 'support', {
-  'support.view_as_list': [
-    operation({
-      input: z.strictObject({}),
-      output: z.strictObject({ open: z.nullable(z.string()), reasons: z.array(z.string()) }),
-    }),
-    {
-      run: async (ctx: ReadContext) => ({
-        open: (await openViewAs(ctx, ctx.who.identity_id ?? ''))?.id ?? null,
-        reasons: (await viewAsHistory(ctx.trx, { limit: 50 })).map(({ reason }) => reason),
-      }),
-    },
-  ],
-  'support.view_as_start': [
-    operation({
-      input: z.strictObject({
-        org_id: z.uuid(),
-        reason: z.string(),
-        role: mainRoleSchema.default('viewer'),
-        membership_id: z.uuid().optional(),
-      }),
-      output: session,
-    }),
-    {
-      would,
-      run: async (ctx: WriteContext, input: { reason: string; role: 'viewer'; membership_id?: string }) =>
-        sessionOut(
-          ctx,
-          await startViewAs(ctx, {
-            reason: input.reason,
-            readsAsRole: input.role,
-            readsAsMembershipId: input.membership_id ?? null,
-          }),
-        ),
-    },
-  ],
-  'support.view_as_write_enable': [
-    operation({ input: inOrg.extend({ reason: z.string() }), output: session }),
-    {
-      run: async (ctx: WriteContext, input: { id: string; reason: string }) =>
-        sessionOut(ctx, await enableViewAsWriting(ctx, input)),
-    },
-  ],
-  'support.view_as_end': [
-    operation({ input: inOrg, output: session }),
-    {
-      run: async (ctx: WriteContext, input: { id: string }) =>
-        sessionOut(ctx, await endViewAs(ctx, input.id)),
-    },
-  ],
-});
-
 const customer = group('admin', 'customer', {
   'customer.invite': [
     operation({ input: z.strictObject({ org_id: z.uuid(), email: z.email() }), output: invited }),
@@ -213,7 +153,7 @@ const staff = group('admin', 'staff', {
 
 const own: Readonly<Record<Server, readonly RouteGroup[]>> = {
   main: [member],
-  admin: [support, customer, staff],
+  admin: [customer, staff],
 };
 
 export async function authLoaders(server: Server): Promise<GroupLoaders> {

@@ -695,27 +695,47 @@ describe('the daily round', () => {
     expect(told).not.toContain('A change that is still watched');
   });
 
-  test('has the place of a launch read ahead of its date', async () => {
-    const launch = async (values: Parameters<typeof entry>[0], due_date: string, state = 'scheduled') => {
-      const { venue } = await entry({ verify_state: 'verified', due_at: null, ...values });
+  test('has the place of a launch read ahead of its date, and the launch waits for that', async () => {
+    const launch = async (values: Parameters<typeof entry>[0], due_date: string, more: object = {}) => {
+      const { venue, site } = await entry({ verify_state: 'verified', due_at: null, ...values });
       const { id: product_id } = await buildProduct(world.app.build, { org_id: codonic.id });
-      await buildTask(world.app.build, {
+      const task = await buildTask(world.app.build, {
         org_id: codonic.id,
         product_id,
         kind: 'communities.launch_post',
         venue_id: venue.id,
         due_date,
-        state: state as 'scheduled',
+        state: 'scheduled',
+        ...more,
       });
-      return venue.id;
+      return { venue_id: venue.id, task_id: task.id, site };
     };
     const old = await launch({ last_verified_at: ago(20) }, '2027-01-19');
+    const asked = await launch({ last_verified_at: ago(20) }, '2027-01-19', { queue_group: 'post_by_hand' });
     const fresh = await launch({ last_verified_at: ago(3) }, '2027-01-19');
     const far = await launch({ last_verified_at: ago(20) }, '2027-02-19');
-    const over = await launch({ last_verified_at: ago(20) }, '2027-01-19', 'cancelled');
+    const over = await launch({ last_verified_at: ago(20) }, '2027-01-19', { state: 'cancelled' });
+    for (const { site } of [old, asked]) site.gone('/rules');
+    const taskOf = (id: string) => world.app.find('tasks', id);
     await round();
-    expect(await checked(old)).toEqual(['launch']);
-    for (const id of [fresh, far, over]) expect(await checked(id)).toEqual([]);
+    const held_reason = 'the rules of its place are read again before the launch';
+    for (const { venue_id, task_id } of [old, asked]) {
+      expect((await checksOf(venue_id)).map(({ trigger }) => trigger)).toEqual(['launch']);
+      expect(await taskOf(task_id)).toMatchObject({ state: 'held', held_reason });
+    }
+    for (const { venue_id, task_id } of [fresh, far, over]) {
+      expect(await checked(venue_id)).toEqual([]);
+      expect((await taskOf(task_id))?.held_reason).toBeNull();
+    }
+    // Another cause that ends lets it go no sooner.
+    await world.rows(sql`update venues set verify_state = 'due', due_at = ${ago(1)} where id = ${old.venue_id}`);
+    for (const { venue_id, site } of [old, asked]) {
+      site.serve('/rules', 'The rules of this forum. Be kind to each other. Two links in a post are allowed.');
+      stands(site);
+      await check(venue_id, { trigger: 'launch' });
+    }
+    expect(await taskOf(old.task_id)).toMatchObject({ state: 'scheduled', held_reason: null });
+    expect(await taskOf(asked.task_id)).toMatchObject({ state: 'needs_person', queue_group: 'post_by_hand' });
   });
 });
 

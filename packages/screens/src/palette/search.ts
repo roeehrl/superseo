@@ -19,6 +19,22 @@ export function matches(words: string, ...texts: readonly string[]): boolean {
     .every((word) => all.includes(word));
 }
 
+/** A name in parts, with those that were typed told apart. A word of an operation is typed with a space or without. */
+export function inParts(
+  name: string,
+  typed: string,
+): readonly { readonly text: string; readonly isTyped: boolean }[] {
+  const words = plain(typed)
+    .split(/\s+/)
+    .filter((word) => word !== '')
+    .map((word) => word.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (words.length === 0) return [{ text: name, isTyped: false }];
+  return name
+    .split(new RegExp(`(${words.join('|')})`, 'i'))
+    .map((text, place) => ({ text, isTyped: place % 2 === 1 }))
+    .filter(({ text }) => text !== '');
+}
+
 /** A name that begins with the words goes first, then one that has them, then a sentence that does. */
 function rankOf(words: string, name: string): number {
   const [typed, held] = [plain(words).replaceAll(' ', '_'), plain(name)];
@@ -69,6 +85,27 @@ export function addressWith(screen: ScreenInfo, known: Readonly<Record<string, s
   } catch {
     return null;
   }
+}
+
+/**
+ * Where a person finds a screen: its own address, or that of what it is part of where it needs a record that nobody
+ * named. Null for a name that is no screen of this app, such as the page's own half of an agent that shows.
+ */
+export function addressNear(
+  app: AppDefinition,
+  name: string,
+  known: Readonly<Record<string, string>>,
+): { readonly name: string; readonly address: string } | null {
+  const seen = new Set<string>();
+  for (let next: string | null = name; next !== null && !seen.has(next); ) {
+    seen.add(next);
+    const screen = screenOf(app, next);
+    if (screen === undefined) return null;
+    const address = addressWith(screen, known);
+    if (address !== null) return { name: next, address };
+    next = screen.parent;
+  }
+  return null;
 }
 
 export function findScreens(options: {

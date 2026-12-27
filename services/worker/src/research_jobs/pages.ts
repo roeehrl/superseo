@@ -1,5 +1,6 @@
 /** The pages of a research run: read as a stranger sees them, and kept where the evidence of a check is shown. */
 import { createHash } from 'node:crypto';
+import { knowledgeCaptureKey } from '@superseo/api/knowledge';
 import { cleanOutside } from '@superseo/guardrails/outside';
 import type { JobContext } from '../context.ts';
 import { isLater, type ReadPage, readPage, type UnreadPage } from '../reading/index.ts';
@@ -30,19 +31,6 @@ export interface KeptPage {
   readonly read_at: string;
   readonly capture_key: string;
 }
-
-/**
- * Where the text of a source stands that a run read for the shared knowledge. A source names its page and the day of
- * its reading, and with the run, or the item of a "still true", these are the whole key: no row has to hold it.
- */
-export const knowledgeCaptureKey = (
-  /**
-   * Of a proposal its `origin_run_id`, or its own id where no run made it. Of an item that was found still true, the
-   * id of the item.
-   */
-  readBy: string,
-  { url, read_on }: { readonly url: string; readonly read_on: string },
-): string => `platform/knowledge/${readBy}/${shortHash(url.replace(/\/$/, ''))}-${read_on}.txt`;
 
 /** Keeps the pages behind what a run says of the shared knowledge. `urls`: only these, where they are given. */
 export async function keepSources(

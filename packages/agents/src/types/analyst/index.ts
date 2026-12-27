@@ -4,7 +4,7 @@ import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
-import { type Row, read, readAll, referenceOf, rowsOf, textOf } from '../shared.ts';
+import { type Row, read, readAll, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
 import { insightProblems, rowNames, rowsForTable, rowsOfSeen, saysRank, type TableRow } from './table.ts';
 
 const words = z.string().trim().min(1).max(1_000);
@@ -37,6 +37,8 @@ const insightSchema = z.strictObject({
   replaces_id: idSchema.nullable(),
   /** The insight that a person disputes holds, and this is it again with an answer to the objection. */
   answers_objection: z.boolean(),
+  /** It is the check of what an applied lesson predicted, at the reading of a block. */
+  checks_lesson: z.strictObject({ lesson_id: idSchema, held: z.boolean() }).nullable().default(null),
 });
 export type Insight = z.infer<typeof insightSchema>;
 const insightsSchema = z.strictObject({ insights: z.array(insightSchema) });
@@ -69,6 +71,8 @@ const revisionsSchema = z.strictObject({
     z.strictObject({
       statement: z.string().min(1),
       change: z.string().min(1),
+      /** What the next readings should show if it is right. */
+      prediction: z.string().trim().min(3).max(600).nullable().default(null),
       insights: z.array(z.string()).min(1),
     }),
   ),
@@ -108,7 +112,8 @@ export default defineAgentType({
       'When two sources disagree, show both and call no change real. When the window is not complete, say that it is early.',
       'Name the other explanations you weighed.',
       'A revision rests on an insight of this run, names one subject, and says plainly what it changes, what should happen, what could go wrong and how it is taken back. At most three for a campaign, and one for a page or a listing.',
-      'Propose a lesson only for what should change how agents write or plan, with the insights behind it.',
+      'Propose a lesson only for what should change how agents write or plan, with the insights behind it, and say what the next readings should show if it is right.',
+      'At the reading of a block, check the prediction of each applied lesson that you are given: write one insight with checks_lesson, and say whether it held, resting on the rows that show it. Where the rows are too few to say, leave it for the next reading.',
       'Where a person disputes an insight, weigh the objection against the evidence. If the insight holds, write it again with answers_objection and answer the objection in the reason. If it does not, write what holds in its place and name it in replaces_id.',
       'Nothing to say is a good reading: return empty lists.',
     ],
@@ -127,7 +132,8 @@ export default defineAgentType({
         ? []
         : [`A person disputes the insight ${disputed_insight_id}. Answer the objection.`]),
     ].join('\n'),
-  async gather({ campaign_id, window, checks = [], tests = [], disputed_insight_id }, about, kit) {
+  async gather(brief, about, kit) {
+    const { campaign_id, window, checks = [], tests = [], disputed_insight_id, reading_id } = brief;
     const { productId, campaignId } = about;
     const of = productId === null ? {} : { product_id: productId };
     const span = window === undefined ? {} : { window: `${window.from}_${window.to}` };
@@ -146,6 +152,18 @@ export default defineAgentType({
             ({ id }) => id === disputed_insight_id,
           );
     const lessons = await read(kit, 'lesson.list', of);
+    // What an applied lesson predicted is checked at the reading of a block, and at no other look (16 section 7.3).
+    const predictions =
+      reading_id === undefined
+        ? []
+        : (await readAll(kit, 'lesson.list', { ...of, state: 'applied' })).flatMap((lesson) => {
+            const id = textOf(lesson, 'id');
+            const text = textOf(rowOf(lesson, 'prediction'), 'text');
+            return id === null || text === null
+              ? []
+              : [{ id, lesson: textOf(lesson, 'statement') ?? '', predicts: text }];
+          });
+    const toCheck = new Set(predictions.map(({ id }) => id));
     const table = [
       ...rowsForTable([...metrics, ...rowsOf(shares?.data)]),
       ...rowsOfSeen('check', checks),
@@ -163,6 +181,11 @@ export default defineAgentType({
         ...referenceOf('The campaign', held),
         ...referenceOf('Earlier insights', earlier),
         ...referenceOf("The organization's lessons", lessons),
+        ...(predictions.length === 0
+          ? []
+          : referenceOf('What the applied lessons predicted, to be checked at this reading', {
+              predictions,
+            })),
         ...(await knowledgeFor(kit, { query: 'How to read these numbers', surface: 'measure' })),
       ],
       check(name, value) {
@@ -181,6 +204,17 @@ export default defineAgentType({
           for (const { insight, problems } of answered) {
             if (insight.answers_objection && insight.replaces_id !== null)
               problems.push('an insight is kept or replaced, and not both');
+          }
+          const checked = new Set<string>();
+          for (const { insight, problems } of judged) {
+            const { checks_lesson, confidence, kind } = insight;
+            if (checks_lesson === null) continue;
+            const { lesson_id } = checks_lesson;
+            if (!toCheck.has(lesson_id)) problems.push('no lesson of this name is to be checked here');
+            else if (checked.has(lesson_id)) problems.push('the lesson is checked already');
+            else if (confidence === 'too_few_to_tell' || kind === 'missing_number')
+              problems.push('too few numbers say nothing about a lesson. Leave checks_lesson out');
+            checked.add(lesson_id);
           }
           const good = judged.filter(({ problems }) => problems.length === 0).map(({ insight }) => insight);
           kept = new Set(good.map(({ key }) => key));
@@ -261,11 +295,12 @@ export default defineAgentType({
             ...revision,
           });
         }
-        for (const { insights: keys, ...lesson } of lessons.filter(isBased)) {
+        for (const { insights: keys, prediction, ...lesson } of lessons.filter(isBased)) {
           await kit.call('lesson.propose', {
             product_id: productId,
             run_id: runId,
             insight_ids: idsOf(keys),
+            ...(prediction === null ? {} : { prediction }),
             ...lesson,
           });
         }

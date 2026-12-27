@@ -48,7 +48,7 @@ async function askForReview(desk: Desk, venueId: string, name: string, since: Da
     if (product_id === null) continue;
     await raiseTask(desk.call, {
       product_id,
-      kind: 'communities.venue_review',
+      kind: 'knowledge.override_review',
       title: `Look at your own rule for ${name}`,
       reason: 'The rulebook’s entry changed, and your organization has a rule of its own on top of it.',
       record: { kind: 'org_venue_override', id },

@@ -23,6 +23,7 @@ import { asJob } from '../machines/call.ts';
 import { type Act, actOf } from '../release/desk.ts';
 import { takeOff } from './lift.ts';
 import { byRecipient, type EntryRow, type EntrySource, entryName, putOnList, wroteSince } from './list.ts';
+import { optOutHeader } from './opt-out-host.ts';
 import { type OptOutWords, optOutWords } from './opt-out-words.ts';
 import { keepTextsOfFewer } from './text-draft.ts';
 
@@ -355,6 +356,7 @@ export default definePlugin({
         .code(code)
         .type('text/html; charset=utf-8')
         .header('content-security-policy', pagePolicy(null))
+        .header(optOutHeader, new URL(api.config.apiOrigin).host)
         .send(body);
 
     /** Redis that is away stops no opt-out. */

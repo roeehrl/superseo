@@ -568,6 +568,7 @@ export interface BrowserSessions {
   step_count: Generated<number>;
   task_id: string | null;
   updated_at: Generated<Timestamp>;
+  venue_id: string | null;
   waits_for: string | null;
 }
 
@@ -2169,6 +2170,8 @@ export interface OrgLessons {
   state: Generated<string>;
   statement: string;
   updated_at: Generated<Timestamp>;
+  withheld_at: Timestamp | null;
+  withheld_reason: string | null;
 }
 
 export interface OrgSettings {

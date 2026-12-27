@@ -109,11 +109,20 @@ export async function buildSharedRecord(ctx: ReadContext, lesson: LessonRow): Pr
 export const storedSharedRecord = (lesson: Pick<LessonRow, 'shared_payload'>): SharedLesson | null =>
   lesson.shared_payload === null ? null : sharedLessonSchema.parse(lesson.shared_payload);
 
+/** `org_lessons.withheld_reason`. What the check found is not said here either (16 section 9.4). */
+const withheld: Readonly<Record<string, string>> = {
+  not_whole: 'What it rests on does not fill the record, so nothing left.',
+  nothing_general: 'Nothing general was left of it without names and numbers, so nothing left.',
+  names: 'Its sentence could not be written without a name, a number or a quote of yours, so nothing left.',
+  could_identify:
+    'A second check could not rule out that a reader would know your organization by it, so nothing left.',
+};
+
 export type SharingStatus = 'left' | 'would_leave' | 'stays';
 
 /** Whether it left, will leave or stays, and why. 16 section 9.1. */
 export function sharingOf(
-  lesson: Pick<LessonRow, 'state' | 'shared_at' | 'prediction_held' | 'prediction_failures'>,
+  lesson: Pick<LessonRow, 'state' | 'shared_at' | 'prediction_held' | 'prediction_failures' | 'withheld_reason'>,
   isOn: boolean,
 ): { status: SharingStatus; why: string } {
   if (lesson.shared_at !== null) return { status: 'left', why: 'This record left the organization.' };
@@ -129,6 +138,10 @@ export function sharingOf(
       status: 'would_leave',
       why: 'It leaves once it is applied and has held at one further reading.',
     };
+  }
+  if (lesson.withheld_reason !== null) {
+    const why = withheld[lesson.withheld_reason];
+    return { status: 'stays', why: `${why} It is checked again after the next reading at which it holds.` };
   }
   if (lesson.prediction_held === true) {
     return { status: 'would_leave', why: 'It has held at one further reading, and leaves next.' };

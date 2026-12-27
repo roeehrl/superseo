@@ -404,9 +404,20 @@ describe('lesson.share', () => {
 
   test('stays where nothing general is left, or where the judge is not sure', async () => {
     const { lesson } = await held();
+    const withheld = async (reason: string) =>
+      expect(await lessonOf(lesson.id)).toMatchObject({
+        withheld_reason: reason,
+        withheld_at: world.app.clock.now(),
+      });
     answers(null);
     await run(kind, lesson.id);
     await stays(lesson.id);
+    await withheld('nothing_general');
+    // The one sentence that comes back names the community.
+    answers('Answers at r/quill are kept.');
+    await run(kind, lesson.id);
+    await stays(lesson.id);
+    await withheld('names');
     for (const [choice, confidence] of [
       ['yes', 0.9],
       ['unsure', 0.9],
@@ -415,7 +426,16 @@ describe('lesson.share', () => {
       answers(claim, choice, confidence);
       await run(kind, lesson.id);
       await stays(lesson.id);
+      await withheld('could_identify');
     }
+    // A later reading has it judged again, and what kept it back is gone.
+    answers(claim);
+    await run(kind, lesson.id);
+    expect(await lessonOf(lesson.id)).toMatchObject({
+      state: 'waiting_review',
+      withheld_reason: null,
+      withheld_at: null,
+    });
   });
 
   test('nothing leaves while sharing is off, also when it is turned off meanwhile', async () => {
@@ -446,6 +466,7 @@ describe('lesson.share', () => {
       await run(kind, lesson.id);
       await stays(lesson.id);
     }
+    expect(await lessonOf(bare.lesson.id)).toMatchObject({ withheld_reason: 'not_whole' });
     expect(world.asked('orchestrator.generalize')).toEqual([]);
   });
 

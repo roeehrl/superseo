@@ -112,7 +112,7 @@ const sampleRecordOf: Readonly<Record<Exclude<keyof typeof recordOf, 'venue'>, s
   thread: sampleIds.mailThreads.vindfang,
 };
 
-async function withRecord(platform: Platform, address: string): Promise<string> {
+async function withRecord(platform: Platform, address: string, withSample: boolean): Promise<string> {
   let filled = address;
   for (const [whole, param = ''] of address.matchAll(/\[(\w+)\]/g)) {
     if (withSample && Object.hasOwn(sampleRecordOf, param)) {
@@ -221,7 +221,7 @@ const fillOf = ({ name, app }: Target): string => at(`../../../${app}/e2e/shots/
  * The records of one screen, where its folder has a file for it: `e2e/shots/<Name>.ts`. It makes products and work
  * of its own, so it is for the organizations as they begin, and not for the sample world.
  */
-async function fillFor(target: Target, platform: Platform): Promise<void> {
+async function fillFor(target: Target, platform: Platform, withSample: boolean): Promise<void> {
   const file = fillOf(target);
   if (withSample || !existsSync(file)) return;
   const { default: fill } = (await import(file)) as { default: Fill };
@@ -238,8 +238,8 @@ const targets = positionals.map((name) => {
   const target = find(name);
   return { ...target, someone: visitorOf(target) };
 });
-/** One platform serves every picture of a call, so one screen without a file of its own asks for the sample. */
-const withSample = values.sample || targets.some((target) => !existsSync(fillOf(target)));
+/** A screen with a file of its own in e2e/shots is drawn over that, until `--sample` says otherwise. */
+const isOverSample = (target: Target) => values.sample || !existsSync(fillOf(target));
 mkdirSync(folder, { recursive: true });
 /** The four screens whose night is drawn have a mockup of it. The others are drawn by the same rule. */
 const mockupOf = ({ name }: Target) => (values.night ? `${name}Night` : name);
@@ -253,44 +253,55 @@ const mockups = JSON.parse(
 const apps = [...new Set(targets.map(({ app }) => app))];
 prepareServices();
 prepareBuilds(apps);
-const platform = await startPlatform({ builds: apps, sample: withSample });
 let failed = 0;
-try {
-  const browser = await chromium.launch(browserOptions(platform.edge));
+const log: string[] = [];
+/** The pictures over the sample world, or those over the organizations as they begin, on a platform of their own. */
+async function takeAll(theirs: typeof targets, sample: boolean): Promise<void> {
+  if (theirs.length === 0) return;
+  const platform = await startPlatform({ builds: apps, sample });
   try {
-    for (const target of targets) {
-      const mockup = mockups[mockupOf(target)];
-      if (mockup === undefined) throw new Error(`No mockup of ${target.name}`);
-      const height = await takeMockup(browser, target.name, mockup);
-      const problems = createProblems();
-      const visitors = createVisitors({ browser, platform, problems });
-      try {
-        await fillFor(target, platform);
-        const page = await visitors.open(target.someone, {
-          app: target.app,
-          at: values.at ?? (await withRecord(platform, target.address)),
-          phone: target.phone,
-          size: { width: mockup.width, height },
-          theme: values.night ? 'night' : 'day',
-        });
-        await settle(page);
-        await page.setViewportSize({ width: mockup.width, height });
-        await picture(page, join(folder, `${target.name}.app.png`));
-        await page.context().close();
-        await sideBySide(browser, target.name, mockup.width, height);
-        process.stdout.write(`${join(folder, `${target.name}.both.png`)}  ${mockup.width} x ${height}\n`);
-      } catch (error) {
-        failed += 1;
-        process.stdout.write(`${target.name}: ${error instanceof Error ? error.message : String(error)}\n`);
+    const browser = await chromium.launch(browserOptions(platform.edge));
+    try {
+      for (const target of theirs) {
+        const mockup = mockups[mockupOf(target)];
+        if (mockup === undefined) throw new Error(`No mockup of ${target.name}`);
+        const height = await takeMockup(browser, target.name, mockup);
+        const problems = createProblems();
+        const visitors = createVisitors({ browser, platform, problems });
+        try {
+          await fillFor(target, platform, sample);
+          const page = await visitors.open(target.someone, {
+            app: target.app,
+            at: values.at ?? (await withRecord(platform, target.address, sample)),
+            phone: target.phone,
+            size: { width: mockup.width, height },
+            theme: values.night ? 'night' : 'day',
+          });
+          await settle(page);
+          await page.setViewportSize({ width: mockup.width, height });
+          await picture(page, join(folder, `${target.name}.app.png`));
+          await page.context().close();
+          await sideBySide(browser, target.name, mockup.width, height);
+          process.stdout.write(`${join(folder, `${target.name}.both.png`)}  ${mockup.width} x ${height}\n`);
+        } catch (error) {
+          failed += 1;
+          process.stdout.write(`${target.name}: ${error instanceof Error ? error.message : String(error)}\n`);
+        }
+        for (const problem of problems.heard) process.stdout.write(`${target.name}: ${problem}\n`);
+        failed += problems.heard.length;
       }
-      for (const problem of problems.heard) process.stdout.write(`${target.name}: ${problem}\n`);
-      failed += problems.heard.length;
+    } finally {
+      await browser.close();
     }
+    log.push(...platform.log);
   } finally {
-    await browser.close();
+    await platform.close();
   }
-  writeFileSync(join(folder, 'platform.log'), platform.log.join(''));
-} finally {
-  await platform.close();
 }
+await takeAll(
+  targets.filter((target) => !isOverSample(target)),
+  false,
+);
+await takeAll(targets.filter(isOverSample), true);
+writeFileSync(join(folder, 'platform.log'), log.join(''));
 process.exitCode = failed === 0 ? 0 : 1;

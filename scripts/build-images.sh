@@ -11,7 +11,7 @@
 # PLATFORM is what the server runs on, linux/amd64 or linux/arm64: this machine's own without it. BUILD_CA=<file> names
 # the certificate of a proxy that the builder is behind. One package is in a private repository, so a build needs
 # NIMERPAY_REPOSITORY_KEY_FILE=<file> or NIMERPAY_REPOSITORY_KEY (scripts/private-packages.sh). It gets it as a secret, which
-# is in no layer. The images app and broker hold that package, so they are pushed only where nobody else can read them.
+# is in no layer. The image app holds that package, so it is pushed only where nobody else can read it.
 # The runner has a version of its own, and is built as
 # services/broker/README.md says.
 set -euo pipefail

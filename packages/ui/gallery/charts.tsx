@@ -622,6 +622,7 @@ export const pieces: readonly Piece[] = [
           { label: 'Good', tone: 'fair', mark: 'dot' },
           { label: 'Held', tone: 'watch', mark: 'ring' },
           { label: 'Refused', tone: 'foul', mark: 'diamond' },
+          { label: 'Stopped itself', tone: 'ours', mark: 'square' },
         ]}
       />
     ),

@@ -24,9 +24,9 @@ export interface Formatter {
   shareWithRange(share: number, low: number, high: number): string;
   /** Millionths of a unit of money, as every `_micros` field holds it. Dollars unless it says otherwise. */
   money(micros: number, currency?: string): string;
-  /** "Thu 14 Jan". */
+  /** "Thu 14 Jan". A day of the calendar, `2027-01-14`, is that day in every time zone. */
   day(moment: Date | string): string;
-  /** "14 Jan 2027". */
+  /** "14 Jan 2027". It takes a day of the calendar too. */
   date(moment: Date | string): string;
   /** "08:21". */
   time(moment: Date | string): string;
@@ -36,6 +36,9 @@ export interface Formatter {
   duration(ms: number, style?: 'long' | 'short'): string;
   list(items: readonly string[], type?: 'conjunction' | 'disjunction' | 'unit'): string;
 }
+
+/** `2027-01-14` is no moment. Read as one it is midnight in UTC, which is the day before in half of the world. */
+const isDay = (moment: Date | string) => typeof moment === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(moment);
 
 export function createFormatter(locale: AnyLocale, options: FormatOptions = {}): Formatter {
   if (locale === pseudoLocale.key) {
@@ -51,6 +54,7 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
   }
   const { intl } = localeEntry(locale);
   const timeZone = options.timeZone ?? 'UTC';
+  const zoneOf = (moment: Date | string) => (isDay(moment) ? 'UTC' : timeZone);
 
   const number = (value: number, more: Intl.NumberFormatOptions = {}) =>
     new Intl.NumberFormat(intl, more).format(value);
@@ -62,7 +66,7 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
   /** The parts of a moment in the zone, so that the order of the English forms is the design's own. */
   function parts(moment: Date | string): Record<string, string> {
     const format = new Intl.DateTimeFormat(intl, {
-      timeZone,
+      timeZone: zoneOf(moment),
       weekday: 'short',
       day: 'numeric',
       month: 'short',
@@ -77,7 +81,7 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
   const day = (moment: Date | string) => {
     if (locale !== 'en') {
       return new Intl.DateTimeFormat(intl, {
-        timeZone,
+        timeZone: zoneOf(moment),
         weekday: 'short',
         day: 'numeric',
         month: 'short',
@@ -100,9 +104,12 @@ export function createFormatter(locale: AnyLocale, options: FormatOptions = {}):
       number(micros / 1_000_000, { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }),
     day,
     date: (moment) =>
-      new Intl.DateTimeFormat(intl, { timeZone, day: 'numeric', month: 'short', year: 'numeric' }).format(
-        new Date(moment),
-      ),
+      new Intl.DateTimeFormat(intl, {
+        timeZone: zoneOf(moment),
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }).format(new Date(moment)),
     time,
     dateTime: (moment) => `${day(moment)}, ${time(moment)}`,
     duration(ms, style = 'long') {

@@ -6,7 +6,7 @@
  *
  * It also fails for what axe does not measure (17 sections 3, 7 and 9): a ring of focus that does not stand out
  * from its ground three to one, a control on a phone that is smaller than 44 by 44 points, a diagram that is still
- * cut after "All of it", and one that is cut and does not say so.
+ * cut after "All of it", one that is cut and does not say so, and words that go on under the edge of a card.
  */
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
@@ -126,6 +126,35 @@ const smallControls = (page: Page) =>
       );
   });
 
+/** Words that go on under the edge of what they stand in. A page that is too wide shows, and these do not. */
+const cutWords = (page: Page) =>
+  page.evaluate(() => {
+    const cut: string[] = [];
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = words.nextNode(); node !== null; node = words.nextNode()) {
+      const own = node.parentElement;
+      if (own === null || node.textContent?.trim() === '' || !own.checkVisibility()) continue;
+      // A diagram that is wider than its window is looked at by itself.
+      if (own.closest('svg, input, textarea, [aria-hidden=true], [data-stage]')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const { left, right, width } = range.getBoundingClientRect();
+      if (width === 0) continue;
+      for (let around: Element | null = own; around !== null; around = around.parentElement) {
+        const { overflowX, textOverflow } = getComputedStyle(around);
+        // What scrolls shows the rest, and three dots say that there is more. So does a clip of one point, which is
+        // for whoever listens.
+        if (['auto', 'scroll'].includes(overflowX) || textOverflow === 'ellipsis') break;
+        const edge = around.getBoundingClientRect();
+        if (overflowX === 'visible') continue;
+        if (edge.width > 1 && (right > edge.right + 1 || left < edge.left - 1))
+          cut.push(node.textContent?.slice(0, 80) ?? '');
+        break;
+      }
+    }
+    return cut;
+  });
+
 /** The diagrams that are wider than their window. */
 async function cutDiagrams(page: Page) {
   const { found, cut } = await page.evaluate(() => {
@@ -155,6 +184,7 @@ async function look(page: Page, name: string) {
       wrong.push(`    ${node.html.slice(0, 220)}\n      ${node.any[0]?.message ?? ''}`);
   }
   for (const ring of await faintRings(page)) wrong.push(`${name}: a ring of focus is faint, ${ring}`);
+  for (const words of await cutWords(page)) wrong.push(`${name}: words are cut at an edge: ${words}`);
   if (page.viewportSize()?.width === 390)
     for (const control of await smallControls(page))
       wrong.push(`${name}: too small for a finger, ${control}`);

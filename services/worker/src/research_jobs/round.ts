@@ -7,6 +7,8 @@
  *   a launch that comes near        "The entry must have been verified within 14 days of the launch date. A run reads
  *                                   it again ahead of the date" (13 section 8)
  */
+import { actOf } from '@superseo/api/domain/release/desk';
+import { holdUnreadLaunches, launchAheadDays } from '@superseo/api/domain/tasks_drafts/let-go';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
@@ -17,8 +19,8 @@ import type { JobContext } from '../context.ts';
 const againDays = 14;
 /** The oldest first, so that a rulebook that nobody has read yet is read over some days, and not in one night. */
 const entriesOfADay = 25;
-/** A launch is looked at this long ahead, and a check that found nothing is tried again on the way. */
-const launchAheadDays = 10;
+/** A check of the place of a launch that found nothing is tried again on the way. */
+const launchLateDays = 14;
 const launchFreshDays = 14;
 const launchAgainDays = 3;
 
@@ -59,13 +61,23 @@ async function openEntries(call: PortCall<Trx>): Promise<number> {
   return rows.length;
 }
 
-/** The entries of an organization's launches that the date asks to have read again. */
+/** An entry was read and stands, so the launches that waited for it go on. */
+export const launchesGoOn = (call: PortCall<Trx>, id: string) =>
+  call.enqueue({
+    kind: 'venue.apply_change',
+    payload: { venue_id: id, stage: 'verified' },
+    key: `venue.apply_change:${id}:verified`,
+  });
+
+/** The entries of an organization's launches that the date asks to have read again. The launch waits for it. */
 async function beforeLaunches(call: PortCall<Trx>): Promise<void> {
+  await holdUnreadLaunches(actOf(call));
   const { rows } = await sql<{ id: string }>`
     select distinct v.id from tasks t join venues v on v.id = t.venue_id
     where t.org_id = ${call.orgId}::uuid and t.kind = 'communities.launch_post'
       and t.state in ('scheduled', 'preparing', 'needs_person', 'held')
-      and t.due_date between (app.now() at time zone 'UTC')::date
+      -- One whose day passed while it waited goes on all the same once its place was read.
+      and t.due_date between (app.now() at time zone 'UTC')::date - ${launchLateDays}::int
         and (app.now() at time zone 'UTC')::date + ${launchAheadDays}::int
       and (v.verify_state <> 'verified' or v.last_verified_at is null
         or (v.last_verified_at at time zone 'UTC')::date < t.due_date - ${launchFreshDays}::int)

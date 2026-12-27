@@ -1,8 +1,6 @@
-/** Both servers with their MCP endpoint, and the two clients that call it: a scripted one and the official one. */
-import { readFileSync } from 'node:fs';
 import { createTestApp, people, type TestApp, type TestAppOptions } from '@superseo/api/testing';
 import type { Server } from '@superseo/api-contract/ops';
-import { namedOperations, prefixes, toolsOf } from '@superseo/mcp';
+import { prefixes } from '@superseo/mcp';
 import { connectOfficialClient } from '@superseo/mcp/testing';
 import { createTestIds } from '@superseo/testing';
 import {
@@ -116,37 +114,4 @@ export function mcpOf(app: TestApp, faults: readonly string[] = []): McpTest {
       }),
     close: () => app.close(),
   };
-}
-
-const unbuilt = JSON.parse(
-  readFileSync(new URL('../../routes/unbuilt.generated.json', import.meta.url), 'utf8'),
-) as Record<Server, string[]>;
-
-/** The operations of these that have no handler yet. Their tests begin to run when the last one has. */
-export const waitsFor = (server: Server, ...operations: string[]): string[] =>
-  operations.filter((name) => unbuilt[server].includes(name));
-
-/** The same for everything that a tool runs. */
-export function toolWaitsFor(server: Server, ...tools: string[]): string[] {
-  return tools.flatMap((name) => {
-    const tool = toolsOf[server].find((entry) => entry.name === name);
-    if (tool === undefined) throw new Error(`There is no tool ${name}`);
-    return waitsFor(server, ...(namedOperations(tool) ?? []));
-  });
-}
-
-/** Those of these operations that have a handler, whatever the list of what is unbuilt says. */
-export async function builtOf(
-  app: TestApp,
-  server: Server,
-  operations: readonly string[],
-): Promise<string[]> {
-  const { routes } = app[server].api;
-  const found: string[] = [];
-  for (const name of new Set(operations)) {
-    const entry = routes.entry(name);
-    if (entry === undefined) throw new Error(`There is no operation ${name}`);
-    if (!('unbuilt' in (await routes.load(entry)).handler)) found.push(name);
-  }
-  return found;
 }

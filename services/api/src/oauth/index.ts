@@ -3,7 +3,6 @@ export {
   type Authenticated,
   authenticateAgent,
   type Challenge,
-  needsLevel,
   sendChallenge,
   touch,
 } from './bearer.ts';

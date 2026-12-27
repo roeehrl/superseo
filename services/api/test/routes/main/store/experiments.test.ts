@@ -6,7 +6,6 @@ import { buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { builtOf, waitsFor } from '../../../../src/mcp/test/app.ts';
 import { day, matters, org_id, type StoreWorld, storeWorld } from './world.ts';
 
 let app: TestApp;
@@ -529,8 +528,7 @@ describe('store.experiment_start', () => {
     });
   });
 
-  const sendBack = waitsFor('main', 'approval.send_back');
-  test.skipIf(sendBack.length > 0)('sent back is a plan again', async () => {
+  test('sent back is a plan again', async () => {
     const made = await world.planned(await world.listed());
     const approval_id = await world.ask('store.experiment_start', made.id);
     await app.as.owner.ok('approval.send_back', { approval_id, note: 'Not now' } as never);
@@ -539,10 +537,6 @@ describe('store.experiment_start', () => {
       start_request: { approval_id, state: 'sent_back' },
     });
   });
-});
-
-test('no test is skipped for an operation that is built', async () => {
-  expect(await builtOf(app, 'main', waitsFor('main', 'approval.send_back'))).toEqual([]);
 });
 
 describe('store.experiment_stop', () => {

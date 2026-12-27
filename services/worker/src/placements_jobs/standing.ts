@@ -4,6 +4,7 @@
  */
 import { runwayJob } from '@superseo/api/domain/runway/index';
 import { activityOf, askForLook, type findAccount, holdTasks } from '@superseo/api/placements';
+import { readAgainAfter } from '@superseo/api/venues';
 import { json } from '@superseo/db';
 import type { WriteContext } from '../api.ts';
 
@@ -23,6 +24,8 @@ export async function warnAccount(
     readonly held: Held | null;
     readonly why: string;
     readonly product_id?: string;
+    /** The community whose moderator warned it. */
+    readonly venue_id?: string;
   },
 ): Promise<void> {
   const { warned_at } = activityOf(account);
@@ -47,5 +50,9 @@ export async function warnAccount(
   await ctx.trip('account_warning', { kind: 'account', id: account.id });
   await holdTasks(ctx, account.id, 'warned');
   await askForLook(ctx, account, `${warned.why} Its tasks wait until you decide.`, warned.product_id);
+  // The rules may have changed, of the network and of the community that warned it (16 section 12).
+  for (const id of new Set([account.venue_id, warned.venue_id ?? account.venue_id])) {
+    await readAgainAfter(ctx, id, 'account_warning');
+  }
   await ctx.enqueue(runwayJob(ctx.orgId));
 }

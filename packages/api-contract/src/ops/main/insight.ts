@@ -175,6 +175,11 @@ export default mainContracts('insight', {
       replaces_id: idSchema.nullable().optional(),
       /** A disputed insight that is kept: it is written again, and answers the objection. */
       answers_id: idSchema.nullable().optional(),
+      /**
+       * The insight is the check of what a lesson predicted, at the reading of `reading_id`: whether it held. A
+       * lesson that fails twice is put up for rollback. Only an agent of the platform says it.
+       */
+      checks_lesson: z.strictObject({ lesson_id: idSchema, held: z.boolean() }).nullable().optional(),
     }),
     output: insightSchema,
     show: { result: { screen: 'Insights', params: { insight: 'data.id' } } },

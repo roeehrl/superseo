@@ -34,14 +34,16 @@ const timeoutMs = 15_000;
 const blockedMs = 15 * 60_000;
 /** After a captcha that comes now and then, and passes within seconds. */
 const captchaMs = 4_000;
+/** No engine shows a captcha sooner. What SearXNG says by itself takes it a few milliseconds. */
+const askedMs = 50;
 
 /**
- * What is counted is each question to the instance: a search that met a captcha asks two. Those of the platform itself,
+ * What is counted is each request to the instance: a search that met a captcha makes two. Those of the platform itself,
  * such as of a research run, are no organization's.
  */
 const counted: AppQuota = {
   name: 'Web search',
-  unit: 'questions to the search engines today for organizations',
+  unit: 'requests today for organizations',
   of: 'app',
   limit: null,
   ends: nextUtcMidnight,
@@ -166,6 +168,10 @@ function answeredBy(headers: Headers): string[] | null {
   return timing === null ? null : [...timing.matchAll(/\btotal_\d+_([^;,]+)/g)].map(([, name = '']) => name);
 }
 
+/** How long SearXNG took for all of it. Infinity: something took the header away. */
+const tookMs = (headers: Headers): number =>
+  Number(/\btotal;dur=([\d.]+)/.exec(headers.get('server-timing') ?? '')?.[1] ?? Infinity);
+
 const listOf = (unanswered: readonly Unanswered[]): string =>
   unanswered.map(({ engine, why }) => `${engine} (${why})`).join(', ');
 
@@ -190,7 +196,7 @@ function siteOf(term: string): Site | null {
   const { hostname, pathname, search: more } = new URL(address);
   // A star elsewhere stands for anything. One word alone is a name to one engine and an ending to another.
   if (!/^[a-z\d.-]+$/.test(hostname) || `${pathname}${more}`.includes('*')) return null;
-  if (!hostname.includes('.') && !isUnder) return null;
+  if (!name.split('/')[0]?.includes('.') && !isUnder) return null;
   // `pinterest.*` is every country's: without its star it would be another name.
   if (name.endsWith('*') && !name.includes('/')) return null;
   return { host: hostname.replace(/^www\./, ''), path: `${pathname}${more}`.toLowerCase() };
@@ -202,7 +208,8 @@ function siteOf(term: string): Site | null {
  */
 function sitesOf(query: string): Site[] {
   // What stands in quotes is searched for as it is, but for the quotes of `site:"example.com"`.
-  const tokens = query.replace(/(?<!site:)"[^"]*"/gi, ' "" ').match(/[-+]?\(|\)|[^\s()]+/g) ?? [];
+  const bare = query.replace(/(site:"[^"]*"?)|"[^"]*"?/gi, (_, site?: string) => site ?? ' "" ');
+  const tokens = bare.match(/[-+]?\(|\)|[^\s()]+/g) ?? [];
   const sites: Site[] = [];
   /** Of each open bracket, whether what is in it is left out. */
   const open: boolean[] = [];
@@ -265,7 +272,8 @@ async function askOnce(context: ConnectorContext, query: string, tag: string, pa
     }
     if (unanswered.length > 0 && (answered ?? []).length === 0) {
       const message = `No search engine behind web search answered: ${listOf(unanswered)}`;
-      throw problem('unavailable', 'engines_blocked', message, later());
+      const isOurs = page > 1 && message.includes('(CAPTCHA') && tookMs(headers) < askedMs;
+      throw problem('unavailable', isOurs ? 'no_token' : 'engines_blocked', message, later());
     }
     // A later page is asked of those engines alone that have pages.
     if (unanswered.length === 0 && answered?.length === 0 && page === 1) {
@@ -275,8 +283,10 @@ async function askOnce(context: ConnectorContext, query: string, tag: string, pa
   return { found, unanswered };
 }
 
+const hasCode = (error: unknown, code: string): error is ConnectorError =>
+  error instanceof ConnectorError && error.code === code;
 const isCaptcha = (error: unknown): boolean =>
-  error instanceof ConnectorError && error.code === 'engines_blocked' && error.message.includes('(CAPTCHA');
+  hasCode(error, 'engines_blocked') && error.message.includes('(CAPTCHA');
 
 /**
  * DuckDuckGo shows a captcha to one search and answers the next. SearXNG knows it and does not leave it alone. So when
@@ -294,129 +304,25 @@ async function askFirst(context: ConnectorContext, query: string, tag: string) {
 }
 
 /**
- * DuckDuckGo gives a later page only to who shows the token of the first one. SearXNG keeps it for an hour, and not over
- * a start. Without it SearXNG asks nobody and says "CAPTCHA" too, for as long as the first page is not asked for again.
- * So that is done, and then the page is asked for once more.
+ * DuckDuckGo gives a later page only to who shows the token that came with the first. SearXNG keeps it for an hour, and
+ * not over a start. Without it SearXNG asks nobody and says "CAPTCHA" too, until the first page is asked for again. So
+ * that is done, and then the page is asked for once more. A first page that has just come with no token is the only one.
  */
 async function ask(context: ConnectorContext, query: string, tag: string, page: number) {
   if (page === 1) return askFirst(context, query, tag);
   try {
     return await askOnce(context, query, tag, page);
   } catch (error) {
-    if (!isCaptcha(error)) throw error;
-    const first = await askFirst(context, query, tag);
-    // The list has become empty, and nothing comes after its first page.
-    if (first.found.length === 0) return first;
-    return askOnce(context, query, tag, page);
+    if (!isCaptcha(error) && !hasCode(error, 'no_token')) throw error;
   }
-}
-
-const plain = term.replaceAll('"', '').replace(/[,;.]+$/, '');
-  const isUnder = /^(?:\*?\.)/.test(plain);
-  const name = plain.replace(/^https?:\/\//i, '').replace(/^\*?\./, '');
-  const address = `http://${name.replace(/\*$/, '')}`;
-  if (!URL.canParse(address)) return null;
-  const { hostname, pathname, search: more } = new URL(address);
-  // A star elsewhere stands for anything. One word alone is a name to one engine and an ending to another.
-  if (!/^[a-z\d.-]+$/.test(hostname) || `${pathname}${more}`.includes('*')) return null;
-  if (!hostname.includes('.') && !isUnder) return null;
-  // `pinterest.*` is every country's: without its star it would be another name.
-  if (name.endsWith('*') && !name.includes('/')) return null;
-  return { host: hostname.replace(/^www\./, ''), path: `${pathname}${more}`.toLowerCase() };
-}
-
-/**
- * The sites that a query keeps to with `site:`. Empty when it keeps to none, or when it says so in a form that is not
- * surely understood: then all that the engines found is given. A result too many does less harm than "found nothing".
- */
-function sitesOf(query: string): Site[] {
-  // What stands in quotes is searched for as it is, but for the quotes of `site:"example.com"`.
-  const tokens = query.replace(/(?<!site:)"[^"]*"/gi, ' "" ').match(/[-+]?\(|\)|[^\s()]+/g) ?? [];
-  const sites: Site[] = [];
-  /** Of each open bracket, whether what is in it is left out. */
-  const open: boolean[] = [];
-  const kinds: ('site' | 'word' | 'bracket')[] = [];
-  let isUnsure = false;
-  for (const [index, token] of tokens.entries()) {
-    const isOut = open.at(-1) === true || /^(?:NOT|-)$/.test(tokens[index - 1] ?? '');
-    if (token.endsWith('(')) open.push(isOut || token.startsWith('-'));
-    if (token === ')') open.pop();
-    const [, term] = /^\+?site:(.*)$/i.exec(token) ?? [];
-    const isSite = term !== undefined && !isOut;
-    kinds.push(isSite ? 'site' : /[()]$/.test(token) ? 'bracket' : 'word');
-    if (!isSite) continue;
-    const site = siteOf(term);
-    if (site === null) isUnsure = true;
-    else sites.push(site);
-  }
-  // `site:a.example OR tomato` finds tomatoes elsewhere too. Only sites among themselves, or words, are plain.
-  const isMixed = tokens.some((token, index) => {
-    if (token !== 'OR' && token !== '|') return false;
-    const [before, after] = [kinds[index - 1], kinds[index + 1]];
-    return before !== after || before === 'bracket';
-  });
-  return isUnsure || isMixed ? [] : sites;
-}
-
-/** Not every engine keeps to the sites that a query names. */
-function isOn(sites: readonly Site[], url: string): boolean {
-  const { hostname, pathname, search: more } = new URL(url);
-  const path = `${pathname}${more}`.toLowerCase();
-  return (
-    sites.length === 0 ||
-    sites.some((site) => `.${hostname}`.endsWith(`.${site.host}`) && path.startsWith(site.path))
-  );
-}
-
-/** One question to the instance: what can be opened of its answer, or why there is nothing to say. */
-async function askOnce(context: ConnectorContext, query: string, tag: string, page: number) {
-  if (context.instance === null) {
-    throw new ConnectorError('app_refused', 'The platform has no address for Web search', { provider });
-  }
-  const { headers, body } = await context.http.send({
-    url: `${context.instance}/search`,
-    query: { q: query, format: 'json', categories: 'general', language: tag, pageno: page, safesearch: 1 },
-    timeout_ms: timeoutMs,
-    answer: answerSchema,
-  });
-  const unanswered = body.unresponsive_engines
-    .map(([engine, why]) => ({ engine: short(engine), why: short(why) }))
-    .slice(0, 20);
-  const answered = answeredBy(headers);
-  const found = body.results.filter(({ url }) => isWeb(url));
-  const problem = (kind: ConnectorErrorKind, code: string, message: string, retry_at?: Date) =>
-    new ConnectorError(kind, message, { provider, code, ...(retry_at === undefined ? {} : { retry_at }) });
-  const later = () => new Date(context.clock.now().getTime() + blockedMs);
-  if (found.length === 0) {
-    if (body.results.length > 0) {
-      const message = 'The search engines behind web search gave no address that can be opened';
-      throw problem('unavailable', 'no_addresses', message, later());
-    }
-    if (unanswered.length > 0 && (answered ?? []).length === 0) {
-      const message = `No search engine behind web search answered: ${listOf(unanswered)}`;
-      throw problem('unavailable', 'engines_blocked', message, later());
-    }
-    // A later page is asked of those engines alone that have pages.
-    if (unanswered.length === 0 && answered?.length === 0 && page === 1) {
-      throw problem('app_refused', 'no_engines', 'No search engine is switched on behind web search');
-    }
-  }
-  return { found, unanswered };
-}
-
-/**
- * DuckDuckGo shows a captcha to one search and answers the next. SearXNG knows it and does not leave it alone. So when
- * nobody answered and a captcha was among the reasons, the question is asked once more. An engine that SearXNG does
- * leave alone hears nothing of that, and is the worse for nothing.
- */
-async function ask(context: ConnectorContext, query: string, tag: string, page: number) {
+  const first = await askFirst(context, query, tag);
+  const end = { found: [], unanswered: first.unanswered };
+  if (first.found.length === 0) return end;
   try {
     return await askOnce(context, query, tag, page);
   } catch (error) {
-    const passes = error instanceof ConnectorError && error.code === 'engines_blocked';
-    if (!passes || !error.message.includes('(CAPTCHA')) throw error;
-    await context.clock.wait(captchaMs, context.signal);
-    return askOnce(context, query, tag, page);
+    if (hasCode(error, 'no_token')) return end;
+    throw error;
   }
 }
 

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { runSeeds } from '@superseo/db/seed';
@@ -179,6 +180,44 @@ describe('a search', () => {
       (await on(written({ q: query }, results)).ask({ query })).results.map(({ title }) => title).join('');
     expect(await titles('(site:github.com/codonic OR site:wikipedia.org) pad')).toBe('BE');
     expect(await titles('pad -site:github.com')).toBe('ABCDE');
+    expect(await titles('site:github.com/codonic OR site:wikipedia.org pad')).toBe('BE');
+    expect(await titles('site:github.com (pad OR notes) -(site:github.com/other)')).toBe('BC');
+    expect(await titles('site:"github.com/codonic" pad "site:wikipedia.org"')).toBe('B');
+    expect(await titles('site:www.github.com pad')).toBe('BC');
+  });
+
+  test.each([
+    ['tomato -(site:pinterest.com OR site:youtube.com)', 'ABCD'],
+    ['tomato -(big (site:pinterest.com))', 'ABCD'],
+    ['tomato NOT site:pinterest.com', 'ABCD'],
+    ['tomato NOT (site:pinterest.com OR site:youtube.com)', 'ABCD'],
+    ['"tomato site:pinterest.com soup"', 'ABCD'],
+    ['site:pinterest.com OR tomato', 'ABCD'],
+    ['(site:pinterest.com soup) OR (site:a.example tomato)', 'ABCD'],
+    ['site:pinterest.* tomato', 'ABCD'],
+    ['(site:b.example OR site:pinterest.*) tomato', 'ABCD'],
+    ['site:a.example/*/x tomato', 'ABCD'],
+    ['site:pinterest tomato', 'ABCD'],
+    ['site: pinterest.com tomato', 'ABCD'],
+    ['site:pinterest.com, tomato', 'C'],
+    ['site:https://pinterest.com/ tomato', 'C'],
+    ['site:*.pinterest.com tomato', 'C'],
+    ['site:.example tomato', 'BD'],
+    ['site:a.example/x* tomato', 'B'],
+    ['site:a.example:8080 tomato', 'B'],
+    ['site:a.example/x?page=2 tomato', ''],
+    ['site:b.example/list?page=2 tomato', 'D'],
+    ['site:m\u00fcller.de shampoo', 'A'],
+    ['site:xn--mller-kva.de shampoo', 'A'],
+  ])('leaves nothing out of %s that the words allow', async (query, titles) => {
+    const results = [
+      result('https://www.xn--mller-kva.de/p', 'A'),
+      result('https://a.example/x', 'B'),
+      result('https://www.pinterest.com/1', 'C'),
+      result('https://b.example/list?page=2', 'D'),
+    ];
+    const answer = await on(written({ q: query }, results)).ask({ query });
+    expect(answer.results.map(({ title }) => title).join('')).toBe(titles);
   });
 
   test('gives the rest of a page before it goes on with the next', async () => {
@@ -228,6 +267,11 @@ describe('a search', () => {
     const query = 'pad important g de 3 (!x "!y"';
     const { ask } = on(written({ q: query }, []));
     expect((await ask({ query: '<pad !important !!g :de <3 !! (!x "!y"' })).results).toEqual([]);
+    // SearXNG ends a word at these too, so an order behind one of them would be one.
+    const { ask: again } = on(written({ q: 'foo g bar de 3' }, []));
+    expect((await again({ query: 'foo\u001f!!g\u0085bar\u001c:de\u001d<3' })).results).toEqual([]);
+    expect(search.args.safeParse({ query: 'a\u0085'.repeat(76) }).success).toBe(false);
+    expect(search.args.safeParse({ query: '\u001f!!' }).success).toBe(false);
   });
 
   test.each([
@@ -252,6 +296,13 @@ test.each([
   ['zh-Hant', null, 'zh-TW', { language: 'zh', country: 'TW' }],
   ['no', 'NO', 'nb-NO', { language: 'nb', country: 'NO' }],
   ['iw', null, 'he', { language: 'he', country: null }],
+  // DuckDuckGo would search the whole world for `he-IL`, Germany for `de-US` and the United States for `en-AR`.
+  ['he', 'IL', 'en-IL', { language: 'en', language_known: false, country: 'IL' }],
+  ['iw-IL', null, 'en-IL', { language: 'en', language_known: false, country: 'IL' }],
+  ['de', 'US', 'en-US', { language: 'en', language_known: false, country: 'US' }],
+  ['fr', 'BE', 'fr-BE', { language: 'fr', country: 'BE' }],
+  [null, 'AR', 'es-AR', { language: 'es', country: 'AR' }],
+  ['sw', 'AR', 'es-AR', { language: 'es', language_known: false, country: 'AR' }],
   // Neither the language nor the country is one that an engine has.
   ['sw-KE', 'KE', 'en', { language: 'en', language_known: false, country: null }],
 ])('the language %s and the country %s are searched as %s', (language, country, tag, more) => {
@@ -299,6 +350,74 @@ describe('what goes wrong is the platform’s to mend', () => {
     expect(stays.played.asked).toHaveLength(2);
     // Left alone by SearXNG already: asking again would say the same.
     expect(await failed(on(real.suspended).ask(editor))).toMatchObject({ code: 'engines_blocked' });
+  });
+
+  /** An answer of nobody, that took so long. SearXNG says "CAPTCHA" also when it lacks the token of DuckDuckGo. */
+  const unasked = (pageno: string, took: number) => {
+    const recording = written({ pageno }, [], { unresponsive_engines: [['duckduckgo', 'CAPTCHA']] });
+    return recording.exchanges.map(({ request, response }) => ({
+      request,
+      response: {
+        ...response,
+        headers: { 'content-type': 'application/json', 'server-timing': `total;dur=${took}, render;dur=0` },
+      },
+    }));
+  };
+  const page = (pageno: string, results: object[]) => written({ pageno }, results).exchanges;
+  const inTurn = (...exchanges: Exchange[][]) => on({ ...written({}, []), exchanges: exchanges.flat() });
+
+  test('a later page whose token is gone is asked for again after the first one', async () => {
+    const renewed = inTurn(
+      unasked('3', 1.5),
+      page('1', [result('https://a.example/1')]),
+      page('3', [result('https://a.example/3')]),
+    );
+    const now = renewed.clock.now().getTime();
+    expect(await renewed.ask({ query: 'pad', cursor: '3' })).toMatchObject({
+      results: [{ url: 'https://a.example/3' }],
+      next_cursor: '4',
+    });
+    expect(renewed.played.left()).toEqual([]);
+    expect(renewed.clock.now().getTime() - now).toBeLessThan(4_000);
+  });
+
+  test('a first page that comes with no token is the only one, and no engine is said to block', async () => {
+    const only = inTurn(unasked('2', 1.5), page('1', [result('https://a.example/1')]), unasked('2', 2));
+    expect(await only.ask({ query: 'pad', cursor: '2' })).toMatchObject({ results: [], next_cursor: null });
+    const empty = inTurn(unasked('2', 1.5), page('1', []));
+    expect(await empty.ask({ query: 'pad', cursor: '2' })).toMatchObject({ results: [], next_cursor: null });
+  });
+
+  test('a real captcha at a later page is no end of the list', async () => {
+    const stays = inTurn(unasked('2', 210), page('1', [result('https://a.example/1')]), unasked('2', 160));
+    expect(await failed(stays.ask({ query: 'pad', cursor: '2' }))).toMatchObject({ code: 'engines_blocked' });
+    const first = inTurn(unasked('2', 1.5), unasked('1', 160), unasked('1', 160));
+    expect(await failed(first.ask({ query: 'pad', cursor: '2' }))).toMatchObject({ code: 'engines_blocked' });
+  });
+
+  test('a slow engine is waited for as long as the instance waits for it', async () => {
+    const settings = readFileSync(new URL('../../../infra/searxng/settings.yml', import.meta.url), 'utf8');
+    const longest = Number(/^ {2}max_request_timeout: ([\d.]+)$/m.exec(settings)?.[1]) * 1000;
+    expect(longest).toBeGreaterThan(0);
+    let asked = 0;
+    const slow = (after: number) =>
+      set((async () => {
+        asked += 1;
+        await slowly.clock.wait(after);
+        return Response.json({ results: [result('https://a.example/')], unresponsive_engines: [] });
+      }) as typeof fetch);
+    let slowly = slow(longest + 1_000);
+    expect((await slowly.ask({ query: 'pad' })).results).toHaveLength(1);
+    expect(asked).toBe(1);
+    slowly = slow(60_000);
+    expect(await failed(slowly.ask({ query: 'pad' }))).toMatchObject({ kind: 'timeout' });
+  });
+
+  test('what a captcha makes it ask again is counted, and the count says so', async () => {
+    const { ask, played } = inTurn(unasked('1', 160), page('1', [result('https://a.example/')]));
+    await ask({ query: 'pad' });
+    expect(played.asked).toHaveLength(2);
+    expect(connector.app_quotas).toMatchObject([{ unit: 'requests today for organizations' }]);
   });
 
   test('engines that block it are told apart from words that nobody wrote without the header too', async () => {

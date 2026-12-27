@@ -106,6 +106,14 @@ export const otherRoutes = [
     covered_by: 'Chapter 15 section 15',
   },
   {
+    key: 'edge_host',
+    path: '/edge/host',
+    methods: ['GET'],
+    servers: ['main'],
+    why: "Only the platform's own edge asks it, before it takes a certificate for a customer's name",
+    covered_by: 'Chapter 14 section 7 and chapter 25 section 4',
+  },
+  {
     key: 'provider_notice',
     path: '/hooks/:provider',
     methods: ['POST'],

@@ -1,7 +1,7 @@
 /** Giving, declining, tightening, pausing, resuming, renewing and ending a standing approval. Chapter 21 section 8.1. */
 import { people } from '@superseo/testing/world';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { finishReading, setExamples, spend, sweepReleases, tripStanding } from '../index.ts';
+import { finishReading, setExamples, spend, tripStanding } from '../index.ts';
 import { createReleaseWorld, type ReleaseWorld } from './world.ts';
 
 const day = 86_400_000;
@@ -298,14 +298,14 @@ describe('pausing, resuming and ending', () => {
 describe('its end', () => {
   it('is told 3 days ahead, once, and comes by itself', async () => {
     const { id } = await world.standing();
-    const sweep = () => world.asWorker((desk) => sweepReleases(desk), 'sweep.timers');
+    const soon = 'standing_approval_ending_soon';
     world.clock.advance(24 * day);
-    expect(await sweep()).toMatchObject({ standing_ending_soon: [], standing_ended: [] });
+    expect((await world.sweep())(soon)).toEqual([]);
     world.clock.advance(day);
-    expect((await sweep()).standing_ending_soon).toEqual([id]);
-    expect((await sweep()).standing_ending_soon).toEqual([]);
+    expect((await world.sweep())(soon)).toEqual([id]);
+    expect((await world.sweep())(soon)).toEqual([]);
     world.clock.advance(3 * day);
-    expect((await sweep()).standing_ended).toEqual([id]);
+    expect((await world.sweep())('standing_approval_end')).toEqual([id]);
     expect((await world.standingRow(id)).state).toBe('ended');
     expect(await world.events('standing.ending_soon')).toHaveLength(1);
   });
@@ -325,7 +325,7 @@ describe('its end', () => {
   it('comes for a proposal that nobody answered in 28 days', async () => {
     const { id } = await world.propose();
     world.clock.advance(28 * day);
-    const swept = await world.asWorker((desk) => sweepReleases(desk), 'sweep.timers');
-    expect(swept.proposals_ended).toEqual([id]);
+    expect((await world.sweep())('standing_approval_proposal')).toEqual([id]);
+    expect((await world.standingRow(id)).state).toBe('ended');
   });
 });

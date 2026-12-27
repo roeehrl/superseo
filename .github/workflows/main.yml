@@ -1,5 +1,8 @@
 # What runs at every merge, and holds the deploy (chapter 26 section 16, chapter 25 section 6). The images are built once,
 # checked, and only then get the names that infra/deploy.sh looks for.
+#
+# The packages at ghcr.io are private, and this repository is public. So the sign-in there is a token of the owner's, and the
+# repository itself has no access to the packages: a fork of a public repository can get what the repository may read.
 name: Main
 
 on:
@@ -63,7 +66,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: write
     outputs:
       app: ${{ steps.build.outputs.APP_DIGEST }}
       broker: ${{ steps.build.outputs.BROKER_DIGEST }}
@@ -76,8 +78,8 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
       - id: build
         env:
           BUILD_CACHE: registry
@@ -91,7 +93,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
-      packages: read
     env:
       APP_DIGEST: ${{ needs.images.outputs.app }}
       BROKER_DIGEST: ${{ needs.images.outputs.broker }}
@@ -104,8 +105,8 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
       - name: Test the stack
         run: bash scripts/ci/images.sh check
 
@@ -119,7 +120,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      packages: write
       # To read what failed in an earlier attempt of the same run.
       actions: read
     env:
@@ -141,6 +141,6 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.PACKAGES_TOKEN }}
       - run: bash scripts/ci/images.sh publish "$GITHUB_SHA"

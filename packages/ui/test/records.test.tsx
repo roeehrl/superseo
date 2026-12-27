@@ -4,6 +4,8 @@ import { expect, it, vi } from 'vitest';
 import {
   AgentTree,
   Button,
+  Card,
+  Col,
   type Column,
   Compared,
   Empty,
@@ -48,6 +50,26 @@ const table = {
   keyOf: (row: Row) => row.id,
   anchorOf: (row: Row) => `venue-${row.id}`,
 };
+
+it('keeps a column in the footer of a card inside the card, so that its words wrap', () => {
+  draw(
+    <Card
+      title="The week"
+      footer={
+        <Col anchor="under">
+          <Text>A sentence that is wider than the card.</Text>
+          <Button label="Open it" />
+        </Col>
+      }
+    >
+      <Col anchor="over" />
+    </Card>,
+  );
+  const width = (name: string) => getComputedStyle(screen.getByTestId(name)).maxWidth;
+  expect(width('under')).toBe('100%');
+  // One in a column takes the width of the column already.
+  expect(width('over')).not.toBe('100%');
+});
 
 it('is a table with heads, rows and a first cell that opens the row', async () => {
   const open = vi.fn();

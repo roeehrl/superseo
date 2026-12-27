@@ -390,8 +390,8 @@ secret, so its checks cannot run: that is so on purpose.
 For an Arm server, first set the variable `PLATFORM` to `linux/arm64` in the repository's Settings, Secrets and variables, Actions, Variables.
 At GitHub, under Actions, "Main" runs for about an hour. You see every job green, and under Packages the images `app`, `broker` and `web`.
 
-**Look at each package there once, those with `unchecked/` in their name too: it has to say "Private".** The images hold NimerPay's SDK, and their
-cached layers do. The build asks the registry itself, before and after it pushes, and stops with "Everybody can read the package" where one is
+**Look at each package there once, those with `unchecked/` in their name too: it has to say "Private".** The image `app` holds NimerPay's SDK, and
+so do the cached layers of all three. The build asks the registry itself, before and after it pushes, and stops with "Everybody can read the package" where one is
 public. Then: Package settings, Change visibility, Private, and run it again. The server signs in to pull them (part 4).
 
 Then the commit that you deploy:
@@ -471,7 +471,7 @@ which the next lines write by themselves:
 | `BACKUP_PUBLIC_KEY` | `age1...` of part 0 |
 | `SIGNIN_GOOGLE_CLIENT` | The client id of 1.4 |
 | `MAIL_FROM` | The sender of 1.3 |
-| `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address |
+| `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address, as `http://<private address>:8080` with no slash at the end: step 6 of [the runbook](runbooks/web-search-blocked.md) |
 | `OUTBOUND` | `off`, until part 13. Take the `#` away. It holds back emails of campaigns, posts and browser writes, and not the platform's own mail |
 | `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `codonic.dev`: when that is broken you have to hear of it. Add the line if it is not there |
 | `PAGER_MAIL_FROM` | A bare address at the domain of Resend, such as `alerts@superseo.codonic.dev`. Add the line if it is not there |

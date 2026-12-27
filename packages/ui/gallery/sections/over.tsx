@@ -19,6 +19,7 @@ import {
   PhoneTabs,
   Popover,
   Row,
+  ScrollX,
   type ShownMark,
   Stack,
   Text,
@@ -235,37 +236,39 @@ function AllMarks() {
   const { colors } = useTheme();
   return (
     <Card label="The nine marks" body="flush">
-      <View style={{ height: 330, overflow: 'hidden' }}>
-        {[
-          at(20, 20),
-          at(200, 20),
-          at(380, 24, 90, 26),
-          at(20, 130),
-          at(200, 130),
-          at(380, 130),
-          at(20, 230),
-          at(380, 220),
-        ].map((box, place) => (
-          <View
-            key={`${box.x}-${box.y}`}
-            style={{
-              position: 'absolute',
-              start: box.x,
-              top: box.y,
-              width: box.width,
-              height: box.height,
-              borderRadius: 6,
-              borderWidth: 1,
-              borderColor: colors.line2,
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            <Text size="small">Thing {place + 1}</Text>
-          </View>
-        ))}
-        <Marks marks={marks} width={520} height={330} label="Shown by Dana's coding agent" />
-      </View>
+      <ScrollX label="The nine marks" minWidth={520}>
+        <View style={{ height: 330, overflow: 'hidden' }}>
+          {[
+            at(20, 20),
+            at(200, 20),
+            at(380, 24, 90, 26),
+            at(20, 130),
+            at(200, 130),
+            at(380, 130),
+            at(20, 230),
+            at(380, 220),
+          ].map((box, place) => (
+            <View
+              key={`${box.x}-${box.y}`}
+              style={{
+                position: 'absolute',
+                start: box.x,
+                top: box.y,
+                width: box.width,
+                height: box.height,
+                borderRadius: 6,
+                borderWidth: 1,
+                borderColor: colors.line2,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <Text size="small">Thing {place + 1}</Text>
+            </View>
+          ))}
+          <Marks marks={marks} width={520} height={330} label="Shown by Dana's coding agent" />
+        </View>
+      </ScrollX>
     </Card>
   );
 }

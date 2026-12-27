@@ -9,6 +9,7 @@ import type {
   PostingRoute,
   TextTier,
 } from '@superseo/api-contract/manifest/guardrails';
+import type { StandingKind } from '@superseo/api-contract/manifest/standing-kinds';
 import type { RefusalReason, Urgency } from '@superseo/api-contract/primitives';
 import type { Effect, NeverReason, Release } from '@superseo/api-contract/registry';
 import type { EnglishCatalog, MessageKey } from './catalog/index.ts';
@@ -59,6 +60,9 @@ export const textTierWord = (locale: AnyLocale, tier: TextTier) => word(locale, 
 export const routeWord = (locale: AnyLocale, route: PostingRoute) => word(locale, `route.${route}`);
 export const checkWord = (locale: AnyLocale, check: GuardrailCheckKey) => word(locale, `check.${check}`);
 export const replyKindWord = (locale: AnyLocale, kind: ReplyKind) => word(locale, `reply_kind.${kind}`);
+/** What a standing approval lets go: "Posts through the API". Its name is `useStandingName` of the screens. */
+export const standingKindWord = (locale: AnyLocale, kind: StandingKind) =>
+  word(locale, `standing_kind.${kind}`);
 export const showingWord = (locale: AnyLocale, level: ShowingLevel) => word(locale, `showing.${level}`);
 export const observabilityWord = (locale: AnyLocale, level: ObservabilityLevel) =>
   word(locale, `observability.${level}`);

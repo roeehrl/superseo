@@ -8,21 +8,25 @@ import {
   Drawer,
   Facts,
   jsonParts,
+  Link,
   Mono,
   Note,
   Row,
   SectionHead,
   Stack,
   Table,
-  Tag,
   Text,
 } from '@superseo/ui';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Reading } from '../answer/read.tsx';
 import { useReadOperation } from '../data/read.ts';
+import { roleReaches, useRole } from '../data/use-act.ts';
 import { matchAddress } from '../define/address.ts';
 import { contractOf, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
+import { usePlace } from '../define/place.tsx';
+import { EffectTag, ReleaseChip } from '../palette/effect.tsx';
+import { addressWith } from '../palette/search.ts';
 import { CopyButton } from '../records/copy.tsx';
 import { usePerson } from '../session/use-session.ts';
 import { useFrameWords } from '../shell/words.ts';
@@ -57,7 +61,11 @@ export function CallPanel({ shown, onClose }: { shown: Shown; onClose: () => voi
       width="wide"
       anchor="call"
     >
-      {shown.kind === 'address' ? <NoOperation address={shown.address} /> : <OperationCall {...shown} />}
+      {shown.kind === 'address' ? (
+        <NoOperation address={shown.address} />
+      ) : (
+        <OperationCall {...shown} onLeave={onClose} />
+      )}
     </Drawer>
   );
 }
@@ -119,7 +127,9 @@ function NoOperation({ address }: { address: string | null }) {
   );
 }
 
-function OperationCall({ operation, input, data }: Extract<Shown, { kind: 'operation' }>) {
+type Leaves = { readonly onLeave: () => void };
+
+function OperationCall({ operation, input, data, onLeave }: Extract<Shown, { kind: 'operation' }> & Leaves) {
   const { app } = useEngine();
   // A line that goes by the state of its record is asked about with the input: which release holds, and why.
   const goesByState = app.operations[operation]?.[1] === 'by_state';
@@ -131,7 +141,7 @@ function OperationCall({ operation, input, data }: Extract<Shown, { kind: 'opera
   );
   return (
     <Reading read={read}>
-      {(line) => <CallOf line={line as OperationDetail} input={input} data={data} />}
+      {(line) => <CallOf line={line as OperationDetail} input={input} data={data} onLeave={onLeave} />}
     </Reading>
   );
 }
@@ -155,7 +165,12 @@ function useTakesInput(isWanted: boolean): boolean | null {
 
 const outcomes = { READ: 'ok', WRITE: 'ok', DANGER: 'needs_confirm' } as const;
 
-function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; data: unknown }) {
+function CallOf({
+  line,
+  input,
+  data,
+  onLeave,
+}: { line: OperationDetail; input: unknown; data: unknown } & Leaves) {
   const { app, words } = useEngine();
   const { t, locale } = useFrameWords();
   const person = usePerson();
@@ -178,8 +193,9 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
     <Stack>
       <Part title={t('call.line')}>
         <Row wrap>
-          <Mono>{line.name}</Mono>
-          <Tag look={effect === 'DANGER' ? 'ink' : 'plain'}>{effect}</Tag>
+          <Mono weight={600}>{line.name}</Mono>
+          <EffectTag effect={effect} />
+          <ReleaseChip release={release} />
         </Row>
         <Text>{line.sentence}</Text>
         <Facts
@@ -267,7 +283,7 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
 
       {line.screen === '' ? null : (
         <Part title={t('call.shows_on')}>
-          <Text>{nameOfScreen(locale, screenOf(app, line.screen) !== undefined, line.screen)}</Text>
+          <ScreenLink name={line.screen} onLeave={onLeave} />
         </Part>
       )}
 
@@ -301,6 +317,7 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
         <Text size="small" tone="faint">
           {t(effect === 'READ' ? 'call.record_read' : 'call.record_note')}
         </Text>
+        <ScreenLink name={app.server === 'admin' ? 'AdminRecords' : 'AccessLog'} onLeave={onLeave} />
       </Part>
 
       <Folded title={t('call.one_route')}>
@@ -322,6 +339,29 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
         />
       </Folded>
     </Stack>
+  );
+}
+
+/** The name of a screen, as a link where this page knows enough to open it and the person may. */
+function ScreenLink({ name, onLeave }: { name: string } & Leaves) {
+  const { app } = useEngine();
+  const { locale } = useFrameWords();
+  const { raw } = usePlace();
+  const role = useRole();
+  const screen = screenOf(app, name);
+  const known = Object.fromEntries(
+    Object.entries(raw).flatMap(([key, value]) => (typeof value === 'string' ? [[key, value] as const] : [])),
+  );
+  const address = screen === undefined ? null : addressWith(screen, known);
+  const title = nameOfScreen(locale, screen !== undefined, name);
+  if (screen === undefined || address === null || !roleReaches(app.server, role, screen.role))
+    return <Text>{title}</Text>;
+  return (
+    <Row>
+      <Link href={address} onPress={onLeave}>
+        {title}
+      </Link>
+    </Row>
   );
 }
 

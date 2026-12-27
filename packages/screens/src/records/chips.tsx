@@ -13,8 +13,9 @@ import {
   UrgencyChip,
 } from '@superseo/ui';
 import { ActButton } from '../answer/act.tsx';
-import { useActOperation } from '../data/use-act.ts';
+import { type Act, useActOperation } from '../data/use-act.ts';
 import { useEngine } from '../define/engine.ts';
+import type { AnyOperation, DataOf, InputOf } from '../define/types.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { useRecordAddress } from './link.tsx';
 
@@ -134,15 +135,27 @@ export function DecisionWaits({ would, answer_by }: WaitingDecision) {
   );
 }
 
+export interface DecidedWithoutYouProps {
+  readonly decision: { readonly id: string; readonly at: string; readonly can_undo: boolean };
+  /** What was decided, where a list has more than one: its button is "Undo", and is called "Undo <name>". */
+  readonly name?: string | undefined;
+  /** What the page reads beside `decision.list` that an Undo changes, such as `weekly.get`. */
+  readonly refresh?: readonly AnyOperation<'main'>[] | undefined;
+  /**
+   * The act of the page, for a list that a row leaves once it is undone. The page draws `<ActAnswer act={undo} />` in a
+   * place that stays, and names what it reads again at its own `useAct`.
+   */
+  readonly undo?: Act<DataOf<'main', 'decision.undo'>, InputOf<'main', 'decision.undo'>> | undefined;
+}
+
 /** What was decided by default, when, and Undo for as long as it can be undone. */
-export function DecidedWithoutYou({
-  decision,
-}: {
-  decision: { readonly id: string; readonly at: string; readonly can_undo: boolean };
-}) {
+export function DecidedWithoutYou({ decision, name, refresh = [], undo: given }: DecidedWithoutYouProps) {
   const { words } = useEngine();
-  const { locale } = useFrameWords();
-  const undo = useActOperation('decision.undo', { refresh: ['decision.list'] });
+  const { t, locale } = useFrameWords();
+  const own = useActOperation('decision.undo', { refresh: ['decision.list', ...refresh] });
+  const input = { decision_id: decision.id };
+  const undo = given ?? own;
+  const isUndone = undo.stateOf(input).state === 'ok';
   return (
     <Col gap={4}>
       <Row wrap gap={8}>
@@ -150,17 +163,19 @@ export function DecidedWithoutYou({
         <Text size="small" tone="dim">
           {words.format.dateTime(decision.at)}
         </Text>
-        {decision.can_undo && undo.now.state !== 'ok' ? (
+        {decision.can_undo && !isUndone ? (
           <ActButton
             act={undo}
-            input={{ decision_id: decision.id }}
+            input={input}
             label={words('answer.undo')}
+            {...(name === undefined ? {} : { name: t('records.undo_name', { name }) })}
+            {...(given === undefined ? {} : { elsewhere: true })}
             kind="ghost"
             size="small"
           />
         ) : null}
       </Row>
-      {undo.now.state === 'ok' ? <Text>{words('answer.undone')}</Text> : null}
+      {isUndone && given === undefined ? <Text>{words('answer.undone')}</Text> : null}
     </Col>
   );
 }

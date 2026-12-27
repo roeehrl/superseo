@@ -24,15 +24,34 @@ server() { # <line>
 # The same in the folder of the stack.
 stack() { server "cd $(printf %q "$root/infra") && $1"; }
 
-# On the server: `docker compose up`, until all of it is healthy. A broker is healthy when it has its line to the API, and
-# after the API was away it takes up to a minute to try again, for which compose alone does not wait.
+# What the platform is. The rest of the stack only watches it, or searches the open web for it.
+platform=(postgres redis api admin-api caddy worker broker)
+# On the server: `docker compose up`, until it is healthy. A broker is healthy when it has its line to the API, and
+# after the API was away it takes up to a minute to try again, for which compose alone does not wait. With nothing after
+# it: the whole stack, in which only the platform itself has to come up.
 up() { # <more for docker compose up> ...
   local left
+  if [ "$#" = 0 ]; then
+    up "${platform[@]}" && up_beside
+    return
+  fi
   for left in 6 5 4 3 2 1 0; do
     (cd "$root/infra" && docker compose up --detach --wait --wait-timeout 420 "$@") && return
     [ "$left" = 0 ] || sleep 10
   done
   return 1
+}
+
+# The services beside the platform. What does not come up is named and holds nothing up: no release, no restore and no
+# change of a key. What needs the search of the open web waits for it.
+up_beside() {
+  local service
+  for service in $(cd "$root/infra" && docker compose config --services); do
+    case " ${platform[*]} " in *" $service "*) continue ;; esac
+    (cd "$root/infra" && docker compose up --detach --wait --wait-timeout 420 --no-deps "$service") && continue
+    echo "$service is not healthy. The rest goes on without it. The end of its log:" >&2
+    (cd "$root/infra" && docker compose logs --no-log-prefix --tail 25 "$service") >&2 || true
+  done
 }
 
 # The value of a line of a file .env, as docker compose reads it. No quotes stand in ours.

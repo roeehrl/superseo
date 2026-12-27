@@ -1,5 +1,6 @@
 import { codonic, createTestApp, type TestApp } from '@superseo/api/testing';
-import { buildRun, buildRunContent } from '@superseo/testing/builders/knowledge_agents';
+import { buildRun, buildRunContent, buildRunStep } from '@superseo/testing/builders/knowledge_agents';
+import { buildFile } from '@superseo/testing/builders/mcp_events_platform';
 import {
   buildLead,
   buildLeadFact,
@@ -375,6 +376,101 @@ describe('lead.qualify', () => {
     });
     const stranger = await app.platformAgent('supervisor', { productId: other });
     expect((await stranger.call('lead.qualify', input)).status).toBe('refused');
+  });
+});
+
+describe('the capture of a fact', () => {
+  /** A run that opened the page, and saw another one only as the extract of a search. */
+  async function reading() {
+    const run = await buildRun(app.build, {
+      org_id,
+      product_id: pad,
+      agent_type: 'outreach',
+      state: 'running',
+    });
+    const step = async (operation: string, source: string, text: string) => {
+      const { id: step_id } = await buildRunStep(app.build, {
+        org_id,
+        run_id: run.id,
+        kind: 'tool_call',
+        state: 'done',
+        name: operation,
+        operation,
+      });
+      const outside = [{ from: 'studio.example', source, read_at: app.clock.now().toISOString(), text }];
+      await buildRunContent(app.build, {
+        org_id,
+        run_id: run.id,
+        step_id,
+        direction: 'output',
+        kind: 'tool_output',
+        content: JSON.stringify({ answer: { status: 'ok', data: {}, outside }, text: '', outside: true }),
+      });
+    };
+    await step('browser.fetch', `${page}/`, 'About us. Four of us build sites for shops.');
+    await step('browser.search', 'https://studio.example/team', 'Only the extract');
+    return run.id;
+  }
+  test('is the page as the run opened it, one file for all the facts that it holds', async () => {
+    const { id } = await lead();
+    const run_id = await reading();
+    const agent = await app.platformAgent('supervisor', { productId: pad });
+    const [first, second] = allTraits;
+    const elsewhere = { ...said(null, null, 'signal'), evidence: { source: 'https://studio.example/team' } };
+    if (first === undefined || second === undefined) throw new Error('Two traits');
+    await agent.ok('lead.qualify', { lead_id: id, run_id, facts: [first, second, elsewhere] });
+    const { facts } = await app.as.viewer.ok('lead.get', { lead_id: id });
+    const of = (source: string) =>
+      facts.filter((one) => one.source_url === source).map((one) => one.capture_file_id);
+    const [one, two] = of(page);
+    expect(one).toEqual(expect.any(String));
+    expect(two).toBe(one);
+    // The extract of a search is no reading of the page.
+    expect(of('https://studio.example/team')).toEqual([null]);
+    const file = await app.find('files', one ?? '');
+    expect(file).toMatchObject({ kind: 'capture', state: 'ready', product_id: pad, run_id });
+    const stored = await app.fakes.files.files.get(String(file?.r2_key));
+    const parts: Uint8Array[] = [];
+    for await (const part of stored?.body ?? []) parts.push(part);
+    expect(Buffer.concat(parts).toString()).toContain('Four of us build sites for shops.');
+
+    // It goes with the last fact that stands on it, and with the lead.
+    const [a, b] = facts.filter((fact) => fact.source_url === page).map((fact) => fact.id);
+    await app.as.member.ok('lead.fact_remove', { fact_id: a ?? '' });
+    expect(await app.find('files', one ?? '')).toMatchObject({ state: 'ready' });
+    await app.as.member.ok('lead.fact_remove', { fact_id: b ?? '' });
+    expect(await app.find('files', one ?? '')).toMatchObject({ state: 'deleted' });
+  });
+
+  test('may be a picture that the caller names, of this product and ready', async () => {
+    const { id } = await lead();
+    const file = (values: object = {}) =>
+      buildFile(app.build, {
+        org_id,
+        kind: 'upload',
+        state: 'ready',
+        size_bytes: 10,
+        ready_at: app.clock.now(),
+        product_id: pad,
+        ...values,
+      });
+    const [fact] = allTraits;
+    if (fact === undefined) throw new Error('A trait');
+    const input = async (capture_file_id: string) => ({ lead_id: id, facts: [{ ...fact, capture_file_id }] });
+    const good = await file();
+    for (const [values, reason] of [
+      [{ product_id: other }, 'not_found'],
+      [{ kind: 'export' }, 'invalid'],
+      [{ state: 'preparing', ready_at: null, size_bytes: null }, 'state'],
+    ] as const)
+      expect(await app.as.member.refused('lead.qualify', await input((await file(values)).id))).toMatchObject(
+        { reason },
+      );
+    await app.as.member.ok('lead.qualify', await input(good.id));
+    const { facts } = await app.as.viewer.ok('lead.get', { lead_id: id });
+    expect(facts.map((one) => one.capture_file_id)).toEqual([good.id]);
+    await app.as.admin.ok('lead.delete', { lead_id: id });
+    expect(await app.find('files', good.id)).toMatchObject({ state: 'deleted' });
   });
 });
 

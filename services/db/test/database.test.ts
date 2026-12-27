@@ -185,3 +185,46 @@ describe('test databases', () => {
     expect(rows).toHaveLength(0);
   });
 });
+
+describe('a refusal by a database policy', () => {
+  const events = () =>
+    db.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('security_events')
+        .select(['kind', 'org_id', 'identity_id', 'run_id'])
+        .where('kind', '=', 'policy_refusal')
+        .execute(),
+    );
+
+  it('reaches the caller, undoes everything, and is kept as a security event of theirs', async () => {
+    const before = (await events()).length;
+    const intoAnother = db.api.transaction(callerOf(a), async (trx) => {
+      await trx.updateTable('organizations').set({ name: 'Renamed' }).where('id', '=', a.orgId).execute();
+      await trx
+        .insertInto('memberships')
+        .values({ id: b.id('another'), org_id: b.orgId, identity_id: a.identityId, role: 'viewer' })
+        .execute();
+    });
+    await expect(intoAnother).rejects.toMatchObject({ code: '42501' });
+    expect((await events()).slice(before)).toEqual([
+      { kind: 'policy_refusal', org_id: a.orgId, identity_id: a.identityId, run_id: null },
+    ]);
+    const { name } = await db.api.transaction(callerOf(a), (trx) =>
+      trx.selectFrom('organizations').select('name').where('id', '=', a.orgId).executeTakeFirstOrThrow(),
+    );
+    expect(name).toBe('A');
+  });
+
+  it('is written for the admin app too, and for no other fault', async () => {
+    const before = (await events()).length;
+    const admin = { kind: 'person', app: 'admin', role: 'admin' } as const;
+    await expect(
+      db.admin.transaction(admin, (trx) => trx.selectFrom('mail_messages').selectAll().execute()),
+    ).rejects.toMatchObject({ code: '42501' });
+    expect((await events()).slice(before)).toMatchObject([{ org_id: null }]);
+    await expect(
+      db.api.transaction(callerOf(a), (trx) => sql`select 1 / 0`.execute(trx)),
+    ).rejects.toMatchObject({ code: '22012' });
+    expect(await events()).toHaveLength(before + 1);
+  });
+});

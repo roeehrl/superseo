@@ -14,6 +14,7 @@ import {
   refusalWord,
   resolveLocale,
   screenName,
+  standingKindWord,
   stateWord,
   translate,
   urgencyWord,
@@ -45,6 +46,7 @@ describe('translate', () => {
     expect(stateWord('en', 'mailboxes', 'paused_itself')).toBe('Paused itself');
     expect(stateWord('en', 'tasks.gates', 'not_met')).toBe('Not met');
     expect(stateWord('en', 'tasks', 'needs_person')).toBe('Needs you');
+    expect(standingKindWord('en', 'post_api')).toBe('Posts through the API');
     expect(urgencyWord('en', 'fyi')).toBe('For your information');
     expect(needsRole('en', 'admin')).toBe('Needs an admin');
     expect(refusalWord('en', 'budget')).toBe('The budget is spent');
@@ -72,6 +74,14 @@ describe('format', () => {
   test('in the time zone of the person', () => {
     const there = createFormatter('en', { timeZone: 'Pacific/Auckland' });
     expect(there.dateTime('2027-01-14T23:30:00Z')).toBe('Fri 15 Jan, 12:30');
+  });
+
+  test('a day of the calendar is that day in every time zone', () => {
+    for (const timeZone of ['Pacific/Auckland', 'America/Los_Angeles', 'UTC']) {
+      const there = createFormatter('en', { timeZone });
+      expect(there.day('2027-01-14')).toBe('Thu 14 Jan');
+      expect(there.date('2027-01-14')).toBe('14 Jan 2027');
+    }
   });
 
   test('numbers, shares and money', () => {

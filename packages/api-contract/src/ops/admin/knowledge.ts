@@ -18,6 +18,7 @@ import {
 } from '../main/knowledge.ts';
 import { productTypeSchema } from '../main/product.ts';
 import {
+  captureUrlSchema,
   itemChangeInProposalSchema,
   knowledgeTouchesSchema,
   openedDraftSchema,
@@ -65,6 +66,7 @@ export type AdminKnowledgeRow = z.infer<typeof adminKnowledgeRowSchema>;
 /** The item whole. What each source says stands in the answer's `outside`. */
 export const adminKnowledgeItemSchema = adminKnowledgeRowSchema.extend({
   ...knowledgeContentSchema.shape,
+  sources: z.array(shownSourceSchema.extend({ capture_url: captureUrlSchema })),
   created_at: timestampSchema,
   retired: z
     .strictObject({

@@ -2,7 +2,7 @@
 import { canBeReleased, mainOperations } from '@superseo/api-contract/registry';
 import { fixedId } from '@superseo/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { approvedAsWritten, cancelAbout, finishReading, newerVersion, sweepReleases } from '../index.ts';
+import { cancelAbout, finishReading } from '../index.ts';
 import { createReleaseWorld, type ReleaseWorld } from './world.ts';
 
 const day = 86_400_000;
@@ -96,11 +96,6 @@ describe('a person says yes', () => {
     const newer = await world.draft({ draft_id: version.draft_id });
     const row = await world.row(approval.id);
     expect(row.state).toBe('pending');
-    expect(await world.asWorker((desk) => newerVersion(desk, row))).toMatchObject({
-      id: newer.id,
-      author_kind: 'platform_agent',
-      check_state: 'passed',
-    });
     const next = await request(world.post(newer));
     expect(await world.row(approval.id)).toMatchObject({
       state: 'cancelled',
@@ -114,8 +109,7 @@ describe('a person says yes', () => {
     const { approval, yes, version } = await waiting();
     world.clock.advance(7 * day);
     expect((await world.member.refused('approval.give', yes)).reason).toBe('expired');
-    const swept = await world.asWorker((desk) => sweepReleases(desk), 'sweep.timers');
-    expect(swept.requests_expired).toEqual([approval.id]);
+    expect((await world.sweep())('approval_expiry')).toEqual([approval.id]);
     expect((await world.row(approval.id)).state).toBe('expired');
     expect((await world.app.find('drafts', version.draft_id))?.state).toBe('ready');
     expect(await world.events('approval.expired')).toHaveLength(1);
@@ -302,30 +296,6 @@ describe('what the organization set', () => {
     const { approval } = await waiting();
     const { expires_at } = await world.row(approval.id);
     expect(expires_at).toEqual(new Date(world.clock.now().getTime() + 2 * day));
-  });
-});
-
-describe('five items of one scope, approved as written', () => {
-  it('are found with their three newest drafts, for the supervisor to propose', async () => {
-    const versions: string[] = [];
-    for (let item = 0; item < 5; item += 1) {
-      expect(await world.asWorker((desk) => approvedAsWritten(desk))).toEqual([]);
-      const { version, yes } = await waiting(world.supervisor);
-      await world.member.ok('approval.give', yes);
-      versions.unshift(version.id);
-      world.clock.advance(3_600_000);
-    }
-    const [found, ...others] = await world.asWorker((desk) => approvedAsWritten(desk));
-    expect(others).toEqual([]);
-    expect(found).toMatchObject({
-      kind: 'post_api',
-      product_id: world.product.id,
-      venue_id: world.place.id,
-      account_id: world.account.id,
-      text_kind: 'weekly_note',
-      approved: 5,
-      examples: versions.slice(0, 3),
-    });
   });
 });
 

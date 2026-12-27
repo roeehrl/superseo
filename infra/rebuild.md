@@ -284,8 +284,8 @@ infra/secrets/secrets.sh save
   one: the R2 key, the mail key and its report secret, the Google sign-in secret, the push token, the addresses of the
   checker. Each goes in with `infra/secrets/secrets.sh put <name>`. Then `infra/secrets/secrets.sh change <name>` for
   `master_key` and `pass_signing_key`, each with its `finish`, and for `session_secret`, `postgres_password`,
-  `database_url_api`, `database_url_admin`, `database_url_worker`, `database_url_backup`, `redis_url`, `grafana_password` and
-  the two keys of the broker. The keys of model providers and the connections of the organizations were in the database:
+  `database_url_api`, `database_url_admin`, `database_url_worker`, `database_url_backup`, `redis_url`, `grafana_password`,
+  `searxng_secret` and the two keys of the broker. The keys of model providers and the connections of the organizations were in the database:
   set them anew in the admin app and on Connections.
 - Write down how long each part took, and correct this file where it was wrong.
 
