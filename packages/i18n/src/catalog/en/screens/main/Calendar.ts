@@ -27,6 +27,8 @@ export default screenWords('Calendar', {
     'Blue goes by itself. Magenta waits for a yes. A lock is a gate, and a hand is yours, by hand and optional.',
   empty: 'Nothing is planned on these days. What a plan holds comes here once it has a date.',
   plan_of: 'The plan of {product}',
+  'alone.until': 'Runs alone until {day}',
+  'alone.by_itself': 'Goes by itself: {what}',
   'month.label': 'The weeks, day by day',
 
   // How a task gets out

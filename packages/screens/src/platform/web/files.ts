@@ -1,4 +1,8 @@
+import { systemClock } from '@superseo/api-contract/primitives';
 import type { Files } from '../types.ts';
+
+/** The browser reads the text after the click, and says nowhere that it is done. */
+const keepFor = 60_000;
 
 export const files: Files = {
   pick: (contentTypes) =>
@@ -30,11 +34,15 @@ export const files: Files = {
     }),
 
   /** The link answers with a file to save, so the page stays where it is. */
-  async save({ name, link }) {
+  async save(file) {
+    const { name, contentType } = file;
+    const isMade = 'text' in file;
+    const address = isMade ? URL.createObjectURL(new Blob([file.text], { type: contentType })) : file.link;
     const anchor = document.createElement('a');
-    anchor.href = link;
+    anchor.href = address;
     anchor.download = name;
     anchor.rel = 'noopener noreferrer';
     anchor.click();
+    if (isMade) void systemClock.wait(keepFor).then(() => URL.revokeObjectURL(address));
   },
 };

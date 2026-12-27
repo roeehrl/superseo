@@ -52,7 +52,7 @@ export function Queues({ stats, chosen }: { stats: Stats; chosen: string | null 
           {
             key: 'queue',
             head: t('adminOperations.queues.queue'),
-            share: 2.4,
+            share: 3.6,
             text: ({ queue, about }) => `${queue}: ${about}`,
             cell: ({ queue, about, over, ...rest }) => (
               <Col gap={2}>

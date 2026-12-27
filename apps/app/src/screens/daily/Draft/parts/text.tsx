@@ -208,10 +208,14 @@ export function TheText({
   const whyNot = useWhyNot('draft.save');
   const newest = newestOf(draft)?.version ?? version.version;
   const isNewest = version.version === newest;
-  const canEdit = isNewest && !isClosed(draft) && version.change_set === null;
+  const canEdit = isNewest && !isClosed(draft);
   const isEditing = editing && canEdit;
   const found = problemsOf(version);
   const body = version.body ?? '';
+  // A store page and a form have fields in place of one text, or beside it.
+  const texts = [...(body === '' ? [] : [body]), ...fieldsOf(version).map(([, value]) => value)];
+  const characters = texts.reduce((sum, { length }) => sum + length, 0);
+  const words = texts.reduce((sum, one) => sum + countWords(one), 0);
   const open = (number: number) => {
     setSaved(false);
     setParams({ version: number === newest ? null : String(number) });
@@ -238,8 +242,12 @@ export function TheText({
       }
       footer={
         <Row wrap gap={12}>
-          <Mono size="tiny">{t('draft.text.characters', { count: body.length })}</Mono>
-          <Text size="small">{t('draft.text.words', { count: countWords(body) })}</Text>
+          {texts.length === 0 ? null : (
+            <>
+              <Mono size="tiny">{t('draft.text.characters', { count: characters })}</Mono>
+              <Text size="small">{t('draft.text.words', { count: words })}</Text>
+            </>
+          )}
           <Text size="small" tone="faint">
             {version.checked_at === null
               ? t('draft.text.unchecked')

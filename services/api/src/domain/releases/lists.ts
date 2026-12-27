@@ -11,6 +11,7 @@ import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf } from '../release/zone.ts';
 import { isTold, selectApprovals, showApprovals } from './approvals.ts';
 import { approversOf } from './approvers.ts';
+import { choicesFor } from './choices.ts';
 import { selectStandings, showStandings } from './standings.ts';
 
 type ApprovalFilter = InputOf<(typeof approvalContracts)['operations']['approval.list']>;
@@ -45,7 +46,7 @@ async function summarize(ctx: ReadContext, productId: string | null): Promise<Su
       (count(*) filter (where recent and decided_channel = 'app'))::integer as app,
       (count(*) filter (where recent and decided_channel = 'phone'))::integer as phone,
       (count(*) filter (where recent and decided_channel = 'approval_page'))::integer as approval_page,
-      round((percentile_cont(0.5) within group (order by extract(epoch from decided_at - created_at))
+      round((percentile_cont(0.5) within group (order by greatest(extract(epoch from decided_at - created_at), 0))
         filter (where recent and decided_at is not null)) / 60)::integer as minutes_to_decide,
       (count(*) filter (where recent and kind = 'standing'
         and (state = 'used' or sends_done > 0 or sending_since is not null)))::integer as left_under_standing,
@@ -173,5 +174,6 @@ export async function listStandings(
     next_cursor: page.next_cursor,
     counts: await countStandings(ctx, productId),
     approver: await approversOf(ctx),
+    choices: input.with_choices ? await choicesFor(ctx, productId) : null,
   };
 }

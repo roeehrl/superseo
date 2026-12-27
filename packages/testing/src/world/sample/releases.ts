@@ -72,6 +72,14 @@ const texts = {
   ipad: 'Yes. You need the tablet, its pen and something that carries the pen’s pressure to the computer. I make one such app, Pad. Whichever you take: put both devices on the same 5 GHz network first, that is what most lag comes from.',
 } as const;
 
+/** How many days ago the weekly note went out on Bluesky, and the two answers under it. */
+const daysOfNotes = [18, 12, 15] as const;
+/** Where people asked under that note what the two answers are about. */
+const askedUnderNote = [
+  'https://bsky.example/profile/noor/post/2n1',
+  'https://bsky.example/profile/tim/post/2n2',
+] as const;
+
 export async function seedDrafts(kit: Kit, places: Places): Promise<void> {
   const { moment } = kit;
   const write = (key: DraftKey, given: Text) => {
@@ -572,11 +580,12 @@ export async function seedDrafts(kit: Kit, places: Places): Promise<void> {
     await write(key, {
       ...launch,
       place: 'bluesky',
-      days: 12 + n * 3,
+      days: daysOfNotes[n] as number,
       time: '10:00',
       account_id: accounts.bluesky_hopsesh,
       route: 'api',
       text_kind: n === 0 ? 'weekly_note' : 'reply',
+      ...(n === 0 ? {} : { answers_url: askedUnderNote[n - 1] as string }),
       title: ['The week at hopsesh', 'What a session file holds', 'Which agents it reads'][n] as string,
       state: 'sent',
       body: [
@@ -687,12 +696,17 @@ export async function seedMailDrafts(kit: Kit, places: Places): Promise<void> {
       .execute();
   }
   for (const [n, key] of (['example_one', 'example_two', 'example_three'] as const).entries()) {
-    const name = ['Granitt Rådgivende Ingeniører', 'Koivuranta', 'Vadehav'][n] as string;
+    const [lead, name, person] = [
+      ['kvist', 'Kvist & Vinkel Arkitektkontor', 'Elsa'],
+      ['sju_soyler', 'Sju Søyler Arkitekter', 'Henrik'],
+      ['holmen', 'Holmen Tegnestue', 'Anders'],
+    ][n] as [string, string, string];
     await buildWrittenDraft(kit, {
       ...mail,
       id: drafts[key],
-      title: `First email to ${name}`,
+      title: emails.subject,
       text_kind: 'email_first',
+      lead_person_id: fixedId('lead_person', lead),
       state: 'ready',
       created_at: moment(1, `22:0${7 + n}`),
       versions: [
@@ -701,7 +715,7 @@ export async function seedMailDrafts(kit: Kit, places: Places): Promise<void> {
           run_id: runs.second_wave,
           author_agent_type: 'outreach',
           created_at: moment(1, `22:0${7 + n}`),
-          body: `Hi,\n\nI saw on your site that ${name} takes sets through the municipal application.\n\n${emails.first}\n\nDana Reyes, Codonic\n${optOutLine}`,
+          body: `Hi ${person},\n\nI saw on your site that ${name} takes sets through the municipal application.\n\n${emails.first}\n\nDana Reyes, Codonic\n${optOutLine}`,
         },
       ],
     });
@@ -726,7 +740,7 @@ export async function seedStanding(kit: Kit, places: Places): Promise<void> {
     buildStandingApproval(kit, { id: standing[key], ...values });
   const hopsesh = { org_id, product_id: products.hopsesh } as const;
   const pad = { org_id, product_id: products.pad } as const;
-  const posts = { text_kinds: ['reply', 'weekly_note'], campaign: null };
+  const posts = { text_kinds: ['reply', 'weekly_note'], campaign: campaigns.launch };
 
   await scope('hopsesh_bluesky', {
     ...hopsesh,
@@ -768,7 +782,7 @@ export async function seedStanding(kit: Kit, places: Places): Promise<void> {
     kind: 'post_api',
     venue_id: places.x,
     account_id: accounts.x_codonic,
-    scope: { text_kinds: ['post'], campaign: null },
+    scope: { text_kinds: ['post'], campaign: campaigns.artists },
     caps: { per_week: 3 },
     budget_cents: 300,
     spent_cents: 27,
@@ -1173,12 +1187,15 @@ export async function seedApprovals(kit: Kit, places: Places, written: readonly 
     alone(standing.pad_x, moment(2, '12:10')),
   );
   for (const [n, key] of (['bluesky_note', 'hopsesh_reply_one', 'hopsesh_reply_two'] as const).entries()) {
-    const at = moment(12 + n * 3, '10:00');
-    await ofDraft(key, key, 1, n === 0 ? 'post' : 'reply', at, sent(at, decided(12 + n * 3, '10:00', dana)));
+    const days = daysOfNotes[n] as number;
+    const at = moment(days, '10:00');
+    await ofDraft(key, key, 1, n === 0 ? 'post' : 'reply', at, sent(at, decided(days, '10:00', dana)));
   }
   for (const [n, key] of (['review_one', 'review_two', 'review_three'] as const).entries()) {
     const at = moment(11 + n, '09:00');
-    await ofDraft(key, key, 1, 'review_reply', at, sent(at, decided(11 + n, '09:00', dana)));
+    await ofDraft(key, key, 1, 'review_reply', at, sent(at, decided(11 + n, '09:00', dana)), {
+      record: { kind: 'store_review', id: fixedId('store_review', `play ${key}`) },
+    });
   }
   for (const [n, key] of (['x_one', 'x_two', 'x_three'] as const).entries()) {
     const at = moment(13 + n * 4, '11:00');
@@ -1637,7 +1654,7 @@ export async function seedPlacements(kit: Kit, places: Places): Promise<void> {
     first_missed_at: moment(8, '10:00'),
   });
   for (const [n, key] of (['bluesky_note', 'hopsesh_reply_one', 'hopsesh_reply_two'] as const).entries()) {
-    await placed(null, 12 + n * 3, '10:00', {
+    await placed(n === 0 ? 'bluesky_note' : null, daysOfNotes[n] as number, '10:00', {
       ...hopsesh,
       venue_id: places.bluesky,
       account_id: accounts.bluesky_hopsesh,
@@ -1741,6 +1758,37 @@ export async function seedReplies(kit: Kit, places: Places): Promise<void> {
     'question',
     'Does the pressure survive on a hotel network, or do I need my own router?',
   );
+  // The thread that the released answer is in began under the organization's own post, and so did the two that the
+  // examples of the standing approval answer: only there is a reply by itself Draft ok (13 section 5.3).
+  await said(
+    'reply move',
+    'bluesky_thread',
+    products.hopsesh,
+    places.bluesky,
+    moment(1, '20:30'),
+    'question',
+    'Is there a way to move an agent session? I start on the laptop and want to go on at my desk.',
+    { state: 'answered', url: 'https://bsky.example/profile/dev/post/3k1', author_handle: '@dev.example' },
+  );
+  for (const [n, words] of [
+    'What is in a session file? I would like to know before I copy one to the office.',
+    'Which agents can it read today?',
+  ].entries()) {
+    await said(
+      `reply note ${n + 1}`,
+      'bluesky_note',
+      products.hopsesh,
+      places.bluesky,
+      moment(daysOfNotes[n + 1] as number, '08:10'),
+      'question',
+      words,
+      {
+        state: 'answered',
+        url: askedUnderNote[n] as string,
+        author_handle: ['@noor.example', '@tim.example'][n] as string,
+      },
+    );
+  }
   await said(
     'reply thanks',
     'bluesky_reply',

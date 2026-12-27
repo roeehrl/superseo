@@ -3,23 +3,16 @@ import { generateKeyPairSync } from 'node:crypto';
 import type { StoredChecks } from '@superseo/api/outreach';
 import { createTestApp, people, type TestApp } from '@superseo/api/testing';
 import { sendingChecks } from '@superseo/api-contract/manifest/guardrails';
+import { json } from '@superseo/db';
+import { buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { mailbox, person, sequence } from '../../api/test/routes/main/outreach/world.ts';
+import { mailbox, mailVenue, person, sequence } from '../../api/test/routes/main/outreach/world.ts';
 import { joinText } from '../src/sequence_mail_jobs/dns.ts';
 import { keyBits } from '../src/sequence_mail_jobs/records.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
-import {
-  eventsOf,
-  find,
-  minute,
-  org_id,
-  overWaits,
-  query,
-  type Row,
-  setGoogleApp,
-} from './mailbox_reading/world.ts';
+import { eventsOf, find, minute, org_id, query, type Row, setGoogleApp } from './mailbox_reading/world.ts';
 import {
   createDns,
   createSendingGmail,
@@ -27,7 +20,7 @@ import {
   refusal,
   type SendingGmail,
 } from './sequence_mail/outside.ts';
-import { connectMailbox } from './sequence_mail/world.ts';
+import { alone, connectMailbox, overWaits } from './sequence_mail/world.ts';
 
 const day = 24 * 60 * minute;
 let app: TestApp;
@@ -100,6 +93,19 @@ async function check({ id }: Pick<Open, 'id'>) {
 const row = ({ id }: Pick<Open, 'id'>) => find(app, 'mailboxes', id);
 const checksOf = async (of: Open) => (await row(of)).checks as Required<StoredChecks>;
 const done = [{ outcome: 'done' }];
+const tasksOf = ({ id }: Pick<Open, 'id'>) =>
+  query<Row>(app, sql`select * from tasks where record_id = ${id} order by created_at`);
+/** So many turns of the sweep, a minute or more apart, with how each round of the checks ended. */
+async function minutes(count: number, apart = 1): Promise<string[]> {
+  const ends: string[] = [];
+  for (let turn = 0; turn < count; turn += 1) {
+    if (turn > 0) app.clock.advance(apart * minute);
+    for (const { kind, outcome } of await overWaits(app, worker.tick())) {
+      if (kind === 'mail.check_sending') ends.push(outcome);
+    }
+  }
+  return ends;
+}
 
 describe('a mailbox whose checks pass', () => {
   test('is asked for by a person, starts its ramp, and keeps what each check found', async () => {
@@ -352,6 +358,57 @@ describe('a mailbox that was sending', () => {
     expect(await eventsOf(app, of.id)).toEqual(['mailbox.check_failed', 'mailbox.checks_passed']);
   });
 
+  test('asks its owner for the record, pauses what sends from it by itself, and closes the task', async () => {
+    const of = await open({ state: 'ramping', checked_at: null });
+    const product = await buildProduct(app.build, { org_id, state: 'planned' });
+    await sequence(app, product.id, { state: 'running', mailbox_id: of.id });
+    const venue = await mailVenue(app);
+    const standing = await buildStandingApproval(app.build, {
+      org_id,
+      product_id: product.id,
+      venue_id: venue.id,
+      mailbox_id: of.id,
+      kind: 'email_first',
+      state: 'active',
+      given_by: people.dana.membershipId,
+      given_at: app.clock.now(),
+      starts_at: app.clock.now(),
+      examples: json([{}, {}, {}]) as never,
+    });
+    dns.set('TXT', of.domain);
+    await check(of);
+    const [task, ...more] = await tasksOf(of);
+    expect(more).toEqual([]);
+    expect(task).toMatchObject({
+      kind: 'outreach.reconnect',
+      state: 'needs_person',
+      queue_group: 'unblock',
+      product_id: product.id,
+      owner_id: people.dana.membershipId,
+      reason: expect.stringContaining(`The TXT record at ${of.domain}: v=spf1 include:_spf.google.com ~all`),
+    });
+    expect(await find(app, 'standing_approvals', standing.id)).toMatchObject({ state: 'paused' });
+    // Another round that fails asks for nothing more.
+    await check(of);
+    expect(await tasksOf(of)).toHaveLength(1);
+
+    dns.set('TXT', of.domain, 'v=spf1 include:_spf.google.com ~all');
+    await check(of);
+    expect(await tasksOf(of)).toMatchObject([{ id: task?.id, state: 'done' }]);
+    // A person resumes it, and nobody else (14 section 4.4).
+    expect(await find(app, 'standing_approvals', standing.id)).toMatchObject({ state: 'paused' });
+  });
+
+  test('a new mailbox that fails is a task of setting it up', async () => {
+    await buildProduct(app.build, { org_id, state: 'planned' });
+    const of = await open();
+    dns.state.records.delete(`TXT _dmarc.${of.domain}`);
+    await check(of);
+    expect(await tasksOf(of)).toMatchObject([
+      { kind: 'outreach.mailbox_setup', reason: expect.stringContaining(`_dmarc.${of.domain}`) },
+    ]);
+  });
+
   test.each(['paused', 'paused_itself'])(
     'one that is %s keeps its state, with new results',
     async (state) => {
@@ -385,12 +442,43 @@ describe('what cannot be read', () => {
       [last] = (await overWaits(app, worker.work())).filter(({ kind }) => kind === 'mail.check_sending');
     }
     expect(last).toMatchObject({ outcome: 'failed' });
-    expect(await row(of)).toMatchObject({ state: 'connecting', checked_at: null });
+    const failedAt = app.clock.now();
+    expect(await row(of)).toMatchObject({ state: 'connecting', checked_at: failedAt });
     expect((await checksOf(of)).spf).toMatchObject({
       result: 'not_run',
       problem: expect.stringContaining('It is tried again tomorrow'),
     });
     expect(gmail.sending.sent).toEqual([]);
+
+    // The sweep knows nothing of a mailbox that never passed, so the job is there for the next day.
+    dns.state.trouble = null;
+    await alone(app, of.id);
+    expect(await minutes(3)).toEqual([]);
+    expect(await row(of)).toMatchObject({ state: 'connecting' });
+    app.clock.set(new Date(failedAt.getTime() + day));
+    expect(await minutes(1)).toEqual(['done']);
+    expect(await row(of)).toMatchObject({ state: 'ramping' });
+  });
+
+  test('a mailbox at work whose DNS cannot be read is left alone until the next day', async () => {
+    const of = await open({ state: 'ramping', checked_at: null });
+    await alone(app, of.id);
+    dns.state.trouble = () => Response.json({ Status: 2 });
+    let last = (await minutes(1)).at(-1);
+    for (let turn = 0; last === 'tried_again' && turn < 10; turn += 1) {
+      const [job] = await worker.queued('mail.check_sending');
+      app.clock.set(job?.run_at as Date);
+      last = (await minutes(1)).at(-1);
+    }
+    expect(last).toBe('failed');
+    const asked = dns.state.asked.length;
+    expect(await minutes(5)).toEqual([]);
+    expect(dns.state.asked).toHaveLength(asked);
+    dns.state.trouble = null;
+    app.clock.advance(day);
+    expect(await minutes(1)).toEqual(['done']);
+    expect(await row(of)).toMatchObject({ state: 'ramping' });
+    expect((await checksOf(of)).dkim.result).toBe('passed');
   });
 
   test.each([
@@ -409,7 +497,14 @@ describe('what cannot be read', () => {
     const arrives = gmail.sending.arrivesWith;
     gmail.sending.arrivesWith = {};
     expect(await check(of)).toMatchObject([{ outcome: 'waits' }]);
-    expect(await row(of)).toMatchObject({ state: 'connecting', checks: {} });
+    // What the DNS says is there meanwhile.
+    expect(await row(of)).toMatchObject({ state: 'connecting', checked_at: app.clock.now() });
+    const early = await checksOf(of);
+    expect([early.spf.result, early.dmarc.result, early.dkim.result]).toEqual([
+      'passed',
+      'passed',
+      'not_run',
+    ]);
     app.clock.advance(minute);
     const mail = gmail.state.mails.at(-1);
     Object.assign(mail?.headers ?? {}, arrives);
@@ -421,12 +516,64 @@ describe('what cannot be read', () => {
     gmail.sending.arrivesWith = {};
     await check(other);
     app.clock.advance(16 * minute);
-    expect(await check(other)).toMatchObject(done);
-    expect(await row(other)).toMatchObject({ state: 'connecting', checked_at: null });
+    expect(await check(other)).toMatchObject([
+      { outcome: 'waits', next: new Date(app.clock.now().getTime() + day) },
+    ]);
+    expect(await row(other)).toMatchObject({ state: 'connecting' });
     expect((await checksOf(other)).dkim).toMatchObject({
       result: 'not_run',
       problem: 'The test mail did not arrive in 15 minutes.',
     });
+  });
+
+  test.each(['connecting', 'sending'])(
+    'a test mail that never arrives is one mail a day for a mailbox that is %s',
+    async (state) => {
+      const of = await open({ state, checked_at: null });
+      await alone(app, of.id);
+      const arrives = gmail.sending.arrivesWith;
+      gmail.sending.arrivesWith = {};
+      if (state === 'connecting') await check(of);
+      await minutes(9, 5);
+      expect(gmail.sending.sent).toHaveLength(1);
+      expect((await checksOf(of)).dkim).toMatchObject({
+        result: 'not_run',
+        problem: 'The test mail did not arrive in 15 minutes.',
+      });
+      const asked = dns.state.asked.length;
+      expect(await minutes(5)).toEqual([]);
+      expect(dns.state.asked).toHaveLength(asked);
+      gmail.sending.arrivesWith = arrives;
+      app.clock.advance(day);
+      expect((await minutes(1)).at(-1)).toBe('done');
+      expect(gmail.sending.sent).toHaveLength(2);
+      expect(await row(of)).toMatchObject({ state: state === 'connecting' ? 'ramping' : state });
+      expect((await checksOf(of)).dkim.result).toBe('passed');
+    },
+    60_000,
+  );
+
+  test('a long stop of all sending asks for nothing each minute', async () => {
+    const of = await open({ state: 'sending', checked_at: null });
+    await alone(app, of.id);
+    await app.as.owner.ok('org.outbound_pause', {} as never);
+    try {
+      expect(await minutes(6)).toEqual(['done']);
+      expect(await row(of)).toMatchObject({ state: 'sending' });
+      const fresh = await open();
+      await alone(app, fresh.id);
+      await check(fresh);
+      expect(await minutes(6)).toEqual([]);
+      app.clock.advance(60 * minute);
+      expect(await minutes(1)).toEqual(['waits']);
+      expect(gmail.sending.sent).toEqual([]);
+      await app.as.owner.ok('org.outbound_resume', {} as never);
+      app.clock.advance(60 * minute);
+      expect(await minutes(1)).toEqual(['done']);
+      expect(await row(fresh)).toMatchObject({ state: 'ramping' });
+    } finally {
+      await app.as.owner.ok('org.outbound_resume', {} as never).catch(() => undefined);
+    }
   });
 
   test('a stop of all sending holds the test mail alone', async () => {
@@ -441,7 +588,7 @@ describe('what cannot be read', () => {
         'passed',
         'not_run',
       ]);
-      expect(await row(of)).toMatchObject({ state: 'connecting', checked_at: null });
+      expect(await row(of)).toMatchObject({ state: 'connecting' });
     } finally {
       await app.as.owner.ok('org.outbound_resume', {} as never);
     }

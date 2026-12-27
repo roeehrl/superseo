@@ -386,6 +386,11 @@ describe('what the page shows', () => {
     expect(row.textContent).toContain('https://alon.example/book');
     expect(row.textContent).toContain('Wed 13 Jan');
     expect(page.getByTestId(`recipient-${noam}`).textContent).toContain('No fact of their own is used.');
+    expect(
+      within(page.getByTestId('emails-a-day')).getAllByLabelText(
+        'Emails from Wed 13 Jan to Sun 17 Jan, 2 on the busiest day.',
+      ),
+    ).not.toHaveLength(0);
     expect(text()).toContain('3 emails at most. Each reply stops the rest for that person.');
     expect(text()).toContain('1 person does not fit before the last day.');
     expect(text()).toContain('0 to 2 replies, about 1 of them interested.');
@@ -413,6 +418,15 @@ describe('what the page shows', () => {
     expect(page.getByTestId('send-waits').textContent).toContain('You can approve it now.');
     expect(page.getByTestId('paused').textContent).toContain('All outbound work is paused.');
     expect(page.getByTestId('approve').getAttribute('aria-disabled')).not.toBe('true');
+  });
+
+  it('says who may decide, and nothing of a change where there is none', async () => {
+    await withRequest(textRequest({ approver: { rule: 'any_member', members: [dana] } }), {
+      'event.list': ok({ missed: true, text: null, events: [], cursor: 0, newest: 0, more: false }),
+    });
+    expect(page.getByTestId('may-decide').textContent).toContain('Dana Reyes');
+    expect(page.getByTestId('changes').textContent).toContain('Nothing has changed.');
+    expect(page.getByTestId('changes').textContent).not.toContain('older than 14 days');
   });
 
   it('names a newer version and who made it, and only what happened since it was asked', async () => {
@@ -723,8 +737,12 @@ describe('once it is decided', () => {
         state: 'live',
         url: 'https://reddit.example/post',
         posted_at: at,
+        seen_live_at: '2027-01-12T07:45:00.000Z',
+        last_checked_at: null,
+        removed: null,
       },
     });
+    expect(page.getByTestId('placement').textContent).toContain('Seen live Tue 12 Jan, 07:45');
     expect(page.getByTestId('went-out')).not.toBeNull();
     expect(page.getByText('Weekly posts in r/webdev.').getAttribute('href')).toContain(standing);
     expect(page.getByTestId('placement').textContent).toContain('https://reddit.example/post');
@@ -738,6 +756,39 @@ describe('once it is decided', () => {
     });
     expect(page.getByTestId('ended').textContent).toContain('A newer version was asked for');
     expect(page.getByText('Open the request that took its place').getAttribute('href')).toContain(next);
+  });
+
+  it('was closed because a standing approval let the item go: under which one, and no way to ask again', async () => {
+    const born = fixedId('approval', 'born');
+    const closed = textRequest({
+      state: 'cancelled',
+      waits: null,
+      may_approve: null,
+      cancelled: { at, by: null, reason: 'Released under a standing approval', replaced_by_id: born },
+    });
+    const released = textRequest({
+      id: born,
+      kind: 'standing',
+      state: 'used',
+      used_at: at,
+      waits: null,
+      may_approve: null,
+      standing_approval: { id: standing, kind: 'post_api', sentence: 'Weekly posts in r/webdev.' },
+    });
+    const drawn = await draw({
+      'approval.get': ({ approval_id }) => ok(approval_id === born ? released : closed),
+    });
+    const ended = page.getByTestId('ended');
+    expect(ended.textContent).toContain('It went out under a standing approval');
+    expect(within(ended).getByText('Weekly posts in r/webdev.').getAttribute('href')).toContain(standing);
+    expect(within(ended).getByText('Open what took its place').getAttribute('href')).toContain(born);
+    expect(page.queryByTestId('ask-again')).toBeNull();
+    drawn.unmount();
+    await draw({
+      'approval.get': ({ approval_id }) =>
+        ok(approval_id === born ? { ...released, state: 'approved', used_at: null } : closed),
+    });
+    expect(page.getByTestId('ended').textContent).toContain('It goes out under a standing approval');
   });
 
   it('is void: that nothing was sent, and what differed', async () => {

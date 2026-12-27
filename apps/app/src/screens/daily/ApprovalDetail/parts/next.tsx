@@ -1,6 +1,6 @@
 /** What follows a yes, what follows no answer, and what happened since it was asked. */
 import { Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { ActorName } from '@superseo/screens/records';
 import { Card, Chip, Link, Note, Row, Stack, Text, Timeline } from '@superseo/ui';
 import type { Request } from './request.ts';
@@ -48,6 +48,8 @@ export function AfterYes({ request }: { request: Request }) {
     </Card>
   );
 }
+
+const keptMs = 14 * 86_400_000;
 
 type Event = DataOf<'main', 'event.list'>['events'][number];
 
@@ -122,7 +124,10 @@ const checked = {
 
 export function SinceAsked({ request }: { request: Request }) {
   const { t, format } = useWords();
-  const { id, draft_id, task_id } = request;
+  const { clock } = useEngine();
+  const { id, draft_id, task_id, newer_version } = request;
+  // The events are kept for 14 days. What was asked since then has all of its own.
+  const isOlder = clock.now().getTime() - new Date(request.asked.at).getTime() > keptMs;
   const read = useRead(
     'event.list',
     {
@@ -154,11 +159,13 @@ export function SinceAsked({ request }: { request: Request }) {
             return (
               <Stack gap={8}>
                 {items.length === 0 ? (
-                  <Text tone="dim">{t('approvalDetail.since.nothing')}</Text>
+                  newer_version === null ? (
+                    <Text tone="dim">{t('approvalDetail.since.nothing')}</Text>
+                  ) : null
                 ) : (
                   <Timeline label={t('approvalDetail.since.title')} items={items} />
                 )}
-                {missed || more ? (
+                {more || (missed && isOlder) ? (
                   <Text size="small" tone="faint">
                     {t(more ? 'approvalDetail.since.more' : 'approvalDetail.since.kept')}
                   </Text>

@@ -19,6 +19,7 @@ import {
 import { giveUpCaptures, openCaptures, runIsOver, whyNeverComes } from '../domain/browser/captures.ts';
 import { type Placing, placeFor, type ToOpen, tryStart, waitForRoom } from '../domain/browser/placing.ts';
 import { goOffline } from '../domain/browser/runner-rows.ts';
+import { noteRuns } from '../domain/browser/runs.ts';
 import {
   beginClosing,
   endSession,
@@ -28,7 +29,7 @@ import {
 } from '../domain/browser/session-ends.ts';
 import { readRunnerPolicy } from '../domain/fleet/policy.ts';
 import { channelOn, channels } from '../hub/bus.ts';
-import { readSwitches } from '../pipeline/switches.ts';
+import { isStopped, readSwitches } from '../pipeline/switches.ts';
 import { type BrowserParts, inOrg } from './parts.ts';
 
 const everyMs = 5_000;
@@ -67,7 +68,8 @@ export function createKeeper(parts: BrowserParts) {
     inOrg(parts, orgId, (call) => failSession({ call, machines: ports.machines }, sessionId, failure));
 
   async function snapshot(orgId: string) {
-    return inOrg(parts, orgId, async ({ trx }) => {
+    return inOrg(parts, orgId, async (call) => {
+      const { trx } = call;
       const sessions = await trx
         .selectFrom('browser_sessions')
         .select([
@@ -85,6 +87,7 @@ export function createKeeper(parts: BrowserParts) {
         .orderBy('queued_at')
         .orderBy('id')
         .execute();
+      if (sessions.length > 0) await noteRuns(call);
       const held = sessions.filter(({ state, kind }) => state === 'handoff' || kind === 'sign_in');
       const handoffs =
         held.length === 0
@@ -252,7 +255,7 @@ export function createKeeper(parts: BrowserParts) {
         await wakeFreed(orgId, place);
         continue;
       }
-      if (session.state !== 'closing' && switches.on.has('kill.browser')) {
+      if (session.state !== 'closing' && isStopped(switches, 'browser')) {
         await act(ending((call) => beginClosing({ call, machines }, id, 'switch')));
         if (session.state === 'starting') close(orgId, session, place);
         continue;
@@ -357,8 +360,9 @@ export function createKeeper(parts: BrowserParts) {
   }
 
   /**
-   * The files of a capture whose session or run is over. A run that ended well and left its session open has made
-   * the last take too: the session is closed as one that met its goal, and the broker brings what it has.
+   * The files of a capture whose session or run is over. A run that met its goal and left its session open has made
+   * the last take too: the session is closed as one that met it, and the broker brings what it has. A run also ends
+   * well when it only says that the goal was not met, and then the take that is open is half a scene.
    */
   async function lookAtCaptures(orgId: string): Promise<boolean> {
     const open = await inOrg(parts, orgId, openCaptures);
@@ -373,11 +377,13 @@ export function createKeeper(parts: BrowserParts) {
         .filter(
           ({ run_state, session_state }) => runIsOver.includes(run_state) && session_state === 'running',
         )
-        .map(({ session_id, run_state }) => [session_id, run_state]),
+        .map(({ session_id, run_state, outcome }) => [
+          session_id,
+          run_state === 'done' && outcome === 'goal_met' ? ('goal_met' as const) : ('no_progress' as const),
+        ]),
     );
-    for (const [id, run_state] of left) {
+    for (const [id, why] of left) {
       if (id === null) continue;
-      const why = run_state === 'done' ? 'goal_met' : 'no_progress';
       await inOrg(parts, orgId, (call) =>
         beginClosing({ call, machines: ports.machines }, id, why, 'The run that worked it has ended'),
       );

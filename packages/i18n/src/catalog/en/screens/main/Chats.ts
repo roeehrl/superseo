@@ -20,7 +20,6 @@ export default screenWords('Chats', {
   'threads.none': 'You have no thread yet. Start one with an agent.',
   'threads.none_here': 'No thread has these words or this agent.',
   'threads.clear': 'Show every thread',
-  'threads.more': 'Show more threads',
   'threads.untitled': 'An empty thread',
   'threads.about': 'About {record}',
   'threads.about_kind': 'About one {kind}',
@@ -63,7 +62,6 @@ export default screenWords('Chats', {
   'asked.answered_at': 'You answered {at}',
   'asked.tasks': 'What waits for you',
   'asked.draft': 'Open its draft',
-  'asked.more': 'Show more of them',
 
   // Asking the Orchestrator
   'escalate.title': 'For the Orchestrator to decide',
@@ -139,6 +137,7 @@ export default screenWords('Chats', {
   'composer.about':
     'It can change drafts and plans, and propose facts. What goes out needs your yes, for the item or by a standing approval.',
   'composer.read_only': 'Only the owner of this thread writes in it.',
+  'composer.no_product': 'The product of this thread is archived, so its supervisor does not answer.',
   'composer.archived': 'This thread is archived. Start a new one.',
   'composer.paused.platform': 'All agents are paused by the platform.',
   'composer.paused.organization': 'All agents of your organization are paused.',
@@ -174,7 +173,6 @@ export default screenWords('Chats', {
   'notes.body': 'The note',
   'notes.empty': 'Write the note first',
   'notes.unchanged': 'Nothing changed',
-  'notes.more': 'Show more notes',
   'notes.removed': 'The note is gone from its memory.',
 
   // What it may do

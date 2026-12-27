@@ -1,5 +1,6 @@
 import { codonic, createTestApp, type TestApp } from '@superseo/api/testing';
 import { type JsonValue, json } from '@superseo/db';
+import { buildPlan, buildPlanItem } from '@superseo/testing/builders/plans';
 import { buildFact, buildProduct } from '@superseo/testing/builders/product';
 import { buildVenueListing } from '@superseo/testing/builders/search_answers';
 import { buildVenue } from '@superseo/testing/builders/venue';
@@ -151,5 +152,44 @@ describe('venue.listing_check', () => {
         listing_id: (await listing({ product_id: archived.id })).id,
       }),
     ).toMatchObject({ next: { operation: 'product.restore' } });
+  });
+});
+
+describe('the rule and the gate of a place in a list', () => {
+  test('are what the place asks, and what the plan still waits for', async () => {
+    const { id: product_id } = await buildProduct(app.build, { org_id });
+    const rules = (...texts: string[]) => stored(texts.map((text) => ({ text, source_url: null })));
+    const list = await buildVenue(app.build, {
+      name: 'A list of tools',
+      rules: rules('100 stars before it looks at an entry.', 'One entry for each pull request.'),
+    });
+    const bare = await buildVenue(app.build, { name: 'A form' });
+    const one = await listing({ product_id, venue_id: list.id, kind: 'curated_list', state: 'absent' });
+    const two = await listing({ product_id, venue_id: bare.id });
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const item = (values: object) =>
+      buildPlanItem(app.build, { org_id, product_id, plan_id: plan.id, venue_id: list.id, ...values });
+    const gate = (gates: { gate: string; opens: string }[]) => ({ gates: stored(gates) });
+    const shown = async (id: string) =>
+      (await app.as.viewer.ok('venue.listing_list', { product_id })).items.find((row) => row.id === id);
+    expect(await shown(one.id)).toMatchObject({
+      rule: '100 stars before it looks at an entry. One entry for each pull request.',
+      gate: null,
+    });
+    expect((await shown(two.id))?.gate).toBeNull();
+    // One that was withdrawn holds nothing any more.
+    await item({ state: 'withdrawn', withdrawn_at: ago(1), ...gate([{ gate: 'Never', opens: 'never' }]) });
+    await item(
+      gate([
+        { gate: 'The release is out', opens: '2027-02-01' },
+        { gate: '100 stars', opens: 'It has 23 of them' },
+      ]),
+    );
+    expect((await shown(one.id))?.gate).toEqual({
+      says: '100 stars',
+      state: 'blocked_on',
+      opens_on: null,
+      needs: 'It has 23 of them',
+    });
   });
 });

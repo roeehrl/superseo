@@ -151,7 +151,7 @@ export const customerDetailSchema = customerSchema.extend({
   limits: customerPlanSchema,
   /** Since when it has this plan. */
   plan_since: timestampSchema,
-  /** Whether the payment provider knows it. */
+  /** Whether it has or had a paid plan at the payment provider. One that only looked at the payment page has none. */
   billing_connected: z.boolean(),
   level: ceilingSchema,
   /** Each switch as it holds for this organization: its own row where it has one, and that for everyone. */

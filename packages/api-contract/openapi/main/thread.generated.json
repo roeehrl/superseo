@@ -397,6 +397,16 @@
                                               { "type": "null" }
                                             ]
                                           },
+                                          "cost_micros": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": -9007199254740991,
+                                                "maximum": 9007199254740991
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          },
                                           "check_state": {
                                             "anyOf": [
                                               {
@@ -475,6 +485,7 @@
                                           "state",
                                           "words",
                                           "written_at",
+                                          "cost_micros",
                                           "check_state",
                                           "checks",
                                           "request"
@@ -1004,6 +1015,16 @@
                                         { "type": "null" }
                                       ]
                                     },
+                                    "cost_micros": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": -9007199254740991,
+                                          "maximum": 9007199254740991
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    },
                                     "check_state": {
                                       "anyOf": [
                                         {
@@ -1078,6 +1099,7 @@
                                     "state",
                                     "words",
                                     "written_at",
+                                    "cost_micros",
                                     "check_state",
                                     "checks",
                                     "request"
@@ -1759,6 +1781,16 @@
                                             { "type": "null" }
                                           ]
                                         },
+                                        "cost_micros": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
                                         "check_state": {
                                           "anyOf": [
                                             {
@@ -1837,6 +1869,7 @@
                                         "state",
                                         "words",
                                         "written_at",
+                                        "cost_micros",
                                         "check_state",
                                         "checks",
                                         "request"
@@ -2438,6 +2471,16 @@
                                             { "type": "null" }
                                           ]
                                         },
+                                        "cost_micros": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
                                         "check_state": {
                                           "anyOf": [
                                             {
@@ -2516,6 +2559,7 @@
                                         "state",
                                         "words",
                                         "written_at",
+                                        "cost_micros",
                                         "check_state",
                                         "checks",
                                         "request"
@@ -3153,6 +3197,16 @@
                                             { "type": "null" }
                                           ]
                                         },
+                                        "cost_micros": {
+                                          "anyOf": [
+                                            {
+                                              "type": "integer",
+                                              "minimum": -9007199254740991,
+                                              "maximum": 9007199254740991
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        },
                                         "check_state": {
                                           "anyOf": [
                                             {
@@ -3231,6 +3285,7 @@
                                         "state",
                                         "words",
                                         "written_at",
+                                        "cost_micros",
                                         "check_state",
                                         "checks",
                                         "request"

@@ -99,19 +99,34 @@ async function ofThread(desk: Desk, threadId: string): Promise<{ id: string | nu
   return [...begun.flatMap((row) => [{ id: row.approval_id }, { id: row.of_sequence }]), ...answers];
 }
 
-/** Those whose released, held or example drafts rest on a fact. */
-async function restingOn(desk: Desk, factId: string): Promise<string[]> {
-  const holds = JSON.stringify([{ fact_id: factId }]);
-  const { rows } = await sql<{ id: string }>`
-    select s.id from standing_approvals s
-    where s.org_id = ${desk.orgId} and s.state = 'active' and (
-      exists (select from approvals a join draft_versions v on v.org_id = a.org_id and v.id = a.draft_version_id
+export interface StandingOnFact {
+  readonly fact_id: string;
+  readonly id: string;
+  readonly state: 'active' | 'paused';
+}
+
+/** Those whose released, held or example drafts rest on one of these facts, the active and the paused ones. */
+export async function standingOnFacts(desk: Desk, factIds: readonly string[]): Promise<StandingOnFact[]> {
+  if (factIds.length === 0) return [];
+  const { rows } = await sql<StandingOnFact>`
+    select f.id as fact_id, s.id, s.state
+    from unnest(${[...factIds]}::uuid[]) as f(id)
+    cross join lateral (select jsonb_build_array(jsonb_build_object('fact_id', f.id)) as cited) holds
+    join standing_approvals s on s.org_id = ${desk.orgId} and s.state in ('active', 'paused')
+    where exists (select from approvals a
+        join draft_versions v on v.org_id = a.org_id and v.id = a.draft_version_id
         where a.org_id = s.org_id and (a.standing_approval_id = s.id or a.held_under_id = s.id)
-          and v.facts_used @> ${holds}::jsonb)
+          and v.facts_used @> holds.cited)
       or exists (select from jsonb_array_elements(s.examples) e
         join draft_versions v on v.org_id = s.org_id and v.id = (e->>'draft_version_id')::uuid
-        where v.facts_used @> ${holds}::jsonb))`.execute(desk.trx);
-  return ids(rows);
+        where v.facts_used @> holds.cited)
+    order by s.created_at, s.id`.execute(desk.trx);
+  return rows;
+}
+
+async function restingOn(desk: Desk, factId: string): Promise<string[]> {
+  const found = await standingOnFacts(desk, [factId]);
+  return ids(found.filter(({ state }) => state === 'active'));
 }
 
 /** Those of a place, also the paused ones: they may not be resumed before the change was read. An entry of a whole network is also the rule of its communities. */

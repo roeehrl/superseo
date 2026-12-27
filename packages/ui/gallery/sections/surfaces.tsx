@@ -327,13 +327,20 @@ const Lists = () => (
 );
 
 const Layouts = () => (
-  <MainAside aside={<Card title="The aside" />}>
-    <Card title="The content">
-      <Text>
-        It stands beside its aside on a wide window, and over it on others. <Link href="/">A link</Link>.
-      </Text>
-    </Card>
-  </MainAside>
+  <Stack>
+    <MainAside aside={<Card title="The aside" />}>
+      <Card title="The content">
+        <Text>
+          It stands beside its aside on a wide window, and over it on others. <Link href="/">A link</Link>.
+        </Text>
+      </Card>
+    </MainAside>
+    <MainAside side="start" width="narrow" aside={<Card title="A menu of the page" />}>
+      <Card title="Its content">
+        <Text>The menu stands at the start on a wide window, and under the content on others.</Text>
+      </Card>
+    </MainAside>
+  </Stack>
 );
 
 export const surfaces: readonly GalleryPart[] = [

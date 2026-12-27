@@ -10,7 +10,7 @@ import { runStateSchema } from '../../manifest/machines/run.ts';
 import { standingKindSchema } from '../../manifest/standing-kinds.ts';
 import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
-import { actorSchema, pageFields, pageOf } from '../fields.ts';
+import { actorSchema, gateStandingSchema, pageFields, pageOf } from '../fields.ts';
 import { audienceStateSchema } from './audience.ts';
 import { knowledgeSurfaceSchema } from './knowledge.ts';
 import { gateInputSchema, gateKeySchema, placeRefSchema, taskListedSchema } from './task.ts';
@@ -73,21 +73,16 @@ export const proposedSchema = doneSchema.extend({
 /* ------------------------------------------------------------------------------------------------------ */
 
 /** `gate_state` of an item: what its gates come to together. Chapter 21 section 3. */
-export const planGateStateSchema = z.enum(['open', 'blocked_until', 'blocked_on', 'unknown']);
+export const planGateStateSchema = gateStandingSchema.shape.state;
 export type PlanGateState = z.infer<typeof planGateStateSchema>;
 
-const shownGateSchema = z.strictObject({
-  says: z.string(),
+/**
+ * As it stands when it is read: a fact, a connection, a release and the like are looked up each time. `unknown`: nobody
+ * said when or by what it opens, or it cannot be read yet, and `needs` says why.
+ */
+const shownGateSchema = gateStandingSchema.extend({
   /** What a task of the item will check. `person`: only a person can see whether it holds. */
   key: gateKeySchema,
-  /**
-   * As it stands when it is read: a fact, a connection, a release and the like are looked up each time. `unknown`: nobody
-   * said when or by what it opens, or it cannot be read yet, and `needs` says why.
-   */
-  state: planGateStateSchema,
-  opens_on: dateSchema.nullable(),
-  /** What opens it, where no day does. */
-  needs: z.string().nullable(),
 });
 
 /**
@@ -117,6 +112,14 @@ export const planItemSchema = z.strictObject({
   title: z.string(),
   /** What is done, in one paragraph. */
   detail: z.string(),
+  /** Why it is proposed, in the words of whoever proposed it. */
+  reason: z.string(),
+  /**
+   * The strongest class of evidence that it rests on, such as `documented` or `measured`: of its own evidence, and where
+   * it has none, of the knowledge under it. The class alone: the sources and their dates are the platform's material,
+   * which `knowledge.get` has. Null: it names no evidence.
+   */
+  evidence_class: z.string().nullable(),
   surface: knowledgeSurfaceSchema,
   state: planItemStateSchema,
   confidence: z.enum(['low', 'medium', 'high']),

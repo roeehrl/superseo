@@ -24,7 +24,7 @@ import { useState } from 'react';
 import { byPlace, noonOf } from '../ApprovalDetail/parts/request.ts';
 import { BoundTo, IfAllApproved, WhoMayApprove } from './parts/beside.tsx';
 import { RequestCard } from './parts/card.tsx';
-import { DecidedList } from './parts/decided.tsx';
+import { DecidedFigures, DecidedList } from './parts/decided.tsx';
 import { type Listed, refresh, type State, type Summary, statesOf } from './parts/request.ts';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('Approvals');
@@ -267,7 +267,7 @@ function Approvals() {
                   {items.map((request: Listed) => (
                     <RequestCard
                       key={request.id}
-                      place={places.find(({ id }) => id === request.product_id)?.place}
+                      product={places.find(({ id }) => id === request.product_id)}
                       request={request}
                       proposed={proposed}
                       draft={
@@ -289,7 +289,23 @@ function Approvals() {
             }
           </ListReading>
           {isWaiting && last.state !== 'idle' ? (
-            <Card title={t('approvals.last.title')} level={2} body="flush" anchor="last-decisions">
+            <Card
+              title={t('approvals.last.title')}
+              level={2}
+              body="flush"
+              anchor="last-decisions"
+              actions={
+                <Button
+                  label={t('approvals.last.record')}
+                  size="small"
+                  kind="ghost"
+                  iconEnd="right"
+                  anchor="full-record"
+                  {...go.way('AccessLog', {})}
+                />
+              }
+            >
+              {summary === null ? null : <DecidedFigures summary={summary} />}
               <ListReading read={last} empty={<Empty>{t('approvals.last.nothing')}</Empty>}>
                 {(items) => <DecidedList requests={items} label={t('approvals.last.title')} stop={cancel} />}
               </ListReading>

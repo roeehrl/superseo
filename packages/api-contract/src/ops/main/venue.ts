@@ -9,7 +9,7 @@ import { venueListingStateSchema } from '../../manifest/machines/venue_listing.t
 import { providerKeySchema } from '../../manifest/providers.ts';
 import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
-import { actorSchema, pageFields, pageOf } from '../fields.ts';
+import { actorSchema, gateStandingSchema, pageFields, pageOf } from '../fields.ts';
 import { listenRouteSchema, writeRouteSchema } from './settings.ts';
 import { languageSchema, taskChangedSchema } from './task.ts';
 
@@ -542,6 +542,11 @@ export const opportunityRowSchema = z.strictObject({
   /** The first reason why it fits. */
   reason: z.string().nullable(),
   risks: z.array(opportunityRiskSchema),
+  /**
+   * The fact that an honest answer needs and the sheet does not hold: it keeps the fit at 50 at most (13 section 5.1).
+   * `fact.propose` or an answer to the open question of the profile adds it. Null: none is missing.
+   */
+  missing_fact: z.string().nullable(),
   freshness: freshnessSchema,
   /** The end of the reply window of the place. Null: nobody knows when it was posted. */
   stale_at: timestampSchema.nullable(),
@@ -894,6 +899,8 @@ export default mainContracts('venue', {
         .array(z.strictObject({ risk: z.string().min(1).max(1000), is_blocking: z.boolean() }))
         .max(20)
         .optional(),
+      /** The fact that an honest answer needs and the sheet does not hold, as the Listener names it. */
+      missing_fact: z.string().trim().min(1).max(1000).nullable().optional(),
       /** As the Listener read them. The rulebook decides, so a looser one changes nothing. */
       route: writeRouteSchema.nullable().optional(),
       text_tier: textTierSchema.nullable().optional(),
@@ -930,7 +937,14 @@ export default mainContracts('venue', {
       kinds: z.array(listingKindSchema).min(1).optional(),
       states: z.array(venueListingStateSchema).min(1).optional(),
     }),
-    output: pageOf(listingSchema),
+    output: pageOf(
+      listingSchema.extend({
+        /** What the place asks of an entry, as its rules were read. Null: nobody read any. */
+        rule: z.string().nullable(),
+        /** What the plan waits for before the product is sent there. Null: nothing, or the plan has nothing for it. */
+        gate: gateStandingSchema.nullable(),
+      }),
+    ),
   }),
 
   /** The page is read by a job. Its answer is in the listing once `checked_at` is later than `queued_at`. */

@@ -20,6 +20,7 @@ import { countsOf } from '../placements/index.ts';
 import { pauseOn, type StandingRow } from '../release/index.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf, weekdayOf, weekOf } from '../release/zone.ts';
+import { aboutTexts, tellRemoval } from './answered.ts';
 import { isTold, mainText, selectApprovals, showApprovals } from './approvals.ts';
 import { showDecisions, waitHours } from './decisions.ts';
 import { idsIn, namesOf } from './names.ts';
@@ -185,8 +186,14 @@ async function wentOut(ctx: ReadContext, week: Week, productId: string | null) {
                   : {
                       at: row.removed_at,
                       by_whom: row.removed_by_whom,
-                      reason: row.removed_reason,
-                      rule: row.removed_rule,
+                      source: tellRemoval(ctx, {
+                        placement_id: row.placement_id,
+                        at: row.removed_at,
+                        by_whom: row.removed_by_whom,
+                        place: names(row).place?.name ?? null,
+                        reason: row.removed_reason,
+                        rule: row.removed_rule,
+                      }),
                     },
             },
       answered: row.placement_id === null ? 0 : counts(row.placement_id).conversations,
@@ -417,6 +424,10 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
     productId === null ? runway : runway.products.find(({ product_id }) => product_id === productId);
 
   const opened = threeOf(gone, week.monday);
+  const about = await aboutTexts(
+    ctx,
+    opened.map(({ row }) => row.draft_version_id),
+  );
   const readings = new Map(
     (
       await showApprovals(
@@ -465,6 +476,8 @@ export async function readWeek(ctx: ReadContext, input: MainInput<'weekly.get'>)
         body: mainText(row.payload as Record<string, unknown>, row.body),
         fields: row.fields as Record<string, unknown> | null,
         answers_url: row.answers_url,
+        subject: about(row.draft_version_id).subject,
+        answers: about(row.draft_version_id).answers,
         checks: readings.get(row.id)?.checks ?? null,
         second_reader: readings.get(row.id)?.second_reader ?? null,
       })),

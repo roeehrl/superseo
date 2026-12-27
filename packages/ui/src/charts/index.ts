@@ -1,3 +1,4 @@
+export { type BarLane, BarLanes, type BarLanesProps } from './BarLanes.tsx';
 export * from './Chart.tsx';
 export { type DataColumn, DataTable, type DataTableProps } from './DataTable.tsx';
 export { Drawing, type DrawingProps, type Target, Targets, useWidth } from './Drawing.tsx';

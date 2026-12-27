@@ -1,6 +1,6 @@
 /** What changed between two versions, and who wrote each. Chapter 18a section 8.4. */
 import { ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
   AgentBadge,
   Avatar,
@@ -14,11 +14,21 @@ import {
   ListRow,
   Row,
   Segments,
+  Stack,
   type State,
   Tag,
   Text,
 } from '@superseo/ui';
-import { compare, countOf, type Draft, isClosed, newestOf, type Version, waitingOf } from './draft.ts';
+import {
+  compareVersions,
+  countOf,
+  type Draft,
+  isClosed,
+  newestOf,
+  type Venue,
+  type Version,
+  waitingOf,
+} from './draft.ts';
 import type { Fixes } from './flags.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('Draft');
@@ -26,9 +36,11 @@ const { useRead, useParams, useGo } = screenHooks('Draft');
 const inOrder = ({ versions }: Draft): readonly Version[] =>
   [...versions].sort((one, other) => one.version - other.version);
 
+type ChangeSet = NonNullable<InputOf<'main', 'draft.save'>['change_set']>;
+
 function Restore({ draft, version, save }: { draft: Draft; version: Version; save: Fixes['save'] }) {
   const { t } = useWords();
-  if (version.id === newestOf(draft)?.id || isClosed(draft) || version.change_set !== null) return null;
+  if (version.id === newestOf(draft)?.id || isClosed(draft)) return null;
   return (
     <ActButton
       act={save}
@@ -36,6 +48,8 @@ function Restore({ draft, version, save }: { draft: Draft; version: Version; sav
         draft_id: draft.id,
         body: version.body,
         ...(version.fields === null ? {} : { fields: version.fields }),
+        // The files are given back as they were stored, in the shape in which they were saved.
+        ...(version.change_set === null ? {} : { change_set: version.change_set as ChangeSet }),
       }}
       label={t('draft.compare.restore', { version: version.version })}
       size="small"
@@ -45,7 +59,17 @@ function Restore({ draft, version, save }: { draft: Draft; version: Version; sav
   );
 }
 
-export function Compare({ draft, open, save }: { draft: Draft; open: Version; save: Fixes['save'] }) {
+export function Compare({
+  draft,
+  open,
+  venue,
+  save,
+}: {
+  draft: Draft;
+  open: Version;
+  venue: Venue | null;
+  save: Fixes['save'];
+}) {
   const { t } = useWords();
   const [params, setParams] = useParams();
   const versions = inOrder(draft);
@@ -61,7 +85,8 @@ export function Compare({ draft, open, save }: { draft: Draft; open: Version; sa
         <Text tone="dim">{t('draft.compare.one')}</Text>
       </Card>
     );
-  const parts = compare(pair.from.body ?? '', pair.to.body ?? '');
+  const texts = compareVersions(pair.from, pair.to);
+  const parts = texts.flatMap((text) => text.parts);
   const isSame = parts.every(({ change }) => change === 'same');
   return (
     <Card
@@ -102,7 +127,18 @@ export function Compare({ draft, open, save }: { draft: Draft; open: Version; sa
         </Row>
       }
     >
-      <Compared parts={parts} />
+      <Stack gap={16}>
+        {texts.map(({ name, parts: changed }) => (
+          <Stack key={name} gap={4}>
+            {texts.length === 1 ? null : (
+              <Text size="small" tone="faint">
+                {name === 'body' ? t('draft.text.body') : (venue?.fields[name]?.label ?? name)}
+              </Text>
+            )}
+            <Compared parts={changed} />
+          </Stack>
+        ))}
+      </Stack>
     </Card>
   );
 }
@@ -176,13 +212,11 @@ export function Versions({ draft, open }: { draft: Draft; open: Version }) {
                 compare: params.compare,
                 walk: params.walk,
               })}
-              trail={
-                <Text size="tiny" face="mono" tone="faint">
-                  {format.dateTime(created_at)}
-                </Text>
-              }
               meta={
                 <>
+                  <Text size="tiny" face="mono" tone="faint">
+                    {format.dateTime(created_at)}
+                  </Text>
                   <Chip state={state}>{t(word)}</Chip>
                   {version.id === waiting?.id ? <Tag>{t('draft.versions.waits')}</Tag> : null}
                 </>

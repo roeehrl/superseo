@@ -2,12 +2,14 @@ import thread, { replyKindSchema } from '@superseo/api-contract/ops/main/thread'
 import { showingWord } from '@superseo/i18n';
 import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { expectNoViolation, ok } from '../src/testing/index.ts';
+import { useBareFrame } from '../src/shell/index.ts';
+import { expectNoViolation, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
 import {
   admin,
   adminAnswers,
   changedProduct,
   dana,
+  hidden,
   main,
   mainAnswers,
   mrfix,
@@ -399,6 +401,24 @@ describe('the other frames', () => {
     expect(drawn.api.callsOf('gui.view_register')).toEqual([]);
   });
 
+  it('lets a page without the menu reach the edges, and say the host at the end of the head', async () => {
+    pages.SignIn = () => {
+      useBareFrame({ flush: true, end: 'superseo.example' });
+      return <p data-testid="flush">{'The page'}</p>;
+    };
+    const draw = () => main.renderScreen('SignIn', { framed: true, person: null, answers: {} });
+    const paddingOf = (element: HTMLElement) => getComputedStyle(element.parentElement ?? element).paddingTop;
+    const drawn = await draw();
+    expect(within(page.getByRole('banner')).getByText('superseo.example')).not.toBeNull();
+    expect(paddingOf(page.getByTestId('flush'))).not.toBe('24px');
+    drawn.unmount();
+    pages.SignIn = () => <p data-testid="flush">{'The page'}</p>;
+    await draw();
+    expect(page.queryByText('superseo.example')).toBeNull();
+    expect(paddingOf(page.getByTestId('flush'))).toBe('24px');
+    delete pages.SignIn;
+  });
+
   it('has the five steps over setting a product up, and links to those that were reached', async () => {
     await main.renderScreen('Onboard3Profile', {
       framed: true,
@@ -505,5 +525,87 @@ describe('the other frames', () => {
     expect(page.queryByRole('button', { name: 'Power' })).toBeNull();
     expect(api.callsOf('gui.view_register')).toHaveLength(1);
     await expectNoViolation(container);
+  });
+});
+
+describe('an organization that the platform suspended', () => {
+  const suspended = refused('switch', 'This organization is suspended. Ask SuperSEO support.');
+  const everywhere = Object.fromEntries(
+    [...Object.keys(mainAnswers), 'gui.prefs_get'].map((name) => [name, suspended]),
+  ) as unknown as typeof mainAnswers;
+  const text = () => document.body.textContent ?? '';
+  const again = { ...mainAnswers, ...prefs('simple') };
+
+  it('has a notice in the place of every page, and opens the page once it is over', async () => {
+    const drawn = await main.renderScreen('Main', { framed: true, answers: everywhere });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Codonic is suspended');
+    expect(drawn.platform.seen.title()).toBe('Codonic is suspended');
+    expect(text()).toContain('Ask SuperSEO support.');
+    expect(page.queryByRole('navigation')).toBeNull();
+    expect(text()).not.toContain(hidden);
+    await expectNoViolation(drawn.container);
+    await drawn.press('Look again');
+    expect(text()).toContain('Codonic is suspended');
+    drawn.api.answer(again);
+    await drawn.press('Look again');
+    expect(text()).toContain(hidden);
+    // What was refused meanwhile is read again, and not only the settings.
+    expect(within(menu()).getByRole('link', { name: /MrFix/ })).not.toBeNull();
+  });
+
+  it('is told of its end by the stream', async () => {
+    const drawn = await main.renderScreen('Main', { framed: true, answers: everywhere });
+    drawn.api.answer(again);
+    await drawn.event('pause.ended');
+    expect(text()).toContain(hidden);
+  });
+
+  it('says it over a page that was open, which stays with what was typed', async () => {
+    pages.Main = () => <input aria-label="Typed" />;
+    const drawn = await main.renderScreen('Main', framed);
+    await drawn.user.type(page.getByLabelText('Typed'), 'My text');
+    drawn.api.answer(everywhere);
+    await drawn.event('pause.started');
+    expect(page.getByTestId('suspended').textContent).toContain('This organization is suspended.');
+    expect(page.getByLabelText<HTMLInputElement>('Typed').value).toBe('My text');
+    drawn.api.answer(again);
+    await drawn.event('pause.ended');
+    expect(page.queryByTestId('suspended')).toBeNull();
+    expect(page.getByLabelText<HTMLInputElement>('Typed').value).toBe('My text');
+    delete pages.Main;
+  });
+
+  it('lets a person go to another organization of theirs, sign out, and sign in', async () => {
+    const drawn = await main.renderScreen('Main', { framed: true, answers: everywhere });
+    await drawn.press('Codonic');
+    drawn.api.answer(again);
+    await drawn.user.click(page.getByRole('menuitem', { name: /Tidewater/ }));
+    await drawn.settle();
+    expect(drawn.api.authCalls).toMatchObject([{ path: 'organization', body: { org_id: tidewater } }]);
+    expect(text()).toContain(hidden);
+    drawn.unmount();
+
+    const alone = personOf('main', 'owner');
+    const only = {
+      ...alone,
+      organizations: alone.organizations.filter(({ org_id }) => org_id === alone.org_id),
+    };
+    const other = await main.renderScreen('Main', { framed: true, person: only, answers: everywhere });
+    expect(page.queryByRole('button', { name: 'Codonic' })).toBeNull();
+    await other.press('Sign out');
+    expect(other.address()).toContain('/sign-in');
+    other.unmount();
+
+    await main.renderScreen('SignInInvitation', { framed: true, person: only, answers: everywhere });
+    expect(text()).not.toContain('is suspended');
+  });
+
+  it('is not what a pause of the agents is', async () => {
+    await main.renderScreen('Main', {
+      framed: true,
+      answers: { ...mainAnswers, 'insight.list': refused('switch', 'The agents are paused.') },
+    });
+    expect(page.queryByTestId('suspended')).toBeNull();
+    expect(text()).toContain(hidden);
   });
 });

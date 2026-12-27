@@ -3,13 +3,14 @@ import { Reading } from '@superseo/screens/answer';
 import type { EventPattern } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Cols, PageHead, Stack } from '@superseo/ui';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Filter } from './parts/bar.tsx';
 import { CodingAgentCalls } from './parts/calls.tsx';
 import { WhoDidWhat } from './parts/changes.tsx';
 import { ExportLog } from './parts/export.tsx';
-import { actorOf, auditOf, outcomeOf, rangeOf } from './parts/filter.ts';
+import { actorOf, byActor, outcomeOf, rangeOf } from './parts/filter.ts';
 import { OneRow } from './parts/one.tsx';
+import { OwnCalls } from './parts/own.tsx';
 import { WhatWasRead } from './parts/reads.tsx';
 import { SupportSession, SupportSessions } from './parts/support.tsx';
 import { AtWork } from './parts/work.tsx';
@@ -17,8 +18,9 @@ import { AtWork } from './parts/work.tsx';
 const { useRead, useReadPages, useParams, useGo } = screenHooks('AccessLog');
 
 /**
- * A row of a log has no event of its own. These are what the log is opened to watch: a yes or a no, what left by
- * itself, a decision without a person, and a login. For the rest there is "Read it again".
+ * A row of a log has no event of its own (chapter 21). A change that succeeded wrote one with the same transaction, so
+ * these are the groups of what people and agents change. A refusal, a question before a change and a support session
+ * tell nothing, and for them there is "Read it again".
  */
 const events = [
   'approval.*',
@@ -26,11 +28,20 @@ const events = [
   'decision.*',
   'login.*',
   'handoff.*',
+  'draft.*',
+  'task.*',
+  'lead.*',
+  'plan_item.*',
+  'placement.*',
+  'connection.*',
+  'run.*',
 ] as const satisfies readonly EventPattern[];
+/** Every reading of this page, the cards' own among them. */
+const logs = ['org.audit_list', 'org.access_list', 'mcp.call_list'] as const;
 
 function AccessLog() {
   const { t, format } = useWords();
-  const { clock } = useEngine();
+  const { clock, cache } = useEngine();
   const go = useGo();
   const [params] = useParams();
   const range = rangeOf(params.range);
@@ -39,6 +50,8 @@ function AccessLog() {
   const since = from.toISOString();
   const actor = actorOf(params.actor);
   const outcome = outcomeOf(params.outcome);
+  // The address of the screen has no word for it (18b section 4.4), so it lasts as long as the page.
+  const [operation, setOperation] = useState<string | null>(null);
 
   const whole = useRead('org.audit_list', { from: since, limit: 1, with_activity: true }, { events });
   const changes = useReadPages(
@@ -47,12 +60,15 @@ function AccessLog() {
       from: since,
       limit: 20,
       with_activity: true,
-      ...auditOf(actor),
+      ...byActor(actor),
       ...(outcome === null ? {} : { outcome }),
+      ...(operation === null ? {} : { operation }),
     },
     { events, hold: params.call !== null },
   );
   const support = useRead('org.access_list', { from: since, kind: 'support_session', limit: 1 }, { events });
+  // Whatever the filter is: who was at work is of the whole range.
+  const calls = useRead('mcp.call_list', { from: since, limit: 1 }, { events });
   const activity = whole.data?.activity ?? null;
   const refused = activity?.by_outcome.find((one) => one.outcome === 'refused')?.count ?? 0;
   const sessions = support.data?.support_sessions ?? [];
@@ -73,15 +89,17 @@ function AccessLog() {
         sub={t('accessLog.sub')}
         actions={
           <>
-            <Button label={t('accessLog.catalog')} anchor="to-catalog" href={go.to('Operations')} />
+            <Button
+              label={t('accessLog.catalog')}
+              icon="list"
+              anchor="to-catalog"
+              href={go.to('Operations')}
+            />
             <Button
               label={t('accessLog.again')}
+              icon="refresh"
               anchor="read-again"
-              onPress={() => {
-                whole.retry();
-                changes.retry();
-                support.retry();
-              }}
+              onPress={() => cache.refresh(logs)}
             />
             <ExportLog from={from} />
           </>
@@ -92,18 +110,22 @@ function AccessLog() {
         .map((session) => (
           <SupportSession key={session.id} session={session} level={2} />
         ))}
-      <Reading read={whole}>
-        {({ activity: counted }) =>
-          counted === null || whole.readAt === null ? null : (
-            <AtWork activity={counted} range={range} from={from} readAt={whole.readAt} />
-          )
-        }
-      </Reading>
-      <Filter whole={activity} matching={changes.beside?.activity?.total ?? null} />
-      <WhoDidWhat changes={changes} isFiltered={actor !== null || outcome !== null} />
-      <CodingAgentCalls from={since} actor={actor} outcome={outcome} events={events} />
+      <AtWork logs={{ audit: whole, calls, reads: support }} range={range} from={from} />
+      <Filter
+        whole={activity}
+        matching={changes.beside?.activity?.total ?? null}
+        operation={operation}
+        onOperation={setOperation}
+      />
+      <WhoDidWhat changes={changes} isFiltered={actor !== null || outcome !== null || operation !== null} />
+      <CodingAgentCalls from={since} actor={actor} outcome={outcome} operation={operation} events={events} />
       <Cols min={420}>
-        <WhatWasRead from={since} actor={actor} events={events} />
+        <WhatWasRead
+          from={since}
+          actor={actor}
+          isNarrowed={outcome !== null || operation !== null}
+          events={events}
+        />
         <Reading read={support}>
           {({ support_sessions }) => <SupportSessions sessions={support_sessions} />}
         </Reading>
@@ -113,4 +135,8 @@ function AccessLog() {
   );
 }
 
-export default defineScreen('AccessLog', { Component: AccessLog, title: (t) => t('screen.AccessLog') });
+export default defineScreen('AccessLog', {
+  Component: AccessLog,
+  Below: OwnCalls,
+  title: (t) => t('screen.AccessLog'),
+});

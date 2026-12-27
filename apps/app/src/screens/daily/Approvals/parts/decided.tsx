@@ -5,7 +5,7 @@ import type { Act } from '@superseo/screens/data';
 import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { WentOutByItself } from '@superseo/screens/records';
 import { Chip, Link, List, ListRow, Mono, Stack, Text } from '@superseo/ui';
-import type { Listed } from './request.ts';
+import type { Listed, Summary } from './request.ts';
 
 const { useGo } = screenHooks('Approvals');
 
@@ -19,6 +19,13 @@ const colour = {
   void: 'foul',
 } as const satisfies Record<Listed['state'], 'plain' | 'fair' | 'watch' | 'foul' | 'magenta'>;
 
+const separator = ' · ';
+const channels = {
+  app: 'approvals.channel.app',
+  phone: 'approvals.channel.phone',
+  approval_page: 'approvals.channel.page',
+} as const satisfies Record<NonNullable<Listed['decided']>['channel'], string>;
+
 /** What became of it, in the words of its state. */
 function useBecame() {
   const { t, format } = useWords();
@@ -29,10 +36,13 @@ function useBecame() {
       ...(decided === null
         ? []
         : [
-            t(state === 'sent_back' ? 'approvals.decided.sent_back' : 'approvals.decided.approved', {
-              name: who,
-              at: format.dateTime(decided.at),
-            }),
+            [
+              t(state === 'sent_back' ? 'approvals.decided.sent_back' : 'approvals.decided.approved', {
+                name: who,
+                at: format.dateTime(decided.at),
+              }),
+              t(channels[decided.channel]),
+            ].join(separator),
           ]),
       ...(state !== 'approved' || leaves_at === null
         ? []
@@ -65,6 +75,20 @@ function useBecame() {
   };
 }
 
+/** Whether it was seen where it was posted, or was taken down there. */
+function useSeen() {
+  const { t, format } = useWords();
+  return ({ seen_live_at, removed }: NonNullable<Listed['placement']>): string => {
+    if (removed !== null)
+      return removed.reason === null
+        ? t('approvals.placed.removed', { at: format.dateTime(removed.at) })
+        : t('approvals.placed.removed_why', { at: format.dateTime(removed.at), reason: removed.reason });
+    return seen_live_at === null
+      ? t('approvals.placed.not_seen')
+      : t('approvals.placed.seen', { at: format.dateTime(seen_live_at) });
+  };
+}
+
 export function DecidedRow({
   request,
   stop,
@@ -77,6 +101,7 @@ export function DecidedRow({
   const { t, locale } = useWords();
   const go = useGo();
   const becameOf = useBecame();
+  const seenOf = useSeen();
   const { id, title, state, kind, standing_approval: standing, second_reader: reader, placement } = request;
   const isByItself = kind === 'standing' && standing !== null;
   const note = state === 'sent_back' ? request.decision_note : null;
@@ -118,16 +143,50 @@ export function DecidedRow({
           </Text>
         ) : null}
         {note === null ? null : <Text size="small">{note}</Text>}
+        <Mono size="tiny" tone="faint">
+          {t('approvals.decided.fingerprint', { fingerprint: request.fingerprint })}
+        </Mono>
         {placement === null ? null : (
-          <Mono size="tiny" tone="faint">
-            {placement.url}
-          </Mono>
+          <>
+            <Text size="small" tone={placement.removed === null ? 'dim' : 'watch'}>
+              {seenOf(placement)}
+            </Text>
+            <Mono size="tiny" tone="faint">
+              {placement.url}
+            </Mono>
+          </>
         )}
         <Link size="small" href={go.to('ApprovalDetail', { approval: id })}>
           {t('approvals.open_request')}
         </Link>
       </Stack>
     </ListRow>
+  );
+}
+
+/** The 28 days in figures: how much was asked, where it was decided, how fast, and what needed nobody. */
+export function DecidedFigures({ summary }: { summary: Summary }) {
+  const { t, format } = useWords();
+  const { asked, decided_by_channel: by, expired, minutes_to_decide: minutes, left_under_standing } = summary;
+  const figures = [
+    t('approvals.last.asked', { count: asked }),
+    ...(by.app === 0 ? [] : [t('approvals.last.by_app', { count: by.app })]),
+    ...(by.phone === 0 ? [] : [t('approvals.last.by_phone', { count: by.phone })]),
+    ...(by.approval_page === 0 ? [] : [t('approvals.last.by_page', { count: by.approval_page })]),
+    ...(expired === 0 ? [] : [t('approvals.last.expired', { count: expired })]),
+  ];
+  return (
+    <Stack gap={4} pad={16} anchor="decided-figures">
+      <Text size="small">{figures.join(separator)}</Text>
+      {minutes === null ? null : (
+        <Text size="small">
+          {t('approvals.last.median', { time: format.duration(minutes * 60_000, 'short') })}
+        </Text>
+      )}
+      <Text size="small" tone="dim">
+        {t('approvals.last.standing', { count: left_under_standing })}
+      </Text>
+    </Stack>
   );
 }
 

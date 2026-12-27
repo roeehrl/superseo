@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { Horizon, HorizonBoard, Lanes, Rose } from '../../src/charts/index.ts';
+import { BarLanes, type BarLanesProps, Horizon, HorizonBoard, Lanes, Rose } from '../../src/charts/index.ts';
 import { draw, rowsOf } from './draw.tsx';
 
 const day = 86_400_000;
@@ -90,4 +90,73 @@ it('gives each lane what happened on it', () => {
     />,
   );
   expect(rowsOf(container)[1]).toEqual(['Replies, r/bim', 'Allowed. Held on Tuesday']);
+});
+
+const hours = { format: (at: number) => `${at}:00` };
+const barLanes = (more: Partial<BarLanesProps> = {}) => (
+  <BarLanes
+    label="Agents did most of it"
+    lanes={[
+      {
+        id: 'people',
+        name: 'People',
+        tone: 'ink',
+        values: [
+          { x: 8, y: 1 },
+          { x: 9, y: 2 },
+        ],
+      },
+      {
+        id: 'agents',
+        name: 'Agents',
+        detail: '300 calls',
+        tone: 'agent',
+        values: [
+          { x: 8, y: 100 },
+          { x: 9, y: 200 },
+        ],
+      },
+      {
+        id: 'support',
+        name: 'Support',
+        tone: 'watch',
+        values: [
+          { x: 8, y: 0 },
+          { x: 9, y: null },
+        ],
+      },
+    ]}
+    x={hours}
+    y={{ format: String }}
+    words={{ at: 'Hour', gap: 'Not in yet' }}
+    none={{ says: 'Nothing is in yet' }}
+    survey={{ from: [{ source: 'Audit log' }] }}
+    {...more}
+  />
+);
+
+it('draws each lane on a scale of its own over one axis, with one source', () => {
+  const { container } = draw(barLanes());
+  const bars = [...container.querySelectorAll('rect')].map((bar) => Number(bar.getAttribute('height')));
+  // The highest bar of a lane fills it, whatever another lane counts. A zero is drawn as nothing.
+  expect(bars).toHaveLength(4);
+  expect(bars[1]).toBe(bars[3]);
+  expect(bars[0]).toBeCloseTo((bars[1] ?? 0) / 2);
+  expect(screen.getAllByText('Audit log')).toHaveLength(1);
+  expect(screen.getAllByRole('img')).toHaveLength(1);
+  expect(rowsOf(container)).toEqual([
+    ['Hour', 'People', 'Agents', 'Support'],
+    ['8:00', '1', '100', '0'],
+    ['9:00', '2', '200', 'Not in yet'],
+  ]);
+});
+
+it('reads all lanes under the pointer, and says so where none has a value', () => {
+  const { container, unmount } = draw(barLanes());
+  fireEvent(screen.getByTestId('chart-pointer'), new MouseEvent('pointermove', { bubbles: true }));
+  expect(container.querySelector('[data-testid=chart-pointer]')?.textContent).toContain('100');
+  unmount();
+  draw(barLanes({ lanes: [{ id: 'a', name: 'A', tone: 'ink', values: [{ x: 1, y: null }] }] }));
+  expect(screen.getByText('Nothing is in yet')).toBeDefined();
+  expect(screen.queryByRole('img')).toBeNull();
 });

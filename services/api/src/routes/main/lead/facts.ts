@@ -6,6 +6,7 @@ import type { Updateable } from 'kysely';
 import { mainPart } from '../../../declare.ts';
 import {
   aboutLead,
+  addedTo,
   checkFacts,
   checkRun,
   findLead,
@@ -14,6 +15,7 @@ import {
   judgeLead,
   keepContact,
   noAddress,
+  placeAndSize,
   recordFacts,
   sayLack,
   showEvent,
@@ -83,7 +85,7 @@ export const facts = mainPart(contracts, {
   },
 
   'lead.qualify': {
-    async run(ctx, { lead_id, kind, fit_summary, facts: given, contact, run_id }) {
+    async run(ctx, { lead_id, kind, fit_summary, facts: given, contact, run_id, ...about }) {
       const lead = await findLead(ctx, lead_id, true);
       if (lead.stage === 'closed') {
         throw refuse.state('closed', 'Open it again before it is qualified.', 'lead.reopen');
@@ -92,7 +94,7 @@ export const facts = mainPart(contracts, {
       if (run_id !== undefined) await checkRun(ctx, run_id, lead.product_id);
       const isSecond = await isSecondReading(ctx, lead, run_id ?? ctx.who.run_id);
       const recorded = await recordFacts(ctx, lead.id, given, isSecond);
-      const set: Updateable<Leads> = {};
+      const set: Updateable<Leads> = { ...addedTo(lead, placeAndSize(ctx, about)).set };
       // The texts of a sequence are written for one kind, so the kind is settled before there is one.
       if (kind !== undefined && kind !== lead.kind && lead.stage === 'found') {
         set.kind = kind;

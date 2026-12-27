@@ -24,6 +24,7 @@ export const fakeEdges = [
   { key: 'browser-broker', stands_for: 'The broker of the cloud browsers, over packages/browser-protocol' },
   { key: 'push', stands_for: "Expo's push service and web push" },
   { key: 'platform-mail', stands_for: "The platform's own mail service: sign-in links and notices" },
+  { key: 'nimerpay', stands_for: 'The payment provider: its pages, renewals, refunds and signed events' },
   { key: 'heartbeat-checker', stands_for: 'The outside checker that the worker reports to (25 section 9)' },
   { key: 'webhook-address', stands_for: "The address that an organization's webhook sends to" },
   { key: 'files', stands_for: 'R2, as a local store with the same interface' },

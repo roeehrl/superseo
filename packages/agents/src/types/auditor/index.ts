@@ -15,7 +15,7 @@ import {
   resultOf,
 } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
-import { type Row, read, readAll, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
+import { type Row, read, readAll, referenceOf, rowOf, textOf } from '../shared.ts';
 import {
   type Finding,
   listingFindings,

@@ -1,14 +1,13 @@
 /** A sequence: every email as one recipient gets it, what stops it, everybody on the list, and the emails a day. */
 import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
   Chip,
   Col,
   Facts,
-  HBar,
   IconButton,
   Link,
   List,
@@ -21,7 +20,9 @@ import {
   Stack,
   Table,
   Text,
+  useTheme,
 } from '@superseo/ui';
+import { Chart } from '@superseo/ui/charts';
 import { useState } from 'react';
 import type { SequencePayload } from './payload.ts';
 import { noonOf, type Request } from './request.ts';
@@ -263,20 +264,48 @@ function EmailsADay({ preview }: { preview: Preview }) {
   const { t, format } = useWords();
   const { plan, expect, problems, message_count } = preview;
   const { days, cap_per_day, people_not_placed } = plan;
+  const { width } = useTheme();
+  const { clock } = useEngine();
+  const busy = days.filter(({ sends }) => sends > 0);
+  const [first] = busy;
+  const last = busy.at(-1);
   return (
-    <Card title={t('approvalDetail.days.title')} note={t('approvalDetail.days.cap', { count: cap_per_day })}>
+    <Card title={t('approvalDetail.days.title')}>
       <Stack gap={12}>
-        {days
-          .filter(({ sends }) => sends > 0)
-          .map(({ day: date, sends }) => (
-            <HBar
-              key={date}
-              label={format.day(noonOf(date))}
-              share={cap_per_day === 0 ? 0 : Math.min(1, sends / cap_per_day)}
-              value={format.number(sends)}
-              state="sea"
-            />
-          ))}
+        <Chart
+          label={
+            first === undefined || last === undefined
+              ? t('approvalDetail.days.none')
+              : t('approvalDetail.days.says', {
+                  count: Math.max(...busy.map(({ sends }) => sends)),
+                  from: format.day(noonOf(first.day)),
+                  to: format.day(noonOf(last.day)),
+                })
+          }
+          // No phone screen draws it: there the sentence stands alone (18a section 5).
+          form={width === 'phone' ? 'words' : 'drawing'}
+          series={[
+            {
+              id: 'emails',
+              label: t('approvalDetail.days.emails'),
+              kind: 'bar',
+              tone: 'ink',
+              values: days.map(({ day, sends }) => ({ x: new Date(noonOf(day)).getTime(), y: sends })),
+            },
+          ]}
+          x={{ format: (value) => format.day(new Date(value).toISOString()) }}
+          y={{ format: (value) => format.number(value), whole: true, max: Math.max(1, cap_per_day) }}
+          rules={[
+            { at: cap_per_day, label: t('approvalDetail.days.cap', { count: cap_per_day }), tone: 'ours' },
+          ]}
+          words={{ at: t('approvalDetail.days.day'), gap: t('approvalDetail.days.none') }}
+          none={{ says: t('approvalDetail.days.none'), why: t('approvalDetail.days.none_why') }}
+          survey={{
+            from: [{ source: t('approvalDetail.days.source'), date: format.day(clock.now().toISOString()) }],
+          }}
+          height={180}
+          anchor="emails-a-day"
+        />
         <Text size="small" tone="dim">
           {t('approvalDetail.days.most', { count: message_count })}
         </Text>

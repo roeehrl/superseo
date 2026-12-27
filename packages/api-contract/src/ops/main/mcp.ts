@@ -98,6 +98,36 @@ export const callShape = {
 
 const mainLineSchema = registryLineOf(z.enum(['signed_in', ...mainRoleSchema.options]));
 
+/**
+ * With the first page: the build that was deployed last, and whether its parity test passed. That test fails the build
+ * when a route has no line or a line has no route (chapter 26 section 3). Null: no release was recorded yet.
+ */
+const buildRecordSchema = z.strictObject({
+  version: z.string(),
+  commit_sha: z.string(),
+  released_at: timestampSchema,
+  /** Null: the release was recorded without it. */
+  parity_passed_at: timestampSchema.nullable(),
+});
+
+/**
+ * How often the operation was called in the last 28 days, refused calls among them. For whoever may read the whole log
+ * (`org.audit_list`), and left out for everyone else.
+ */
+const operationUseSchema = z.strictObject({
+  since: timestampSchema,
+  total: z.int(),
+  /** The kinds that called it, the most calls first. */
+  by_caller: z.array(
+    z.strictObject({
+      kind: z.enum(['person', 'person_agent', 'platform_agent', 'job', 'support']),
+      count: z.int(),
+    }),
+  ),
+  /** False for a READ: that of a person in the page is not kept (24 section 13), so `total` is of agents alone. */
+  counts_people: z.boolean(),
+});
+
 /** One registered client. Chapter 24 section 5. */
 export const oauthClientSchema = z.strictObject({
   id: idSchema,
@@ -214,7 +244,7 @@ export default mainContracts('mcp', {
   }),
   'mcp.operation_list': operation({
     input: z.strictObject(registryFilter),
-    output: registryPageOf(mainLineSchema),
+    output: registryPageOf(mainLineSchema).extend({ build: buildRecordSchema.nullable().optional() }),
     show: {
       result: {
         screen: 'Operations',
@@ -230,7 +260,11 @@ export default mainContracts('mcp', {
   }),
   'mcp.operation_get': operation({
     input: z.strictObject({ name: z.string().max(100) }),
-    output: z.strictObject({ ...mainLineSchema.shape, ...callShape }),
+    output: z.strictObject({
+      ...mainLineSchema.shape,
+      ...callShape,
+      calls: operationUseSchema.optional(),
+    }),
     show: { result: { screen: 'Operations', params: { operation: 'input.name' } } },
   }),
   'mcp.client_list': operation({

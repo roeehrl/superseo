@@ -3,7 +3,7 @@
  * it. Without a word from the page the frame uses the screen list.
  */
 import { useTheme } from '@superseo/ui';
-import { createContext, type ReactNode, useContext, useEffect } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useLayoutEffect } from 'react';
 import { createStore, useStore, type WritableStore } from '../define/store.ts';
 
 export interface CrumbPart {
@@ -16,14 +16,22 @@ export interface PhoneHeadWords {
   /** At the end of the head, before the bell. */
   readonly trail?: ReactNode;
 }
+export interface BareFrameLook {
+  /** The page reaches the edges of the window, and has its own space inside. */
+  readonly flush?: boolean | undefined;
+  /** At the end of the head, in small capitals: the host. */
+  readonly end?: string | undefined;
+}
 interface PageFrame {
   readonly crumbs: WritableStore<readonly CrumbPart[] | null>;
   readonly head: WritableStore<PhoneHeadWords | null>;
+  readonly bare: WritableStore<BareFrameLook | null>;
 }
 
 export const createPageFrame = (): PageFrame => ({
   crumbs: createStore<readonly CrumbPart[] | null>(null),
   head: createStore<PhoneHeadWords | null>(null),
+  bare: createStore<BareFrameLook | null>(null),
 });
 const none = createPageFrame();
 const Context = createContext<PageFrame>(none);
@@ -57,5 +65,16 @@ export function usePhoneHead({ title, sub, trail }: PhoneHeadWords): void {
   }, [head, title, sub, trail]);
 }
 
+/** Of a page in the bare frame: `useBareFrame({ flush: true, end: 'superseo.example' })`. */
+export function useBareFrame({ flush, end }: BareFrameLook): void {
+  const { bare } = useContext(Context);
+  // Before it is seen, so that the page does not move.
+  useLayoutEffect(() => {
+    bare.set({ flush, end });
+    return () => bare.set(null);
+  }, [bare, flush, end]);
+}
+
+export const usePageBare = () => useStore(useContext(Context).bare);
 export const usePageCrumbs = () => useStore(useContext(Context).crumbs);
 export const usePageHeadWords = () => useStore(useContext(Context).head);

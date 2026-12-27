@@ -14,6 +14,7 @@ import {
   findLead,
   type LeadRow,
   openRunOn,
+  placeAndSize,
   showLead,
   startOutreach,
 } from '../../../domain/leads/index.ts';
@@ -92,6 +93,8 @@ export const update = mainPart(contracts, {
       };
       put('name', given.name);
       put('country', given.country === '' ? null : given.country);
+      const about = placeAndSize(ctx, given);
+      for (const key of Object.keys(about) as (keyof typeof about)[]) put(key, about[key]);
       put('source_url', given.source_url);
       put('kind', given.kind);
       if (set.kind !== undefined) await checkNotWritten(ctx, row);

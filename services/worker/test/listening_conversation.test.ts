@@ -1,5 +1,7 @@
 /** `listen.conversation`: chapter 13 sections 4.1 and 5.1, chapter 21 section 25.1. */
+import { people } from '@superseo/api/testing';
 import { RefusedError, refuse } from '@superseo/api-contract/ops';
+import { buildAccount } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { webPage } from '../src/testing.ts';
@@ -173,6 +175,61 @@ describe('A page of the open web', () => {
     await run(id);
     expect(await world.one('opportunities', id)).toMatchObject({ state: 'expired' });
     expect(await world.eventsOf(id)).toEqual(['opportunity.expired']);
+    expect(await world.runs()).toEqual([]);
+  });
+
+  test('that names no day has the window from when it was seen, says so, and ends with it', async () => {
+    const { id } = await world.conversation(world.forum.id, { url, title: 'Notes', seen_at: world.now() });
+    world.browser.serve(
+      url,
+      '<html lang="en"><body><p>Is there an app for notes that works offline? I travel a lot.</p></body></html>',
+    );
+    await run(id);
+    const row = await world.one('opportunities', id);
+    expect(row).toMatchObject({ posted_at: null, state: 'new', freshness: 'fresh' });
+    expect(Number(row.stale_at) - Number(row.seen_at)).toBe(48 * hour);
+    const [first] = await world.runs();
+    expect(candidatesOf(first)[0]?.risks).toContainEqual({
+      risk: 'The page does not say when this was written.',
+      is_blocking: false,
+    });
+    world.app.clock.advance(49 * hour);
+    await world.worker.add('sweep.timers');
+    await world.work();
+    expect(await world.one('opportunities', id)).toMatchObject({ state: 'expired', freshness: 'stale' });
+  });
+
+  test.each([
+    [
+      'is in another language than was asked for',
+      '<html lang="de"><body><p>Ich suche eine App für meine Notizen, die auch ohne Verbindung funktioniert und nicht so teuer ist.</p></body></html>',
+    ],
+    [
+      'takes no answer any more',
+      '<html lang="en"><body><p>Is there an app for notes that works offline?</p><p>This topic was automatically closed 30 days after the last reply. New replies are no longer allowed.</p></body></html>',
+    ],
+    [
+      'was written by an account of the organization',
+      '<html lang="en"><head><script type="application/ld+json">{"@type":"DiscussionForumPosting","author":{"@type":"Person","name":"forum_maker"}}</script></head><body><p>Is there an app for notes that works offline? I travel a lot and there is no connection on most of the trains that I take, so it has to keep all of my notes on the phone and must not lose them when it is back on the network again in the evening.</p></body></html>',
+    ],
+  ])('that %s ends before a model reads it', async (_, markup) => {
+    await buildAccount(world.app.build, {
+      org_id,
+      venue_id: world.forum.id,
+      owner_id: people.lin.membershipId,
+      handle: 'forum_maker',
+    });
+    const query = await world.listen(world.forum.id, 'offline notes');
+    const { id } = await world.conversation(world.forum.id, {
+      url,
+      title: 'Notes',
+      language: 'en',
+      listening_query_id: query.id,
+    });
+    world.browser.serve(url, markup);
+    expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
+    await world.query(sql`delete from accounts where handle = 'forum_maker'`);
+    expect(await world.one('opportunities', id)).toMatchObject({ state: 'expired', scored_run_id: null });
     expect(await world.runs()).toEqual([]);
   });
 

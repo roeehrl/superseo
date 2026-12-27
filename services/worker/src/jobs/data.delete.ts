@@ -13,7 +13,7 @@ import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import { defineJob, type Later, later } from '../define.ts';
 import { contextFor } from '../operation-context.ts';
-import { type EndedAccess, endAccess } from '../platform_upkeep_jobs/access.ts';
+import { type EndedAccess, endAccess, loseEnded } from '../platform_upkeep_jobs/access.ts';
 import { logDeletion } from '../platform_upkeep_jobs/deletion-log.ts';
 import { type AskedDeletion, askedDeletion, noteDeletion } from '../platform_upkeep_jobs/deletions.ts';
 import { endPaidPlan, untilAnswered } from '../platform_upkeep_jobs/payments.ts';
@@ -111,5 +111,6 @@ export default defineJob({
     if (asked === null) return;
     const details = asked.of === 'organization' ? {} : { data_class: asked.of };
     await logDeletion(ctx, job, asked, { step: 'failed', details });
+    if (asked.of === 'organization') await loseEnded(ctx, job.org_id);
   },
 });

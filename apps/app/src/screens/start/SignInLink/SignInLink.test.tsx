@@ -15,6 +15,10 @@ const completions = ({ api }: Awaited<ReturnType<typeof draw>>) =>
 // They are those of `SignIn`, which the page reads by itself once it is drawn.
 beforeAll(() => mainWords.load('en', 'SignIn'));
 
+/** As `services/api/src/auth/plugin.ts` says it. */
+const elsewhere =
+  'Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.';
+
 conformsToList('SignInLink', { params, auth });
 
 describe('the link of an email', () => {
@@ -49,14 +53,16 @@ describe('the link of an email', () => {
     [
       'used or past its time',
       refused('expired', 'This link no longer works. Ask for a new one.'),
-      /no longer works/,
+      'This link no longer works',
+      'This link no longer works. Ask for a new one.',
     ],
     [
       'opened in another browser',
-      refused('state', 'This link was asked for in another browser. It signed nobody in.'),
-      /signed nobody in/,
+      refused('state', elsewhere, { needs: 'a link of another browser' }),
+      'This link was asked for in another browser',
+      elsewhere,
     ],
-  ])('offers a new one when it was %s', async (_, answer, words) => {
+  ])('offers a new one when it was %s', async (_, answer, title, words) => {
     const drawn = await draw({
       auth: {
         'link/complete': answer,
@@ -69,7 +75,10 @@ describe('the link of an email', () => {
       },
     });
     await drawn.press('Sign in');
-    expect(within(page.getByTestId('link-refused')).getByText(words)).not.toBeNull();
+    // The whole of the note: nothing changed in the meantime, so nothing says so.
+    expect(page.getByTestId('link-refused').textContent).toBe(words);
+    // A dead link promises nothing any more.
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(title);
     expect(page.queryByRole('button', { name: 'Sign in' })).toBeNull();
     await drawn.user.type(page.getByRole('textbox', { name: 'Work email' }), 'dana@codonic.test');
     await drawn.press('Email me a sign-in link');

@@ -1,5 +1,5 @@
 import { codonic } from '@superseo/api/testing';
-import { buildMetricSource } from '@superseo/testing/builders/measurement';
+import { buildMetricSnapshot, buildMetricSource } from '@superseo/testing/builders/measurement';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildInstallPath } from '@superseo/testing/builders/stores_oss';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -176,5 +176,50 @@ describe('source.install_save', () => {
     expect(await refused({ install_path_id: id, metric_source_id: foreign.id })).toMatchObject({
       reason: 'not_found',
     });
+  });
+});
+
+describe('the bar of a registry', () => {
+  test('says its rule, what the numbers of the repository lack, and the day on which its age is enough', async () => {
+    const product_id = (await buildProduct(app.build, { org_id })).id;
+    const path = (kind: string, state = 'planned') =>
+      buildInstallPath(app.build, { org_id, product_id, kind, state, name: `${kind}-of-it` });
+    const [core, scoop, tap, winget] = [
+      await path('homebrew_core', 'gate_not_met'),
+      await path('scoop_main'),
+      await path('homebrew_tap'),
+      await path('winget'),
+    ];
+    const bar = async (id: string) => {
+      const { items } = await app.as.viewer.ok('source.install_list', { product_id });
+      const found = items.find((one) => one.id === id);
+      return { rule: found?.rule, gate: found?.gate };
+    };
+    const read = (metric_key: string, day: string, value: number) =>
+      buildMetricSnapshot(app.build, { org_id, product_id, metric_key, source: 'github', day, value });
+    expect((await bar(core.id)).gate).toMatchObject({ state: 'unknown' });
+
+    await read('github.stars', '2027-01-02', 23);
+    expect(await bar(core.id)).toEqual({
+      rule: expect.stringContaining('225 stars'),
+      gate: {
+        says: '225 stars or 90 forks, and a repository of 30 days',
+        state: 'blocked_on',
+        opens_on: null,
+        needs: 'It has 23 stars and 0 forks.',
+      },
+    });
+    expect((await bar(scoop.id)).gate).toMatchObject({
+      says: '500 stars and 150 forks',
+      state: 'blocked_on',
+    });
+    // The project's own tap has no bar, and that of winget is no number.
+    expect(await bar(tap.id)).toEqual({ rule: null, gate: null });
+    expect(await bar(winget.id)).toEqual({ rule: expect.stringContaining('installer'), gate: null });
+
+    await read('github.stars', '2027-01-03', 230);
+    expect((await bar(core.id)).gate).toMatchObject({ state: 'blocked_until', opens_on: '2027-02-01' });
+    await read('github.forks', '2026-12-01', 3);
+    expect((await bar(core.id)).gate).toBeNull();
   });
 });

@@ -1,6 +1,7 @@
 /** The hand-offs of `browser`: asking a person, the list of those who wait, and naming who takes one. */
 import { refuse } from '@superseo/api-contract/ops';
 import contracts from '@superseo/api-contract/ops/main/browser';
+import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
 import { goOnWithTask, holdForPerson } from '../../../domain/browser/hold.ts';
 import {
@@ -11,9 +12,18 @@ import {
   showHandoff,
   showHandoffs,
 } from '../../../domain/browser/records.ts';
+import { asksWhetherSent, settleWrite } from '../../../domain/browser/settling.ts';
 import { finishSignIn } from '../../../domain/browser/sign-ins.ts';
 import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
+
+/** The hand-off as its own operations answer it. Only one that still waits has something to ask. */
+const showAsked = async (ctx: ReadContext, handoff: HandoffRow) => ({
+  ...(await showHandoff(ctx, handoff)),
+  asks_whether_sent: ['open', 'taken'].includes(handoff.state)
+    ? await asksWhetherSent(ctx, handoff.session_id)
+    : false,
+});
 
 export const handoffs = mainPart(contracts, {
   'browser.handoff_open': {
@@ -26,7 +36,7 @@ export const handoffs = mainPart(contracts, {
       });
       if (!is_new) ctx.unchanged();
       ctx.show({ session: session.id });
-      return showHandoff(ctx, handoff);
+      return showAsked(ctx, handoff);
     },
   },
 
@@ -79,12 +89,16 @@ export const handoffs = mainPart(contracts, {
           session: sessionOf.get(handoff.session_id) as SessionRow,
         })),
       );
-      const lineOf = new Map(shown.map((row, index) => [row.id, lines[index]]));
+      const asked: boolean[] = [];
+      for (const { session_id } of shown) asked.push(await asksWhetherSent(ctx, session_id));
+      const lineOf = new Map(
+        lines.map((line, index) => [line.id, { ...line, asks_whether_sent: asked[index] ?? false }]),
+      );
       return toPage(
         rows,
         input.limit,
         (row) => [row.opened_at, row.id],
-        (row) => lineOf.get(row.id) as (typeof lines)[number],
+        (row) => lineOf.get(row.id) as (typeof lines)[number] & { asks_whether_sent: boolean },
       );
     },
   },
@@ -113,7 +127,7 @@ export const handoffs = mainPart(contracts, {
       ctx.show({ session: session.id });
       if (handoff.assigned_to === input.membership_id) {
         ctx.unchanged();
-        return showHandoff(ctx, handoff);
+        return showAsked(ctx, handoff);
       }
       await ctx.transition({
         table: 'handoffs',
@@ -122,7 +136,7 @@ export const handoffs = mainPart(contracts, {
         to: 'open',
         set: { assigned_to: input.membership_id },
       });
-      return showHandoff(ctx, (await findHandoff(ctx, handoff.id)).handoff);
+      return showAsked(ctx, (await findHandoff(ctx, handoff.id)).handoff);
     },
   },
 
@@ -135,7 +149,7 @@ export const handoffs = mainPart(contracts, {
           throw refuse.state('taken', 'Another person holds it.', 'browser.session_get');
         }
         ctx.unchanged();
-        return showHandoff(ctx, handoff);
+        return showAsked(ctx, handoff);
       }
       // The timer comes once a minute, and the hour is over when it is over.
       if (handoff.state !== 'open' || handoff.lapses_at <= ctx.now) {
@@ -146,7 +160,7 @@ export const handoffs = mainPart(contracts, {
         );
       }
       await ctx.transition({ table: 'handoffs', id: handoff.id, from: ['open'], to: 'taken' });
-      return showHandoff(ctx, (await findHandoff(ctx, handoff.id)).handoff);
+      return showAsked(ctx, (await findHandoff(ctx, handoff.id)).handoff);
     },
   },
 
@@ -161,6 +175,9 @@ export const handoffs = mainPart(contracts, {
           handoff.state === 'open' ? 'browser.handoff_take' : 'browser.session_get',
         );
       }
+      if (input.url !== undefined && input.was_sent !== true) {
+        throw refuse.invalid('url', 'An address is given for what was sent. Say `was_sent` with it.');
+      }
       await ctx.transition({ table: 'handoffs', id: handoff.id, from: ['taken'], to: 'returned' });
       const held = ctx.now.getTime() - handoff.opened_at.getTime();
       await ctx.transition({
@@ -173,8 +190,10 @@ export const handoffs = mainPart(contracts, {
           session.deadline_at === null ? {} : { deadline_at: new Date(session.deadline_at.getTime() + held) },
       });
       await finishSignIn(ctx, session, handoff);
+      const { was_sent, url } = input;
+      await settleWrite(ctx, session, was_sent === undefined ? null : { was_sent, url });
       await goOnWithTask(ctx, session);
-      return showHandoff(ctx, (await findHandoff(ctx, handoff.id)).handoff);
+      return showAsked(ctx, (await findHandoff(ctx, handoff.id)).handoff);
     },
   },
 });

@@ -17,6 +17,7 @@
  *   pauseCampaign, resumeCampaign, finishCampaign, discardCampaign, discardWords     the states of a campaign
  *   acceptRevision, rejectRevision, discussRevision     the answers to a revision
  *   itemDisputed, campaignPaused      why a task is held (`held-work.ts`)
+ *   gatesInPlaces, placeKey           what the plan waits for before a product goes to a place
  *   showWaiting, wasUndone            the fields of a decision that waits, and whether a person took it back
  *   runOf, proposerOf                 the run that proposes, and who proposed a record
  */
@@ -40,6 +41,7 @@ export { acceptRevision, discussRevision, rejectRevision } from './decide-revisi
 export { campaignPaused, itemDisputed } from './held-work.ts';
 export { aboutItem, findItem, type ItemRow, showItemFull, showItems } from './items.ts';
 export { threadsOf } from './names.ts';
+export { gatesInPlaces, placeKey } from './place-gates.ts';
 export { showPlan } from './plan.ts';
 export {
   currentVersion,
@@ -58,6 +60,7 @@ export {
   aboutRevision,
   findRevision,
   type RevisionRow,
+  restsOn,
   showRevisionFull,
   showRevisions,
 } from './revisions.ts';

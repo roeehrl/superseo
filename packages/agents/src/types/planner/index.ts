@@ -177,10 +177,10 @@ export default defineAgentType({
     const profile = await read(kit, 'product.profile_get', of);
     const audiences = await readWhole(kit, 'audience.list', of);
     const listed = await readAll(kit, 'venue.list', of);
-    const accounts = await read(kit, 'account.list', of);
+    const accounts = await readWhole(kit, 'account.list', of);
     const plan = await read(kit, 'plan.get', of);
-    const campaigns = await read(kit, 'campaign.list', of);
-    const lessons = await read(kit, 'lesson.list', { ...of, state: 'applied' });
+    const campaigns = await readWhole(kit, 'campaign.list', of);
+    const lessons = await readWhole(kit, 'lesson.list', { ...of, state: 'applied' });
     const changes = await read(kit, 'knowledge.search', {
       query: 'Dated changes ahead',
       kind: 'dated_change',

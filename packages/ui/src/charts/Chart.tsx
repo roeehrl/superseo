@@ -3,10 +3,9 @@
  * one series is ours. It says what it shows in words, has its legend beside it, names its source, and holds the
  * same values as a table.
  */
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { View } from 'react-native';
 import { Text } from '../text/Text.tsx';
-import { useDirection } from '../theme/index.ts';
 import { DataTable } from './DataTable.tsx';
 import { Drawing, Framed, type Target, Targets, useWidth } from './Drawing.tsx';
 import { Legend, type LegendEntry } from './Legend.tsx';
@@ -14,7 +13,6 @@ import {
   areaOf,
   axis,
   barsOf,
-  type Frame,
   grid,
   type Layer,
   labelWidth,
@@ -33,13 +31,12 @@ import {
   spansOf,
   type Tick,
   type Tone,
-  tones,
   type Value,
 } from './layers.ts';
 import { frameOf } from './Plot.tsx';
+import { Pointer } from './Pointer.tsx';
 import { Gap, type GapProps, SurveyMark, type SurveyMarkProps } from './SurveyMark.tsx';
 import { clamp, logTicks, niceTicks, spacedOut } from './scale.ts';
-import { line, type Shapes } from './shapes.ts';
 
 export interface Series {
   id: string;
@@ -267,57 +264,11 @@ function layout(props: ChartProps, width: number) {
   return { frame, height, places, targets, shapes: layers.flatMap((layer) => layer(frame)) };
 }
 
-/** The values at one place, in a box beside a line, for whoever points at the chart. */
-function reading(props: ChartProps, frame: Frame, at: number): Shapes {
-  const { series, x, y, words } = props;
-  const px = frame.x.at(at);
-  const rows = series.map(({ label, tone, values }) => {
-    const value = values.find((each) => each.x === at);
-    return { label, tone, said: value?.y == null ? words.gap : y.format(value.y) };
-  });
-  const title = x.format(at);
-  const w =
-    Math.max(labelWidth(title), ...rows.map(({ label, said }) => labelWidth(`${label}  ${said}`) + 12)) + 20;
-  const h = 26 + rows.length * 16;
-  const left = clamp(px + 10 + w <= frame.right ? px + 10 : px - 10 - w, 0, Math.max(frame.right - w, 0));
-  const top = frame.top + 4;
-  const mono = { kind: 'text', size: 11, face: 'mono' } as const;
-  return [
-    line(
-      [
-        [px, frame.bottom],
-        [px, frame.top],
-      ],
-      { stroke: 'ink3', width: 1 },
-    ),
-    { kind: 'rect', x: left, y: top, w, h, r: 6, fill: 'card', stroke: 'line2', width: 1 },
-    { ...mono, x: left + 10, y: top + 17, text: title, fill: 'ink3' },
-    ...rows.flatMap(({ label, tone, said }, index): Shapes => {
-      const row = top + 33 + index * 16;
-      return [
-        { kind: 'circle', x: left + 13, y: row - 4, r: 3, fill: tones[tone].mark },
-        { ...mono, x: left + 22, y: row, text: label, fill: 'ink2' },
-        { ...mono, x: left + w - 10, y: row, text: said, fill: 'ink', anchor: 'end', strong: true },
-      ];
-    }),
-  ];
-}
-
 export function Chart(props: ChartProps) {
   const { label, series, form = 'drawing', survey, legend = [], anchor = 'chart' } = props;
-  const direction = useDirection();
   const [width, onLayout] = useWidth(720);
-  const [pointed, setPointed] = useState<number>();
   const drawing = useMemo(() => layout(props, width), [props, width]);
   const table = useMemo(() => tableOf(props), [props]);
-
-  const point = (pixels: number) => {
-    const { frame, places } = drawing;
-    const place = frame.x.back(direction === 'rtl' ? width - pixels : pixels);
-    if (places.length === 0) return;
-    setPointed(places.reduce((best, at) => (Math.abs(at - place) < Math.abs(best - place) ? at : best)));
-  };
-  const leave = () => setPointed(undefined);
 
   if (series.every(({ values }) => values.every(({ y }) => y === null)))
     return (
@@ -344,27 +295,13 @@ export function Chart(props: ChartProps) {
             <View style={{ height: drawing.height, overflow: 'hidden' }}>
               <Drawing shapes={drawing.shapes} width={width} height={drawing.height} label={label} />
               <Targets targets={drawing.targets} size={{ width, height: drawing.height }} />
-              {/* The values under the pointer. The table holds them all, so nothing depends on this. */}
-              <View
-                aria-hidden
-                testID="chart-pointer"
-                style={{ position: 'absolute', start: 0, top: 0, width, height: drawing.height }}
-                onPointerMove={({ nativeEvent }) => point(nativeEvent.offsetX)}
-                onPointerLeave={leave}
-                onStartShouldSetResponder={() => true}
-                onResponderGrant={({ nativeEvent }) => point(nativeEvent.locationX)}
-                onResponderMove={({ nativeEvent }) => point(nativeEvent.locationX)}
-                onResponderRelease={leave}
-                onResponderTerminate={leave}
-              >
-                {pointed === undefined ? null : (
-                  <Drawing
-                    shapes={reading(props, drawing.frame, pointed)}
-                    width={width}
-                    height={drawing.height}
-                  />
-                )}
-              </View>
+              <Pointer
+                {...{ series, width }}
+                frame={drawing.frame}
+                height={drawing.height}
+                places={drawing.places}
+                format={{ x: props.x.format, y: props.y.format, gap: props.words.gap }}
+              />
             </View>
           )}
           <DataTable caption={label} {...table} shown={form === 'table'} />

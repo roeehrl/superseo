@@ -9,6 +9,7 @@ import type { CheckedApp } from '../src/core/adapter.ts';
 import { loadConnectors } from '../src/core/load.ts';
 import { missingParts } from '../src/core/platform-app.ts';
 import { nextUtcMidnight } from '../src/core/use.ts';
+import { madeSecret, product } from './nimerpay.recordings.ts';
 import { app, createSetting, type Respond, type Setting, status } from './setting.ts';
 
 const all = await loadConnectors();
@@ -111,7 +112,7 @@ describe('a service that the platform runs itself', () => {
     expect(checked).toMatchObject({
       health: 'answering',
       detail: 'It answers. These engines behind it did not: qwant (CAPTCHA)',
-      quotas: [{ name: 'Web search', unit: 'calls today', used: 0, limit: null }],
+      quotas: [{ name: 'Web search', unit: 'searches today for organizations', used: 0, limit: null }],
     });
     expect(asked()).toEqual(['GET http://searxng:8080/search']);
   });
@@ -240,21 +241,36 @@ describe('the check', () => {
     expect((await check('mastodon', client, gone, {}, host)).health).toBe('failing');
   });
 
-  const payments = (api_key: string) => ({ api_key, api_host: 'api.payments.example' });
+  const payments = (words: string) => ({
+    api_key: `np_test_${words}`,
+    webhook_secret: madeSecret('marker'),
+  });
+  const ofSandbox = (data: unknown) => ({ environment: 'sandbox', data });
 
-  test('NimerPay is asked at the host that the credential names, and a key without one goes nowhere', async () => {
-    const account = { id: 'acc_1', name: 'SuperSEO' };
-    expect(await check('nimerpay', payments('marker-key'), () => account)).toMatchObject(good);
+  test('NimerPay says which system and product the key is of, and needs the secret of its events', async () => {
+    const answers = () => ofSandbox(product);
+    expect(await check('nimerpay', payments('marker-key'), answers)).toMatchObject({
+      health: 'answering',
+      detail: `It is the sandbox of NimerPay, product superseo. Customers cancel at ${product.cancel_url}`,
+    });
     expect(setting.asked).toMatchObject([
-      { url: 'https://api.payments.example/v1/account', token: 'marker-key' },
+      { url: 'https://sandbox.billing.office.codonic.dev/api/v1/products/me', token: 'np_test_marker-key' },
     ]);
     const parts = 'The credential lacks these parts: ';
-    expect((await check('nimerpay', { api_key: 'marker-key' }, () => account)).detail).toBe(
-      `${parts}api_host`,
-    );
-    expect((await check('nimerpay', 'marker-key', () => account)).detail).toBe(`${parts}api_key, api_host`);
+    const { api_key } = payments('marker-key');
+    expect((await check('nimerpay', { api_key }, answers)).detail).toBe(`${parts}webhook_secret`);
+    expect((await check('nimerpay', api_key, answers)).detail).toBe(`${parts}api_key, webhook_secret`);
     expect(setting.asked).toEqual([]);
     expect((await check('nimerpay', payments('marker-key'), () => status(401))).health).toBe('failing');
+    const people = () => ofSandbox({ ...product, customers_are: 'people' });
+    expect(await check('nimerpay', payments('marker-key'), people)).toMatchObject({
+      health: 'failing',
+      detail: expect.stringContaining('customers_are: organisations'),
+    });
+    // This program is no production.
+    const live = { ...payments(''), api_key: 'np_live_marker-key' };
+    expect((await check('nimerpay', live, answers)).detail).toContain('only in production');
+    expect(setting.asked).toEqual([]);
   });
 
   test('one that does not answer is failing, in words, with the time that it took', async () => {
@@ -264,7 +280,8 @@ describe('the check', () => {
   });
 
   test('a new credential that is refused beside an old one that works is told, and nothing stands still', async () => {
-    const answers: Respond = ({ token }) => (token === 'marker-old' ? { id: 'a', name: 'S' } : status(401));
+    const answers: Respond = ({ token }) =>
+      token === 'np_test_marker-old' ? ofSandbox(product) : status(401);
     const checked = await check('nimerpay', payments('marker-new'), answers, {
       previous: JSON.stringify(payments('marker-old')),
     });

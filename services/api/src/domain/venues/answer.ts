@@ -184,7 +184,16 @@ export async function whyNotQueued(ctx: ReadContext, id: string): Promise<string
   }
 }
 
-const scoreFields = ['run_id', 'kind', 'fit', 'reasons', 'risks', 'route', 'text_tier'] as const;
+const scoreFields = [
+  'run_id',
+  'kind',
+  'fit',
+  'reasons',
+  'risks',
+  'missing_fact',
+  'route',
+  'text_tier',
+] as const;
 
 /**
  * The run of an agent whose request for this conversation, with this score, a person said yes to. The request runs
@@ -255,6 +264,7 @@ async function keepScore(
             scored_run_id,
           }),
       ...(asked.reasons === undefined ? {} : { reasons: json(asked.reasons as unknown as JsonArray) }),
+      ...(asked.missing_fact === undefined ? {} : { missing_fact: asked.missing_fact }),
       ...(asked.risks === undefined ? {} : { risks: json(asked.risks as unknown as JsonArray) }),
     })
     .where('org_id', '=', ctx.orgId)

@@ -1,4 +1,5 @@
 /** `collect.venue_listing`: chapter 10 section 5.4, chapter 21 section 25. */
+import { textOfPage } from '@superseo/api/domain/browser/page-text';
 import {
   buildFact,
   buildProduct,
@@ -123,6 +124,62 @@ describe('An entry', () => {
     expect(await read(id)).toMatchObject({ state: 'listed', state_reason: null });
   });
 
+  test('that lost what it says for machines stays out of date with what differed', async () => {
+    const { id } = await listing({ state: 'listed' });
+    world.browser.serve(own, entry(costs('19')));
+    await run(id);
+    expect(await read(id)).toMatchObject({ state: 'out_of_date' });
+    // The page names no price that anybody could tie to the product now.
+    world.browser.serve(
+      own,
+      `<html><body><h1>Pen</h1><p>Drawings that need no connection</p><p>${words}</p></body></html>`,
+    );
+    await run(id);
+    expect(await read(id)).toMatchObject({
+      state: 'out_of_date',
+      state_reason: 'It differs from the fact sheet in the price. This time the price could not be compared.',
+      facts_shown: { price: { text: '19 USD', against: 'differs', fact_id: price.id } },
+    });
+    world.browser.serve(own, entry(costs('9')));
+    await run(id);
+    expect(await read(id)).toMatchObject({ state: 'listed', state_reason: null });
+  });
+
+  test('that says a wrong price in its words alone is out of date, by a fetch and in a browser', async () => {
+    const fetched = await listing({ state: 'listed' });
+    world.browser.serve(
+      own,
+      `<html><body><h1>Pen</h1><p>Drawings that need no connection</p><p>Price: $19 a month</p><p>${words}</p></body></html>`,
+    );
+    await run(fetched.id);
+    expect(await read(fetched.id)).toMatchObject({
+      state: 'out_of_date',
+      facts_shown: { price: { text: '$19', against: 'differs', fact_id: price.id } },
+    });
+
+    const opened = await listing({ state: 'listed' });
+    world.browser.serve(own, webPage(own, 'Forbidden', { status: 403 }));
+    let cost = '$19';
+    world.browser.answer(() => ({
+      url: own,
+      title: 'Pen',
+      tree: `heading 1 "Pen"\n"Drawings that need no connection"\nrow\n  cell "Price"\n  cell "${cost}"`,
+    }));
+    const open = async () => {
+      await world.worker.add('collect.venue_listing', { org_id, venue_listing_id: opened.id });
+      return world.moving(world.browser.workThrough(world.worker));
+    };
+    expect((await open()).at(-1)).toMatchObject({ outcome: 'done' });
+    expect(await read(opened.id)).toMatchObject({
+      state: 'out_of_date',
+      facts_shown: { price: { text: '$19', against: 'differs' } },
+    });
+    cost = '$9';
+    world.app.clock.advance(day);
+    await open();
+    expect(await read(opened.id)).toMatchObject({ state: 'listed', state_reason: null });
+  });
+
   test('that is gone, or shows another product, is absent', async () => {
     const { id } = await listing({ state: 'listed' });
     world.browser.serve(own, webPage(own, 'not here', { status: 404 }));
@@ -240,9 +297,52 @@ describe('What is read of a page', () => {
     });
   });
 
-  test('a page without anything for machines is held to no price', () => {
+  test('a list with many products on it is held to no price', () => {
     expect(readEntry(page('<p>Pen</p><p>Others cost $40</p>'), product)).toEqual({
       name: { text: 'Pen', against: 'agrees', fact_id: null },
     });
+  });
+
+  const shownOf = (markup: string, ...statements: string[]) =>
+    readEntry(
+      { url: own, markup, text: textOfPage(markup), is_entry: true },
+      {
+        ...product,
+        one_line: 'Drawings that need no connection',
+        facts: statements.map((statement, n) => ({ id: `fact-${n}`, statement })),
+      },
+    );
+
+  test('an entry of its own is read by its words, and what nobody can tie to it is unknown', () => {
+    const facts = ['Pen costs $9 a month.', 'The current version is 2.1.'];
+    expect(
+      shownOf('<h1>Pen</h1><p>Price: $19 a month. Version 1.0</p><p>A pencil for artists</p>', ...facts),
+    ).toMatchObject({
+      price: { text: '$19', against: 'differs', fact_id: 'fact-0' },
+      version: { text: '1.0', against: 'differs', fact_id: 'fact-1' },
+      one_line: { text: 'A pencil for artists', against: 'unknown' },
+    });
+    const loose = shownOf('<h1>Pen</h1><p>Others cost $40</p><p>Requires macOS version 14.0</p>', ...facts);
+    expect(loose.price).toEqual({ text: '$40', against: 'unknown', fact_id: null });
+    expect(loose.version).toBeUndefined();
+    expect(shownOf('<h1>Pen</h1><p>Price: $5</p><p>Price: $7</p>', ...facts).price).toMatchObject({
+      against: 'unknown',
+    });
+    const meta = '<head><meta property="og:description" content="A pencil for artists"></head><h1>Pen</h1>';
+    expect(shownOf(meta).one_line).toMatchObject({ against: 'unknown' });
+    expect(shownOf(`${meta}<p>A pencil for artists</p>`).one_line).toMatchObject({ against: 'differs' });
+  });
+
+  test.each([
+    ['money that was raised', costs('9'), 'price', 'Pen raised $5 million in 2025.'],
+    ['money that is saved', costs('9'), 'price', 'Teams save $200 a month with Pen.'],
+    [
+      'the system that is needed',
+      { softwareVersion: '2.1' },
+      'version',
+      'Pen needs macOS version 14.0 or later.',
+    ],
+  ])('a fact of %s is no price and no version of the product', (_, said, field, statement) => {
+    expect(shownOf(entry(said), statement)[field]).toMatchObject({ against: 'unknown', fact_id: null });
   });
 });

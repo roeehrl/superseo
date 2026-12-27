@@ -8,6 +8,7 @@ import {
   findRevision,
   proposeRevision,
   rejectRevision,
+  restsOn,
   showRevisionFull,
   showRevisions,
 } from '../../domain/planning/index.ts';
@@ -44,7 +45,12 @@ export default mainRoutes(contracts, {
         (row) => [row.created_at, row.id],
         (row) => row,
       );
-      return { ...page, items: await showRevisions(ctx, page.items) };
+      const evidence = await restsOn(ctx, page.items);
+      const items = await showRevisions(ctx, page.items);
+      return {
+        ...page,
+        items: items.map((one) => ({ ...one, rests_on: evidence.get(String(one.id)) ?? [] })),
+      };
     },
   },
 

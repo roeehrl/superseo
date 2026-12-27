@@ -57,7 +57,7 @@ describe('decision.list', () => {
         record_state: 'proposed',
         answer_by: at(day),
         default_action: 'accept',
-        says: `If nobody answers by ${at(day)}, the platform accepts it.`,
+        says: 'If nobody answers in time, the platform accepts it.',
         decided_by: 'plan.item_accept',
         operation: 'plan.item_accept',
         defaulted_at: null,
@@ -88,10 +88,12 @@ describe('decision.list', () => {
       state: 'decided_by_default',
       default_action: null,
       decided_by: null,
-      defaulted_at: at(-day),
       operation: first?.can_undo ? 'decision.undo' : 'plan.item_withdraw',
     });
-    expect(first?.says).toContain(`Nobody answered, so the platform accepted it at ${at(-day)}.`);
+    expect(first).toMatchObject({
+      defaulted_at: at(-day),
+      says: expect.stringMatching(/^Nobody answered, so the platform accepted it\./),
+    });
     const ids = async (input: object) => (await list(input)).items.map(({ record_id }) => record_id);
     expect(await ids({ state: 'waiting' })).toEqual([waits.id]);
     expect(await ids({ state: 'decided_by_default' })).toEqual([lately.id, before.id]);

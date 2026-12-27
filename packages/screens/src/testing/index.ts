@@ -23,7 +23,7 @@ export {
   stuck,
   waits,
 } from './answers.ts';
-export { type AuthAnswers, apiOrigin, createFakeApi, type FakeApi } from './api.ts';
+export { type AuthAnswers, apiOrigin, createFakeApi, type FakeApi, type FakeHealth } from './api.ts';
 export { expectNoViolation } from './conforms.ts';
 export { codonic, personOf, signedInJustNow, tidewater } from './people.ts';
 export { createFakePlatform, type FakePlatform } from './platform.ts';

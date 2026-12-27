@@ -34,10 +34,11 @@ const entry = (value: string) => ({
 });
 const list = (value?: string) =>
   ok({
-    items: value === undefined ? [] : [entry(value)],
+    items: value === undefined ? [] : [{ ...entry(value), stopped_28_days: 0 }],
     next_cursor: null,
     names: { own_names: [], other_products: [] },
     trademarks: [],
+    stopped_28_days: 0,
   });
 const text = () => document.body.textContent ?? '';
 const draw = (answers: object, saved?: string) =>

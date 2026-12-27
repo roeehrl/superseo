@@ -35,7 +35,10 @@ function AtWork({ agent, last }: { agent: Agent; last: boolean }) {
   const { t, format } = useWords();
   const { clock } = useEngine();
   const { id, name, state, since, runs, subagents } = agent;
-  const work = [...runs, ...subagents].filter(({ started_at }) => started_at !== null);
+  const work = [
+    ...runs.map((run) => ({ ...run, isOwn: true })),
+    ...subagents.map((run) => ({ ...run, isOwn: false })),
+  ].filter(({ started_at }) => started_at !== null);
   return (
     <ListRow
       anchor={`agent-${id}`}
@@ -59,11 +62,11 @@ function AtWork({ agent, last }: { agent: Agent; last: boolean }) {
         ) : null
       ) : (
         <Col gap={2}>
-          {work.map(({ id: run, agent_name, what, now }) => {
+          {work.map(({ id: run, agent_name, what, now, isOwn }) => {
             const does = now?.name ?? what ?? t('phoneStatus.agents.busy');
             return (
               <Text key={run} size="small" tone="dim">
-                {agent_name === name ? does : t('phoneStatus.agents.does', { agent: agent_name, what: does })}
+                {isOwn ? does : t('phoneStatus.agents.does', { agent: agent_name, what: does })}
               </Text>
             );
           })}
@@ -78,11 +81,13 @@ function Held({
   agent,
   wait,
   handoffs,
+  titles,
   last,
 }: {
   agent: Agent;
   wait: Wait;
   handoffs: readonly WaitingHandoff[];
+  titles: ReadonlyMap<string, string>;
   last: boolean;
 }) {
   const { t, format } = useWords();
@@ -92,6 +97,7 @@ function Held({
   const handoff = handoffs.find(
     ({ handoff: one }) => record !== null && (one.id === record.id || one.session_id === record.id),
   );
+  const title = handoff?.title ?? (record === null ? undefined : titles.get(record.id));
   const page =
     handoff !== undefined
       ? go.to('PhoneHandoff', { session: handoff.handoff.session_id })
@@ -101,12 +107,13 @@ function Held({
   return (
     <ListRow
       anchor={`waits-${wait.run_id}`}
-      title={handoff?.title ?? t(waits[wait.for])}
+      title={title ?? t(waits[wait.for])}
       last={last}
       href={page}
       lead={<AgentBadge name={agent.name} size="small" beside />}
       trail={handoff === undefined ? undefined : <Chip state="magenta">{t('phoneStatus.waits.chip')}</Chip>}
     >
+      {title === undefined ? null : <Text size="small">{t(waits[wait.for])}</Text>}
       <Text size="small" tone="dim">
         {t('phoneStatus.waits.since', {
           agent: agent.name,
@@ -117,7 +124,16 @@ function Held({
   );
 }
 
-export function Agents({ data, handoffs }: { data: Data; handoffs: readonly WaitingHandoff[] }) {
+export function Agents({
+  data,
+  handoffs,
+  titles,
+}: {
+  data: Data;
+  handoffs: readonly WaitingHandoff[];
+  /** What each request that waits is about. */
+  titles: ReadonlyMap<string, string>;
+}) {
   const { t, format } = useWords();
   const { items } = data;
   const atWork = items.filter(({ state }) => state !== 'idle');
@@ -151,6 +167,7 @@ export function Agents({ data, handoffs }: { data: Data; handoffs: readonly Wait
                 agent={agent}
                 wait={wait}
                 handoffs={handoffs}
+                titles={titles}
                 last={atWork.length + index === count - 1}
               />
             ))}

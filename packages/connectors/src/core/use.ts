@@ -3,8 +3,8 @@
  * app at a provider. Chapter 18b section 5.7: near the end of a quota the platform's team sees who uses most.
  *
  * A count is a row of `idempotency_keys` under a caller of its own, so it is the organization's, ends with its
- * period, and is swept like every other key. What the platform reads for itself has no such row, and no share: the
- * total of a quota that it reads from is the one that the provider reports.
+ * period, and is swept like every other key. What the platform reads for itself has no such row, and no share. The
+ * total is the one that the provider reports, or without one that of the organizations: such a quota says so in its unit.
  */
 import { createHash } from 'node:crypto';
 import type { PortCall } from '@superseo/api-contract/ports';

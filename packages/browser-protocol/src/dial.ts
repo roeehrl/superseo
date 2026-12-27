@@ -164,6 +164,8 @@ export const refusedSchema = z.strictObject({
     'bad_proof',
     'code_unknown',
     'code_expired',
+    /** The plan of the organization has room for no more runners. */
+    'no_room',
     'key_taken',
     'unknown_key',
     /** The key that opens secrets is not the one that was enrolled. A new one is a new enrolment. */

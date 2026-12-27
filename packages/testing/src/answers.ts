@@ -33,7 +33,9 @@ function strange(value: unknown, schema: Schema, whole: Schema, path: string): s
   }
   const among = (schema.anyOf ?? schema.oneOf) as readonly Schema[] | undefined;
   if (among !== undefined) {
-    const found = among.map((one) => strange(value, one, whole, path)).toSorted((a, b) => a.length - b.length);
+    const found = among
+      .map((one) => strange(value, one, whole, path))
+      .toSorted((a, b) => a.length - b.length);
     return found[0] ?? [];
   }
   if (!isOfKind(value, schema)) return [`${path} is ${JSON.stringify(value)}`];

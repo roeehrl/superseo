@@ -7,6 +7,9 @@ import { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { mainRoutes } from '../../declare.ts';
+import { standingOnFacts } from '../../domain/release/trips.ts';
+import { readingDesk, standingRefs } from '../../domain/releases/index.ts';
+import { stoppedByEntries, stoppedByList } from '../../domain/tasks_drafts/stopped-by.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
 type Fact = Selectable<Facts>;
@@ -268,12 +271,29 @@ export default mainRoutes(contracts, {
         .execute();
       await showProduct(ctx, productId);
       const named = await actorsOf(ctx, rows.flatMap(factRefs));
-      return toPage(
+      const resting = await standingOnFacts(
+        readingDesk(ctx),
+        rows.map(({ id }) => id),
+      );
+      const refs = await standingRefs(
+        ctx,
+        resting.map(({ id }) => id),
+      );
+      const page = toPage(
         rows,
         input.limit,
         (row) => [row.created_at, row.id],
-        (row) => showFact(row, named),
+        (row) => ({
+          ...showFact(row, named),
+          standing_approvals: resting.flatMap(({ fact_id, id, state }) =>
+            fact_id === row.id ? [{ id, sentence: refs.get(id)?.sentence ?? '', state }] : [],
+          ),
+        }),
       );
+      return {
+        ...page,
+        stopped_28_days: await stoppedByList(ctx, 'fact_sheet', productId ?? ctx.productId),
+      };
     },
   },
 
@@ -425,13 +445,20 @@ export default mainRoutes(contracts, {
         .execute();
       await showProduct(ctx, productId);
       const named = await actorsOf(ctx, rows.flatMap(entryRefs));
+      const about = productId ?? ctx.productId;
+      const stopped = await stoppedByEntries(ctx, rows, about);
       const page = toPage(
         rows,
         input.limit,
         (row) => [row.created_at, row.id],
-        (row) => showEntry(row, named),
+        (row) => ({ ...showEntry(row, named), stopped_28_days: stopped.get(row.id) ?? null }),
       );
-      return { ...page, names: await names(ctx, productId), trademarks: await trademarks(ctx) };
+      return {
+        ...page,
+        stopped_28_days: await stoppedByList(ctx, 'never_say', about),
+        names: await names(ctx, productId),
+        trademarks: await trademarks(ctx),
+      };
     },
   },
 

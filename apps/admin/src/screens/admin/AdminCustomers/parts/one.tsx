@@ -91,9 +91,9 @@ function People({ detail }: { detail: Detail }) {
       anchor="people"
     >
       {members.length === 0 ? (
-        <Card ground="none">
+        <Col pad={16}>
           <Text tone="dim">{t('adminCustomers.one.nobody')}</Text>
-        </Card>
+        </Col>
       ) : (
         <List label={t('adminCustomers.list.people')}>
           {members.map(({ membership_id, name, role }, place) => (
@@ -120,9 +120,9 @@ function Products({ detail }: { detail: Detail }) {
   return (
     <Card title={t('adminCustomers.list.products')} level={3} body="flush" anchor="products">
       {product_list.length === 0 ? (
-        <Card ground="none">
+        <Col pad={16}>
           <Text tone="dim">{t('adminCustomers.one.no_product')}</Text>
-        </Card>
+        </Col>
       ) : (
         <List label={t('adminCustomers.list.products')}>
           {product_list.map(({ id, name, type, state, is_paused }, place) => (

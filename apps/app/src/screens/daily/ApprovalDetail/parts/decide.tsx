@@ -23,7 +23,7 @@ import {
 import { Overridden } from './checks.tsx';
 import { type Request, refresh, stateColour } from './request.ts';
 
-const { useAct, useForm, useGo } = screenHooks('ApprovalDetail');
+const { useRead, useAct, useForm, useGo } = screenHooks('ApprovalDetail');
 
 /** The yes. It is asked for once on the page, and pressed at the head of it or at its end. */
 export function useYes(request: Request) {
@@ -103,10 +103,10 @@ function Withdraw({ request }: { request: Request }) {
 
 /** The question at the end of the page, with what a person has to know last over the buttons. */
 export function Decide({ request, yes }: { request: Request; yes: Yes }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const person = usePerson();
   const leftWords = useLeftWords();
-  const { left_until: left } = request;
+  const { left_until: left, approver } = request;
   return (
     <Card title={t('approvalDetail.decide.title')} level={2} edge="magenta" anchor="decide">
       <Stack>
@@ -114,6 +114,11 @@ export function Decide({ request, yes }: { request: Request; yes: Yes }) {
         <Text tone="dim">
           {t('approvalDetail.decide.about', { name: person.person.name, fingerprint: request.fingerprint })}
         </Text>
+        {approver.members.length === 0 ? null : (
+          <Text size="small" tone="dim" anchor="may-decide">
+            {t('approvalDetail.decide.who', { names: format.list(approver.members.map(({ name }) => name)) })}
+          </Text>
+        )}
         {left === null ? null : (
           <Text size="small" tone="dim">
             {leftWords({ by: left.by, until: left.until, is_on: true })}
@@ -248,12 +253,23 @@ const about = {
   void: 'approvalDetail.ended.about.void',
 } as const satisfies Record<Exclude<Request['state'], 'pending'>, string>;
 
+/**
+ * The released item that took the place of a request: a standing approval that covers it was given or resumed while
+ * it waited, and it passed. Null: nothing took its place, or another request did.
+ */
+function useReleasedInstead(request: Request) {
+  const id = request.cancelled?.replaced_by_id ?? null;
+  const read = useRead('approval.get', id === null ? null : { approval_id: id }, { events: ['approval.*'] });
+  return read.state === 'ready' && read.data.kind === 'standing' ? read.data : null;
+}
+
 const mayAskAgain: readonly Request['state'][] = ['sent_back', 'expired', 'cancelled', 'void'];
 
 /** What happened, by whom and when, where the buttons were. */
 export function Ended({ request }: { request: Request & { state: Exclude<Request['state'], 'pending'> } }) {
   const { t, locale, format } = useWords();
   const go = useGo();
+  const instead = useReleasedInstead(request);
   const facts = useEnding(request);
   const {
     state,
@@ -265,18 +281,28 @@ export function Ended({ request }: { request: Request & { state: Exclude<Request
     placement,
     cancelled,
   } = request;
-  const wentUnder = standing !== null && decided === null;
+  const under = instead?.standing_approval ?? (decided === null ? standing : null);
   const note = decision_note ?? decided?.note ?? null;
   return (
-    <Card title={t(about[state])} level={2} anchor="ended">
+    <Card
+      title={t(
+        instead === null
+          ? about[state]
+          : instead.state === 'used'
+            ? 'approvalDetail.ended.about.released'
+            : 'approvalDetail.ended.about.releases',
+      )}
+      level={2}
+      anchor="ended"
+    >
       <Stack>
         <Row wrap gap={8}>
           <Chip state={stateColour[state]}>{stateWord(locale, 'approvals', state)}</Chip>
           {request.route === null ? null : <RouteMark route={request.route} />}
         </Row>
-        {wentUnder && standing !== null ? (
-          <WentOutByItself standing={{ id: standing.id, name: standing.sentence }} anchor="went-out" />
-        ) : null}
+        {under === null ? null : (
+          <WentOutByItself standing={{ id: under.id, name: under.sentence }} anchor="went-out" />
+        )}
         {facts.length === 0 ? null : <Facts items={facts} />}
         {note === null ? null : (
           <Col gap={4}>
@@ -292,6 +318,22 @@ export function Ended({ request }: { request: Request & { state: Exclude<Request
             <Text size="small" tone="dim">
               {t('approvalDetail.ended.posted', { at: format.dateTime(placement.posted_at) })}
             </Text>
+            {placement.removed !== null ? (
+              <Text size="small" tone="watch">
+                {placement.removed.reason === null
+                  ? t('approvalDetail.ended.removed', { at: format.dateTime(placement.removed.at) })
+                  : t('approvalDetail.ended.removed_why', {
+                      at: format.dateTime(placement.removed.at),
+                      reason: placement.removed.reason,
+                    })}
+              </Text>
+            ) : (
+              <Text size="small" tone="dim">
+                {placement.seen_live_at === null
+                  ? t('approvalDetail.ended.not_seen')
+                  : t('approvalDetail.ended.seen', { at: format.dateTime(placement.seen_live_at) })}
+              </Text>
+            )}
           </Col>
         )}
         {refused === null ? null : (
@@ -310,11 +352,13 @@ export function Ended({ request }: { request: Request & { state: Exclude<Request
         )}
         {cancelled === null || cancelled.replaced_by_id === null ? null : (
           <Link href={go.to('ApprovalDetail', { approval: cancelled.replaced_by_id })}>
-            {t('approvalDetail.ended.replaced')}
+            {t(instead === null ? 'approvalDetail.ended.replaced' : 'approvalDetail.ended.released')}
           </Link>
         )}
         {state === 'approved' ? <Stop request={request} /> : null}
-        {mayAskAgain.includes(state) && standing === null ? <AskAgain request={request} /> : null}
+        {mayAskAgain.includes(state) && standing === null && cancelled?.replaced_by_id == null ? (
+          <AskAgain request={request} />
+        ) : null}
       </Stack>
     </Card>
   );

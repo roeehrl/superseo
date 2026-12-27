@@ -7,6 +7,7 @@ import {
   type Connector,
   type ConnectorContext,
   type Credential,
+  type Deployment,
   manifestEntry,
 } from './adapter.ts';
 import type { Capture } from './capture.ts';
@@ -53,6 +54,8 @@ export interface ContextParts {
   readonly clock: Clock;
   readonly ids: IdSource;
   readonly mints: MintCache;
+  /** Left out: `development`, where the live key of the payment provider is refused. So one that is forgotten opens nothing. */
+  readonly deployment?: Deployment;
 }
 export type HostParts = ContextParts & { readonly files: FileStore };
 
@@ -174,13 +177,9 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
     http,
     clock,
     ids,
+    deployment: parts.deployment ?? 'development',
     host,
-    get instance() {
-      if (instance === undefined) {
-        throw new ConnectorError('app_refused', `The platform has no address for ${name}`, { provider });
-      }
-      return instance.address.replace(/\/+$/, '');
-    },
+    instance: instance?.address.replace(/\/+$/, '') ?? null,
     connection,
     get credential() {
       if (credential === null) throw missing('credential for this');

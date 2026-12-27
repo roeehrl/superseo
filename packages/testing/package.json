@@ -8,6 +8,7 @@
     "./answers": "./src/answers.ts",
     "./clock": "./src/clock.ts",
     "./ids": "./src/ids.ts",
+    "./plans": "./src/plans.generated.ts",
     "./fakes": "./src/fakes/index.ts",
     "./fakes/*": "./src/fakes/*.ts",
     "./builders/*": "./src/builders/*.ts",

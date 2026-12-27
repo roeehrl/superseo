@@ -4,6 +4,7 @@ import { textTierSchema } from '../../manifest/guardrails.ts';
 import { campaignStateSchema } from '../../manifest/machines/campaign.ts';
 import { revisionStateSchema } from '../../manifest/machines/revision.ts';
 import { taskStateSchema } from '../../manifest/machines/task.ts';
+import { confidenceSchema } from '../../manifest/metrics.ts';
 import { dateSchema, idSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { pageFields, pageOf } from '../fields.ts';
@@ -76,6 +77,18 @@ const revisionFields = {
 
 export const revisionSchema = z.strictObject(revisionFields);
 export type Revision = z.infer<typeof revisionSchema>;
+
+/** One insight that a revision rests on, with where its numbers come from: what a person reads before they accept it. */
+export const revisionEvidenceSchema = z.strictObject({
+  insight_id: idSchema,
+  /** With its numbers filled in, as they are now. */
+  sentence: z.string(),
+  confidence: confidenceSchema,
+  /** The names of the sources of its evidence, such as `Search Console`. */
+  sources: z.array(z.string()),
+  /** The days that its numbers cover, from the first to the last. Null: it rests on no number of a window. */
+  window: z.strictObject({ from: dateSchema, to: dateSchema }).nullable(),
+});
 
 /**
  * What was looked at before a person decides, read again each time the revision is read:
@@ -152,7 +165,7 @@ export default mainContracts('revision', {
       states: z.array(revisionStateSchema).min(1).optional(),
     }),
     /** The newest first. */
-    output: pageOf(revisionSchema),
+    output: pageOf(revisionSchema.extend({ rests_on: z.array(revisionEvidenceSchema) })),
   }),
 
   'revision.get': operation({

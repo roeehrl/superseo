@@ -70,18 +70,23 @@ export interface ConnectionFacts {
   readonly selected_resources: readonly string[];
 }
 
+/** Where the program runs, as its configuration says (`DEPLOYMENT`). */
+export type Deployment = 'production' | 'staging' | 'development';
+
 /** What every function of an adapter works with. */
 export interface ConnectorContext {
   readonly http: Http;
   readonly clock: Clock;
   readonly ids: IdSource;
+  /** For a provider whose live key works in production alone: a restored backup carries that key to another machine. */
+  readonly deployment: Deployment;
   /** The credential of the slot that the operation names. Throws `not_connected` when there is none. */
   readonly credential: Credential;
   /** The platform's own app at the provider. Throws `not_connected` when none was set. */
   readonly app: Credential;
   readonly host: string;
-  /** The address of the platform's own instance, for an adapter with `own_instance`. No slash at its end. */
-  readonly instance: string;
+  /** The address of the platform's own instance, for an adapter with `own_instance`. No slash at its end. Null: there is none. */
+  readonly instance: string | null;
   /** Null while it is being connected, and for a source with no connection. */
   readonly connection: ConnectionFacts | null;
   readonly signal?: AbortSignal;

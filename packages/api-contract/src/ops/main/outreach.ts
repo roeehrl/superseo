@@ -9,7 +9,13 @@ import {
 } from '../../manifest/guardrails.ts';
 import { mailboxStateSchema } from '../../manifest/machines/mailbox.ts';
 import { sequenceEnrollmentStateSchema, sequenceStateSchema } from '../../manifest/machines/sequence.ts';
-import { dateSchema, idSchema, timeOfDaySchema, timestampSchema } from '../../primitives/scalars.ts';
+import {
+  dateSchema,
+  idSchema,
+  microsSchema,
+  timeOfDaySchema,
+  timestampSchema,
+} from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { actorSchema, pageFields, pageOf } from '../fields.ts';
 
@@ -313,6 +319,8 @@ export const sequencePersonSchema = z.strictObject({
     }),
   ),
   added: z.strictObject({ by: actorSchema.nullable(), at: timestampSchema }),
+  /** They entered under this standing approval: the sequence was released under it while they were in it. */
+  standing_approval_id: idSchema.nullable(),
 });
 
 /** The approval that a sequence waits for, or under which it runs. Chapter 14 sections 6.4 and 6.7. */
@@ -339,6 +347,8 @@ export const sequenceSchema = z.strictObject({
   name: z.string(),
   product_id: idSchema,
   campaign: namedSchema.nullable(),
+  /** Whom it is for: the audience of its campaign, and without one the audience that all its people belong to. */
+  audience: namedSchema.nullable(),
   lead_kind: sequenceLeadKindSchema,
   /** Null: a draft may be made with none, and is not released without one. */
   mailbox: z.strictObject({ id: idSchema, address: z.string(), state: mailboxStateSchema }).nullable(),
@@ -374,6 +384,17 @@ export const sequenceSchema = z.strictObject({
 });
 
 export const sequenceDetailSchema = sequenceSchema.extend({
+  release: sequenceReleaseSchema
+    .extend({
+      /** How many people entered under its standing approval. 0 for one that a person released. */
+      people_entered: count,
+    })
+    .nullable(),
+  /**
+   * What agents cost to find and qualify its people and to write its texts. A run that worked on more leads than these
+   * counts by its part. Null: no agent prepared it.
+   */
+  prepared_cost_micros: microsSchema.nullable(),
   /** The sentence at the end of every message. */
   opt_out_line: z.string().nullable(),
   language: z.string().nullable(),

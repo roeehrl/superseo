@@ -23,6 +23,8 @@ export const place = (values: Partial<PlaceRow> = {}): PlaceRow => ({
   directory_kind: null,
   paused: false,
   posts_as: new Set(),
+  own_channel_tier: null,
+  own_channels: new Set(),
   ...values,
 });
 
@@ -103,6 +105,7 @@ export const task = (values: Partial<TaskRow> = {}): TaskRow => ({
   text_kind: null,
   fields: [],
   written_by_agent: false,
+  in_own_channel: true,
   review: null,
   approval: null,
   after: null,

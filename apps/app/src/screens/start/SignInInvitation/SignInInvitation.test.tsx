@@ -65,19 +65,33 @@ describe('an invitation', () => {
       person: newcomer,
       auth: {
         ...auth,
-        'invitation/accept': refused('role', 'Sign in with new@codonic.test to accept this invitation.'),
+        'invitation/accept': refused('role', 'Sign in with new@codonic.test to accept this invitation.', {
+          needs: 'the invited address',
+        }),
       },
     });
     await drawn.press('Join Codonic');
-    expect(
-      within(page.getByTestId('accept-refused')).getByText(
-        'Sign in with new@codonic.test to accept this invitation.',
-      ),
-    ).not.toBeNull();
+    expect(page.getByTestId('accept-refused').textContent).toBe(
+      'This invitation is for another addressSign in with new@codonic.test to accept this invitation.',
+    );
     await drawn.press('Sign in as somebody else');
     expect(page.getByTestId('sign-in-google')).not.toBeNull();
     expect(page.getByTestId('invitation')).not.toBeNull();
     expect(drawn.address()).toBe('/sign-in/invitation');
+  });
+
+  it('says what stands against it, and not that something changed', async () => {
+    const drawn = await draw({
+      person: newcomer,
+      auth: {
+        ...auth,
+        'invitation/accept': refused('state', 'You are a member of this organization already.'),
+      },
+    });
+    await drawn.press('Join Codonic');
+    expect(page.getByTestId('accept-refused').textContent).toBe(
+      'You are a member of this organization already.',
+    );
   });
 
   it.each([

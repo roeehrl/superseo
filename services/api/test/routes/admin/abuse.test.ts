@@ -527,6 +527,35 @@ describe('notices of providers', () => {
   });
 });
 
+describe('the question what a stop would do', () => {
+  test.each(['abuse.suspend', 'abuse.sending_suspend'] as const)(
+    '%s without a yes is in the access log of the customer, as a question',
+    async (operation) => {
+      const read = async () =>
+        (await app.as.owner.ok('org.access_list', { kind: 'admin_operation', limit: 100 })).items.filter(
+          (row) => row.operation === operation,
+        );
+      const before = (await read()).map(({ id }) => id);
+      const asked = await app.staff.owner.call(operation, { org_id: codonic.id, reason });
+      expect(asked.status).toBe('needs_confirm');
+      expect((await read()).filter(({ id }) => !before.includes(id))).toMatchObject([
+        {
+          record: { kind: 'organization', id: codonic.id },
+          subject: 'Asked what it would do. Nothing was done.',
+          reason: null,
+        },
+      ]);
+      expect((await app.audit(operation)).at(-1)).toMatchObject({
+        outcome: 'needs_confirm',
+        about_org_id: codonic.id,
+      });
+      // A line that names nobody leaves nothing there.
+      await app.staff.owner.call('kill.outbound', { on: true, reason });
+      expect((await read()).filter(({ id }) => !before.includes(id))).toHaveLength(1);
+    },
+  );
+});
+
 describe('the stop of all sending', () => {
   test('abuse.sending_suspend stops it for one organization, and abuse.sending_resume ends it', async () => {
     const input = { org_id: codonic.id, reason };

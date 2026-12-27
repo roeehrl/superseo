@@ -202,6 +202,10 @@ export async function mergeLeads(ctx: WriteContext, kept: LeadRow, other: LeadRo
   const set: Updateable<Leads> = {
     domain: takes('domain'),
     country: takes('country'),
+    ...(kept.city === null ? { city: other.city, city_source_url: other.city_source_url } : {}),
+    ...(kept.people_count === null
+      ? { people_count: other.people_count, people_count_source_url: other.people_count_source_url }
+      : {}),
     campaign_id: takes('campaign_id'),
     audience_id: takes('audience_id'),
     source_url: takes('source_url'),

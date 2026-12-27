@@ -26,7 +26,7 @@ import { createStore, useStore } from '../define/store.ts';
 import type { GivenParams, PageName, Server } from '../define/types.ts';
 import type { Person } from '../session/session.ts';
 import type { Answers } from './answers.ts';
-import { type AuthAnswers, apiOrigin, createFakeApi, type FakeApi } from './api.ts';
+import { type AuthAnswers, apiOrigin, createFakeApi, type FakeApi, type FakeHealth } from './api.ts';
 import { personOf } from './people.ts';
 import { createFakePlatform, type FakePlatform } from './platform.ts';
 
@@ -39,6 +39,8 @@ export interface RenderOptions<Of extends Server, Name extends PageName = PageNa
   readonly person?: string | Person | null | undefined;
   readonly answers?: Answers<Of> | undefined;
   readonly auth?: AuthAnswers | undefined;
+  /** What the health route says. It answers `normal` without it, and `drawn.api.health` changes it. */
+  readonly health?: FakeHealth | undefined;
   /** By the shell of the screen: `wide`, or `phone`. */
   readonly width?: 'wide' | 'medium' | 'phone' | undefined;
   /** As the app of a phone, and not a narrow browser: a bearer, the lock, and readings that are kept. */
@@ -97,6 +99,7 @@ export async function renderPage<Of extends Server>(
     person: typeof person === 'string' ? personOf(app.server, person) : person,
     answers: options.answers,
     auth: options.auth,
+    health: options.health,
   });
   const platform = createFakePlatform({
     fetch: api.fetch,

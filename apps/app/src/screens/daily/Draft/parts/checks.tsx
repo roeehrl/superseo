@@ -3,9 +3,20 @@ import { checkWord, stateWord } from '@superseo/i18n';
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Chip, List, ListRow, Mono, Stack, Text } from '@superseo/ui';
+import { Dots, type DotsProps } from '@superseo/ui/charts';
 import { type Check, checkLooks, type Draft, draftReads, isClosed, newestOf, type Version } from './draft.ts';
 
 const { useAct } = screenHooks('Draft');
+
+const dots = {
+  pending: 'mute',
+  pass: 'fair',
+  warn: 'watch',
+  fail: 'foul',
+  not_run: 'watch',
+  overridden: 'watch',
+  stale: 'mute',
+} as const satisfies Record<Check['state'], DotsProps['parts'][number]['tone']>;
 
 const readers = {
   agreed: 'draft.checks.reader.agreed',
@@ -89,6 +100,12 @@ export function EightChecks({ draft, version }: { draft: Draft; version: Version
         </Stack>
       }
     >
+      <Stack pad={16}>
+        <Dots
+          label={t('draft.checks.sum', { passed, all: checks.length })}
+          parts={checks.map(({ state }) => ({ count: 1, tone: dots[state] }))}
+        />
+      </Stack>
       <List label={t('draft.checks.title')}>
         {checks.map((check, at) => (
           <CheckRow key={check.key} check={check} isLast={read === undefined && at === checks.length - 1} />

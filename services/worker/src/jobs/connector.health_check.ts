@@ -5,15 +5,13 @@
  */
 import { adapters } from '@superseo/api/connections';
 import { SecretDoesNotOpen } from '@superseo/api/domain/secrets/index';
-import { announceProgress } from '@superseo/api/hub';
 import { isOwnInstance } from '@superseo/api-contract/manifest/providers';
 import { type CheckDay, checkDaySchema } from '@superseo/api-contract/ops/admin/connector';
 import type { CheckedApp } from '@superseo/connectors';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { defineJob } from '../define.ts';
-import { type AppFacts, asMain, readApps } from '../platform_upkeep_jobs/connectors.ts';
-import { errorText } from '../runner.ts';
+import { type AppFacts, announceCheck, asMain, readApps } from '../platform_upkeep_jobs/connectors.ts';
 
 const minute = 60_000;
 const day = 86_400_000;
@@ -97,10 +95,7 @@ export default defineJob({
         );
       }
     });
-    // The page that asked for the check reads again now. It is not a record, so a page that misses it reads later.
-    await announceProgress(ctx.redis, null, { kind: 'connector', id: app.id }).catch((error: unknown) =>
-      ctx.log.warn({ error: errorText(error) }, 'The end of a check was not announced'),
-    );
+    await announceCheck(ctx, null, { kind: 'connector', id: app.id });
     if (found.health === 'failing' && isOwnInstance(app.provider)) {
       // Nobody else is told: no connection is lost by it, and what waits for a search only waits (25 section 9).
       ctx.log.warn(

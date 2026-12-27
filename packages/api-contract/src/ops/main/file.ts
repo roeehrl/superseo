@@ -4,6 +4,7 @@ import { fileStateSchema } from '../../manifest/machines/file.ts';
 import { idSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { actorSchema, pageFields, pageOf } from '../fields.ts';
+import { shownOnce } from '../tags.ts';
 
 /** How a READ gives its rows as a file: `csv` for a spreadsheet, `json` for a program. */
 export const rowsFormatSchema = z.enum(['csv', 'json']);
@@ -87,11 +88,19 @@ export default mainContracts('file', {
       /** The address takes exactly this many bytes. */
       size_bytes: z.int().min(1),
       product_id: idSchema.optional(),
+      /**
+       * The file of an earlier call whose bytes have not arrived. It gets a new address, for the same name, type and size:
+       * a repeated call answers the file and never its address again.
+       */
+      file_id: idSchema.optional(),
     }),
     output: z.strictObject({
       file_id: idSchema,
-      /** PUT the bytes here, with these headers, until `expires_at`. */
-      upload_url: z.url(),
+      /**
+       * PUT the bytes here, with these headers, until `expires_at`. Whoever has the address can write the file until then,
+       * so it is told once and stored nowhere.
+       */
+      upload_url: shownOnce(z.url()),
       upload_headers: z.record(z.string(), z.string()),
       /** The most that a file of this type may have. */
       max_bytes: z.int(),

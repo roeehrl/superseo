@@ -192,7 +192,8 @@ export function insightProblems(insight: Insight, table: ReadonlyMap<string, Tab
       'no row that it sets side by side shows a change. Call it no_change, or give the counts of now',
     );
   }
-  const isRead = kind === 'test' && used.some((row) => row.kind === 'experiment');
+  // What a test or a check found is its own result, and not what a number did beside it.
+  const isRead = kind === 'test' && compared.size === 0 && used.some((row) => row.kind === 'experiment');
   if (confidence === 'measured' && !isRead && !(told.length > 0 && told.every(({ isPaired }) => isPaired))) {
     problems.push('measured needs a test that was read, or a paired difference whose range leaves out zero');
   }
@@ -201,8 +202,9 @@ export function insightProblems(insight: Insight, table: ReadonlyMap<string, Tab
     if (ways.size !== 1 || new Set(real.map(pathOf)).size < 2)
       problems.push('likely needs the same direction in two sources');
   }
-  if (confidence === 'fact' && !(kind === 'mechanism' && used.some(({ isFact }) => isFact))) {
-    problems.push('only a mechanism check is a fact');
+  const isLookedAt = kind === 'mechanism' && compared.size === 0 && used.some(({ isFact }) => isFact);
+  if (confidence === 'fact' && !isLookedAt) {
+    problems.push('only a mechanism check is a fact, and nothing that sets two windows side by side');
   }
   return problems;
 }

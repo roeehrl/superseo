@@ -36,6 +36,12 @@ export async function skipBatch(
   if (poll === null) return;
   const next_at = new Date(ctx.clock.now().getTime() + every(poll));
   await ctx.inOrg(payload.org_id, (call) =>
-    endPoll(call, poll.query.id, part, { next_at, error: plain(error), round: null, is_read: true }),
+    endPoll(call, poll.query.id, part, {
+      next_at,
+      error: plain(error),
+      round: null,
+      more: null,
+      is_read: true,
+    }),
   );
 }

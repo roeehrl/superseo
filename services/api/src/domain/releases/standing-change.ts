@@ -6,6 +6,7 @@ import {
   standingLimits,
 } from '@superseo/api-contract/manifest/standing-kinds';
 import { type MainData, type MainInput, refuse, type Wire } from '@superseo/api-contract/ops';
+import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import type { Would } from '../../declare.ts';
 import { ChangedApprovalError } from '../../pipeline/release.ts';
@@ -169,6 +170,12 @@ async function checkExamples(ctx: ReadContext, row: StandingRow): Promise<void> 
   }
 }
 
+/** The name of the person whose yes it is, as the question before it says it. */
+export async function nameOfPerson(ctx: ReadContext, membershipId: string): Promise<string> {
+  const by = { by: membershipId };
+  return (await actorsOf(ctx, [by]))(by)?.name ?? 'you';
+}
+
 /** What giving it would do. It refuses what giving it refuses: `giveStanding` of the release rule. */
 export async function wouldGive(ctx: ReadContext, input: MainInput<'standing.give'>): Promise<Would> {
   const desk = readingDesk(ctx);
@@ -204,7 +211,7 @@ export async function wouldGive(ctx: ReadContext, input: MainInput<'standing.giv
   await checkSource(ctx, row);
   await checkExamples(ctx, row);
   return {
-    what: `Until ${await dayOf(ctx, ends)} the platform lets this out by itself: ${sentence} You can pause or end it at any moment.`,
+    what: `${await nameOfPerson(ctx, person.id)} gives it: until ${await dayOf(ctx, ends)} the platform lets this out by itself: ${sentence} The fingerprint of this scope is ${shownHash(row.fingerprint)}. You can pause or end it at any moment.`,
     cost_micros: Number(row.budget_cents) * 10_000,
   };
 }

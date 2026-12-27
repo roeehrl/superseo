@@ -1,8 +1,11 @@
+import { mainGroups } from '@superseo/api-contract/registry';
+import { screenName } from '@superseo/i18n';
 import type { DataOf } from '@superseo/screens/define';
 import { type Answers, away, broken, ok, refused, stuck } from '@superseo/screens/testing';
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
+import { areas } from './parts/line.ts';
 
 type Line = DataOf<'main', 'mcp.operation_list'>['items'][number];
 type Detail = DataOf<'main', 'mcp.operation_get'>;
@@ -49,10 +52,19 @@ const lines: readonly Line[] = [
   line('newest.one', { release: 'by_state', effect: 'DANGER', tool: 'act', screen: 'AgentShowing' }),
 ];
 
+const requestScreen = screenName('en', 'ApprovalDetail');
+
 type Filter = { group?: string; words?: string; effect?: string; release?: string; agents?: string };
+type Build = DataOf<'main', 'mcp.operation_list'>['build'];
+const build: Build = {
+  version: '0.21.0',
+  commit_sha: 'a1b2c3d',
+  released_at: '2027-01-11T17:55:00.000Z',
+  parity_passed_at: '2027-01-11T17:41:00.000Z',
+};
 /** The list as the server gives it: filtered, with the count and the groups of what matches. */
 const listOf =
-  (all: readonly Line[] = lines) =>
+  (all: readonly Line[] = lines, recorded: Build = build) =>
   ({ group, words, effect, release, agents }: Filter) => {
     const items = all.filter(
       (one) =>
@@ -67,6 +79,7 @@ const listOf =
       items: [...items],
       next_cursor: null,
       total: items.length,
+      build: recorded,
       groups: names.map((name) => ({
         name,
         covers: `What ${name} covers`,
@@ -126,6 +139,28 @@ describe('the counts', () => {
     expect(page.getByTestId('counts').textContent).toMatch(/an agent too5a person alone2/);
   });
 
+  it('say that the parity test passed, and for which build', async () => {
+    const drawn = await draw();
+    const parity = part('parity');
+    expect(parity.getByText('Test passed')).not.toBeNull();
+    expect(parity.getByText('7 lines, and a route for each. None without the other.')).not.toBeNull();
+    expect(
+      parity.getByText(
+        'Runs on every change. Passed Mon 11 Jan, 17:41, for version 0.21.0, released Mon 11 Jan, 17:55.',
+      ),
+    ).not.toBeNull();
+    drawn.unmount();
+    const untold = await draw(
+      {},
+      { 'mcp.operation_list': listOf(lines, { ...build, parity_passed_at: null }) },
+    );
+    expect(part('parity').getByText('Not recorded')).not.toBeNull();
+    expect(part('parity').queryByText('Test passed')).toBeNull();
+    untold.unmount();
+    await draw({}, { 'mcp.operation_list': listOf(lines, null) });
+    expect(part('parity').getByText(/^No release is recorded yet/)).not.toBeNull();
+  });
+
   it('are of every page of the list, and are not said before all of it is here', async () => {
     const drawn = await draw(
       {},
@@ -153,8 +188,11 @@ describe('the counts', () => {
     await draw();
     const never = part('never');
     expect(never.getByText('It is a person’s yes, or a person’s no.')).not.toBeNull();
-    // An approval has no page without a record, so the link is to the list it is in.
-    expect(never.getByRole('link', { name: 'Approvals' }).getAttribute('href')).toBe('/approvals');
+    // A request has no page without a record, so it is named, and the link is to the list it is in.
+    expect(never.getByText(requestScreen)).not.toBeNull();
+    expect(never.getByRole('link', { name: 'opened from Approvals' }).getAttribute('href')).toBe(
+      '/approvals',
+    );
     // The page that approves a login is served by the API, and nobody opens it by hand.
     expect(never.getByText('A coding agent asks to connect').closest('a')).toBeNull();
     for (const tool of ['superseo_watch', 'superseo_file', 'superseo_wait'])
@@ -174,6 +212,35 @@ describe('the lines', () => {
     expect(names()).toEqual(['draft.list', 'draft.save']);
     expect(page.getByTestId('shown').textContent).toBe('Showing 2 of 7');
     expect(part('group-draft').getByText('What draft covers')).not.toBeNull();
+  });
+
+  it('name the screen of a line that needs a record, and lead to where it is opened from', async () => {
+    const drawn = await draw({ params: { group: 'draft' } });
+    const line = part('operation-draft.save');
+    expect(line.getByText(screenName('en', 'Draft'))).not.toBeNull();
+    expect(line.getByRole('link', { name: 'opened from Today' }).getAttribute('href')).toBe('/today');
+    await drawn.press('draft.save');
+    expect(part('operation').getByText(screenName('en', 'Draft'))).not.toBeNull();
+    expect(page.getByTestId('open-screen').textContent).toBe('Open it from Today');
+  });
+
+  it('are chosen by a whole area, with the rest of the filter', async () => {
+    const drawn = await draw();
+    await click(drawn, 'to-area-releases');
+    expect(drawn.address()).toBe('/settings/operations?group=releases');
+    expect(names()).toEqual(['draft.list', 'draft.save', 'approval.request', 'approval.give']);
+    expect(page.getByTestId('shown').textContent).toBe('Showing 4 of 7 in Drafts and releases');
+    await drawn.press('DANGER');
+    expect(names()).toEqual(['approval.request', 'approval.give']);
+    // The server knows no area, and is not asked for a group of that name.
+    expect(drawn.api.callsOf('mcp.operation_list').at(-1)?.input).toEqual({ limit: 200, effect: 'DANGER' });
+    await drawn.press('READ');
+    await drawn.user.type(page.getByRole('searchbox'), 'org');
+    await drawn.pass(300);
+    expect(page.getByTestId('no-match')).not.toBeNull();
+    // An area stands in the address where a group does, so none may have the name of the other.
+    const groupNames: readonly string[] = mainGroups.map(({ name }) => name);
+    expect(areas.filter(({ key }) => groupNames.includes(key))).toEqual([]);
   });
 
   it.each([
@@ -267,6 +334,68 @@ describe('one line', () => {
     expect(drawn.address()).toBe('/settings/operations?group=draft');
   });
 
+  it('shows its first fields where none is required by itself, and says that it needs some', async () => {
+    const properties = Object.fromEntries(
+      ['draft_id', 'text', 'note', 'based_on', 'kind', 'sixth'].map((name) => [name, { type: 'string' }]),
+    );
+    const input_schema = { type: 'object', properties };
+    const change = await draw(
+      { params: { operation: 'draft.save' } },
+      { 'mcp.operation_get': ok(detailOf('draft.save', { input_schema })) },
+    );
+    const call = page.getByRole('region', { name: 'The call a coding agent makes' }).textContent ?? '';
+    for (const field of ['draft_id', 'text', 'note', 'based_on', 'kind'])
+      expect(call).toContain(`"${field}"`);
+    expect(call).not.toContain('sixth');
+    expect(part('operation').getByText(/the operation needs some of them/)).not.toBeNull();
+    change.unmount();
+    // A read with no field is a call that works.
+    await draw(
+      { params: { operation: 'draft.list' } },
+      { 'mcp.operation_get': ok(detailOf('draft.list', { input_schema })) },
+    );
+    expect(page.getByRole('region', { name: 'The call a coding agent makes' }).textContent).not.toContain(
+      'draft_id',
+    );
+    expect(part('operation').getByText(/with the required fields/)).not.toBeNull();
+  });
+
+  it('says how often it was called, for whoever may read the log', async () => {
+    const calls: NonNullable<Detail['calls']> = {
+      since: '2026-12-15T09:00:00.000Z',
+      total: 6,
+      by_caller: [
+        { kind: 'platform_agent', count: 4 },
+        { kind: 'person', count: 1 },
+        { kind: 'person_agent', count: 1 },
+      ],
+      counts_people: true,
+    };
+    const drawn = await draw(
+      { params: { operation: 'draft.save' } },
+      { 'mcp.operation_get': ok(detailOf('draft.save', { calls })) },
+    );
+    expect(page.getByTestId('calls').textContent).toBe(
+      '6 times4 by the platform’s agents · 1 by people in the page · 1 by coding agents',
+    );
+    drawn.unmount();
+    // That of a person is not kept, so none is no answer.
+    const read = await draw(
+      { params: { operation: 'draft.list' } },
+      {
+        'mcp.operation_get': ok(
+          detailOf('draft.list', { calls: { ...calls, total: 0, by_caller: [], counts_people: false } }),
+        ),
+      },
+    );
+    expect(page.getByTestId('calls').textContent).toBe(
+      '0 timesA read by a person is not kept, so these are of agents alone.',
+    );
+    read.unmount();
+    await draw({ person: 'viewer', params: { operation: 'draft.save' } });
+    expect(page.queryByTestId('calls')).toBeNull();
+  });
+
   it('leads to its screen', async () => {
     await draw({ params: { operation: 'org.pause' } });
     expect(page.getByTestId('open-screen').getAttribute('href')).toBe('/agents/control');
@@ -307,16 +436,15 @@ describe('the page', () => {
     await drawn.press('Save the list');
     const [file] = drawn.platform.seen.saved;
     expect(file?.name).toBe('superseo-operations.csv');
-    const text = decodeURIComponent(file?.link.split(',').slice(1).join(',') ?? '');
-    expect(text.split('\r\n')).toEqual([
+    expect(file?.text?.split('\r\n')).toEqual([
       '"name","group","sentence","effect","release","agents","role","level","screen"',
       '"draft.list","draft","What draft.list does.","READ","none","yes","viewer","read_only","Draft"',
       '"draft.save","draft","What draft.save does.","WRITE","none","yes","member","operate","Draft"',
     ]);
   });
 
-  it('leads to the access log, for whom it is open', async () => {
-    await draw();
+  it.each(['owner', 'viewer'] as const)('leads a %s to the access log', async (person) => {
+    await draw({ person });
     expect(page.getByTestId('to-log').getAttribute('href')).toBe('/settings/access-log');
   });
 
@@ -324,10 +452,20 @@ describe('the page', () => {
     const drawn = await draw({ params: { group: 'draft' } });
     expect(page.queryByTestId('changed')).toBeNull();
     drawn.api.answer({ 'mcp.operation_list': listOf([...lines, line('draft.newest')]) });
-    await drawn.engine.cache.refresh(['mcp.operation_list']);
-    await drawn.settle();
+    // The stream ends with the server that is replaced, and starts with the new one.
+    drawn.api.stream.drop();
+    await drawn.pass(10_000);
     expect(page.getByTestId('changed')).not.toBeNull();
     expect(names()).toContain('draft.newest');
+  });
+
+  it('looks for a new build when the person comes back, and says nothing of the same one', async () => {
+    const drawn = await draw();
+    const before = drawn.api.callsOf('mcp.operation_list').length;
+    drawn.platform.comeBack();
+    await drawn.settle();
+    expect(drawn.api.callsOf('mcp.operation_list')).toHaveLength(before + 1);
+    expect(page.queryByTestId('changed')).toBeNull();
   });
 
   it('shows that it is being read, that there is nothing, and what the server refused', async () => {

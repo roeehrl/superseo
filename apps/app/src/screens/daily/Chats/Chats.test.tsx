@@ -108,6 +108,7 @@ const standingOf = (more: Partial<Standing> = {}): Standing => ({
   stopped_by: null,
   no_longer_possible: null,
   left_until: null,
+  notice: null,
   may_approve: null,
   created_at: now,
   ...more,
@@ -397,6 +398,7 @@ const answers: Answers<'main'> = {
     ],
     next_cursor: null,
     counts: { proposed: 1, active: 1, paused: 0, ended: 0, declined: 0 },
+    choices: null,
     approver: { rule: 'any_member' as const, members: [] },
   }),
 };
@@ -503,9 +505,9 @@ describe('the list', () => {
       },
       list,
     );
-    await drawn.press('Show more threads');
+    await drawn.press('Show more');
     expect(page.getByTestId(`thread-${week}`)).toBeTruthy();
-    expect(page.queryByTestId('more-threads')).toBeNull();
+    expect(page.queryByTestId('more-rows')).toBeNull();
   });
 });
 
@@ -572,6 +574,40 @@ describe('what agents asked', () => {
     expect(within(waits).getByRole('link').getAttribute('href')).toBe(`/drafts/${draft}`);
     expect(text('asked')).not.toContain('Approve a post');
     expect(drawn.api.callsOf('task.list')).toMatchObject([{ input: { states: ['needs_person'] } }]);
+  });
+
+  it('is read again when an agent asks', async () => {
+    let isAsked = false;
+    const drawn = await open(
+      {
+        'chat.thread_list': () => ok({ items: isAsked ? [rowOf(seats)] : [], next_cursor: null }),
+      },
+      list,
+    );
+    expect(text('asked')).toContain('No agent asked you anything.');
+    isAsked = true;
+    await drawn.event('chat.question_asked', { kind: 'chat_threads', id: seats });
+    expect(text(`asked-${seats}`)).toContain('Is the price per seat public?');
+    expect(title()).toBe('An agent asked you something.');
+  });
+
+  it('puts the open questions first, however many pages there are, and the last three answers', async () => {
+    const answeredOnes = ['a', 'b', 'c', 'd'].map((name) =>
+      rowOf(fixedId('thread', name), { answered_at: now }),
+    );
+    await open(
+      {
+        'chat.thread_list': (input) =>
+          'cursor' in input
+            ? ok({ items: [rowOf(seats)], next_cursor: null })
+            : ok({ items: answeredOnes, next_cursor: 'opened_by' in input ? 'next' : null }),
+      },
+      list,
+    );
+    const shown = [...page.getByTestId('asked').querySelectorAll('[data-testid^="asked-"]')];
+    expect(shown[0]?.getAttribute('data-testid')).toBe(`asked-${seats}`);
+    expect(page.queryByTestId(`asked-${fixedId('thread', 'd')}`)).toBeNull();
+    expect(title()).toBe('An agent asked you something.');
   });
 
   it('says when one was answered', async () => {
@@ -739,6 +775,15 @@ describe('writing', () => {
     ]);
   });
 
+  it('is read again at each step of a run, which only the stream tells of', async () => {
+    const writes = (name: string) =>
+      unanswered({ state: 'running', finished_at: null, now: { ...step, name } });
+    const drawn = await open({ 'chat.thread_get': [writes('fact.list'), writes('draft.save')] });
+    drawn.api.stream.progress({ kind: 'run', id: run });
+    await drawn.pass(300);
+    expect(text(`run-${run}`)).toContain('Now: draft.save');
+  });
+
   it.each([
     ['queued', 'It waits for its turn.'],
     ['stopped', 'You stopped this run.'],
@@ -753,6 +798,7 @@ describe('writing', () => {
     [{ paused_by: 'agent' }, 'This agent is paused.'],
     [{ may_write: false, is_mine: false }, 'Only the owner of this thread writes in it.'],
     [{ may_write: false, archived_at: now }, 'This thread is archived.'],
+    [{ may_write: false }, 'The product of this thread is archived'],
   ] as const)('is closed, and says why: %o', async (more, sentence) => {
     await open({ 'chat.thread_get': ok(threadOf(more)) });
     expect(text('composer-closed')).toContain(sentence);

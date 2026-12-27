@@ -2,6 +2,7 @@
  * What "Runs alone until" is worked out from, and what comes out of it. Chapter 28 section 6 and chapter 21
  * section 28. `rows.ts` reads the first, `streams.ts` and `dates.ts` work out the second, with no database.
  */
+import type { TextTier } from '@superseo/api-contract/manifest/guardrails';
 import type { StreamStop, streamStopped } from '@superseo/api-contract/manifest/machines/runway';
 import type { TaskRoute } from '@superseo/api-contract/manifest/task-kinds';
 import type { MainOperationName } from '@superseo/api-contract/registry';
@@ -87,12 +88,15 @@ export interface ProductRow {
 export interface PlaceRow {
   readonly id: string;
   readonly name: string;
-  readonly text_tier: string;
+  readonly text_tier: TextTier;
   readonly verified: boolean;
   readonly directory_kind: string | null;
   readonly paused: boolean;
   /** The accounts for which "Let the platform post here as me" is on. */
   readonly posts_as: ReadonlySet<string>;
+  /** The tier on the organization's own channel there, and the accounts whose channel it is. */
+  readonly own_channel_tier: TextTier | null;
+  readonly own_channels: ReadonlySet<string>;
 }
 
 export interface ConnectionRow {
@@ -179,6 +183,8 @@ export interface TaskRow {
   readonly text_kind: string | null;
   readonly fields: readonly string[];
   readonly written_by_agent: boolean;
+  /** False: it answers a thread that somebody else began, so the tier of the place holds and not that of the own channel. */
+  readonly in_own_channel: boolean;
   readonly review: { readonly stars: number; readonly kind: string | null; readonly hostile: boolean } | null;
   /** Its newest request. */
   readonly approval: { readonly id: string; readonly state: string } | null;

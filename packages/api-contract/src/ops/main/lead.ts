@@ -145,6 +145,11 @@ const leadFields = {
   name: z.string(),
   domain: z.string().nullable(),
   country: z.string().nullable(),
+  /** Where it sits, and how many work there. The page that says it, or null where a person here said it. */
+  city: z.string().nullable(),
+  city_source_url: z.string().nullable(),
+  people_count: z.int().positive().nullable(),
+  people_count_source_url: z.string().nullable(),
   source: z.strictObject({
     kind: leadSourceSchema,
     url: z.string().nullable(),
@@ -305,6 +310,14 @@ const personFields = {
 };
 export const leadPersonInputSchema = z.strictObject(personFields);
 
+/** Where a lead sits and how many work there. An agent of the platform names the page that says it. */
+const placeAndSizeFields = {
+  city: z.string().trim().max(200).nullable().optional(),
+  city_source_url: pageSchema.nullable().optional(),
+  people_count: z.int().positive().max(10_000_000).nullable().optional(),
+  people_count_source_url: pageSchema.nullable().optional(),
+};
+
 const newLeadFields = {
   name: nameSchema,
   /** Left out: a buyer, and for a referred lead what the one that named it is. */
@@ -313,6 +326,7 @@ const newLeadFields = {
   /** Its own site. */
   domain: z.string().trim().max(300).nullable().optional(),
   country: z.string().trim().max(100).nullable().optional(),
+  ...placeAndSizeFields,
   /** The public page where it was found. */
   source_url: pageSchema.nullable().optional(),
   /** Where it comes from, when that is no page: a talk, a list of a meeting, a chat. */
@@ -329,6 +343,8 @@ export const leadNotTakenSchema = z.enum([
   'editor_type',
   'domain',
   'country',
+  'city',
+  'people_count',
   'source_url',
   'campaign_id',
   'audience_id',
@@ -487,6 +503,7 @@ export default mainContracts('lead', {
       editor_type: editorTypeSchema.nullable().optional(),
       domain: z.string().trim().max(300).nullable().optional(),
       country: z.string().trim().max(100).nullable().optional(),
+      ...placeAndSizeFields,
       campaign_id: idSchema.nullable().optional(),
       audience_id: idSchema.nullable().optional(),
       source_url: pageSchema.optional(),
@@ -567,6 +584,8 @@ export default mainContracts('lead', {
       /** What was read just now. The facts that are there already count too. */
       facts: z.array(leadFactInputSchema).max(100).default([]),
       contact: leadContactSchema.optional(),
+      /** What a page says of its place and its size. What a person here said of them stays. */
+      ...placeAndSizeFields,
       /** The run that read it. After one that read the lead again, a fact that it did not bring back is marked as changed. */
       run_id: idSchema.optional(),
     }),

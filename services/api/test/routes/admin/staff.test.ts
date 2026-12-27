@@ -123,6 +123,64 @@ describe('staff.list', () => {
   });
 });
 
+describe('the changes of the team', () => {
+  test('need a sign-in of the last 10 minutes, and the tool on the server has none to ask for', async () => {
+    const { id: staff_id } = await colleague();
+    const signedIn = (at: Date) =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx
+          .updateTable('sessions')
+          // The clock may have passed what a session lasts unused.
+          .set({
+            signed_in_at: at,
+            last_used_at: app.clock.now(),
+            expires_at: new Date(app.clock.now().getTime() + 3_600_000),
+          })
+          .where('identity_id', '=', staff.owner.identityId)
+          .execute(),
+      );
+    const changes = [
+      ['staff.invite', { email: address(), role: 'owner' }],
+      ['staff.role_set', { staff_id, role: 'owner' }],
+      ['staff.remove', { staff_id }],
+    ] as const;
+    const before = await app.find('platform_staff', staff_id);
+    await signedIn(new Date(app.clock.now().getTime() - 11 * 60_000));
+    for (const [name, input] of changes) {
+      for (const confirm of [false, true]) {
+        const refusal = await app.staff.owner.refused(name, input as never, { confirm });
+        expect(refusal, name).toMatchObject({
+          reason: 'expired',
+          next: { screen: 'SignIn', text: expect.stringContaining('of the last 10 minutes') },
+        });
+      }
+    }
+    expect(await app.find('platform_staff', staff_id)).toEqual(before);
+    const onServer = {
+      kind: 'person',
+      server: 'admin',
+      channel: 'ops',
+      identityId: staff.owner.identityId,
+      name: staff.owner.name,
+      orgId: null,
+      membershipId: null,
+      role: 'owner',
+      scopeOrgIds: null,
+      sessionId: null,
+      signedInAt: new Date(app.clock.now().getTime() - 86_400_000),
+    } as const;
+    expect(
+      (
+        await app
+          .adminCaller(onServer)
+          .call('staff.role_set', { staff_id, role: 'admin' }, { confirm: false })
+      ).status,
+    ).toBe('needs_confirm');
+    await signedIn(app.clock.now());
+    await app.staff.owner.ok('staff.role_set', { staff_id, role: 'admin' });
+  });
+});
+
 describe('staff.invite', () => {
   test('says what it does, then makes the row and queues the mail', async () => {
     const input = { email: 'Ana@People.Example', role: 'scoped' as const, scope_org_ids: [codonic.id] };

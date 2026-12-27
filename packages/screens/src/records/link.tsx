@@ -1,37 +1,47 @@
-/** A record by its kind and id, as a link to the screen that shows it. The kinds are the tables of chapter 27. */
+/**
+ * A record by its kind and id, as a link to the screen that shows it. A kind is a table of chapter 27, `drafts`, or
+ * the word that the audit log and a decision have for one of its records, `draft`.
+ */
 import { Link, Text } from '@superseo/ui';
 import { addressOf } from '../define/address.ts';
 import { screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 
-/** The screen of each kind, and the parameter that its id is. */
-const places: Readonly<Record<string, readonly [screen: string, param: string]>> = {
-  approvals: ['ApprovalDetail', 'approval'],
-  standing_approvals: ['StandingApprovalDetail', 'standing'],
-  drafts: ['Draft', 'draft'],
-  placements: ['Placements', 'placement'],
-  threads: ['Inbox', 'thread'],
-  chat_threads: ['Chats', 'thread'],
-  leads: ['LeadDetail', 'lead'],
-  sequences: ['SequenceDetail', 'sequence'],
-  mailboxes: ['Mailboxes', 'mailbox'],
-  opportunities: ['Opportunities', 'opportunity'],
-  insights: ['Insights', 'insight'],
-  revisions: ['Revision', 'revision'],
-  lessons: ['Lessons', 'lesson'],
-  knowledge_items: ['Knowledge', 'item'],
-  runs: ['RunDetail', 'run'],
-  venues: ['VenueDetail', 'venue'],
-  browser_sessions: ['BrowserSession', 'session'],
-  connections: ['Connections', 'connection'],
-  accounts: ['Accounts', 'account'],
-};
+/** The screen that shows a kind, and the parameter that the id is. The kind by its table, and as a log names one. */
+const kinds: readonly (readonly [table: string, one: string, screen: string, param: string])[] = [
+  ['approvals', 'approval', 'ApprovalDetail', 'approval'],
+  ['standing_approvals', 'standing_approval', 'StandingApprovalDetail', 'standing'],
+  ['drafts', 'draft', 'Draft', 'draft'],
+  ['placements', 'placement', 'Placements', 'placement'],
+  ['threads', 'thread', 'Inbox', 'thread'],
+  ['mail_threads', 'mail_thread', 'Inbox', 'thread'],
+  ['chat_threads', 'chat_thread', 'Chats', 'thread'],
+  ['leads', 'lead', 'LeadDetail', 'lead'],
+  ['sequences', 'sequence', 'SequenceDetail', 'sequence'],
+  ['mailboxes', 'mailbox', 'Mailboxes', 'mailbox'],
+  ['opportunities', 'opportunity', 'Opportunities', 'opportunity'],
+  ['insights', 'insight', 'Insights', 'insight'],
+  ['revisions', 'revision', 'Revision', 'revision'],
+  ['lessons', 'lesson', 'Lessons', 'lesson'],
+  ['knowledge_items', 'knowledge_item', 'Knowledge', 'item'],
+  ['runs', 'run', 'RunDetail', 'run'],
+  ['venues', 'venue', 'VenueDetail', 'venue'],
+  ['browser_sessions', 'browser_session', 'BrowserSession', 'session'],
+  ['connections', 'connection', 'Connections', 'connection'],
+  ['accounts', 'account', 'Accounts', 'account'],
+];
+const places = new Map(
+  kinds.flatMap(([table, one, ...place]) => [
+    [table, place],
+    [one, place],
+  ]),
+);
 
 /** The address of a record, or null where no screen of this app shows its kind. */
 export function useRecordAddress(): (kind: string, id: string) => string | null {
   const { app } = useEngine();
   return (kind, id) => {
-    const [name, param] = places[kind] ?? [];
+    const [name, param] = places.get(kind) ?? [];
     const screen = name === undefined ? undefined : screenOf(app, name);
     if (screen === undefined || param === undefined) return null;
     // A screen that takes no such parameter would open without the record, and seem to show it.

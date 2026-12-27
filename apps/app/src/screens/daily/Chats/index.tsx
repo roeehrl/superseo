@@ -1,14 +1,34 @@
 /** Chats: `/chats` and `/chats/:thread`. Chapter 18a section 8.8. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Cols, MainAside, PageHead, Stack, useTheme } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import { Loaded, MayDo, Notes, ThreadFacts } from './parts/beside.tsx';
-import { runEvents } from './parts/chats.ts';
+import { isWriting, runEvents, type Thread } from './parts/chats.ts';
 import { ForTheOrchestrator, StartWith, useOpen, WhatTheyAsked } from './parts/start.tsx';
 import { OpenThread } from './parts/thread.tsx';
 import { Threads } from './parts/threads.tsx';
 
 const { useRead, useReadPages, useParams } = screenHooks('Chats');
+
+/** The thread, read again at each step of the runs that answer in it, which no event tells of. */
+function useThread(id: string | null) {
+  const [runs, setRuns] = useState<readonly { readonly kind: 'run'; readonly id: string }[]>([]);
+  const read = useRead('chat.thread_get', id === null ? null : { thread_id: id }, {
+    events: runEvents,
+    records: runs,
+  });
+  const of: Thread['runs'] = read.state === 'ready' ? read.data.runs : [];
+  const writing = of
+    .filter(isWriting)
+    .map((run) => run.id)
+    .join(' ');
+  useEffect(() => {
+    setRuns(writing === '' ? [] : writing.split(' ').map((run) => ({ kind: 'run', id: run })));
+  }, [writing]);
+  return read;
+}
 
 function ChatsPage() {
   const { t } = useWords();
@@ -17,14 +37,14 @@ function ChatsPage() {
   const agents = useRead('agent.list', {}, { events: runEvents });
   const asked = useReadPages(
     'chat.thread_list',
-    { opened_by: 'agent', whose: 'mine', limit: 10 },
+    { opened_by: 'agent', whose: 'mine', limit: 50 },
     { events: runEvents },
   );
-  const thread = useRead('chat.thread_get', params.thread == null ? null : { thread_id: params.thread }, {
-    events: ['run.*', 'pause.*'],
-  });
+  const thread = useThread(params.thread);
   const open = useOpen();
-  const waiting = asked.hasMore ? 0 : asked.items.filter(({ answered_at }) => answered_at === null).length;
+  const waiting = !useEveryPage(asked)
+    ? 0
+    : asked.items.filter(({ answered_at }) => answered_at === null).length;
   const everyAgent = agents.state === 'ready' ? agents.data.items : [];
   const isOpen = params.thread != null;
   const threads = <Threads agents={everyAgent} />;

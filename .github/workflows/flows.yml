@@ -4,6 +4,9 @@ name: Flows
 
 on:
   workflow_call:
+    secrets:
+      NIMERPAY_REPOSITORY_KEY:
+        required: true
 
 permissions: {}
 
@@ -22,6 +25,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - run: bash scripts/dev-web.sh app --export
       - run: bash scripts/dev-web.sh admin --export
       # They hold no address and no secret: a web build reads its server from /config.json.
@@ -49,6 +54,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web-builds
@@ -81,6 +88,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: web-builds
@@ -110,6 +119,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - run: bash scripts/ci/broker.sh prepare
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
@@ -117,4 +128,6 @@ jobs:
       - name: Test the broker and the runner
         env:
           PART: ${{ matrix.part }}
-        run: sudo --preserve-env=TEST_CHROMIUM,CI,GITHUB_ACTIONS env "PATH=$PATH" bash scripts/ci/broker.sh "$PART"
+          # The two images are built in there.
+          NIMERPAY_REPOSITORY_KEY: ${{ matrix.part == 'images' && secrets.NIMERPAY_REPOSITORY_KEY || '' }}
+        run: sudo --preserve-env=TEST_CHROMIUM,CI,GITHUB_ACTIONS,NIMERPAY_REPOSITORY_KEY env "PATH=$PATH" bash scripts/ci/broker.sh "$PART"

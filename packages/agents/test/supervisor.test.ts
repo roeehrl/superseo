@@ -1,7 +1,7 @@
 import { agentTypes } from '@superseo/api-contract/manifest/agents';
 import { describe, expect, it } from 'vitest';
 import { scheduledTurn } from '../src/turns.ts';
-import { id, quote, useTypes } from './typed.ts';
+import { id, inPages, quote, useTypes } from './typed.ts';
 import { ok, refused } from './world.ts';
 
 const types = useTypes();
@@ -70,59 +70,171 @@ describe('from a product to its plan', () => {
       expect(types.inputs('product.learn')).toEqual([
         { product_id: types.world.productId, source_id: fresh },
       ]);
-      // The Learner reads another source: this one is taken up when it is done.
-      types.answers({ 'product.learn': () => refused('state') });
-      await types.on(name, { kind: 'source', id: fresh });
       byRule();
     },
   );
 
-  it('takes up what came in while the Learner read, and no source that it could not read', async () => {
-    const [fresh, old, run] = [id(), id(), id()];
-    const source = (of: string, at: string) => ({ id: of, read_state: 'pending', added: { by: null, at } });
-    types.answers({
-      'run.get': ({ input }: { input: unknown }) => {
-        const is = (input as { run_id: string }).run_id === run ? 'learner' : 'supervisor';
-        return ok({ id: run, agent_type: is, state: 'done', started_at: '2026-01-02T00:00:00.000Z' });
-      },
-      'source.list': { items: [source(old, '2026-01-01T00:00:00.000Z')] },
+  describe('while a Learner reads', () => {
+    const [run, first, second, third] = [id(), id(), id(), id()];
+    /** One Learner at a time, and the memory of the supervisor. */
+    const learning = (sources: string[], isReading = false) => {
+      const state = { isReading, note: null as string | null };
+      types.answers({
+        // A repository says pending also after it was read, and after it could not be read.
+        'source.list': { items: sources.map((of) => ({ id: of, read_state: 'pending' })) },
+        'product.learn': () => {
+          if (state.isReading) return refused('state');
+          state.isReading = true;
+          return ok({ was_running: false });
+        },
+        'agent.note_list': () =>
+          ok({
+            items: [
+              { note_id: id(), body: `A note about ${first}` },
+              ...(state.note === null ? [] : [{ note_id: run, body: state.note }]),
+            ],
+          }),
+        'agent.note_save': ({ input }: { input: unknown }) => {
+          state.note = (input as { body: string }).body;
+          return ok({ note_id: run, body: state.note });
+        },
+        'run.get': { id: run, agent_type: 'learner', state: 'done' },
+      });
+      return state;
+    };
+    const comes = (name: string, of: string) =>
+      types.world.emit({
+        name,
+        record: { kind: 'product_source', id: of },
+        product_id: types.world.productId,
+        params: {},
+      } as never);
+    const ends = async (state: { isReading: boolean }, name = 'run.done') => {
+      state.isReading = false;
+      await types.on(name, { kind: 'run', id: run });
+    };
+    const learned = () => types.inputs('product.learn').map(({ source_id }) => source_id);
+
+    it('reads every source of a burst, one after the other, and each of them once', async () => {
+      const state = learning([first, second, third]);
+      await comes('source.add', first);
+      await comes('source.add', second);
+      await types.on('source.add', { kind: 'product_source', id: third });
+      expect(learned()).toEqual([first, second, third]);
+      types.world.calls.length = 0;
+      await ends(state);
+      expect(learned()).toEqual([second]);
+      // One that could not be read is not tried again, and keeps no other one waiting.
+      await ends(state, 'run.failed');
+      expect(learned()).toEqual([second, third]);
+      await ends(state);
+      expect(learned()).toEqual([second, third]);
+      expect(state.note).toBe('Sources that wait until the Learner is done: none.');
+      byRule();
     });
-    await types.on('run.done', { kind: 'run', id: run });
-    expect(types.inputs('product.learn')).toEqual([]);
-    types.answers({
-      'source.list': {
-        items: [source(old, '2026-01-01T00:00:00.000Z'), source(fresh, '2026-01-03T00:00:00.000Z')],
-      },
+
+    it('reads one again that was changed while it was read', async () => {
+      const state = learning([first], true);
+      await types.on('source.update', { kind: 'product_source', id: first });
+      types.world.calls.length = 0;
+      await ends(state);
+      await ends(state);
+      expect(learned()).toEqual([first]);
+      byRule();
     });
-    await types.on('run.done', { kind: 'run', id: run });
-    expect(types.inputs('product.learn')).toMatchObject([{ source_id: fresh }]);
-    byRule();
+
+    it('keeps what waits where a person started another one since, and forgets what was removed', async () => {
+      const state = learning([second], true);
+      await comes('source.add', second);
+      await types.on('source.add', { kind: 'product_source', id: second });
+      state.note = `${state.note} ${first}`;
+      await types.on('run.done', { kind: 'run', id: run });
+      expect(state.note).toContain(second);
+      expect(state.note).not.toContain(first);
+      types.world.calls.length = 0;
+      await ends(state);
+      expect(learned()).toEqual([second]);
+      byRule();
+    });
+
+    it('has the model look where the agents may not start one, and keeps the source', async () => {
+      const state = learning([first], true);
+      await types.on('source.add', { kind: 'product_source', id: first });
+      types.answers({
+        'product.learn': () => ({ status: 'refused', refusal: { reason: 'budget', next: null } }),
+      });
+      await ends(state);
+      expect(types.world.asked('supervisor.step')).toHaveLength(1);
+      expect(state.note).toContain(first);
+    });
   });
 
-  it('keeps the pictures of a recorded scene, and says when one is missing', async () => {
+  it('is not woken by the end of its own turn', async () => {
+    await types.on('product.registered', { kind: 'product', id: types.world.productId });
+    const turns = () =>
+      types.world.query((trx) =>
+        trx
+          .selectFrom('runs')
+          .select(({ fn }) => fn.countAll<string>().as('runs'))
+          .where('agent_type', '=', 'supervisor')
+          .executeTakeFirstOrThrow(),
+      );
+    const before = await turns();
+    for (let minute = 0; minute < 3; minute += 1) {
+      await types.world.clock.advance(60_000);
+      await types.world.drain();
+    }
+    expect(await turns()).toEqual(before);
+  });
+
+  describe('the pictures of a recorded scene', () => {
     const [script, run, session, task] = [id(), id(), id(), id()];
-    const file = (state: string, run_id = run) => ({ file_id: id(), state, run_id, kind: 'capture' });
-    const good = [file('ready'), file('ready')];
-    const answers = (files: unknown[]) =>
+    const file = (state: string, run_id = run) => ({ file_id: id(), name: state, state, run_id });
+    const answers = (state: string, files: unknown[]) =>
       types.answers({
-        'browser.session_get': { id: session, task: { id: task } },
+        'browser.session_get': { id: session, state, task: { id: task }, run_id: run },
         'task.get': {
           id: task,
           kind: 'stores.asset_capture',
           record: { kind: 'capture_script', id: script },
         },
-        'asset.capture_plan_get': { scenes: [{ id: script, last_run: { run_id: run } }] },
+        // Another session recorded the other sizes of the scene, under a run of its own.
+        'asset.capture_plan_get': {
+          scenes: [{ id: script, name: 'The first page', last_run: { run_id: id() } }],
+        },
         'file.list': { items: files },
       });
-    answers([...good, file('ready', id())]);
-    await types.on('session.finished', { kind: 'browser_session', id: session });
-    expect(types.inputs('asset.save').map(({ content }) => content)).toEqual(
-      good.map(({ file_id }) => ({ file_id, made_how: 'captured' })),
-    );
-    byRule();
-    answers([file('preparing')]);
-    await types.on('session.finished', { kind: 'browser_session', id: session });
-    expect(types.world.asked('supervisor.step')).toHaveLength(1);
+    const saved = () => types.inputs('asset.save').map(({ content }) => content);
+    const made = ({ file_id }: { file_id: string }) => ({ file_id, made_how: 'captured' });
+    const endings = ['session.finished', 'session.stopped', 'session.failed'];
+
+    it.each(endings)('are kept after %s', async (name) => {
+      const good = [file('ready'), file('ready')];
+      answers(name.slice(8), [...good, file('ready', id())]);
+      await types.on(name, { kind: 'browser_session', id: session });
+      expect(saved()).toEqual(good.map(made));
+      byRule();
+    });
+
+    it.each(endings)('are kept after %s where one is missing, which the model is told', async (name) => {
+      const good = file('ready');
+      const lost = { ...file('failed'), failed_reason: 'The session ended before it was recorded.' };
+      answers(name.slice(8), [good, lost]);
+      await types.on(name, { kind: 'browser_session', id: session });
+      expect(saved()).toEqual([made(good)]);
+      expect(types.world.asked('supervisor.step')).toHaveLength(1);
+      const shown = types.shown('supervisor.step');
+      for (const said of ['The first page', lost.file_id, lost.failed_reason, 'make one task for them'])
+        expect(shown).toContain(said);
+      expect(shown).not.toContain('the fixed action was refused');
+    });
+
+    it('are none of a session that recorded no scene', async () => {
+      types.answers({ 'browser.session_get': { id: session, state: 'failed', task: null } });
+      await types.on('session.failed', { kind: 'browser_session', id: session });
+      expect(saved()).toEqual([]);
+      byRule();
+    });
   });
 
   it('has the Analyst answer an objection', async () => {
@@ -211,6 +323,23 @@ describe('from a product to its plan', () => {
     byRule();
   });
 
+  it('has the model read why a Planner proposed nothing, and nothing more of one that did', async () => {
+    const run = id();
+    const why = 'The list asks for 30 days of age.';
+    const result = { items: [], left_out: [{ what: 'A list', why }], research_needed: [] };
+    types.answers({
+      'run.get': { id: run, agent_type: 'planner', state: 'done', result },
+      'product.get': { ...planning, state: 'planned' },
+    });
+    await types.on('run.done', { kind: 'run', id: run });
+    byRule();
+    types.answers({ 'product.get': planning });
+    await types.on('run.done', { kind: 'run', id: run });
+    expect(types.shown('supervisor.step')).toContain('it proposed nothing, so the product has no plan');
+    expect(types.shown('supervisor.step')).toContain(why);
+    expect(started()).toHaveLength(0);
+  });
+
   it('runs the Planner again on a disputed item, and has the model make the tasks of an accepted one', async () => {
     const item_id = id();
     types.answers({ 'plan.item_get': { id: item_id, dispute_reason: 'Too often' } });
@@ -235,6 +364,14 @@ describe('from a product to its plan', () => {
     });
     await types.on('decision.undone', { kind: 'plan_item', id: id() });
     expect(types.inputs('task.cancel')).toMatchObject([{ task_id: open }]);
+    byRule();
+  });
+
+  it('cancels every one of them, also past the first page', async () => {
+    const tasks = Array.from({ length: 101 }, () => ({ id: id(), state: 'scheduled' }));
+    types.answers({ 'task.list': inPages(tasks) });
+    await types.on('decision.undone', { kind: 'campaign', id: id() });
+    expect(types.inputs('task.cancel').map(({ task_id }) => task_id)).toEqual(tasks.map((one) => one.id));
     byRule();
   });
 });
@@ -310,6 +447,16 @@ describe('from a draft to its release', () => {
     await flag(flagged(3));
     expect(started()).toHaveLength(2);
     expect(types.inputs('approval.request')).toMatchObject([{ waits_because: 'check' }]);
+    byRule();
+  });
+
+  it('starts the writer of a draft that belongs to no campaign, and names the campaign of one that does', async () => {
+    const campaign_id = id();
+    await flag({ ...flagged(1), campaign_id: null });
+    await flag({ ...flagged(1), campaign_id });
+    const [without, within] = started();
+    expect(without).not.toHaveProperty('campaign_id');
+    expect(within).toMatchObject({ campaign_id });
     byRule();
   });
 
@@ -682,9 +829,9 @@ describe('standing approvals', () => {
 
 describe('what comes back', () => {
   const lead_id = id();
-  const sorted = async (message: Record<string, unknown>, standing: unknown[] = []) => {
+  const sorted = async (message: Record<string, unknown>, standing: unknown[] = [], thread = {}) => {
     types.answers({
-      'thread.get': { lead_id, messages: [{ reply_kind: 'interested', ...message }] },
+      'thread.get': { lead_id, ...thread, messages: [{ reply_kind: 'interested', ...message }] },
       'standing.list': { items: standing },
     });
     await types.on('thread.reply_sorted', { kind: 'mail_thread', id: id() });
@@ -699,6 +846,12 @@ describe('what comes back', () => {
     await sorted({ reply_detail: 'names_terms' });
     expect(started()).toHaveLength(1);
     expect(types.inputs('task.create')).toMatchObject([{ title: 'Decide on the terms' }]);
+  });
+
+  it('answers a reply of a thread that belongs to no campaign', async () => {
+    await sorted({ reply_detail: 'asks_question' }, [], { campaign_id: null });
+    expect(started()).toHaveLength(1);
+    expect(started()[0]).not.toHaveProperty('campaign_id');
   });
 
   it('snoozes until the date that was named, and closes after a no', async () => {
@@ -745,7 +898,10 @@ describe('the daily turn', () => {
 
   it('plans against what stops first', async () => {
     types.answers({
-      'queue.runway_get': { runs_alone_until: '2026-01-09', first_stop: 'The mailbox signs out' },
+      'queue.runway_get': {
+        runs_alone_until: '2026-01-09T00:00:00.000Z',
+        first_stop: { name: 'The mailbox signs out' },
+      },
     });
     await daily();
     const shown = types.shown('supervisor.step');

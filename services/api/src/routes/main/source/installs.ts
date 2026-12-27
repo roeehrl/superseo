@@ -6,6 +6,9 @@ import type { Selectable } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { zoneOf } from '../../../domain/release/slots.ts';
+import { localTime } from '../../../domain/release/zone.ts';
+import { barsOf } from '../../../domain/sources/entry-bars.ts';
 import { showProduct, workOn } from '../../../domain/sources/index.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
 
@@ -101,11 +104,13 @@ export default mainPart(contracts, {
         .orderBy('id', 'desc')
         .limit(input.limit + 1)
         .execute();
+      const today = localTime(ctx.now, await zoneOf(ctx.trx, ctx.orgId)).date;
+      const barOf = await barsOf(ctx, rows, today);
       return toPage(
         rows,
         input.limit,
         (row) => [row.created_at, row.id],
-        (row) => show(ctx, row),
+        (row) => ({ ...show(ctx, row), ...barOf(row) }),
       );
     },
   },

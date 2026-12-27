@@ -6,7 +6,7 @@
 
 import { readAddress } from '@superseo/api/domain/venues/conversation';
 import { connectionFor, sourceOf, works } from '@superseo/api/domain/venues/sources';
-import { extractMost } from '@superseo/api/listening';
+import { extractMost, languageOf } from '@superseo/api/listening';
 import { RefusedError } from '@superseo/api-contract/ops';
 import { isConnectorError } from '@superseo/connectors';
 import type { JobContext } from '../context.ts';
@@ -20,9 +20,12 @@ import { isLost } from './failures.ts';
 export interface ThreadText {
   readonly title: string;
   readonly text: string;
-  readonly author: string | null;
+  /** Every name of the author, the one that is shown first. */
+  readonly author: readonly string[];
   readonly posted_at: Date | null;
   readonly language: string | null;
+  /** The page says that nobody can answer it any more. */
+  readonly is_closed: boolean;
 }
 export interface ConversationToRead {
   readonly id: string;
@@ -63,6 +66,20 @@ export function dateOfPage(markup: string): Date | null {
     /<time\b[^>]*\bdatetime=["']([^"']+)["']/i.exec(markup)?.[1];
   return momentOf(said);
 }
+/** Who wrote the first post, as the page says it for machines. A page may name its site there, which is no account. */
+export function authorOfPage(markup: string): string[] {
+  const said =
+    /"author"\s*:\s*\[?\s*\{[^{}]*?"name"\s*:\s*"([^"]+)"/.exec(markup)?.[1] ??
+    /<meta\b[^>]*(?:property|name)=["'](?:article:author|author)["'][^>]*\bcontent=["']([^"']+)["']/i.exec(
+      markup,
+    )?.[1];
+  return said === undefined ? [] : [said.trim()];
+}
+/** In the words of the common forums, at the beginning of a line, where a post seldom has them. */
+export const saysClosed = (text: string): boolean =>
+  /^\W*(?:(?:this|the) )?(?:topic|thread|discussion|question|post|conversation) (?:is|was|has been) (?:now |automatically )?(?:closed|locked|archived)\b/im.test(
+    text,
+  ) || /\bnew replies are no longer allowed\b|\bnot open for further replies\b/i.test(text);
 const languageOfPage = (markup: string): string | null =>
   /<html\b[^>]*\blang=["']?([a-z]{2,3})\b/i.exec(markup)?.[1]?.toLowerCase() ?? null;
 
@@ -114,9 +131,10 @@ async function fromNetwork(
     read = {
       title: post.title,
       text: joined(post.text, replies),
-      author: post.author?.handle ?? null,
+      author: post.author?.names ?? [],
       posted_at: momentOf(post.posted_at),
       language: post.language,
+      is_closed: false,
     };
     return undefined;
   });
@@ -139,11 +157,13 @@ export async function readConversation(
   if (isLater(page)) return page;
   if (!page.ok) return { unread: page.detail };
   const { markup, title, text } = page;
+  const words = { title: title ?? '', text: text.text.trim().slice(0, extractMost) };
   return {
-    title: title ?? '',
-    text: text.text.trim().slice(0, extractMost),
-    author: null,
+    ...words,
+    author: markup === null ? [] : authorOfPage(markup),
     posted_at: markup === null ? null : dateOfPage(markup),
-    language: markup === null ? null : languageOfPage(markup),
+    // The words say it best: many a forum leaves every page in the language of its program.
+    language: languageOf({ ...words, language: null }) ?? (markup === null ? null : languageOfPage(markup)),
+    is_closed: saysClosed(text.text),
   };
 }

@@ -8,7 +8,6 @@ import {
   read,
   readWhole,
   referenceOf,
-  rowsOf,
   shareSchema,
   surfaceSchema,
   textOf,

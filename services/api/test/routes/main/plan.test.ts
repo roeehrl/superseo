@@ -226,6 +226,28 @@ describe('plan.get', () => {
     expect(some).toMatchObject({ earlier_items: [], counts: { by_state: { withdrawn: 1 } } });
   });
 
+  test('gives each item its reason, and the strongest class of the evidence under it', async () => {
+    const { product_id, item } = await planned();
+    const weak = await buildKnowledgeItem(app.build, { evidence_strength: 'practitioner' });
+    const strong = await buildKnowledgeItem(app.build, { evidence_strength: 'documented' });
+    const evidence = (...classes: string[]) =>
+      json(
+        classes.map((one) => ({ what: 'It was read', class: one, date: null, url: null, record: null })),
+      ) as never;
+    const own = await item({
+      reasoning: 'They ask there',
+      evidence: evidence('counted by hand', 'Vendor published', 'measured'),
+      knowledge_item_ids: [strong.id],
+    });
+    const byKnowledge = await item({ knowledge_item_ids: [weak.id, strong.id] });
+    const none = await item({});
+    const { items } = await app.as.viewer.ok('plan.get', { product_id });
+    const shown = (id: string) => items.find((one) => one.id === id);
+    expect(shown(own.id)).toMatchObject({ reason: 'They ask there', evidence_class: 'measured' });
+    expect(shown(byKnowledge.id)).toMatchObject({ evidence_class: 'documented' });
+    expect(shown(none.id)?.evidence_class).toBeNull();
+  });
+
   test('names the knowledge behind it, and leaves its evidence to knowledge.get', async () => {
     const { product_id, item } = await planned();
     const often = await buildKnowledgeItem(app.build, {

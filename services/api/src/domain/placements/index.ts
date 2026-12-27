@@ -55,6 +55,7 @@ export { assertOnHost, recordPlacement, replyDays } from './record.ts';
 export { recordRemoval } from './removal.ts';
 export { removeAccount, wouldRemove } from './remove-account.ts';
 export { retireLink, wouldRetire } from './retire.ts';
+export { keepReplies, type RepliedTo, type SeenReply } from './seen-replies.ts';
 export { retrySend, wouldRetry } from './send-retry.ts';
 export { activityOf, type Stop, stopsOf } from './stopped.ts';
 export { askForCheck, verifyPlacement } from './verify.ts';

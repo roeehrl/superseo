@@ -168,12 +168,45 @@ const standingFieldsShown = {
   /** Why nobody could give this scope today: the place, the account or the audience changed. */
   no_longer_possible: z.string().nullable(),
   left_until: z.strictObject({ until: timestampSchema, by: actorSchema.nullable() }).nullable(),
+  /**
+   * The open notice about it that asks a person for something: that it stopped, ends soon or waits for a yes.
+   * `notification.snooze` takes its id to leave it until a day. One that is left until a day is open too. Null: none.
+   */
+  notice: z
+    .strictObject({ notification_id: idSchema, event: z.string(), urgency: z.enum(['stop', 'needs_you']) })
+    .nullable(),
   may_approve: mayApproveSchema.nullable(),
   created_at: timestampSchema,
 };
 
 /** A standing approval in a list. */
 export const standingApprovalSchema = z.strictObject(standingFieldsShown);
+
+/**
+ * What a text answers. Its words are from outside, so they stand in `outside` of the answer: in the entry whose
+ * `source` is this one.
+ */
+export const answeredSchema = z.strictObject({
+  what: z.enum(['review', 'post', 'mail']),
+  /** Null: the words are not here. Those of a mail are read in its thread, and those of a post may not be kept. */
+  source: z.string().nullable(),
+  /** The address of a post. */
+  url: z.string().nullable(),
+  /** The review, the conversation or the thread of mail. Null: the platform has no record of it. */
+  record: z.strictObject({ kind: z.string(), id: idSchema }).nullable(),
+  /** Of a review. */
+  stars: z.int().nullable(),
+  app_version: z.string().nullable(),
+});
+
+/** The person that an email is written to. */
+export const writtenToSchema = z.strictObject({
+  lead_person_id: idSchema,
+  name: z.string(),
+  /** Null: no address is known yet. */
+  address: z.string().nullable(),
+  lead: namedSchema,
+});
 
 /** A real draft made under the scope, as a person reads it before the yes. */
 export const standingExampleSchema = z.strictObject({
@@ -185,6 +218,11 @@ export const standingExampleSchema = z.strictObject({
   language: z.string().nullable(),
   body: z.string().nullable(),
   fields: z.record(z.string(), z.unknown()).nullable(),
+  /** Of an email. Null: it is none. */
+  to: writtenToSchema.nullable(),
+  subject: z.string().nullable(),
+  /** Null: it answers nothing. */
+  answers: answeredSchema.nullable(),
   checks: z.array(z.strictObject({ check: guardrailCheckSchema, stands: checkResultStateSchema })),
   /** What a second reader said of it. Null: it was not asked about this version. */
   second_reader: secondReadingSchema.nullable(),
@@ -220,21 +258,77 @@ export const releasedItemSchema = approvalSchema.extend({
   left_at: timestampSchema.nullable(),
   /** The eight checks of its version as they stand now. Empty: the item is no draft. */
   check_results: z.array(z.strictObject({ check: guardrailCheckSchema, stands: checkResultStateSchema })),
-  placement: z
-    .strictObject({
-      id: idSchema,
-      state: z.string(),
-      url: z.string(),
-      posted_at: timestampSchema,
-      seen_live_at: timestampSchema.nullable(),
-      last_checked_at: timestampSchema.nullable(),
-      removed: z
-        .strictObject({ at: timestampSchema, by_whom: z.string().nullable(), reason: z.string().nullable() })
-        .nullable(),
-    })
-    .nullable(),
   /** The addresses that an email or a wave is written to. Empty: it is no email. */
   written_to: z.array(z.string()),
+  /** The whole text that a person reads first. `text` has only its start. Null: it has none, or only fields. */
+  body: z.string().nullable(),
+  /** The whole of its fields, as of a listing. Null: it has none. */
+  fields: z.record(z.string(), z.unknown()).nullable(),
+  /** Of an email. Null: it is none. */
+  subject: z.string().nullable(),
+  /** Null: it answers nothing. */
+  answers: answeredSchema.nullable(),
+  /**
+   * The entry of `outside` with the words of the place's moderators about its removal. Null: it was not removed, or
+   * they gave no words.
+   */
+  removal_source: z.string().nullable(),
+});
+
+/** One way out that a new standing approval may name: its kind, its place, and the account or the mailbox. */
+export const standingChoiceSchema = z.strictObject({
+  kind: standingKindSchema,
+  route: routeSchema,
+  /** Null for the kind that names a kind of directory and no place. */
+  place: placeRefSchema.nullable(),
+  text_tier: textTierSchema.nullable(),
+  account: z.strictObject({ id: idSchema, handle: z.string(), label: z.string() }).nullable(),
+  mailbox: z.strictObject({ id: idSchema, address: z.string() }).nullable(),
+  /** What a cap may never be above. Null: only its own caps hold. */
+  cap_ceiling: z.strictObject({ per_day: z.int(), per_week: z.int() }).nullable(),
+  /** For `directory_form`: the kind of directory that the account is on. */
+  directory_kind: z.string().nullable(),
+  /** For `email_first`: the kind of lead that the place is for. */
+  lead_kind: z.string().nullable(),
+});
+
+/** What the scope of a new one may name, by product. */
+const standingChoicesOfProductSchema = z.strictObject({
+  product_id: idSchema,
+  name: z.string(),
+  /** The kinds of text of its posts and of its replies: those that tasks make, and those that its drafts have. */
+  text_kinds: z.strictObject({ posts: z.array(z.string()), replies: z.array(z.string()) }),
+  /** Those that are not over. */
+  campaigns: z.array(namedSchema.extend({ audience_id: idSchema })),
+  /** `scope.audience_rule` as the audience says it today. */
+  audiences: z.array(
+    namedSchema.extend({
+      traits: z.array(z.string()),
+      roles: z.array(z.string()),
+      disqualifiers: z.array(z.string()),
+    }),
+  ),
+  /** `scope.listing` for the stores, with the languages and the fields that were read there. */
+  listings: z.array(
+    z.strictObject({
+      store: z.string(),
+      product_source_id: idSchema,
+      name: z.string(),
+      locales: z.array(z.string()),
+      fields: z.array(z.string()),
+    }),
+  ),
+  /** The listing texts that a person approved as an item: `scope.listing_text`. */
+  listing_texts: z.array(z.strictObject({ draft_version_id: idSchema, title: z.string() })),
+});
+
+/** Until when something runs alone if a proposal is answered in one way. */
+const runsAloneIfSchema = z.strictObject({
+  /** The kind of work that the proposal is about. Null: it has stopped, or no end of it is known. */
+  until: timestampSchema.nullable(),
+  stopped: z.boolean(),
+  /** The whole product: the first of its work to stop. Null: nothing of it runs, or nothing has an end. */
+  product_until: timestampSchema.nullable(),
 });
 
 export default mainContracts('standing', {
@@ -247,6 +341,8 @@ export default mainContracts('standing', {
       venue_id: idSchema.optional(),
       account_id: idSchema.optional(),
       mailbox_id: idSchema.optional(),
+      /** Also what a new one may name, to propose one from nothing. */
+      with_choices: z.boolean().default(false),
     }),
     output: pageOf(standingApprovalSchema).extend({
       /** Of the product that was asked for, or of all of them. */
@@ -259,6 +355,16 @@ export default mainContracts('standing', {
       }),
       /** Who may give one today. */
       approver: z.strictObject({ rule: approverRuleSchema, members: z.array(actorSchema) }),
+      /**
+       * What a new one may name today: only what the place, its tier and its route allow. `standing.preview` says the
+       * rest of one scope. Null: `with_choices` was not asked for.
+       */
+      choices: z
+        .strictObject({
+          from: z.array(standingChoiceSchema),
+          products: z.array(standingChoicesOfProductSchema),
+        })
+        .nullable(),
     }),
   }),
   'standing.get': operation({
@@ -267,6 +373,19 @@ export default mainContracts('standing', {
       ...standingFieldsShown,
       ...scopeAnswer,
       examples: z.array(standingExampleSchema),
+      /**
+       * For `browser_post`: what the place's own rule says about automated posts, when that was read, and what the
+       * account risks there, as `venue.get` has them. Null for every other kind.
+       */
+      place_rule: z
+        .strictObject({
+          automation_rule: z.string().nullable(),
+          automation_rule_read_on: dateSchema.nullable(),
+          account_risk: z.string().nullable(),
+        })
+        .nullable(),
+      /** Of a proposal: until when its work runs alone if it is given as it stands, and if it is declined. Else null. */
+      runs_alone: z.strictObject({ if_given: runsAloneIfSchema, if_declined: runsAloneIfSchema }).nullable(),
       /** What makes it stop itself. */
       trips: z.array(
         z.strictObject({
@@ -461,7 +580,11 @@ export default mainContracts('standing', {
   'standing.release_list': operation({
     input: z.strictObject({
       ...pageFields,
-      standing_approval_id: idSchema,
+      /** Left out: those of every standing approval. Each item names its own. */
+      standing_approval_id: idSchema.optional(),
+      product_id: idSchema.optional(),
+      /** One item alone, to open it. It is there where it is in `state`. */
+      approval_id: idSchema.optional(),
       /** Left out: what left. */
       state: releaseListStateSchema.default('left'),
       /** Only what left, was released or was held at this moment or after it. */
@@ -469,8 +592,9 @@ export default mainContracts('standing', {
     }),
     /** The newest first. */
     output: pageOf(releasedItemSchema).extend({
-      standing_approval: standingRefSchema,
-      /** All of them, whatever `state` and `since` ask for. */
+      /** Null: it was asked for all of them. */
+      standing_approval: standingRefSchema.nullable(),
+      /** Of the one that was asked for, or of all of them, whatever `state` and `since` ask for. */
       counts: z.strictObject({ left: count, leaves_later: count, cancelled: count, held: count }),
     }),
   }),

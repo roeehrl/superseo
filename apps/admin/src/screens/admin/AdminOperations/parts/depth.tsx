@@ -59,12 +59,16 @@ export function Figures({ stats }: { stats: Stats }) {
           key: 'waiting',
           label: t('adminOperations.figure.waiting'),
           value: format.number(total.waiting),
-          drawing: (
-            <Spark
-              values={total.points.map(({ waiting }) => waiting)}
-              tone={total.is_over ? 'foul' : 'ink'}
-            />
-          ),
+          ...(total.points.length === 0
+            ? {}
+            : {
+                drawing: (
+                  <Spark
+                    values={total.points.map(({ waiting }) => waiting)}
+                    tone={total.is_over ? 'foul' : 'ink'}
+                  />
+                ),
+              }),
           source:
             oldest === undefined
               ? t('adminOperations.figure.none_waits')

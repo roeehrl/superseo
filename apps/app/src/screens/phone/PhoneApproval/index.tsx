@@ -33,7 +33,7 @@ function Named({ request }: { request: Request }) {
           <Eyebrow>{of.join(separator)}</Eyebrow>
         </Row>
       )}
-      <Heading level={2} size="title">
+      <Heading level={2} size="heading">
         {title}
       </Heading>
     </Col>
@@ -57,8 +57,8 @@ function Opened({ id }: { id: string }) {
         asked === undefined
           ? undefined
           : asked.by === null
-            ? t('phoneApproval.asked.nobody', { at: format.dateTime(asked.at) })
-            : t('phoneApproval.asked', { name: asked.by.name, at: format.dateTime(asked.at) })
+            ? t('phoneApproval.asked.nobody', { at: format.day(asked.at) })
+            : t('phoneApproval.asked', { name: asked.by.name, at: format.day(asked.at) })
       }
       foot={request === null ? undefined : <Foot request={request} />}
     >
@@ -68,8 +68,9 @@ function Opened({ id }: { id: string }) {
           return (
             <Stack gap={12}>
               <Named request={one} />
-              {isEnded(one) ? <Ended request={one} /> : <Why request={one} />}
+              {isEnded(one) ? <Ended request={one} /> : null}
               <About request={one} payload={payload} />
+              {isEnded(one) ? null : <Why request={one} />}
               <Newer request={one} />
               <Goes request={one} payload={payload} />
               <Checks request={one} />

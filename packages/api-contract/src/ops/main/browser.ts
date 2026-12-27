@@ -66,8 +66,17 @@ export const handoffSchema = z.strictObject({
   ended_at: timestampSchema.nullable(),
 });
 
+/**
+ * Whether a button was pressed whose end the page did not say. Then the person looks on the site and says it when
+ * they hand the session back, for nothing is pressed a second time by itself (24 section 10). Left out where nothing
+ * was looked up: in the answer to opening and closing a session.
+ */
+const asksWhetherSentSchema = z.boolean().optional();
+/** A hand-off by itself, with the one question that may have to be answered. */
+const handoffAskedSchema = handoffSchema.extend({ asks_whether_sent: asksWhetherSentSchema });
+
 /** A hand-off in a list, with what the session was doing. */
-const handoffRowSchema = handoffSchema.extend({
+const handoffRowSchema = handoffAskedSchema.extend({
   product_id: idSchema.nullable(),
   task: taskRefSchema.nullable(),
   account: accountRefSchema.nullable(),
@@ -256,6 +265,7 @@ export const browserSessionFullSchema = browserSessionSchema.extend({
   /** Who stopped it. Null where the broker or a timer closed it. */
   closed: z.strictObject({ by: actorSchema.nullable(), at: timestampSchema }).nullable(),
   challenge_count: z.int().nonnegative(),
+  asks_whether_sent: asksWhetherSentSchema,
   codes_entered: z.strictObject({
     from_authenticator: z.int().nonnegative(),
     from_mailbox: z.int().nonnegative(),
@@ -499,7 +509,7 @@ export default mainContracts('browser', {
       /** The page that asks. */
       address: z.url().optional(),
     }),
-    output: handoffSchema,
+    output: handoffAskedSchema,
   }),
   'browser.handoff_list': operation({
     input: z.strictObject({
@@ -513,15 +523,21 @@ export default mainContracts('browser', {
   }),
   'browser.handoff_assign': operation({
     input: z.strictObject({ handoff_id: idSchema, membership_id: idSchema }),
-    output: handoffSchema,
+    output: handoffAskedSchema,
   }),
   'browser.handoff_take': operation({
     input: z.strictObject({ handoff_id: idSchema }),
-    output: handoffSchema,
+    output: handoffAskedSchema,
   }),
   'browser.handoff_return': operation({
-    input: z.strictObject({ handoff_id: idSchema }),
-    output: handoffSchema,
+    input: z.strictObject({
+      handoff_id: idSchema,
+      /** Needed where the hand-off `asks_whether_sent`: whether what was pressed stands on the site. */
+      was_sent: z.boolean().optional(),
+      /** The address that the site gave it, with `was_sent`. */
+      url: z.url().max(2_000).optional(),
+    }),
+    output: handoffAskedSchema,
   }),
   'browser.frame_get': operation({
     input: z.strictObject({ session_id: idSchema }),

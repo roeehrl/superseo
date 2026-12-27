@@ -4,6 +4,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from '@fastify/websocket';
+import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall, RateLimit } from '@superseo/api-contract/ports';
 import {
   apiAsks,
@@ -38,6 +39,7 @@ import { keepingOf } from '../domain/browser/keeping.ts';
 import { profilesToForget } from '../domain/browser/profiles.ts';
 import { aboutColumns, comeOnline, gaveSign } from '../domain/browser/runner-rows.ts';
 import { failSession } from '../domain/browser/session-ends.ts';
+import { checkRoom } from '../domain/controls/limits.ts';
 import { enrollCodeHash } from '../domain/fleet/enroll.ts';
 import { compareVersions, newestFor, readRunnerReleases } from '../domain/fleet/versions.ts';
 import type { Keeper } from './keeper.ts';
@@ -75,6 +77,8 @@ const sameKey = (a: Uint8Array, b: Uint8Array) => Buffer.from(a).equals(Buffer.f
 /** Pieces of a film, pictures and what a person types are not kept: they are asked for again instead. */
 const neverKept: readonly string[] = ['frame', 'recording_read', 'live_input'];
 const answersKept = 50;
+/** A release that came out while a machine is connected is offered to it as soon as this. */
+const looksForReleaseMs = 60_000;
 /** So long a machine that was replaced has to say that it is still there. */
 const replacedAnswersMs = 3_000;
 type PassKey = Pick<OfferedPassKey, 'id' | 'public_key'> & Partial<Pick<OfferedPassKey, 'vouched_by'>>;
@@ -130,6 +134,11 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
       if (row.enroll_expires_at === null || row.enroll_expires_at <= now) {
         throw new NotTakenError('code_expired', 'This code has run out. Make a new one in the app.');
       }
+      // The plan may have changed since the code was made. The code stays good for as long as it lasts.
+      await checkRoom({ trx, orgId, now }, 'runners').catch((error: unknown) => {
+        if (!(error instanceof RefusedError)) throw error;
+        throw new NotTakenError('no_room', 'The plan of the organization has no room for one more runner.');
+      });
       await trx
         .updateTable('runners')
         .set({
@@ -387,13 +396,15 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
     given: {
       known: Known;
       sealingKey: Uint8Array;
+      /** The release that it runs. A new one is installed only by a start, which dials in again. */
+      version: string;
       over: AbortController;
       close: (code: number, why: string) => void;
       room: Pick<BrokerEntry, 'sessions_most' | 'is_draining'>;
     },
     onText: (listener: (text: string) => void) => void,
   ): Promise<void> {
-    const { known, sealingKey, over, close } = given;
+    const { known, sealingKey, version, over, close } = given;
     const { runner } = known;
     const place = placeOf(runner?.id ?? null);
     const link_id = ids.next();
@@ -460,6 +471,22 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
         if (!isGone && !over.signal.aborted) log.warn({ error, place }, 'A broker did not close a session');
       });
     };
+
+    let offered = known.update?.version ?? null;
+    let lookedForRelease = clock.now().getTime();
+    /** Each release once: the machine says by `updated` what came of it, and is asked again at its next dial-in. */
+    async function offerRelease({ org_id, id }: NonNullable<Known['runner']>): Promise<void> {
+      const now = clock.now().getTime();
+      if (now - lookedForRelease < looksForReleaseMs) return;
+      lookedForRelease = now;
+      const offer = await offerFor(org_id, id, version);
+      if (offer === null || offer.version === offered) return;
+      offered = offer.version;
+      peer.ask('update', offer).catch((error: unknown) => {
+        if (error instanceof LinkLostError || over.signal.aborted) return;
+        log.warn({ error, place, version: offer.version }, 'A runner did not take the offer of a release');
+      });
+    }
 
     let leaving: Promise<void> | null = null;
     /**
@@ -541,6 +568,7 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
               await brokers.forget(place);
               return await revoked();
             }
+            await offerRelease(runner);
           }
         } catch (error) {
           if (over.signal.aborted) return;
@@ -627,9 +655,9 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
           const known =
             body.kind === 'enroll' ? await enroll(body, address) : await hello(dialer, body, address);
           const sealingKey = Buffer.from(body.sealing_key, 'base64');
-          const { sessions_most, is_draining } = body.about;
+          const { sessions_most, is_draining, version } = body.about;
           const room = { sessions_most, is_draining };
-          await serve(given, { known, sealingKey, over, close, room }, (listener) => {
+          await serve(given, { known, sealingKey, version, over, close, room }, (listener) => {
             hears = listener;
           });
         } catch (error) {

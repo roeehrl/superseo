@@ -76,6 +76,13 @@ export const threadReads = [
 export const wordsOf = (outside: readonly OutsideText[], messageId: string): OutsideText | undefined =>
   outside.find(({ source }) => source === `mail ${messageId}`);
 
+const most = 140;
+/** The first words of it on one line, for a row of a list. */
+export function beginning(text: OutsideText): OutsideText {
+  const line = text.text.replace(/\s+/gu, ' ').trim();
+  return { ...text, text: line.length <= most ? line : `${line.slice(0, most).replace(/\s+\S*$/u, '')}…` };
+}
+
 /** At noon a day is the same day in every zone that is shown. */
 export const noonOf = (day: string): string => `${day}T12:00:00Z`;
 
@@ -84,6 +91,12 @@ export const countWords = (text: string): number => text.match(/\S+/gu)?.length 
 /** Its answer always waits for a person. */
 export const isWarned = (reply: Thread['reply']): boolean =>
   reply !== null && (reply.is_complaint || reply.is_hostile);
+
+/** A complaint in this thread, or a hostile reply, paused it (chapter 28 section 2.4). */
+export const isStoppedBy = ({ paused }: Standing, { id, messages }: FullThread): boolean =>
+  paused?.trip === 'complaint' &&
+  paused.record !== null &&
+  (paused.record.id === id || messages.some((message) => message.id === paused.record?.id));
 
 /** Whether a standing approval of the kind `email_answer` names this kind of answer (chapter 28 section 2.2). */
 export function covers(standing: Standing, thread: Thread): boolean {

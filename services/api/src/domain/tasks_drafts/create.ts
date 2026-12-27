@@ -9,7 +9,7 @@ import { json, type Opportunities, type PlanItems } from '@superseo/db';
 import type { Selectable } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { actOf, follow } from '../release/desk.ts';
-import { type Place, readPlace } from '../release/place.ts';
+import { isInOwnThread, type Place, readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
 import { expectListing, listingKinds } from '../venues/listing-row.ts';
@@ -396,6 +396,10 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
         place,
         answers,
         account_id,
+        in_own_channel:
+          opportunity === null
+            ? !answers
+            : await isInOwnThread(ctx.trx, ctx.orgId, { url: opportunity.url, account_id }),
       }),
       minutes: input.minutes ?? (item?.effort_minutes || (minutes?.max ?? 0)),
       due_date,

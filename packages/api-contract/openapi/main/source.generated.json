@@ -1619,9 +1619,43 @@
                               },
                               "required": ["cost_micros", "from_audits"],
                               "additionalProperties": false
+                            },
+                            "speed": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "site": { "type": "string" },
+                                  "device": { "type": "string", "enum": ["phone", "desktop"] },
+                                  "measure": {
+                                    "type": "string",
+                                    "enum": ["largest_paint", "interaction", "layout_shift"]
+                                  },
+                                  "value": { "type": ["number", "null"] },
+                                  "good_up_to": { "type": "number" },
+                                  "is_good": { "type": ["boolean", "null"] },
+                                  "source": { "type": "string" },
+                                  "last_day": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "lineage": { "type": "string" }
+                                },
+                                "required": [
+                                  "site",
+                                  "device",
+                                  "measure",
+                                  "value",
+                                  "good_up_to",
+                                  "is_good",
+                                  "source",
+                                  "last_day",
+                                  "lineage"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
-                          "required": ["audit", "findings", "findings_total", "estimate"],
+                          "required": ["audit", "findings", "findings_total", "estimate", "speed"],
                           "additionalProperties": false
                         },
                         "outside": { "$ref": "#/components/schemas/Outside" },
@@ -5009,7 +5043,32 @@
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
                                   "created_at": { "type": "string", "format": "date-time" },
-                                  "updated_at": { "type": "string", "format": "date-time" }
+                                  "updated_at": { "type": "string", "format": "date-time" },
+                                  "rule": { "type": ["string", "null"] },
+                                  "gate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "says": { "type": "string" },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                          },
+                                          "opens_on": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "needs": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["says", "state", "opens_on", "needs"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
                                 },
                                 "required": [
                                   "id",
@@ -5022,7 +5081,9 @@
                                   "last_test",
                                   "metric_source_id",
                                   "created_at",
-                                  "updated_at"
+                                  "updated_at",
+                                  "rule",
+                                  "gate"
                                 ],
                                 "additionalProperties": false
                               }

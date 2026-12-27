@@ -8,6 +8,7 @@ import {
 } from '@superseo/testing/builders/draft';
 import { buildPlan, buildPlanItem } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductProfile } from '@superseo/testing/builders/product';
+import { buildStoreReview } from '@superseo/testing/builders/stores_oss';
 import { buildNotificationSchedule, buildWeeklyReview } from '@superseo/testing/builders/tenancy';
 import { buildOpportunity } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -132,6 +133,7 @@ describe('weekly.get', () => {
       removed_at: new Date(wednesday.getTime() + 2 * day),
       removed_by_whom: 'moderator',
       removed_reason: 'It is an advertisement',
+      removed_rule: 'No advertising',
     });
     const plain = [];
     for (let made = 0; made < 3; made += 1)
@@ -158,8 +160,22 @@ describe('weekly.get', () => {
       route: 'api',
       text_kind: 'weekly_note',
       standing_approval: { id: own.standing.id },
-      placement: { removed: { by_whom: 'moderator', reason: 'It is an advertisement' } },
+      placement: {
+        removed: { by_whom: 'moderator', source: `placement:${removed.placement?.id}:removal` },
+      },
     });
+    // The words of the place are from outside, and stand beside the data.
+    const answer = await app.as.member.call('weekly.get', { product_id: own.product_id, opens: false });
+    if (answer.status !== 'ok') throw new Error(JSON.stringify(answer));
+    expect(JSON.stringify(answer.data)).not.toContain('It is an advertisement');
+    expect(answer.outside).toEqual([
+      {
+        from: 'moderator',
+        source: `placement:${removed.placement?.id}:removal`,
+        read_at: new Date(wednesday.getTime() + 2 * day).toISOString(),
+        text: 'It is an advertisement\nNo advertising',
+      },
+    ]);
     expect(week.went_out.opened).toHaveLength(3);
     const byWhy = new Map(week.went_out.opened.map((one) => [one.why, one]));
     expect(byWhy.get('removed')?.approval_id).toBe(removed.approval.id);
@@ -364,6 +380,40 @@ describe('weekly.get', () => {
       first_full_review_on: '2027-01-18',
       went_out: { why_none: 'No standing approval worked in this week, so everything waited for a yes.' },
     });
+  });
+});
+
+describe('the three that are opened', () => {
+  test('show what a reply answers, in the words of whoever wrote it', async () => {
+    const own = await start();
+    const { approval } = await own.left(wednesday);
+    const version = await app.find('draft_versions', approval.draft_version_id ?? '');
+    const review = await buildStoreReview(app.build, {
+      org_id,
+      product_id: own.product_id,
+      stars: 4,
+      title: 'Good',
+      body: 'It lags a bit',
+      app_version: '2.4',
+      draft_id: version?.draft_id ?? null,
+    });
+    const answer = await app.as.member.call('weekly.get', { product_id: own.product_id, opens: false });
+    if (answer.status !== 'ok') throw new Error(JSON.stringify(answer));
+    const source = `store_review:${review.id}`;
+    expect(answer.data.went_out.opened).toMatchObject([
+      {
+        subject: null,
+        answers: {
+          what: 'review',
+          source,
+          url: null,
+          record: { kind: 'store_review', id: review.id },
+          stars: 4,
+          app_version: '2.4',
+        },
+      },
+    ]);
+    expect(answer.outside).toMatchObject([{ source, text: 'Good\nIt lags a bit' }]);
   });
 });
 

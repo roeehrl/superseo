@@ -17,11 +17,13 @@ const refresh = ['kill.list', 'job.list', 'job.stats'] as const;
 
 const kinds = {
   'kill.outbound': {
+    name: 'adminOperations.switches.outbound',
     about: 'adminOperations.switches.outbound_about',
     stop: 'adminOperations.switches.outbound_stop',
     go: 'adminOperations.switches.outbound_go',
   },
   'kill.browser': {
+    name: 'adminOperations.switches.browser',
     about: 'adminOperations.switches.browser_about',
     stop: 'adminOperations.switches.browser_stop',
     go: 'adminOperations.switches.browser_go',
@@ -36,6 +38,7 @@ const wordsOf = (key: string) =>
   isForEveryone(key)
     ? kinds[key]
     : ({
+        name: 'adminOperations.switches.agents',
         about: 'adminOperations.switches.agents_about',
         stop: 'adminOperations.switches.agents_stop',
         go: 'adminOperations.switches.agents_go',
@@ -203,7 +206,7 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
   const { t } = useWords();
   const go = useGo();
   const [isOpen, setOpen] = useState(false);
-  const { key, name, org_id, org_name, is_on, hard_off } = state;
+  const { key, org_id, org_name, is_on, hard_off } = state;
   const words = wordsOf(key);
   const place = org_id === null ? key : `${key}-${org_id}`;
   const on = !is_on;
@@ -212,9 +215,9 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
     onTold({ key: place, on });
   };
   return (
-    <Panel look="well" gap={8} anchor={`switch-${place}`} label={name}>
+    <Panel look="well" gap={8} anchor={`switch-${place}`} label={t(words.name)}>
       <Row wrap gap={8} justify="spread">
-        <Text weight={600}>{org_name ?? name}</Text>
+        <Text weight={600}>{org_name ?? t(words.name)}</Text>
         <Chip state={is_on ? 'foul' : 'fair'}>
           {t(is_on ? 'adminOperations.switches.stopped' : 'adminOperations.switches.runs')}
         </Chip>
@@ -251,6 +254,29 @@ function OneSwitch({ state, onTold }: { state: SwitchState; onTold: (told: Told)
   );
 }
 
+/** A switch that this page shows and that only the ops tool on the server sets, such as the read-only one. */
+function ShownOnly({ state }: { state: SwitchState }) {
+  const { t } = useWords();
+  const { key, name, does, is_on, hard_off } = state;
+  return (
+    <Panel look="well" gap={8} anchor={`switch-${key}`} label={name}>
+      <Row wrap gap={8} justify="spread">
+        <Text weight={600}>{name}</Text>
+        <Chip state={is_on || hard_off ? 'foul' : 'plain'}>
+          {t(is_on || hard_off ? 'adminOperations.switches.on' : 'adminOperations.switches.off')}
+        </Chip>
+      </Row>
+      <Text size="small" tone="dim">
+        {does}
+      </Text>
+      <SetBy state={state} />
+      <Text size="small" tone="faint">
+        {t('adminOperations.switches.ops_only')}
+      </Text>
+    </Panel>
+  );
+}
+
 export function Switches({
   switches,
   organizations,
@@ -262,8 +288,9 @@ export function Switches({
   const go = useGo();
   const [told, setTold] = useState<Told | null>(null);
   const [isNew, setNew] = useState(false);
-  const forEveryone = switches.filter(({ org_id }) => org_id === null);
-  const forOne = switches.filter(({ org_id }) => org_id !== null);
+  const forEveryone = switches.filter(({ key }) => isForEveryone(key));
+  const forOne = switches.filter(({ key, org_id }) => key === 'kill.org_agents' && org_id !== null);
+  const shownOnly = switches.filter(({ key }) => !isForEveryone(key) && key !== 'kill.org_agents');
   return (
     <Card
       title={t('adminOperations.switches.title')}
@@ -331,6 +358,9 @@ export function Switches({
             }}
           />
         ) : null}
+        {shownOnly.map((state) => (
+          <ShownOnly key={state.key} state={state} />
+        ))}
       </Stack>
     </Card>
   );

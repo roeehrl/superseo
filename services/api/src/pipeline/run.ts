@@ -57,7 +57,7 @@ import type {
 import { jobCall, writeEvent } from '../hub/write.ts';
 import type { Log } from '../log.ts';
 import type { WholePorts } from '../ports.ts';
-import { checkAccess, checkFreshSignIn, checkLevel, checkRole } from './access.ts';
+import { checkAccess, checkFreshSignIn, checkLevel, checkRole, checkViewAs } from './access.ts';
 import { operationAsked, productAsked } from './asked.ts';
 import { hashOf } from './canonical.ts';
 import { type KeyedCall, keepAnswer, keptAnswer } from './idempotency.ts';
@@ -219,6 +219,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     checkAccess(entry, caller, server, origin);
     const { contract, handler } = await routes.load(entry);
     if (!isBuiltContract(contract) || 'unbuilt' in handler) throw new UnbuiltOperationError(entry.name);
+    checkViewAs(entry, contract, caller);
     checkText(rawInput);
     const parsed = contract.input.safeParse(rawInput ?? {});
     if (!parsed.success) throw invalidInput(parsed.error);
@@ -263,10 +264,6 @@ export function createPipeline(options: PipelineOptions): Pipeline {
   ): string | null {
     if (server === 'main') return caller.orgId;
     const named = 'org_id' in contract.input.shape && typeof input.org_id === 'string' ? input.org_id : null;
-    if (caller.kind === 'support') {
-      if (named !== null && named !== caller.orgId) throw refuse.notFound('organization');
-      return named;
-    }
     const scope = 'scopeOrgIds' in caller ? caller.scopeOrgIds : null;
     if (scope !== null) {
       if (named !== null && !scope.includes(named)) throw refuse.notFound('organization');
@@ -766,6 +763,18 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     }
   }
 
+  /**
+   * What a change would do tells of the customer it names, such as how many runs would stop. So the customer reads
+   * that somebody asked (24 section 12, D48), in words that say that nothing was done.
+   */
+  async function logAsked(caller: ApiCaller, { entry, orgId }: Prepared): Promise<void> {
+    if (server !== 'admin' || orgId === null) return;
+    const record = { kind: 'organization', id: orgId, name: 'Asked what it would do. Nothing was done.' };
+    await database.transaction(databaseCaller(caller, orgId), (trx) =>
+      writeAdminAccess(trx, { entry, caller, orgId, record }),
+    );
+  }
+
   /** What a call left when its transaction was undone: the audit row of a change that did not happen. */
   async function logUndone(
     caller: ApiCaller,
@@ -848,10 +857,11 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       let outcome: Outcome = 'failed';
       let refusal: Refusal | undefined;
       const changed = new Set<string>();
+      let prepared: Prepared | undefined;
       try {
         await takeRate(caller);
         if (request.malformed !== undefined) throw request.malformed;
-        const prepared = await prepare(request.operation, request.input, caller, productOf(caller));
+        prepared = await prepare(request.operation, request.input, caller, productOf(caller));
         const answer = await attempt(request, prepared, changed);
         outcome = answer.status;
         return caller.kind === 'person_agent' ? cutAnswer(answer, request) : answer;
@@ -859,6 +869,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
         noteChanged(error, changed);
         if (error instanceof NeedsConfirm) {
           outcome = 'needs_confirm';
+          if (prepared !== undefined) await logAsked(caller, prepared);
           await logUndone(caller, entry, outcome, request.input);
           return { status: 'needs_confirm', would: error.would };
         }

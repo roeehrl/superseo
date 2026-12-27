@@ -433,3 +433,16 @@ describe('what both sides read alike', () => {
     });
   });
 });
+
+test('a look says that it is a still only where it is one, so that an older machine takes every other', () => {
+  const read = (step: object) =>
+    brokerAsks.read.args.parse({
+      session_id: '00000000-0000-4000-8000-000000000001',
+      step,
+      rules: { hosts: [], platform_hosts: [], search_fields: [], reads_per_hour_most: null },
+    }).step;
+  expect(read({ kind: 'look' })).toEqual({ kind: 'look' });
+  expect(read({ kind: 'look', still: true })).toEqual({ kind: 'look', still: true });
+  expect(read({ kind: 'scroll', to: 'down' })).toEqual({ kind: 'scroll', to: 'down' });
+  expect(() => read({ kind: 'scroll', to: 'down', still: true })).toThrow();
+});

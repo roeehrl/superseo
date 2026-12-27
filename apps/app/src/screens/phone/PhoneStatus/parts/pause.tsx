@@ -2,15 +2,20 @@
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Row, Stack, Text } from '@superseo/ui';
+import { useState } from 'react';
 
 const { useAct } = screenHooks('PhoneStatus');
 
 const refresh = ['agent.list', 'queue.runway_get'] as const;
 
-export function Pause({ isPaused }: { isPaused: boolean }) {
+/** `read` is what the agents say of it. Null: there is no agent to say it, and the last answer here does. */
+export function Pause({ read }: { read: boolean | null }) {
   const { t } = useWords();
-  const pause = useAct('org.agents_pause', { refresh: [...refresh] });
-  const resume = useAct('org.agents_resume', { refresh: [...refresh] });
+  const [answered, setAnswered] = useState(false);
+  const onDone = ({ agents }: { agents: { is_on: boolean } }) => setAnswered(agents.is_on);
+  const isPaused = read ?? answered;
+  const pause = useAct('org.agents_pause', { refresh: [...refresh], onDone });
+  const resume = useAct('org.agents_resume', { refresh: [...refresh], onDone });
   const said = (first: string, second: string | null) =>
     [first, ...(second === null ? [] : [second])].join(' ');
   return (

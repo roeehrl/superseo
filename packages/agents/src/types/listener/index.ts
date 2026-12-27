@@ -59,7 +59,16 @@ const watchSchema = z.strictObject({
   placement_id: idSchema,
   is_live: z.boolean(),
   evidence: z.strictObject({ url: z.url(), passage: quoteSchema }).nullable(),
-  replies: z.array(z.strictObject({ reply: quoteSchema, needs_answer: z.boolean() })),
+  /** Every reply of somebody else, whether it asks for an answer or not: the Sorter tells them apart. */
+  replies: z
+    .array(
+      z.strictObject({
+        reply: quoteSchema,
+        /** The name of whoever wrote it, as the page shows it. */
+        author: z.string().max(300).nullable(),
+      }),
+    )
+    .max(100),
 });
 
 const isSaid = (words: string, { title, text }: z.infer<typeof candidateSchema>) =>
@@ -74,6 +83,7 @@ export default defineAgentType({
     items: [
       'For each conversation answer three questions, each with a quote from the thread: what is asked and of which kind, whether the product does it and by which facts, and whether an answer by its maker would be welcome.',
       'Score the fit from 0 to 1. 0.9: the person asks for exactly this and names a constraint the product meets. 0.7: the person asks for this kind of product and it is an honest answer. 0.5: a neighbouring need, where an answer would have to stretch. 0.3 and less: the words match and the need does not.',
+      'Where the place bans self-promotion, or the thread itself says that makers are not welcome, the fit is 0.3 at most, however well the product answers. Where an answer needs a fact that the sheet lacks, it is 0.5 at most.',
       'Fit says how well the product answers what was asked. It never says how easy a mention would be.',
       'Name the facts an answer would rest on. Where a needed fact is not on the sheet, name it in missing_fact.',
       'Take the route and the text tier from the entry of the place.',
@@ -95,7 +105,7 @@ export default defineAgentType({
   job: ({ candidates, placement }) =>
     placement === undefined
       ? `Score these ${candidates.length} conversations: ${candidates.map(({ opportunity_id }) => opportunity_id).join(', ')}.`
-      : `Look at the placement ${placement.placement_id} at ${placement.url} in the session ${placement.session_id}: is it live, and who replied?`,
+      : `Look at the placement ${placement.placement_id} at ${placement.url} in the session ${placement.session_id}: is it live, and who replied? Quote words of the post as you read them there, and give each reply of somebody else whole, with the name of its author.`,
   async gather({ candidates }, { productId }, kit) {
     const of = { product_id: productId };
     const product = await read(kit, 'product.get', of);
@@ -151,6 +161,11 @@ export default defineAgentType({
         text: `[${opportunity_id}] ${title}\n\n${text}`,
       })),
       check(name, value) {
+        if (name === 'watched') {
+          const { is_live, evidence, replies } = watchSchema.parse(value);
+          const lacks = evidence === null && (is_live || replies.length > 0);
+          return { problems: lacks ? ['Give words of the post as you read them there.'] : [], value };
+        }
         if (name !== 'scores') return { problems: [], value };
         const { opportunities } = scoresSchema.parse(value);
         const given = new Map(candidates.map((candidate) => [candidate.opportunity_id, candidate]));
@@ -223,7 +238,7 @@ export default defineAgentType({
             });
             if (choice !== 'queue') continue;
           }
-          const { opportunity_id, kind, fit, reasons, risks, route, text_tier } = one;
+          const { opportunity_id, kind, fit, reasons, risks, missing_fact, route, text_tier } = one;
           await kit.call('venue.opportunity_queue', {
             opportunity_id,
             run_id: runId,
@@ -231,6 +246,7 @@ export default defineAgentType({
             fit,
             reasons,
             risks,
+            missing_fact,
             route,
             text_tier,
           });
@@ -239,10 +255,17 @@ export default defineAgentType({
     }),
     watched: resultOf({
       schema: watchSchema,
-      async record({ placement_id, is_live, evidence }, { runId }, kit) {
-        // Live is said only with what was seen.
-        if (is_live && evidence !== null)
-          await kit.call('placement.verify', { placement_id, run_id: runId, evidence });
+      async record({ placement_id, is_live, evidence, replies }, { runId }, kit) {
+        // Live is said only with what was seen. Under a post that is gone nobody waits for an answer of ours.
+        if (!is_live || evidence === null) return;
+        await kit.call('placement.verify', {
+          placement_id,
+          run_id: runId,
+          evidence,
+          replies: replies
+            .filter(({ reply }) => reply.quote.trim() !== '')
+            .map(({ reply, author }) => ({ ...reply, quote: reply.quote.slice(0, 8_000), author })),
+        });
       },
     }),
   },

@@ -23,7 +23,7 @@ import { type Caps, capSlot, type Released, releasedUnder, zoneOf } from '../rel
 import { addDays, localTime, momentOf } from '../release/zone.ts';
 import { isTold, whyItWaits } from './approvals.ts';
 import { asBefore, couldCover, wouldCover } from './covering.ts';
-import { examplesOf, missingExamples, pickExamples, showExamples } from './examples.ts';
+import { examplesOf, missingExamples, pickExamples, showExamples, wholeExamples } from './examples.ts';
 import { checkPossible } from './held-by.ts';
 import { shownScope, storedScope } from './scope-words.ts';
 import { capsOf, findStanding, readingDesk } from './standings.ts';
@@ -461,7 +461,7 @@ export async function previewScope(ctx: ReadContext, input: Input): Promise<Prev
       same === undefined ? null : { id: same.id, state: same.state as 'proposed' | 'active' | 'paused' },
     past: before,
     next: ahead,
-    examples: picked,
+    examples: await wholeExamples(ctx, picked),
     examples_missing: missingExamples(picked),
     budget_cents: budget.cents,
     budget_is_known: budget.is_known,

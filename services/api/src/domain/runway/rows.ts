@@ -7,7 +7,7 @@ import type { HardSwitches } from '../../pipeline/switches.ts';
 import { adapters } from '../connections/adapters.ts';
 import { platformApps } from '../connections/apps.ts';
 import { pauseOn } from '../release/pauses.ts';
-import { readPlaces } from '../release/place.ts';
+import { isInOwnThread, readPlaces } from '../release/place.ts';
 import type { AccountRow, EnrollmentRow, Rows, SequenceRow, TaskRow } from './types.ts';
 
 const microsPerCent = 10_000;
@@ -158,6 +158,8 @@ async function readPlaceRows(trx: Trx, orgId: string, ids: readonly (string | nu
     directory_kind: place.directory_kind,
     paused: place.paused,
     posts_as: place.posts_as,
+    own_channel_tier: place.own_channel_tier,
+    own_channels: place.own_channels,
   }));
 }
 
@@ -251,6 +253,7 @@ async function readTasks(trx: Trx, orgId: string): Promise<TaskRow[]> {
     text_kind: string | null;
     fields: string[] | null;
     written_by_agent: boolean | null;
+    answers_url: string | null;
     stars: number | null;
     review_kind: string | null;
     hostile: boolean | null;
@@ -267,13 +270,14 @@ async function readTasks(trx: Trx, orgId: string): Promise<TaskRow[]> {
       t.state, t.queue_group, t.owner_id,
       case when s.state in ('waiting_for_approval', 'running', 'paused_itself', 'paused') then s.id end
         as sequence_id,
-      d.text_kind, d.fields, d.written_by_agent,
+      d.text_kind, d.fields, d.written_by_agent, coalesce(d.answers_url, o.url) as answers_url,
       r.stars, r.kind as review_kind, r.hostile,
       p.id as approval_id, p.state as approval_state,
       b.id as after_id, b.owner_id as after_owner_id
     from tasks t
     left join lateral (
       select draft.campaign_id, draft.venue_id, draft.account_id, draft.mailbox_id, draft.text_kind,
+        draft.answers_url,
         version.author_kind = 'person_agent' as written_by_agent,
         (select array_agg(key) from jsonb_object_keys(coalesce(version.fields, draft.fields, '{}')) as key)
           as fields
@@ -286,6 +290,7 @@ async function readTasks(trx: Trx, orgId: string): Promise<TaskRow[]> {
     left join lateral (
       select a.id, a.state, a.mailbox_id from approvals a
       where a.org_id = t.org_id and a.task_id = t.id order by a.created_at desc, a.id limit 1) p on true
+    left join opportunities o on o.org_id = t.org_id and o.id = t.opportunity_id
     left join sequences s on t.record_kind = 'sequence' and s.org_id = t.org_id and s.id = t.record_id
     left join mail_threads h on t.record_kind = 'mail_thread' and h.org_id = t.org_id and h.id = t.record_id
     left join lateral (
@@ -301,10 +306,17 @@ async function readTasks(trx: Trx, orgId: string): Promise<TaskRow[]> {
       and t.route in ('api', 'browser', 'pull_request')
       and t.state in ('scheduled', 'preparing', 'needs_person', 'held', 'sending')
     order by t.due_date, t.id`.execute(trx);
+  const elsewhere = new Set<string>();
+  for (const { id, route, answers_url: url, account_id } of rows) {
+    // What is not known yet does not speak against it: a task that names no account may be of the own channel.
+    if (route !== 'api' || url === null || account_id === null) continue;
+    if (!(await isInOwnThread(trx, orgId, { url, account_id }))) elsewhere.add(id);
+  }
   return rows.map(
     ({
       fields,
       written_by_agent,
+      answers_url: _,
       stars,
       review_kind,
       hostile,
@@ -317,6 +329,7 @@ async function readTasks(trx: Trx, orgId: string): Promise<TaskRow[]> {
       ...row,
       fields: fields ?? [],
       written_by_agent: written_by_agent === true,
+      in_own_channel: !elsewhere.has(row.id),
       review: stars === null ? null : { stars, kind: review_kind, hostile: hostile === true },
       approval:
         approval_id === null || approval_state === null ? null : { id: approval_id, state: approval_state },

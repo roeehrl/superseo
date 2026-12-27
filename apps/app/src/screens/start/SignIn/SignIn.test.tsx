@@ -1,16 +1,7 @@
-import type { Engine } from '@superseo/screens/define';
 import { away, broken, ok, personOf, refused } from '@superseo/screens/testing';
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Health } from '../../../../../../packages/screens/src/session/sign-in/health.ts';
-import { readHealth } from '../../../../../../packages/screens/src/session/sign-in/health.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
-
-// The health route is no operation and no route of the sign-in, so the API of the tests has no answer for it.
-vi.mock('../../../../../../packages/screens/src/session/sign-in/health.ts', () => ({ readHealth: vi.fn() }));
-const healthIs = (state: Health['state']) =>
-  vi.mocked(readHealth).mockResolvedValue({ state, checked_at: '2027-01-12T08:40:00.000Z' });
-healthIs('normal');
 
 const google = 'https://accounts.google.com/o/oauth2/v2/auth?state=1';
 const link = (email = 'dana@codonic.test') =>
@@ -59,41 +50,31 @@ describe('what stands beside the form', () => {
     ['down', 'Not all services work. A sign-in may fail.'],
     ['away', 'The service does not answer'],
   ] as const)('says that the services are %s, and when that was read', async (state, words) => {
-    healthIs(state);
-    await draw();
+    await draw({ health: state });
     expect(part('status').getByText(words)).not.toBeNull();
-    expect(part('status').getByText('Checked 08:40')).not.toBeNull();
-    healthIs('normal');
+    expect(part('status').getByText('Checked 09:00')).not.toBeNull();
   });
 
   it('reads the health again when the person comes back', async () => {
     const drawn = await draw();
-    healthIs('away');
+    expect(part('status').getByText('All services normal')).not.toBeNull();
+    drawn.api.health = 'away';
     drawn.platform.comeBack();
     await drawn.settle();
     expect(part('status').getByText('The service does not answer')).not.toBeNull();
-    healthIs('normal');
   });
 
-  it('asks the health route of the API, with no session in the question', async () => {
-    const { readHealth: read } = await vi.importActual<{ readHealth: typeof readHealth }>(
-      '../../../../../../packages/screens/src/session/sign-in/health.ts',
-    );
-    const { engine } = await draw();
-    const asked: unknown[] = [];
-    const by = (fetch: typeof globalThis.fetch): Engine => ({
-      ...engine,
-      platform: { ...engine.platform, fetch },
-    });
-    const answers = (status: number) =>
-      by(async (...question) => {
-        asked.push(question);
-        return new Response('{}', { status });
-      });
-    expect((await read(answers(200))).state).toBe('normal');
-    expect((await read(answers(503))).state).toBe('down');
-    expect((await read(by(() => Promise.reject(new TypeError('Failed to fetch'))))).state).toBe('away');
-    expect(asked[0]).toEqual(['https://api.superseo.test/readyz', { credentials: 'omit' }]);
+  it('reaches the edges of the window, with the host at the end of the head', async () => {
+    await draw({ framed: true });
+    const head = page.getByRole('banner');
+    expect(within(head).getByText('app.superseo.test')).not.toBeNull();
+    // Nobody is signed in, so there is no menu to go through.
+    expect(page.queryByRole('navigation')).toBeNull();
+    const main = page.getByRole('main');
+    const form = within(main).getByTestId('sign-in-google');
+    const facts = within(main).getByTestId('status');
+    // In two halves the explanation is read first, and the form after the box at its foot.
+    expect(facts.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
   });
 
   it('puts the form before everything else on a phone', async () => {
@@ -276,6 +257,8 @@ describe('who is signed in', () => {
     const drawn = await draw({ person: stranger });
     expect(page.getByRole('heading', { name: 'An owner invites you' })).not.toBeNull();
     expect(page.queryByTestId('sign-in-google')).toBeNull();
+    // They may hold an invitation already, and the page cannot know: it says where that one is opened.
+    expect(page.getByText(/If one has already, open the link in the email/)).not.toBeNull();
     await drawn.press('Sign in as somebody else');
     expect(drawn.api.authCalls.at(-1)?.path).toBe('sign-out');
     expect(page.getByTestId('sign-in-google')).not.toBeNull();

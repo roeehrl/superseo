@@ -105,6 +105,7 @@ export function buildStandingApproval(
  */
 export function buildApproval(build: Build, values: Given<Approvals, 'org_id'>) {
   const payload = values.payload ?? { text: `A note, number ${build.next()}` };
+  const decided = values.decided_at == null ? null : new Date(values.decided_at as string | Date);
   return build.row('approvals', {
     kind: 'item',
     operation: 'approval.request',
@@ -112,6 +113,8 @@ export function buildApproval(build: Build, values: Given<Approvals, 'org_id'>) 
     waits_because: 'no_standing',
     expires_at: build.at(7 * day),
     payload_hash: sha256(payload),
+    // Nobody decides what was not asked yet: one that was decided before now was asked before that.
+    ...(decided !== null && decided < build.at() ? { created_at: decided } : {}),
     ...values,
     payload,
   });

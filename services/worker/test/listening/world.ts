@@ -13,6 +13,7 @@ import {
   buildVenue,
 } from '@superseo/testing/builders/venue';
 import { type RawBuilder, sql } from 'kysely';
+import * as mastodon from '../../../../packages/connectors/test/mastodon.recordings.ts';
 import type { JobEnd } from '../../src/runner.ts';
 import { connectProvider, createTestWorker, scriptBrowser } from '../../src/testing.ts';
 
@@ -137,6 +138,12 @@ export async function createWorld(
       credential: { feed_url: feedAddress, notice_secret: 'made-up-notice-secret' },
       values: { external_id: 'f5bot' },
     }),
+    mastodon: await connectProvider(app, {
+      org_id,
+      provider: 'mastodon',
+      credential: mastodon.credential,
+      values: { host: mastodon.host, external_id: mastodon.mina.id, scopes: ['read'] },
+    }),
   };
   const connect = async (which: keyof typeof connections) => {
     await query(sql`update connections set state = 'healthy', state_reason = null, quota = '{}'
@@ -217,9 +224,9 @@ export async function createWorld(
           where c.org_id = r.org_id and c.run_id = r.id and c.kind = 'job' and not c.is_shadow
           order by c.created_at limit 1) as brief
         from runs r where r.org_id = ${org_id} and r.agent_type = ${type} and r.created_at > ${began}
-        order by r.created_at, r.id`),
-    /** Scores for the conversations by their ids. */
-    script(scores: Readonly<Record<string, Said>>) {
+        order by r.created_at, r.source_kind nulls first, r.id`),
+    /** Scores for the conversations by their ids, after so many answers that are none. */
+    script(scores: Readonly<Record<string, Said>>, badFirst = 0) {
       const output = {
         opportunities: Object.entries(scores).map(([opportunity_id, { kind, fit, quote, risks }]) => ({
           opportunity_id,
@@ -239,8 +246,15 @@ export async function createWorld(
           text_tier: null,
         })),
       };
+      let asks = 0;
+      const answer = () => {
+        asks += 1;
+        // An answer in no form that the Listener knows: the run fails once it had enough of them.
+        return { output: asks <= badFirst ? { nothing: true } : output };
+      };
       for (const provider of [app.fakes.providers.anthropic, app.fakes.providers.gemini])
-        provider.script('listener.score', { output });
+        provider.script('listener.score', answer);
+      return { asks: () => asks };
     },
     /** Runs one kind alone, and answers how it ended. What it queued is left in the queue. */
     async run(kind: Parameters<typeof worker.add>[0], payload: object): Promise<JobEnd[]> {

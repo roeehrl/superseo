@@ -137,6 +137,28 @@ export async function listListings(
   return { items: await show(ctx, items), next_cursor };
 }
 
+const rulesShape = z.array(z.object({ text: z.string() }));
+
+/** What each place asks of an entry: its own rules as they were read, or without any what works there. */
+export async function rulesOf(
+  ctx: ReadContext,
+  places: readonly { readonly venue_id: string }[],
+): Promise<ReadonlyMap<string, string>> {
+  if (places.length === 0) return new Map();
+  const rows = await ctx.trx
+    .selectFrom('venues')
+    .select(['id', 'rules', 'works_there'])
+    .where('id', 'in', [...new Set(places.map(({ venue_id }) => venue_id))])
+    .execute();
+  return new Map(
+    rows.flatMap(({ id, rules, works_there }) => {
+      const said = rulesShape.parse(rules).map(({ text }) => text.trim());
+      const text = said.filter((one) => one !== '').join(' ') || works_there.trim();
+      return text === '' ? [] : [[id, text]];
+    }),
+  );
+}
+
 /** Has the entry read. Without an address of its own it is looked for on the page of the place. */
 export async function askToCheck(ctx: WriteContext, id: string): Promise<Row> {
   const row = await findListing(ctx, id);

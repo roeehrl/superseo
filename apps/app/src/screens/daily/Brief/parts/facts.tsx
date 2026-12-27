@@ -3,7 +3,7 @@ import { ListReading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { CopyButton } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Card, Empty, List, ListGroup, ListRow, Stack, Text } from '@superseo/ui';
+import { Button, Card, Empty, List, ListGroup, ListRow, Text } from '@superseo/ui';
 import { noonOf, type Version } from './brief.ts';
 
 const { useReadPages, useGo } = screenHooks('Brief');
@@ -41,20 +41,9 @@ export function FactsToUse({ productId, version }: { productId: string; version:
         )
       }
       footer={
-        <Stack gap={8} grow>
-          <Text size="small" tone="dim">
-            {t('brief.facts.only')}
-          </Text>
-          {facts.hasMore ? (
-            <Button
-              label={t('brief.facts.more')}
-              size="small"
-              anchor="more-facts"
-              busy={facts.isReadingMore}
-              onPress={facts.more}
-            />
-          ) : null}
-        </Stack>
+        <Text size="small" tone="dim">
+          {t('brief.facts.only')}
+        </Text>
       }
     >
       <ListReading read={facts} empty={<Empty>{t('brief.facts.none')}</Empty>}>

@@ -2,7 +2,20 @@
 import { ActButton } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
 import { type InputOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Button, Card, Col, Cols, Drawer, Field, Input, Note, Stack, Table, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Col,
+  Cols,
+  Drawer,
+  Field,
+  Input,
+  List,
+  ListRow,
+  Note,
+  Stack,
+  Text,
+} from '@superseo/ui';
 import { useState } from 'react';
 import { healthReadings, isBlank, type Levels } from './abuse.ts';
 import { ReasonField } from './reason.tsx';
@@ -169,63 +182,76 @@ export function Lines({ levels }: { levels: Levels }) {
     unsubscribes,
     self_pauses,
   } = levels;
-  const none = t('adminAbuse.lines.none');
-  const rows = [
+  const pausesAt = (at: string) => t('adminAbuse.lines.pauses_at', { at });
+  const rows: readonly {
+    readonly key: string;
+    readonly name: string;
+    readonly warns: string | null;
+    readonly pauses: string | null;
+    /** At how many the sequence pauses that it came from, and not the mailbox. */
+    readonly sequence?: number;
+  }[] = [
     {
       key: 'hard_bounce',
       name: t('adminAbuse.figure.bounces'),
       warns: t('adminAbuse.lines.in_day', { count: bounce.warn_in_day }),
-      pauses: [
-        t('adminAbuse.lines.in_day', { count: bounce.pause_in_day }),
-        t('adminAbuse.lines.in_days', {
-          n: format.number(bounce.pause_in_days.count),
-          days: format.number(bounce.pause_in_days.days),
-        }),
-        t('adminAbuse.lines.rate', {
-          share: percent(bounce.pause_rate_percent_over),
-          days: format.number(bounce.rate_days),
-          least: format.number(bounce.rate_sent_least),
-        }),
-      ].join(dotOr(t('adminAbuse.lines.or'))),
+      pauses: pausesAt(
+        [
+          t('adminAbuse.lines.in_day', { count: bounce.pause_in_day }),
+          t('adminAbuse.lines.in_days', {
+            n: format.number(bounce.pause_in_days.count),
+            days: format.number(bounce.pause_in_days.days),
+          }),
+          t('adminAbuse.lines.rate', {
+            share: percent(bounce.pause_rate_percent_over),
+            days: format.number(bounce.rate_days),
+            least: format.number(bounce.rate_sent_least),
+          }),
+        ].join(dotOr(t('adminAbuse.lines.or'))),
+      ),
     },
     {
       key: 'policy_block',
       name: t('adminAbuse.also.policy'),
-      warns: none,
-      pauses: t('adminAbuse.lines.in_day', { count: policy_block.pause_count }),
+      warns: null,
+      pauses: pausesAt(t('adminAbuse.lines.in_day', { count: policy_block.pause_count })),
     },
     {
       key: 'complaint',
       name: t('adminAbuse.figure.complaints'),
-      warns: t('adminAbuse.lines.sequence', { count: complaint.sequence_count }),
-      pauses: t('adminAbuse.lines.in_days', {
-        n: format.number(complaint.mailbox_in_days.count),
-        days: format.number(complaint.mailbox_in_days.days),
-      }),
+      warns: null,
+      sequence: complaint.sequence_count,
+      pauses: pausesAt(
+        t('adminAbuse.lines.in_days', {
+          n: format.number(complaint.mailbox_in_days.count),
+          days: format.number(complaint.mailbox_in_days.days),
+        }),
+      ),
     },
     {
       key: 'google_spam_rate_percent',
       name: t('adminAbuse.against.google_spam_rate'),
       warns: percent(spam.warn),
-      pauses: percent(spam.pause),
+      pauses: pausesAt(percent(spam.pause)),
     },
     {
       key: 'unsubscribes',
       name: t('adminAbuse.also.unsubscribes'),
       warns: format.number(unsubscribes.warn),
-      pauses: t('adminAbuse.lines.sequence', { count: unsubscribes.pause_sequence }),
+      pauses: null,
+      sequence: unsubscribes.pause_sequence,
     },
     {
       key: 'provider_limit',
       name: t('adminAbuse.lines.provider_limit'),
-      warns: none,
+      warns: null,
       pauses: t('adminAbuse.lines.goes_on', { count: levels.provider_limit_resume_after_hours }),
     },
     {
       key: 'no_sync',
       name: t('adminAbuse.lines.no_sync'),
       warns: t('adminAbuse.lines.after', { count: levels.no_sync_unhealthy_after_hours }),
-      pauses: none,
+      pauses: null,
     },
     {
       key: 'self_pauses',
@@ -243,6 +269,12 @@ export function Lines({ levels }: { levels: Levels }) {
       level={2}
       note={t('adminAbuse.lines.about')}
       anchor="lines"
+      body="flush"
+      footer={
+        <Text size="small" tone="dim">
+          {t('adminAbuse.lines.low')}
+        </Text>
+      }
       actions={
         <Button
           label={t('adminAbuse.lines.change')}
@@ -257,29 +289,31 @@ export function Lines({ levels }: { levels: Levels }) {
         />
       }
     >
-      <Col gap={12}>
-        {isTold ? <Note state="fair" title={t('adminAbuse.lines.done')} told anchor="lines-told" /> : null}
-        <Table
-          label={t('adminAbuse.lines.title')}
-          rows={rows}
-          keyOf={({ key }) => key}
-          anchorOf={({ key }) => `line-${key}`}
-          minWidth={560}
-          columns={[
-            {
-              key: 'name',
-              head: t('adminAbuse.lines.line'),
-              share: 1.4,
-              text: ({ name }) => name,
-              cell: ({ name }) => <Text weight={600}>{name}</Text>,
-            },
-            { key: 'warns', head: t('adminAbuse.lines.warns'), share: 1.2, cell: ({ warns }) => warns },
-            { key: 'pauses', head: t('adminAbuse.lines.pauses'), share: 2, cell: ({ pauses }) => pauses },
-          ]}
-        />
-        <Text size="small" tone="dim">
-          {t('adminAbuse.lines.low')}
-        </Text>
+      <Col gap={0}>
+        {isTold ? (
+          <Col pad={16}>
+            <Note state="fair" title={t('adminAbuse.lines.done')} told anchor="lines-told" />
+          </Col>
+        ) : null}
+        <List label={t('adminAbuse.lines.title')}>
+          {rows.map(({ key, name, warns, pauses, sequence }, place) => (
+            <ListRow key={key} title={name} last={place === rows.length - 1} anchor={`line-${key}`}>
+              <Col gap={2}>
+                {[
+                  ...(warns === null ? [] : [t('adminAbuse.lines.warns_at', { at: warns })]),
+                  ...(sequence === undefined
+                    ? []
+                    : [t('adminAbuse.lines.sequence', { at: format.number(sequence) })]),
+                  ...(pauses === null ? [] : [pauses]),
+                ].map((line) => (
+                  <Text key={line} size="small" tone="dim">
+                    {line}
+                  </Text>
+                ))}
+              </Col>
+            </ListRow>
+          ))}
+        </List>
       </Col>
       {isOpen ? (
         <Drawer

@@ -23,6 +23,7 @@ import { useState } from 'react';
 import {
   details,
   type FullThread,
+  isStoppedBy,
   isWarned,
   kindLooks,
   kinds,
@@ -36,6 +37,7 @@ import {
   wordsOf,
 } from './inbox.ts';
 import { Answer } from './reply.tsx';
+import { Tripped } from './top.tsx';
 
 const { useRead, useAct, useParams, useGo } = screenHooks('Inbox');
 
@@ -225,7 +227,7 @@ function TheKind({ thread, outside }: { thread: FullThread; outside: readonly Ou
       {state === 'closed' ? null : (
         <Stack gap={8}>
           <Text size="small" tone="faint">
-            {t('inbox.kind.change')}
+            {t(kind === null ? 'inbox.kind.name_it' : 'inbox.kind.change')}
           </Text>
           <Row wrap gap={8}>
             {kinds
@@ -303,6 +305,16 @@ function OneThread({
         <Reading read={lead}>
           {(data) => (
             <Stack gap={12}>
+              {data.city === null && data.people_count === null ? null : (
+                <Text size="small" tone="dim" anchor="lead-place">
+                  {[
+                    ...(data.city === null ? [] : [data.city]),
+                    ...(data.people_count === null
+                      ? []
+                      : [t('inbox.thread.people', { count: data.people_count })]),
+                  ].join(' · ')}
+                </Text>
+              )}
               {data.why === null ? null : (
                 <Row wrap gap={8}>
                   <Text size="small" tone="dim">
@@ -325,7 +337,8 @@ function OneThread({
           ),
         )}
         <TheKind thread={thread} outside={outside} />
-        <Answer thread={thread} standings={standings} />
+        <Tripped standings={standings.filter((one) => isStoppedBy(one, thread))} anchor="stopped-here" />
+        <Answer thread={thread} standings={standings.filter(({ kind: of }) => of === 'email_answer')} />
       </Stack>
     </Card>
   );

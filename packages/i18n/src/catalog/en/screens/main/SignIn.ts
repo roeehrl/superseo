@@ -98,13 +98,15 @@ export default screenWords('SignIn', {
   // Signed in, with no place
   'stranger.title': 'An owner invites you',
   'stranger.text':
-    'You are signed in as {name}, and you belong to no organization yet. Ask an owner to invite you. Their email has a link that opens the invitation.',
+    'You are signed in as {name}, and you belong to no organization yet. Ask an owner to invite you. If one has already, open the link in the email of the invitation: it leads you in.',
   'stranger.out': 'Sign in as somebody else',
 
   // The page of a link
   'link.title': 'One press, and you are signed in',
   'link.text': 'You asked for this link by email. It works once, and only in the browser that asked for it.',
   'link.go': 'Sign in',
+  'link.elsewhere_title': 'This link was asked for in another browser',
+  'link.over_title': 'This link no longer works',
   'link.none_title': 'There is no link here',
   'link.none': 'Open the link in the email again, or ask for a new one.',
   'link.new': 'Get a new link',
@@ -118,6 +120,7 @@ export default screenWords('SignIn', {
   'invitation.as': 'You are signed in as {name}.',
   'invitation.accept': 'Join {organization}',
   'invitation.other': 'Sign in as somebody else',
+  'invitation.not_yours': 'This invitation is for another address',
   'invitation.sign_in': 'Sign in with this address first. Then you can accept.',
   'invitation.accepted': 'This invitation was accepted already.',
   'invitation.cancelled': 'This invitation was taken back. Ask an owner for a new one.',

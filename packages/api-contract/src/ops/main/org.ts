@@ -1,6 +1,6 @@
 /** `org` of the main registry: The organization itself, its pause switches, its logs, exports and deletion */
 import { z } from 'zod';
-import { mainRoleSchema } from '../../manifest/access.ts';
+import { loginLevelSchema, mainRoleSchema } from '../../manifest/access.ts';
 import { agentTypeSchema } from '../../manifest/agents.ts';
 import { observabilityLevelSchema, observabilitySubjectSchema } from '../../manifest/guardrails.ts';
 import { fileStateSchema } from '../../manifest/machines/file.ts';
@@ -76,6 +76,7 @@ const searchHitSchema = z.strictObject({
 });
 
 export const callerKindSchema = z.enum(['person', 'person_agent', 'platform_agent', 'job', 'support']);
+const callerKindsSchema = z.array(callerKindSchema).min(1).max(callerKindSchema.options.length);
 export const auditOutcomeSchema = z.enum([
   'ok',
   'released',
@@ -118,6 +119,15 @@ const auditRowSchema = z.strictObject({
   effect: z.enum(['READ', 'WRITE', 'DANGER']).nullable(),
   outcome: auditOutcomeSchema,
   caller: loggedCallerSchema,
+  /** For a call of a coding agent: what its login held, and how long the call took. Left out for anyone else. */
+  call: z
+    .strictObject({
+      /** The level that the login or the token was given. The role of the person may hold it lower. */
+      level: loginLevelSchema.nullable(),
+      /** Null where the log of the calls has none, or more than one that it could be. */
+      duration_ms: z.int().nullable(),
+    })
+    .optional(),
   /** Where the call came in. Null for an agent of the platform and for a job. */
   channel: z.enum(['app', 'phone', 'approval_page', 'connector', 'ops']).nullable(),
   record: loggedRecordSchema.nullable(),
@@ -468,12 +478,15 @@ export default mainContracts('org', {
       id: idSchema.optional(),
       lane: workLaneSchema.optional(),
       caller_kind: callerKindSchema.optional(),
+      /** Several kinds at once: the platform's own work is that of its agents and of its jobs. */
+      caller_kinds: callerKindsSchema.optional(),
       membership_id: idSchema.optional(),
       login_id: idSchema.optional(),
       agent_type: z.union([agentTypeSchema, z.literal('custom')]).optional(),
       run_id: idSchema.optional(),
       outcome: auditOutcomeSchema.optional(),
       refusal: refusalReasonSchema.optional(),
+      /** Its whole name, such as `draft.save`. */
       operation: z.string().max(100).optional(),
       product_id: idSchema.optional(),
       record_kind: z.string().max(100).optional(),
@@ -492,11 +505,19 @@ export default mainContracts('org', {
       ...rangeFields,
       kind: readKindSchema.optional(),
       caller_kind: callerKindSchema.optional(),
+      caller_kinds: callerKindsSchema.optional(),
+      membership_id: idSchema.optional(),
+      login_id: idSchema.optional(),
+      agent_type: z.union([agentTypeSchema, z.literal('custom')]).optional(),
+      run_id: idSchema.optional(),
       support_session_id: idSchema.optional(),
     }),
     output: z.strictObject({
       ...pageOf(accessRowSchema).shape,
-      /** With the first page: every session of the range, one that is open now first. */
+      /**
+       * With the first page: every session of the range, one that is open now first. Empty where the filter asks
+       * for other callers than the platform's team, or for one member, login, run or type of agent.
+       */
       support_sessions: z.array(supportSessionSchema),
     }),
   }),

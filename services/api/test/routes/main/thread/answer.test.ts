@@ -1,5 +1,6 @@
 import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
+import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { buildLeadPerson, buildSuppression } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -509,5 +510,29 @@ describe('thread.reply_send under a standing approval', () => {
     expect(await app.find('approvals', asked.approval.id)).toMatchObject({ state: 'pending', waits_because });
     expect((await readAgain(one.version.id, one.standing.id)).released).toEqual([]);
     expect((await one.release()).status).toBe('pending_approval');
+  });
+});
+
+describe('the answer that was drafted', () => {
+  test('says what the run that wrote it cost', async () => {
+    const one = await answered();
+    const run = await buildRun(app.build, {
+      org_id,
+      product_id: pad,
+      agent_type: 'outreach',
+      spent_micros: 12_300,
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('draft_versions')
+        .set({ run_id: run.id })
+        .where('draft_id', '=', one.draft.id)
+        .execute(),
+    );
+    const { answer } = await app.as.viewer.ok('thread.get', { thread_id: one.thread.id });
+    expect(answer?.cost_micros).toBe(12_300);
+    await app.as.member.ok('thread.reply_draft', { thread_id: one.thread.id, body });
+    const { answer: own } = await app.as.viewer.ok('thread.get', { thread_id: one.thread.id });
+    expect(own).toMatchObject({ version: 2, cost_micros: null });
   });
 });

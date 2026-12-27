@@ -260,7 +260,50 @@
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
                                   "created_at": { "type": "string", "format": "date-time" },
-                                  "updated_at": { "type": "string", "format": "date-time" }
+                                  "updated_at": { "type": "string", "format": "date-time" },
+                                  "rests_on": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "insight_id": { "type": "string", "format": "uuid" },
+                                        "sentence": { "type": "string" },
+                                        "confidence": {
+                                          "type": "string",
+                                          "enum": [
+                                            "fact",
+                                            "measured",
+                                            "likely",
+                                            "possible",
+                                            "too_few_to_tell"
+                                          ]
+                                        },
+                                        "sources": { "type": "array", "items": { "type": "string" } },
+                                        "window": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "from": { "type": "string", "format": "date" },
+                                                "to": { "type": "string", "format": "date" }
+                                              },
+                                              "required": ["from", "to"],
+                                              "additionalProperties": false
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        }
+                                      },
+                                      "required": [
+                                        "insight_id",
+                                        "sentence",
+                                        "confidence",
+                                        "sources",
+                                        "window"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
                                 },
                                 "required": [
                                   "id",
@@ -287,7 +330,8 @@
                                   "not_applied_reason",
                                   "replaces_id",
                                   "created_at",
-                                  "updated_at"
+                                  "updated_at",
+                                  "rests_on"
                                 ],
                                 "additionalProperties": false
                               }

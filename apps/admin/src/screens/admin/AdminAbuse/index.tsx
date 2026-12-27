@@ -1,9 +1,10 @@
 /** Abuse and sending health: `/abuse`. Chapter 18b section 5.3. */
 import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Cols, Empty, PageHead, Row, Segments, Stack, Text } from '@superseo/ui';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { Button, Card, Empty, MainAside, PageHead, Row, Segments, Stack, Text } from '@superseo/ui';
 import {
+  csvOf,
   type Detail,
   daysOf,
   dot,
@@ -39,7 +40,7 @@ function useTitle(list: Everyone | null, flags: readonly Flag[]): string {
   ].join(' ');
 }
 
-function One({ read, flag }: { read: Read<Detail>; flag: string | null }) {
+function One({ read }: { read: Read<Detail> }) {
   const { t, format } = useWords();
   const go = useGo();
   if (read.state === 'refused' && read.refusal.reason === 'not_found')
@@ -80,14 +81,6 @@ function One({ read, flag }: { read: Read<Detail>; flag: string | null }) {
             />
           </Row>
           <AgainstLimits detail={detail} />
-          <Mailboxes detail={detail} />
-          <Outbound detail={detail} />
-          <Before detail={detail} />
-          <Cols min={340}>
-            <StopSending detail={detail} />
-            <Suspend detail={detail} />
-          </Cols>
-          <ClosedFlags flags={detail.flags} chosen={flag} />
         </Stack>
       )}
     </Reading>
@@ -96,6 +89,7 @@ function One({ read, flag }: { read: Read<Detail>; flag: string | null }) {
 
 function AdminAbuse() {
   const { t } = useWords();
+  const { platform } = useEngine();
   const [params, setParams] = useParams();
   const { range, org, flag } = params;
   const days = daysOf[range];
@@ -118,6 +112,7 @@ function AdminAbuse() {
   const read = useRead('abuse.get', chosen === null ? null : { org_id: chosen, days }, {
     events: healthEvents,
   });
+  const detail = chosen === null ? null : (read.data ?? null);
   const title = useTitle(list.beside, flags);
   // A flag of an organization that the address names is there, even where its page of the list was not read yet.
   const open = [
@@ -133,16 +128,37 @@ function AdminAbuse() {
         title={title}
         sub={t('adminAbuse.sub')}
         actions={
-          <Segments
-            label={t('adminAbuse.range')}
-            value={range}
-            onChange={(next) => setParams({ range: next })}
-            options={(['7d', '28d', '90d'] as const).map((value) => ({
-              value,
-              label: t('adminAbuse.days', { count: daysOf[value] }),
-              anchor: `range-${value}`,
-            }))}
-          />
+          <Row wrap gap={8} align="end">
+            <Segments
+              label={t('adminAbuse.range')}
+              value={range}
+              onChange={(next) => setParams({ range: next })}
+              options={(['7d', '28d', '90d'] as const).map((value) => ({
+                value,
+                label: t('adminAbuse.days', { count: daysOf[value] }),
+                anchor: `range-${value}`,
+              }))}
+            />
+            <Button
+              label={t('adminAbuse.export')}
+              icon="download"
+              anchor="export"
+              disabled={detail === null}
+              reason={detail === null ? t('adminAbuse.export.first') : undefined}
+              onPress={() => {
+                if (detail !== null)
+                  void platform.files.save({
+                    name: t('adminAbuse.export.file', {
+                      name: detail.org_name,
+                      from: detail.from,
+                      to: detail.to,
+                    }),
+                    contentType: 'text/csv',
+                    text: csvOf(detail),
+                  });
+              }}
+            />
+          </Row>
         }
       />
       {list.beside === null ? null : (
@@ -152,9 +168,33 @@ function AdminAbuse() {
         </>
       )}
       <Organizations list={list} chosen={chosen} />
-      {chosen === null ? null : <One read={read} flag={flag} />}
-      <Notices />
-      {list.beside === null ? null : <Lines levels={list.beside.levels} />}
+      {chosen === null ? null : <One read={read} />}
+      <MainAside
+        width="wide"
+        aside={
+          <Stack>
+            {list.beside === null ? null : <Lines levels={list.beside.levels} />}
+            {detail === null ? null : (
+              <Stack key={detail.org_id}>
+                <StopSending detail={detail} />
+                <Suspend detail={detail} />
+              </Stack>
+            )}
+          </Stack>
+        }
+      >
+        <Stack>
+          {detail === null ? null : (
+            <Stack key={detail.org_id}>
+              <Mailboxes detail={detail} />
+              <Outbound detail={detail} />
+              <Before detail={detail} />
+              <ClosedFlags flags={detail.flags} chosen={flag} />
+            </Stack>
+          )}
+          <Notices />
+        </Stack>
+      </MainAside>
     </Stack>
   );
 }

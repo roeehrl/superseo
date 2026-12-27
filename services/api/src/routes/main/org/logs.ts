@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../../actors.ts';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { agentCallsOf } from '../../../domain/org_data/agent-calls.ts';
 import {
   type CallerKind,
   callerColumns,
@@ -48,6 +49,7 @@ interface AuditFilter extends Range {
   readonly id?: string | undefined;
   readonly lane?: WorkLane | undefined;
   readonly caller_kind?: CallerKind | undefined;
+  readonly caller_kinds?: readonly CallerKind[] | undefined;
   readonly membership_id?: string | undefined;
   readonly login_id?: string | undefined;
   readonly agent_type?: string | undefined;
@@ -66,7 +68,8 @@ function audited(ctx: ReadContext, filter: AuditFilter) {
     .where('org_id', '=', ctx.orgId)
     .where((eb) => eb.or([eb('caller_kind', '=', 'support'), eb('operation', 'not in', [...platformOnly])]))
     .where(inRange(filter));
-  const { lane: wanted, refusal, product_id = ctx.productId ?? undefined } = filter;
+  const { lane: wanted, refusal, caller_kinds, product_id = ctx.productId ?? undefined } = filter;
+  if (caller_kinds !== undefined) query = query.where('caller_kind', 'in', [...caller_kinds]);
   const equal = {
     id: filter.id,
     caller_kind: filter.caller_kind,
@@ -249,6 +252,7 @@ export const logRoutes = mainPart(contracts, {
         .execute();
       const callerOf = await showCallers(ctx, rows);
       const approvalOf = await giversOf(ctx, rows);
+      const callOf = await agentCallsOf(ctx, rows);
       const page = toPage(
         rows,
         limit,
@@ -260,6 +264,7 @@ export const logRoutes = mainPart(contracts, {
           effect: row.effect as 'READ' | 'WRITE' | 'DANGER' | null,
           outcome: row.outcome as Outcome,
           caller: callerOf(row),
+          call: callOf(row),
           channel: row.channel as 'app' | 'phone' | 'approval_page' | 'connector' | 'ops' | null,
           record:
             row.record_kind === null
@@ -285,8 +290,9 @@ export const logRoutes = mainPart(contracts, {
 
   'org.access_list': {
     async run(ctx, input) {
-      await mustBeThere(ctx, input);
-      const { cursor, limit, kind, caller_kind, support_session_id, ...range } = input;
+      const { cursor, limit, kind, caller_kind, caller_kinds, support_session_id, ...rest } = input;
+      const { membership_id, login_id, agent_type, run_id, ...range } = rest;
+      await mustBeThere(ctx, { support_session_id });
       let query = ctx.trx
         .selectFrom('access_log')
         .select(['id', 'at', 'kind', 'operation', 'record_kind', 'record_id', 'subject', 'account_id'])
@@ -295,6 +301,12 @@ export const logRoutes = mainPart(contracts, {
         .where(inRange(range));
       if (kind !== undefined) query = query.where('kind', '=', kind);
       if (caller_kind !== undefined) query = query.where('caller_kind', '=', caller_kind);
+      if (caller_kinds !== undefined) query = query.where('caller_kind', 'in', caller_kinds);
+      // The log outlives the run and the login that it names, so none of these has to be there.
+      const one = { membership_id, login_id, agent_type, run_id };
+      for (const [column, value] of Object.entries(one)) {
+        if (value !== undefined) query = query.where(column as keyof typeof one, '=', value);
+      }
       if (support_session_id !== undefined) {
         query = query.where('support_session_id', '=', support_session_id);
       }
@@ -343,7 +355,9 @@ export const logRoutes = mainPart(contracts, {
       const withSessions =
         cursor === undefined &&
         (kind ?? 'support_session') === 'support_session' &&
-        (caller_kind ?? 'support') === 'support';
+        (caller_kind ?? 'support') === 'support' &&
+        (caller_kinds ?? ['support']).includes('support') &&
+        Object.values(one).every((value) => value === undefined);
       return {
         ...page,
         support_sessions: withSessions ? await sessionsOf(ctx, range, support_session_id) : [],

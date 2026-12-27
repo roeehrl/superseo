@@ -1,29 +1,32 @@
 /** What left the list with no answer of a person, and why: it expired, or its conversation went stale. 18b section 6.1. */
-import { ListReading } from '@superseo/screens/answer';
+import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, List, ListRow } from '@superseo/ui';
 
-const { useReadPages, useGo } = screenHooks('PhoneToday');
+const { useRead, useGo } = screenHooks('PhoneToday');
 
 export function LeftTheList({ since }: { since: string }) {
   const { t, format } = useWords();
   const go = useGo();
-  const read = useReadPages(
+  const read = useRead(
     'approval.list',
-    { states: ['expired', 'cancelled', 'void'], limit: 50 },
+    { states: ['expired', 'cancelled', 'void'], limit: 200 },
     { events: ['approval.*'] },
   );
   const from = new Date(since).getTime();
   const isNew = (at: string) => new Date(at).getTime() >= from;
   return (
-    <ListReading read={read} empty={null}>
-      {(items) => {
+    <Reading read={read}>
+      {({ items }) => {
         const gone = items.flatMap(({ id, title, expired_at, cancelled, voided }) => {
-          // What a person withdrew is no news to them.
+          // What a person withdrew is no news to them, and what something took the place of has not left.
           const why =
             expired_at !== null && isNew(expired_at)
               ? t('phoneToday.left.expired', { at: format.dateTime(expired_at) })
-              : cancelled !== null && cancelled.by === null && isNew(cancelled.at)
+              : cancelled !== null &&
+                  cancelled.by === null &&
+                  cancelled.replaced_by_id === null &&
+                  isNew(cancelled.at)
                 ? t('phoneToday.left.cancelled', {
                     at: format.dateTime(cancelled.at),
                     reason: cancelled.reason,
@@ -50,6 +53,6 @@ export function LeftTheList({ since }: { since: string }) {
           </Card>
         );
       }}
-    </ListReading>
+    </Reading>
   );
 }

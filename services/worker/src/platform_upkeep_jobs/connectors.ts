@@ -1,10 +1,12 @@
 /** The platform's own apps at the providers, for the two jobs that look at them. Chapter 24 section 8. */
 import { adapters } from '@superseo/api/connections';
+import { announceProgress } from '@superseo/api/hub';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { asJob } from '../api.ts';
 import type { JobContext } from '../context.ts';
+import { errorText } from '../runner.ts';
 
 export interface AppFacts {
   readonly id: string;
@@ -32,6 +34,19 @@ export const asMain = <Result>(
   work: (call: PortCall<Trx>) => Promise<Result>,
 ): Promise<Result> =>
   asJob({ database: app, clock, ids, jobs }, { server: 'main', orgId: null, jobKind: kind }, work);
+
+/**
+ * Has the page that asked for a check read again now, after the row is committed. It is no record, so a page that
+ * misses it reads later. Without an organization it goes to the platform's team.
+ */
+export const announceCheck = (
+  { redis, log }: Pick<JobContext, 'redis' | 'log'>,
+  orgId: string | null,
+  about: { readonly kind: 'connector' | 'connection'; readonly id: string },
+): Promise<void> =>
+  announceProgress(redis, orgId, about).catch((error: unknown) =>
+    log.warn({ error: errorText(error) }, 'The end of a check was not announced'),
+  );
 
 export interface Reached {
   readonly provider: string;

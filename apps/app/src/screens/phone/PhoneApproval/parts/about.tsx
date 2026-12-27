@@ -40,7 +40,7 @@ function KindOf({ request }: { request: Request }) {
 
 export function About({ request, payload }: { request: Request; payload: Payload }) {
   const { t, format } = useWords();
-  const { route, account, mailbox, place, text_tier, expires_at, leaves_at, use_by, state } = request;
+  const { route, account, mailbox, place, text_tier, asked, expires_at, leaves_at, use_by, state } = request;
   const from = mailbox?.address ?? (account === null ? null : account.label || account.handle);
   const sequence = payload.kind === 'sequence' ? payload : null;
   const isPending = state === 'pending';
@@ -104,6 +104,7 @@ export function About({ request, payload }: { request: Request; payload: Payload
                   ].join(separator),
                 },
               ]),
+          { key: 'asked', term: t('phoneApproval.about.asked'), value: format.dateTime(asked.at) },
           ...(leaves_at === null
             ? []
             : [{ key: 'leaves', term: t('phoneApproval.about.leaves'), value: format.dateTime(leaves_at) }]),

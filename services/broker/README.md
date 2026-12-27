@@ -42,14 +42,17 @@ that missed the change says that it knows no key for passes, and is enrolled aga
 `asset.capture_start` opens a session that records (chapter 11 section 5.5). The API gives the broker the address of
 the scene and one file for each size and language. The Operator works the scene once for each of them, in that order:
 
-- A take begins when the address of the scene is opened. Opening it again ends the take and begins the next one, in a
-  browser that remembers nothing, with the size, the scale and the language of that file.
+- The page of the first take is open when the session comes up. Opening the address of the scene again ends the take and
+  begins the next one, in a browser that remembers nothing of any site, with the size, the scale and the language of
+  that file. While nothing was done on the page yet, opening it again is the same take. A look counts as something done
+  where the script has one step alone.
 - A picture is the page at the end of its take. Where the script takes its last still in the middle of the scene, it is
-  the last page that was looked at with the step `look`.
+  the page of the `look` that says `still: true`. Where none says so, it is that of the look nearest to the place of the
+  still in the script, by how often the page was changed before it. With no look there is no picture.
 - A video holds the steps and a second after each, and none of the time in which the Operator thinks. Where the plan
   says how long the scene is, the video is as long.
-- The last take ends when the session is closed as finished. One that was stopped or that failed gives no half take, and
-  the files that did not come are marked as failed.
+- The last take ends when the session is closed with the goal met. Any other end gives no half take, and the files that
+  did not come are marked as failed.
 
 This is in the cloud alone, and needs `ffmpeg`, which is in the image.
 

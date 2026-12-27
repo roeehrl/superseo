@@ -95,11 +95,11 @@ export function WorkersCard({ data }: { data: Workers }) {
       }
     >
       {workers.length === 0 ? (
-        <Card ground="none">
+        <Col pad={16}>
           <Note state="foul" title={t('adminOperations.workers.none')} anchor="no-worker">
             <MissingNumber gone={{ gap: 'not_in_yet', why: t('adminOperations.workers.none_about') }} />
           </Note>
-        </Card>
+        </Col>
       ) : (
         <List label={t('adminOperations.workers.title')}>
           {workers.map((worker, place) => (

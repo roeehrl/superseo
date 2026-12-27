@@ -29,6 +29,9 @@ search:
   suspended_times:
     # An engine that showed a captcha is left alone for this long, in seconds. The adapter says when to come back by it.
     SearxEngineCaptcha: 900
+    # Those of Cloudflare and of Google. SearXNG would leave such an engine alone for 15 days and for 7.
+    cf_SearxEngineCaptcha: 86400
+    recaptcha_SearxEngineCaptcha: 86400
 
 server:
   # Nothing outside the stack reaches it, and the adapter keeps its own pace. So nothing here guards against strangers.

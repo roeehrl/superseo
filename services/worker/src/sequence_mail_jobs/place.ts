@@ -1,5 +1,6 @@
 /** One person in a sequence: what stands of them, where their next mail moves to, and how they end. Chapter 21 section 12. */
 import { deskOf, follow } from '@superseo/api/domain/release/desk';
+import { closeUsed } from '@superseo/api/domain/release/sender';
 import { openStates, type StoppedReason, stopPeople } from '@superseo/api/outreach';
 import { defaultHours, nextSendingTime, zoneOf } from '@superseo/guardrails/sending';
 import { type SendingHours, sendingHoursShape } from '@superseo/guardrails/shapes';
@@ -60,6 +61,8 @@ export async function readPlace(ctx: WriteContext, { sequence_id, enrollment_id 
       'm.attempts',
       'm.scheduled_at',
       'm.next_try_at',
+      'm.sent_at',
+      'm.rfc_message_id',
       't.wait_days',
     ])
     .where('m.org_id', '=', orgId)
@@ -120,7 +123,8 @@ export async function putOff(
   return later(at, because);
 }
 
-async function skipRetried(ctx: WriteContext, enrollmentId: string, why: string): Promise<void> {
+/** The stop of a person cancels what was planned. What is being tried again is skipped by the sender (21 section 12). */
+export async function skipRetried(ctx: WriteContext, enrollmentId: string, why: string): Promise<void> {
   const rows = await ctx.trx
     .selectFrom('sequence_messages')
     .select('id')
@@ -149,6 +153,17 @@ export async function stopPerson(
   await finishWhenOver(ctx, sequence.id);
 }
 
+/** The address did not take a mail, and nobody said that it does not exist. */
+export async function markRisky(ctx: WriteContext, personId: string): Promise<void> {
+  await ctx.trx
+    .updateTable('lead_people')
+    .set({ email_check: 'risky' })
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', personId)
+    .where('email_check', '<>', 'bad')
+    .execute();
+}
+
 /** This mail never leaves, and nothing after it does. */
 export async function skipMessage(
   ctx: WriteContext,
@@ -162,15 +177,7 @@ export async function skipMessage(
     to: 'skipped',
     set: { state_reason: why, next_try_at: null },
   });
-  if (reason === 'bounce') {
-    await ctx.trx
-      .updateTable('lead_people')
-      .set({ email_check: 'risky' })
-      .where('org_id', '=', ctx.orgId)
-      .where('id', '=', place.enrollment.lead_person_id)
-      .where('email_check', '<>', 'bad')
-      .execute();
-  }
+  if (reason === 'bounce') await markRisky(ctx, place.enrollment.lead_person_id);
   await stopPerson(ctx, place, reason, why);
 }
 
@@ -187,12 +194,36 @@ export async function finishWhenOver(ctx: WriteContext, sequenceId: string): Pro
   if (open === undefined) await finish(ctx, sequenceId);
 }
 
-const finish = (ctx: WriteContext, sequenceId: string) =>
-  follow(deskOf(ctx), 'sequences', sequenceId, {
+/** The task of an approval whose sends are over. One that a person took back meanwhile stays with them. */
+export async function endTask(ctx: WriteContext, taskId: string | null): Promise<void> {
+  if (taskId === null) return;
+  await follow(deskOf(ctx), 'tasks', taskId, { from: ['sending'], to: 'done', event: 'task.done' });
+}
+
+/**
+ * The sequence is finished, and with it what was approved: nothing more leaves under it (19 section 9 step 14). While
+ * a send of it is marked as under way nobody knows yet whether that one counts, and its last day closes it.
+ */
+async function finish(ctx: WriteContext, sequenceId: string): Promise<void> {
+  const moved = await follow(deskOf(ctx), 'sequences', sequenceId, {
     from: ['running'],
     to: 'finished',
     event: 'sequence.finished',
   });
+  if (typeof moved?.approval_id !== 'string') return;
+  const approval = await ctx.trx
+    .selectFrom('approvals')
+    .selectAll()
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', moved.approval_id)
+    .where('state', '=', 'approved')
+    .where('sending_since', 'is', null)
+    .forUpdate()
+    .executeTakeFirst();
+  if (approval === undefined) return;
+  await closeUsed(deskOf(ctx), approval);
+  await endTask(ctx, approval.task_id);
+}
 
 /** The wait after a step is over, or the last day came: who had every step is done. */
 export const done = (ctx: WriteContext, enrollmentId: string) =>

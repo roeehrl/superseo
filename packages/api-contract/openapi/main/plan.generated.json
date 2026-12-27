@@ -218,6 +218,8 @@
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "title": { "type": "string" },
                                   "detail": { "type": "string" },
+                                  "reason": { "type": "string" },
+                                  "evidence_class": { "type": ["string", "null"] },
                                   "surface": {
                                     "type": "string",
                                     "enum": [
@@ -399,6 +401,17 @@
                                       "type": "object",
                                       "properties": {
                                         "says": { "type": "string" },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                        },
+                                        "opens_on": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "needs": { "type": ["string", "null"] },
                                         "key": {
                                           "type": "string",
                                           "enum": [
@@ -414,20 +427,9 @@
                                             "asset_ready",
                                             "person"
                                           ]
-                                        },
-                                        "state": {
-                                          "type": "string",
-                                          "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                        },
-                                        "opens_on": {
-                                          "anyOf": [
-                                            { "type": "string", "format": "date" },
-                                            { "type": "null" }
-                                          ]
-                                        },
-                                        "needs": { "type": ["string", "null"] }
+                                        }
                                       },
-                                      "required": ["says", "key", "state", "opens_on", "needs"],
+                                      "required": ["says", "state", "opens_on", "needs", "key"],
                                       "additionalProperties": false
                                     }
                                   },
@@ -664,6 +666,8 @@
                                   "product_id",
                                   "title",
                                   "detail",
+                                  "reason",
+                                  "evidence_class",
                                   "surface",
                                   "state",
                                   "confidence",
@@ -715,6 +719,8 @@
                                   "product_id": { "type": "string", "format": "uuid" },
                                   "title": { "type": "string" },
                                   "detail": { "type": "string" },
+                                  "reason": { "type": "string" },
+                                  "evidence_class": { "type": ["string", "null"] },
                                   "surface": {
                                     "type": "string",
                                     "enum": [
@@ -896,6 +902,17 @@
                                       "type": "object",
                                       "properties": {
                                         "says": { "type": "string" },
+                                        "state": {
+                                          "type": "string",
+                                          "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                        },
+                                        "opens_on": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "needs": { "type": ["string", "null"] },
                                         "key": {
                                           "type": "string",
                                           "enum": [
@@ -911,20 +928,9 @@
                                             "asset_ready",
                                             "person"
                                           ]
-                                        },
-                                        "state": {
-                                          "type": "string",
-                                          "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                        },
-                                        "opens_on": {
-                                          "anyOf": [
-                                            { "type": "string", "format": "date" },
-                                            { "type": "null" }
-                                          ]
-                                        },
-                                        "needs": { "type": ["string", "null"] }
+                                        }
                                       },
-                                      "required": ["says", "key", "state", "opens_on", "needs"],
+                                      "required": ["says", "state", "opens_on", "needs", "key"],
                                       "additionalProperties": false
                                     }
                                   },
@@ -1161,6 +1167,8 @@
                                   "product_id",
                                   "title",
                                   "detail",
+                                  "reason",
+                                  "evidence_class",
                                   "surface",
                                   "state",
                                   "confidence",
@@ -1557,6 +1565,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -1722,6 +1732,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -1737,17 +1755,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -2461,6 +2471,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -2869,6 +2881,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -3034,6 +3048,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -3049,17 +3071,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -3773,6 +3787,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -4181,6 +4197,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -4346,6 +4364,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -4361,17 +4387,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -5085,6 +5103,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -5223,6 +5243,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -5388,6 +5410,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -5403,17 +5433,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -6127,6 +6149,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -6266,6 +6290,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -6431,6 +6457,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -6446,17 +6480,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -7170,6 +7196,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -7309,6 +7337,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -7474,6 +7504,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -7489,17 +7527,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -8213,6 +8243,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",
@@ -8352,6 +8384,8 @@
                             "product_id": { "type": "string", "format": "uuid" },
                             "title": { "type": "string" },
                             "detail": { "type": "string" },
+                            "reason": { "type": "string" },
+                            "evidence_class": { "type": ["string", "null"] },
                             "surface": {
                               "type": "string",
                               "enum": [
@@ -8517,6 +8551,14 @@
                                 "type": "object",
                                 "properties": {
                                   "says": { "type": "string" },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                  },
+                                  "opens_on": {
+                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
+                                  },
+                                  "needs": { "type": ["string", "null"] },
                                   "key": {
                                     "type": "string",
                                     "enum": [
@@ -8532,17 +8574,9 @@
                                       "asset_ready",
                                       "person"
                                     ]
-                                  },
-                                  "state": {
-                                    "type": "string",
-                                    "enum": ["open", "blocked_until", "blocked_on", "unknown"]
-                                  },
-                                  "opens_on": {
-                                    "anyOf": [{ "type": "string", "format": "date" }, { "type": "null" }]
-                                  },
-                                  "needs": { "type": ["string", "null"] }
+                                  }
                                 },
-                                "required": ["says", "key", "state", "opens_on", "needs"],
+                                "required": ["says", "state", "opens_on", "needs", "key"],
                                 "additionalProperties": false
                               }
                             },
@@ -9256,6 +9290,8 @@
                             "product_id",
                             "title",
                             "detail",
+                            "reason",
+                            "evidence_class",
                             "surface",
                             "state",
                             "confidence",

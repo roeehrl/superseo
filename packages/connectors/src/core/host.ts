@@ -20,7 +20,7 @@ import { nextMonth, reservePaidRead, returnPaidRead } from './paid-reads.ts';
 import { createPlatformApps } from './platform-app.ts';
 import { redactText } from './redact.ts';
 import type { Use } from './use.ts';
-import { beginWrite, finishWrite, forgetWrite, leaveWriteOpen, writeLeaseMs } from './writes.ts';
+import { type Begun, beginWrite, finishWrite, forgetWrite, leaveWriteOpen, writeLeaseMs } from './writes.ts';
 
 export interface ReadRequest {
   readonly provider: string;
@@ -76,6 +76,8 @@ export interface WriteResult {
 }
 
 const minute = 60_000;
+/** For the platform itself, which has no row of a key: the provider's own key is what stops a second one. */
+const unkept: Begun = { state: 'new' };
 /** Shorter than the lease of the key, so that no second try begins while the first one still runs. */
 const writeLasts = writeLeaseMs - 20_000;
 
@@ -224,9 +226,18 @@ export function createConnectorHost(options: HostOptions) {
     }
   }
 
-  async function write(orgId: string, request: WriteRequest): Promise<WriteResult> {
+  /**
+   * `writer` is the organization that it is written for. Null: the platform itself, for what no organization can hold
+   * the key of any more, such as the customer of a deleted one at the payment provider.
+   */
+  async function write(writer: string | null, request: WriteRequest): Promise<WriteResult> {
+    const orgId = writer ?? thePlatform;
+    const isPlatform = orgId === thePlatform;
     const { connection_id, key, membership_id = null } = request;
     if (key === '') throw new Error('A write needs a key');
+    if (isPlatform && connection_id !== null) {
+      throw new Error('A connection belongs to an organization, and none is named');
+    }
     const connector = connectorOf(
       connection_id === null ? request.provider : await providerOf(orgId, connection_id),
     );
@@ -236,10 +247,13 @@ export function createConnectorHost(options: HostOptions) {
       throw wrong(connector, 'not_connected', `${name} needs a connection`);
     }
     const op = operation<WriteOperation>(connector, 'writes', request.method);
+    if (isPlatform && op.repeat !== 'safe') {
+      throw new Error(`${request.method} for no organization could happen twice: its key is kept nowhere`);
+    }
     const method = presentName(connector, 'writes', request.method);
     const args = parse(connector, op.args, request.args);
     const at = { owner: connection_id ?? connector.provider, method, key, args };
-    const begun = await inOrg(orgId, (call) => beginWrite(call, at));
+    const begun = isPlatform ? unkept : await inOrg(orgId, (call) => beginWrite(call, at));
     if (begun.state === 'done') return { answer: op.answer.parse(begun.answer), repeated: true };
     if (begun.state === 'other_content') {
       throw wrong(connector, 'invalid', 'This key was used for something else');
@@ -296,12 +310,14 @@ export function createConnectorHost(options: HostOptions) {
       });
       const answer = op.answer.parse(result.answer);
       mayHaveHappened = true;
-      await inOrg(orgId, (call) => finishWrite(call, at, answer));
+      if (!isPlatform) await inOrg(orgId, (call) => finishWrite(call, at, answer));
       await markUsed(orgId, connection_id, request.run_id, counted);
       return { answer, repeated: result.repeated };
     } catch (error) {
       const open = mayHaveHappened;
-      await inOrg(orgId, (call) => (open ? leaveWriteOpen(call, at) : forgetWrite(call, at)));
+      if (!isPlatform) {
+        await inOrg(orgId, (call) => (open ? leaveWriteOpen(call, at) : forgetWrite(call, at)));
+      }
       if (use !== null) await keepUse(orgId, use);
       await note(orgId, connection_id, error, op.capability);
       if (

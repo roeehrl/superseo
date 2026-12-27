@@ -27,7 +27,7 @@ export type HandedOver =
 interface Which {
   readonly org_id: string;
   readonly product_id: string;
-  /** What one query found, or one conversation. */
+  /** What one query found. Or one conversation, and with it the others of the product that wait for a score. */
   readonly of: { readonly listening_query_id: string } | { readonly opportunity_id: string };
 }
 
@@ -36,6 +36,7 @@ interface Which {
  * mark on its conversations are one transaction, so a second try starts no second one.
  */
 export async function handOver(ctx: JobContext, { org_id, product_id, of }: Which): Promise<HandedOver> {
+  const one = 'opportunity_id' in of ? of.opportunity_id : '';
   let started = 0;
   for (;;) {
     let count: number;
@@ -59,7 +60,19 @@ export async function handOver(ctx: JobContext, { org_id, product_id, of }: Whic
               .where((eb) => eb.or([eb('stale_at', 'is', null), eb('stale_at', '>', now)])),
           )
           .$if('opportunity_id' in of, (query) =>
-            query.where('id', '=', 'opportunity_id' in of ? of.opportunity_id : ''),
+            query
+              .where((eb) =>
+                eb.or([
+                  eb('id', '=', one),
+                  // A batch that a run left without scores comes back as one job for each, and is one run again.
+                  eb.and([
+                    eb('origin', '!=', 'reply'),
+                    eb('extract', '!=', ''),
+                    eb.or([eb('stale_at', 'is', null), eb('stale_at', '>', now)]),
+                  ]),
+                ]),
+              )
+              .orderBy((eb) => eb('id', '=', one), 'desc'),
           )
           .orderBy('posted_at', (order) => order.desc().nullsLast())
           .orderBy('id')
@@ -68,7 +81,7 @@ export async function handOver(ctx: JobContext, { org_id, product_id, of }: Whic
           .skipLocked()
           .execute();
         const [first] = rows;
-        if (first === undefined) return 0;
+        if (first === undefined || ('opportunity_id' in of && first.id !== one)) return 0;
         const letters = Math.floor(lettersMost / rows.length);
         const candidates = [];
         for (const row of rows) {
@@ -97,7 +110,8 @@ export async function handOver(ctx: JobContext, { org_id, product_id, of }: Whic
           agent_type: 'listener',
           product_id,
           trigger: 'rule',
-          key: `listener:${first.id}`,
+          // The mark on the row lets no second run start for it. A later try after a run without scores has to.
+          key: `listener:${first.id}:${now.toISOString()}`,
           brief: { candidates },
         });
         await trx

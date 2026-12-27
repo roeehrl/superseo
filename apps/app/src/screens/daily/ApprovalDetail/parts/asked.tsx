@@ -223,7 +223,7 @@ export function MailboxHealth({ id, isPending }: { id: string; isPending: boolea
       }
     >
       <Reading read={read}>
-        {({ address, state, health: is, cap, today, last_28_days, resume }) => (
+        {({ address, state, health: is, cap, today, last_28_days, resume, checks }) => (
           <Stack gap={12}>
             <Row wrap gap={8} justify="spread">
               <Mono weight={600}>{address}</Mono>
@@ -244,6 +244,26 @@ export function MailboxHealth({ id, isPending }: { id: string; isPending: boolea
                 complaints: last_28_days.complaints,
               })}
             </Text>
+            <Text size="small" tone="dim">
+              {t('approvalDetail.mailbox.ceiling', { count: cap.ceiling })}
+            </Text>
+            {checks.length === 0 ? null : (
+              <Text size="small" tone="dim">
+                {t('approvalDetail.mailbox.checks', {
+                  passed: format.number(checks.filter(({ result }) => result === 'passed').length),
+                  of: format.number(checks.length),
+                })}
+              </Text>
+            )}
+            {checks.flatMap(({ check, problem }) =>
+              problem === null
+                ? []
+                : [
+                    <Text key={check} size="small" tone="watch">
+                      {problem}
+                    </Text>,
+                  ],
+            )}
             {is.causes.map((cause) => (
               <Text key={cause} size="small" tone="dim">
                 {cause}

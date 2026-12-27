@@ -76,6 +76,7 @@ const turnedDown = row('refused', {
   effect: 'DANGER',
   outcome: 'refused',
   caller: viaAgent,
+  call: { level: 'operate', duration_ms: 12 },
   channel: 'connector',
   record: null,
   refusal: { reason: 'level', needs: 'administer' },
@@ -144,6 +145,8 @@ const auditOf =
         (input.id === undefined || one.id === input.id) &&
         (input.outcome === undefined || one.outcome === input.outcome) &&
         (input.caller_kind === undefined || one.caller.kind === input.caller_kind) &&
+        (input.caller_kinds === undefined || input.caller_kinds.includes(one.caller.kind)) &&
+        (input.operation === undefined || one.operation === input.operation) &&
         (input.login_id === undefined || one.caller.login_id === input.login_id),
     );
     const isWhole = items.length === all.length;
@@ -179,7 +182,7 @@ const code = read('code', {
 });
 const step = read('step', {
   kind: 'support_session',
-  subject: 'Approvals',
+  subject: 'Main',
   support_step: 'screen_opened',
   duration_seconds: 90,
   caller: { ...theJob, kind: 'support', name: 'Noor Karim', job_kind: null },
@@ -195,7 +198,7 @@ const session = (words: string, more: Partial<Session> = {}): Session => ({
   how_ended: 'by_hand',
   duration_seconds: 1020,
   writing: null,
-  screens: ['Approvals'],
+  screens: ['Main', 'ProductAIAnswers', 'NoSuchScreen'],
   operations: ['approval.list', 'queue.get'],
   ...more,
 });
@@ -250,7 +253,7 @@ const answers: Answers<'main'> = {
     items: calls,
     next_cursor: null,
     counts: { total: 3, refused: 1, waiting: 2, by_effect: { READ: 1, WRITE: 0, DANGER: 0, none: 1 } },
-    hours: [],
+    hours: [{ at: '2027-01-12T08:00:00.000Z', ran: 2, refused: 1 }],
   }),
 };
 type Options = Omit<NonNullable<Parameters<typeof renderScreen<'AccessLog'>>[1]>, 'answers'>;
@@ -292,36 +295,94 @@ describe('the head', () => {
   it('reads all of it again when asked, and when an approval is decided', async () => {
     const drawn = await draw();
     const before = drawn.api.callsOf('org.audit_list').length;
+    // The cards ask for themselves, and are read again with the page.
+    const inputs = (operation: 'org.access_list' | 'mcp.call_list') =>
+      drawn.api.callsOf(operation).map(({ input }) => JSON.stringify(input));
+    const asked = { reads: inputs('org.access_list'), calls: inputs('mcp.call_list') };
+    expect(new Set(asked.reads).size).toBe(2);
+    expect(new Set(asked.calls).size).toBe(2);
     await drawn.press('Read it again');
     expect(drawn.api.callsOf('org.audit_list')).toHaveLength(before + 2);
+    expect(inputs('org.access_list').toSorted()).toEqual([...asked.reads, ...asked.reads].toSorted());
+    expect(inputs('mcp.call_list').toSorted()).toEqual([...asked.calls, ...asked.calls].toSorted());
     await drawn.event('approval.approved');
     expect(drawn.api.callsOf('org.audit_list')).toHaveLength(before + 4);
-    expect(drawn.api.callsOf('mcp.call_list').length).toBeGreaterThan(1);
+    // A change of a draft is a row too.
+    await drawn.event('draft.version_saved');
+    expect(drawn.api.callsOf('org.audit_list')).toHaveLength(before + 6);
   });
 });
 
 describe('who was at work', () => {
-  it('has a lane for each kind that did something, and names the quiet ones', async () => {
+  const lanesOf = () => {
+    const table = within(page.getByTestId('lanes')).getByRole('table');
+    return within(table)
+      .getAllByRole('row')
+      .map((one) => [...one.querySelectorAll('th, td, [role]')].map((cell) => cell.textContent ?? ''));
+  };
+
+  it('has a lane for each kind, and counts the reads of coding agents and who of support was here', async () => {
     await draw();
-    expect(text('work')).toContain('People1 row');
-    expect(text('work')).toContain('The platform’s agents3 rows');
-    expect(page.queryByTestId('work-support')).toBeNull();
-    expect(text('work')).toContain('Nothing in this range: Coding agents and Support.');
+    const says = within(page.getByTestId('lanes')).getByRole('table').getAttribute('aria-label') ?? '';
+    for (const words of [
+      'People: 1 change.',
+      'The platform’s agents: 3 changes.',
+      // Of the log of the calls, and not the one refused change that the audit log has.
+      'Coding agents: 3 calls.',
+      // One is open now, and one ended in the range.
+      'Support: 2 sessions.',
+      'Refused: 1 call.',
+    ])
+      expect(says).toContain(words);
+    const [head, ...hours] = lanesOf();
+    expect(head).toEqual(['From', 'People', 'The platform’s agents', 'Coding agents', 'Support', 'Refused']);
+    // From 07:30 to 07:47, and the open one from 07:30 until now.
+    expect(hours.find(([at]) => at === '07:00')).toEqual(['07:00', '0', '0', '0', '2', '0']);
+    expect(hours.find(([at]) => at === '08:00')).toEqual(['08:00', '1', '1', '3', '1', '1']);
+    expect(hours.find(([at]) => at === '06:00')?.[4]).toBe('0');
     expect(text('work')).toContain('Each lane has its own scale');
   });
 
-  it('is a sentence for each lane on a phone', async () => {
+  it('says over a longer range how many calls the changes were among', async () => {
+    const drawn = await draw({ params: { range: '7d' } });
+    expect(page.getByTestId('lanes').textContent).toContain('Coding agents0 changes · 3 calls');
+    expect(drawn.api.callsOf('mcp.call_list').map(({ input }) => input)).toContainEqual({
+      from: '2027-01-05T09:00:00.000Z',
+      limit: 1,
+    });
+  });
+
+  it('says nothing of support before that was read', async () => {
+    await draw({}, { 'org.access_list': stuck });
+    expect(page.getByTestId('lanes').textContent).not.toContain('0 sessions');
+  });
+
+  it('is a sentence on a phone', async () => {
     await draw({ width: 'phone' });
     expect(
-      page.getByText('The platform’s agents: 3 in all, and at most 1 in one bar, from 21:00.'),
+      within(page.getByTestId('lanes')).getByText(/^People: 1 change\. The platform’s agents: 3/),
     ).not.toBeNull();
   });
 
   it('says when nobody was', async () => {
     const none = { by_hour: [], by_caller: [], by_outcome: [], total: 0 };
-    await draw({}, { 'org.audit_list': auditOf([], none) });
+    await draw(
+      {},
+      {
+        'org.audit_list': auditOf([], none),
+        'org.access_list': ok({ items: [], next_cursor: null, support_sessions: [] }),
+        'mcp.call_list': ok({
+          items: [],
+          next_cursor: null,
+          counts: { total: 0, refused: 0, waiting: 0, by_effect: { READ: 0, WRITE: 0, DANGER: 0, none: 0 } },
+          hours: [],
+        }),
+      },
+    );
     expect(page.getByText('Nobody was at work in this range.')).not.toBeNull();
     expect(text('no-rows')).toBe('No row in this range. Take a longer one.');
+    // The range stays where it was, for whoever takes a longer one.
+    expect(page.getByTestId('range')).not.toBeNull();
   });
 });
 
@@ -331,6 +392,10 @@ describe('who did what', () => {
     expect(shown()).toEqual(rows.map(({ id }) => `row-${id}`));
     expect(text(rowOf('refused'))).toContain('Dana Reyesthrough Claude Code');
     expect(text(rowOf('refused'))).toContain('RefusedThe login’s level does not reach this operation.MCP');
+    // When comes first, to the second, and then who, with the role of a person.
+    expect(text(rowOf('by hand'))).toMatch(/^08:42:10DRDana ReyesOwnerdraft\.saveLinkedIn postWRITERanApp$/);
+    const [head] = part('changes').getAllByRole('row');
+    expect(head?.textContent).toBe('When, UTCWhoOperationEffectHow it was releasedFrom');
     expect(text(rowOf('standing'))).toContain('The drafterfor Pad');
     expect(text(rowOf('standing'))).toContain('Standing approval of Dana Reyes');
     expect(text(rowOf('default'))).toContain('The platformjob decision.default');
@@ -339,6 +404,10 @@ describe('who did what', () => {
       `/runs/${run}`,
     );
     expect(page.getByText('Mon 11 Jan')).not.toBeNull();
+    expect(page.getByText('Today · Tue 12 Jan')).not.toBeNull();
+    // The counts are of the whole day by the server, and not of the rows that were read.
+    expect(page.getByText('3 on record · 1 refused')).not.toBeNull();
+    expect(page.getByText('2 on record · none refused')).not.toBeNull();
     expect(page.getByTestId('to-kept').getAttribute('href')).toBe('/settings/data?part=kept');
   });
 
@@ -349,6 +418,7 @@ describe('who did what', () => {
     [{ outcome: 'refused' }, { from, outcome: 'refused' }],
     [{ outcome: 'no such' }, { from }],
     [{ actor: 'job' }, { from, caller_kind: 'job' }],
+    [{ actor: 'platform_agent' }, { from, caller_kinds: ['platform_agent', 'job'] }],
     [{ actor: `member:${dana}` }, { from, membership_id: dana }],
     [{ actor: `login:${login}` }, { from, login_id: login }],
     [{ actor: `run:${run}` }, { from, run_id: run }],
@@ -380,6 +450,45 @@ describe('who did what', () => {
     expect(drawn.address()).toBe('/settings/access-log?range=7d');
   });
 
+  it('is narrowed to one operation by its whole name, and with it the calls', async () => {
+    const drawn = await draw();
+    const field = page.getByRole('searchbox', { name: 'Operation' });
+    await drawn.user.type(field, 'settings.auto');
+    await drawn.settle();
+    // Half a name matches nothing on the server, so it is not sent. Those that hold it are offered.
+    expect(drawn.api.callsOf('org.audit_list')).toHaveLength(2);
+    await drawn.user.click(page.getByRole('button', { name: 'settings.autonomy_set' }));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.audit_list').at(-1)?.input).toEqual({
+      from,
+      limit: 20,
+      with_activity: true,
+      operation: 'settings.autonomy_set',
+    });
+    expect(drawn.api.callsOf('mcp.call_list').at(-1)?.input).toEqual({
+      from,
+      limit: 20,
+      operation: 'settings.autonomy_set',
+    });
+    expect(shown()).toEqual([rowOf('refused')]);
+    expect(text('shown')).toBe('Showing 1 of 5');
+    expect(text('reads')).toContain('These are narrowed by who acted alone.');
+    await drawn.press('Clear the filter');
+    expect(page.getByRole<HTMLInputElement>('searchbox', { name: 'Operation' }).value).toBe('');
+    expect(shown()).toHaveLength(5);
+  });
+
+  it('looks for a name that the catalog has not, when told to', async () => {
+    const drawn = await draw();
+    await drawn.user.type(page.getByRole('searchbox', { name: 'Operation' }), 'old.gone');
+    await drawn.settle();
+    expect(page.getByTestId('no-such-operation')).not.toBeNull();
+    await drawn.user.keyboard('{Enter}');
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.audit_list').at(-1)?.input).toMatchObject({ operation: 'old.gone' });
+    expect(text('no-rows')).toContain('No row matches in this range.');
+  });
+
   it('reads the next page', async () => {
     const drawn = await draw(
       {},
@@ -401,12 +510,26 @@ describe('who did what', () => {
 describe('one row', () => {
   it('opens in the address, and says of a refusal its reason, what it needed and that nothing changed', async () => {
     const drawn = await draw();
-    await drawn.press('settings.autonomy_set');
+    await drawn.user.click(part(rowOf('refused')).getByText('settings.autonomy_set'));
+    await drawn.settle();
     expect(drawn.address()).toBe(`/settings/access-log?call=${turnedDown.id}`);
     expect(drawn.api.callsOf('org.audit_list').at(-1)?.input).toEqual({ id: turnedDown.id, limit: 1 });
     const refusal = part('refusal');
-    expect(refusal.getByText('Refused, and nothing changed')).not.toBeNull();
+    expect(
+      refusal.getByText('Refused: this login is at Operate, and the call needs Administer'),
+    ).not.toBeNull();
+    expect(refusal.getByText('Nothing changed · 12 ms')).not.toBeNull();
     expect(refusal.getByText('level')).not.toBeNull();
+    expect(refusal.getByText('Operate')).not.toBeNull();
+    expect(
+      refusal.getByText(
+        'Needs an admin. Dana Reyes is Owner today, so the role is enough. The level was not.',
+      ),
+    ).not.toBeNull();
+    // First the person's own way, on the screen of the operation, and then that of the agent.
+    expect(page.getByTestId('to-screen').textContent).toBe('Open Control');
+    expect(page.getByTestId('to-screen').getAttribute('href')).toBe('/agents/control');
+    expect(refusal.getByText(/approve a login at Administer\. It ends after 8 hours\./)).not.toBeNull();
     expect(refusal.getByText('An agent login at Administer')).not.toBeNull();
     expect(page.getByTestId('to-logins').getAttribute('href')).toBe(`/settings/agent-logins?login=${login}`);
     expect(page.getByTestId('to-operation').getAttribute('href')).toBe(
@@ -418,13 +541,28 @@ describe('one row', () => {
 
   it.each([
     ['role', 'admin', 'Needs an admin'],
-    ['never', null, 'A person does this on its own screen. The catalog names it.'],
+    ['never', null, 'A person does this on its own screen.'],
     ['limit', '20 a day', '20 a day'],
   ] as const)('says what a refusal for %s needed', async (reason, needs, words) => {
     const one = row('other', { outcome: 'refused', refusal: { reason, needs } });
     await draw({ params: { call: one.id } }, { 'org.audit_list': auditOf([one]) });
     expect(part('refusal').getByText(words)).not.toBeNull();
     expect(page.queryByTestId('to-logins')).toBeNull();
+  });
+
+  it('does not send a person where their own role is not enough, and says what is not known', async () => {
+    const one = {
+      ...turnedDown,
+      caller: { ...viaAgent, role: 'member' as const },
+      call: { level: null, duration_ms: null },
+    };
+    await draw({ params: { call: one.id } }, { 'org.audit_list': auditOf([one]) });
+    const refusal = part('refusal');
+    expect(refusal.getByText('Refused')).not.toBeNull();
+    expect(refusal.getByText('Nothing changed')).not.toBeNull();
+    expect(refusal.queryByText('This login holds')).toBeNull();
+    expect(refusal.getByText(/so the role is not enough either\./)).not.toBeNull();
+    expect(page.queryByTestId('to-screen')).toBeNull();
   });
 
   it('leads to the approval, the standing approval, the record and the run', async () => {
@@ -457,8 +595,14 @@ describe('one row', () => {
     await drawn.user.click(page.getByTestId(anchor));
     await drawn.settle();
     expect(drawn.address()).toBe(`/settings/access-log?actor=${expected}`);
-    // The reads are kept by no member, login or run, and the page says so.
-    expect(text('reads')).toContain('The reads cannot be narrowed to one member, login or run.');
+    // The reads are narrowed to the same one.
+    const [by, value] = decodeURIComponent(expected).split(':');
+    const field = { member: 'membership_id', login: 'login_id', type: 'agent_type', run: 'run_id' }[by ?? ''];
+    expect(drawn.api.callsOf('org.access_list').at(-1)?.input).toEqual({
+      from,
+      limit: 20,
+      [field ?? '']: value,
+    });
   });
 
   it('says that there is no such row', async () => {
@@ -491,7 +635,8 @@ describe('the calls of coding agents', () => {
     });
     one.unmount();
     const other = await draw({ params: { actor: 'person' } });
-    expect(other.api.callsOf('mcp.call_list')).toEqual([]);
+    // Only who was at work asks, for its counts of the whole range.
+    expect(other.api.callsOf('mcp.call_list').map(({ input }) => input)).toEqual([{ from, limit: 1 }]);
     expect(page.queryByTestId('calls')).toBeNull();
   });
 });
@@ -510,6 +655,8 @@ describe('what was read', () => {
     expect(row).toContain('Account: codonic');
     expect(row).toContain('Site: directory.example');
     expect(row).toContain('Tue 12 Jan, 03:12');
+    // By the name that the page has for it, and not by that in the code.
+    expect(text(`read-${step.id}`)).toContain('Today');
     expect(text(`read-${step.id}`)).toContain('Opened a screen');
     expect(text(`read-${idOf('file')}`)).toContain('docs/install.md');
   });
@@ -521,13 +668,24 @@ describe('the support sessions', () => {
     const now = page.getByTestId(`support-${open.id}`);
     expect(now.textContent).toContain('Noor Karim is viewing your organization');
     expect(now.textContent).toContain('It ends by Tue 12 Jan, 09:20');
+    expect(now.textContent).toContain('With the role Admin');
     expect(now.textContent).toContain('Writing was turned on at Tue 12 Jan, 08:55: To mend a mailbox');
     expect(now.compareDocumentPosition(page.getByTestId('changes')) & 4).toBe(4);
     const ended = part('support').getByTestId(`support-${idOf('ended session')}`);
     expect(ended.textContent).toContain('As Lin Wei, Member · It took 17 minutes · closed by hand');
     expect(ended.textContent).toContain('What a member sees on Approvals');
+    expect(ended.textContent).toContain('Today, AI answers and NoSuchScreen');
+    // The count is of what is in the card.
+    expect(text('support')).toMatch(/^Support sessions1/);
     expect(ended.textContent).toContain('Nothing. The session is read only.');
     expect(ended.textContent).toContain('approval.list · queue.get');
+  });
+
+  it('says that the only one is open, and where it stands', async () => {
+    await draw({}, { 'org.access_list': ok({ items: [], next_cursor: null, support_sessions: [open] }) });
+    expect(text('support')).toBe(
+      'Support sessionsOne session, and it is open now. It stands at the top of this page.',
+    );
   });
 
   it('says that there was none', async () => {
@@ -618,7 +776,9 @@ describe('the states', () => {
     const lost = await draw({}, { 'mcp.call_list': broken });
     await lost.user.click(part('calls').getByRole('button', { name: 'Retry' }));
     await lost.settle();
-    expect(lost.api.callsOf('mcp.call_list')).toHaveLength(2);
+    expect(
+      lost.api.callsOf('mcp.call_list').filter(({ input }) => (input as { limit?: number }).limit === 20),
+    ).toHaveLength(2);
   });
 
   it('keeps the last rows when new ones do not come', async () => {
@@ -651,12 +811,36 @@ describe('the states', () => {
     expect(page.getByRole('button', { name: /^Export/ }).getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('is for an admin', async () => {
-    const drawn = await draw(
+  it.each(['member', 'viewer'] as const)(
+    'shows a %s the calls of their own logins, and who sees the rest',
+    async (person) => {
+      const drawn = await draw({ person });
+      expect(page.getByRole('heading', { level: 1 }).textContent).toBe('What your coding agents called');
+      expect(text('needs-admin')).toContain('The full log needs an admin.');
+      expect(text(`call-${idOf('a read')}`)).toContain('fact.list');
+      expect(page.queryByTestId('changes')).toBeNull();
+      expect(page.queryByTestId('export')).toBeNull();
+      for (const operation of ['org.audit_list', 'org.access_list'] as const)
+        expect(drawn.api.callsOf(operation)).toEqual([]);
+      await drawn.press('7 days');
+      await drawn.press('Refused');
+      expect(drawn.address()).toBe('/settings/access-log?range=7d&outcome=refused');
+      expect(drawn.api.callsOf('mcp.call_list').at(-1)?.input).toEqual({
+        from: '2027-01-05T09:00:00.000Z',
+        limit: 20,
+        outcome: 'refused',
+      });
+      const before = drawn.api.callsOf('mcp.call_list').length;
+      await drawn.press('Read it again');
+      expect(drawn.api.callsOf('mcp.call_list')).toHaveLength(before + 1);
+    },
+  );
+
+  it('says to a member that no login of theirs called', async () => {
+    await draw(
       { person: 'member' },
-      { 'member.list': refused('not_found', 'Nobody is there.') },
+      { 'mcp.call_list': ok({ items: [], next_cursor: null, counts: null, hours: [] }) },
     );
-    expect(page.queryByTestId('changes')).toBeNull();
-    expect(drawn.api.callsOf('org.audit_list')).toEqual([]);
+    expect(text('calls')).toContain('No agent login of yours called in this range.');
   });
 });

@@ -5,7 +5,7 @@ import { checkOutcomes, guardrailCheckSchema } from '../../manifest/guardrails.t
 import { approvalRequestStateSchema } from '../../manifest/machines/approval_request.ts';
 import { checkResultStateSchema } from '../../manifest/machines/check_result.ts';
 import { draftStateSchema } from '../../manifest/machines/draft.ts';
-import { dateSchema, idSchema, timestampSchema } from '../../primitives/scalars.ts';
+import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { actorSchema, pageFields, pageOf, typedReasonSchema } from '../fields.ts';
 import { languageSchema, placeRefSchema, taskRouteSchema } from './task.ts';
@@ -57,6 +57,8 @@ export const draftVersionSchema = z.strictObject({
   author_agent_type: z.string().nullable(),
   author_provider: z.string().nullable(),
   run_id: idSchema.nullable(),
+  /** What the run that wrote it has cost. Null: a person or their coding agent wrote it, or the run is not kept any more. */
+  cost_micros: microsSchema.nullable(),
   language: z.string().nullable(),
   body: z.string().nullable(),
   /** One value for each field of the place. */

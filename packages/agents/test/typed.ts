@@ -28,6 +28,16 @@ export const fact = { id: id(), statement: 'It runs offline', state: 'confirmed'
 
 type Answers = Record<string, unknown>;
 
+/** A list that answers page by page, as the real one does. */
+export const inPages =
+  (items: readonly unknown[]): Handler =>
+  ({ input }) => {
+    const { limit = 50, cursor } = input as { limit?: number; cursor?: string };
+    const from = Number(cursor ?? 0);
+    const to = from + limit;
+    return ok({ items: items.slice(from, to), next_cursor: to < items.length ? String(to) : null });
+  };
+
 export function useTypes() {
   let world: World;
   let start: Handler;

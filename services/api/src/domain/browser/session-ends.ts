@@ -10,6 +10,7 @@ import { actOf, follow } from '../release/desk.ts';
 import { localTime } from '../release/zone.ts';
 import { nextTry } from './keep-alive.ts';
 import type { SessionRow } from './records.ts';
+import { noteCosts } from './runs.ts';
 import { raiseSignIn } from './sign-ins.ts';
 
 export interface Ending {
@@ -191,6 +192,7 @@ export async function failSession(
       .where('id', '=', sessionId)
       .execute();
   }
+  if (outcome === 'failed') await noteCosts(call, sessionId);
   await loseRecording(call, sessionId);
   if (isStale) {
     const why = reason === 'signed_out' ? 'The site had signed the account out' : 'The browser crashed';
@@ -211,6 +213,7 @@ export async function endSession({ call, machines }: Ending, sessionId: string):
     to,
     event: to === 'finished' ? 'session.finished' : 'session.stopped',
   });
+  await noteCosts(call, sessionId);
   await loseRecording(call, sessionId);
   await leaveUnfinished(call, session, 'The sign-in was not finished');
   if (session.profile_id !== null && session.running_at !== null) {

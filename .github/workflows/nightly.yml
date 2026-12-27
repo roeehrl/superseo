@@ -18,6 +18,8 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/flows.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
 
   models:
     name: The model adapters on the real providers
@@ -31,6 +33,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: Test each provider with its fast model
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -49,6 +53,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: Test each recording against an answer of today
         env:
           LIVE_CHECKS: ${{ secrets.LIVE_CHECKS }}
@@ -71,6 +77,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
       - name: Run the cases

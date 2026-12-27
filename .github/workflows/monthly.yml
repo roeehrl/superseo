@@ -26,6 +26,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
       - name: Run the suites
@@ -50,6 +52,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - run: sudo apt-get update --quiet && sudo apt-get install --yes --quiet --no-install-recommends age rsync jq
       - env:
           REGISTRY: ghcr.io/${{ github.repository }}
@@ -57,4 +61,6 @@ jobs:
       - name: Test deploying and recovering
         env:
           WITH_LOCK_LIMIT: '5000'
+          # It builds the images.
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
         run: bash scripts/with-lock.sh bash infra/test/trial.sh

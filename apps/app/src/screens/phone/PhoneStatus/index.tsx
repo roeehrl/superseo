@@ -3,16 +3,18 @@ import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { PhonePage } from '@superseo/screens/shell';
 import { Card, Chip, Link, Note, Row, Text } from '@superseo/ui';
-import { AloneLine, isSoon } from '../PhoneToday/parts/horizon.tsx';
+import { AloneLine, hasNoEnd, isSoon } from '../PhoneToday/parts/horizon.tsx';
 import { stoppedStreams } from '../PhoneToday/parts/stopped.ts';
 import { Agents } from './parts/agents.tsx';
 import { Spent, Yours } from './parts/figures.tsx';
 import { Pause } from './parts/pause.tsx';
-import { failedOf, handoffsOf } from './parts/status.ts';
+import { failedOf, handoffsOf, titlesOf } from './parts/status.ts';
 import { Stops } from './parts/stops.tsx';
 import { WentOut } from './parts/went.tsx';
 
 const { useRead, useGo } = screenHooks('PhoneStatus');
+
+const noTitles: ReadonlyMap<string, string> = new Map();
 
 function PhoneStatus() {
   const { t, format } = useWords();
@@ -43,6 +45,7 @@ function PhoneStatus() {
   const held = items.reduce((sum, { waits_for_person }) => sum + waits_for_person.length, 0);
   const failed = agents.state === 'ready' ? failedOf(agents.data) : [];
   const handoffs = queue.state === 'ready' ? handoffsOf(queue.data) : [];
+  const titles = queue.state === 'ready' ? titlesOf(queue.data) : noTitles;
   const paused =
     standing.state === 'ready' ? standing.data.items.filter(({ state }) => state === 'paused') : [];
   const streams =
@@ -61,7 +64,8 @@ function PhoneStatus() {
     // It is said only once all that could have stopped was read.
     ...(isKnown && stopped === 0 && failed.length === 0 ? [t('phoneStatus.sub.quiet')] : []),
   ].join(' ');
-  const isPaused = items.some(({ paused_by }) => paused_by === 'organization');
+  // An organization with no agent has no row that says so.
+  const isPaused = items.length === 0 ? null : items.some(({ paused_by }) => paused_by === 'organization');
 
   return (
     <PhonePage
@@ -73,13 +77,19 @@ function PhoneStatus() {
             : t('phoneStatus.title', { count: working })
       }
       sub={sub === '' ? undefined : sub}
-      foot={<Pause isPaused={isPaused} />}
+      foot={<Pause read={isPaused} />}
     >
       <Stops paused={paused} handoffs={handoffs} streams={streams} failed={failed} />
       <Reading read={runway}>
         {(data) => {
           const { first_stop: stop, runs_alone_until: until } = data;
-          if (until === null) return <Note title={t('phoneStatus.alone.nothing')} anchor="runs-alone" />;
+          if (until === null)
+            return (
+              <Note
+                title={t(hasNoEnd(data) ? 'phoneStatus.alone.no_end' : 'phoneStatus.alone.nothing')}
+                anchor="runs-alone"
+              />
+            );
           return (
             <Card label={t('phoneStatus.alone.title')} anchor="alone">
               <AloneLine runway={data} title={t('phoneStatus.alone.title')}>
@@ -112,7 +122,7 @@ function PhoneStatus() {
           </Card>
         )}
       </Reading>
-      <Reading read={agents}>{(data) => <Agents data={data} handoffs={handoffs} />}</Reading>
+      <Reading read={agents}>{(data) => <Agents data={data} handoffs={handoffs} titles={titles} />}</Reading>
       <Reading read={budget}>{(data) => <Spent data={data} />}</Reading>
       <Reading read={queue}>{(data) => <Yours data={data} />}</Reading>
       <WentOut />

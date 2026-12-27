@@ -233,6 +233,13 @@ describe('the agents', () => {
     expect(hrefOf(`waits-${fixedId('run', 'wave')}`)).toBe(`/approvals/${wave}`);
   });
 
+  it('names what a waiting request is about, and why it waits', async () => {
+    await draw();
+    const row = said(`waits-${fixedId('run', 'wave')}`);
+    expect(row).toContain('Second wave of emails');
+    expect(row).toContain('Waits for a yes');
+  });
+
   it('says when the next run is due while nothing runs', async () => {
     await draw({
       'agent.list': ok(agentsOf([agent('pad', 'Pad', { next_turn_at: '2027-01-12T14:00:00.000Z' })])),
@@ -254,6 +261,19 @@ describe('the figures', () => {
     expect(said('alone')).toContain('MrFix email outreach');
     expect(said('standing')).toContain('1 active · 1 paused · 1 proposed');
     expect(hrefOf('open-standing')).toBe('/standing');
+  });
+
+  it('says that what runs has no end that is known', async () => {
+    await draw({
+      'queue.runway_get': ok(
+        runwayWith([{ stopped: false, until: null }], {
+          runs_alone_until: null,
+          first_stop_at: null,
+          first_stop: null,
+        }),
+      ),
+    });
+    expect(said('runs-alone')).toContain('nothing that runs has an end');
   });
 
   it('says that nothing goes out by itself', async () => {
@@ -344,6 +364,20 @@ describe('the pause', () => {
     expect(all()).toContain('All agents are paused. 2 runs stopped.');
     expect(page.getByTestId('resume')).not.toBeNull();
     expect(page.queryByTestId('pause')).toBeNull();
+  });
+
+  it('goes by the answer where no agent is there to say it', async () => {
+    const drawn = await draw({
+      'agent.list': ok(agentsOf([])),
+      'org.agents_pause': needsConfirm('None stops.'),
+    });
+    await press(drawn, 'pause');
+    drawn.api.answer({
+      'org.agents_pause': ok({ ...org, runs_stopped: 0, agents: { ...org.agents, is_on: true } }),
+    });
+    await press(drawn, 'confirm-yes');
+    expect(all()).toContain('All agents are paused.');
+    expect(page.getByTestId('resume')).not.toBeNull();
   });
 
   it('lets them go on', async () => {

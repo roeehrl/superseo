@@ -230,6 +230,8 @@ export async function answerQuestion(ctx: JobContext, proposalId: string): Promi
   });
   if (isLater(said)) return said;
   const read = sourcesOf(gathered, said.quotes);
+  const urls_read = read.map(({ url }) => url);
+  await keepSources(ctx, proposal.origin_run_id ?? proposalId, gathered.pages.values(), urls_read);
   const says = read.length === 0 ? 'No page that was read answers it.' : said.answer.trim();
   await ctx.asPlatform(async (call) => {
     const now = await findWaiting(ctx, call, proposalId);

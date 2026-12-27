@@ -1,7 +1,7 @@
 /**
  * What stands against an answer, found by code. Chapter 13 section 5.1, step 5: the standing of the account, no slot in
- * the pacing before the window closes, a promotional share at its limit, an account under the gate of the place, and
- * rules that nobody verified. A blocking one keeps the conversation from the queue, whatever its fit.
+ * the pacing before the window closes, a promotional share at its limit, an account under the gate of the place,
+ * rules that nobody verified, and a page without a day. A blocking one keeps the conversation from the queue, whatever its fit.
  */
 import { whyNotQueued } from '@superseo/api/domain/venues/answer';
 import { gatesOf } from '@superseo/api/domain/venues/entry';
@@ -79,6 +79,7 @@ export async function contextRisks(
     under('karma', account.karma, gates.karma);
     under('karma in the community', community, gates.community_karma);
   }
+  if (row.posted_at === null) add('The page does not say when this was written.', false);
   if (entry.verify_state === 'unverified') add(`Nobody verified the rules of ${entry.name} yet.`, false);
   return { account_id: account?.id ?? null, risks };
 }

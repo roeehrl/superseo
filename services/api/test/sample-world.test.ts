@@ -148,7 +148,7 @@ const asked: Partial<Record<MainOperationName, () => Input | Promise<Input>>> = 
   'source.page_list': () => ({ product_id: mrfix }),
   'source.trial_get': async () => ({ trial_id: await first('agent_trials', ours) }),
   'standing.get': () => ({ standing_approval_id: sampleIds.standing.hopsesh_bluesky }),
-  'standing.preview': () => ({ standing_approval_id: sampleIds.standing.pad_x }),
+  'standing.preview': () => ({ standing_approval_id: sampleIds.standing.hopsesh_bluesky }),
   'standing.release_list': () => ({ standing_approval_id: sampleIds.standing.hopsesh_bluesky }),
   'store.experiment_get': () => ({ experiment_id: sampleIds.storeExperiments.short_description }),
   'store.experiment_list': () => ({ product_id: pad }),

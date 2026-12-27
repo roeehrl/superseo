@@ -10,15 +10,24 @@ ARG NODE_IMAGE=node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21d
 
 # The programs are JavaScript, so they are made on the machine that builds, whatever it builds for.
 FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS programs
+# git and ssh fetch the one package that is in a private repository.
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends ca-certificates git openssh-client \
+  && rm -rf /var/lib/apt/lists/*
 # A builder behind a proxy with its own certificate names it: --secret id=ca,src=<file>. No layer keeps it.
 RUN --mount=type=secret,id=ca,target=/run/secrets/ca \
   if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
   npm install --global --no-fund --no-audit pnpm@10.28.0
 WORKDIR /source
 COPY . .
-RUN --mount=type=secret,id=ca,target=/run/secrets/ca \
-  if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
-  pnpm install --frozen-lockfile --filter '@superseo/broker...' && pnpm --filter @superseo/broker bundle
+# The key for that repository is a secret of the build too, --secret id=nimerpay,src=<file>, which scripts/build-images.sh
+# gives. It is in no layer, no history and no cache, and neither is the store of pnpm, which holds the clone.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=secret,id=nimerpay,target=/run/secrets/nimerpay \
+  --mount=type=cache,id=superseo-pnpm,target=/pnpm \
+  if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca GIT_SSL_CAINFO=/run/secrets/ca; fi; \
+  if [ -f /run/secrets/nimerpay ]; then export NIMERPAY_REPOSITORY_KEY_FILE=/run/secrets/nimerpay; fi; \
+  . scripts/private-packages.sh \
+  && pnpm install --frozen-lockfile --store-dir /pnpm --filter '@superseo/broker...' && pnpm --filter @superseo/broker bundle
 
 FROM ${NODE_IMAGE} AS machine
 RUN apt-get update \

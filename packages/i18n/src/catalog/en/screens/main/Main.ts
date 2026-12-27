@@ -98,7 +98,6 @@ export default screenWords('Main', {
   'because.agent_text': 'A coding agent supplied the text.',
   'because.breakpoint': 'A breakpoint matched it.',
   'because.pause': 'A pause is on.',
-  'handoff.asks': '{detail} Left alone, it closes at {at} and is tried again later.',
   'handoff.lapses': 'Left alone, it closes at {at} and is tried again later.',
   'handoff.last_try': 'This is the last try. It closes at {at}, and then waits for you.',
   'handoff.asked': 'Asked of {name}',

@@ -98,7 +98,9 @@ function Calendar() {
       events: ['standing.*'],
     },
   );
-  const runway = useRead('queue.runway_get', isReady ? of : null, { events: ['standing.*', 'runway.low'] });
+  const runway = useRead('queue.runway_get', isReady ? of : null, {
+    events: ['standing.*', 'runway.low', 'approval.*', 'decision.*', 'pause.*', 'connection.*', 'mailbox.*'],
+  });
   const decisions = useRead('decision.list', isReady ? { state: 'waiting', limit: 200, ...of } : null, {
     events: ['decision.*'],
   });

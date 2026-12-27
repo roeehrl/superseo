@@ -8,7 +8,7 @@ import { canBeReleased, isMainOperation, mainOperation } from '@superseo/api-con
 import type { Trx } from '@superseo/db';
 import type { AboutItem, ItemFacts, Person } from './facts.ts';
 import { timesOf } from './payload.ts';
-import { postsAs } from './place.ts';
+import { postsAs, tierOn } from './place.ts';
 import { type KindAndScope, readScope, type StandingScope, sameWords } from './scope.ts';
 
 const day = 86_400_000;
@@ -246,6 +246,11 @@ export async function isInside(
   // As with a mail and a review: a reply that nobody sorted may be a hostile one.
   if (facts.conversation === 'unsorted') return false;
   if (facts.task_kind !== null && !entry.task_kinds.includes(facts.task_kind)) return false;
-  if (entry.place_tier !== null && facts.place?.text_tier !== entry.place_tier) return false;
+  if (entry.place_tier !== null) {
+    const { place } = facts;
+    if (place === null) return false;
+    const where = facts.in_own_channel ? 'own_channel' : 'elsewhere';
+    if (tierOn(place, item.account_id, where) !== entry.place_tier) return false;
+  }
   return textInside(trx, orgId, row, readScope(row.kind, row.scope), item, facts, now);
 }

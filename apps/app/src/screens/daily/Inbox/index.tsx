@@ -45,7 +45,8 @@ function InboxPage() {
           ...(params.state == null ? {} : { states: [params.state] }),
         }
       : null,
-    { events: threadEvents },
+    // Beside an open thread the list stays still, and a new reply waits behind "1 new".
+    { events: threadEvents, hold: params.thread != null },
   );
   const standings = useReadPages(
     'standing.list',
@@ -76,7 +77,7 @@ function InboxPage() {
   );
   const thread =
     openId === undefined ? null : (
-      <OpenThread key={openId} id={openId} around={threads.items} standings={answers.items} />
+      <OpenThread key={openId} id={openId} around={threads.items} standings={standings.items} />
     );
   return (
     <Stack gap={24}>

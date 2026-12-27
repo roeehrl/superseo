@@ -100,15 +100,35 @@ function wants({ kind, route }: TaskRow): Wants {
   return release.includes('person') || release.includes('confirm') ? 'yes' : null;
 }
 
+const keyOf = ({ work, venue_id, account_id, mailbox_id, of }: About): string =>
+  [work, ...[of, venue_id, account_id ?? mailbox_id].filter((id) => id != null)].join(':');
+
+function aboutStanding(row: StandingRow): About {
+  const work = workOfStanding[row.kind] ?? row.kind;
+  const isEmail = row.kind === 'email_first' || row.kind === 'email_answer';
+  const form = row.kind === 'directory_form' ? standingScopes.directory_form.safeParse(row.scope) : null;
+  return {
+    product_id: row.product_id,
+    work,
+    // A mailbox is the place of an email. The rulebook entry of the kind of lead is not one.
+    venue_id: isEmail ? null : row.venue_id,
+    account_id: row.account_id,
+    mailbox_id: row.mailbox_id,
+    ...(form?.success === true ? { of: form.data.directory_kind } : {}),
+  };
+}
+
+/** The key of the stream that a standing approval is a part of. */
+export const keyOfStanding = (row: StandingRow): string => keyOf(aboutStanding(row));
+
 export function streamsOf(rows: Rows): Stream[] {
   const { now, time_zone: zone } = rows;
   const products = new Map(rows.products.map((product) => [product.id, product]));
   const building = new Map<string, Building>();
 
   function add(about: About, ...parts: Part[]): void {
-    const { product_id, work, venue_id, account_id, mailbox_id, of } = about;
-    const key = [work, ...[of, venue_id, account_id ?? mailbox_id].filter((id) => id != null)].join(':');
-    const at = `${product_id}:${key}`;
+    const key = keyOf(about);
+    const at = `${about.product_id}:${key}`;
     const stream = building.get(at) ?? { ...about, key, parts: [] };
     building.set(at, stream);
     stream.parts.push(...parts);
@@ -256,21 +276,6 @@ export function streamsOf(rows: Rows): Stream[] {
   );
   const active = live.filter(({ state, starts_at }) => state === 'active' && (starts_at ?? now) <= now);
   const proposed = rows.standing.filter(({ state }) => state === 'proposed');
-
-  function aboutStanding(row: StandingRow): About {
-    const work = workOfStanding[row.kind] ?? row.kind;
-    const isEmail = row.kind === 'email_first' || row.kind === 'email_answer';
-    const form = row.kind === 'directory_form' ? standingScopes.directory_form.safeParse(row.scope) : null;
-    return {
-      product_id: row.product_id,
-      work,
-      // A mailbox is the place of an email. The rulebook entry of the kind of lead is not one.
-      venue_id: isEmail ? null : row.venue_id,
-      account_id: row.account_id,
-      mailbox_id: row.mailbox_id,
-      ...(form?.success === true ? { of: form.data.directory_kind } : {}),
-    };
-  }
 
   function standingEnds(row: StandingRow): End[] {
     const move = moves.renewStanding(row.id);

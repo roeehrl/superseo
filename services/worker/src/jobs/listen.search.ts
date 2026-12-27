@@ -12,10 +12,13 @@ import { type AnyJob, defineJob, GiveUpError, type Later, later } from '../defin
 import { expireOld } from '../listening_jobs/expiring.ts';
 import { isLost, skipBatch } from '../listening_jobs/failures.ts';
 import { type Fetched, intervalOf, readPlace } from '../listening_jobs/places.ts';
-import { endPoll, hour, openPoll, type Poll } from '../listening_jobs/polls.ts';
+import { endPoll, hour, minute, openPoll, type Poll } from '../listening_jobs/polls.ts';
 import { handOver } from '../listening_jobs/scoring.ts';
+import { isLater } from '../reading/index.ts';
 
 const waitsAtMostMs = 24 * hour;
+/** The rest of a batch that was larger than one reading is asked for so soon. */
+const goesOnAfterMs = 10 * minute;
 
 /** Reads the place and stores what is new. A `Later` where the provider names a time. */
 async function readBatch(ctx: JobContext, poll: Poll): Promise<Later | undefined> {
@@ -24,7 +27,7 @@ async function readBatch(ctx: JobContext, poll: Poll): Promise<Later | undefined
   const next_at = new Date(began.getTime() + intervalOf(poll));
   const end = (more: Partial<Parameters<typeof endPoll>[3]>) =>
     ctx.inOrg(org_id, (call) => endPoll(call, query.id, 'search', { next_at, is_read: true, ...more }));
-  let fetched: Fetched;
+  let fetched: Fetched | Later;
   try {
     fetched = await readPlace(ctx, poll);
   } catch (error) {
@@ -40,11 +43,19 @@ async function readBatch(ctx: JobContext, poll: Poll): Promise<Later | undefined
     await end({ next_at: error.retry_at, is_read: false });
     return later(error.retry_at, error.message);
   }
+  if (isLater(fetched)) {
+    await end({ next_at: fetched.later, is_read: false });
+    return fetched;
+  }
   if ('missing' in fetched) {
     await end({ error: fetched.missing });
     return undefined;
   }
-  const { found, are_extracts, reads, cost_micros } = fetched;
+  const { found, are_extracts, reads, cost_micros, left, is_cut, feed } = fetched;
+  const more = poll.part.more;
+  // The feed was only now found, and a site with one is read more often.
+  const after =
+    left === null ? intervalOf({ ...poll, part: { ...poll.part, feed: feed ?? null } }) : goesOnAfterMs;
   await ctx.inOrg(org_id, async (call) => {
     const kept = await keepFound(call, query, found);
     if (are_extracts) {
@@ -64,14 +75,19 @@ async function readBatch(ctx: JobContext, poll: Poll): Promise<Later | undefined
       }
     }
     await endPoll(call, query.id, 'search', {
-      next_at,
-      since: began,
+      next_at: new Date(began.getTime() + after),
+      ...(left === null
+        ? { since: more === null ? began : new Date(more.began), more: null }
+        : { more: { since: left.since, began: more?.began ?? began.toISOString(), left: left.calls } }),
+      ...(is_cut ? { cut_at: began } : {}),
+      ...(feed === undefined ? {} : { feed }),
       error: null,
       is_read: true,
       reads,
       cost_micros,
     });
   });
+  if (is_cut) ctx.log.info({ listening_query_id: query.id }, 'A batch was cut at the limit of its network');
   return undefined;
 }
 

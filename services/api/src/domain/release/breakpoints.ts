@@ -169,6 +169,29 @@ async function isNewAccount(trx: Trx, orgId: string, act: Act): Promise<boolean>
   return account !== undefined && account.first_used_at === null;
 }
 
+/**
+ * The session was opened to carry out an item that was released, and it does that and nothing beside it: whoever
+ * gave the yes, or the release step under a standing approval, has looked at these breakpoints for the item already.
+ */
+async function carriesOutReleased(
+  trx: Trx,
+  orgId: string,
+  { operation, input, item }: Act,
+): Promise<boolean> {
+  if (operation !== 'browser.act' || item !== null || typeof input.session_id !== 'string') return false;
+  const carried = await trx
+    .selectFrom('browser_sessions as session')
+    .innerJoin('approvals as approval', (join) =>
+      join.onRef('approval.org_id', '=', 'session.org_id').onRef('approval.id', '=', 'session.approval_id'),
+    )
+    .select('approval.id')
+    .where('session.org_id', '=', orgId)
+    .where('session.id', '=', input.session_id)
+    .where('approval.state', 'in', ['approved', 'used'])
+    .executeTakeFirst();
+  return carried !== undefined;
+}
+
 const paid = new Set(['metric.collect_paid', 'sample.run']);
 
 /** The first breakpoint that is on and that the call matches. */
@@ -193,6 +216,7 @@ export async function breakpointFor(
       return over === undefined || acts_on.cost_micros > over;
     },
   };
+  if (Object.keys(set).length > 0 && (await carriesOutReleased(trx, orgId, act))) return null;
   for (const [key, match] of Object.entries(matches) as [BreakpointKey, () => boolean | Promise<boolean>][]) {
     if (Object.hasOwn(set, key) && (await match())) return key;
   }

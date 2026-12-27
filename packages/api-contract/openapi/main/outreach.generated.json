@@ -2059,6 +2059,20 @@
                                       { "type": "null" }
                                     ]
                                   },
+                                  "audience": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": { "type": "string", "format": "uuid" },
+                                          "name": { "type": "string" }
+                                        },
+                                        "required": ["id", "name"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "lead_kind": {
                                     "type": "string",
                                     "enum": ["buyer", "partner", "editor", "creator", "reviewer", "curator"]
@@ -2395,6 +2409,7 @@
                                   "name",
                                   "product_id",
                                   "campaign",
+                                  "audience",
                                   "lead_kind",
                                   "mailbox",
                                   "state",
@@ -2520,6 +2535,20 @@
                             "name": { "type": "string" },
                             "product_id": { "type": "string", "format": "uuid" },
                             "campaign": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
+                            "audience": {
                               "anyOf": [
                                 {
                                   "type": "object",
@@ -2765,6 +2794,11 @@
                                       "type": "integer",
                                       "minimum": 0,
                                       "maximum": 9007199254740991
+                                    },
+                                    "people_entered": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
                                     }
                                   },
                                   "required": [
@@ -2778,7 +2812,8 @@
                                     "leaves_at",
                                     "fingerprint",
                                     "sends_done",
-                                    "sends_most"
+                                    "sends_most",
+                                    "people_entered"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -2818,6 +2853,16 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "prepared_cost_micros": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
                             },
                             "opt_out_line": { "type": ["string", "null"] },
                             "language": { "type": ["string", "null"] },
@@ -3057,6 +3102,9 @@
                                     },
                                     "required": ["by", "at"],
                                     "additionalProperties": false
+                                  },
+                                  "standing_approval_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   }
                                 },
                                 "required": [
@@ -3079,7 +3127,8 @@
                                   "lead_fact",
                                   "fit_summary",
                                   "qualified_by",
-                                  "added"
+                                  "added",
+                                  "standing_approval_id"
                                 ],
                                 "additionalProperties": false
                               }
@@ -3188,6 +3237,7 @@
                             "name",
                             "product_id",
                             "campaign",
+                            "audience",
                             "lead_kind",
                             "mailbox",
                             "state",
@@ -3206,6 +3256,7 @@
                             "created",
                             "started_at",
                             "ended_at",
+                            "prepared_cost_micros",
                             "opt_out_line",
                             "language",
                             "note",
@@ -3410,6 +3461,20 @@
                                 { "type": "null" }
                               ]
                             },
+                            "audience": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
                             "lead_kind": {
                               "type": "string",
                               "enum": ["buyer", "partner", "editor", "creator", "reviewer", "curator"]
@@ -3642,6 +3707,11 @@
                                       "type": "integer",
                                       "minimum": 0,
                                       "maximum": 9007199254740991
+                                    },
+                                    "people_entered": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 9007199254740991
                                     }
                                   },
                                   "required": [
@@ -3655,7 +3725,8 @@
                                     "leaves_at",
                                     "fingerprint",
                                     "sends_done",
-                                    "sends_most"
+                                    "sends_most",
+                                    "people_entered"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -3695,6 +3766,16 @@
                             },
                             "ended_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                            },
+                            "prepared_cost_micros": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                { "type": "null" }
+                              ]
                             },
                             "opt_out_line": { "type": ["string", "null"] },
                             "language": { "type": ["string", "null"] },
@@ -3934,6 +4015,9 @@
                                     },
                                     "required": ["by", "at"],
                                     "additionalProperties": false
+                                  },
+                                  "standing_approval_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   }
                                 },
                                 "required": [
@@ -3956,7 +4040,8 @@
                                   "lead_fact",
                                   "fit_summary",
                                   "qualified_by",
-                                  "added"
+                                  "added",
+                                  "standing_approval_id"
                                 ],
                                 "additionalProperties": false
                               }
@@ -4065,6 +4150,7 @@
                             "name",
                             "product_id",
                             "campaign",
+                            "audience",
                             "lead_kind",
                             "mailbox",
                             "state",
@@ -4083,6 +4169,7 @@
                             "created",
                             "started_at",
                             "ended_at",
+                            "prepared_cost_micros",
                             "opt_out_line",
                             "language",
                             "note",
@@ -4263,6 +4350,20 @@
                                 "name": { "type": "string" },
                                 "product_id": { "type": "string", "format": "uuid" },
                                 "campaign": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "name": { "type": "string" }
+                                      },
+                                      "required": ["id", "name"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "audience": {
                                   "anyOf": [
                                     {
                                       "type": "object",
@@ -4545,6 +4646,11 @@
                                           "type": "integer",
                                           "minimum": 0,
                                           "maximum": 9007199254740991
+                                        },
+                                        "people_entered": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 9007199254740991
                                         }
                                       },
                                       "required": [
@@ -4558,7 +4664,8 @@
                                         "leaves_at",
                                         "fingerprint",
                                         "sends_done",
-                                        "sends_most"
+                                        "sends_most",
+                                        "people_entered"
                                       ],
                                       "additionalProperties": false
                                     },
@@ -4598,6 +4705,16 @@
                                 },
                                 "ended_at": {
                                   "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
+                                },
+                                "prepared_cost_micros": {
+                                  "anyOf": [
+                                    {
+                                      "type": "integer",
+                                      "minimum": -9007199254740991,
+                                      "maximum": 9007199254740991
+                                    },
+                                    { "type": "null" }
+                                  ]
                                 },
                                 "opt_out_line": { "type": ["string", "null"] },
                                 "language": { "type": ["string", "null"] },
@@ -4863,6 +4980,9 @@
                                         },
                                         "required": ["by", "at"],
                                         "additionalProperties": false
+                                      },
+                                      "standing_approval_id": {
+                                        "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                       }
                                     },
                                     "required": [
@@ -4885,7 +5005,8 @@
                                       "lead_fact",
                                       "fit_summary",
                                       "qualified_by",
-                                      "added"
+                                      "added",
+                                      "standing_approval_id"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -5002,6 +5123,7 @@
                                 "name",
                                 "product_id",
                                 "campaign",
+                                "audience",
                                 "lead_kind",
                                 "mailbox",
                                 "state",
@@ -5020,6 +5142,7 @@
                                 "created",
                                 "started_at",
                                 "ended_at",
+                                "prepared_cost_micros",
                                 "opt_out_line",
                                 "language",
                                 "note",
@@ -6225,6 +6348,20 @@
                                 { "type": "null" }
                               ]
                             },
+                            "audience": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": { "type": "string", "format": "uuid" },
+                                    "name": { "type": "string" }
+                                  },
+                                  "required": ["id", "name"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
+                            },
                             "lead_kind": {
                               "type": "string",
                               "enum": ["buyer", "partner", "editor", "creator", "reviewer", "curator"]
@@ -6517,6 +6654,7 @@
                             "name",
                             "product_id",
                             "campaign",
+                            "audience",
                             "lead_kind",
                             "mailbox",
                             "state",
@@ -6625,6 +6763,20 @@
                                 "name": { "type": "string" },
                                 "product_id": { "type": "string", "format": "uuid" },
                                 "campaign": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "name": { "type": "string" }
+                                      },
+                                      "required": ["id", "name"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "audience": {
                                   "anyOf": [
                                     {
                                       "type": "object",
@@ -6967,6 +7119,7 @@
                                 "name",
                                 "product_id",
                                 "campaign",
+                                "audience",
                                 "lead_kind",
                                 "mailbox",
                                 "state",
@@ -7103,6 +7256,20 @@
                                     { "type": "null" }
                                   ]
                                 },
+                                "audience": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "name": { "type": "string" }
+                                      },
+                                      "required": ["id", "name"],
+                                      "additionalProperties": false
+                                    },
+                                    { "type": "null" }
+                                  ]
+                                },
                                 "lead_kind": {
                                   "type": "string",
                                   "enum": ["buyer", "partner", "editor", "creator", "reviewer", "curator"]
@@ -7432,6 +7599,7 @@
                                 "name",
                                 "product_id",
                                 "campaign",
+                                "audience",
                                 "lead_kind",
                                 "mailbox",
                                 "state",

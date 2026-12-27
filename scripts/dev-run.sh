@@ -59,7 +59,7 @@ keep heartbeat https://heartbeat.superseo.example/development
 
 # A program refuses a variable that it does not know, so it gets these and no other.
 given=(
-  PATH="$PATH" HOME="$HOME" RELEASE=development LOG_LEVEL="${LOG_LEVEL:-info}"
+  PATH="$PATH" HOME="$HOME" RELEASE=development DEPLOYMENT=development LOG_LEVEL="${LOG_LEVEL:-info}"
   SUPERSEO_DEV_PORT="${port:-8080}"
   APP_ORIGIN="${APP_ORIGIN:-$app_origin}" API_ORIGIN="${API_ORIGIN:-$api_origin}"
   ADMIN_ORIGIN="${ADMIN_ORIGIN:-$admin_origin}" ADMIN_API_ORIGIN="${ADMIN_API_ORIGIN:-$admin_api_origin}"

@@ -82,7 +82,7 @@ export function SignInForm({ next, title, text, failure = null }: SignInFormProp
         title={title}
         level={2}
         footer={
-          <Row wrap gap={8}>
+          <Row wrap gap={8} grow>
             <Text size="small">
               {t(app.server === 'admin' ? 'signIn.form.no_account_admin' : 'signIn.form.no_account')}
             </Text>

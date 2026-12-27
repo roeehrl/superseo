@@ -199,8 +199,8 @@ export function Jobs({
         </Link>
       }
     >
-      <Stack gap={12}>
-        <Card ground="none" body="normal">
+      <Stack gap={0}>
+        <Col pad={16}>
           <Stack gap={12}>
             <Filters list={list} organizations={organizations} />
             <ActAnswer
@@ -209,7 +209,7 @@ export function Jobs({
               done={t('adminOperations.job.retried')}
             />
           </Stack>
-        </Card>
+        </Col>
         <ListReading
           read={list}
           empty={

@@ -32,4 +32,5 @@ jobs:
           password: ${{ github.token }}
       - env:
           REGISTRY: ghcr.io/${{ github.repository }}
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
         run: bash scripts/ci/runner-image.sh "${GITHUB_REF_NAME#runner/}" "$GITHUB_SHA"

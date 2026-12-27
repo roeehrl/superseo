@@ -1,7 +1,7 @@
 /**
  * What a change of the rulebook means in each organization, and an entry that is not verified any more. Chapter 16
- * section 12, chapter 21 section 8.1. Without an
- * organization it queues one job for each, so that one that fails holds no other back.
+ * section 12, chapter 21 section 8.1. Without an organization it queues one job for each, so that one that fails holds
+ * no other back.
  */
 import { carryChange } from '@superseo/api/venues';
 import { z } from 'zod';

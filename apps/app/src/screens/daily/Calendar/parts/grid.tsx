@@ -1,6 +1,7 @@
 /** The same days as a month, as a week and as a list. */
 import { useWords } from '@superseo/screens/define';
 import { Card, Col, Cols, Panel, Row, Rule, Stack, Text, useTheme } from '@superseo/ui';
+import { AloneThisWeek, columnGap } from './alone.tsx';
 import type { Beside } from './context.ts';
 import { type Calendar, type Day, isEmpty, marksOf, noonOf, type View, weeksOf } from './days.ts';
 import { OneDay } from './items.tsx';
@@ -31,13 +32,21 @@ function Month({ data, beside }: { data: Calendar; beside: Beside }) {
       {weeks.map((week) => (
         <Stack key={week[0]?.date} gap={0}>
           <Rule />
-          <Row gap={8} align="start" padX={16} padY={12}>
-            {week.map((day) => (
-              <Col key={day.date} grow>
-                <OneDay day={day} marks={marksOf(day.date, beside.zone, beside)} beside={beside} isCompact />
-              </Col>
-            ))}
-          </Row>
+          <Stack gap={8} padX={16} padY={12}>
+            <AloneThisWeek days={week} beside={beside} />
+            <Row gap={columnGap} align="start">
+              {week.map((day) => (
+                <Col key={day.date} grow>
+                  <OneDay
+                    day={day}
+                    marks={marksOf(day.date, beside.zone, beside)}
+                    beside={beside}
+                    isCompact
+                  />
+                </Col>
+              ))}
+            </Row>
+          </Stack>
         </Stack>
       ))}
     </Card>

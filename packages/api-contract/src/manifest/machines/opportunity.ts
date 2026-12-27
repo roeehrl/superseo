@@ -48,9 +48,9 @@ export const opportunityMachine = {
     {
       from: [],
       to: ['new'],
-      cause: 'The Listener scored a conversation, or a member added one',
+      cause: 'The Listener scored a conversation or read a reply under a placement, or a member added one',
       who: ['supervisor', 'member'],
-      operations: ['venue.opportunity_add'],
+      operations: ['venue.opportunity_add', 'placement.verify'],
       events: ['opportunity.found'],
       refused_when: [],
       derived: true,

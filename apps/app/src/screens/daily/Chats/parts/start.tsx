@@ -1,12 +1,11 @@
 /** Who a thread is started with, what agents asked, and what the Orchestrator is asked to decide. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { type Read, type ReadPages, useWhyNot } from '@superseo/screens/data';
+import { type Read, type ReadPages, useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { usePreferences } from '@superseo/screens/session';
 import { useProducts } from '@superseo/screens/shell';
 import {
   AgentBadge,
-  Button,
   Card,
   Chip,
   Empty,
@@ -152,12 +151,16 @@ export function StartWith({ agents }: { agents: Agents }) {
 }
 
 type Tasks = DataOf<'main', 'task.list'>['items'];
+/** How many answered ones stand under the open ones. The others are among the threads. */
+const lastAnswered = 3;
 
 /** The threads that an agent opened, and the tasks that wait for a person to unblock them. */
 export function WhatTheyAsked({ asked }: { asked: ReadPages<DataOf<'main', 'chat.thread_list'>> }) {
   const { t, format } = useWords();
   const go = useGo();
   const tasks = useReadPages('task.list', { states: ['needs_person'], limit: 50 }, { events: ['task.*'] });
+  // The list has no filter for the group, so the rows are looked for in all of it.
+  useEveryPage(tasks);
   const waiting: Tasks = tasks.items.filter(({ group }) => group === 'unblock');
   return (
     <Card
@@ -173,7 +176,10 @@ export function WhatTheyAsked({ asked }: { asked: ReadPages<DataOf<'main', 'chat
       <ListReading read={asked} empty={<Empty>{t('chats.asked.none')}</Empty>}>
         {(items) => (
           <List label={t('chats.asked.title')}>
-            {items.map(({ id, title, agent, answered_at, created_at }) => (
+            {[
+              ...items.filter(({ answered_at }) => answered_at === null),
+              ...items.filter(({ answered_at }) => answered_at !== null).slice(0, lastAnswered),
+            ].map(({ id, title, agent, answered_at, created_at }) => (
               <ListRow
                 key={id}
                 top
@@ -196,17 +202,6 @@ export function WhatTheyAsked({ asked }: { asked: ReadPages<DataOf<'main', 'chat
           </List>
         )}
       </ListReading>
-      {asked.hasMore ? (
-        <Row pad={16}>
-          <Button
-            label={t('chats.asked.more')}
-            size="small"
-            anchor="more-asked"
-            busy={asked.isReadingMore}
-            onPress={asked.more}
-          />
-        </Row>
-      ) : null}
       <ListReading read={tasks} empty={null}>
         {() =>
           waiting.length === 0 ? null : (

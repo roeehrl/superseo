@@ -171,6 +171,7 @@ export const app: AppDefinition = {
     info('Knowledge'),
     info('PhoneToday'),
     info('Operations'),
+    info('AgentLogins', { role: 'admin' }),
     ...pagesBefore('main'),
   ],
   registry: {
@@ -195,6 +196,18 @@ export const app: AppDefinition = {
       default: defineScreen('AccessLog', {
         Component: () => <Heading level={1}>Access log</Heading>,
         title: () => 'Access log',
+      }),
+    }),
+    AgentLogins: async () => ({
+      default: defineScreen('AgentLogins', {
+        Component: () => <Heading level={1}>Every login</Heading>,
+        Below: ({ params }) => (
+          <>
+            <Heading level={1}>Agent logins</Heading>
+            <Text>{`Your own, with ${params.login}`}</Text>
+          </>
+        ),
+        title: () => 'Agent logins',
       }),
     }),
     SignIn: async () => ({
@@ -231,4 +244,8 @@ export const factOf = (name: string, state: 'proposed' | 'confirmed' = 'proposed
   retired: null,
 });
 export const factsPage = (names: readonly string[], next_cursor: string | null = null) =>
-  ok({ items: names.map((name) => factOf(name)), next_cursor });
+  ok({
+    items: names.map((name) => ({ ...factOf(name), standing_approvals: [] })),
+    next_cursor,
+    stopped_28_days: 0,
+  });

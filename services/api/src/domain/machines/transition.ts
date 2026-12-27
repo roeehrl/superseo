@@ -12,6 +12,7 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { actOf } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
+import { fillOpenProposals } from '../releases/examples.ts';
 import { countGivenUp } from '../releases/misses.ts';
 import { offerByHand } from '../tasks_drafts/offer-by-hand.ts';
 import { afterChange } from './after.ts';
@@ -201,6 +202,8 @@ async function transition(hard: HardAgents, call: PortCall<Trx>, change: Transit
   await afterChange(call, { table, from, to, row, params: change.params });
   // By hand the person is asked once the text or the brief is there (19 section 7, step 7).
   if (table === 'drafts' && (to === 'ready' || to === 'flagged')) await offerByHand(actOf(call), id);
+  // A scope that was proposed before its drafts were there takes them up as they pass their checks.
+  if (table === 'drafts' && to === 'ready') await fillOpenProposals(actOf(call), id);
   // Its item never comes to the release step, so a scope that would have let it go hears of it here.
   if (table === 'drafts' && to === 'flagged') await countGivenUp(actOf(call), id);
   if (byDefault) {

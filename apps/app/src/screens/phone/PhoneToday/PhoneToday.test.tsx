@@ -35,6 +35,7 @@ import {
 
 const heldBack = fixedId('approval', 'held');
 const expired = fixedId('approval', 'expired');
+const replaced = fixedId('approval', 'replaced');
 const withdrawn = fixedId('approval', 'withdrawn');
 const left = fixedId('approval', 'left');
 const placement = fixedId('placement', 'note');
@@ -121,6 +122,17 @@ const approvals: Answers<'main'>['approval.list'] = ({ states }) =>
               by: null,
               reason: 'The conversation went stale.',
               replaced_by_id: null,
+            },
+          }),
+          record(approvalSchema, {
+            id: replaced,
+            title: 'Released by itself after all',
+            state: 'cancelled',
+            cancelled: {
+              at: '2027-01-11T11:00:00.000Z',
+              by: null,
+              reason: 'Released under a standing approval',
+              replaced_by_id: left,
             },
           }),
           record(approvalSchema, {
@@ -246,6 +258,22 @@ describe('how long it runs alone', () => {
   });
 });
 
+describe('what runs with no end that is known', () => {
+  it('is never said to have stopped', async () => {
+    await draw({
+      'queue.runway_get': ok(
+        runwayWith([{ stopped: false, until: null }], {
+          runs_alone_until: null,
+          first_stop_at: null,
+          first_stop: null,
+        }),
+      ),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Runs alone, with no end known');
+    expect(said('runs-alone')).toContain('Nothing that runs has an end.');
+  });
+});
+
 describe('what has stopped', () => {
   it('stands first, once for each thing, and leads to where it is repaired', async () => {
     await draw();
@@ -315,9 +343,11 @@ describe('what went out by itself', () => {
           : releases([{ ...released, id: second, title: 'The note before' }]),
     });
     expect(page.queryByTestId(`released-${second}`)).toBeNull();
+    expect(within(page.getByTestId(`under-${weekly}`)).getByText('1+')).not.toBeNull();
     await drawn.user.click(within(page.getByTestId(`under-${weekly}`)).getByRole('button'));
     await drawn.settle();
     expect(said(`released-${second}`)).toContain('The note before');
+    expect(within(page.getByTestId(`under-${weekly}`)).getByText('2')).not.toBeNull();
   });
 
   it('names what is held for the person, with why', async () => {
@@ -325,6 +355,35 @@ describe('what went out by itself', () => {
     expect(said('held-for-you')).toContain('1 item is held for you');
     expect(said(`held-${heldBack}`)).toContain('It names a rival.');
     expect(hrefOf(`held-${heldBack}`)).toBe(`/approvals/${heldBack}`);
+  });
+
+  it('counts what is held only once every page of what waits was read', async () => {
+    const more = fixedId('approval', 'more');
+    const lists = answers['approval.list'];
+    if (typeof lists !== 'function') throw new Error('The sample answers by state');
+    const heldToo = record(approvalSchema, {
+      id: more,
+      title: 'Another that a check held',
+      waits: {
+        because: 'check',
+        says: 'It names a price.',
+        check: null,
+        breakpoint: null,
+        held_under: { id: weekly, kind: 'post_api', sentence: standingOne.sentence },
+      },
+    });
+    const listed = (items: (typeof heldToo)[], next_cursor: string | null) =>
+      ok({ items, next_cursor, summary: null, approver: { rule: 'any_member' as const, members: [] } });
+    await draw({
+      'approval.list': ({ states, cursor }) =>
+        states?.includes('expired')
+          ? listed([], null)
+          : cursor === undefined
+            ? listed([{ ...heldToo, id: heldBack }], 'next')
+            : listed([heldToo], null),
+    });
+    expect(said('held-for-you')).toContain('2 items are held for you');
+    expect(said(`held-${more}`)).toContain('It names a price.');
   });
 
   it('says so when nothing did', async () => {
@@ -401,6 +460,7 @@ describe('the queue', () => {
     expect(said(`gone-${expired}`)).toContain('Nothing was sent.');
     expect(said(`gone-${withdrawn}`)).toContain('The conversation went stale.');
     expect(all()).not.toContain('Expired last week');
+    expect(page.queryByTestId(`gone-${replaced}`)).toBeNull();
   });
 });
 

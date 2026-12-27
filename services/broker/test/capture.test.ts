@@ -4,8 +4,8 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { systemClock } from '@superseo/api-contract/primitives';
 import type { CaptureTake, CaptureToMake } from '@superseo/browser-protocol';
-import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
-import { createSite, type Site } from './site.ts';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
+import { type Answer, createSite, type Site } from './site.ts';
 import { createSessionWorld, hasJail, programsOf, type SessionWorld, until } from './world.ts';
 
 // Each of them starts a browser in its jail, which only Linux has.
@@ -20,10 +20,13 @@ let world: SessionWorld | null = null;
 let seen: string[] = [];
 
 beforeAll(async () => {
-  site = await createSite(({ path, method, body, headers }) => {
+  site = await createSite(({ host, path, method, body, headers }): Answer | string | null => {
     if (method === 'POST') {
       seen.push(body);
       return 'noted';
+    }
+    if (path === '/start') {
+      return { status: 302, headers: { location: 'https://www.demo.example/app' }, body: '' };
     }
     const colour = colours[path as keyof typeof colours];
     if (colour === undefined) return null;
@@ -32,8 +35,8 @@ beforeAll(async () => {
       body: `<!doctype html><html lang="en"><head><title>${path}</title><meta name="viewport" content="width=device-width">
 <style>body{margin:0;background:${colour};height:3000px}</style></head><body>
 <h1>${path}</h1><a href="/drawn">Draw</a> <a href="/shared">Share</a>
-<script>if(location.pathname==='/app')fetch('/seen',{method:'POST',body:JSON.stringify([innerWidth,devicePixelRatio,navigator.language,${JSON.stringify(headers['accept-language'] ?? '')},document.cookie.includes('again'),localStorage.length])});
-document.cookie='again=yes; path=/; secure';localStorage.a='1'</script></body></html>`,
+<script>if(location.pathname==='/app')fetch('/seen',{method:'POST',body:JSON.stringify([innerWidth,devicePixelRatio,navigator.language,${JSON.stringify(headers['accept-language'] ?? '')},document.cookie.includes('again'),localStorage.length+sessionStorage.length,'${host}'])});
+document.cookie='again=yes; path=/; secure';localStorage.a='1';sessionStorage.a='1'</script></body></html>`,
     };
   });
 });
@@ -57,8 +60,8 @@ async function record(capture: Partial<CaptureToMake> & Pick<CaptureToMake, 'tak
   const made = await createSessionWorld(site, {
     open: {
       allow_list: ['demo.example'],
-      start_at: address,
-      capture: { address, picture: 'end', duration_seconds: null, ...capture },
+      start_at: capture.address ?? address,
+      capture: { address, steps: 3, still: null, duration_seconds: null, ...capture },
     },
   });
   world = made;
@@ -72,12 +75,12 @@ async function record(capture: Partial<CaptureToMake> & Pick<CaptureToMake, 'tak
   return made;
 }
 const open = (made: SessionWorld) => made.read({ kind: 'open', address });
-async function follow(made: SessionWorld, name: string) {
+async function follow(made: SessionWorld, name: 'Draw' | 'Share', origin = 'https://demo.example') {
   const { tree } = await made.read({ kind: 'look' });
   const line = tree.split('\n').find((one) => one.includes(name)) ?? '';
   const element = /\b(e\d+)\b/.exec(line)?.[1] ?? '';
   const to = { Draw: 'drawn', Share: 'shared' }[name];
-  await made.read({ kind: 'follow_link', element, address: `https://demo.example/${to}` });
+  await made.read({ kind: 'follow_link', element, address: `${origin}/${to}` });
 }
 const fileOf = (made: SessionWorld, n: number) => made.files.get(`https://files.example/${fileId(n)}`);
 /** The size of a picture or of a video, and the colour near its lower corner at a time. */
@@ -156,42 +159,126 @@ it('gives one picture for each size and language, each in a browser that knows n
   expect(found[1]?.[2]).toBe('en-US');
   expect(found[2]?.[2]).toBe('de-DE');
   expect(found[2]?.[3]).toMatch(/^de-DE/);
-  expect(found.slice(2).map(([, , , , cookie, kept]) => [cookie, kept])).toEqual([
+  expect(found.map(([, , , , cookie, kept]) => [cookie, kept])).toEqual([
+    [false, 0],
+    [false, 0],
     [false, 0],
     [false, 0],
   ]);
 });
 
-it('takes the last page that was looked at where the still is in the middle of the scene', async () => {
-  const made = await record({ picture: 'last_look', takes: [still(1), still(2)] });
-  await follow(made, 'Draw');
-  await made.read({ kind: 'look' });
-  await made.read({ kind: 'open', address: 'https://demo.example/shared' });
-  await open(made);
-  // Nobody looked in the second one, so nobody took its still.
-  await made.read({ kind: 'open', address: 'https://demo.example/shared' });
+describe('a still in the middle of the scene', () => {
+  // Open the canvas. Draw one line, with a still after it. Share it.
+  const still_ = { after_steps: 1 };
+
+  it('is the page where the script takes it, whatever is looked at before and behind it', async () => {
+    const made = await record({ still: still_, takes: [still(1), still(2)] });
+    await made.read({ kind: 'look' });
+    await follow(made, 'Draw');
+    await made.read({ kind: 'look' });
+    await follow(made, 'Share');
+    await made.read({ kind: 'look' });
+    await open(made);
+    // Nobody looked behind the first page of the second one, so nobody took its still.
+    await made.read({ kind: 'look' });
+    await made.read({ kind: 'open', address: 'https://demo.example/shared' });
+    await made.session.close();
+    expect(shown(made, 1)).toBe('drawn');
+    expect(made.platform.of('capture_upload').map(({ file_id }) => file_id)).toEqual([fileId(1)]);
+  });
+
+  it('is the one that the Operator names, however many steps it needed', async () => {
+    const made = await record({ still: still_, takes: [still(1)] });
+    await follow(made, 'Draw');
+    await made.read({ kind: 'look' });
+    await follow(made, 'Share');
+    await made.read({ kind: 'look', still: true });
+    await made.read({ kind: 'open', address: 'https://demo.example/drawn' });
+    await made.read({ kind: 'look' });
+    await made.session.close();
+    expect(shown(made, 1)).toBe('shared');
+  });
+
+  it('may be of the page as it opens', async () => {
+    const made = await record({ still: { after_steps: 0 }, steps: 2, takes: [still(1)] });
+    await made.read({ kind: 'look' });
+    await follow(made, 'Draw');
+    await made.session.close();
+    expect(shown(made, 1)).toBe('app');
+  });
+});
+
+describe('the first take', () => {
+  it('needs nothing but the page, where the scene is no more than that', async () => {
+    const made = await record({ steps: 1, takes: [still(1)] });
+    await made.session.close();
+    expect(shown(made, 1)).toBe('app');
+  });
+
+  it('was worked by a look alone, and the next opening begins the next one', async () => {
+    const made = await record({ steps: 1, takes: [still(1), still(2, { language: 'de-DE' })] });
+    await made.read({ kind: 'look' });
+    await open(made);
+    await made.session.close();
+    expect(made.platform.of('capture_stored').map(({ file_id }) => file_id)).toEqual([fileId(1), fileId(2)]);
+    expect(seen.map((one) => (JSON.parse(one) as unknown[])[2])).toEqual(['en-US', 'de-DE']);
+  });
+
+  it('goes on when its page is opened once more before anything was done on it', async () => {
+    const made = await record({ takes: [still(1), still(2)] });
+    await made.read({ kind: 'look' });
+    await open(made);
+    await follow(made, 'Draw');
+    await open(made);
+    await follow(made, 'Share');
+    await made.session.close();
+    expect([1, 2].map((n) => shown(made, n))).toEqual(['drawn', 'shared']);
+  });
+
+  it('is filmed from its first page on, also when the Operator does not open it', async () => {
+    const video = { content_type: 'video/mp4', width: 640, height: 400, scale: 1, is_mobile: false } as const;
+    const made = await record({ takes: [still(1, video)] });
+    await follow(made, 'Draw');
+    await made.session.close();
+    expect(shown(made, 1, 0.3)).toBe('app');
+    expect(shown(made, 1, about(made, 1).seconds - 0.3)).toBe('drawn');
+  });
+});
+
+it('begins each take without what another site left, where the address of the scene leads to one', async () => {
+  const start = 'https://demo.example/start';
+  const made = await record({ address: start, takes: [still(1), still(2)] });
+  await follow(made, 'Draw', 'https://www.demo.example');
+  await made.read({ kind: 'open', address: start });
+  await follow(made, 'Draw', 'https://www.demo.example');
   await made.session.close();
-  expect(shown(made, 1)).toBe('drawn');
-  expect(made.platform.of('capture_upload').map(({ file_id }) => file_id)).toEqual([fileId(1)]);
+  const found = seen.map((one) => JSON.parse(one) as unknown[]);
+  expect(found.map((one) => one.slice(4))).toEqual([
+    [false, 0, 'www.demo.example'],
+    [false, 0, 'www.demo.example'],
+  ]);
+  expect(made.platform.of('capture_stored')).toHaveLength(2);
 });
 
 it('films the whole scene at its size, without the time between two steps', async () => {
   const video = { content_type: 'video/mp4', width: 886, height: 1920, scale: 2 } as const;
   const made = await record({ takes: [still(1, video)] });
+  const from = systemClock.now().getTime();
   await open(made);
   await systemClock.wait(3_000);
   await follow(made, 'Draw');
   await systemClock.wait(3_000);
   await follow(made, 'Share');
+  const took = (systemClock.now().getTime() - from) / 1000;
   await made.session.close();
   const { streams, seconds } = about(made, 1);
   expect(streams).toMatchObject([
     { codec_name: 'h264', pix_fmt: 'yuv420p', width: 886, height: 1920, r_frame_rate: '30/1' },
     { codec_name: 'aac', channels: 2 },
   ]);
-  // A second for the first page, and the two steps with a second behind each.
+  // A second for the first page, and the two steps with a second behind each. Of the six seconds without a step none.
   expect(seconds).toBeGreaterThan(3);
-  expect(seconds).toBeLessThan(8);
+  expect(seconds).toBeLessThan(took - 2);
   expect(shown(made, 1, 0.3)).toBe('app');
   expect(shown(made, 1, seconds - 0.3)).toBe('shared');
 });

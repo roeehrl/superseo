@@ -5,6 +5,7 @@ export * from './facts.ts';
 export * from './forget.ts';
 export * from './merge.ts';
 export * from './people.ts';
+export * from './place-and-size.ts';
 export * from './qualify.ts';
 export * from './remove.ts';
 export * from './runs.ts';

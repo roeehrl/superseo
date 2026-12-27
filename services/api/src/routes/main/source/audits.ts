@@ -6,6 +6,7 @@ import contracts, { type AuditEngine } from '@superseo/api-contract/ops/main/sou
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
 import { budgetItWouldGet, startedBy } from '../../../domain/runs/engine.ts';
+import { feltSpeed } from '../../../domain/sources/felt-speed.ts';
 import {
   dataOf,
   enginesOf,
@@ -196,6 +197,7 @@ export default mainPart(contracts, {
         findings: await showFindings(ctx, findings.slice(0, mostFindings)),
         findings_total: findings.length,
         estimate: await estimate(ctx, ofProduct, (audit?.engine as AuditEngine | undefined) ?? engine),
+        speed: (audit?.engine ?? engine ?? 'search') === 'search' ? await feltSpeed(ctx, ofProduct) : [],
       };
     },
   },

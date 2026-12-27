@@ -203,15 +203,6 @@ export function Notes({ thread }: { thread: Thread }) {
             ))
           }
         </ListReading>
-        {notes.hasMore ? (
-          <Button
-            label={t('chats.notes.more')}
-            size="small"
-            busy={notes.isReadingMore}
-            anchor="more-notes"
-            onPress={notes.more}
-          />
-        ) : null}
         <ActAnswer act={remove} label={t('chats.notes.remove')} done={t('chats.notes.removed')} />
         {open === 'new' ? (
           <NoteForm thread={thread} note={null} onClose={close} />

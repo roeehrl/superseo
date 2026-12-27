@@ -1,9 +1,10 @@
 /** What a session of `asset.capture_start` is told to record, and what becomes of its files. Chapter 11 section 5.5. */
 import { json } from '@superseo/db';
+import { buildRun, buildRunContent } from '@superseo/testing/builders/knowledge_agents';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildCaptureScript } from '@superseo/testing/builders/stores_oss';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
-import { deviceOf } from '../../domain/browser/captures.ts';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { deviceOf, howToRecord, sharesOf, takesInOneSession } from '../../domain/browser/captures.ts';
 import { codonic } from '../../testing.ts';
 import { cloudOf, createLiveApp, endAll, type LiveApp } from './world.ts';
 
@@ -46,14 +47,21 @@ async function started(more: object = {}) {
   await live.port.wake(org_id);
   return { ...made, url, script_id: script.id };
 }
-const runEnds = (id: string, state: string) =>
-  live.app.owner.transaction(job, (trx) =>
+/** The run ends, and an Operator that comes to an end says what came of the goal. */
+async function runEnds(id: string, state: string, outcome: string | null = null) {
+  if (outcome !== null) {
+    const content = json({ value: { outcome, why: '' }, partial: false }) as never;
+    const said = { org_id, run_id: id, direction: 'output', kind: 'result', content } as const;
+    await buildRunContent(live.app.build, said);
+  }
+  await live.app.owner.transaction(job, (trx) =>
     trx
       .updateTable('runs')
       .set({ state, finished_at: live.app.clock.now() } as never)
       .where('id', '=', id)
       .execute(),
   );
+}
 type Cloud = Awaited<ReturnType<typeof cloudOf>>;
 /** As the broker does it: asks where, puts it there, and says so. */
 async function brings(cloud: Cloud, session_id: string, file_id: string, was_open = false) {
@@ -96,7 +104,8 @@ it('tells the broker each file, and marks a file as ready when it lies in the st
   expect(open?.start_at).toBe(url);
   expect(open?.capture).toEqual({
     address: url,
-    picture: 'end',
+    steps: 2,
+    still: null,
     duration_seconds: 20,
     takes: files.map(({ file_id, kind, locale, width_px, height_px }) => ({
       file_id,
@@ -128,7 +137,7 @@ it('tells the broker each file, and marks a file as ready when it lies in the st
 
   // The goal is met, and the session closes with the take that was open.
   await brings(cloud, session_id, third as string);
-  await runEnds(run_id, 'done');
+  await runEnds(run_id, 'done', 'goal_met');
   cloud.settings.closes = false;
   await live.passUntil(async () => (await session(session_id))?.state === 'closing', 30_000);
   expect(await brings(cloud, session_id, last as string, true)).toBe('stored');
@@ -139,12 +148,15 @@ it('tells the broker each file, and marks a file as ready when it lies in the st
   expect(await file(last)).toMatchObject({ state: 'ready' });
 });
 
-it('takes the last page that was looked at where the still is in the middle', async () => {
+it('says after which step of the scene its still is taken', async () => {
   const cloud = await cloudOf(live);
   const steps = [{ text: 'Open the canvas', still: true }, { text: 'Close it' }];
   const { session_id } = await started({ steps: json(steps) });
   await inState(session_id, 'running');
-  expect(cloud.askedFor('session_open').at(-1)?.capture?.picture).toBe('last_look');
+  expect(cloud.askedFor('session_open').at(-1)?.capture).toMatchObject({
+    steps: 2,
+    still: { after_steps: 0 },
+  });
 });
 
 it('takes no half of a scene, and fails what did not come', async () => {
@@ -181,4 +193,144 @@ it('gives a file to no other session', async () => {
   const [mine, other] = [await started(), await started()];
   await inState(mine.session_id, 'running');
   expect(await brings(cloud, mine.session_id, other.files[0]?.file_id as string)).toContain('Nobody waits');
+});
+
+it.each([
+  ['the Operator closes it without its goal', { goal_met: false, note: 'The scene broke' }, null],
+  ['its run ends without its goal, and leaves it open', null, 'goal_not_met'],
+  ['its run ends with a question for a person', null, 'needs_person'],
+])('keeps no half scene when %s', async (_, closes, outcome) => {
+  const cloud = await cloudOf(live);
+  const { session_id, files, run_id } = await started();
+  await inState(session_id, 'running');
+  cloud.settings.closes = false;
+  if (closes === null) await runEnds(run_id, 'done', outcome);
+  else {
+    const operator = live.app.platformAgent('operator', { runId: run_id });
+    await operator.ok('browser.session_close', { session_id, ...closes });
+  }
+  await live.passUntil(async () => (await session(session_id))?.state === 'closing', 30_000);
+  expect(await brings(cloud, session_id, files[0]?.file_id as string, true)).toContain('Nobody waits');
+  cloud.settings.closes = true;
+  await live.passUntil(async () => (await file(files[0]?.file_id))?.state === 'failed', 60_000);
+});
+
+it('opens the site of the demo data alone, and works the scene there as its plan says', async () => {
+  const cloud = await cloudOf(live);
+  const steps = [
+    { text: 'Open the canvas' },
+    { text: 'Type "Team sync" as the title' },
+    { text: 'Share it' },
+  ];
+  const product = await buildProduct(live.app.build, { org_id });
+  await buildProductSource(live.app.build, { org_id, product_id: product.id, kind: 'site' });
+  const { session_id, url, run_id } = await started({ steps: json(steps) });
+  await inState(session_id, 'running');
+  const { hostname } = new URL(url);
+  expect(cloud.askedFor('session_open').at(-1)?.allow_list).toEqual([hostname]);
+  expect(await session(session_id)).toMatchObject({ allow_list: [hostname] });
+
+  const operator = live.app.platformAgent('operator', { runId: run_id });
+  const act = { session_id, address: url, fields: [], control: null };
+  const typed = (value: string) => [{ name: 'Title', value }];
+  const pressed = await operator.ok('browser.act', { ...act, control: 'Share' });
+  expect(pressed).toMatchObject({ state: 'done', placement_id: null });
+  await operator.ok('browser.act', { ...act, fields: typed('Team sync') });
+  expect(cloud.askedFor('act')).toMatchObject([
+    { address: url, control: 'Share', fields: [] },
+    { address: url, control: null, fields: typed('Team sync') },
+  ]);
+  // Neither what the plan does not say, nor another site.
+  expect(await operator.refused('browser.act', { ...act, fields: typed('Buy now') })).toMatchObject({
+    reason: 'guardrail',
+    field: 'approved_text',
+  });
+  expect(
+    await operator.refused('browser.act', { ...act, address: 'https://elsewhere.example/', control: 'Go' }),
+  ).toMatchObject({ reason: 'guardrail', field: 'allow_list' });
+  expect(cloud.askedFor('act')).toHaveLength(2);
+});
+
+it('gives each session the files that wait for its own run', async () => {
+  const cloud = await cloudOf(live);
+  const { session_id, files, run_id } = await started();
+  const [mine, others] = [files.slice(0, 1), files.slice(1)];
+  const other = await live.app.owner.transaction(job, (trx) =>
+    trx.selectFrom('runs').selectAll().where('id', '=', run_id).executeTakeFirstOrThrow(),
+  );
+  const { id: second } = await buildRun(live.app.build, {
+    org_id,
+    product_id: other.product_id,
+    agent_type: 'operator',
+  });
+  await live.app.owner.transaction(job, (trx) =>
+    trx
+      .updateTable('files')
+      .set({ run_id: second })
+      .where(
+        'id',
+        'in',
+        others.map(({ file_id }) => file_id),
+      )
+      .execute(),
+  );
+  await inState(session_id, 'running');
+  const takes = cloud
+    .askedFor('session_open')
+    .at(-1)
+    ?.capture?.takes.map(({ file_id }) => file_id);
+  expect(takes).toEqual(mine.map(({ file_id }) => file_id));
+});
+
+it('holds no row of a file while the store is asked for it', async () => {
+  const cloud = await cloudOf(live);
+  const { session_id, files } = await started();
+  await inState(session_id, 'running');
+  const file_id = files[0]?.file_id as string;
+  const { files: store } = live.app.main.api.ports as unknown as { files: { head(key: string): unknown } };
+  const head = store.head.bind(store);
+  let isFree = false;
+  const asked = vi.spyOn(store, 'head').mockImplementation(async (key: string) => {
+    isFree = await live.app.owner.transaction(job, async (trx) => {
+      const row = await trx
+        .selectFrom('files')
+        .select('id')
+        .where('id', '=', file_id)
+        .forUpdate()
+        .skipLocked()
+        .executeTakeFirst();
+      return row !== undefined;
+    });
+    return head(key);
+  });
+  try {
+    expect(await brings(cloud, session_id, file_id)).toBe('stored');
+  } finally {
+    asked.mockRestore();
+  }
+  expect(isFree).toBe(true);
+  expect(await file(file_id)).toMatchObject({ state: 'ready' });
+});
+
+it('knows how many files of a scene one session can make, and tells the Operator how', () => {
+  // 60 steps and 15 minutes (22 section 14): each step is done and looked at.
+  expect(takesInOneSession(5, null)).toBe(6);
+  expect(takesInOneSession(5, 300)).toBe(3);
+  expect(takesInOneSession(45, null)).toBe(1);
+  expect(takesInOneSession(61, null)).toBe(0);
+  expect(takesInOneSession(1, 900)).toBe(0);
+  const files = Array.from({ length: 16 }, (_, at) => at);
+  expect(sharesOf(files, { steps: 5, duration_seconds: null })?.map((share) => share.length)).toEqual([
+    6, 6, 4,
+  ]);
+  expect(sharesOf(files, { steps: 61, duration_seconds: null })).toBeNull();
+
+  const words = howToRecord('https://demo.pad.dev/app', [
+    { width_px: 1080, height_px: 1920, locale: 'en-US' },
+    { width_px: 1080, height_px: 1920, locale: 'de-DE' },
+  ]).join('\n');
+  expect(words).toContain('2 files, one after the other:\n1. 1080 by 1920, en-US\n2. 1080 by 1920, de-DE\n');
+  expect(words).toContain('Begin each next file by opening https://demo.pad.dev/app again');
+  expect(words).toContain('`look` right after that step');
+  expect(words).toContain('`goal_met: true`');
 });

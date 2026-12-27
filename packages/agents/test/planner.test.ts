@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findingsOf } from '../src/types/planner/index.ts';
-import { id, quote, readAt, useTypes } from './typed.ts';
+import { id, inPages, quote, readAt, useTypes } from './typed.ts';
 
 const types = useTypes();
 const forum = {
@@ -101,6 +101,15 @@ describe('the Planner', () => {
     expect(types.world.asked('planner.plan')).toHaveLength(2);
     expect(types.inputs('plan.item_propose')).toHaveLength(1);
     expect(result).toMatchObject({ value: { left_out: [{ what: (wrong as { title: string }).title }] } });
+  });
+
+  it('plans for a place that stands past the first page of the rulebook', async () => {
+    const places = Array.from({ length: 100 }, () => ({ ...forum, id: id() }));
+    types.answers({ 'venue.list': inPages([...places, network]), 'audience.list': { items: [] } });
+    types.world.script('planner.plan', plan(item()));
+    await types.run('planner', {});
+    expect(types.world.asked('planner.plan')).toHaveLength(1);
+    expect(types.inputs('plan.item_propose')).toMatchObject([{ venue_id: network.id }]);
   });
 
   it('changes a disputed item and never repeats it', async () => {

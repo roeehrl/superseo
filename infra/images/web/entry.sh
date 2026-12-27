@@ -14,6 +14,13 @@ for origin in "$APP_ORIGIN" "$API_ORIGIN" "$RUNNER_ORIGIN" "$ADMIN_ORIGIN" "$ADM
   esac
 done
 : "${R2_ACCOUNT:?}" "${PRIVATE_NETWORK:?}"
+# It becomes a link on the first page, and stands in the text of web.caddy: nothing in it may end that text.
+case "${CANCEL_URL:-}" in
+  '') ;;
+  *[!A-Za-z0-9._~:/?#@!\$\&\*+,\;=%-]*) echo "CANCEL_URL has a character that no address has: $CANCEL_URL" >&2; exit 1 ;;
+  https://?*) ;;
+  *) echo "CANCEL_URL begins with https://: $CANCEL_URL" >&2; exit 1 ;;
+esac
 
 APP_NAME="$(name "$APP_ORIGIN")" API_NAME="$(name "$API_ORIGIN")" RUNNER_NAME="$(name "$RUNNER_ORIGIN")"
 ADMIN_NAME="$(name "$ADMIN_ORIGIN")" ADMIN_API_NAME="$(name "$ADMIN_API_ORIGIN")"

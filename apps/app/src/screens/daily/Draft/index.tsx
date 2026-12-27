@@ -190,7 +190,7 @@ function OneDraft({ draft, acts }: { draft: Draft; acts: Acts }) {
         >
           <Stack>
             <TheText draft={draft} version={version} venue={place} fixes={fixes} />
-            <Compare draft={draft} open={version} save={acts.save} />
+            <Compare draft={draft} open={version} venue={place} save={acts.save} />
             <Cols min={340}>
               <Versions draft={draft} open={version} />
               <Preview
@@ -239,9 +239,7 @@ function DraftPage() {
   const version = draft === null ? null : versionOf(draft, params.version);
   const product =
     products.state === 'ready' ? products.data.items.find(({ id }) => id === draft?.product_id) : undefined;
-  const eyebrow = [product?.name, draft?.venue.community ?? draft?.venue.name, draft?.title].filter(
-    (part) => part !== undefined,
-  );
+  const eyebrow = [product?.name, draft?.venue.name, draft?.title].filter((part) => part !== undefined);
   return (
     <Stack gap={24}>
       <PageHead

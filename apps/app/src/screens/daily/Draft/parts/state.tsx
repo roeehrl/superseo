@@ -66,19 +66,23 @@ function GoneOut({ draft, requests }: { draft: Draft; requests: Requests }) {
           <Text>{t('draft.state.leaves', { at: format.dateTime(leaves) })}</Text>
         )}
         {standing === null ? null : <Text>{t('draft.state.under')}</Text>}
-        <Row wrap gap={12}>
-          {request?.placement == null ? null : (
-            <Link href={go.to('Placements', { placement: request.placement.id })}>
-              {t('draft.state.placement')}
-            </Link>
-          )}
-          {own === undefined ? null : (
-            <Link href={go.to('ApprovalDetail', { approval: own.id })}>{t('draft.state.see_request')}</Link>
-          )}
-          {standing === null ? null : (
-            <Link href={go.to('StandingApprovalDetail', { standing })}>{t('draft.state.see_standing')}</Link>
-          )}
-        </Row>
+        {request?.placement == null && own === undefined && standing === null ? null : (
+          <Row wrap gap={12}>
+            {request?.placement == null ? null : (
+              <Link href={go.to('Placements', { placement: request.placement.id })}>
+                {t('draft.state.placement')}
+              </Link>
+            )}
+            {own === undefined ? null : (
+              <Link href={go.to('ApprovalDetail', { approval: own.id })}>{t('draft.state.see_request')}</Link>
+            )}
+            {standing === null ? null : (
+              <Link href={go.to('StandingApprovalDetail', { standing })}>
+                {t('draft.state.see_standing')}
+              </Link>
+            )}
+          </Row>
+        )}
       </Stack>
     </Note>
   );

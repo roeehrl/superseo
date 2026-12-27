@@ -2,6 +2,7 @@ import { codonic, people } from '@superseo/api/testing';
 import { json } from '@superseo/db';
 import { buildPlacement } from '@superseo/testing/builders/draft';
 import { buildRun } from '@superseo/testing/builders/knowledge_agents';
+import { buildMetricSnapshot } from '@superseo/testing/builders/measurement';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
@@ -520,6 +521,7 @@ describe('source.audit_get', () => {
       findings: [],
       findings_total: 0,
       estimate: { cost_micros: 400_000, from_audits: 0 },
+      speed: [],
     });
     const site = await newSource({ product_id: product });
     const made = async (minutes: number, spent: number, engine = 'search', more = {}) => {
@@ -547,6 +549,36 @@ describe('source.audit_get', () => {
       cost_micros: 400_000,
       from_audits: 0,
     });
+  });
+
+  test('has speed as visitors felt it beside the audit of a site, each measure against its bar', async () => {
+    const product_id = (await buildProduct(app.build, { org_id })).id;
+    const day = '2027-01-09';
+    const felt = (measure: string, values: object, dimensions: object = { site: 'https://pad.example' }) =>
+      buildMetricSnapshot(app.build, {
+        org_id,
+        product_id,
+        metric_key: 'site.speed_field',
+        source: 'crux',
+        day,
+        dimensions: { device: 'phone', measure, ...dimensions },
+        ...values,
+      });
+    await felt('lcp', { value: 3_000, day: '2027-01-02' });
+    await felt('lcp', { value: 2_100 });
+    await felt('cls', { value: 0.19 });
+    await felt('inp', { withheld: true });
+    // One page of it is a finding of the audit, and not the speed of the site.
+    await felt('lcp', { value: 9_000 }, { page: 'https://pad.example/slow' });
+    const { speed } = await app.as.viewer.ok('source.audit_get', { product_id });
+    const site = { site: 'https://pad.example', device: 'phone', last_day: day };
+    expect(speed).toMatchObject([
+      { ...site, measure: 'largest_paint', value: 2_100, good_up_to: 2_500, is_good: true },
+      { site: 'https://pad.example', measure: 'interaction', value: null, is_good: null },
+      { ...site, measure: 'layout_shift', value: 0.19, good_up_to: 0.1, is_good: false },
+    ]);
+    expect(speed[0]?.source).toBe('Chrome UX Report');
+    expect((await app.as.viewer.ok('source.audit_get', { product_id, engine: 'oss' })).speed).toEqual([]);
   });
 
   test('refuses a call that names nothing, what is not there, and another product', async () => {

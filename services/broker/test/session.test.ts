@@ -38,6 +38,8 @@ let codeStays = false;
 let nameFirst = false;
 /** Every page asks whether a person is there. */
 let isShielded = false;
+/** So many openings bring no page at all: what stood in the browser goes on standing there. */
+let lost = 0;
 const codes: string[] = [];
 
 /** What a site gives everybody who comes by, and renews at each answer. */
@@ -69,6 +71,10 @@ const asksCode = () => {
 beforeAll(async () => {
   pages = (asked): Answer | string | null => {
     const { path, method, body } = asked;
+    if (lost > 0) {
+      lost -= 1;
+      return { status: 204, body: '' };
+    }
     if (isShielded)
       return '<title>Just a moment...</title><h1>One more step</h1><iframe src="https://challenges.cloudflare.com/x" width="300" height="80"></iframe>';
     if (path === '/account')
@@ -128,6 +134,7 @@ afterEach(async () => {
   codeStays = false;
   nameFirst = false;
   isShielded = false;
+  lost = 0;
   codes.length = 0;
 });
 afterAll(() => site.close());
@@ -616,6 +623,21 @@ describe('from open to close', () => {
     expect(world.platform.of('session_failed')).toEqual([]);
     expect(world.platform.of('hand_off')).toEqual([]);
     expect(world.platform.log().at(-1)).toMatchObject({ outcome: 'blocked', reason: 'captcha' });
+  });
+
+  it.each([
+    ['opens a first page that was lost once more', 1, 'challenge'],
+    ['takes an empty page for no sign-in that still holds', 9, 'no_progress'],
+  ])('%s', async (_, times, why) => {
+    [isShielded, lost] = [true, times];
+    const keys = newKeys();
+    const world = await make({
+      keys,
+      open: { kind: 'keep_alive', profile: profileOf(keys, { exists: false, revision: 0 }) },
+    });
+    await until(() => world.platform.of('ending').length > 0);
+    expect(world.platform.of('ending')).toMatchObject([{ why }]);
+    expect(world.platform.of('signed_in')).toEqual([]);
   });
 
   it('closes by itself when it asked for its end and nobody answered', async () => {

@@ -1374,3 +1374,15 @@ conforms('main', 'draft', () => app, {
     draft_id: (await buildDraft(app.build, { org_id, product_id: pad })).draft.id,
   }),
 });
+
+describe('the cost of a version', () => {
+  test('is that of the run that wrote it, and a person has none', async () => {
+    const product_id = (await buildProduct(app.build, { org_id })).id;
+    const { draft, version } = await buildDraft(app.build, { org_id, product_id });
+    const run = await buildRun(app.build, { org_id, product_id, agent_type: 'drafter', spent_micros: 4_100 });
+    await update('draft_versions', version.id, { run_id: run.id });
+    await secondVersion(draft.id);
+    const { versions } = await app.as.viewer.ok('draft.get', { draft_id: draft.id });
+    expect(versions.map(({ cost_micros }) => cost_micros)).toEqual([4_100, null]);
+  });
+});

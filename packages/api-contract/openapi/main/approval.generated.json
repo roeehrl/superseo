@@ -751,9 +751,44 @@
                                           "id": { "type": "string", "format": "uuid" },
                                           "state": { "type": "string" },
                                           "url": { "type": "string" },
-                                          "posted_at": { "type": "string", "format": "date-time" }
+                                          "posted_at": { "type": "string", "format": "date-time" },
+                                          "seen_live_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "last_checked_at": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date-time" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "removed": {
+                                            "anyOf": [
+                                              {
+                                                "type": "object",
+                                                "properties": {
+                                                  "at": { "type": "string", "format": "date-time" },
+                                                  "by_whom": { "type": ["string", "null"] },
+                                                  "reason": { "type": ["string", "null"] }
+                                                },
+                                                "required": ["at", "by_whom", "reason"],
+                                                "additionalProperties": false
+                                              },
+                                              { "type": "null" }
+                                            ]
+                                          }
                                         },
-                                        "required": ["id", "state", "url", "posted_at"],
+                                        "required": [
+                                          "id",
+                                          "state",
+                                          "url",
+                                          "posted_at",
+                                          "seen_live_at",
+                                          "last_checked_at",
+                                          "removed"
+                                        ],
                                         "additionalProperties": false
                                       },
                                       { "type": "null" }
@@ -1651,9 +1686,44 @@
                                     "id": { "type": "string", "format": "uuid" },
                                     "state": { "type": "string" },
                                     "url": { "type": "string" },
-                                    "posted_at": { "type": "string", "format": "date-time" }
+                                    "posted_at": { "type": "string", "format": "date-time" },
+                                    "seen_live_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "last_checked_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "removed": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": { "type": "string", "format": "date-time" },
+                                            "by_whom": { "type": ["string", "null"] },
+                                            "reason": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["at", "by_whom", "reason"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
                                   },
-                                  "required": ["id", "state", "url", "posted_at"],
+                                  "required": [
+                                    "id",
+                                    "state",
+                                    "url",
+                                    "posted_at",
+                                    "seen_live_at",
+                                    "last_checked_at",
+                                    "removed"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }
@@ -2797,9 +2867,44 @@
                                     "id": { "type": "string", "format": "uuid" },
                                     "state": { "type": "string" },
                                     "url": { "type": "string" },
-                                    "posted_at": { "type": "string", "format": "date-time" }
+                                    "posted_at": { "type": "string", "format": "date-time" },
+                                    "seen_live_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "last_checked_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "removed": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": { "type": "string", "format": "date-time" },
+                                            "by_whom": { "type": ["string", "null"] },
+                                            "reason": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["at", "by_whom", "reason"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
                                   },
-                                  "required": ["id", "state", "url", "posted_at"],
+                                  "required": [
+                                    "id",
+                                    "state",
+                                    "url",
+                                    "posted_at",
+                                    "seen_live_at",
+                                    "last_checked_at",
+                                    "removed"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }
@@ -3581,9 +3686,44 @@
                                         "id": { "type": "string", "format": "uuid" },
                                         "state": { "type": "string" },
                                         "url": { "type": "string" },
-                                        "posted_at": { "type": "string", "format": "date-time" }
+                                        "posted_at": { "type": "string", "format": "date-time" },
+                                        "seen_live_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "last_checked_at": {
+                                          "anyOf": [
+                                            { "type": "string", "format": "date-time" },
+                                            { "type": "null" }
+                                          ]
+                                        },
+                                        "removed": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "at": { "type": "string", "format": "date-time" },
+                                                "by_whom": { "type": ["string", "null"] },
+                                                "reason": { "type": ["string", "null"] }
+                                              },
+                                              "required": ["at", "by_whom", "reason"],
+                                              "additionalProperties": false
+                                            },
+                                            { "type": "null" }
+                                          ]
+                                        }
                                       },
-                                      "required": ["id", "state", "url", "posted_at"],
+                                      "required": [
+                                        "id",
+                                        "state",
+                                        "url",
+                                        "posted_at",
+                                        "seen_live_at",
+                                        "last_checked_at",
+                                        "removed"
+                                      ],
                                       "additionalProperties": false
                                     },
                                     { "type": "null" }
@@ -4359,9 +4499,44 @@
                                     "id": { "type": "string", "format": "uuid" },
                                     "state": { "type": "string" },
                                     "url": { "type": "string" },
-                                    "posted_at": { "type": "string", "format": "date-time" }
+                                    "posted_at": { "type": "string", "format": "date-time" },
+                                    "seen_live_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "last_checked_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    },
+                                    "removed": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": { "type": "string", "format": "date-time" },
+                                            "by_whom": { "type": ["string", "null"] },
+                                            "reason": { "type": ["string", "null"] }
+                                          },
+                                          "required": ["at", "by_whom", "reason"],
+                                          "additionalProperties": false
+                                        },
+                                        { "type": "null" }
+                                      ]
+                                    }
                                   },
-                                  "required": ["id", "state", "url", "posted_at"],
+                                  "required": [
+                                    "id",
+                                    "state",
+                                    "url",
+                                    "posted_at",
+                                    "seen_live_at",
+                                    "last_checked_at",
+                                    "removed"
+                                  ],
                                   "additionalProperties": false
                                 },
                                 { "type": "null" }

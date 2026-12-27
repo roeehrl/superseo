@@ -4,6 +4,7 @@ import { fixedId } from '@superseo/testing/ids';
 import { act, screen as page } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { DataOf } from '../src/define/types.ts';
+import { readHealth } from '../src/session/sign-in/health.ts';
 import { away, broken, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
 import { conformsToList, factsPage, product, renderScreen } from './sample.tsx';
 
@@ -53,6 +54,17 @@ describe('who may open a screen', () => {
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Access log');
     expect(text()).toContain('Dana and Omer');
     expect(text()).not.toContain('Noa');
+  });
+
+  it('shows a part of the screen where the design gives one to a lower role', async () => {
+    const above = await renderScreen('AgentLogins', { person: 'admin' });
+    expect(text()).toContain('Every login');
+    above.unmount();
+    await renderScreen('AgentLogins', { person: 'viewer', params: { login: product } });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Agent logins');
+    expect(text()).toContain(`Your own, with ${product}`);
+    expect(text()).not.toContain('Every login');
+    expect(page.queryByRole('button', { name: 'Go to the start' })).toBeNull();
   });
 
   it('takes who is signed in past the sign-in page, and only inside the app', async () => {
@@ -192,7 +204,11 @@ describe('a reading on the page', () => {
     const [fresh] = factsPage(['Pad is new']).data.items;
     if (fresh === undefined) throw new Error('One fact');
     api.answer({
-      'fact.list': ok({ items: [fresh, { ...old, statement: 'Pad works offline' }], next_cursor: null }),
+      'fact.list': ok({
+        items: [fresh, { ...old, statement: 'Pad works offline' }],
+        next_cursor: null,
+        stopped_28_days: 0,
+      }),
     });
     await event('product.planned');
     expect(text()).toContain('Pad works offline');
@@ -238,5 +254,16 @@ describe('another organization', () => {
     expect(api.stream.openings).toHaveLength(2);
     const now = engine.session.get();
     expect(now.state === 'signed_in' && now.person.role).toBe('viewer');
+  });
+});
+
+describe('the health route in a test', () => {
+  it('says that all is well, or what the test wants it to say', async () => {
+    const { engine, api } = await renderScreen('SignIn', { person: null });
+    expect(await readHealth(engine)).toMatchObject({ state: 'normal' });
+    api.health = 'away';
+    expect(await readHealth(engine)).toMatchObject({ state: 'away' });
+    const other = await renderScreen('SignIn', { person: null, health: 'down' });
+    expect(await readHealth(other.engine)).toMatchObject({ state: 'down' });
   });
 });

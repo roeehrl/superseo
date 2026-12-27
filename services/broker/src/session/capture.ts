@@ -1,8 +1,8 @@
 /**
  * Recording a scene of a capture plan (chapter 11 section 5.5): the Operator works the scene once for each size and
- * language, and each time gives one file. A take begins when the address of the scene is opened, in a browser that
- * remembers nothing of the take before, with a page as large as the take asks for and in its language. It ends when
- * the next one begins, or with the session.
+ * language, and each time gives one file. The page of the first take is open when the session comes up. Each next one
+ * begins when the address of the scene is opened again, in a browser that remembers nothing of the take before, with a
+ * page as large as the take asks for and in its language. A take ends when the next one begins, or with the session.
  *
  * What is made goes to the file store beside the work. A take that fails is told to nobody: its file waits, and the
  * platform gives it up when the session is over.
@@ -13,7 +13,6 @@ import type { Clock } from '@superseo/api-contract/primitives';
 import type { CaptureTake, CaptureToMake } from '@superseo/browser-protocol';
 import type { Cdp } from '../chrome/cdp.ts';
 import type { Log } from '../log.ts';
-import { originOf } from '../page/page.ts';
 import type { Tab, Tabs } from '../page/tabs.ts';
 import type { Step } from './read.ts';
 import { createSceneFilm, picturesPerSecond, type SceneFilm } from './scene-film.ts';
@@ -58,12 +57,18 @@ export function createCapture(options: {
   const { capture, cdp, tabs, ffmpeg, dir, pace, log, maySee, bring } = options;
   const { address, takes } = capture;
   let at = 0;
-  /** The Operator has done something in this take. */
+  /** The page of the first take stands there: this program opened it, and the Operator did not have to. */
+  let isThere = false;
+  /** The scene is being worked. Until then its address may be opened once more, and it is the same take. */
   let isBegun = false;
   let isDropped = false;
   let film: SceneFilm | null = null;
-  /** The last still, where the scene takes one in its middle. */
-  let still: Buffer | null = null;
+  /** The film has the page as it was before anything was done on it. */
+  let isShown = false;
+  /** So many steps of this take changed the page. */
+  let done = 0;
+  /** The still, where the scene takes one in its middle: the best that was seen in this take. */
+  let still: { readonly png: Buffer; readonly is_named: boolean; readonly off: number } | null = null;
   let bringing: Promise<void> = Promise.resolve();
   let browserName: string | null = null;
 
@@ -97,13 +102,13 @@ export function createCapture(options: {
     await tabs.settle(5_000);
     await cdp.send('Network.clearBrowserCookies', undefined, session);
     await cdp.send('Network.clearBrowserCache', undefined, session);
-    await cdp.send('Storage.clearDataForOrigin', { origin: originOf(address), storageTypes: 'all' }, session);
+    // Every site's: the address of the scene may lead to another one, and a page has frames of others.
+    await cdp.send('Storage.clearDataForOrigin', { origin: '*', storageTypes: 'all' }, session);
   }
 
   async function prepare(): Promise<void> {
     const next = take();
-    isBegun = false;
-    still = null;
+    [isBegun, isShown, done, still] = [false, false, 0, null];
     film = null;
     if (next === undefined) return;
     if (Math.max(next.width, next.height) > sideMost) {
@@ -163,10 +168,33 @@ export function createCapture(options: {
     }
   }
 
+  /** The film of a take that the Operator did not open begins with the page as it finds it. */
+  async function showFirst(): Promise<void> {
+    if (film === null || isShown) return;
+    isShown = true;
+    await filmed(film, async () => {});
+  }
+
+  /**
+   * The Operator looks to read the page too, before the still and behind it. So the look that is named the still is the
+   * picture, and without a name the one that comes nearest to the place of the still in the script.
+   */
+  async function takeStill(is_named: boolean): Promise<void> {
+    if (capture.still === null) return;
+    const { after_steps } = capture.still;
+    if (!is_named && done === 0 && after_steps > 0) return;
+    const off = Math.abs(done - after_steps);
+    if (still !== null && !is_named && (still.is_named || still.off < off)) return;
+    const png = await picture('png');
+    if (png !== null) still = { png, is_named, off };
+  }
+
   /** Ends the take that is open, and brings its file without holding up the next one. */
   async function finish(was_open: boolean): Promise<void> {
     const mine = take();
-    if (mine === undefined || !isBegun) return;
+    // A scene that is only a page needs nothing to be done on it.
+    if (mine === undefined || !(isBegun || (was_open && isThere && at === 0))) return;
+    await showFirst();
     const { file_id, content_type, width, height } = mine;
     const reel = film;
     const made = { file_id, content_type, was_open };
@@ -180,7 +208,7 @@ export function createCapture(options: {
       bringing = bringing.then(work).catch((error: unknown) => failed(error, mine));
       return;
     }
-    const png = capture.picture === 'last_look' ? still : await picture('png');
+    const png = capture.still === null ? await picture('png') : (still?.png ?? null);
     if (png === null) return failed(new Error('There was no page to take a picture of'), mine);
     const is = sizeOf(png);
     if (is.width !== width || is.height !== height) {
@@ -198,8 +226,10 @@ export function createCapture(options: {
   /** What the Operator does on the page, as a part of the scene. */
   async function act<Result>(work: () => Promise<Result>): Promise<Result> {
     if (take() === undefined) return work();
+    await showFirst();
     const result = await (film === null ? work() : filmed(film, work));
     isBegun = true;
+    done += 1;
     return result;
   }
 
@@ -207,6 +237,10 @@ export function createCapture(options: {
     act,
     /** Before the first page is opened. */
     begin: prepare,
+    /** The page of the scene was opened for the first take. */
+    arrived(): void {
+      isThere = true;
+    },
     /** A window that the page opened is as large as the one before it. */
     turnTo(tab: Tab): void {
       const mine = take();
@@ -215,24 +249,29 @@ export function createCapture(options: {
     /** Does one step of the Operator, as a part of the take that it belongs to. */
     async step<Result>(step: Step, work: () => Promise<Result>): Promise<Result> {
       const opensScene = step.kind === 'open' && sameAddress(step.address, address);
-      if (opensScene && isBegun && take() !== undefined) {
-        await finish(false);
-        at += 1;
+      if (opensScene && take() !== undefined) {
+        if (isBegun) {
+          await finish(false);
+          at += 1;
+        } else film?.drop();
+        isThere = false;
         if (take() !== undefined) await forget();
         await prepare();
       }
-      const mine = take();
-      if (mine === undefined) return work();
+      if (take() === undefined) return work();
       if (step.kind === 'look') {
         const result = await work();
-        if (capture.picture === 'last_look' && !isVideo(mine)) still = (await picture('png')) ?? still;
+        await showFirst();
+        await takeStill('still' in step && step.still === true);
+        // A scene of one step is this page, so it was worked.
+        if (capture.steps === 1) isBegun = true;
         return result;
       }
       if (!opensScene) return act(work);
       // The film begins when the page is there, and not while it comes.
       const result = await work();
       isBegun = true;
-      if (film !== null) await filmed(film, async () => {});
+      await showFirst();
       return result;
     },
     /**

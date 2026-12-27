@@ -279,6 +279,28 @@ describe('what goes wrong is the platform’s to mend', () => {
     );
   });
 
+  test('a captcha is answered with one more question, and no third', async () => {
+    const captcha = written({}, [], { unresponsive_engines: [['duckduckgo', 'CAPTCHA']] }).exchanges.map(
+      ({ request, response }) => ({
+        request,
+        response: {
+          ...response,
+          headers: { 'content-type': 'application/json', 'server-timing': 'total;dur=1' },
+        },
+      }),
+    );
+    const good = written({}, [result('https://a.example/')]);
+    const passed = on({ ...good, exchanges: [...captcha, ...good.exchanges] });
+    const now = passed.clock.now().getTime();
+    expect((await passed.ask({ query: 'pad' })).results).toHaveLength(1);
+    expect(passed.clock.now().getTime() - now).toBeGreaterThanOrEqual(4_000);
+    const stays = on({ ...good, exchanges: [...captcha, ...captcha] });
+    expect(await failed(stays.ask({ query: 'pad' }))).toMatchObject({ code: 'engines_blocked' });
+    expect(stays.played.asked).toHaveLength(2);
+    // Left alone by SearXNG already: asking again would say the same.
+    expect(await failed(on(real.suspended).ask(editor))).toMatchObject({ code: 'engines_blocked' });
+  });
+
   test('engines that block it are told apart from words that nobody wrote without the header too', async () => {
     const recording = structuredClone(real.blocked);
     delete recording.exchanges[0]?.response.headers['server-timing'];

@@ -14,7 +14,7 @@ import {
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
-import { covers, type FullThread, type Lead, type Standing, type Thread } from './parts/inbox.ts';
+import { beginning, covers, type FullThread, type Lead, type Standing, type Thread } from './parts/inbox.ts';
 
 const mrfix = fixedId('product', 'mrfix');
 const [marit, sofia, katrin, unsure] = ['marit', 'sofia', 'katrin', 'unsure'].map((name) =>
@@ -73,6 +73,7 @@ const versionOf = (id: string, version: number, more: Partial<Version> = {}): Ve
   author_agent_type: 'outreach',
   author_provider: null,
   run_id: run,
+  cost_micros: 60_000,
   language: null,
   body: answer,
   fields: null,
@@ -179,6 +180,7 @@ const standingOf = (more: Partial<Standing> = {}): Standing => ({
   stopped_by: null,
   no_longer_possible: null,
   left_until: null,
+  notice: null,
   may_approve: null,
   created_at: now,
   ...more,
@@ -217,6 +219,11 @@ const releaseOf = (more: Partial<Release> = {}): Release => ({
   payload_hash: 'b7d0aaaabbbbccccdddd3e55',
   fingerprint: 'sha256:b7d0aaaabbbbccccdddd3e55',
   text: { start: 'Thank you, I will write again in March', length: 60 },
+  body: 'Thank you, I will write again in March, as you ask. Dana',
+  fields: null,
+  subject: 'Re: Checking a plan set',
+  answers: null,
+  removal_source: null,
   sends: { total: 1, done: 0 },
   asked: { kind: 'person', by: dana, run_id: null, at: now, note: null },
   waits: {
@@ -298,6 +305,7 @@ const drafted: NonNullable<Thread['answer']> = {
   state: 'ready',
   words: 9,
   written_at: now,
+  cost_micros: 60_000,
   check_state: 'passed',
   checks: { passed: 8, of: 8 },
   request: null,
@@ -423,6 +431,10 @@ const oneLead: Lead = {
   name: 'Vindfang Arkitekter',
   domain: null,
   country: null,
+  city: 'Tromsø',
+  city_source_url: null,
+  people_count: 9,
+  people_count_source_url: null,
   source: { kind: 'found', url: null, referred_from: null },
   stage: 'in_sequence',
   stage_since: now,
@@ -467,6 +479,7 @@ const standings = (items: readonly Standing[]) =>
     items: [...items],
     next_cursor: null,
     counts: { proposed: 0, active: items.length, paused: 0, ended: 0, declined: 0 },
+    choices: null,
     approver: { rule: 'any_member' as const, members: [] },
   });
 type Mailbox = DataOf<'main', 'outreach.mailbox_list'>['items'][number];
@@ -654,9 +667,34 @@ describe('the list', () => {
       {},
     );
     expect(page.getByText('Showing 1 of 4')).toBeTruthy();
-    await drawn.press('Show more replies');
+    await drawn.press('Show more');
     expect(page.getByTestId(`thread-${katrin}`)).toBeTruthy();
-    expect(page.queryByTestId('more-threads')).toBeNull();
+    expect(page.queryByTestId('more-rows')).toBeNull();
+  });
+});
+
+describe('beside an open thread', () => {
+  it('a new reply waits behind a line, and the list does not jump', async () => {
+    const [first] = threads as [Thread];
+    let isNew = false;
+    const drawn = await open({
+      'thread.list': (input) =>
+        'kinds' in input ? listOf([]) : listOf(isNew ? [threadOf(katrin, 'Katrin D.'), first] : [first]),
+    });
+    isNew = true;
+    await drawn.event('thread.reply_sorted', { kind: 'mail_threads', id: katrin });
+    expect(page.queryByTestId(`thread-${katrin}`)).toBeNull();
+    await drawn.press('1 new');
+    expect(page.getByTestId(`thread-${katrin}`)).toBeTruthy();
+  });
+
+  it('a row shows the beginning of a long reply on one line', () => {
+    const text = { from: 'reply', source: 'mail 1', read_at: now, text: `Hi Dana,\n\n${'word '.repeat(60)}` };
+    const { text: line } = beginning(text);
+    expect(line.startsWith('Hi Dana, word')).toBe(true);
+    expect(line.endsWith('word…')).toBe(true);
+    expect(line.length).toBeLessThanOrEqual(141);
+    expect(beginning({ ...text, text: 'Short.' }).text).toBe('Short.');
   });
 });
 
@@ -702,7 +740,7 @@ describe('the mailboxes', () => {
         reason: null,
         trip: 'complaint',
         says: 'A reply was a complaint.',
-        record: null,
+        record: { kind: 'mail_message', id: theirs },
         resume_refused_while: null,
         rule_read_at: null,
       },
@@ -711,6 +749,31 @@ describe('the mailboxes', () => {
     const note = page.getByTestId(`tripped-${standing}`);
     expect(note.textContent).toContain('because a reply was a complaint');
     expect(within(note).getByRole('link').getAttribute('href')).toBe(`/standing/${standing}`);
+  });
+
+  it('is named in the thread whose reply stopped it, and in no other', async () => {
+    const stopped = (id: string) =>
+      standings([
+        standingOf({
+          state: 'paused',
+          paused: {
+            at: now,
+            by: null,
+            reason: null,
+            trip: 'complaint',
+            says: 'A reply was a complaint.',
+            record: { kind: 'mail_message', id },
+            resume_refused_while: null,
+            rule_read_at: null,
+          },
+        }),
+      ]);
+    const drawn = await open({
+      'standing.list': [stopped(theirs), stopped(fixedId('message', 'elsewhere'))],
+    });
+    expect(page.getByTestId(`stopped-here-${standing}`)).toBeTruthy();
+    await drawn.event('standing.paused', { kind: 'standing_approvals', id: standing });
+    expect(page.queryByTestId(`stopped-here-${standing}`)).toBeNull();
   });
 });
 
@@ -737,11 +800,15 @@ describe('what was handled without a person', () => {
     expect(drawn.api.callsOf('standing.release_list')).toMatchObject([
       { input: { standing_approval_id: standing, state: 'left' } },
     ]);
+    // The whole text that left is one press away.
+    await drawn.user.click(page.getAllByTestId(/^show-left-/)[0] as HTMLElement);
+    expect(page.getByTestId(`left-under-${standing}`).textContent).toContain('as you ask. Dana');
   });
 
   it('says that each answer waits where no standing approval covers any', async () => {
     await open({ 'standing.list': standings([]) }, {});
     expect(page.getByTestId('handled').textContent).toContain('No standing approval covers answers');
+    expect(page.getByTestId('make-standing').getAttribute('href')).toBe('/standing');
   });
 
   it('shows what people wrote under the posts, as text from outside', async () => {
@@ -762,6 +829,7 @@ describe('the open thread', () => {
     await open();
     const thread = page.getByTestId('open-thread');
     expect(thread.textContent).toContain('Partner');
+    expect(page.getByTestId('lead-place').textContent).toBe('Tromsø · 9 people');
     expect(thread.textContent).toContain('The studio posted about a returned application');
     for (const stage of ['Found', 'Qualified', 'In sequence', 'Replied', 'In conversation', 'Won'])
       expect(thread.textContent).toContain(stage);
@@ -842,6 +910,7 @@ describe('the answer', () => {
     expect(reply.textContent).toContain(answer);
     expect(reply.textContent).toContain('8 of 8 checks passed');
     expect(reply.textContent).toContain('Version 1');
+    expect(reply.textContent).toContain('Writing it cost $0.06.');
     expect(within(reply).getByRole('link', { name: 'Show work' }).getAttribute('href')).toBe(`/runs/${run}`);
     expect(page.getByTestId('by-itself').textContent).toContain('interested never leaves by itself');
   });
@@ -959,7 +1028,18 @@ const saved = (run_id: string | null): DataOf<'main', 'thread.reply_draft'> => (
   run: run_id === null ? null : { run_id, was_running: false },
   requests_withdrawn: 0,
 });
-const { release_state, left_at, check_results, written_to, ...request } = releaseOf();
+const {
+  release_state,
+  left_at,
+  check_results,
+  written_to,
+  body,
+  fields,
+  subject,
+  answers: answered,
+  removal_source,
+  ...request
+} = releaseOf();
 const givenAnswer = ok<DataOf<'main', 'approval.give'>>({
   approval: request,
   starts: {

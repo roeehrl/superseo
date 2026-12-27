@@ -6,6 +6,7 @@ import type { WriteContext } from '../../context.ts';
 import { runOfProduct } from '../runs/of-product.ts';
 import { addressKey, postAddress } from './address.ts';
 import { findPlacement, type PlacementView } from './placements.ts';
+import { isOneName, keepReplies } from './seen-replies.ts';
 
 type VerifyInput = InputOf<(typeof contracts)['operations']['placement.verify']>;
 
@@ -43,6 +44,49 @@ async function assertEvidence(ctx: WriteContext, row: PlacementView, evidence: V
   if (file.state !== 'ready') throw refuse.state(file.state, 'Give a picture that is there.', 'file.get');
 }
 
+/** The replies that stood there. Ours are not kept, and each new one is found and goes to the Sorter. */
+async function keepSeen(
+  ctx: WriteContext,
+  row: PlacementView,
+  given: VerifyInput['replies'],
+): Promise<number> {
+  if (given === undefined || given.length === 0) return 0;
+  if (ctx.caller.kind !== 'platform_agent')
+    throw refuse.invalid('replies', 'Only an agent of the platform brings the replies that it read.');
+  if (row.product_id === null) return 0;
+  const { stale_after_hours } = await ctx.trx
+    .selectFrom('venues')
+    .select('stale_after_hours')
+    .where('id', '=', row.venue_id)
+    .executeTakeFirstOrThrow();
+  const added = await keepReplies(
+    ctx,
+    { ...row, product_id: row.product_id, stale_after_hours },
+    given
+      .filter(
+        ({ author }) =>
+          author == null || row.account_handle === null || !isOneName(author, row.account_handle),
+      )
+      .map(({ quote, author }) => ({
+        key: null,
+        url: null,
+        text: quote,
+        author_handle: author ?? null,
+        language: null,
+        posted_at: null,
+      })),
+  );
+  for (const id of added)
+    await ctx.created({ table: 'opportunities', id, state: 'new', product_id: row.product_id });
+  if (added.length > 0)
+    await ctx.enqueue({
+      kind: 'placement.read_replies',
+      payload: { placement_id: row.id },
+      key: `placement.read_replies:${row.id}`,
+    });
+  return added.length;
+}
+
 export async function verifyPlacement(ctx: WriteContext, input: VerifyInput): Promise<void> {
   const row = await findPlacement(ctx, input.placement_id, true);
   const { evidence } = input;
@@ -59,6 +103,7 @@ export async function verifyPlacement(ctx: WriteContext, input: VerifyInput): Pr
       'placement.check',
     );
   await assertEvidence(ctx, row, evidence);
+  const replies = await keepSeen(ctx, row, input.replies);
   // Whoever brings what was read there has looked. A person's bare word is no look.
   const found = {
     ...(evidence === undefined ? {} : { last_checked_at: ctx.now }),
@@ -87,10 +132,10 @@ export async function verifyPlacement(ctx: WriteContext, input: VerifyInput): Pr
       to: 'live',
       set: { ...seen, evidence: null, ...found },
     });
-    ctx.audit({ details: { verified_by: seen.verified_by, run_id } });
+    ctx.audit({ details: { verified_by: seen.verified_by, run_id, replies } });
     return;
   }
-  if (evidence === undefined && row.missed_checks === 0) {
+  if (evidence === undefined && row.missed_checks === 0 && replies === 0) {
     ctx.unchanged();
     return;
   }
@@ -105,7 +150,7 @@ export async function verifyPlacement(ctx: WriteContext, input: VerifyInput): Pr
     .where('id', '=', row.id)
     .execute();
   ctx.record({ kind: 'placement', id: row.id, product_id: row.product_id });
-  ctx.audit({ details: { verified_by: isFirstSeen ? seen.verified_by : row.verified_by, run_id } });
+  ctx.audit({ details: { verified_by: isFirstSeen ? seen.verified_by : row.verified_by, run_id, replies } });
 }
 
 /** A look now, in any state. The state is the check's to change. One look waits at a time. */

@@ -430,6 +430,118 @@ describe('the reports of an entry, when an edit of our own is decided', () => {
   );
 });
 
+describe('an answer to what organizations asked', () => {
+  const log = (org_id: string) =>
+    app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('access_log').selectAll().where('org_id', '=', org_id).execute(),
+    );
+  /** What one call left in the log of an organization. */
+  const added = async (org_id: string, before: readonly { id: string }[]) =>
+    (await log(org_id)).filter(({ id }) => !before.some((row) => row.id === id));
+
+  test.each(['venue.change_approve', 'venue.change_reject'] as const)(
+    '%s stands once in the access log of each organization that is answered, and its page reads again',
+    async (operation) => {
+      const venue = await place({ name: 'A forum' });
+      // Codonic has a product there and hears of the decision by that too. Tidewater only reported.
+      await tied(venue.id, codonic.id);
+      const report = (org_id: string) =>
+        buildVenueRequest(app.build, { org_id, kind: 'report', venue_id: venue.id, created_at: ago(1) });
+      const reports = [await report(codonic.id), await report(codonic.id), await report(tidewater.id)];
+      const { id: change_id } = await app.staff.admin.ok('venue.propose', {
+        venue_id: venue.id,
+        entry: { links_max: 1 },
+      });
+      const before = new Map([
+        [codonic.id, await log(codonic.id)],
+        [tidewater.id, await log(tidewater.id)],
+      ]);
+      const given = { change_id, answer: 'We read the page again.', reason: 'No source' };
+      const { reason: _none, ...approved } = given;
+      const { requests_answered } = (await app.staff.admin.ok(
+        operation,
+        (operation === 'venue.change_reject' ? given : approved) as never,
+      )) as { requests_answered: number };
+      expect(requests_answered).toBe(3);
+
+      for (const org of [codonic, tidewater]) {
+        const rows = await added(org.id, before.get(org.id) ?? []);
+        expect(rows, org.name).toMatchObject([
+          {
+            kind: 'admin_operation',
+            operation,
+            record_kind: 'venue_request',
+            subject: 'A forum',
+            caller_kind: 'person',
+            identity_id: staff.admin.identityId,
+            person_name: staff.admin.name,
+            login_id: null,
+          },
+        ]);
+        const own = reports.filter(({ org_id }) => org_id === org.id).map(({ id }) => id);
+        expect(own).toContain(rows[0]?.record_id);
+        expect(JSON.stringify(rows), 'names and ids, never what was written').not.toContain(given.answer);
+      }
+      const events = await eventsOf(venue.id);
+      const heard = (org: string) => events.filter((event) => event.endsWith(org));
+      expect(heard('codonic')).toHaveLength(1);
+      expect(heard('tidewater')).toEqual(['venue.verified tidewater']);
+    },
+  );
+
+  test("names the agent too, and a decision that answers nobody is in nobody's log", async () => {
+    const venue = await place();
+    const report = await buildVenueRequest(app.build, {
+      org_id: tidewater.id,
+      kind: 'report',
+      venue_id: venue.id,
+      created_at: ago(1),
+    });
+    const before = await log(tidewater.id);
+    const decide = async (more: object) => {
+      const { id } = await app.staff.admin.ok('venue.propose', {
+        venue_id: venue.id,
+        entry: { links_max: Object.keys(more).length },
+      });
+      await app.staffAgent.administer.ok('venue.change_approve', { change_id: id, ...more });
+      return added(tidewater.id, before);
+    };
+    expect(await decide({})).toEqual([]);
+    expect(await decide({ answer: 'It is so.' })).toMatchObject([
+      {
+        record_id: report.id,
+        caller_kind: 'person_agent',
+        client_name: "The platform owner's coding agent",
+        login_id: expect.any(String),
+      },
+    ]);
+  });
+
+  test('answers a refused new place, which has no entry that an event could name', async () => {
+    const network = `net_${app.build.next()}`;
+    const asked = await buildVenueRequest(app.build, {
+      org_id: tidewater.id,
+      kind: 'add',
+      name: `Place ${network}`,
+    });
+    const { id } = await app.staff.admin.ok('venue.propose', {
+      network,
+      entry: { name: `Place ${network}` },
+    });
+    const events = (await app.events(tidewater.id)).length;
+    const before = await log(tidewater.id);
+    await app.staff.admin.ok('venue.change_reject', {
+      change_id: id,
+      reason: 'Closed',
+      answer: 'It is closed.',
+    });
+    expect(await added(tidewater.id, before)).toMatchObject([
+      { operation: 'venue.change_reject', record_id: asked.id, subject: `Place ${network}` },
+    ]);
+    expect(await app.events(tidewater.id)).toHaveLength(events);
+  });
+});
+
 describe('what a change means in an organization', () => {
   const carry = (id: string, stage: 'applied' | 'decided', orgId = codonic.id) => {
     const { api } = app.main;

@@ -66,7 +66,14 @@ export {
 export { addConversation, dismissConversation } from './found.ts';
 export { setListening, showListening } from './listening.ts';
 export { expectListing, listingKindOf, listingKinds } from './listing-row.ts';
-export { askToCheck, findListing, listingFactsShape, listListings, showListing } from './listings.ts';
+export {
+  askToCheck,
+  findListing,
+  listingFactsShape,
+  listListings,
+  rulesOf,
+  showListing,
+} from './listings.ts';
 export {
   freshnessOf,
   listOpportunities,

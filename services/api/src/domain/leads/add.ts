@@ -9,6 +9,7 @@ import { entriesFor, plainValue } from '../outreach/index.ts';
 import { deskOf } from '../release/desk.ts';
 import { checkFacts, recordFacts } from './facts.ts';
 import { addPeople, type ReadyPerson, readPerson } from './people.ts';
+import { addedTo, placeAndSize } from './place-and-size.ts';
 import { findLead, type LeadRow, toStoredSource, writeLine } from './shared.ts';
 
 type NewLead = z.output<typeof newLeadSchema>;
@@ -30,6 +31,7 @@ export interface ReadyLead {
   readonly domain: string | null;
   readonly kind: LeadKind;
   readonly people: readonly ReadyPerson[];
+  readonly about: ReturnType<typeof placeAndSize>;
 }
 
 function checkSource(given: NewLead, batch: Batch, field: string): void {
@@ -88,7 +90,7 @@ export async function readLead(
     }
     people.push(ready);
   }
-  return { given, domain, kind, people };
+  return { given, domain, kind, people, about: placeAndSize(ctx, given, at.field) };
 }
 
 /** The lead that the product has already: the same domain, or without one the same name. */
@@ -133,8 +135,9 @@ async function fillIn(ctx: WriteContext, same: LeadRow, ready: ReadyLead, batch:
     audience_id: batch.audience_id,
     owner_member_id: batch.owner_member_id,
   } as const;
-  const set: Updateable<Leads> = {};
-  const not_taken: LeadNotTaken[] = [];
+  const read = addedTo(same, ready.about);
+  const set: Updateable<Leads> = { ...read.set };
+  const not_taken: LeadNotTaken[] = [...read.not_taken];
   for (const key of Object.keys(offered) as (keyof typeof offered)[]) {
     const value = offered[key];
     if (value === null || value === same[key]) continue;
@@ -203,6 +206,7 @@ export async function addLead(ctx: WriteContext, ready: ReadyLead, batch: Batch)
       name: given.name,
       domain,
       country: given.country ?? null,
+      ...ready.about,
       source: toStoredSource(batch.source),
       source_url: given.source_url ?? null,
       referred_from_lead_id: batch.referred_from?.id ?? null,

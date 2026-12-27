@@ -48,7 +48,16 @@ function Main() {
   const of = product_id === undefined ? {} : { product_id };
 
   const runway = useRead('queue.runway_get', isReady ? of : null, {
-    events: ['runway.low', 'standing.*', 'approval.*', 'pause.*', 'connection.*', 'mailbox.*', 'handoff.*'],
+    events: [
+      'runway.low',
+      'standing.*',
+      'approval.*',
+      'decision.*',
+      'pause.*',
+      'connection.*',
+      'mailbox.*',
+      'handoff.*',
+    ],
   });
   const standing = useRead(
     'standing.list',

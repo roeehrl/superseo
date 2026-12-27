@@ -1,4 +1,5 @@
 import { createTestApp, type TestApp } from '@superseo/api/testing';
+import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildRun, buildRunStep } from '@superseo/testing/builders/knowledge_agents';
 import {
   buildLeadEvent,
@@ -9,6 +10,7 @@ import {
 } from '@superseo/testing/builders/outreach';
 import { buildCampaign } from '@superseo/testing/builders/plans';
 import { buildAudience, buildFact, buildProduct } from '@superseo/testing/builders/product';
+import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { dayMs, mailbox, missing, org_id, person, sequence, type World } from './world.ts';
 
@@ -516,5 +518,126 @@ describe('outreach.sequence_list', () => {
     const { items } = await agent.ok('outreach.sequence_list', { limit: 100 });
     expect(items.length).toBeGreaterThan(0);
     expect(items.every(({ product_id }) => product_id === pad)).toBe(true);
+  });
+});
+
+describe('what stands around a sequence', () => {
+  const listed = async (id: string) =>
+    (await app.as.viewer.ok('outreach.sequence_list', { product_id: pad, limit: 200 })).items.find(
+      (one) => one.id === id,
+    );
+
+  test('names its audience: that of its campaign, or the one that all its people have', async () => {
+    const { id: campaign_id, audience_id } = await campaign(pad);
+    const planned = await sequence(app, pad, { campaign_id });
+    expect((await listed(planned.id))?.audience).toMatchObject({ id: audience_id });
+    const free = await sequence(app, pad);
+    expect((await listed(free.id))?.audience).toBeNull();
+    const [first, second] = [await person(app, pad, free), await person(app, pad, free)];
+    const own = await buildAudience(app.build, { org_id, product_id: pad, name: 'Small studios' });
+    const belongs = (lead_id: string, audience: string | null) =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx.updateTable('leads').set({ audience_id: audience }).where('id', '=', lead_id).execute(),
+      );
+    await belongs(first.lead.id, own.id);
+    expect((await listed(free.id))?.audience).toBeNull();
+    await belongs(second.lead.id, own.id);
+    expect((await listed(free.id))?.audience).toEqual({ id: own.id, name: 'Small studios' });
+  });
+
+  test('says what agents cost to prepare it, and of a run for more leads only its part', async () => {
+    const wrote = await buildRun(app.build, {
+      org_id,
+      product_id: pad,
+      agent_type: 'outreach',
+      spent_micros: 100_000,
+    });
+    const found = await buildRun(app.build, {
+      org_id,
+      product_id: pad,
+      agent_type: 'outreach',
+      spent_micros: 80_000,
+    });
+    const turn = await buildRun(app.build, {
+      org_id,
+      product_id: pad,
+      agent_type: 'supervisor',
+      spent_micros: 999_999,
+    });
+    const of = await sequence(app, pad, { created_run_id: wrote.id });
+    const byHand = await sequence(app, pad);
+    const get = (id: string) => app.as.viewer.ok('outreach.sequence_get', { sequence_id: id });
+    expect((await get(byHand.id)).prepared_cost_micros).toBeNull();
+    const inside = await person(app, pad, of);
+    const others = [
+      await person(app, pad, byHand),
+      await person(app, pad, byHand),
+      await person(app, pad, byHand),
+    ];
+    for (const { lead } of [inside, ...others]) {
+      const line = { org_id, lead_id: lead.id, actor_kind: 'agent', run_id: turn.id } as const;
+      const details = { run_id: found.id };
+      await buildLeadEvent(app.build, { ...line, kind: 'found', details, run_id: found.id });
+      await buildLeadEvent(app.build, { ...line, kind: 'qualified', details });
+    }
+    // The whole run that wrote it, and a quarter of the one that found four leads. The supervisor's turn is none.
+    expect((await get(of.id)).prepared_cost_micros).toBe(120_000);
+    expect((await get(byHand.id)).prepared_cost_micros).toBe(60_000);
+  });
+
+  test('marks and counts who entered under a standing approval', async () => {
+    const venue = await buildVenue(app.build, { network: 'email', name: 'Mail to buyers' });
+    const from = await mailbox(app);
+    const standing = await buildStandingApproval(app.build, {
+      org_id,
+      product_id: pad,
+      venue_id: venue.id,
+      kind: 'email_first',
+      mailbox_id: from.id,
+      scope: { campaign: null, lead_kind: 'buyer' },
+    });
+    const alone = await sequence(app, pad, { state: 'running', mailbox_id: from.id });
+    const yes = await sequence(app, pad, { state: 'running', mailbox_id: from.id });
+    const approval = await buildApproval(app.build, {
+      org_id,
+      product_id: pad,
+      operation: 'outreach.sequence_start',
+      record_kind: 'sequence',
+      record_id: alone.id,
+      mailbox_id: from.id,
+      kind: 'standing',
+      standing_approval_id: standing.id,
+      waits_because: null,
+      expires_at: null,
+      second_reader: 'agreed',
+      state: 'approved',
+      leaves_at: now(),
+      use_by: later(20),
+      sends_total: 4,
+    });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.updateTable('sequences').set({ approval_id: approval.id }).where('id', '=', alone.id).execute(),
+    );
+    const entered = await person(app, pad, alone);
+    const before = await person(app, pad, alone, {
+      enrollment: {
+        state: 'stopped',
+        stopped_reason: 'removed',
+        next_send_at: null,
+        state_changed_at: later(-1),
+      },
+    });
+    await person(app, pad, yes);
+    const get = (id: string) => app.as.viewer.ok('outreach.sequence_get', { sequence_id: id });
+    const shown = await get(alone.id);
+    expect(shown.release).toMatchObject({ kind: 'standing', people_entered: 1 });
+    const markOf = (id: string) =>
+      shown.people_in_it.find((one) => one.person_id === id)?.standing_approval_id;
+    expect(markOf(entered.person.id)).toBe(standing.id);
+    expect(markOf(before.person.id)).toBeNull();
+    expect(await get(yes.id)).toMatchObject({
+      release: { kind: 'item', people_entered: 0 },
+      people_in_it: [{ standing_approval_id: null }],
+    });
   });
 });

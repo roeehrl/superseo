@@ -2,7 +2,7 @@
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Card, Col, Input, Row, Segments, Select, Stack, Text, useTheme } from '@superseo/ui';
 import { useEffect, useRef, useState } from 'react';
-import { effects, type Group, releases, releaseWords } from './line.ts';
+import { areasOf, effects, type Group, releases, releaseWords } from './line.ts';
 
 const { useParams } = screenHooks('Operations');
 
@@ -66,6 +66,7 @@ export function Filter({
   const [params, setParams] = useParams();
   const isWide = useTheme().width === 'wide';
   const { q, group, effect, release, agents } = params;
+  const area = areasOf(groups).find(({ key }) => key === group);
   const isFiltered = [q, group, effect, release, agents].some((one) => one !== null);
   return (
     <Card body="tight" label={t('operations.filter.search')}>
@@ -114,7 +115,10 @@ export function Filter({
                 onChange={(value) => setParams({ group: value === any ? null : value, operation: null })}
                 options={[
                   { value: any, label: t('operations.filter.any_group') },
-                  ...groups.map(({ name }) => ({ value: name, label: name })),
+                  ...areasOf(groups).flatMap(({ key, name, groups: own }) => [
+                    { value: key as string, label: t(name) },
+                    ...own.map((one) => ({ value: one.name, label: one.name })),
+                  ]),
                 ]}
               />
             </Col>
@@ -124,10 +128,16 @@ export function Filter({
           <Row wrap gap={8}>
             {count === null ? null : (
               <Text size="small" tone="dim" anchor="shown">
-                {t('operations.filter.shown', {
-                  shown: format.number(count),
-                  total: format.number(total),
-                })}
+                {area === undefined
+                  ? t('operations.filter.shown', {
+                      shown: format.number(count),
+                      total: format.number(total),
+                    })
+                  : t('operations.filter.shown_in', {
+                      shown: format.number(count),
+                      total: format.number(total),
+                      area: t(area.name),
+                    })}
               </Text>
             )}
             <Button

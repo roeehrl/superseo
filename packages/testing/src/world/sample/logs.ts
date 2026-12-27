@@ -561,6 +561,25 @@ async function seedAudit(kit: Kit): Promise<void> {
     refusal_reason: 'level',
     needed: 'administer',
   });
+  // What the drafter saved, so that the catalog of operations says of draft.save that all three kinds call it.
+  for (const [days, time, run_id, record_id, product_id] of [
+    [2, '09:12', runs.experiment_b, drafts.play_experiment_b, products.pad],
+    [1, '04:40', runs.linkedin, drafts.linkedin_post, products.mrfix],
+    [0, '04:51', runs.experiment_b, drafts.play_experiment_b, products.pad],
+    [0, '05:08', runs.linkedin, drafts.linkedin_post, products.mrfix],
+  ] as const) {
+    await entry(days, time, dana, 'draft.save', {
+      ...byPlatform('drafter', run_id),
+      identity_id: null,
+      membership_id: null,
+      person_name: '',
+      channel: null,
+      record_kind: 'draft',
+      record_id,
+      record_name: 'draft',
+      product_id,
+    });
+  }
   await entry(0, '08:25', dana, 'task.create', {
     ...byPlatform('supervisor', runs.pad_sweep),
     identity_id: null,

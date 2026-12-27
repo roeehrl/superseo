@@ -2,6 +2,8 @@
 # Installs the workspace's packages, one caller at a time. Arguments go to pnpm:
 #   bash scripts/install.sh
 #   bash scripts/install.sh --frozen-lockfile
+#
+# One package is in a private repository: scripts/private-packages.sh says what gives the right to read it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -14,4 +16,9 @@ if ! flock --nonblock 9; then
 fi
 
 if [ "$#" -eq 0 ]; then set -- --no-frozen-lockfile; fi
+# shellcheck source=private-packages.sh
+. scripts/private-packages.sh
 pnpm install --prefer-offline "$@"
+# pnpm leaves the whole clone of a git package in its store, and that repository is private. A machine that got a key for
+# this keeps nothing of it but the package.
+[ -z "$private_packages_dir" ] || rm -rf "$(pnpm store path)/tmp"

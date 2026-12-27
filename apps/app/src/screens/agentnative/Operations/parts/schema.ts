@@ -59,8 +59,14 @@ export const fieldsOf = (schema: JsonSchema): readonly InputField[] =>
     isNeeded: schema.required?.includes(name) === true,
   }));
 
-/** The least that the schema takes: its required fields, with a value of the right kind in each. */
-export function exampleOf(schema: JsonSchema): unknown {
+/** As many fields as tell what a line is about, where its schema asks for none by itself. */
+const someFields = 5;
+
+/**
+ * The least that the schema takes: its required fields, with a value of the right kind in each. `needsSome`: where
+ * none is required, the first ones of the contract, which are what the line is about.
+ */
+export function exampleOf(schema: JsonSchema, needsSome = false): unknown {
   if (schema.const !== undefined) return schema.const;
   if (schema.enum !== undefined) return schema.enum[0];
   const [first] = choicesOf(schema);
@@ -68,9 +74,7 @@ export function exampleOf(schema: JsonSchema): unknown {
   switch (typesOf(schema)[0]) {
     case 'object':
       return Object.fromEntries(
-        fieldsOf(schema)
-          .filter(({ isNeeded }) => isNeeded)
-          .map(({ name, schema: one }) => [name, exampleOf(one)]),
+        fieldsShown(schema, needsSome).map(({ name, schema: one }) => [name, exampleOf(one)]),
       );
     case 'array':
       return typeof schema.items === 'object' ? [exampleOf(schema.items)] : [];
@@ -84,4 +88,10 @@ export function exampleOf(schema: JsonSchema): unknown {
     default:
       return some;
   }
+}
+
+function fieldsShown(schema: JsonSchema, needsSome: boolean): readonly InputField[] {
+  const fields = fieldsOf(schema);
+  const needed = fields.filter(({ isNeeded }) => isNeeded);
+  return needed.length > 0 || !needsSome ? needed : fields.slice(0, someFields);
 }

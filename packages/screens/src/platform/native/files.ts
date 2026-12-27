@@ -27,12 +27,17 @@ export const files: Files = {
     };
   },
 
-  async save({ name, contentType, link }) {
+  async save(given) {
+    const { name, contentType } = given;
     const folder = new Directory(Paths.cache, 'downloads');
     // What an earlier download left goes first: the sheet of the system is done with it.
     if (folder.exists) folder.delete();
     folder.create({ intermediates: true });
-    const file = await File.downloadFileAsync(link, new File(folder, name));
+    const file = new File(folder, name);
+    if ('text' in given) {
+      file.create();
+      file.write(given.text);
+    } else await File.downloadFileAsync(given.link, file);
     await shareAsync(file.uri, { mimeType: contentType, dialogTitle: name });
   },
 };

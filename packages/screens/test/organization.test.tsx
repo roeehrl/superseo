@@ -23,6 +23,7 @@ const list = ok({
   next_cursor: null,
   names: { own_names: [], other_products: [] },
   trademarks: [],
+  stopped_28_days: 0,
 });
 const text = () => document.body.textContent ?? '';
 type Page = Awaited<ReturnType<typeof renderScreen>>;

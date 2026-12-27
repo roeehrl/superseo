@@ -166,6 +166,7 @@ async function show(ctx: ReadContext, rows: readonly Read[], tells: boolean): Pr
       scored_at: row.scored_at?.toISOString() ?? null,
       reason: reasonsShape.parse(row.reasons)[0]?.reason ?? null,
       risks: risksShape.parse(row.risks),
+      missing_fact: row.missing_fact,
       freshness: freshnessOf(row, ctx.now),
       stale_at: row.stale_at?.toISOString() ?? null,
       posted_at: row.posted_at?.toISOString() ?? null,

@@ -1,7 +1,7 @@
 /** One for each organization: it shares the budget and the person's attention between the products. Chapter 22 section 2. */
 import { z } from 'zod';
 import { defineAgentType, type Rule, type RunAbout, type RunKit, type TurnEvent } from '../../define.ts';
-import { read, referenceOf, rowsOf, textOf } from '../shared.ts';
+import { read, readWhole, referenceOf, rowsOf, textOf } from '../shared.ts';
 
 const byModel: Rule = async () => 'model';
 
@@ -68,7 +68,7 @@ export default defineAgentType({
     async gather(_turn, _about, kit) {
       return {
         reference: [
-          ...referenceOf('The products', await read(kit, 'product.list', {})),
+          ...referenceOf('The products', await readWhole(kit, 'product.list', {})),
           ...referenceOf(
             'The supervisors, with their directives and escalations',
             await read(kit, 'agent.list', {}),
@@ -82,10 +82,10 @@ export default defineAgentType({
           ),
           ...referenceOf(
             'The requests that wait for a person',
-            await read(kit, 'approval.list', { states: ['pending'] }),
+            await readWhole(kit, 'approval.list', { states: ['pending'] }),
           ),
-          ...referenceOf('The connections', await read(kit, 'connection.list', {})),
-          ...referenceOf('The accounts', await read(kit, 'account.list', {})),
+          ...referenceOf('The connections', await readWhole(kit, 'connection.list', {})),
+          ...referenceOf('The accounts', await readWhole(kit, 'account.list', {})),
           ...referenceOf('The runners', await read(kit, 'runner.list', {})),
           ...referenceOf("This window's insights", await read(kit, 'insight.list', { limit: 50 })),
         ],

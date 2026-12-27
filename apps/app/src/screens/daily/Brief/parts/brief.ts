@@ -43,9 +43,6 @@ export function pointsOf(version: Version | null): Points {
   };
 }
 
-export const placeName = ({ name, community }: Pick<Venue, 'name' | 'community'>): string =>
-  community === null || name.includes(community) ? name : `${name}, ${community}`;
-
 export const gateLooks = {
   met: 'fair',
   not_met: 'watch',

@@ -135,6 +135,17 @@ describe('release.record', () => {
     );
   });
 
+  test('keeps when the parity test passed on the commit, or nothing', async () => {
+    const parity_passed_at = at(-1);
+    const told = await app.staff.admin.ok('release.record', {
+      ...input,
+      parity_passed_at: parity_passed_at.toISOString(),
+    });
+    expect(await app.find('releases', told.id)).toMatchObject({ parity_passed_at });
+    const silent = await app.staff.admin.ok('release.record', input);
+    expect(await app.find('releases', silent.id)).toMatchObject({ parity_passed_at: null });
+  });
+
   test('wants the digest of each image, and no release of the runner', async () => {
     const refused = (more: object) =>
       app.staff.admin.refused('release.record', { ...input, ...more } as typeof input);
@@ -142,6 +153,8 @@ describe('release.record', () => {
     expect(await refused({ images: { api: 'latest' } })).toMatchObject({ reason: 'invalid' });
     expect(await refused({ kind: 'runner' })).toMatchObject({ reason: 'invalid', field: 'kind' });
     expect(await refused({ commit_sha: 'main' })).toMatchObject({ field: 'commit_sha' });
+    const parity_passed_at = at(-1).toISOString();
+    expect(await refused({ kind: 'web', parity_passed_at })).toMatchObject({ field: 'parity_passed_at' });
     await app.staff.admin.ok('release.record', {
       kind: 'phone',
       version: '1.0',

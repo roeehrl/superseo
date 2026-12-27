@@ -241,6 +241,19 @@
                                       },
                                       { "type": "null" }
                                     ]
+                                  },
+                                  "standing_approvals": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": { "type": "string", "format": "uuid" },
+                                        "sentence": { "type": "string" },
+                                        "state": { "type": "string", "enum": ["active", "paused"] }
+                                      },
+                                      "required": ["id", "sentence", "state"],
+                                      "additionalProperties": false
+                                    }
                                   }
                                 },
                                 "required": [
@@ -255,14 +268,20 @@
                                   "proposed",
                                   "confirmed",
                                   "rejected",
-                                  "retired"
+                                  "retired",
+                                  "standing_approvals"
                                 ],
                                 "additionalProperties": false
                               }
                             },
-                            "next_cursor": { "type": ["string", "null"] }
+                            "next_cursor": { "type": ["string", "null"] },
+                            "stopped_28_days": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
                           },
-                          "required": ["items", "next_cursor"],
+                          "required": ["items", "next_cursor", "stopped_28_days"],
                           "additionalProperties": false
                         },
                         "outside": { "$ref": "#/components/schemas/Outside" },
@@ -1516,6 +1535,12 @@
                                       },
                                       { "type": "null" }
                                     ]
+                                  },
+                                  "stopped_28_days": {
+                                    "anyOf": [
+                                      { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+                                      { "type": "null" }
+                                    ]
                                   }
                                 },
                                 "required": [
@@ -1527,12 +1552,18 @@
                                   "state",
                                   "from_outside",
                                   "proposed",
-                                  "confirmed"
+                                  "confirmed",
+                                  "stopped_28_days"
                                 ],
                                 "additionalProperties": false
                               }
                             },
                             "next_cursor": { "type": ["string", "null"] },
+                            "stopped_28_days": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
                             "names": {
                               "type": "object",
                               "properties": {
@@ -1626,7 +1657,7 @@
                               }
                             }
                           },
-                          "required": ["items", "next_cursor", "names", "trademarks"],
+                          "required": ["items", "next_cursor", "stopped_28_days", "names", "trademarks"],
                           "additionalProperties": false
                         },
                         "outside": { "$ref": "#/components/schemas/Outside" },

@@ -296,6 +296,25 @@ describe('the page', () => {
     expect(title()).toBe(said);
   });
 
+  it('has the state of the platform in one line', async () => {
+    const drawn = await draw();
+    const board = page.getByTestId('board').textContent;
+    for (const said of [
+      'Outbound sending on',
+      'Browser work on',
+      'Agents of 1 organization stopped',
+      '1 of 8 slots busy',
+      '1 job retrying',
+      'release 2027.01.2',
+    ])
+      expect(board).toContain(said);
+    drawn.unmount();
+    await draw({ 'worker.list': workersOf(), 'kill.list': killsOf({ ...outbound, is_on: true }, browser) });
+    expect(part('board').getByText('Outbound sending stopped')).not.toBeNull();
+    expect(part('board').getByText('Agents running')).not.toBeNull();
+    expect(part('board').getByText('No worker')).not.toBeNull();
+  });
+
   it('has the figures of the time shown, and each queue against its line', async () => {
     await draw();
     expect(page.getByTestId('figure-done').textContent).toContain('160');
@@ -346,9 +365,7 @@ describe('the page', () => {
       within_.getByRole('link', { name }).getAttribute('href');
     expect(href('Codonic', part('job-41'))).toBe(`/customers/${codonic}`);
     expect(href('Every change of a switch')).toBe('/records?group=kill');
-    expect(href('Every retry, mark and cancellation is in the audit log')).toBe(
-      '/records?group=job',
-    );
+    expect(href('Every retry, mark and cancellation is in the audit log')).toBe('/records?group=job');
     expect(href('Stop one mailbox or one organization’s sending')).toBe('/abuse');
   });
 
@@ -604,6 +621,17 @@ describe('the switches', () => {
     await press(drawn, 'set-kill.outbound');
     expect(page.getByText('It is stopped already.')).not.toBeNull();
     expect((page.getByTestId('reason-kill.outbound') as HTMLInputElement).value).toBe('A bad release');
+  });
+
+  it('show one that only the ops tool sets, with nothing to press', async () => {
+    const readOnly = switchOf('read_only', { name: 'Read only', does: 'Refuses every change' });
+    await draw({ 'kill.list': killsOf(outbound, browser, readOnly) });
+    const one = part('switch-read_only');
+    expect(one.getByText('Refuses every change')).not.toBeNull();
+    expect(one.getByText('Only the ops tool on the server changes it.')).not.toBeNull();
+    expect(one.queryByRole('button')).toBeNull();
+    // It is no organization's stop.
+    expect(page.getByText('The agents of every organization run.')).not.toBeNull();
   });
 
   it('say that the settings of the server hold one off', async () => {

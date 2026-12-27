@@ -11,6 +11,7 @@ import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import type { Rule, RunAbout, RunKit, TurnDefinition } from '../../define.ts';
 import { findingsOf } from '../planner/index.ts';
 import { daysFrom, numberOf, type Row, read, readAll, rowOf, rowsOf, textOf } from '../shared.ts';
+import { recordedIn } from './captures.ts';
 import { hands } from './hands.ts';
 import { answersByItself, planInsideCaps, proposeStanding } from './standing.ts';
 
@@ -66,42 +67,76 @@ const lookAround: Rule = async (event, about, kit) => {
   return hand.verdict;
 };
 
+/** The supervisor's own note of the sources that came in while a Learner read others. It is one note, kept up to date. */
+const waitsForLearner = 'Sources that wait until the Learner is done:';
+const idPattern = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+/** So many ids a note has room for. */
+const mostWaiting = 90;
+
+async function waitingSources(about: RunAbout, kit: RunKit) {
+  const notes = await readAll(kit, 'agent.note_list', { product_id: about.productId });
+  const note = notes.find(({ body }) => typeof body === 'string' && body.startsWith(waitsForLearner)) ?? null;
+  const ids: readonly string[] = textOf(note, 'body')?.match(idPattern) ?? [];
+  return {
+    ids,
+    async keep(left: readonly string[]): Promise<void> {
+      if (left.length === ids.length && left.every((id) => ids.includes(id))) return;
+      const note_id = textOf(note, 'note_id');
+      await kit.call('agent.note_save', {
+        ...(note_id === null ? { product_id: about.productId } : { note_id }),
+        body: `${waitsForLearner} ${left.length === 0 ? 'none' : left.slice(-mostWaiting).join(', ')}.`,
+      });
+    },
+  };
+}
+
 /**
  * A source that nobody read yet is read by the Learner. One Learner works on a product at a time: while it reads
- * other sources the new one waits, and `readWhatWaits` takes it up.
+ * other sources the new one is noted, and `readWhatWaits` takes it up. The source itself does not tell: a repository
+ * that was changed looks like one that was never read, and one that could not be read looks the same.
  */
 const learnSource: Rule = async (event, about, kit) => {
   const { id } = event.record;
   const sources = await readAll(kit, 'source.list', { product_id: about.productId });
   if (sources.find((source) => source.id === id)?.read_state !== 'pending') return 'settled';
-  const hand = hands(kit);
-  await hand.call('product.learn', { product_id: about.productId, source_id: id }, ['state']);
-  return hand.verdict;
+  const answer = await kit.call('product.learn', { product_id: about.productId, source_id: id });
+  if (answer.status !== 'refused') return 'settled';
+  if (answer.refusal.reason !== 'state') return 'model';
+  const waiting = await waitingSources(about, kit);
+  await waiting.keep([...waiting.ids.filter((one) => one !== id), id]);
+  return 'settled';
 };
 
-/** The next source that came in while this Learner read others. */
-async function readWhatWaits(ended: Row, about: RunAbout, kit: RunKit) {
-  const since = Date.parse(textOf(ended, 'started_at') ?? '');
-  const sources = await readAll(kit, 'source.list', {
-    product_id: about.productId,
-    read_states: ['pending'],
-  });
-  // One that was there and could not be read says so itself, and is not tried for ever.
-  const next = sources.find((source) => Date.parse(textOf(rowOf(source, 'added'), 'at') ?? '') > since);
-  if (next === undefined) return 'settled' as const;
-  const hand = hands(kit);
-  await hand.call('product.learn', { product_id: about.productId, source_id: next.id }, ['state']);
-  return hand.verdict;
+/** The next source that came in while this Learner read others. Each is tried once, so that a bad one ends it. */
+async function readWhatWaits(about: RunAbout, kit: RunKit) {
+  const waiting = await waitingSources(about, kit);
+  if (waiting.ids.length === 0) return 'settled' as const;
+  const sources = await readAll(kit, 'source.list', { product_id: about.productId });
+  // One that was removed meanwhile is not read.
+  const [next, ...rest] = waiting.ids.filter((one) => sources.some(({ id }) => id === one));
+  if (next === undefined) {
+    await waiting.keep([]);
+    return 'settled' as const;
+  }
+  const answer = await kit.call('product.learn', { product_id: about.productId, source_id: next });
+  // A person started a Learner on something else since. When that one is done it is asked for again.
+  await waiting.keep(answer.status === 'refused' ? [next, ...rest] : rest);
+  return answer.status === 'refused' && answer.refusal.reason !== 'state'
+    ? ('model' as const)
+    : ('settled' as const);
 }
 
 /** The Planner starts when the last of the audits and the research came back, also where one of them failed. */
 const planWhenAllAreBack: Rule = async (event, about, kit) => {
   const ended = (await read(kit, 'run.get', { run_id: event.record.id }))?.data ?? null;
-  if (ended?.agent_type === 'learner') return readWhatWaits(ended, about, kit);
-  if (ended === null || !['auditor', 'researcher'].includes(String(ended.agent_type))) return 'settled';
+  if (ended?.agent_type === 'learner') return readWhatWaits(about, kit);
+  if (ended === null || !['auditor', 'researcher', 'planner'].includes(String(ended.agent_type)))
+    return 'settled';
   const of = { product_id: about.productId };
   const product = (await read(kit, 'product.get', of))?.data ?? null;
   if (textOf(product, 'state') !== 'planning') return 'settled';
+  // Its first item moves the product on. With none, only its result says what it turned down and what it lacks.
+  if (ended.agent_type === 'planner') return ended.state === 'done' ? 'model' : 'settled';
   const since = textOf(product, 'state_changed_at');
   const listed = await readAll(kit, 'run.list', {
     ...of,
@@ -483,29 +518,22 @@ const answerObjection: Rule = async (event, about, kit) => {
 
 /**
  * The pictures and videos of a recorded scene become assets. The Operator's run cannot do it: its broker stores the
- * last files as the session closes, so they are there when the session is finished and not when the run is.
+ * last files as the session closes, so they are there when the session is over and not when the run is. Each file is
+ * stored as it is made, so a session that was stopped or failed leaves good ones too.
  */
 const keepCaptures: Rule = async (event, about, kit) => {
-  const session = (await read(kit, 'browser.session_get', { session_id: event.record.id }))?.data ?? null;
-  const task_id = textOf(rowOf(session, 'task'), 'id');
-  if (task_id === null) return 'settled';
-  const task = (await read(kit, 'task.get', { task_id }))?.data ?? null;
-  if (task?.kind !== 'stores.asset_capture') return 'settled';
-  const of = { product_id: about.productId };
-  const plan = (await read(kit, 'asset.capture_plan_get', of))?.data ?? null;
-  const scene = rowsOf(plan, 'scenes').find(({ id }) => id === rowOf(task, 'record')?.id);
-  const run_id = textOf(rowOf(scene, 'last_run'), 'run_id');
-  if (run_id === null) return 'settled';
-  const files = await readAll(kit, 'file.list', { ...of, kind: 'capture' });
-  const ofScene = files.filter((file) => file.run_id === run_id);
+  const { files } = await recordedIn(event.record.id, about, kit);
   const hand = hands(kit);
-  for (const { file_id, state } of ofScene) {
+  for (const { file_id, state } of files) {
     // One that is an asset already is saved as the same asset again.
     if (state === 'ready')
-      await hand.call('asset.save', { ...of, content: { file_id, made_how: 'captured' } });
+      await hand.call('asset.save', {
+        product_id: about.productId,
+        content: { file_id, made_how: 'captured' },
+      });
   }
   // What did not come is told on the plan, and somebody has to decide whether the scene is recorded again.
-  return ofScene.every(({ state }) => state === 'ready') ? hand.verdict : 'model';
+  return files.every(({ state }) => state === 'ready') ? hand.verdict : 'model';
 };
 
 const learn: Rule = async (_event, about, kit) => {
@@ -530,6 +558,8 @@ export const rules: TurnDefinition['rules'] = {
   'plan_item.disputed': replan,
   'insight.disputed': answerObjection,
   'session.finished': keepCaptures,
+  'session.stopped': keepCaptures,
+  'session.failed': keepCaptures,
   'campaign.confirmed': byModel,
   'campaign.finished': endItsStanding,
   'campaign.discarded': endItsStanding,

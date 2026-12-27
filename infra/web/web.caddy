@@ -7,7 +7,9 @@
 #
 # The arguments: the folder of the build, the host of the API that this app calls, and the host of the file
 # store. WEBPUSH_PUBLIC_KEY in the environment of Caddy is the public half of the key that the worker signs a push
-# for a browser with, the same as the servers have. Without it no browser can turn its notices on.
+# for a browser with, the same as the servers have. Without it no browser can turn its notices on. CANCEL_URL is where a
+# customer cancels a purchase, at the payment provider: the sign-in page links to it, also while the API is away. Empty:
+# nothing is sold, and there is no link.
 # The end-to-end tests read the headers from this file and fail on whatever a page of theirs is refused.
 (web_app) {
 	root * {args[0]}
@@ -28,11 +30,11 @@
 	# By itself: in the block above it would put the whole block off to the end, and an answer 404 would have none.
 	header -Server
 
-	# One build serves every installation: this tells it where its API is, and the key of its push.
+	# One build serves every installation: this tells it where its API is, the key of its push, and where a purchase is cancelled.
 	handle /config.json {
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control "no-store"
-		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}"}`
+		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}","cancel_url":"{$CANCEL_URL}"}`
 	}
 
 	# The name of a built file has a hash of what is in it. One that is missing is missing: with the page in its

@@ -84,14 +84,20 @@ export function Mailboxes({ read }: { read: Read<DataOf<'main', 'outreach.mailbo
 const trips = { mail_health: 'inbox.trip.mail_health', complaint: 'inbox.trip.complaint' } as const;
 
 /** Chapter 28 section 2.4: the trips that a reply and a mailbox set off. */
-export function Tripped({ standings }: { standings: readonly Standing[] }) {
+export function Tripped({
+  standings,
+  anchor = 'tripped',
+}: {
+  standings: readonly Standing[];
+  anchor?: string;
+}) {
   const { t } = useWords();
   const go = useGo();
   return standings.map(({ id, state, paused, sentence }) => {
     const trip = paused?.trip;
     if (state !== 'paused' || (trip !== 'mail_health' && trip !== 'complaint')) return null;
     return (
-      <Note key={id} state="watch" title={t(trips[trip])} anchor={`tripped-${id}`}>
+      <Note key={id} state="watch" title={t(trips[trip])} anchor={`${anchor}-${id}`}>
         <Stack gap={4}>
           {paused?.says == null ? null : <Text>{paused.says}</Text>}
           <Link href={go.to('StandingApprovalDetail', { standing: id })}>{sentence}</Link>

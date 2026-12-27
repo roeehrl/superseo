@@ -537,6 +537,7 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "used_names": { "type": "array", "items": { "type": "string" } },
                                   "product_ids": {
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
@@ -769,6 +770,7 @@
                                   "external_name",
                                   "access",
                                   "used_for",
+                                  "used_names",
                                   "product_ids",
                                   "last_checked_at",
                                   "last_ok_at",
@@ -939,6 +941,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "used_names": { "type": "array", "items": { "type": "string" } },
                             "product_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -1388,6 +1391,7 @@
                             "external_name",
                             "access",
                             "used_for",
+                            "used_names",
                             "product_ids",
                             "last_checked_at",
                             "last_ok_at",
@@ -1661,6 +1665,7 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "used_names": { "type": "array", "items": { "type": "string" } },
                                 "product_ids": {
                                   "type": "array",
                                   "items": { "type": "string", "format": "uuid" }
@@ -1893,6 +1898,7 @@
                                 "external_name",
                                 "access",
                                 "used_for",
+                                "used_names",
                                 "product_ids",
                                 "last_checked_at",
                                 "last_ok_at",
@@ -2111,6 +2117,7 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "used_names": { "type": "array", "items": { "type": "string" } },
                                 "product_ids": {
                                   "type": "array",
                                   "items": { "type": "string", "format": "uuid" }
@@ -2343,6 +2350,7 @@
                                 "external_name",
                                 "access",
                                 "used_for",
+                                "used_names",
                                 "product_ids",
                                 "last_checked_at",
                                 "last_ok_at",
@@ -2556,6 +2564,7 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "used_names": { "type": "array", "items": { "type": "string" } },
                                   "product_ids": {
                                     "type": "array",
                                     "items": { "type": "string", "format": "uuid" }
@@ -2788,6 +2797,7 @@
                                   "external_name",
                                   "access",
                                   "used_for",
+                                  "used_names",
                                   "product_ids",
                                   "last_checked_at",
                                   "last_ok_at",
@@ -2981,6 +2991,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "used_names": { "type": "array", "items": { "type": "string" } },
                             "product_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -3430,6 +3441,7 @@
                             "external_name",
                             "access",
                             "used_for",
+                            "used_names",
                             "product_ids",
                             "last_checked_at",
                             "last_ok_at",
@@ -3616,6 +3628,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "used_names": { "type": "array", "items": { "type": "string" } },
                             "product_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -3848,6 +3861,7 @@
                             "external_name",
                             "access",
                             "used_for",
+                            "used_names",
                             "product_ids",
                             "last_checked_at",
                             "last_ok_at",
@@ -4027,6 +4041,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "used_names": { "type": "array", "items": { "type": "string" } },
                             "product_ids": {
                               "type": "array",
                               "items": { "type": "string", "format": "uuid" }
@@ -4259,6 +4274,7 @@
                             "external_name",
                             "access",
                             "used_for",
+                            "used_names",
                             "product_ids",
                             "last_checked_at",
                             "last_ok_at",

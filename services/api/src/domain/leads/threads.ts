@@ -96,6 +96,7 @@ interface Around {
   readonly version_body: string | null;
   readonly check_state: string | null;
   readonly written_at: Date | null;
+  readonly cost_micros: string | null;
   readonly checks_passed: number;
   readonly checks_of: number;
   readonly request_id: string | null;
@@ -121,6 +122,8 @@ async function readAround(ctx: ReadContext, ids: readonly string[]) {
         order by n.happened_at desc, x.position desc limit 1) as to_step,
       f.r2_key as body_key, d.state as draft_state, v.id as version_id, v.version, v.body as version_body,
       v.check_state, v.created_at as written_at,
+      (select r.spent_micros from runs r where r.org_id = t.org_id and r.id = v.run_id
+        and v.author_kind = 'platform_agent') as cost_micros,
       (select count(*)::int from guardrail_checks c where c.org_id = t.org_id and c.draft_version_id = v.id
         and c.result in ('pass', 'overridden')) as checks_passed,
       (select count(*)::int from guardrail_checks c where c.org_id = t.org_id and c.draft_version_id = v.id)
@@ -246,6 +249,7 @@ async function readThreads(ctx: ReadContext, rows: readonly ThreadRow[]): Promis
               state: held.draft_state as NonNullable<ShownThread['answer']>['state'],
               words: (held.version_body ?? '').split(/\s+/).filter((word) => word !== '').length,
               written_at: held.written_at,
+              cost_micros: held.cost_micros === null ? null : Number(held.cost_micros),
               check_state: held.check_state as NonNullable<ShownThread['answer']>['check_state'],
               checks: { passed: held.checks_passed, of: held.checks_of },
               request:

@@ -133,8 +133,9 @@ function Editor({
 
 /** What the checks said of it, what it rests on, and what it goes without. */
 function Rests({ thread, draft }: { thread: FullThread; draft: Draft }) {
-  const { t, locale } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
+  const cost = thread.answer?.cost_micros ?? null;
   const version = draft.versions.find(({ id }) => id === thread.answer?.version_id);
   if (version === undefined) return null;
   const stopped = version.checks.flatMap((check) =>
@@ -161,6 +162,11 @@ function Rests({ thread, draft }: { thread: FullThread; draft: Draft }) {
           {t('inbox.reply.left_out', { claim })}
         </Text>
       ))}
+      {cost === null ? null : (
+        <Text size="small" tone="dim">
+          {t('inbox.reply.cost', { cost: format.money(cost) })}
+        </Text>
+      )}
       {version.run_id === null ? null : (
         <Row>
           <Link href={go.to('RunDetail', { run: version.run_id })} size="small">

@@ -65,14 +65,14 @@ function One({ org, plans, onRead }: { org: string; plans: readonly Plan[]; onRe
               <Stack>
                 <PlanCard detail={detail} plans={plans} />
                 <Switches org={detail} />
-                <Notes detail={detail} />
                 <Changes org={org} />
+                <Notes detail={detail} />
               </Stack>
             }
           >
             <Stack>
-              <Limits detail={detail} />
               <WhatItSees org={org} name={detail.name} />
+              <Limits detail={detail} />
               <RunningAlone alone={detail.running_alone} />
               <Delete detail={detail} />
             </Stack>

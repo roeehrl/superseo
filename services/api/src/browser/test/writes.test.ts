@@ -4,6 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { buildFile } from '@superseo/testing/builders/mcp_events_platform';
+import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAsset } from '@superseo/testing/builders/stores_oss';
 import type { FakeBroker } from '@superseo/testing/fakes/browser-broker';
@@ -20,8 +21,7 @@ import {
   switchOn,
   thePost,
 } from '../../../test/routes/main/browser/world.ts';
-import { findSession } from '../../domain/browser/records.ts';
-import { asksWhetherSent, settleWrite, type WasSent } from '../../domain/browser/settling.ts';
+import { asksWhetherSent } from '../../domain/browser/settling.ts';
 import { itemOf, onceOf, prepareWrite, textWasApproved, writeOnPage } from '../../domain/browser/writing.ts';
 import { codonic } from '../../testing.ts';
 import { asHandler, cloudOf, createLiveApp, endAll, type LiveApp, signedInAt } from './world.ts';
@@ -85,32 +85,34 @@ const saysNothing = (cloud: FakeBroker) =>
     await cloud.step(session_id, line);
     return { outcome: 'hand_off', reason: 'outside_payload', detail: unclear, origin, was_pressed: true };
   });
-/** What `browser.handoff_return` does with the word of the person. */
-const settle = (id: string, said: WasSent | null) =>
-  asHandler(live, async (ctx) => settleWrite(ctx, await findSession(ctx, id), said));
+/** The person takes the keyboard, looks on the site and hands the session back with their word. */
+const take = (handoff_id: string) => live.app.as.member.ok('browser.handoff_take', { handoff_id });
+const giveBack = (handoff_id: string, said: { was_sent?: boolean; url?: string } = {}) =>
+  live.app.as.member.ok('browser.handoff_return', { handoff_id, ...said });
+const notGivenBack = (handoff_id: string, said: { was_sent?: boolean; url?: string } = {}) =>
+  live.app.as.member.refused('browser.handoff_return', { handoff_id, ...said });
 const asks = (id: string) => asHandler(live, (ctx) => asksWhetherSent(ctx, id));
 
 describe('a press whose end nobody knows', () => {
   it('is asked of the person, and what was sent gets its post, its used approval and the end of its task', async () => {
-    const { cloud, id, signedIn, approval, input } = await pressed();
+    const { cloud, id, signedIn, approval, input, handoff_id } = await pressed();
     expect(await live.app.find('approvals', approval.id)).toMatchObject({
       state: 'approved',
       sending_since: null,
     });
     expect(await asks(id)).toBe(true);
-    await expect(settle(id, null)).rejects.toMatchObject({
-      refusal: { reason: 'invalid', field: 'was_sent' },
-    });
+    await take(handoff_id);
+    expect(await notGivenBack(handoff_id)).toMatchObject({ reason: 'invalid', field: 'was_sent' });
     // An address of another site is none of this post.
-    await expect(settle(id, { was_sent: true, url: 'https://elsewhere.example/1' })).rejects.toMatchObject({
-      refusal: { reason: 'invalid', field: 'url' },
-    });
+    const elsewhere = { was_sent: true, url: 'https://elsewhere.example/1' };
+    expect(await notGivenBack(handoff_id, elsewhere)).toMatchObject({ reason: 'invalid', field: 'url' });
     expect(await live.app.find('approvals', approval.id)).toMatchObject({ state: 'approved' });
 
     const url = `${origin}/posts/found`;
-    const settled = await settle(id, { was_sent: true, url });
-    expect(settled).toEqual({ was_sent: true, placement_id: expect.any(String) });
-    expect(await live.app.find('placements', settled?.placement_id ?? '')).toMatchObject({
+    await giveBack(handoff_id, { was_sent: true, url });
+    const [placed, ...more] = await lookUp<{ id: string }>('placements', 'approval_id', approval.id);
+    expect(more).toEqual([]);
+    expect(placed).toMatchObject({
       state: 'recorded',
       url,
       is_shared_url: false,
@@ -122,21 +124,19 @@ describe('a press whose end nobody knows', () => {
     expect(await live.app.find('tasks', signedIn.task.id)).toMatchObject({ state: 'done' });
     // Once is enough, and nothing presses it again.
     expect(await asks(id)).toBe(false);
-    expect(await settle(id, { was_sent: false })).toBeNull();
-    await change(live.app, 'browser_sessions', id, { state: 'running' });
     expect(await live.app.as.member.ok('browser.act', input)).toMatchObject({
       state: 'done',
-      placement_id: settled?.placement_id,
+      placement_id: placed?.id,
     });
     expect(cloud.askedFor('act')).toHaveLength(1);
   });
 
   it('is done once more when the person says that it was not sent', async () => {
     const { cloud, id, approval, input, handoff_id } = await pressed();
-    expect(await settle(id, { was_sent: false })).toEqual({ was_sent: false, placement_id: null });
+    await take(handoff_id);
+    await giveBack(handoff_id, { was_sent: false });
     expect(await asks(id)).toBe(false);
-    await live.app.as.member.ok('browser.handoff_take', { handoff_id });
-    await live.app.as.member.ok('browser.handoff_return', { handoff_id });
+    expect(await lookUp('placements', 'approval_id', approval.id)).toEqual([]);
     cloud.on('act', async ({ session_id, once, address, again }) => {
       expect(again).toBe(true);
       const url = `${address}/posted`;
@@ -150,22 +150,17 @@ describe('a press whose end nobody knows', () => {
   });
 
   it('is asked again of the next session of the item, and never pressed there', async () => {
-    const { cloud, id, approval, handoff_id } = await pressed();
-    await live.app.as.member.ok('browser.handoff_take', { handoff_id });
-    await live.app.as.member.ok('browser.handoff_return', { handoff_id });
-    const again = await live.app.as.member.ok('browser.act', {
-      ...thePost(id),
-      ...(await inputOf(approval.id)),
-    });
-    expect(again).toMatchObject({ state: 'handoff' });
+    const { cloud, approval, input } = await pressed();
+    // Nobody took the hand-off, and its session is over.
+    await endAll(live);
+    const { id } = await live.app.as.member.ok('browser.session_open', { approval_id: approval.id });
+    await live.port.wake(org_id);
+    await inState(id, 'running');
+    const again = await live.app.as.member.ok('browser.act', { ...input, session_id: id });
+    expect(again).toMatchObject({ state: 'handoff', session_id: id });
     expect(cloud.askedFor('act')).toHaveLength(1);
     expect(await asks(id)).toBe(true);
   });
-  const inputOf = async (approvalId: string) => {
-    const approval = await live.app.find('approvals', approvalId);
-    const version = await live.app.find('draft_versions', approval?.draft_version_id ?? '');
-    return { fields: [{ name: 'Text', value: version?.body ?? '' }], draft_version_id: version?.id };
-  };
 
   it('says nothing of what is only a page of a form', async () => {
     const cloud = await cloudOf(live);
@@ -175,8 +170,11 @@ describe('a press whose end nobody knows', () => {
     await inState(id, 'running');
     saysNothing(cloud);
     const press = { session_id: id, address: page, fields: [], control: 'Next' };
-    expect(await live.app.as.member.ok('browser.act', press)).toMatchObject({ state: 'handoff' });
-    expect(await settle(id, { was_sent: true })).toEqual({ was_sent: true, placement_id: null });
+    const { handoff_id, state } = await live.app.as.member.ok('browser.act', press);
+    expect(state).toBe('handoff');
+    await take(handoff_id ?? '');
+    await giveBack(handoff_id ?? '', { was_sent: true });
+    expect(await asks(id)).toBe(false);
     expect(await lookUp('placements', 'task_id', task.id)).toEqual([]);
   });
 });
@@ -363,7 +361,7 @@ describe('a sign-in by a person', () => {
     });
     await live.app.as.member.ok('browser.handoff_take', { handoff_id });
     const profile = async () => live.app.find('browser_profiles', (await session(id))?.profile_id ?? '');
-    return { cloud, id, handoff_id, profile };
+    return { cloud, id, handoff_id, profile, account };
   }
   const giveBack = (handoff_id: string) =>
     live.app.as.member.refused('browser.handoff_return', { handoff_id });
@@ -386,6 +384,25 @@ describe('a sign-in by a person', () => {
     shows = 'signed_in';
     await live.app.as.member.ok('browser.handoff_return', { handoff_id });
     expect(await profile()).toMatchObject({ state: 'ready' });
+  });
+
+  it('ends the tasks that asked for it, also one that names the account and no profile', async () => {
+    const { handoff_id, account } = await signingIn();
+    const { id: product_id } = await buildProduct(live.app.build, { org_id });
+    const asked = (record_id: string) =>
+      buildTask(live.app.build, {
+        org_id,
+        product_id,
+        kind: 'communities.account_setup',
+        state: 'needs_person',
+        queue_group: 'unblock',
+        record_kind: 'account',
+        record_id,
+      });
+    const [mine, other] = [await asked(account.id), await asked((await buildSignedIn(live.app)).account.id)];
+    await live.app.as.member.ok('browser.handoff_return', { handoff_id });
+    expect(await live.app.find('tasks', mine.id)).toMatchObject({ state: 'done' });
+    expect(await live.app.find('tasks', other.id)).toMatchObject({ state: 'needs_person' });
   });
 
   it('counts by the word of the person where the page tells nothing, once they said it twice', async () => {

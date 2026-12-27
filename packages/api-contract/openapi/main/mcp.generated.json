@@ -363,6 +363,27 @@
                                 "required": ["name", "covers", "count"],
                                 "additionalProperties": false
                               }
+                            },
+                            "build": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "version": { "type": "string" },
+                                    "commit_sha": { "type": "string" },
+                                    "released_at": { "type": "string", "format": "date-time" },
+                                    "parity_passed_at": {
+                                      "anyOf": [
+                                        { "type": "string", "format": "date-time" },
+                                        { "type": "null" }
+                                      ]
+                                    }
+                                  },
+                                  "required": ["version", "commit_sha", "released_at", "parity_passed_at"],
+                                  "additionalProperties": false
+                                },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": ["items", "next_cursor", "total", "groups"],
@@ -496,6 +517,39 @@
                               "type": "object",
                               "propertyNames": { "type": "string" },
                               "additionalProperties": {}
+                            },
+                            "calls": {
+                              "type": "object",
+                              "properties": {
+                                "since": { "type": "string", "format": "date-time" },
+                                "total": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "by_caller": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": ["person", "person_agent", "platform_agent", "job", "support"]
+                                      },
+                                      "count": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      }
+                                    },
+                                    "required": ["kind", "count"],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "counts_people": { "type": "boolean" }
+                              },
+                              "required": ["since", "total", "by_caller", "counts_people"],
+                              "additionalProperties": false
                             }
                           },
                           "required": [

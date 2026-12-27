@@ -71,6 +71,14 @@ function isInRole(entry: OperationEntry, server: Server, caller: ApiCaller): boo
     : adminRoleReaches(caller.role as AdminRole, entry.role as AdminRole);
 }
 
+/** Whether this caller may call the operation: by its role, and an agent by its level or its type too. */
+export function mayCall(server: Server, caller: ApiCaller, name: string): boolean {
+  const entry = (registries[server].operations as readonly OperationEntry[]).find(
+    (line) => line.name === name,
+  );
+  return entry !== undefined && isListed(entry, server, caller) && isInRole(entry, server, caller);
+}
+
 function lineOf<Role extends string>(entry: OperationEntry<Role>, server: Server, caller: ApiCaller) {
   const line = entry as OperationEntry;
   return {

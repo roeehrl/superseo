@@ -320,7 +320,7 @@ const pausedBy = {
 function useWhyClosed(thread: Thread, agent: Agent | undefined): string | null {
   const { t } = useWords();
   if (thread.archived_at !== null) return t('chats.composer.archived');
-  if (!thread.may_write) return t('chats.composer.read_only');
+  if (!thread.may_write) return t(thread.is_mine ? 'chats.composer.no_product' : 'chats.composer.read_only');
   if (thread.paused_by !== null) return t(pausedBy[thread.paused_by]);
   const today = agent?.today;
   if (today != null && today.budget_micros !== null && today.cost_micros >= today.budget_micros)

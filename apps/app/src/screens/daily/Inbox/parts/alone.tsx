@@ -4,8 +4,23 @@ import { ListReading, Reading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside, WentOutByItself } from '@superseo/screens/records';
-import { Button, Card, Chip, Empty, Link, List, ListRow, Mono, Row, Stack, Strong, Text } from '@superseo/ui';
-import { kindLooks, type Standing } from './inbox.ts';
+import {
+  Button,
+  Card,
+  Chip,
+  Empty,
+  Link,
+  List,
+  ListRow,
+  Mono,
+  Prose,
+  Row,
+  Stack,
+  Strong,
+  Text,
+} from '@superseo/ui';
+import { useState } from 'react';
+import { beginning, kindLooks, type Standing } from './inbox.ts';
 import { useDone } from './threads.tsx';
 
 const { useRead, useReadPages, useParams, useGo } = screenHooks('Inbox');
@@ -15,9 +30,44 @@ interface OfProduct {
 }
 type Reply = DataOf<'main', 'placement.reply_list'>['items'][number];
 
+/** One answer that left: how it begins, and all of it on request. */
+function LeftItem({ item }: { item: DataOf<'main', 'standing.release_list'>['items'][number] }) {
+  const { t, format } = useWords();
+  const [isShown, setShown] = useState(false);
+  const { id, title, text, body, left_at } = item;
+  const isCut = text !== null && text.length > text.start.length;
+  return (
+    <Stack gap={4} anchor={`left-${id}`} label={title}>
+      <Strong>{title}</Strong>
+      {isShown && body !== null ? (
+        <Prose>{body}</Prose>
+      ) : text === null ? null : (
+        <Text size="control">{isCut ? t('inbox.alone.length', { start: text.start }) : text.start}</Text>
+      )}
+      <Row wrap gap={8}>
+        {left_at === null ? null : (
+          <Text size="small" tone="faint">
+            {t('inbox.alone.left', { at: format.dateTime(left_at) })}
+          </Text>
+        )}
+        {body === null || !isCut ? null : (
+          <Button
+            label={t(isShown ? 'inbox.thread.hide' : 'inbox.thread.show')}
+            name={`${t(isShown ? 'inbox.thread.hide' : 'inbox.thread.show')}: ${title}`}
+            kind="ghost"
+            size="small"
+            anchor={`show-left-${id}`}
+            onPress={() => setShown(!isShown)}
+          />
+        )}
+      </Row>
+    </Stack>
+  );
+}
+
 /** The answers that left under one standing approval, each with its text. */
 function LeftUnder({ standing }: { standing: Standing }) {
-  const { t, format } = useWords();
+  const { t } = useWords();
   const read = useRead(
     'standing.release_list',
     { standing_approval_id: standing.id, state: 'left', limit: 5 },
@@ -33,22 +83,8 @@ function LeftUnder({ standing }: { standing: Standing }) {
           <Text size="small" tone="faint">
             {t('inbox.alone.count', { count: counts.left })}
           </Text>
-          {items.map(({ id, title, text, left_at }) => (
-            <Stack key={id} gap={0}>
-              <Strong>{title}</Strong>
-              {text === null ? null : (
-                <Text size="control">
-                  {text.length > text.start.length
-                    ? t('inbox.alone.length', { start: text.start })
-                    : text.start}
-                </Text>
-              )}
-              {left_at === null ? null : (
-                <Text size="small" tone="faint">
-                  {t('inbox.alone.left', { at: format.dateTime(left_at) })}
-                </Text>
-              )}
-            </Stack>
+          {items.map((item) => (
+            <LeftItem key={item.id} item={item} />
           ))}
         </Stack>
       )}
@@ -135,7 +171,22 @@ export function HandledAlone({
       </ListReading>
       <Stack gap={12} pad={16}>
         <Strong>{t('inbox.alone.answers')}</Strong>
-        <ListReading read={standings} empty={<Text size="control">{t('inbox.alone.no_standing')}</Text>}>
+        <ListReading
+          read={standings}
+          empty={
+            <Stack gap={8}>
+              <Text size="control">{t('inbox.alone.no_standing')}</Text>
+              <Row>
+                <Button
+                  label={t('inbox.alone.make_standing')}
+                  size="small"
+                  anchor="make-standing"
+                  href={go.to('StandingApprovals')}
+                />
+              </Row>
+            </Stack>
+          }
+        >
           {(items) => items.map((standing) => <LeftUnder key={standing.id} standing={standing} />)}
         </ListReading>
       </Stack>
@@ -191,7 +242,7 @@ export function UnderPosts({ ofProduct }: { ofProduct: OfProduct | null }) {
                   }
                 >
                   <Stack gap={4}>
-                    {said === undefined ? null : <Outside text={said} short />}
+                    {said === undefined ? null : <Outside text={beginning(said)} short />}
                     <Row>
                       <Button
                         label={t('inbox.community.open')}

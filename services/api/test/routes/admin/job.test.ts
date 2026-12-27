@@ -4,8 +4,9 @@ import { jobs as jobManifest } from '@superseo/api-contract/manifest/jobs';
 import { insteadOfRetry, queueOfKind, retriedAfterGivingUp } from '@superseo/api-contract/ops/admin/job';
 import type { WorkerRecord } from '@superseo/api-contract/ops/admin/worker';
 import { prepareQueue } from '@superseo/db/queue';
-import { buildJobAck } from '@superseo/testing/builders/mcp_events_platform';
+import { buildJobAck, buildSupportSession } from '@superseo/testing/builders/mcp_events_platform';
 import { buildNotification, buildNotificationDelivery } from '@superseo/testing/builders/tenancy';
+import { sessionOf } from '@superseo/testing/world';
 import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { dropWorkerRecord, keepWorkerRecord } from '../../../src/domain/fleet/workers.ts';
@@ -357,6 +358,39 @@ describe('the notifier in job.list', () => {
         reason: 'not_found',
       });
     }
+  });
+});
+
+describe('jobs inside "View as"', () => {
+  test('are those of its one organization, and those of nobody', async () => {
+    const own = await failed();
+    const other = await failed({ org_id: tidewater.id });
+    const { id: supportSessionId } = await buildSupportSession(app.build, {
+      identity_id: staff.owner.identityId,
+      org_id: codonic.id,
+      org_name: 'Codonic',
+    });
+    const caller = await app.admin.api.identify(
+      { kind: 'session', value: sessionOf(staff.owner.identityId) },
+      { supportSessionId },
+    );
+    if (caller.kind !== 'support') throw new Error('No session is open');
+    const session = app.adminCaller(caller);
+    const { items } = await session.ok('job.list', { limit: 100 });
+    expect(items.map(({ id }) => id)).toContain(own);
+    expect(items.map(({ id }) => id)).not.toContain(other);
+    expect(new Set(items.map(({ org_id }) => org_id))).not.toContain(tidewater.id);
+    for (const org_id of [undefined, codonic.id, tidewater.id]) {
+      expect((await session.refused('job.get', { org_id, job_id: other })).reason).toBe('not_found');
+    }
+    expect(await session.ok('job.get', { org_id: codonic.id, job_id: own })).toMatchObject({ id: own });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('support_sessions')
+        .set({ ended_at: app.clock.now(), how_ended: 'by_hand', ended_by: staff.owner.identityId })
+        .where('id', '=', supportSessionId)
+        .execute(),
+    );
   });
 });
 

@@ -404,7 +404,8 @@
                       },
                       "content_type": { "type": "string", "maxLength": 100 },
                       "size_bytes": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
-                      "product_id": { "type": "string", "format": "uuid" }
+                      "product_id": { "type": "string", "format": "uuid" },
+                      "file_id": { "type": "string", "format": "uuid" }
                     },
                     "required": ["name", "content_type", "size_bytes"],
                     "additionalProperties": false
@@ -445,7 +446,7 @@
                             },
                             "expires_at": { "type": "string", "format": "date-time" }
                           },
-                          "required": ["file_id", "upload_url", "upload_headers", "max_bytes", "expires_at"],
+                          "required": ["file_id", "upload_headers", "max_bytes", "expires_at"],
                           "additionalProperties": false
                         },
                         "outside": { "$ref": "#/components/schemas/Outside" },

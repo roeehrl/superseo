@@ -96,6 +96,29 @@ describe('the Outreach agent', () => {
     expect(types.inputs('lead.add')).toMatchObject([{ source: 'found', source_url: page, name: 'Firm' }]);
   });
 
+  it('keeps where a lead sits and how many work there, each with its page, and nothing that no page says', async () => {
+    const city = { name: 'Bergen', page };
+    const found = { name: 'Firm', kind: 'buyer', domain: 'firm.example', found_on: page, facts: [trait()] };
+    types.world.script('outreach.qualify', {
+      output: {
+        leads: [
+          { ...found, city, people: { count: 11, page } },
+          { ...found, name: 'Other', city },
+        ],
+      },
+    });
+    await types.run('outreach', { audience_id: id() }, 'find');
+    const [first, second] = types.inputs('lead.add');
+    expect(first).toMatchObject({
+      city: 'Bergen',
+      city_source_url: page,
+      people_count: 11,
+      people_count_source_url: page,
+    });
+    expect(second).toMatchObject({ city: 'Bergen' });
+    expect(second).not.toHaveProperty('people_count');
+  });
+
   it('drops a candidate on the do-not-contact list, and goes on when one is refused', async () => {
     const candidate = (name: string) => ({
       name,
@@ -135,6 +158,73 @@ describe('the Outreach agent', () => {
       'lead.close',
     ]);
     expect(types.inputs('lead.qualify')[1]).toMatchObject({ facts: [{ result: 'not_met' }] });
+  });
+
+  describe('by the words of the audience', () => {
+    const audience = {
+      id: id(),
+      traits: ['Works offline'],
+      roles: ['operations lead'],
+      disqualifiers: [],
+      signals: [],
+    };
+    const shows = quote(page, 'Ada Berg, Head of Operations');
+    const head = {
+      ...contact,
+      role: 'Head of Operations',
+      wanted_role: { role: 'Operations lead', evidence: shows },
+    };
+    const qualify = async (...given: object[]) => {
+      types.answers({
+        'lead.get': { ...lead, audience: { id: audience.id, name: 'Shops' } },
+        'audience.list': { items: [audience] },
+      });
+      types.world.script('outreach.qualify', qualified(given[0]), ...given.slice(1).map(qualified));
+      await types.run('outreach', { lead_id }, 'qualify');
+      return types.inputs('lead.qualify')[0];
+    };
+
+    it('says which wanted role a differently worded one is, as a fact, and keeps the page’s words', async () => {
+      expect(await qualify({ contact: head })).toMatchObject({
+        contact: { name: 'Ada Berg', role: 'Head of Operations' },
+        facts: [
+          { criterion: 'Works offline' },
+          { used_for: 'trait', criterion: 'operations lead', result: 'met', evidence: shows },
+        ],
+      });
+      expect(types.world.asked('outreach.qualify')).toHaveLength(1);
+    });
+
+    it('makes no fact of a role that the page words as the audience does, nor of one that is not wanted', async () => {
+      const same = { ...head, role: 'Operations Lead' };
+      expect((await qualify({ contact: same }))?.facts).toHaveLength(1);
+      types.world.calls.length = 0;
+      const other = { ...head, role: 'Gardener', wanted_role: null };
+      expect((await qualify({ contact: other }))?.facts).toHaveLength(1);
+    });
+
+    it('sends back a role and a trait that the audience does not have, and then leaves them out', async () => {
+      const wrong = {
+        contact: { ...head, wanted_role: { role: 'Boss', evidence: shows } },
+        facts: [trait({ criterion: 'They are offline' })],
+      };
+      const input = await qualify(wrong, wrong);
+      expect(types.world.asked('outreach.qualify')).toHaveLength(2);
+      expect(types.shown('outreach.qualify')).toContain('word for word one of: operations lead');
+      expect(input).toMatchObject({ facts: [{ criterion: null, result: 'met' }] });
+      expect(input?.facts).toHaveLength(1);
+    });
+
+    it('holds the candidates of a search to its traits too', async () => {
+      types.answers({ 'audience.list': { items: [audience] } });
+      const found = { name: 'Firm', kind: 'buyer', domain: 'firm.example', found_on: page };
+      const leads = (criterion: string) => ({
+        output: { leads: [{ ...found, facts: [trait({ criterion })] }] },
+      });
+      types.world.script('outreach.qualify', leads('They are offline'), leads('works offline'));
+      await types.run('outreach', { audience_id: audience.id }, 'find');
+      expect(types.inputs('lead.add')).toMatchObject([{ facts: [{ criterion: 'Works offline' }] }]);
+    });
   });
 
   it('closes a lead with no public reason, and asks once more whose address it is', async () => {

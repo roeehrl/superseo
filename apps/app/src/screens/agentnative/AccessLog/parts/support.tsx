@@ -3,6 +3,7 @@ import { roleWord } from '@superseo/i18n';
 import { useWords } from '@superseo/screens/define';
 import { Card, Chip, Empty, Facts, Mono, Stack, Text } from '@superseo/ui';
 import type { AccessList } from './filter.ts';
+import { useScreenName } from './reads.tsx';
 
 type Session = AccessList['support_sessions'][number];
 
@@ -14,6 +15,7 @@ const howEnded = {
 /** One session. An open one stands at the top of the page. */
 export function SupportSession({ session, level }: { session: Session; level: 2 | 3 }) {
   const { t, format, locale } = useWords();
+  const nameOf = useScreenName();
   const { name, is_open: isOpen, reads_as: as, writing, screens, operations } = session;
   const span = { from: format.dateTime(session.started_at), to: format.dateTime(session.ends_at) };
   const role = roleWord(locale, as.role);
@@ -55,7 +57,8 @@ export function SupportSession({ session, level }: { session: Session; level: 2 
             {
               key: 'screens',
               term: t('accessLog.support.screens'),
-              value: screens.length === 0 ? t('accessLog.support.nothing_yet') : format.list(screens),
+              value:
+                screens.length === 0 ? t('accessLog.support.nothing_yet') : format.list(screens.map(nameOf)),
             },
             {
               key: 'read',
@@ -76,22 +79,22 @@ export function SupportSession({ session, level }: { session: Session; level: 2 
 
 export function SupportSessions({ sessions }: { sessions: readonly Session[] }) {
   const { t, format } = useWords();
+  // One that is open stands at the top of the page.
+  const ended = sessions.filter(({ is_open }) => !is_open);
   return (
     <Card
       title={t('accessLog.support.title')}
-      note={sessions.length === 0 ? undefined : format.number(sessions.length)}
+      note={ended.length === 0 ? undefined : format.number(ended.length)}
       level={2}
       anchor="support"
     >
-      {sessions.length === 0 ? (
-        <Empty>{t('accessLog.support.none')}</Empty>
+      {ended.length === 0 ? (
+        <Empty>{t(sessions.length === 0 ? 'accessLog.support.none' : 'accessLog.support.only_open')}</Empty>
       ) : (
         <Stack>
-          {sessions
-            .filter(({ is_open }) => !is_open)
-            .map((session) => (
-              <SupportSession key={session.id} session={session} level={3} />
-            ))}
+          {ended.map((session) => (
+            <SupportSession key={session.id} session={session} level={3} />
+          ))}
         </Stack>
       )}
     </Card>

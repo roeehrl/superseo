@@ -3,11 +3,11 @@ import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Cols, Empty, MainAside, Note, PageHead, Stack } from '@superseo/ui';
-import { useState } from 'react';
-import { Counts, TheRule } from './parts/counts.tsx';
+import { useEffect, useState } from 'react';
+import { Counts, Parity } from './parts/counts.tsx';
 import { Filter } from './parts/filter.tsx';
 import { ClosedGroups, GroupMenu } from './parts/groups.tsx';
-import { countOf, csvOf, type Line } from './parts/line.ts';
+import { areasOf, countOf, csvOf, isArea, type Line } from './parts/line.ts';
 import { LinesByGroup } from './parts/lines.tsx';
 import { NeverLines, NoPlainCall } from './parts/never.tsx';
 import { OneOperation } from './parts/one.tsx';
@@ -27,6 +27,34 @@ function useChanged(lines: readonly Line[], areAll: boolean): boolean {
   return first !== null && now !== null && now !== first;
 }
 
+/**
+ * No event tells of a new build. The stream ends with the server that is replaced, and starts anew with the next one,
+ * so then the registry is read again, and also when the person comes back to the page.
+ */
+function useLookForNewBuild(): void {
+  const { cache, live, platform } = useEngine();
+  useEffect(() => {
+    const look = () => cache.refresh(['mcp.operation_list', 'mcp.operation_get']);
+    let was = live.get().state;
+    let wasLive = was === 'live';
+    const stops = [
+      live.subscribe(() => {
+        const { state } = live.get();
+        if (state === 'live' && was !== 'live') {
+          // The first time says nothing new: the page was read while the stream was being opened.
+          if (wasLive) look();
+          wasLive = true;
+        }
+        was = state;
+      }),
+      platform.life.onBack(look),
+    ];
+    return () => {
+      for (const stop of stops) stop();
+    };
+  }, [cache, live, platform]);
+}
+
 function Operations() {
   const { t, format } = useWords();
   const { platform } = useEngine();
@@ -36,25 +64,41 @@ function Operations() {
   const areAll = useEveryPage(all);
   const hasChanged = useChanged(all.items, areAll);
 
+  useLookForNewBuild();
+
+  const groups = all.beside?.groups ?? [];
+  const total = all.beside?.total ?? 0;
+  /** An area is several groups, and the server takes one: its lines are taken out of all that match the rest. */
+  const area = isArea(group) ? group : null;
+  const inArea = new Set(
+    areasOf(groups).flatMap((one) => (one.key === area ? one.groups.map(({ name }) => name) : [])),
+  );
   const filter = {
     ...(q === null ? {} : { words: q }),
-    ...(group === null ? {} : { group }),
+    ...(group === null || area !== null ? {} : { group }),
     ...(effect === null ? {} : { effect }),
     ...(release === null ? {} : { release }),
     ...(agents === null ? {} : { agents }),
   };
-  const isFiltered = Object.keys(filter).length > 0;
-  const found = useReadPages('mcp.operation_list', isFiltered ? { limit: 200, ...filter } : null, byName);
-  useEveryPage(found);
+  const isAsked = Object.keys(filter).length > 0;
+  const isFiltered = isAsked || area !== null;
+  const found = useReadPages('mcp.operation_list', isAsked ? { limit: 200, ...filter } : null, byName);
+  const areFound = useEveryPage(found);
 
-  const shown = isFiltered ? found : all;
-  const groups = all.beside?.groups ?? [];
-  const total = all.beside?.total ?? 0;
+  const shown = isAsked ? found : all;
+  const isWhole = isAsked ? areFound : areAll;
+  const matching = area === null ? shown.items : shown.items.filter((line) => inArea.has(line.group));
+  const count = area === null ? (shown.beside?.total ?? null) : isWhole ? matching.length : null;
+  const noMatch = (
+    <Empty icon="search" anchor="no-match">
+      {t('operations.filter.none')}
+    </Empty>
+  );
   const save = () =>
     void platform.files.save({
       name: t('operations.save.file'),
       contentType: 'text/csv',
-      link: `data:text/csv;charset=utf-8,${encodeURIComponent(csvOf(shown.items))}`,
+      text: csvOf(matching),
     });
 
   return (
@@ -72,17 +116,20 @@ function Operations() {
         sub={t('operations.sub')}
         actions={
           <>
-            {/* A phone app downloads a file from an address, and this one is made in the page. */}
-            {platform.origin === null ? null : (
-              <Button
-                label={t('operations.save')}
-                icon="download"
-                anchor="save"
-                disabled={shown.state !== 'ready' || shown.hasMore || shown.items.length === 0}
-                onPress={save}
-              />
-            )}
-            <Button label={t('operations.log')} icon="history" anchor="to-log" {...go.way('AccessLog')} />
+            <Button
+              label={t('operations.save')}
+              icon="download"
+              anchor="save"
+              disabled={!isWhole || matching.length === 0}
+              onPress={save}
+            />
+            <Button
+              label={t('operations.log')}
+              icon="history"
+              anchor="to-log"
+              // Below an admin it shows the calls of their own logins.
+              href={go.to('AccessLog')}
+            />
           </>
         }
       />
@@ -93,11 +140,12 @@ function Operations() {
             {areAll ? (
               <Cols min={280}>
                 <Counts lines={lines} />
-                <TheRule />
+                <Parity build={all.beside?.build} total={total} />
                 <NeverLines lines={lines} />
               </Cols>
             ) : null}
             <MainAside
+              side="start"
               width="narrow"
               aside={
                 <>
@@ -106,21 +154,16 @@ function Operations() {
                 </>
               }
             >
-              <Filter
-                groups={groups}
-                total={total}
-                count={isFiltered ? (found.beside?.total ?? null) : total}
-              />
+              <Filter groups={groups} total={total} count={isFiltered ? count : total} />
               {isFiltered ? (
-                <ListReading
-                  read={found}
-                  empty={
-                    <Empty icon="search" anchor="no-match">
-                      {t('operations.filter.none')}
-                    </Empty>
+                <ListReading read={shown} empty={noMatch}>
+                  {() =>
+                    matching.length > 0 ? (
+                      <LinesByGroup lines={matching} groups={groups} />
+                    ) : isWhole ? (
+                      noMatch
+                    ) : null
                   }
-                >
-                  {(matching) => <LinesByGroup lines={matching} groups={groups} />}
                 </ListReading>
               ) : (
                 <ClosedGroups groups={groups} />

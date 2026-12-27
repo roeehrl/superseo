@@ -23,6 +23,17 @@ const query = async (text: string, values: unknown[] = []) =>
 const idOf = async (provider: string, host = ''): Promise<string> =>
   (await query('select id from provider_apps where provider = $1 and host = $2', [provider, host]))[0].id;
 const appRow = async (id: string) => (await query('select * from provider_apps where id = $1', [id]))[0];
+/** What the open pages of a place are told of one record. */
+async function listenTo(place: string, id: string) {
+  const heard: unknown[] = [];
+  const ear = world.app.main.api.redis.duplicate();
+  ear.on('pmessage', (_pattern, _channel, message: string) => {
+    // Every database of this Redis shares its channels.
+    if (message.includes(id)) heard.push(JSON.parse(message));
+  });
+  await ear.psubscribe(`*hub:progress:${place}`);
+  return { heard, close: () => ear.disconnect() };
+}
 const shown = async (connector_id: string) => world.app.staff.admin.ok('connector.get', { connector_id });
 
 beforeAll(async () => {
@@ -81,18 +92,12 @@ describe('connector.health_check', () => {
   });
 
   it('tells the page that waits for it once the row is there, and is done where nobody can be told', async () => {
-    const heard: unknown[] = [];
-    const ear = world.app.main.api.redis.duplicate();
-    ear.on('pmessage', (_pattern, _channel, message: string) => {
-      // Every database of this Redis shares its channels.
-      if (message.includes(connector_id)) heard.push(JSON.parse(message));
-    });
-    await ear.psubscribe('*hub:progress:platform');
+    const ear = await listenTo('platform', connector_id);
     try {
       expect(await check()).toEqual(['done']);
-      await vi.waitFor(() => expect(heard).toEqual([{ kind: 'connector', id: connector_id }]));
+      await vi.waitFor(() => expect(ear.heard).toEqual([{ kind: 'connector', id: connector_id }]));
     } finally {
-      ear.disconnect();
+      ear.close();
     }
     const publish = vi
       .spyOn(world.worker.worker.services.redis, 'publish')
@@ -415,12 +420,22 @@ describe('connector.hold_tasks', () => {
       await world.worker.add('connection.health_check', { org_id, connection_id });
       return outcomes(await world.workThrough(), 'connection.health_check');
     };
-    await query('update provider_apps set is_enabled = false where id = $1', [id]);
-    await check();
-    expect(await task.state()).toEqual(['held', connectionWaits.lost]);
-    await query('update provider_apps set is_enabled = true where id = $1', [id]);
-    await world.worker.pool.query('delete from graphile_worker._private_jobs');
-    expect(await check()).toEqual(['done']);
-    expect(await task.state()).toEqual(on);
+    const ear = await listenTo(org_id, connection_id);
+    const told = { kind: 'connection', id: connection_id };
+    try {
+      await query('update provider_apps set is_enabled = false where id = $1', [id]);
+      // The team switched it off, so nothing failed, and no try is left waiting.
+      expect(await check()).toEqual(['done']);
+      expect(await world.worker.queued('connection.health_check')).toEqual([]);
+      expect(await world.app.find('connections', connection_id)).toMatchObject({ state: 'healthy' });
+      expect(await task.state()).toEqual(['held', connectionWaits.lost]);
+      await vi.waitFor(() => expect(ear.heard).toEqual([told]));
+      await query('update provider_apps set is_enabled = true where id = $1', [id]);
+      expect(await check()).toEqual(['done']);
+      expect(await task.state()).toEqual(on);
+      await vi.waitFor(() => expect(ear.heard).toEqual([told, told]));
+    } finally {
+      ear.close();
+    }
   });
 });

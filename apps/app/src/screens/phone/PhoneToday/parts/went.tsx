@@ -1,7 +1,7 @@
 /** What went out by itself since yesterday, whether it was seen live, and what was held for the person. 28 section 7. */
 import { designPhrases } from '@superseo/i18n';
 import { ListReading, Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import { type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { RouteMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -47,7 +47,7 @@ function ToOnePlace({
     { events: [...events] },
   );
   const name = standing.place?.name ?? standing.sentence;
-  const isMore = read.state === 'ready' && read.more !== null;
+  const isMore = read.state === 'ready' && read.hasMore;
   return (
     <Stack gap={4} anchor={`under-${standing.id}`} label={name}>
       <Row wrap gap={8}>
@@ -104,12 +104,13 @@ function ToOnePlace({
 function Held() {
   const { t, locale } = useWords();
   const go = useGo();
-  const read = useRead('approval.list', { states: ['pending'], limit: 200 }, { events: ['approval.*'] });
+  const read = useReadPages('approval.list', { states: ['pending'], limit: 200 }, { events: ['approval.*'] });
+  const areAll = useEveryPage(read);
   return (
-    <Reading read={read}>
-      {({ items }) => {
+    <ListReading read={read} empty={null}>
+      {(items) => {
         const held = items.filter(({ waits }) => waits?.held_under != null);
-        return held.length === 0 ? null : (
+        return held.length === 0 || !areAll ? null : (
           <Stack gap={4} anchor="held-for-you" label={designPhrases(locale).heldForYou}>
             <Text weight={600}>{t('phoneToday.held', { count: held.length })}</Text>
             <Text size="small" tone="dim">
@@ -130,7 +131,7 @@ function Held() {
           </Stack>
         );
       }}
-    </Reading>
+    </ListReading>
   );
 }
 

@@ -11,7 +11,7 @@ import { useWords } from '../../define/use-words.ts';
 import { useSignIn } from '../use-session.ts';
 import { AttemptNote, useAttempt } from './attempt.tsx';
 import { SignInForm } from './form.tsx';
-import { Narrow } from './narrow.tsx';
+import { Narrow } from './halves.tsx';
 import { useTaken } from './taken.ts';
 import { Worded } from './worded.tsx';
 
@@ -23,6 +23,13 @@ export const LinkPage = () => (
   </Worded>
 );
 
+/** A link that is dead promises nothing any more. */
+const titles = {
+  fresh: 'signIn.link.title',
+  elsewhere: 'signIn.link.elsewhere_title',
+  over: 'signIn.link.over_title',
+} as const;
+
 function Page() {
   const { t } = useWords();
   const { words } = useEngine();
@@ -31,24 +38,26 @@ function Page() {
   const [params, setParams] = useParams();
   const token = useTaken(params.token, () => setParams({ token: null }));
   const attempt = useAttempt();
-  const [isDead, setDead] = useState(false);
+  const [dead, setDead] = useState<'elsewhere' | 'over' | null>(null);
+  const isDead = dead !== null;
   const { next } = params;
 
   async function finish(value: string) {
     const answer = await attempt.run(() => signIn.finishLink(value, next));
     // Too many tries say nothing about the link itself.
-    if (answer?.status === 'refused' && answer.refusal.reason !== 'limit') setDead(true);
+    if (answer?.status === 'refused' && answer.refusal.reason !== 'limit')
+      setDead(answer.refusal.reason === 'state' ? 'elsewhere' : 'over');
   }
 
   return (
     <Narrow>
-      <Heading level={1}>{t(token === null ? 'signIn.link.none_title' : 'signIn.link.title')}</Heading>
+      <Heading level={1}>{t(token === null ? 'signIn.link.none_title' : titles[dead ?? 'fresh'])}</Heading>
       {token === null ? (
         <Note state="watch" title={t('signIn.link.none')} anchor="no-link" />
       ) : (
-        <Card label={t('signIn.link.title')} anchor="link">
+        <Card label={t(titles[dead ?? 'fresh'])} anchor="link">
           <Stack>
-            <Text>{t('signIn.link.text')}</Text>
+            {isDead ? null : <Text>{t('signIn.link.text')}</Text>}
             {isDead ? null : (
               <Row>
                 <Button

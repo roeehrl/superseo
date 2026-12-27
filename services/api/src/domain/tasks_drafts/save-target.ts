@@ -181,7 +181,7 @@ const textKinds: Readonly<Record<string, string>> = {
   'answers.listing_fix': 'directory_listing',
   'outreach.reply': 'email_answer',
 };
-const textKindOf = (kind: string): string => textKinds[kind] ?? kind.slice(kind.indexOf('.') + 1);
+export const textKindOf = (kind: string): string => textKinds[kind] ?? kind.slice(kind.indexOf('.') + 1);
 
 /** A task that is over takes no first draft, and one that is on its way out has its text. */
 export function assertWorkedOn(task: TaskView, isNew: boolean): void {

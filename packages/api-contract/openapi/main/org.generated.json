@@ -1305,6 +1305,24 @@
             }
           },
           {
+            "name": "caller_kinds",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["person", "person_agent", "platform_agent", "job", "support"]
+                  }
+                }
+              }
+            }
+          },
+          {
             "name": "membership_id",
             "in": "query",
             "required": false,
@@ -1528,6 +1546,32 @@
                                       "job_kind",
                                       "support_session_id"
                                     ],
+                                    "additionalProperties": false
+                                  },
+                                  "call": {
+                                    "type": "object",
+                                    "properties": {
+                                      "level": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string",
+                                            "enum": ["read_only", "operate", "administer"]
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
+                                      "duration_ms": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      }
+                                    },
+                                    "required": ["level", "duration_ms"],
                                     "additionalProperties": false
                                   },
                                   "channel": {
@@ -1840,6 +1884,74 @@
               "type": "string",
               "enum": ["person", "person_agent", "platform_agent", "job", "support"]
             }
+          },
+          {
+            "name": "caller_kinds",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "minItems": 1,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": ["person", "person_agent", "platform_agent", "job", "support"]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "name": "membership_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "login_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "agent_type",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "orchestrator",
+                        "supervisor",
+                        "learner",
+                        "researcher",
+                        "auditor",
+                        "planner",
+                        "listener",
+                        "drafter",
+                        "reviewer",
+                        "outreach",
+                        "sorter",
+                        "analyst",
+                        "operator"
+                      ]
+                    },
+                    { "type": "string", "const": "custom" }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "name": "run_id",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
           },
           {
             "name": "support_session_id",

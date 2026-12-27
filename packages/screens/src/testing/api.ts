@@ -22,7 +22,11 @@ export interface FakeApiOptions<Of extends Server> {
   readonly person: Person | null;
   readonly answers?: Answers<Of> | undefined;
   readonly auth?: AuthAnswers | undefined;
+  readonly health?: FakeHealth | undefined;
 }
+
+/** What `/readyz` says. `down`: the API answers, and its database or its queue does not. `away`: nothing answers. */
+export type FakeHealth = 'normal' | 'down' | 'away';
 
 export interface FakeStream {
   readonly isOpen: boolean;
@@ -56,6 +60,8 @@ export interface FakeApi<Of extends Server> {
   readonly isBusy: boolean;
   /** Nothing gets through while it is true. */
   isAway: boolean;
+  /** What the health route says from now on. `normal` where a test says nothing. */
+  health: FakeHealth;
   /** What a test did wrong: an operation without an answer, or an answer that its contract does not allow. */
   readonly problems: readonly string[];
 }
@@ -243,6 +249,14 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
     }
   }
 
+  /** The route of chapter 20 section 5. It is asked without a session, and answers with none. */
+  function readyz(init: RequestInit): Response {
+    if (init.credentials !== 'omit') return wrong('The health route was asked with a session');
+    if (api.health === 'away') throw new TypeError('Failed to fetch');
+    const isReady = api.health === 'normal';
+    return json({ ok: isReady }, isReady ? 200 : 503);
+  }
+
   /* The stream. */
   const encoder = new TextEncoder();
   const openings: URLSearchParams[] = [];
@@ -318,6 +332,7 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
     authCalls,
     problems,
     isAway: false,
+    health: options.health ?? 'normal',
     get isBusy() {
       return onTheirWay > 0;
     },
@@ -341,6 +356,7 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
       init.signal?.throwIfAborted();
       if (api.isAway) throw new TypeError('Failed to fetch');
       if (url.origin !== apiOrigin) return wrong(`The page called ${url.origin}`);
+      if (url.pathname === '/readyz') return readyz(init);
       const other = url.pathname === '/auth/sign-out' ? null : ofSession(new Headers(init.headers));
       if (other !== null) return plain(other) ?? json(other, 401);
       if (url.pathname === '/v1/stream') {

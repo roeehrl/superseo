@@ -4,7 +4,7 @@ import { approvalRequestStateSchema } from '../../manifest/machines/approval_req
 import { draftStateSchema } from '../../manifest/machines/draft.ts';
 import { leadStateSchema } from '../../manifest/machines/lead.ts';
 import { mailThreadStateSchema } from '../../manifest/machines/mail_thread.ts';
-import { dateSchema, idSchema, timestampSchema } from '../../primitives/scalars.ts';
+import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { actorSchema, pageFields, pageOf } from '../fields.ts';
 import draftContracts, { versionCheckStateSchema } from './draft.ts';
@@ -64,6 +64,8 @@ export const threadAnswerSchema = z.strictObject({
   state: draftStateSchema,
   words: count,
   written_at: timestampSchema.nullable(),
+  /** What the run that wrote this version has cost. Null: a person or their coding agent wrote it. */
+  cost_micros: microsSchema.nullable(),
   check_state: versionCheckStateSchema.nullable(),
   /** Of the checks of this version: how many passed, or were overridden by a person, and how many there are. */
   checks: z.strictObject({ passed: count, of: count }),

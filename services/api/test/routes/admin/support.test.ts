@@ -1,5 +1,6 @@
 /** "View as": the start of a session, and the history of all of them. The time and the walls: src/auth/test. */
 import { codonic, createTestApp, people, staff, type TestApp, tidewater } from '@superseo/api/testing';
+import { buildRunner } from '@superseo/testing/builders/connections_browser';
 import {
   buildAccessEntry,
   buildAuditEntry,
@@ -55,7 +56,7 @@ describe('support.view_as_start', () => {
   beforeEach(() => endAll(app));
 
   test('says first what it opens and what the customer reads, and opens nothing', async () => {
-    const before = (await customerRows(codonic.id)).length;
+    const before = new Set((await customerRows(codonic.id)).map(({ id }) => id));
     const answer = await app.staff.owner.call('support.view_as_start', {
       org_id: codonic.id,
       reason,
@@ -65,7 +66,10 @@ describe('support.view_as_start', () => {
     expect(answer.would.what).toContain('Codonic as Lin Wei, with the role member, for 30 minutes');
     expect(answer.would.what).toContain('access log');
     expect((await app.staff.owner.ok('support.view_as_list', {})).open).toEqual([]);
-    expect(await customerRows(codonic.id)).toHaveLength(before);
+    // The question named a member, so the customer reads that it was asked, and of no session.
+    expect((await customerRows(codonic.id)).filter(({ id }) => !before.has(id))).toMatchObject([
+      { kind: 'admin_operation', operation: 'support.view_as_start', support_session_id: null, reason: null },
+    ]);
   });
 
   test('opens it to read, as a member with the role of today, and tells the customer at once', async () => {
@@ -467,5 +471,108 @@ describe('support.view_as_end', () => {
     expect(
       (await app.staff.owner.refused('support.view_as_end', { ...input, session_id: others.id })).reason,
     ).toBe('not_found');
+  });
+});
+
+describe('what a session reaches', () => {
+  /** As the server finds the caller, from the session of the page and the id of the "View as" session. */
+  const inside = async (mayWrite: boolean) => {
+    const id = await openOne(app);
+    if (mayWrite) {
+      await app.staff.owner.ok('support.view_as_write_enable', {
+        org_id: codonic.id,
+        session_id: id,
+        reason: 'To put a wrong name back',
+      });
+    }
+    const caller = await app.admin.api.identify(
+      { kind: 'session', value: sessionOf(staff.owner.identityId) },
+      { supportSessionId: id },
+    );
+    if (caller.kind !== 'support') throw new Error('No session is open');
+    return app.adminCaller(caller);
+  };
+
+  test('its lists show its own organization, and none of another', async () => {
+    await buildAuditEntry(app.build, { org_id: tidewater.id, operation: 'customer.note_add', app: 'admin' });
+    await buildAuditEntry(app.build, {
+      org_id: null,
+      about_org_id: tidewater.id,
+      operation: 'abuse.suspend',
+      app: 'admin',
+      outcome: 'needs_confirm',
+    });
+    await buildSupportSession(app.build, {
+      identity_id: staff.admin.identityId,
+      org_id: tidewater.id,
+      org_name: tidewater.name,
+      started_at: app.build.at(-86_400_000),
+      ends_at: app.build.at(-86_300_000),
+      ended_at: app.build.at(-86_300_000),
+      how_ended: 'ran_out',
+    });
+    const everywhere = JSON.stringify(await app.staff.owner.ok('audit.list', { limit: 100 }));
+    expect(everywhere, 'the owner outside a session sees it').toContain(tidewater.id);
+
+    const session = await inside(false);
+    expect((await session.ok('customer.list', {})).items.map(({ id }) => id)).toEqual([codonic.id]);
+    const sessions = await session.ok('support.view_as_list', { limit: 100 });
+    expect(sessions.items.length).toBeGreaterThan(0);
+    expect(new Set(sessions.items.map(({ organization }) => organization.id))).toEqual(new Set([codonic.id]));
+    expect(sessions.counts?.all).toBe(sessions.items.length);
+    expect(sessions.open).toHaveLength(1);
+    for (const read of ['audit.list', 'audit.login_list', 'audit.call_list', 'runner.list'] as const) {
+      const seen = JSON.stringify(await session.ok(read, {}));
+      expect(seen, read).not.toContain(tidewater.id);
+      expect(seen, read).not.toContain('Tidewater');
+    }
+  });
+
+  test('a record of another organization is not there, named or not', async () => {
+    const session = await inside(true);
+    const runner = await buildRunner(app.build, { org_id: tidewater.id });
+    for (const org_id of [tidewater.id, codonic.id, undefined]) {
+      const refusal = await session.refused('runner.get', { org_id, runner_id: runner.id });
+      expect(refusal.reason, String(org_id)).toBe('not_found');
+      expect(JSON.stringify(refusal)).not.toContain(org_id === tidewater.id ? 'Tidewater' : tidewater.id);
+    }
+    expect((await session.refused('customer.get', { org_id: tidewater.id })).reason).toBe('not_found');
+    const level = { org_id: tidewater.id, level: 'full' as const, reason: 'A test' };
+    expect((await session.refused('level.set', level)).reason).toBe('not_found');
+  });
+
+  test('changes nothing that is not about one organization, whatever is turned on', async () => {
+    const { routes } = app.admin.api;
+    const changes = routes.routes.map(({ entry }) => entry).filter(({ effect }) => effect !== 'READ');
+    const loaded = await Promise.all(changes.map(async (entry) => routes.load(entry)));
+    const ofNobody = loaded
+      .filter(({ contract }) => 'input' in contract && !('org_id' in contract.input.shape))
+      .map(({ entry }) => entry.name);
+    expect(ofNobody).toEqual(expect.arrayContaining(['kill.outbound', 'staff.role_set', 'approval.approve']));
+    for (const mayWrite of [false, true]) {
+      const session = await inside(mayWrite);
+      for (const name of [...ofNobody, 'customer.invite', 'customer.delete']) {
+        const refusal = await session.refused(name as 'kill.outbound', {} as never);
+        expect(refusal, name).toMatchObject({ reason: 'never' });
+      }
+    }
+    const { switches } = await app.staff.owner.ok('kill.list', {});
+    expect(switches.some(({ is_on }) => is_on)).toBe(false);
+  });
+
+  test('a change that may be for everyone has to name the organization, and then holds for it alone', async () => {
+    const session = await inside(true);
+    const everyone = { key: 'read_only' as const, is_on: true, reason: 'A test' };
+    expect(await session.refused('switch.set', everyone)).toMatchObject({
+      reason: 'invalid',
+      field: 'org_id',
+    });
+    expect(
+      await session.call(
+        'abuse.sending_suspend',
+        { org_id: codonic.id, reason: 'A test' },
+        { confirm: false },
+      ),
+    ).toMatchObject({ status: 'needs_confirm' });
   });
 });

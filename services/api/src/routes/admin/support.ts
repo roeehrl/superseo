@@ -27,6 +27,9 @@ async function viewOf(ctx: ReadContext, { role, membership_id }: Wanted) {
   return member;
 }
 
+const seenBy = ({ scopeOrgIds }: ReadContext) =>
+  scopeOrgIds === null ? sql<boolean>`true` : sql<boolean>`org_id = any (${[...scopeOrgIds]}::uuid[])`;
+
 async function shownOne(ctx: ReadContext, session: ViewAsSession) {
   const [shown] = await showSessions(ctx, [session]);
   if (shown === undefined) throw new Error('A session that was just changed cannot be shown');
@@ -37,9 +40,12 @@ export default adminRoutes(contracts, {
   'support.view_as_list': {
     async run(ctx, input) {
       const { cursor, limit, filter, session_id } = input;
+      // From inside a session, those of its own organization alone: the others name other customers.
+      const seen = seenBy(ctx);
       let query = ctx.trx
         .selectFrom('support_sessions')
         .selectAll()
+        .where(seen)
         .where(isAfter('started_at', 'id', readCursor(cursor)));
       if (session_id !== undefined) query = query.where('id', '=', session_id);
       if (filter !== 'all') {
@@ -62,6 +68,7 @@ export default adminRoutes(contracts, {
       const open = await ctx.trx
         .selectFrom('support_sessions')
         .selectAll()
+        .where(seen)
         .where('ended_at', 'is', null)
         .where('ends_at', '>', ctx.now)
         .orderBy('started_at', 'desc')
@@ -69,6 +76,7 @@ export default adminRoutes(contracts, {
       const { all, with_writes } = await ctx.trx
         .selectFrom('support_sessions')
         .select([sql<string>`count(*)`.as('all'), sql<string>`count(write_enabled_at)`.as('with_writes')])
+        .where(seen)
         .executeTakeFirstOrThrow();
       return {
         ...page,

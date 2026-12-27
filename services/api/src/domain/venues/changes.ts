@@ -5,6 +5,7 @@ import type { VenueEdit } from '@superseo/api-contract/ops/admin/venue';
 import { type JsonObject, json } from '@superseo/db';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { namedBy } from '../../pipeline/who.ts';
 import { findChange } from './admin.ts';
 import { columnsBefore, columnsOf, comparedWith, newPlaceOf } from './columns.ts';
 import { changedFields, type Entry, findEntry, isSame, type Verification, venueDiffShape } from './entry.ts';
@@ -266,10 +267,11 @@ async function answer(
   words: string,
 ): Promise<number> {
   if (ids.length === 0) return 0;
+  // Each organization that is answered reads in its own access log who did it (24 section 12, D48).
+  const { login_id, person_name, client_name } = namedBy(ctx.caller);
   const { rows } = await sql<{ answered: number }>`
-    select app.answer_venue_requests(${[...ids]}::uuid[], ${venueId}::uuid, ${words}) as answered`.execute(
-    ctx.trx,
-  );
+    select app.answer_venue_requests_by(${[...ids]}::uuid[], ${venueId}::uuid, ${words}, ${ctx.operation},
+      ${login_id}::uuid, ${person_name}, ${client_name}) as answered`.execute(ctx.trx);
   return rows[0]?.answered ?? 0;
 }
 

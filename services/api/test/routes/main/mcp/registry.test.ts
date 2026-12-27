@@ -5,6 +5,8 @@ import { contractsOf } from '@superseo/api-contract/openapi';
 import { isBuiltContract } from '@superseo/api-contract/ops';
 import { mainOperations, type OperationEntry } from '@superseo/api-contract/registry';
 import { buildApiToken, buildLogin, buildMcpClient } from '@superseo/testing/builders/access';
+import { buildRun, buildRunStep } from '@superseo/testing/builders/knowledge_agents';
+import { buildAuditEntry, buildMcpCall, buildRelease } from '@superseo/testing/builders/mcp_events_platform';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { loginIdOf } from '@superseo/testing/world';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
@@ -206,6 +208,99 @@ test('the address of the registry has the whole filter in it', async () => {
   expect(show?.result).toEqual({
     screen: 'Operations',
     params: { q: 'login', group: 'mcp', effect: 'DANGER', release: 'confirm', agents: 'never' },
+  });
+});
+
+describe('the build', () => {
+  test('is the release of the servers that was recorded last, with its parity test', async () => {
+    expect((await app.as.viewer.ok('mcp.operation_list', { limit: 1 })).build).toBeNull();
+    const passed = app.build.at(-3_600_000);
+    await buildRelease(app.build, { version: '1.0.0', released_at: app.build.at(-3_000_000) });
+    const newest = await buildRelease(app.build, {
+      version: '1.1.0',
+      released_at: app.build.at(-2_000_000),
+      parity_passed_at: passed,
+    });
+    await buildRelease(app.build, { kind: 'web', version: '7', released_at: app.build.at(-1_000_000) });
+    const { build, next_cursor } = await app.as.viewer.ok('mcp.operation_list', { limit: 1 });
+    expect(build).toEqual({
+      version: '1.1.0',
+      commit_sha: newest.commit_sha,
+      released_at: newest.released_at.toISOString(),
+      parity_passed_at: passed.toISOString(),
+    });
+    const second = await app.as.viewer.ok('mcp.operation_list', { limit: 1, cursor: next_cursor ?? '' });
+    expect(second).not.toHaveProperty('build');
+
+    await buildRelease(app.build, { version: '1.2.0', released_at: app.build.at() });
+    expect((await app.as.viewer.ok('mcp.operation_list', { limit: 1 })).build).toMatchObject({
+      version: '1.2.0',
+      parity_passed_at: null,
+    });
+  });
+});
+
+describe('how often an operation was called', () => {
+  const org_id = codonic.id;
+  const day = 86_400_000;
+  const useOf = async (name: string) => (await app.as.admin.ok('mcp.operation_get', { name })).calls;
+
+  test('counts the changes of 28 days by the kind of caller, those of this organization alone', async () => {
+    const operation = 'draft.discard';
+    const saved = (values: object, id = org_id) =>
+      buildAuditEntry(app.build, { org_id: id, operation, ...values });
+    await saved({});
+    await saved({ caller_kind: 'platform_agent', channel: null, agent_type: 'drafter' });
+    await saved({ caller_kind: 'platform_agent', channel: null, agent_type: 'drafter' });
+    await saved({ caller_kind: 'person_agent', outcome: 'refused', refusal_reason: 'state' });
+    await saved({ at: app.build.at(-29 * day) });
+    await saved({ operation: 'draft.recheck' });
+    await saved({}, tidewater.id);
+    // The call of the agent above, which is one call and not two.
+    await buildMcpCall(app.build, { org_id, operation, effect: 'WRITE' });
+    expect(await useOf(operation)).toEqual({
+      since: app.build.at(-28 * day).toISOString(),
+      total: 4,
+      by_caller: [
+        { kind: 'platform_agent', count: 2 },
+        { kind: 'person', count: 1 },
+        { kind: 'person_agent', count: 1 },
+      ],
+      counts_people: true,
+    });
+  });
+
+  test('counts the reads of agents, and says that those of people are not kept', async () => {
+    const operation = 'draft.list';
+    await app.as.member.ok(operation, {});
+    await buildMcpCall(app.build, { org_id, operation });
+    await buildMcpCall(app.build, { org_id, operation, at: app.build.at(-29 * day) });
+    await buildMcpCall(app.build, { org_id: tidewater.id, operation });
+    const run = await buildRun(app.build, { org_id, agent_type: 'drafter' });
+    const step = (seq: number, values: object) =>
+      buildRunStep(app.build, { org_id, run_id: run.id, seq, ...values });
+    await step(1, { kind: 'tool_call', operation });
+    await step(2, { kind: 'tool_call', operation });
+    await step(3, { kind: 'tool_call', operation: 'draft.get' });
+    expect(await useOf(operation)).toMatchObject({
+      total: 3,
+      by_caller: [
+        { kind: 'platform_agent', count: 2 },
+        { kind: 'person_agent', count: 1 },
+      ],
+      counts_people: false,
+    });
+    expect(await useOf('budget.get')).toMatchObject({ total: 0, by_caller: [] });
+  });
+
+  test('is told to whoever may read the whole log, and to no one else', async () => {
+    const name = 'draft.save';
+    for (const caller of [app.as.owner, app.as.admin, app.agent.read_only, app.job('decision.default')]) {
+      expect(await caller.ok('mcp.operation_get', { name })).toHaveProperty('calls');
+    }
+    for (const caller of [app.as.member, app.as.viewer]) {
+      expect(await caller.ok('mcp.operation_get', { name })).not.toHaveProperty('calls');
+    }
   });
 });
 

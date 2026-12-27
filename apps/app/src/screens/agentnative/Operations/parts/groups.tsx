@@ -1,7 +1,7 @@
 /** The groups by area, each with how many lines it has. */
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Eyebrow, List, ListRow, Mono, NavItem, Stack } from '@superseo/ui';
-import { areasOf, countOf, type Group, type Line } from './line.ts';
+import { Card, Col, List, ListRow, Mono, NavItem, Stack } from '@superseo/ui';
+import { areasOf, countOf, type Group, type Line, linesOf } from './line.ts';
 
 const { useParams } = screenHooks('Operations');
 
@@ -38,17 +38,25 @@ export function GroupMenu({ groups, lines }: { groups: readonly Group[]; lines: 
         />
         {areasOf(groups).map((area) => (
           <Stack key={area.name} gap={2}>
-            <Eyebrow>{t(area.name)}</Eyebrow>
-            {area.groups.map(({ name, count }) => (
-              <NavItem
-                key={name}
-                label={name}
-                count={format.number(count)}
-                current={group === name}
-                anchor={`to-group-${name}`}
-                onPress={() => setParams({ group: name, operation: null })}
-              />
-            ))}
+            <NavItem
+              label={t(area.name)}
+              count={format.number(linesOf(area))}
+              current={group === area.key}
+              anchor={`to-area-${area.key}`}
+              onPress={() => setParams({ group: area.key, operation: null })}
+            />
+            <Col padX={8} gap={2}>
+              {area.groups.map(({ name, count }) => (
+                <NavItem
+                  key={name}
+                  label={name}
+                  count={format.number(count)}
+                  current={group === name}
+                  anchor={`to-group-${name}`}
+                  onPress={() => setParams({ group: name, operation: null })}
+                />
+              ))}
+            </Col>
           </Stack>
         ))}
       </Stack>
@@ -63,13 +71,7 @@ export function ClosedGroups({ groups }: { groups: readonly Group[] }) {
   return (
     <Stack>
       {areasOf(groups).map((area) => (
-        <Card
-          key={area.name}
-          title={t(area.name)}
-          level={2}
-          body="flush"
-          note={format.number(area.groups.reduce((sum, { count }) => sum + count, 0))}
-        >
+        <Card key={area.name} title={t(area.name)} level={2} body="flush" note={format.number(linesOf(area))}>
           <List label={t(area.name)}>
             {area.groups.map(({ name, covers, count }, index) => (
               <ListRow

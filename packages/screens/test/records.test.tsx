@@ -229,12 +229,26 @@ describe('the marks of a record', () => {
         <RecordLink kind="leads" id={mrfix}>
           {'The lead'}
         </RecordLink>
+        <RecordLink kind="lead" id={mrfix}>
+          {'The same lead'}
+        </RecordLink>
+        <RecordLink kind="opportunity" id={mrfix}>
+          {'The opportunity'}
+        </RecordLink>
+        <RecordLink kind="mail_thread" id={mrfix}>
+          {'The thread'}
+        </RecordLink>
         <RecordLink kind="nothing" id={mrfix}>
           {'The other'}
         </RecordLink>
       </>,
     );
     expect(page.getByRole('link', { name: 'The lead' }).getAttribute('href')).toBe(`/leads/${mrfix}`);
+    const hrefOf = (name: string) => page.getByRole('link', { name }).getAttribute('href');
+    // The audit log and a decision name a kind by one of its records.
+    expect(hrefOf('The same lead')).toBe(`/leads/${mrfix}`);
+    expect(hrefOf('The opportunity')).toContain(mrfix);
+    expect(hrefOf('The thread')).toContain(mrfix);
     expect(page.queryByRole('link', { name: 'The other' })).toBeNull();
     expect(page.getByText('The other')).not.toBeNull();
   });

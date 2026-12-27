@@ -4859,6 +4859,7 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "missing_fact": { "type": ["string", "null"] },
                                   "freshness": { "type": "string", "enum": ["fresh", "aging", "stale"] },
                                   "stale_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -4954,6 +4955,7 @@
                                   "scored_at",
                                   "reason",
                                   "risks",
+                                  "missing_fact",
                                   "freshness",
                                   "stale_at",
                                   "posted_at",
@@ -5105,6 +5107,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "missing_fact": { "type": ["string", "null"] },
                             "freshness": { "type": "string", "enum": ["fresh", "aging", "stale"] },
                             "stale_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -5293,6 +5296,7 @@
                             "scored_at",
                             "reason",
                             "risks",
+                            "missing_fact",
                             "freshness",
                             "stale_at",
                             "posted_at",
@@ -5465,6 +5469,7 @@
                                 "additionalProperties": false
                               }
                             },
+                            "missing_fact": { "type": ["string", "null"] },
                             "freshness": { "type": "string", "enum": ["fresh", "aging", "stale"] },
                             "stale_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -5560,6 +5565,7 @@
                             "scored_at",
                             "reason",
                             "risks",
+                            "missing_fact",
                             "freshness",
                             "stale_at",
                             "posted_at",
@@ -5675,6 +5681,9 @@
                           "additionalProperties": false
                         }
                       },
+                      "missing_fact": {
+                        "anyOf": [{ "type": "string", "minLength": 1, "maxLength": 1000 }, { "type": "null" }]
+                      },
                       "route": {
                         "anyOf": [
                           { "type": "string", "enum": ["api", "browser", "by_hand", "pull_request", "none"] },
@@ -5781,6 +5790,7 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "missing_fact": { "type": ["string", "null"] },
                                 "freshness": { "type": "string", "enum": ["fresh", "aging", "stale"] },
                                 "stale_at": {
                                   "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -5876,6 +5886,7 @@
                                 "scored_at",
                                 "reason",
                                 "risks",
+                                "missing_fact",
                                 "freshness",
                                 "stale_at",
                                 "posted_at",
@@ -6441,6 +6452,7 @@
                                     "additionalProperties": false
                                   }
                                 },
+                                "missing_fact": { "type": ["string", "null"] },
                                 "freshness": { "type": "string", "enum": ["fresh", "aging", "stale"] },
                                 "stale_at": {
                                   "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -6536,6 +6548,7 @@
                                 "scored_at",
                                 "reason",
                                 "risks",
+                                "missing_fact",
                                 "freshness",
                                 "stale_at",
                                 "posted_at",
@@ -6739,7 +6752,32 @@
                                   "checked_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                                   },
-                                  "is_outdated": { "type": "boolean" }
+                                  "is_outdated": { "type": "boolean" },
+                                  "rule": { "type": ["string", "null"] },
+                                  "gate": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "says": { "type": "string" },
+                                          "state": {
+                                            "type": "string",
+                                            "enum": ["open", "blocked_until", "blocked_on", "unknown"]
+                                          },
+                                          "opens_on": {
+                                            "anyOf": [
+                                              { "type": "string", "format": "date" },
+                                              { "type": "null" }
+                                            ]
+                                          },
+                                          "needs": { "type": ["string", "null"] }
+                                        },
+                                        "required": ["says", "state", "opens_on", "needs"],
+                                        "additionalProperties": false
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  }
                                 },
                                 "required": [
                                   "id",
@@ -6751,7 +6789,9 @@
                                   "url",
                                   "facts",
                                   "checked_at",
-                                  "is_outdated"
+                                  "is_outdated",
+                                  "rule",
+                                  "gate"
                                 ],
                                 "additionalProperties": false
                               }

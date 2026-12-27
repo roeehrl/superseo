@@ -119,6 +119,14 @@ describe('the table', () => {
       { kind: 'no_change', rows: [], slots: [], sentence: 'Flat.', confidence: 'possible' },
     ],
     ['a typed number', { sentence: 'Clicks rose by 200, from {before} to {now}.' }],
+    [
+      'a comparison called a fact beside a check',
+      { kind: 'mechanism', rows: ['m1', 'c1'], confidence: 'fact' },
+    ],
+    [
+      'a comparison called measured beside a test',
+      { kind: 'test', rows: ['m1', 't1'], confidence: 'measured' },
+    ],
     ['a slot that is not bound', { sentence: 'From {before} to {now} and {more}.' }],
     ['a row that is not there', { rows: ['m1', 'm2', 'm99'] }],
     ['one source called likely', { rows: ['m1'] }],

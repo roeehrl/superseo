@@ -2,6 +2,8 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import {
+  type BarLane,
+  BarLanes,
   Chart,
   type ChartProps,
   Contours,
@@ -370,6 +372,51 @@ const lanesAs = (form: 'drawing' | 'words' | 'table') => (
   />
 );
 
+const hour = 3_600_000;
+const hoursOf = (counts: readonly (number | null)[]) =>
+  counts.map((y, index) => ({ x: today + (index - 13) * hour, y }));
+const work: readonly BarLane[] = [
+  {
+    id: 'people',
+    name: 'People',
+    detail: '88 calls',
+    tone: 'ink',
+    values: hoursOf([8, 2, 6, 9, 9, 11, 8, 3, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9, 12, 7]),
+  },
+  {
+    id: 'platform',
+    name: 'The platform’s agents',
+    detail: '1,045 calls',
+    tone: 'agent',
+    values: hoursOf([
+      29, 36, 47, 55, 38, 41, 30, 22, 18, 16, 44, 52, 35, 28, 31, 64, 72, 88, 96, 71, 42, 30, 33, 27,
+    ]),
+  },
+  {
+    id: 'refused',
+    name: 'Refused',
+    detail: '4 calls',
+    tone: 'foul',
+    values: hoursOf([...Array.from({ length: 21 }, () => 0), 1, 1, 2]),
+  },
+];
+const barLanesAs = (form: 'drawing' | 'words' | 'table', lanes = work) => (
+  <BarLanes
+    form={form}
+    label="In 24 hours the platform’s agents made most of the calls, with a peak at 05:00. People work by day. Four calls were refused."
+    lanes={lanes}
+    x={{ format: inUtc({ hour: '2-digit', minute: '2-digit' }) }}
+    y={{ format: thousands }}
+    rules={[{ at: today - hour / 2, label: 'Tue 12 Jan' }]}
+    words={{ at: 'Hour', gap: 'Not in yet' }}
+    none={{ says: 'Not in yet' }}
+    survey={{
+      from: [{ source: 'Call log and audit log', date: 'to 10:30' }],
+      note: 'each lane has its own scale',
+    }}
+  />
+);
+
 const soundings = (
   <View style={{ gap: 12 }}>
     <Sounding
@@ -547,6 +594,18 @@ export const pieces: readonly Piece[] = [
   { id: 'lanes', title: 'Lanes', node: lanesAs('drawing') },
   { id: 'lanes-words', title: 'Lanes in words', node: lanesAs('words'), width: 360 },
   { id: 'lanes-table', title: 'Lanes as a table', node: lanesAs('table') },
+  { id: 'bar-lanes', title: 'Bars in lanes, each on a scale of its own', node: barLanesAs('drawing') },
+  { id: 'bar-lanes-phone', title: 'Bars in lanes on a phone', node: barLanesAs('drawing'), width: 360 },
+  { id: 'bar-lanes-words', title: 'Bars in lanes in words', node: barLanesAs('words'), width: 360 },
+  { id: 'bar-lanes-table', title: 'Bars in lanes as a table', node: barLanesAs('table') },
+  {
+    id: 'bar-lanes-empty',
+    title: 'Bars in lanes with no value yet',
+    node: barLanesAs(
+      'drawing',
+      work.map((lane) => ({ ...lane, detail: undefined, values: hoursOf([null, null]) })),
+    ),
+  },
   {
     id: 'legend',
     title: 'A legend, with every mark',

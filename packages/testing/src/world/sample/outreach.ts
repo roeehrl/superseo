@@ -49,6 +49,9 @@ interface Known {
   readonly name: string;
   readonly domain: string;
   readonly country: string;
+  /** What its own page says of its place and its size. */
+  readonly city?: string;
+  readonly people?: number;
   readonly stage: string;
   readonly person: string;
   readonly role: string;
@@ -63,6 +66,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Nordlys Arkitekter',
     domain: 'nordlys-arkitekter.example',
     country: 'NO',
+    city: 'Bergen',
+    people: 11,
     stage: 'in_conversation',
     person: 'Ingrid Solbakken',
     role: 'Partner, leads QA',
@@ -85,6 +90,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Tegnestuen Lyngmo',
     domain: 'lyngmo.example',
     country: 'DK',
+    city: 'Odense',
+    people: 9,
     stage: 'in_conversation',
     person: 'Maja Lyngmo',
     role: 'Partner',
@@ -96,6 +103,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Vindfang Arkitekter',
     domain: 'vindfang.example',
     country: 'NO',
+    city: 'Tromsø',
+    people: 9,
     stage: 'replied',
     person: 'Marit S.',
     role: 'Partner',
@@ -106,6 +115,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Havblik Tegnestue',
     domain: 'havblik.example',
     country: 'DK',
+    city: 'Aarhus',
+    people: 14,
     stage: 'replied',
     person: 'Karen Juhl',
     role: 'Office manager',
@@ -116,6 +127,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Kvist & Vinkel Arkitektkontor',
     domain: 'kvist-vinkel.example',
     country: 'SE',
+    city: 'Göteborg',
+    people: 6,
     stage: 'in_sequence',
     person: 'Elsa Kvist',
     role: 'Founder',
@@ -126,6 +139,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Sju Søyler Arkitekter',
     domain: 'sju-soyler.example',
     country: 'NO',
+    city: 'Trondheim',
+    people: 17,
     stage: 'in_sequence',
     person: 'Henrik Moen',
     role: 'QA lead',
@@ -136,6 +151,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Holmen Tegnestue',
     domain: 'holmen.example',
     country: 'DK',
+    city: 'Kolding',
+    people: 4,
     stage: 'in_sequence',
     person: 'Anders B.',
     role: 'Founder',
@@ -146,6 +163,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Studio Kaldfjord',
     domain: 'kaldfjord.example',
     country: 'NO',
+    city: 'Harstad',
+    people: 5,
     stage: 'closed',
     person: 'The founder',
     role: 'Founder',
@@ -168,6 +187,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Granitt Rådgivende Ingeniører',
     domain: 'granitt.example',
     country: 'NO',
+    city: 'Stavanger',
+    people: 20,
     stage: 'qualified',
     person: 'Marit Sandvik',
     role: 'Head of design review',
@@ -178,6 +199,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Papirfly Arkkitehdit',
     domain: 'papirfly.example',
     country: 'FI',
+    city: 'Tampere',
+    people: 12,
     stage: 'qualified',
     person: 'Aino Rautio',
     role: 'Partner',
@@ -188,6 +211,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Bjørk & Betong Byggteknikk',
     domain: 'bjork-betong.example',
     country: 'NO',
+    city: 'Oslo',
+    people: 19,
     stage: 'found',
     person: '',
     role: 'Quality manager',
@@ -199,6 +224,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Kant Arkitekter',
     domain: 'kant.example',
     country: 'DK',
+    city: 'Copenhagen',
+    people: 10,
     stage: 'won',
     person: 'Jonas Kant',
     role: 'Partner',
@@ -210,6 +237,8 @@ const known: Partial<Record<LeadKey, Known>> = {
     name: 'Stille Hav Tegnestue',
     domain: 'stille-hav.example',
     country: 'DK',
+    city: 'Aalborg',
+    people: 7,
     stage: 'closed',
     person: 'Line Skov',
     role: 'Partner',
@@ -308,6 +337,12 @@ export async function seedLeads(kit: Kit): Promise<readonly Written[]> {
       name: given.name,
       domain: given.domain,
       country: given.country,
+      ...(given.city === undefined
+        ? {}
+        : { city: given.city, city_source_url: `https://${given.domain}/about` }),
+      ...(given.people === undefined
+        ? {}
+        : { people_count: given.people, people_count_source_url: `https://${given.domain}/about` }),
       source: 'run',
       source_url: `https://${given.domain}/about`,
       stage: given.stage,

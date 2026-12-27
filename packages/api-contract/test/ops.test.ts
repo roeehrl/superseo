@@ -59,6 +59,8 @@ const showsOnce = new Set([
   'event.webhook_save',
   // Whoever has the address is on the customer's page at the payment provider.
   'billing.portal_open',
+  // Whoever has the address can write the file until it ends: chapter 24 sections 2 and 9.
+  'file.upload_start',
   // What a page shows is kept nowhere: chapter 02 section 4.
   'gui.intent_send',
 ]);

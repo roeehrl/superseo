@@ -2,7 +2,7 @@ import { codonic, createTestApp, people, type TestApp, tidewater } from '@supers
 import { connectionDetailSchema } from '@superseo/api-contract/ops/main/connection';
 import { json } from '@superseo/db';
 import { buildConnection, buildConnectionSecret } from '@superseo/testing/builders/connections_browser';
-import { buildApproval } from '@superseo/testing/builders/draft';
+import { buildApproval, buildPlacement } from '@superseo/testing/builders/draft';
 import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { buildMetricSource } from '@superseo/testing/builders/measurement';
 import {
@@ -995,6 +995,56 @@ describe('a mail connection', () => {
       ['source', source.id],
     ]);
     expect(product_ids).toEqual([pad]);
+  });
+
+  test('names the products that its accounts and mailboxes work for, and each name once', async () => {
+    const [net, mail] = [
+      await buildConnection(app.build, {
+        org_id,
+        provider: 'bluesky',
+        kind: 'network',
+        host: 'names.example',
+        state: 'healthy',
+      }),
+      await buildConnection(app.build, { org_id, provider: 'gmail', kind: 'mail', state: 'healthy' }),
+    ];
+    const venue = await aVenue();
+    const account = await buildAccount(app.build, { org_id, venue_id: venue.id, connection_id: net.id });
+    const mailbox = await buildMailbox(app.build, {
+      org_id,
+      connection_id: mail.id,
+      owner_member_id: people.dana.membershipId,
+    });
+    const read = (connection_id: string) => app.as.viewer.ok('connection.get', { connection_id });
+    expect((await read(net.id)).product_ids).toEqual([]);
+
+    const other = (await buildProduct(app.build, { org_id })).id;
+    await buildPlacement(app.build, {
+      org_id,
+      product_id: other,
+      venue_id: venue.id,
+      account_id: account.id,
+    });
+    for (const target of ['codonic/pad', 'codonic/pad']) {
+      await buildMetricSource(app.build, {
+        org_id,
+        product_id: pad,
+        connection_id: net.id,
+        source: `numbers-${app.build.next()}`,
+        target,
+      });
+    }
+    await buildSequence(app.build, { org_id, product_id: pad, mailbox_id: mailbox.id });
+    const both = await read(net.id);
+    expect([...both.product_ids].sort()).toEqual([other, pad].sort());
+    expect(both.used_for).toHaveLength(3);
+    expect([...both.used_names].sort()).toEqual([account.handle, 'codonic/pad'].sort());
+    expect((await read(mail.id)).product_ids).toEqual([pad]);
+    // The filter finds what the answer names, and an agent of one product is told of no other.
+    const { items } = await app.as.viewer.ok('connection.list', { product_id: other, limit: 200 });
+    expect(items.map(({ id }) => id)).toEqual([net.id]);
+    const agent = app.platformAgent('supervisor', { productId: pad });
+    expect((await agent.ok('connection.get', { connection_id: net.id })).product_ids).toEqual([pad]);
   });
 });
 

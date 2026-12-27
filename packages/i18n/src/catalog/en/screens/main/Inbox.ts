@@ -43,7 +43,6 @@ export default screenWords('Inbox', {
   'list.note': 'The newest first in each',
   'list.none': 'No reply came in yet. The answers to your emails stand here, sorted by kind.',
   'list.none_here': 'No reply is of this kind and state.',
-  'list.more': 'Show more replies',
   'list.part': 'Showing {shown} of {all}',
   'list.step': 'Reply to step {step}',
   'list.unsorted': 'Not sorted yet',
@@ -70,6 +69,7 @@ export default screenWords('Inbox', {
   'alone.answers': 'Answers that went out by themselves',
   'alone.no_standing':
     'No standing approval covers answers, so each one waits for your yes. A supervisor may propose one for "not now", or for a question that the fact sheet answers.',
+  'alone.make_standing': 'See the standing approvals',
   'alone.left': 'Left {at}',
   'alone.length': '{start}…',
   'alone.count': {
@@ -107,6 +107,7 @@ export default screenWords('Inbox', {
   'thread.newer': 'Previous',
   'thread.older': 'Next',
   'thread.place': '{at} of {all}',
+  'thread.people': { one: '{count} person', other: '{count} people' },
   'thread.why': 'Written to because: {claim}',
   'thread.stages': 'Where the lead stands',
   'thread.stage_done': 'behind it',
@@ -152,6 +153,7 @@ export default screenWords('Inbox', {
   'kind.warns':
     'It is a complaint or a hostile message. Its answer always waits for a person, whatever a standing approval says.',
   'kind.change': 'Not right? Name the kind',
+  'kind.name_it': 'Name the kind',
   'kind.changed': 'The kind is {kind}.',
   'kind.kept': 'It was {kind} already.',
   'kind.did_stopped': {
@@ -184,6 +186,7 @@ export default screenWords('Inbox', {
   'reply.checks': '{passed} of {of} checks passed',
   'reply.checking': 'The checks are running',
   'reply.stopped': 'Check {number}, {check}: {reason}',
+  'reply.cost': 'Writing it cost {cost}.',
   'reply.facts': {
     one: 'It rests on 1 fact of the sheet.',
     other: 'It rests on {count} facts of the sheet.',

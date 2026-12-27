@@ -17,6 +17,7 @@ export default screenWords('Brief', {
   discuss: 'Discuss this',
 
   // Optional
+  'optional.tag': 'Optional',
   'optional.title': 'Optional: this post is your own and blocks nothing',
   'optional.about':
     'If nobody posts it, the task ends as not posted and the supervisor plans around it. No agent waits for you.',
@@ -80,6 +81,7 @@ export default screenWords('Brief', {
   'words.body': 'Your text',
   'words.optional': 'optional',
   'words.count': '{words} words, {characters} characters',
+  'words.title_count': '{used} of {most} characters',
   'words.kept': 'Nothing here is saved. If you leave the page, it is gone.',
   'words.copy': 'Copy my text',
   'words.check': 'Check my text',
@@ -125,7 +127,6 @@ export default screenWords('Brief', {
   'facts.until': 'Good until {day}',
   'facts.changed': 'Its source has changed since',
   'facts.copy': 'Copy this fact',
-  'facts.more': 'Show more facts',
   'facts.none': 'No confirmed fact is on the sheet that may be said in public.',
   'facts.only':
     'What is not on the sheet stays out: claims of speed, comparisons and counts that nobody confirmed.',

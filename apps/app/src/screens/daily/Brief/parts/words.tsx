@@ -110,7 +110,7 @@ export function YourWords({
   onWrite: (written: Written) => void;
   tier: string;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   // What was last asked about. The text goes on changing while the answer stands.
   const [asked, setAsked] = useState<Written | null>(null);
   const read = useRead(
@@ -121,6 +121,13 @@ export function YourWords({
     { events: [] },
   );
   const { title, body } = written;
+  const most = venue?.fields.title?.characters_most;
+  const titleHints = [
+    ...(venue?.title_form == null ? [] : [venue.title_form]),
+    ...(most === undefined
+      ? []
+      : [t('brief.words.title_count', { used: title.length, most: format.number(most) })]),
+  ];
   const isSame = asked !== null && asked.title === title && asked.body === body;
   const isEmpty = body.trim() === '';
   return (
@@ -153,7 +160,7 @@ export function YourWords({
         <Field
           label={t('brief.words.heading')}
           note={t('brief.words.optional')}
-          hint={venue?.title_form ?? undefined}
+          hint={titleHints.length === 0 ? undefined : titleHints.join(' · ')}
         >
           <Input
             value={title}

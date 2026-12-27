@@ -7,5 +7,6 @@ set -eu
 SEARXNG_SECRET="$(cat /run/secrets/searxng_secret)"
 export SEARXNG_SECRET
 mkfifo /tmp/log
-sed -u 's/\(https\{0,1\}:[^ ?]*\)?[^ ]*/\1?.../g' </tmp/log &
+# The image has BusyBox, whose sed writes only when it has much to write. awk is told to write each line.
+awk '{ gsub(/\?[^ ]*/, "?..."); print; fflush() }' </tmp/log &
 exec /usr/local/searxng/entrypoint.sh >/tmp/log 2>&1

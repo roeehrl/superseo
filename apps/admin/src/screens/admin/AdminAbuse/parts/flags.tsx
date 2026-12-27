@@ -20,11 +20,11 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { dot, type Flag, flagWords, healthReadings, isBlank } from './abuse.ts';
 import { MailboxStop } from './stops.tsx';
 
-const { useForm, useGo } = screenHooks('AdminAbuse');
+const { useForm, useGo, useParams } = screenHooks('AdminAbuse');
 
 const countWords = {
   hard_bounces_day: 'adminAbuse.count.hard_bounces_day',
@@ -93,13 +93,10 @@ function CloseForm({ flag, onDone }: { flag: Flag; onDone: () => void }) {
 
 function OpenFlag({
   flag,
-  chosen,
   onClosed,
   onStopped,
 }: {
   flag: Flag;
-  /** The address names it. */
-  chosen: boolean;
   onClosed: () => void;
   onStopped: (label: string) => void;
 }) {
@@ -117,10 +114,10 @@ function OpenFlag({
           : t('adminAbuse.flag.of_mailbox', { kind: t(flagWords[flag.kind]), label: mailbox.label })
       }
       level={3}
-      edge={chosen ? 'magenta' : 'foul'}
+      edge="magenta"
       anchor={`flag-${flag.id}`}
       note={t('adminAbuse.flag.raised', { at: format.dateTime(flag.raised_at) })}
-      actions={<Chip state="foul">{t('adminAbuse.flag.open')}</Chip>}
+      actions={<Chip state="magenta">{t('adminAbuse.flag.open')}</Chip>}
     >
       <Stack>
         <Facts
@@ -133,7 +130,10 @@ function OpenFlag({
             {
               key: 'mailbox',
               term: t('adminAbuse.mailbox.mailbox'),
-              value: mailbox === null ? t('adminAbuse.flag.whole') : mailbox.label,
+              value:
+                mailbox === null
+                  ? t('adminAbuse.flag.whole')
+                  : [mailbox.label, mailbox.id.slice(0, 8)].join(dot),
             },
             { key: 'rule', term: t('adminAbuse.flag.rule'), value: passed(flag).join(dot) },
             {
@@ -202,6 +202,18 @@ function OpenFlag({
 
 export function Flags({ flags, chosen }: { flags: readonly Flag[]; chosen: string | null }) {
   const { t } = useWords();
+  const [, setParams] = useParams();
+  // A flag that closes was what opened its organization: the page stays there without it. The address changes only
+  // once the form of the flag is no longer an edit that would be lost.
+  const [staysAt, setStaysAt] = useState<string | null>(null);
+  const isClosed = staysAt !== null && flags.every(({ org_id }) => org_id !== staysAt);
+  useEffect(() => {
+    if (!isClosed) return;
+    setParams({ org: staysAt });
+    setStaysAt(null);
+  }, [isClosed, staysAt, setParams]);
+  // The one that the address names is the first.
+  const inOrder = [...flags.filter(({ id }) => id === chosen), ...flags.filter(({ id }) => id !== chosen)];
   const [told, setTold] = useState<string | null>(null);
   return (
     <Stack>
@@ -220,12 +232,14 @@ export function Flags({ flags, chosen }: { flags: readonly Flag[]; chosen: strin
           note={t('adminAbuse.flag.count_open', { count: flags.length })}
         >
           <Stack>
-            {flags.map((flag) => (
+            {inOrder.map((flag) => (
               <OpenFlag
                 key={flag.id}
                 flag={flag}
-                chosen={flag.id === chosen}
-                onClosed={() => setTold(t('adminAbuse.flag.closed'))}
+                onClosed={() => {
+                  setTold(t('adminAbuse.flag.closed'));
+                  setStaysAt(flag.org_id);
+                }}
                 onStopped={(label) => setTold(t('adminAbuse.mailbox.stopped', { label }))}
               />
             ))}

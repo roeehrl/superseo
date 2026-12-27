@@ -1419,6 +1419,8 @@ export interface LeadPeople {
 export interface Leads {
   audience_id: string | null;
   campaign_id: string | null;
+  city: string | null;
+  city_source_url: string | null;
   closed_note: string | null;
   closed_reason: string | null;
   conversation_step: string | null;
@@ -1437,6 +1439,8 @@ export interface Leads {
   next_step_due: string | null;
   org_id: string;
   owner_member_id: string | null;
+  people_count: number | null;
+  people_count_source_url: string | null;
   product_id: string;
   reference_permission: Generated<string>;
   reference_permission_at: Timestamp | null;
@@ -2041,6 +2045,7 @@ export interface Opportunities {
   kind: string | null;
   language: string | null;
   listening_query_id: string | null;
+  missing_fact: string | null;
   org_id: string;
   origin: string;
   placement_id: string | null;
@@ -2077,8 +2082,9 @@ export interface OptOutTokens {
 
 export interface Organizations {
   billing_change: Json | null;
-  billing_paid: Json | null;
+  billing_contact: Json | null;
   billing_ref: string | null;
+  billing_state: Json | null;
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;
   first_stop: Json | null;
@@ -2763,6 +2769,7 @@ export interface Releases {
   kind: string;
   migrations: Generated<string[]>;
   notes: Generated<string>;
+  parity_passed_at: Timestamp | null;
   released_at: Generated<Timestamp>;
   released_by: string | null;
   signature: string | null;

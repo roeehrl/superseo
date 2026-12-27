@@ -230,10 +230,9 @@
                                                     "properties": {
                                                       "at": { "type": "string", "format": "date-time" },
                                                       "by_whom": { "type": ["string", "null"] },
-                                                      "reason": { "type": ["string", "null"] },
-                                                      "rule": { "type": ["string", "null"] }
+                                                      "source": { "type": ["string", "null"] }
                                                     },
-                                                    "required": ["at", "by_whom", "reason", "rule"],
+                                                    "required": ["at", "by_whom", "source"],
                                                     "additionalProperties": false
                                                   },
                                                   { "type": "null" }
@@ -344,10 +343,9 @@
                                                     "properties": {
                                                       "at": { "type": "string", "format": "date-time" },
                                                       "by_whom": { "type": ["string", "null"] },
-                                                      "reason": { "type": ["string", "null"] },
-                                                      "rule": { "type": ["string", "null"] }
+                                                      "source": { "type": ["string", "null"] }
                                                     },
-                                                    "required": ["at", "by_whom", "reason", "rule"],
+                                                    "required": ["at", "by_whom", "source"],
                                                     "additionalProperties": false
                                                   },
                                                   { "type": "null" }
@@ -381,6 +379,57 @@
                                         ]
                                       },
                                       "answers_url": { "type": ["string", "null"] },
+                                      "subject": { "type": ["string", "null"] },
+                                      "answers": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "what": {
+                                                "type": "string",
+                                                "enum": ["review", "post", "mail"]
+                                              },
+                                              "source": { "type": ["string", "null"] },
+                                              "url": { "type": ["string", "null"] },
+                                              "record": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "kind": { "type": "string" },
+                                                      "id": { "type": "string", "format": "uuid" }
+                                                    },
+                                                    "required": ["kind", "id"],
+                                                    "additionalProperties": false
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "stars": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "integer",
+                                                    "minimum": -9007199254740991,
+                                                    "maximum": 9007199254740991
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "app_version": { "type": ["string", "null"] }
+                                            },
+                                            "required": [
+                                              "what",
+                                              "source",
+                                              "url",
+                                              "record",
+                                              "stars",
+                                              "app_version"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "checks": {
                                         "anyOf": [
                                           {
@@ -437,6 +486,8 @@
                                       "body",
                                       "fields",
                                       "answers_url",
+                                      "subject",
+                                      "answers",
                                       "checks",
                                       "second_reader"
                                     ],
@@ -1253,9 +1304,44 @@
                                               "id": { "type": "string", "format": "uuid" },
                                               "state": { "type": "string" },
                                               "url": { "type": "string" },
-                                              "posted_at": { "type": "string", "format": "date-time" }
+                                              "posted_at": { "type": "string", "format": "date-time" },
+                                              "seen_live_at": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "date-time" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "last_checked_at": {
+                                                "anyOf": [
+                                                  { "type": "string", "format": "date-time" },
+                                                  { "type": "null" }
+                                                ]
+                                              },
+                                              "removed": {
+                                                "anyOf": [
+                                                  {
+                                                    "type": "object",
+                                                    "properties": {
+                                                      "at": { "type": "string", "format": "date-time" },
+                                                      "by_whom": { "type": ["string", "null"] },
+                                                      "reason": { "type": ["string", "null"] }
+                                                    },
+                                                    "required": ["at", "by_whom", "reason"],
+                                                    "additionalProperties": false
+                                                  },
+                                                  { "type": "null" }
+                                                ]
+                                              }
                                             },
-                                            "required": ["id", "state", "url", "posted_at"],
+                                            "required": [
+                                              "id",
+                                              "state",
+                                              "url",
+                                              "posted_at",
+                                              "seen_live_at",
+                                              "last_checked_at",
+                                              "removed"
+                                            ],
                                             "additionalProperties": false
                                           },
                                           { "type": "null" }
@@ -2135,6 +2221,21 @@
                                           { "type": "null" }
                                         ]
                                       },
+                                      "notice": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "notification_id": { "type": "string", "format": "uuid" },
+                                              "event": { "type": "string" },
+                                              "urgency": { "type": "string", "enum": ["stop", "needs_you"] }
+                                            },
+                                            "required": ["notification_id", "event", "urgency"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "may_approve": {
                                         "anyOf": [
                                           {
@@ -2201,6 +2302,7 @@
                                       "stopped_by",
                                       "no_longer_possible",
                                       "left_until",
+                                      "notice",
                                       "may_approve",
                                       "created_at"
                                     ],
@@ -2859,6 +2961,21 @@
                                           { "type": "null" }
                                         ]
                                       },
+                                      "notice": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "notification_id": { "type": "string", "format": "uuid" },
+                                              "event": { "type": "string" },
+                                              "urgency": { "type": "string", "enum": ["stop", "needs_you"] }
+                                            },
+                                            "required": ["notification_id", "event", "urgency"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "may_approve": {
                                         "anyOf": [
                                           {
@@ -2925,6 +3042,7 @@
                                       "stopped_by",
                                       "no_longer_possible",
                                       "left_until",
+                                      "notice",
                                       "may_approve",
                                       "created_at"
                                     ],
@@ -3587,6 +3705,21 @@
                                           { "type": "null" }
                                         ]
                                       },
+                                      "notice": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "notification_id": { "type": "string", "format": "uuid" },
+                                              "event": { "type": "string" },
+                                              "urgency": { "type": "string", "enum": ["stop", "needs_you"] }
+                                            },
+                                            "required": ["notification_id", "event", "urgency"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "may_approve": {
                                         "anyOf": [
                                           {
@@ -3653,6 +3786,7 @@
                                       "stopped_by",
                                       "no_longer_possible",
                                       "left_until",
+                                      "notice",
                                       "may_approve",
                                       "created_at"
                                     ],

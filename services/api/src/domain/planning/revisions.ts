@@ -12,12 +12,15 @@ import {
   type RevisionFull,
   type RevisionLine,
   revisionDiffSchema,
+  type revisionEvidenceSchema,
 } from '@superseo/api-contract/ops/main/revision';
 import type { Revisions } from '@superseo/db';
 import type { Selectable } from 'kysely';
+import type { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
-import { showInsights } from '../metrics/insights.ts';
+import { type Evidence, openEvidence } from '../metrics/evidence.ts';
+import { evidenceOf, showInsights } from '../metrics/insights.ts';
 import { placeOf, selectTasks, type TaskView } from '../tasks_drafts/tasks.ts';
 import { refOf } from '../venues/index.ts';
 import { byIds, threadsOf } from './names.ts';
@@ -28,6 +31,7 @@ import { showWaiting } from './waiting.ts';
 export type RevisionRow = Selectable<Revisions>;
 type Shown = Wire<Revision>;
 type ShownFull = Wire<RevisionFull>;
+type RestsOn = Wire<z.output<typeof revisionEvidenceSchema>>;
 type QueueTask = ShownFull['queue']['added'][number];
 
 export const diffOf = (row: Pick<RevisionRow, 'diff'>): RevisionDiff => revisionDiffSchema.parse(row.diff);
@@ -127,6 +131,62 @@ export async function showRevisions(ctx: ReadContext, rows: readonly RevisionRow
     });
   }
   return shown;
+}
+
+const sourceOf = (one: Evidence): string | null => {
+  if (one.kind === 'value') return one.value?.source ?? null;
+  if (one.kind === 'check') return one.check === null ? null : 'A mechanism check';
+  return one.experiment === null ? null : `A listing test, ${one.experiment.store}`;
+};
+
+/** The insights behind each revision of a list, in their order, by the id of the revision. Chapter 18a section 9.4. */
+export async function restsOn(
+  ctx: ReadContext,
+  rows: readonly RevisionRow[],
+): Promise<ReadonlyMap<string, RestsOn[]>> {
+  const insights = [
+    ...(
+      await byIds(
+        rows.flatMap(({ insight_ids }) => insight_ids),
+        (wanted) =>
+          ctx.trx
+            .selectFrom('insights')
+            .selectAll()
+            .where('org_id', '=', ctx.orgId)
+            .where('id', 'in', wanted)
+            .execute(),
+      )
+    ).values(),
+  ];
+  const shown = await showInsights(ctx, insights);
+  const evidence = await openEvidence(ctx, [...new Set(insights.flatMap(evidenceOf))]);
+  const opened = new Map(evidence.map((one) => [one.reference, one]));
+  const behind = new Map<string, RestsOn>(
+    shown.map((insight) => {
+      const found = insight.evidence.flatMap((reference) => opened.get(reference) ?? []);
+      const windows = found.flatMap((one) =>
+        one.kind === 'value' && one.value !== null ? [one.value.window] : [],
+      );
+      const from = windows.map((one) => one.from).sort()[0];
+      const to = windows
+        .map((one) => one.to)
+        .sort()
+        .at(-1);
+      return [
+        insight.id,
+        {
+          insight_id: insight.id,
+          sentence: insight.sentence,
+          confidence: insight.confidence,
+          sources: [...new Set(found.flatMap((one) => sourceOf(one) ?? []))],
+          window: from === undefined || to === undefined ? null : { from, to },
+        },
+      ];
+    }),
+  );
+  return new Map(
+    rows.map(({ id, insight_ids }) => [id, insight_ids.flatMap((insight) => behind.get(insight) ?? [])]),
+  );
 }
 
 const heldTask = (task: TaskView): QueueTask => ({

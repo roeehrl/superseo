@@ -269,6 +269,9 @@ takes the operations of the line and no other. What is typed is the contract: `D
   when they are all there. A list that a person reads has "Show more" instead.
 - A link to a screen that needs a higher role than this one is a button with `go.way('<Name>', params)`, which gives
   the address, or the reason why it is off.
+- A role under the screen's lowest one sees the page that names the role. Where the design gives them a part of the
+  screen, that part is `Below` of `defineScreen`, a component with a title of its own that calls only what their role
+  may. A link to such a screen is `go.to`, for `go.way` would be off. Its test draws the page with `person: 'viewer'`.
 - An act is `<ActButton act={act} input={...} label={...} />`, or with `form={form}` for a `useForm`. It shows every
   answer: the question before a DANGER line, done, let go by a standing approval, waiting for a yes, refused, no
   answer. It asks for the fresh sign-in and the lock of the phone, and says who may press it. Do none of that again.
@@ -304,6 +307,8 @@ takes the operations of the line and no other. What is typed is the contract: `D
 - A control that calls an operation and is no `ActButton` says so with `call={{ operation, input }}`. One that changes
   only what you look at has none, and "Show the call" says so.
 - Text from outside is `<Outside text={...} />` with an entry of `outside`, and is never put into a sentence of ours.
+- A link to a record is `<RecordLink kind id>`. It takes the table, `drafts`, and the word of a log, `draft`.
+- A file that is made in the page is `platform.files.save({ name, contentType, text })`, on a phone too.
 - An anchor is the `anchor` of a ui piece. Each mark of the line has one, `login-<id>` among them, and so has each
   control and each field: agents and tests find the page by them. `anchorOf` of a table is that of its rows.
 - Where a table repeats a word, such as "Manage", the button has a `name`, "Manage LinkedIn", which begins with it.
@@ -327,6 +332,7 @@ pnpm --filter @superseo/<app or admin> test <Name>
 pnpm --filter @superseo/<app or admin> typecheck
 bash scripts/screen-shot.sh <Name>            the mockup and the page side by side, in apps/app/dist/shots
 bash scripts/screen-shot.sh --as sam <Name>   as another member, or for an admin screen as one of the staff
+bash scripts/screen-shot.sh --app admin <Name>   where both apps have the page; --as nobody is without a session
 bash scripts/with-lock.sh pnpm --filter @superseo/<app or admin> exec playwright test <words>
 bash scripts/with-lock.sh pnpm --filter @superseo/ui gallery:check [folder]    after a change of packages/ui
 ```
@@ -339,8 +345,12 @@ An end-to-end test ends with `endsWell`: the audit rows, the events, and no secr
 
 **Drawings and products.** A `Chart`, a diagram, `Lanes` and `Rose` take `form`: `words` where the screen is not drawn
 for a phone, `table` for the values. A `Chart` needs `none`, what it says while no value is there. A table that sorts
-is given `sort`, which is also the field over its cards on a phone. A product has the colour of its place among all
-products by their creation, the archived ones counted: `useProducts` gives it as `place`, for `productColor(place)`.
+is given `sort`, which is also the field over its cards on a phone. Counts over one time axis that differ too much for
+one scale are `BarLanes`. A page title has the size of chapter 17, also where a mockup draws a larger one. A product
+has the colour of its place among all products by their creation, the archived ones counted: `useProducts` gives it as
+`place`, for `productColor(place)`.
+
+An organization that the platform suspended is said by the frame, in the place of the page. No screen says it.
 
 **What not to do.** No new ui piece, colour or size in a screen folder: what is missing is asked of the owner of
 `packages/ui`. No change of `screens.ts`, of `packages/screens` or of another screen. No invented field, and no number

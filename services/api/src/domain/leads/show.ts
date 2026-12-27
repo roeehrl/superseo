@@ -195,6 +195,10 @@ export async function showLeads(ctx: ReadContext, rows: readonly LeadRow[]): Pro
       name: row.name,
       domain: row.domain,
       country: row.country,
+      city: row.city,
+      city_source_url: row.city_source_url,
+      people_count: row.people_count,
+      people_count_source_url: row.people_count_source_url,
       source: {
         kind: fromStoredSource(row.source),
         url: row.source_url,

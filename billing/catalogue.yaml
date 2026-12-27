@@ -1,0 +1,38 @@
+# What SuperSEO sells. The workflow "Billing" sends it to NimerPay with `npay catalogue push`, first to the sandbox and then to live.
+# The prices are PROPOSED until the owner has confirmed them.
+#
+# - The key of a plan is its key in the admin app, where its limits are. Save a plan there before it is sent from here: NimerPay sells
+#   it from that moment, and one that is not saved is paid for and not given. `archived: true` takes a plan off sale.
+# - `tax` says what the buyer is told, and changes no charge: that follows the seller's own rule. When a seller's rule changes, so
+#   do these lines.
+# - After a push that changed something NimerPay is one version ahead: `npay catalogue pull --env live` before the next edit.
+# - Comments up here stay when NimerPay writes the file. Those further down are lost.
+languages: {default: en, also: [he]}
+customers_are: organisations
+brand:
+  display_name: {en: SuperSEO, he: SuperSEO}
+return_urls:
+  sandbox: ["https://superseo.codonic.dev/settings"]
+  live: ["https://superseo.codonic.dev/settings"]
+plans:
+  solo:
+    name: {en: Solo, he: סולו}
+    prices:
+      - {seller: us-llc, USD: 19, tax: added, every: month}
+      - {seller: il-dealer, ILS: 69, tax: included, every: month}
+    grants:
+      - {kind: plan, plan: solo}
+  studio:
+    name: {en: Studio, he: סטודיו}
+    prices:
+      - {seller: us-llc, USD: 49, tax: added, every: month}
+      - {seller: il-dealer, ILS: 179, tax: included, every: month}
+    grants:
+      - {kind: plan, plan: studio}
+webhooks:
+  main:
+    url:
+      sandbox: "https://api.superseo.codonic.dev/hooks/nimerpay"
+      live: "https://api.superseo.codonic.dev/hooks/nimerpay"
+    events: ["*"]
+    description: SuperSEO

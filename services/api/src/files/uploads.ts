@@ -38,6 +38,9 @@ export function maxBytesFor(contentType: string): number {
   return limit.max_bytes;
 }
 
+/** How long after it was announced an upload that is not there is given up: it may still be on its way. */
+const arrivesWithinMs = 3_600_000;
+
 export interface Upload {
   readonly file_id: string;
   readonly upload_url: string;
@@ -50,7 +53,14 @@ export interface Upload {
 /** For `file.upload_start`. */
 export async function startUpload(
   ctx: WriteContext,
-  file: { name: string; content_type: string; size_bytes: number; product_id?: string | null },
+  file: {
+    name: string;
+    content_type: string;
+    size_bytes: number;
+    product_id?: string | null;
+    /** An upload that was started and has not arrived. */
+    file_id?: string | undefined;
+  },
 ): Promise<Upload> {
   const max_bytes = maxBytesFor(file.content_type);
   if (file.size_bytes < 1 || file.size_bytes > max_bytes) {
@@ -67,6 +77,7 @@ export async function startUpload(
       .executeTakeFirst();
     if (product === undefined) throw refuse.notFound('product');
   }
+  if (file.file_id !== undefined) return addressAgain(ctx, file.file_id, { ...file, product_id }, max_bytes);
   await checkRoom(ctx, 'files_kept', file.size_bytes);
   const id = ctx.ids.next();
   const key = orgFileKey(ctx.orgId, 'upload', id);
@@ -89,22 +100,67 @@ export async function startUpload(
     .execute();
   await ctx.created({ table: 'files', id, state: 'preparing', product_id });
   ctx.record({ kind: 'file', id, name: file.name, product_id });
-  const upload_url = await ctx.files.uploadLink(key, {
-    content_type: file.content_type,
-    size_bytes: file.size_bytes,
-    lasts_seconds: addressSeconds,
-  });
+  return addressed(ctx, { id, key, content_type: file.content_type, size_bytes: file.size_bytes }, max_bytes);
+}
+
+async function addressed(
+  ctx: WriteContext,
+  file: {
+    readonly id: string;
+    readonly key: string;
+    readonly content_type: string;
+    readonly size_bytes: number;
+  },
+  max_bytes: number,
+): Promise<Upload> {
+  const { content_type, size_bytes } = file;
   return {
-    file_id: id,
-    upload_url,
-    upload_headers: { 'content-type': file.content_type },
+    file_id: file.id,
+    upload_url: await ctx.files.uploadLink(file.key, {
+      content_type,
+      size_bytes,
+      lasts_seconds: addressSeconds,
+    }),
+    upload_headers: { 'content-type': content_type },
     max_bytes,
     expires_at: new Date(ctx.now.getTime() + addressSeconds * 1000),
   };
 }
 
-/** How long after its address an upload that is not there is given up: it may still be on its way. */
-const arrivesWithinMs = 3_600_000;
+/** Another address for a file that was announced and is not there, for whoever announced it and for the same bytes. */
+async function addressAgain(
+  ctx: WriteContext,
+  id: string,
+  given: { name: string; content_type: string; size_bytes: number; product_id: string | null },
+  max_bytes: number,
+): Promise<Upload> {
+  const row = await ctx.trx
+    .selectFrom('files')
+    .select(['name', 'state', 'r2_key', 'content_type', 'size_bytes', 'product_id', 'created_at'])
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', id)
+    .where('kind', '=', 'upload')
+    .where('made_by', 'is not distinct from', ctx.who.membership_id)
+    .where('made_via_login_id', 'is not distinct from', ctx.who.login_id)
+    .forUpdate()
+    .executeTakeFirst();
+  if (row === undefined) throw refuse.notFound('file');
+  const { name, content_type, size_bytes, product_id } = given;
+  const isSame =
+    row.name === name &&
+    row.content_type === content_type &&
+    Number(row.size_bytes) === size_bytes &&
+    row.product_id === product_id;
+  if (!isSame) throw refuse.invalid('file_id', 'It was announced as another file. Leave file_id out.');
+  const lastAddress = row.created_at.getTime() + arrivesWithinMs - addressSeconds * 1000;
+  if (row.state !== 'preparing' || ctx.now.getTime() > lastAddress) {
+    const state = row.state === 'preparing' ? 'given up' : row.state;
+    throw refuse.state(state, 'Start a new upload, without file_id.', 'file.upload_start');
+  }
+  ctx.record({ kind: 'file', id, name, product_id });
+  ctx.unchanged();
+  return addressed(ctx, { id, key: row.r2_key, content_type, size_bytes }, max_bytes);
+}
 
 /**
  * Looks whether the bytes of an upload arrived, and moves its row. The machine lets a job do that, so the

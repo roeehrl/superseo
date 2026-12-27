@@ -31,6 +31,7 @@ When a server that already ran is lost, this is the wrong file: take [rebuild.md
 | [11](#11-the-watching) | The watching, with one page tried | 30 minutes |
 | [12](#12-the-first-backup-and-its-restore-drill) | The first backup and its restore drill | 20 minutes |
 | [13](#13-the-first-organization) | The first organization, and the smoke test whole | 30 minutes |
+| [13b](#13b-the-paid-plans-nimerpay) | The paid plans, first with test money. It holds nothing else up | 2 hours, and later 1 hour for real money |
 | [14](#14-the-runner-on-the-mac-mini) | The runner on the Mac mini, with its first signed release | 1 hour |
 | [15](#15-the-phone-app) | The phone app | 2 hours |
 | [16](#16-watch-this-the-first-time) | What was never run against the real thing | The first weeks |
@@ -40,13 +41,23 @@ When a server that already ran is lost, this is the wrong file: take [rebuild.md
 **Mac.** The programs. Docker is Docker Desktop or another program that gives the command `docker` with Compose and Buildx:
 
 ```
-brew install age git jq rsync openssl@3 lima
+brew install age gh git jq rsync openssl@3 lima
 docker buildx version
 node --version
 corepack enable
 ```
 
-You see a version of Buildx, and Node 22.18 or newer. Then the repository, and what it needs:
+You see a version of Buildx, and Node 22.18 or newer. One package that this repository needs, the SDK of NimerPay, is in a
+repository that is private: `roeehrl/nimerpay`. The Mac has to be able to read it, with your own sign-in at GitHub:
+
+```
+gh auth login
+gh auth setup-git
+git ls-remote https://github.com/roeehrl/nimerpay.git HEAD
+```
+
+You see one line with a commit. **Without that right nothing installs here, and no image is built.** A Mac that has an ssh key for it in place
+of that sign-in puts `GIT_CONFIG_COUNT=0` before the second line below. Then the repository, and what it needs:
 
 ```
 git fetch origin && git checkout main && git pull
@@ -211,7 +222,7 @@ what it serves shows "not connected".
 | **Stack Exchange** | At stackapps.com an app | Its key, as one text |
 | **Product Hunt** | An application, and in it a developer token | The token, as one text |
 | **DataForSEO** (places in stores and searches) | An account with some credit | `<login>:<password>` of its API, as one text |
-| **NimerPay** (paid plans) | Nothing yet. Its real API was not there to build against: see [part 16](#16-watch-this-the-first-time) | |
+| **NimerPay** (paid plans) | [A part of its own](#13b-the-paid-plans-nimerpay): nothing is needed for the first start | |
 
 **Mastodon** needs nothing: the platform registers itself at each server. **X, Bluesky, dev.to, Bing, App Store Connect, Google Play,
 Cloudflare's logs, keyword data and the alert service for Reddit** belong to an organization, and are given on its Connections
@@ -360,10 +371,29 @@ You see "Login Succeeded" on both.
 A deploy takes the images of one commit of `main`, which the build has made and tested. `<registry>` is `ghcr.io/<owner>/<repository>`,
 in small letters.
 
+**The key for the build, before the first push.** The build has no sign-in of yours, so it gets a key that can read `roeehrl/nimerpay` and
+nothing else. **Mac:**
+
+```
+ssh-keygen -t ed25519 -N '' -C superseo-build -f ~/.config/superseo/nimerpay-key
+gh repo deploy-key add ~/.config/superseo/nimerpay-key.pub --repo roeehrl/nimerpay --title superseo-build
+gh secret set NIMERPAY_REPOSITORY_KEY --repo <owner>/<repository> < ~/.config/superseo/nimerpay-key
+gh repo deploy-key list --repo roeehrl/nimerpay
+```
+
+You see the key with `read-only`. It has to be a secret of the repository and not of an environment, because nearly every job installs the packages.
+Put the file into the password manager. Then delete it, unless you build images on this Mac. A pull request from somebody else's fork gets no
+secret, so its checks cannot run: that is so on purpose.
+
 **The build at GitHub** is the files of `.github/workflows/`. "Main" runs at every push to `main`, and nothing has to be turned on.
 
 For an Arm server, first set the variable `PLATFORM` to `linux/arm64` in the repository's Settings, Secrets and variables, Actions, Variables.
 At GitHub, under Actions, "Main" runs for about an hour. You see every job green, and under Packages the images `app`, `broker` and `web`.
+
+**Look at each package there once, those with `unchecked/` in their name too: it has to say "Private".** The images hold NimerPay's SDK, and their
+cached layers do. The build asks the registry itself, before and after it pushes, and stops with "Everybody can read the package" where one is
+public. Then: Package settings, Change visibility, Private, and run it again. The server signs in to pull them (part 4).
+
 Then the commit that you deploy:
 
 ```
@@ -373,11 +403,11 @@ git pull && git rev-parse HEAD
 It is `<commit>` from here on. The nightly and monthly checks with real models are for later: they want the environments `evaluations`
 and `nightly` with keys of their own, and cost money.
 
-**Without GitHub's build**, the same images are made on the Mac. Sign in with a token that may write packages, and name the processor
-of the server:
+**Without GitHub's build**, the same images are made on the Mac. Sign in with a token that may write packages, and name the key
+from above and the processor of the server:
 
 ```
-REGISTRY=<registry> PLATFORM=linux/amd64 bash scripts/build-images.sh --release <commit> --push
+NIMERPAY_REPOSITORY_KEY_FILE=~/.config/superseo/nimerpay-key REGISTRY=<registry> PLATFORM=linux/amd64 bash scripts/build-images.sh --release <commit> --push
 ```
 
 You see three lines with a digest. These images did not pass the tests of the build.
@@ -434,6 +464,8 @@ which the next lines write by themselves:
 | `ADMIN_ORIGIN` | `https://admin.superseo.codonic.dev` |
 | `ADMIN_API_ORIGIN` | `https://admin-api.superseo.codonic.dev` |
 | `DASHBOARDS_ORIGIN` | `https://admin.superseo.codonic.dev:3000` |
+| `DEPLOYMENT` | `production`. The live key of the payment provider is taken nowhere else, so a copy of this server never says it |
+| `CANCEL_URL` | Leave it empty until part 13b |
 | `R2_ACCOUNT` | The account id of 1.2 |
 | `R2_BUCKET_FILES`, `R2_BUCKET_BACKUPS` | `superseo-files`, `superseo-backups` |
 | `BACKUP_PUBLIC_KEY` | `age1...` of part 0 |
@@ -691,6 +723,103 @@ infra/deploy.sh --switch OUTBOUND on
 You see "OUTBOUND is on". What leaves still needs your yes, item by item, until you give a standing approval. Begin with one item to
 yourself, look at it where it arrives, and give the first standing approval only after a week of such items.
 
+## 13b. The paid plans: NimerPay
+
+NimerPay sells the plans on its own page, and tells the platform who has which. There are two NimerPays, and they know nothing of each other: the
+sandbox, with test money, and live. All of A comes first. "The console" is NimerPay's, and the word in brackets is the operation, for an agent.
+What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
+
+### A. With test money: `https://sandbox.billing.office.codonic.dev`
+
+**Until B4 is done, nobody but you may have an organization on this server.** Whoever has one could buy a real plan here with a test card.
+
+1. **The product.** Console, Products: make `superseo`, with the languages Hebrew and English (`products.create`).
+2. **Two keys.** Console, API keys, for `superseo` (`api_keys.create`). Each is shown once. One is for the server: into the password manager. One is named `ci`,
+   and is for the build. **Mac**, where it asks for the key and does not show it:
+
+   ```
+   gh api --method PUT repos/<owner>/<repository>/environments/billing-sandbox
+   gh secret set NIMERPAY_SANDBOX_KEY --env billing-sandbox --repo <owner>/<repository>
+   ```
+
+   Until it has that key, the workflow "Billing" is red. It holds no release up.
+3. **The plans, here first.** NimerPay sells a plan from the moment it has it, and one that is not saved here is paid for and not given. So for each key
+   under `plans:` in `billing/catalogue.yaml`, and for every plan that is added later: save it before the file is sent. A limit is a count,
+   millionths of a dollar for `model_spend_day`, bytes for `files_kept`, or `null` for none. **Server**, a file `solo.json` in
+   `/opt/superseo/infra`:
+
+   ```
+   {
+     "key": "solo", "name": "Solo", "is_offered": false,
+     "limits": {
+       "products": <n>, "people": <n>, "agent_logins": <n>, "model_spend_day": <n>, "runs_at_once": <n>,
+       "browser_sessions_at_once": <n>, "mailboxes": <n>, "emails_a_day": <n>, "tracked_prompts": <n>,
+       "runners": <n>, "files_kept": <n>, "calls_a_minute": <n>
+     }
+   }
+   ```
+
+   ```
+   docker compose run --rm ops call plan.save --file solo.json
+   docker compose run --rm ops read plan.list
+   ```
+
+   **Do the same for `internal`**, with small limits. It is the plan of everybody who does not pay or has stopped paying, and as long as its limits
+   were never saved it has none. Your own organizations then want a plan of their own: save `codonic` the same way, and give it to them with
+   `docker compose run --rm ops call plan.assign --org_id <id> --plan codonic --reason 'Our own' --confirm`.
+4. **The prices.** Look at them in `billing/catalogue.yaml`: they are a proposal until you say otherwise. Correct them and merge that, and at GitHub, under Actions, run "Billing" on
+   `main`. It sends the plans, the page to come back to, and the address of the events. You see "sandbox is at v1 now", or "Nothing to change".
+5. **The secret of the events.** Console, Webhooks: the endpoint `main` is there, and nobody has seen its secret. Roll it (`webhooks.endpoints.roll_secret`) and take the new one.
+6. **The key, here.** Admin app, Connectors, NimerPay, "Set the key": `api_key` and `webhook_secret`, both together. You see "Answering", and beside it the sandbox, the product and
+   an address: "Customers cancel at ...". That address goes into `/opt/superseo/infra/.env` as `CANCEL_URL`. **Server:**
+
+   ```
+   docker compose up --detach --wait caddy
+   ```
+
+7. **The events.** Console, Webhooks: "Send a test" (`webhooks.endpoints.send_test`). You see 204. Then offer the plans: `"is_offered": true` in each file of step 3, and `plan.save` again.
+   It is refused as long as NimerPay does not sell the plan.
+8. **Buy.** In the main app, Settings: ask for a plan, approve it, "Go to payment", and pay with a test card. Settings has the plan within a minute. Then, in the console, move that customer's clock
+   (`sandbox.clock.advance`): a renewal, one that fails, a cancellation. Look at Settings each time.
+9. **The proof.** Run "Billing" once more, with "proof". NimerPay plays a purchase, a failed payment, a refund, a renewal and a cancellation against this server, for each seller. The page of the
+   run has one proof, for all the sellers that it names, and it is good for 30 days. **Do it before B4:** afterwards the server refuses the events of the sandbox.
+
+### B. With real money: `https://billing.office.codonic.dev`
+
+1. **The product** `superseo` once more. The accounts of each seller at its card companies are connected as live accounts, and the seller's details are complete.
+2. **Two keys**, live ones. That of the server is for the deployment `production` and has no end date. That of the build gets an environment in which you approve every run. **Mac:**
+
+   ```
+   gh api --method PUT repos/<owner>/<repository>/environments/billing-live --input - <<< "{\"reviewers\":[{\"type\":\"User\",\"id\":$(gh api user --jq .id)}]}"
+   gh secret set NIMERPAY_LIVE_KEY --env billing-live --repo <owner>/<repository>
+   gh variable set NIMERPAY_LIVE --body on --repo <owner>/<repository>
+   ```
+
+   In the repository's Settings, Environments, `billing-live`, let only the branch `main` use it.
+3. **The prices**, which are now for real. Run "Billing" again and approve its job "Live". Then roll the secret of the endpoint `main` in live, as in A5.
+4. **The change to real money.** Take every plan off offer (`"is_offered": false`, `plan.save`). Then in Connectors set the live key and the live secret, both together. The check says "live". Look whether the address to cancel
+   at is another one: then `CANCEL_URL` as in A6. What was bought with test money ends by itself within minutes. **Never set the sandbox key on this server again.**
+5. **The events.** "Send a test" in live: 204.
+6. **For each seller**, on the product's page in the console: hand in the proof of A9 (`products.golive.submit_attestation`), confirm the tax points, and open it as `limited`, with a cap.
+7. **One small real purchase.** Offer the plans again. Buy one from Settings, and wait for the receipt by mail. Then in the console **first end the subscription at once** (`subscriptions.cancel`, `when: now`),
+   **and then refund the payment** (`payments.refund`). A refund alone leaves the plan running, and it is charged again next month. Settings says Internal. Tick `real_purchase`, and promote the product to `live`.
+8. **Before the first sale** look at `https://superseo.codonic.dev/sign-in`: the link "ביטול עסקה" is there and leads to NimerPay's page. The law asks for it on the first page.
+9. **If you like**, connect the repository in the console, on the Catalogue screen, with a fine-grained token for this repository alone (Contents and Pull requests, read and write). A price that is changed in the console
+   then comes back as a pull request. That has never run against GitHub, so try it in the sandbox first.
+
+After B the sandbox still sends its events to this server, which answers 400, and after three days the sandbox switches that address off. That is right. When there is a second server for trying things
+out, its address takes the place of `webhooks.main.url.sandbox` in the file, with `DEPLOYMENT=staging` and the sandbox key there. New proofs are made there too.
+
+After a push that changed something, NimerPay is one version ahead of the file. So before the next edit, **Mac**, with the key of the build typed in:
+
+```
+read -rs NIMERPAY_LIVE_KEY && export NIMERPAY_LIVE_KEY
+pnpm exec npay catalogue pull --env live
+unset NIMERPAY_LIVE_KEY
+```
+
+A new plan also changes the names that the tests use: `pnpm exec npay catalogue names --out packages/testing/src/plans.generated.ts`.
+
 ## 14. The runner on the Mac mini
 
 It does the signed-in browser work from your own address. The machine takes only a release that is signed with your key, and the
@@ -921,10 +1050,11 @@ it off the list. "Look at" says where a fault would show.
 |---|---|
 | X, LinkedIn, Threads, Bluesky, Mastodon, YouTube, dev.to: signing in, renewing, posting, reading numbers | One post on each, to an account where it does no harm. Then the connection again after its token ended: hours at some, 60 days at Threads |
 | Stack Exchange takes the key in a header, as its page says. With an invented key it answered as if the key were another thing | The check in Connectors. If a good key is refused, the adapter has to send it as `key=` in the address |
-| **Web search from this server's address.** The search engines may block the address of a server, for an hour or for good, and nobody can say before which of them do. It was tried from another machine: DuckDuckGo answered, and after a dozen quick searches showed a captcha for some minutes. Qwant and Yep refused from the start | "Web search" in Connectors, on the first day and after a week. "Answering" is right, and under its checks stand the engines that did not. "Failing its check", or the alert "The search of the open web has not worked for 45 minutes": [the runbook](runbooks/web-search-blocked.md) |
+| **Web search from this server's address.** The search engines may block the address of a server, for an hour or for good, and nobody can say before which of them do. It was tried from two other machines: DuckDuckGo answered, with a captcha now and then, and for some minutes after a dozen quick searches. Qwant and Yep refused from the start, so much hangs on the one engine | "Web search" in Connectors, on the first day and after a week. "Answering" is right, and under its checks stand the engines that did not. "Failing its check", or the alert "The search of the open web has not worked for 45 minutes": [the runbook](runbooks/web-search-blocked.md) |
 | DataForSEO, Product Hunt, Bing, Cloudflare's logs: keys, costs and limits | The first bill against Control. DataForSEO says what each task cost |
 | App Store Connect, Google Play and the Chrome Web Store, reading and writing | The first numbers against the store's own page. The first answer to a review, by hand beside it |
-| **NimerPay.** No description of its API was there, so the adapter calls one that was assumed. **No paid plan can work before that is set right.** Give the build its documentation and a test account | Before the first customer pays |
+| **NimerPay**, with a real key: the pages, the events, the catalogue that the build sends | The first purchase in the sandbox and the first real one: the plan is in Settings within a minute, the receipt comes by mail, and at NimerPay the delivery says 204 |
+| The build's key for the private repository | The first run of "Main" at GitHub: every job gets through "Node and the packages", and "Images" through its three builds |
 
 **The models and the agents**
 

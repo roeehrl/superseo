@@ -679,8 +679,10 @@ describe('the daily round', () => {
         finished_at: ago(days),
       });
     }
-    const item = (title: string, days: number) =>
-      buildKnowledgeItem(world.app.build, { title, state: 'due', verify_due_at: ago(days) });
+    const item = (title: string, days: number, more: Parameters<typeof buildKnowledgeItem>[1] = {}) =>
+      buildKnowledgeItem(world.app.build, { title, state: 'due', verify_due_at: ago(days), ...more });
+    await item('A change whose day is over', 28, { kind: 'dated_change', effective_on: '2026-12-31' });
+    await item('A change that is still watched', 28, { kind: 'dated_change', effective_on: '2027-03-01' });
     await item('An item from two weeks ago', 14);
     await item('An item from yesterday', 1);
     await round();
@@ -689,6 +691,8 @@ describe('the daily round', () => {
     const told = world.told('researcher.search').join(' ');
     expect(told).toContain('An item from two weeks ago');
     expect(told).not.toContain('An item from yesterday');
+    expect(told).toContain('A change whose day is over');
+    expect(told).not.toContain('A change that is still watched');
   });
 
   test('has the place of a launch read ahead of its date', async () => {

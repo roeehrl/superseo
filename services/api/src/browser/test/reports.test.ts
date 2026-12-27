@@ -365,6 +365,29 @@ it('offers a runner the newest release of its channel, and keeps what came of it
   expect(await noted(live, id, 'runner_release_refused')).toEqual([]);
 });
 
+it('offers a release that comes out while the runner is connected, once', async () => {
+  const { machine } = await runnerOf(live, 'Stays connected');
+  const release = (version: string) => ({
+    kind: 'runner',
+    version,
+    channel: 'stable',
+    state: 'offered',
+    commit_sha: 'c'.repeat(40),
+    images: json({ runner: `sha256:${'d'.repeat(64)}` }) as never,
+    signature: 'signed',
+    signing_key_id: 'release-1',
+    released_at: live.app.clock.now(),
+  });
+  expect(machine.welcome?.update?.version).not.toBe('1.3.0');
+  await live.app.build.row('releases', release('1.3.0'));
+  await live.passUntil(() => machine.askedFor('update').length > 0, 90_000);
+  await live.pass(130_000);
+  expect(machine.askedFor('update')).toMatchObject([{ version: '1.3.0', signature: 'signed' }]);
+  await live.app.build.row('releases', release('1.4.0'));
+  await live.passUntil(() => machine.askedFor('update').length > 1, 90_000);
+  expect(machine.askedFor('update').at(-1)).toMatchObject({ version: '1.4.0' });
+});
+
 it('puts a release that nobody signed on the security list, once, however it hears of it', async () => {
   await takeAnyKind(live);
   const { id, machine } = await runnerOf(live, 'Lied to');

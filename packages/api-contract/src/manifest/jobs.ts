@@ -497,11 +497,12 @@ export const jobs = [
     does: 'Fetches the replies under a placement.',
     schedule:
       'Every few minutes for the first two hours of a launch, hourly for the first day, daily for 14 days (Assumed)',
-    on: ['schedule'],
+    on: ['schedule', 'operation'],
     payload: ['org_id', 'placement_id'],
     models: ['sorter.classify'],
     retry: null,
     queue: null,
+    operations: ['placement.verify'],
     source: '13 §4.3',
   },
 
@@ -1436,17 +1437,17 @@ export const jobs = [
   },
 
   // The organization's data, and upkeep
-  // 20 section 3 (`billing.plan_change`, `billing.cancel`) and D47: what an owner approved for the paid plan.
+  // 20 section 3 (`billing`) and D47: NimerPay sells the paid plans on its own page, and these keep up with it.
   {
     key: 'billing.apply',
     namedBy: 'manifest',
-    does: 'Asks the payment provider for the change of the paid plan that an owner approved, with the approval as the key against a second one, and then puts the organization on the plan or keeps the day on which it ends.',
+    does: 'Asks the payment provider for the end of the paid plan that an owner approved, or to take that end back, with the approval as the key against a second one, and then reads the customer again. A plan is bought and changed by the owner alone, on the provider’s page.',
     schedule: 'When an owner approved it',
     on: ['operation'],
     payload: ['org_id', 'approval_id'],
     models: [],
     retry:
-      'Tried again with growing waits, and then once a day for two weeks, with the same key. What the provider refuses for good stands on the organization, and nothing changes',
+      'Tried again with growing waits, and then once a day for two weeks, with the same key. Where the provider holds a key as broken, it reads the customer and takes the next key, four at the most. What it refuses for good stands on the organization, and nothing changes',
     queue: null,
     operations: ['billing.plan_change', 'billing.cancel'],
     source: '20 §3, 06 D47',
@@ -1454,30 +1455,59 @@ export const jobs = [
   {
     key: 'billing.read',
     namedBy: 'manifest',
-    does: 'Asks the payment provider how the paid plan of an organization stands, and keeps the answer for what a later request shows. An end that the owner chose on the provider’s own page is an end here too.',
-    schedule: 'When the link to the provider’s page has ended, and once a period that was paid for is over',
-    on: ['operation'],
+    does: 'Reads the customer at the payment provider and keeps the copy of its state, with the price, the card and the bills. The plan of the organization follows from that copy, whatever was done on the provider’s page. It also keeps the billing contact an active owner.',
+    schedule:
+      'On an event of the provider, once the link to its page has ended, when a plan that was paid for is saved, when a member’s role changes or a member leaves, for every customer when the platform’s key is of the other system than before, and once a day for whoever is a customer',
+    on: ['provider', 'operation', 'event', 'change'],
     payload: ['org_id'],
     models: [],
     retry:
-      'Tried again with growing waits, and then once a day for two weeks. Until then a request names no day',
+      'Tried again with growing waits, and then once a day for two weeks. Until then the copy holds. It fails where a plan is paid for that nobody saved in the admin app',
     queue: null,
-    operations: ['billing.portal_open', 'billing.plan_change'],
+    operations: ['billing.portal_open', 'plan.save'],
     source: '20 §3, 06 D47',
   },
   {
     key: 'billing.period_end',
     namedBy: 'manifest',
-    does: 'Asks the payment provider once more whether a cancelled plan is over, and then puts the organization on Internal, the plan with no price.',
-    schedule: 'Once the last day that is paid for is over',
-    on: ['operation'],
+    does: 'Reads the customer once more when the access that was paid for ends. A plan that goes on has a new end. One that does not is over by the clock, and the organization is on Internal, the plan with no price.',
+    schedule: 'At the end of the access of every paid plan',
+    on: ['provider', 'change'],
     payload: ['org_id'],
     models: [],
     retry:
-      'Tried again with growing waits, and then once a day for two weeks: the plan goes on until the provider has answered',
+      'Tried again with growing waits, and then once a day for two weeks: the plan goes on until the provider has answered. While the provider still says that the plan runs, it looks again every 10 minutes for a day',
     queue: null,
-    operations: ['billing.cancel'],
-    source: '20 §3',
+    source: '20 §3, 06 D47',
+  },
+  {
+    key: 'billing.catalogue',
+    namedBy: 'manifest',
+    does: 'Reads what the payment provider sells and at which price, and keeps the copy that plans are offered from. Where the platform’s key is of the other system than before, sandbox or live, every customer is read again.',
+    schedule:
+      'When the provider says that its catalogue changed, when a plan or the platform’s key for the provider is saved, and once a day',
+    on: ['provider', 'operation'],
+    payload: [],
+    models: [],
+    retry: 'Tried again with growing waits, and then with the next day’s run. Until then the copy holds',
+    queue: null,
+    operations: ['plan.save', 'connector.key_set'],
+    source: '20 §3, 06 D47',
+  },
+  {
+    key: 'billing.forget',
+    namedBy: 'manifest',
+    does: 'Has the payment provider delete the customer whose organization is deleted here, and with it the paid plan. The deletion here does not wait for it.',
+    schedule: 'When an organization is deleted',
+    on: ['operation'],
+    // Not `org_id`: it belongs to the platform, because it runs when the organization is gone.
+    payload: ['organization_id'],
+    models: [],
+    retry:
+      'Tried again with growing waits, and then once a day for two weeks, with a new key each day. While a payment has no outcome or is disputed the provider refuses, and then the plan is ended with its period first',
+    queue: null,
+    operations: ['org.delete', 'customer.delete'],
+    source: '20 §3, 06 D47',
   },
   {
     key: 'data.export',

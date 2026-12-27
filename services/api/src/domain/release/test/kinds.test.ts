@@ -1,6 +1,8 @@
 /** What is inside a standing approval of each kind, field by field, and what never is. Chapter 28 sections 2.2 and 2.3. */
 import type { ReleaseItem } from '@superseo/api-contract/ports';
 import { json } from '@superseo/db';
+import { buildPlacement } from '@superseo/testing/builders/draft';
+import { buildVenue } from '@superseo/testing/builders/venue';
 import { people } from '@superseo/testing/world';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -282,6 +284,51 @@ describe('email_first (case 34)', () => {
     const { personWith, sequenceOf } = await sequences();
     const { item } = await sequenceOf([await personWith()], { created_via_login_id: world.account.id });
     expect(await waits(item, 'outreach.sequence_start')).toBe('agent_text');
+  });
+});
+
+describe('the own channel on Bluesky, where the place itself is Assisted draft (13 section 5.3)', () => {
+  it('lets out what is on its own feed and under its own posts, and nothing in the thread of others', async () => {
+    const { build, org_id, product } = world;
+    const whole = await buildVenue(build, { network: 'bluesky' });
+    const feed = await world.placeWith({
+      network: 'bluesky',
+      community: 'feed',
+      text_tier: 'assisted_draft',
+    });
+    const brand = await build.row('accounts', {
+      org_id,
+      venue_id: whole.id,
+      handle: '@editor',
+      standing: 'good',
+      is_brand_account: true,
+      first_used_at: build.at(-60 * day),
+    });
+    const at = { venue_id: feed.id, account_id: brand.id };
+    for (const kind of ['post_api', 'reply_api']) {
+      await world.standing({ ...at, kind, caps: { per_day: 1, per_week: 3 } }, await examples(at));
+    }
+    const text = async (answers_url: string | null) => {
+      const version = await world.draft(at);
+      await world.change('drafts', { answers_url }, version.draft_id);
+      return version;
+    };
+    const post = await text(null);
+    expect(await waits(world.post(post, at))).toBe(inside);
+    const url = 'https://bsky.example/post/1';
+    await buildPlacement(build, {
+      org_id,
+      product_id: product.id,
+      ...at,
+      draft_version_id: post.id,
+      url,
+    });
+    const reply = async (answers_url: string | null) =>
+      waits(world.post(await text(answers_url), { ...at, standing_kind: 'reply_api' }));
+    expect(await reply(url)).toBe(inside);
+    expect(await reply('https://bsky.example/post/of-somebody-else')).toBe(outside);
+    // A reply that does not say what it answers is not known to be under an own post.
+    expect(await reply(null)).toBe(outside);
   });
 });
 

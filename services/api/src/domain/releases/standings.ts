@@ -21,7 +21,7 @@ import { addDays, localTime, weekdayOf, weekOf } from '../release/zone.ts';
 import { isTold } from './approvals.ts';
 import { callerMayApprove } from './approvers.ts';
 import { checkPossible, heldBy } from './held-by.ts';
-import { leftUntil } from './left-until.ts';
+import { leftUntil, openNotices } from './left-until.ts';
 import { namesOf } from './names.ts';
 import { onlyTextKind, shownScope } from './scope-words.ts';
 import { pointingOf, sentenceFor } from './standing-refs.ts';
@@ -133,13 +133,14 @@ export async function showStandings(
   const named = await actorsOf(ctx, rows.flatMap(actorsIn));
   const held = await heldCounts(ctx, ids);
   const left = await leftUntil(ctx, 'standing_approval', ids);
+  const notices = await openNotices(ctx, 'standing_approval', ids);
   const mayApprove = callerMayApprove(ctx);
   const zone = await zoneOf(ctx.trx, ctx.orgId);
   const shown: ShownStanding[] = [];
   for (const row of rows) {
     const kind = row.kind as StandingKind;
     const pointing = pointingOf(row);
-    const name = names(pointing);
+    const name = names(pointing, 'own_channel');
     const released = await releasedUnder(ctx.trx, ctx.orgId, row.id);
     const gone = released.filter((item) => item.left).map(({ leaves_at }) => leaves_at.getTime());
     const isActive = row.state === 'active';
@@ -220,6 +221,7 @@ export async function showStandings(
       stopped_by: isActive ? await heldBy(ctx, row) : null,
       no_longer_possible: await noLongerPossible(ctx, row),
       left_until: left.get(row.id) ?? null,
+      notice: notices.get(row.id) ?? null,
       may_approve: ['proposed', 'active', 'paused'].includes(row.state) ? await mayApprove(row) : null,
       created_at: row.created_at,
     });

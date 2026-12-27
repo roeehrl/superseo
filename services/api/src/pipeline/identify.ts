@@ -213,6 +213,8 @@ export function createIdentify(options: { server: Server; database: Database; cl
       server: 'admin',
       channel: 'app',
       orgId: row.org_id,
+      // The owner sees every organization, and this session one: its lists and its records by an id are cut to it.
+      scopeOrgIds: [row.org_id],
       supportSessionId: row.id,
       mayWrite: row.write_enabled_at !== null,
     };

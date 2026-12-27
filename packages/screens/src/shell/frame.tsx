@@ -2,6 +2,8 @@
 import {
   AnchorProvider,
   createAnchorRegistry,
+  Eyebrow,
+  Grow,
   Logo,
   OverlayInset,
   Row,
@@ -20,7 +22,7 @@ import { PaletteProvider } from '../palette/context.tsx';
 import { usePreferences, useSession } from '../session/use-session.ts';
 import { type MenuCounts, useAdminCounts, useMainCounts } from './counts.ts';
 import { relatedOf } from './menu.ts';
-import { createPageFrame, PageFrameProvider } from './page-frame.tsx';
+import { createPageFrame, PageFrameProvider, usePageBare } from './page-frame.tsx';
 import { PauseLine } from './pause-line.tsx';
 import { PhoneShell } from './phone.tsx';
 import { ProductHead, useNamedProduct } from './product-head.tsx';
@@ -28,6 +30,7 @@ import { productKeyOf, useProducts } from './products.ts';
 import { RelatedTabs } from './related.tsx';
 import { SideMenu } from './side-menu.tsx';
 import { StepLadder } from './step-ladder.tsx';
+import { Suspended, SuspendedNote, useSuspension } from './suspended.tsx';
 import { TopBar } from './top-bar.tsx';
 import { useFrameWords } from './words.ts';
 
@@ -46,16 +49,25 @@ export function Frame({ screen, children }: FrameProps) {
   const [page] = useState(createPageFrame);
   const [inset, setInset] = useState(0);
   const isIn = session.state === 'signed_in';
-  const isBare = screen?.frame === 'bare' || !isIn;
+  const suspension = useSuspension();
+  // What a person does before and at a sign-in belongs to no organization.
+  const held = screen?.role === 'anyone' ? null : suspension;
+  const isHeld = held?.isWhole === true;
+  const isBare = screen?.frame === 'bare' || !isIn || isHeld;
   const Inside = isBare ? BareFrame : app.server === 'admin' ? AdminFrame : MainFrame;
   return (
     <PageFrameProvider value={page}>
-      <AgentProvider screen={isIn ? screen : null}>
+      <AgentProvider screen={isIn && !isHeld ? screen : null}>
         <OverlayInset top={inset}>
           <CallProvider chrome={chrome}>
             <PaletteProvider screen={screen} isOn={!isBare} chrome={chrome}>
-              <Inside screen={screen} chrome={chrome} onInset={setInset}>
-                {children}
+              <Inside screen={isHeld ? null : screen} chrome={chrome} onInset={setInset}>
+                {held === null ? null : held.isWhole ? (
+                  <Suspended suspension={held} />
+                ) : (
+                  <SuspendedNote suspension={held} />
+                )}
+                {isHeld ? null : children}
               </Inside>
             </PaletteProvider>
           </CallProvider>
@@ -198,6 +210,7 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
   const products = useProducts();
   const key = typeof raw.product === 'string' ? raw.product : null;
   const product = products.data?.items.find((one) => one.key === key) ?? null;
+  const { flush = false, end } = usePageBare() ?? {};
   return (
     <Chrome registry={chrome}>
       <View style={{ flex: 1, minHeight: 0, backgroundColor: colors.paper }}>
@@ -209,13 +222,19 @@ function BareFrame({ screen, chrome, onInset, children }: InsideProps) {
           <Row gap={8}>
             <Logo />
             <Text weight={600}>{t('shell.name')}</Text>
+            {end === undefined ? null : (
+              <>
+                <Grow />
+                <Eyebrow>{end}</Eyebrow>
+              </>
+            )}
           </Row>
         </View>
         {isStep && screen !== null ? <StepLadder screen={screen} product={product} /> : null}
         <View role="main" style={{ flex: 1, minHeight: 0 }}>
           <OfPage>
             <ScrolledPage page={address.split('?')[0] ?? address}>
-              <View style={{ flexGrow: 1, gap: 16, padding: 24 }}>{children}</View>
+              <View style={{ flexGrow: 1, ...(flush ? {} : { gap: 16, padding: 24 }) }}>{children}</View>
             </ScrolledPage>
           </OfPage>
         </View>

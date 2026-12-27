@@ -31,14 +31,6 @@ const former: Readonly<Record<string, Former>> = {
   threads: network,
   linkedin: { writes: { post: 'send_post', reply: 'send_reply' } },
   gmail: { place: 'page', lists: ['received'] },
-  nimerpay: {
-    reads: {
-      'subscription.get': 'subscription',
-      'invoice.list': 'invoices',
-      'portal.open': 'portal_session',
-    },
-    writes: { 'subscription.change': 'change_subscription', 'subscription.end': 'end_subscription' },
-  },
   github: {
     reads: {
       'repository.get': 'repository',

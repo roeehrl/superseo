@@ -43,7 +43,7 @@ export const decisionSchema = z.strictObject({
   answer_by: timestampSchema.nullable(),
   /** What the platform does then. Null: it was decided. `wait`: it is never decided by default. */
   default_action: defaultActionSchema.nullable(),
-  /** One sentence: what will happen and when, or what happened. */
+  /** One sentence: what will happen, or what happened. When is in `answer_by` and `defaulted_at`. */
   says: z.string(),
   /** The operation by which a person decides. Null: it was decided. */
   decided_by: z.string().nullable(),

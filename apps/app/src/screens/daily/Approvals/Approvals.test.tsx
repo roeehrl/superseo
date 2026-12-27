@@ -335,6 +335,27 @@ describe('what waits', () => {
     expect(page.getByRole('link', { name: 'Approve from your phone' })).not.toBeNull();
   });
 
+  it('leads to the campaign, to the listing of an experiment and to the conversation of a reply', async () => {
+    const campaign = fixedId('campaign', 'launch');
+    const thread = fixedId('thread', 'studio');
+    await draw({
+      'approval.list': listOf([
+        request(post, {
+          campaign_id: campaign,
+          campaign: { id: campaign, name: 'Launch of 0.9' },
+          record: { kind: 'store_experiment', id: fixedId('experiment', 'b') },
+        }),
+        request(note, { record: { kind: 'mail_thread', id: thread } }),
+        request(holding, { record: { kind: 'sequence', id: fixedId('sequence', 'wave') }, checks: null }),
+      ]),
+    });
+    const link = (id: string, name: string) => within(card(id)).getByText(name).getAttribute('href');
+    expect(link(post, 'Launch of 0.9')).toContain(`/mrfix/campaigns/${campaign}`);
+    expect(link(post, 'The experiments of the listing')).toContain('/mrfix/stores');
+    expect(card(holding).textContent).toContain('Each email has its own checks.');
+    expect(link(note, 'Open the conversation')).toContain(thread);
+  });
+
   it('shows only the tasks of these requests under "If you approve all of them"', async () => {
     await draw();
     expect(page.getByText('The LinkedIn post goes out')).not.toBeNull();
@@ -515,12 +536,63 @@ describe('what was decided', () => {
     expect(row.textContent).toContain('The second reader: It is the same kind of note.');
   });
 
+  it('says in figures how much was asked, where it was decided and how fast', async () => {
+    await draw();
+    const figures = page.getByTestId('decided-figures').textContent;
+    expect(figures).toContain(
+      '37 requests in 28 days · 30 decided in the app · 4 on the phone · 1 ended without a yes',
+    );
+    expect(figures).toContain('Median time to a decision: 1 hr, 30 mins');
+    expect(figures).toContain('12 more left under a standing approval');
+  });
+
+  it('leaves out the time to a decision where nothing was decided', async () => {
+    await draw({ 'approval.list': listOf(waiting, { minutes_to_decide: null }) });
+    expect(page.getByTestId('decided-figures').textContent).not.toContain('Median');
+  });
+
+  it('leads to the full record, which a member cannot open', async () => {
+    const drawn = await draw();
+    expect(page.getByTestId('full-record').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('last-decisions').textContent).toContain('Needs an admin');
+    drawn.unmount();
+    await draw({}, {}, 'admin');
+    expect(page.getByTestId('full-record').getAttribute('href')).toBe('/settings/access-log');
+  });
+
   it('has a tab for what was sent back, with the note', async () => {
     const drawn = await draw({}, { state: 'sent_back' });
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe('3 requests were sent back.');
     expect(drawn.api.callsOf('approval.list')[0]?.input).toMatchObject({ states: ['sent_back'] });
     expect(card(returned).textContent).toContain('Say it in half.');
-    expect(card(returned).textContent).toContain('Sent back by Dana Reyes');
+    expect(card(returned).textContent).toContain('Sent back by Dana Reyes, Tue 12 Jan, 07:40 · in the app');
+    expect(card(returned).textContent).toContain('Fingerprint b7d0 aa33 55c1');
+  });
+
+  it('says whether it was seen where it was posted, and that it was taken down', async () => {
+    const placed = {
+      id: fixedId('placement', 'note'),
+      state: 'live',
+      url: 'https://bsky.example/note',
+      posted_at: at,
+      seen_live_at: at,
+      last_checked_at: at,
+      removed: null,
+    };
+    const drawn = await draw(
+      { 'approval.list': listOf([{ ...byItself, placement: placed }]) },
+      { state: 'approved' },
+    );
+    expect(card(released).textContent).toContain('Seen live Tue 12 Jan, 07:40');
+    drawn.unmount();
+    const removed = { at, by_whom: null, reason: 'It reads as an advertisement.' };
+    await draw(
+      { 'approval.list': listOf([{ ...byItself, placement: { ...placed, state: 'removed', removed } }]) },
+      { state: 'approved' },
+    );
+    expect(card(released).textContent).toContain(
+      'Removed there Tue 12 Jan, 07:40: It reads as an advertisement.',
+    );
   });
 
   it('says of a void one that nothing was sent', async () => {

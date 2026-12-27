@@ -1,11 +1,7 @@
 import { ok, personOf } from '@superseo/screens/testing';
 import { screen as page } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
-
-vi.mock('../../../../../../packages/screens/src/session/sign-in/health.ts', () => ({
-  readHealth: async () => ({ state: 'normal', checked_at: '2027-01-12T08:40:00.000Z' }),
-}));
 
 const auth = { 'google/start': ok({ url: 'https://accounts.google.com/o/oauth2/v2/auth' }) };
 const draw = (options: NonNullable<Parameters<typeof renderScreen<'SignIn'>>[1]> = {}) =>

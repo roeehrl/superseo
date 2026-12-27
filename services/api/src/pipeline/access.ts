@@ -8,7 +8,7 @@ import {
   type MainRole,
   mainRoleReaches,
 } from '@superseo/api-contract/manifest/access';
-import { nearestPath, refuse, type Server } from '@superseo/api-contract/ops';
+import { nearestPath, type OperationContract, refuse, type Server } from '@superseo/api-contract/ops';
 import type { ApiCaller } from '@superseo/api-contract/ports';
 import type { OperationEntry } from '@superseo/api-contract/registry';
 
@@ -28,27 +28,47 @@ export function checkAccess(entry: OperationEntry, caller: ApiCaller, server: Se
       return;
     case 'job':
       return;
-    case 'support':
-      if (entry.release === 'person') {
-        throw refuse.never({ text: 'Nothing is released from inside "View as".' });
-      }
-      if (entry.effect !== 'READ' && !caller.mayWrite && entry.group !== 'support') {
-        throw refuse.state(
-          'read only',
-          'Turn on writing for this session, with its own reason.',
-          'support.view_as_write_enable',
-        );
-      }
-      break;
     case 'person_agent': {
       const needed = levelNeeded(entry, server);
       if (needed !== null) checkLevel(caller.level, needed);
       break;
     }
     case 'person':
+    case 'support':
       break;
   }
   checkRole(caller.role, entry.role, server);
+}
+
+/** Lines about one organization that change its members, which "View as" never does (24 section 12). */
+const changesMembers = new Set(['customer.invite']);
+
+/**
+ * "View as" is a session in one organization. It changes nothing of the platform and nothing of another
+ * customer, whatever is turned on, so a change has to be a line that names its organization. Chapter 24 section 12.
+ */
+export function checkViewAs(entry: OperationEntry, contract: OperationContract, caller: ApiCaller): void {
+  if (caller.kind !== 'support' || entry.effect === 'READ' || entry.group === 'support') return;
+  if (entry.release === 'person') {
+    throw refuse.never({ text: 'Nothing is released from inside "View as".' });
+  }
+  if (!('org_id' in contract.input.shape)) {
+    throw refuse.never({
+      text: `"View as" works in one organization, and ${entry.name} is not about one. End the session first.`,
+    });
+  }
+  if (changesMembers.has(entry.name)) {
+    throw refuse.never({
+      text: 'No member is invited or changed from inside "View as". End the session first.',
+    });
+  }
+  if (!caller.mayWrite) {
+    throw refuse.state(
+      'read only',
+      'Turn on writing for this session, with its own reason.',
+      'support.view_as_write_enable',
+    );
+  }
 }
 
 export function checkLevel(level: LoginLevel, needed: LoginLevel): void {
@@ -110,6 +130,9 @@ const freshOperations: Readonly<
   admin: {
     'support.view_as_start': () => true,
     'approval.approve': () => true,
+    'staff.invite': () => true,
+    'staff.role_set': () => true,
+    'staff.remove': () => true,
   },
 };
 

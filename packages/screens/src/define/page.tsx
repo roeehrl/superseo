@@ -192,8 +192,8 @@ function Open({ screen, definition }: { screen: ScreenInfo; definition: ScreenDe
     platform.outside.setTitle(title);
   }, [engine, platform, title]);
 
-  if (!isOpen) return <RolePage screen={screen} title={title} role={role ?? ''} />;
-  const { Component: Screen } = definition;
+  const Screen = isOpen ? definition.Component : definition.Below;
+  if (Screen === undefined) return <RolePage screen={screen} title={title} role={role ?? ''} />;
   return (
     <>
       {wrong.length === 0 ? null : (

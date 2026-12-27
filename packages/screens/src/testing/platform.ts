@@ -8,7 +8,8 @@ export interface FakePlatform extends Platform {
     /** Addresses that are not ours. */
     readonly opened: string[];
     readonly title: () => string;
-    readonly saved: { readonly name: string; readonly link: string }[];
+    /** `link` is empty for a file that was made in the page, and `text` null for any other. */
+    readonly saved: { readonly name: string; readonly link: string; readonly text: string | null }[];
     readonly reloads: () => number;
     readonly asked_to_unlock: string[];
     /** How often this tab told the others that the session changed. */
@@ -58,7 +59,7 @@ export function createFakePlatform({
   const pressed = new Set<(link: string) => void>();
   const asks = new Set<() => boolean>();
   const opened: string[] = [];
-  const saved: { name: string; link: string }[] = [];
+  const saved: { name: string; link: string; text: string | null }[] = [];
   const askedToUnlock: string[] = [];
   let title = '';
   let reloads = 0;
@@ -144,7 +145,12 @@ export function createFakePlatform({
     },
     files: {
       pick: async () => null,
-      save: async ({ name, link }) => void saved.push({ name, link }),
+      save: async (file) =>
+        void saved.push({
+          name: file.name,
+          link: 'link' in file ? file.link : '',
+          text: 'text' in file ? file.text : null,
+        }),
     },
     outside: {
       open: async (address) => void opened.push(address),

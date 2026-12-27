@@ -42,12 +42,18 @@ export default screenWords('AccessLog', {
   'outcome.needs_confirm': 'Asked to confirm',
   'outcome.refused': 'Refused',
   'outcome.failed': 'Failed',
+  'filter.operation': 'Operation',
+  'filter.operation_such': 'Filter by operation, such as draft.save',
+  'filter.no_operation':
+    'The catalog has no operation of this name. Press Enter to look for it all the same.',
+  'filter.more_operations': 'and {count} more',
   'filter.shown': 'Showing {shown} of {total}',
   'filter.clear': 'Clear the filter',
 
   // Who was at work
   'work.title': 'Who was at work',
-  'work.about': 'Each lane has its own scale',
+  'work.about':
+    'Each lane has its own scale. People and the platform’s agents are counted by their changes. Coding agents are counted by their calls, reads too. Over more than a day only the bars of their changes are drawn. Support is counted by who was viewing at the time.',
   'work.hourly': 'hour by hour',
   'work.six': 'every six hours',
   'work.daily': 'day by day',
@@ -56,11 +62,15 @@ export default screenWords('AccessLog', {
   'work.coding_agents': 'Coding agents',
   'work.support': 'Support',
   'work.refused': 'Refused',
-  'work.count': { one: '{count} row', other: '{count} rows' },
-  'work.says': '{lane}: {total} in all, and at most {most} in one bar, from {at}.',
-  'work.quiet': 'Nothing in this range: {lanes}.',
+  'work.changes': { one: '{count} change', other: '{count} changes' },
+  'work.calls': { one: '{count} call', other: '{count} calls' },
+  'work.changes_of': '{changes} · {calls}',
+  'work.sessions': { one: '{count} session', other: '{count} sessions' },
+  'work.refusals': { one: '{count} call', other: '{count} calls' },
+  'work.says': '{lane}: {detail}.',
   'work.at': 'From',
-  'work.source': 'Audit log',
+  'work.audit': 'Audit log',
+  'work.connector': 'Call log',
   'work.none': 'Nobody was at work in this range.',
 
   // Who did what
@@ -68,7 +78,11 @@ export default screenWords('AccessLog', {
   'changes.note': 'Newest first',
   'changes.none': 'No row in this range. Take a longer one.',
   'changes.none_match': 'No row matches in this range. Clear the filter, or take a longer range.',
-  'changes.when': 'When',
+  'changes.today': 'Today · {day}',
+  'changes.on_record': '{count} on record',
+  'changes.refused': '{count} refused',
+  'changes.none_refused': 'none refused',
+  'changes.when': 'When, {zone}',
   'changes.who': 'Who',
   'changes.operation': 'Operation',
   'changes.effect': 'Effect',
@@ -96,15 +110,27 @@ export default screenWords('AccessLog', {
   'one.title': 'One row',
   'one.gone':
     'There is no row with this address in the log. It may be older than what is kept, or belong to another organization.',
-  'one.refused': 'Refused, and nothing changed',
+  'one.refused': 'Refused',
+  'one.refused_level': 'Refused: this login is at {held}, and the call needs {needed}',
+  'one.nothing_changed': 'Nothing changed',
   'one.reason': 'Its reason',
   'one.needed': 'What it needed',
   'one.needed_level': 'An agent login at {level}',
+  'one.held': 'This login holds',
+  'one.needed_role': 'Role it needed',
+  'one.role_enough': '{name} is {role} today, so the role is enough. The level was not.',
+  'one.role_short': '{name} is {role} today, so the role is not enough either.',
+  'one.open_screen': 'Open {screen}',
   'one.next': 'What to do next',
+  'one.next_yourself': 'Do it yourself, on its own screen.',
+  'one.next_approve': 'Or let the agent do it: approve a login at {level}.',
+  'one.next_approve_ends': 'Or let the agent do it: approve a login at {level}. It ends after {length}.',
+  'one.next_leave': 'Or leave it. The refusal stays in this log, and the agent was told the reason.',
+  'one.next_catalog': 'The catalog says why no agent may do it.',
   'one.next_level': 'A person chooses the level when they approve a login.',
   'one.logins': 'Agent logins',
   'one.next_role': 'Someone with that role does it, or changes the role of this person.',
-  'one.next_never': 'A person does this on its own screen. The catalog names it.',
+  'one.next_never': 'A person does this on its own screen.',
   'one.next_other': 'The catalog says what the operation takes and when it runs.',
   'one.when': 'When',
   'one.who': 'Who',
@@ -154,8 +180,9 @@ export default screenWords('AccessLog', {
   // What was read
   'reads.title': 'What was read of your code and your mail',
   'reads.none': 'No read that deserves a record in this range.',
-  'reads.not_narrowed':
-    'The reads cannot be narrowed to one member, login or run. These are all of the range.',
+  'reads.none_match': 'None of them read anything that deserves a record in this range.',
+  'reads.by_actor':
+    'These are narrowed by who acted alone. A read has no outcome, and is kept by what was read.',
   'reads.repository_file': 'A file of a repository was read',
   'reads.mail_thread': 'A mail thread was read',
   'reads.recording': 'A recording was watched',
@@ -174,6 +201,7 @@ export default screenWords('AccessLog', {
   // Support sessions
   'support.title': 'Support sessions',
   'support.none': 'The platform’s team did not view your organization in this range.',
+  'support.only_open': 'One session, and it is open now. It stands at the top of this page.',
   'support.open': 'Open now',
   'support.ended': 'Ended',
   'support.open_title': '{name} is viewing your organization',
@@ -181,7 +209,7 @@ export default screenWords('AccessLog', {
   'support.span': '{from} to {to}',
   'support.until': 'Since {from}. It ends by {to}.',
   'support.as_member': 'As {name}, {role}',
-  'support.as_role': 'As a {role}',
+  'support.as_role': 'With the role {role}',
   'support.lasted': 'It took {time}',
   'support.by_hand': 'closed by hand',
   'support.ran_out': 'its time ran out',
@@ -194,6 +222,14 @@ export default screenWords('AccessLog', {
   'support.nothing_yet': 'Nothing yet',
   'support.cannot':
     'Mail, repository code, chats, browser sessions, recordings and the vault are never shown to support.',
+
+  // For a member and a viewer
+  'own.title': 'What your coding agents called',
+  'own.sub':
+    'Every call that a login of yours made, reads too. A call has no body here: what was asked and answered is not kept.',
+  'own.needs_admin': 'These are the calls of your own agent logins. The full log needs an admin.',
+  'own.calls': 'Calls by your coding agents',
+  'own.none': 'No agent login of yours called in this range.',
 
   // Export
   'export.open': 'Export',

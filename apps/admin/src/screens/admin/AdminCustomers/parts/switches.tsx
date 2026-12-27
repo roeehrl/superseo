@@ -147,14 +147,14 @@ export function Switches({ org }: { org: { readonly id: string; readonly name: s
           return (
             <>
               {told === null ? null : (
-                <Card ground="none">
+                <Col pad={16}>
                   <Note
                     state="fair"
                     title={t(told ? 'adminCustomers.switch.is_on' : 'adminCustomers.switch.is_off')}
                     told
                     anchor={org === null ? 'switched-everyone' : 'switched'}
                   />
-                </Card>
+                </Col>
               )}
               <List label={title}>
                 {shown.map((state, place) => (

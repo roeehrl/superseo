@@ -9,7 +9,10 @@
 # lines of the file .env that infra/compose.yml reads: an image is started by its digest and never by a tag.
 #
 # PLATFORM is what the server runs on, linux/amd64 or linux/arm64: this machine's own without it. BUILD_CA=<file> names
-# the certificate of a proxy that the builder is behind. The runner has a version of its own, and is built as
+# the certificate of a proxy that the builder is behind. One package is in a private repository, so a build needs
+# NIMERPAY_REPOSITORY_KEY_FILE=<file> or NIMERPAY_REPOSITORY_KEY (scripts/private-packages.sh). It gets it as a secret, which
+# is in no layer. The images app and broker hold that package, so they are pushed only where nobody else can read them.
+# The runner has a version of its own, and is built as
 # services/broker/README.md says.
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -44,6 +47,11 @@ fi
 options=(--provenance=false --build-arg "RELEASE=$release")
 [ -z "${PLATFORM:-}" ] || options+=(--platform "$PLATFORM")
 [ -z "${BUILD_CA:-}" ] || options+=(--network host --secret "id=ca,src=$BUILD_CA")
+if [ -n "${NIMERPAY_REPOSITORY_KEY:-}" ]; then
+  options+=(--secret "id=nimerpay,env=NIMERPAY_REPOSITORY_KEY")
+elif [ -n "${NIMERPAY_REPOSITORY_KEY_FILE:-}" ]; then
+  options+=(--secret "id=nimerpay,src=$NIMERPAY_REPOSITORY_KEY_FILE")
+fi
 if [ "$push" = yes ]; then options+=(--push); else options+=(--load); fi
 
 for name in "${names[@]}"; do

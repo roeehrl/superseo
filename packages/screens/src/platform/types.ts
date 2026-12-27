@@ -98,11 +98,17 @@ export interface Picked {
   send(address: string, headers: Readonly<Record<string, string>>, signal?: AbortSignal): Promise<void>;
 }
 
+/** A file at an address that the server gave, or one whose text was made in the page, such as a list on it. */
+export type FileToSave = { readonly name: string; readonly contentType: string } & (
+  | { readonly link: string }
+  | { readonly text: string }
+);
+
 export interface Files {
   /** Null when the person chose nothing. */
   pick(contentTypes: readonly string[]): Promise<Picked | null>;
   /** Saves on a computer, and offers what a phone can do with it. */
-  save(file: { readonly name: string; readonly contentType: string; readonly link: string }): Promise<void>;
+  save(file: FileToSave): Promise<void>;
 }
 
 /** What came back from Google by way of the API. Null: the person closed the page. */

@@ -13,6 +13,7 @@ set -euo pipefail
 infra="$(cd "$(dirname "$0")/.." && pwd)"
 dir="${SUPERSEO_LOCAL_DIR:-${TMPDIR:-/tmp}/superseo-local}"
 env="$dir/env"
+cancel_url=https://billing.invalid/cancel/superseo
 
 # The two services that watch come with their configuration.
 files=(--file "$infra/compose.yml")
@@ -50,6 +51,8 @@ RUNNER_ORIGIN=https://runner.superseo.localhost:8443
 ADMIN_ORIGIN=https://admin.superseo.localhost:9443
 ADMIN_API_ORIGIN=https://admin-api.superseo.localhost:9443
 DASHBOARDS_ORIGIN=https://admin.superseo.localhost:9300
+DEPLOYMENT=development
+CANCEL_URL=$cancel_url
 R2_ACCOUNT=invented
 R2_BUCKET_FILES=files
 R2_BUCKET_BACKUPS=backups
@@ -85,8 +88,9 @@ reaches() { # <service> <host> <port>
 reaches_from_shell() { # postgres has no Node, and bash has a socket of its own
   compose exec -T "$1" timeout 6 bash -c "exec 3<>/dev/tcp/$2/$3" 2>/dev/null && echo open || echo closed
 }
-searxng_reaches() { # <host> <port>: it has no Node
-  compose exec -T searxng nc -z -w 5 "$1" "$2" </dev/null >/dev/null 2>&1 && echo open || echo closed
+searxng_reaches() { # <host> <port>: it has no Node, and its nc cannot only try
+  compose exec -T searxng python3 -c 'import socket, sys; socket.create_connection((sys.argv[1], int(sys.argv[2])), 5)' \
+    "$1" "$2" </dev/null >/dev/null 2>&1 && echo open || echo closed
 }
 address_of() { # <service> <network>
   docker inspect --format "{{(index .NetworkSettings.Networks \"superseo-local_$2\").IPAddress}}" "$(compose ps --quiet "$1")"
@@ -101,6 +105,8 @@ check() {
   for origin in "$api" "$runner" "$admin_api"; do expect "$origin/readyz" 200 "$(status "$origin/readyz")"; done
   expect 'the sign-in page of the main app' 200 "$(status "$app/sign-in")"
   expect 'the sign-in page of the admin app' 200 "$(status "$admin/sign-in")"
+  expect 'the page is told where a purchase is cancelled' "$cancel_url" "$(curl --noproxy '*' --silent --max-time 10 \
+    --cacert "$dir/root.crt" --resolve superseo.localhost:8443:127.0.0.1 "$app/config.json" | sed -n 's/.*"cancel_url":"\([^"]*\)".*/\1/p')"
   expect 'a built file that is missing' 404 "$(status "$app/_expo/static/none.js")"
   expect 'the line of the broker is not on the public name' 404 "$(status "$api/broker")"
   expect 'the API is not on the name of the runners' 404 "$(status "$runner/v1/openapi.json")"
@@ -151,6 +157,7 @@ check() {
   expect 'it does not reach the admin API' closed "$(searxng_reaches "$(address_of admin-api data)" 8080)"
   expect 'it gives JSON to the worker' 200 "$(compose exec -T worker node -e '
     fetch("http://searxng:8080/search?format=json&q=wikipedia").then(({ status }) => console.log(status), () => console.log("none"))')"
+  expect 'its log does not say what was searched' 0 "$(compose logs --no-log-prefix searxng 2>&1 | grep -c wikipedia)"
   return "$failed"
 }
 

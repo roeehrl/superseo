@@ -8,8 +8,8 @@ export type Run = Thread['runs'][number];
 export type Agent = DataOf<'main', 'agent.list'>['items'][number];
 type AgentType = NonNullable<InputOf<'main', 'chat.thread_open'>['agent_type']>;
 
-/** What is about a run, an agent or a standing approval changes the page. A thread has no events of its own. */
-export const runEvents = ['run.*', 'pause.*', 'budget.*'] as const;
+/** The question of an agent, and all that a run, a pause or a budget changes in a thread. */
+export const runEvents = ['chat.*', 'run.*', 'pause.*', 'budget.*'] as const;
 
 /** The subagents of chapter 22 section 1. A thread with one of them is offered in Power mode. */
 export const subagents = {

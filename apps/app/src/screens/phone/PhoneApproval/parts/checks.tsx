@@ -6,7 +6,7 @@ import { stateWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName } from '@superseo/screens/records';
-import { Card, Chip, Col, Link, List, ListRow, Mono, Note, Row, Stack, Text } from '@superseo/ui';
+import { Card, Chip, Col, Cols, Dot, Link, List, ListRow, Mono, Note, Row, Stack, Text } from '@superseo/ui';
 import { type Request, separator } from './request.ts';
 
 const { useRead, useGo } = screenHooks('PhoneApproval');
@@ -63,6 +63,30 @@ function OneCheck({ check, last }: { check: Check; last: boolean }) {
   );
 }
 
+/** Nothing is said of it but that it passed. */
+const isPlain = ({ state, why, problems }: Check) =>
+  state === 'pass' && why === null && problems.length === 0;
+
+/** All of them passed, and nothing more is to be said of any: their names, two beside each other. */
+function AllPassed({ checks }: { checks: readonly Check[] }) {
+  const { format, locale } = useWords();
+  return (
+    <Col pad={12}>
+      <Cols min={160} gap={8}>
+        {checks.map(({ key, number, name, state }) => (
+          <Row key={key} gap={6} anchor={`check-${number}`} label={name}>
+            <Mono size="tiny" tone="faint">
+              {format.number(number)}
+            </Mono>
+            <Dot state={colour[state]} label={stateWord(locale, 'guardrail_checks', state)} />
+            <Text size="small">{name}</Text>
+          </Row>
+        ))}
+      </Cols>
+    </Col>
+  );
+}
+
 const readers = {
   agreed: 'phoneApproval.reader.agreed',
   disagreed: 'phoneApproval.reader.disagreed',
@@ -102,10 +126,12 @@ export function Checks({ request }: { request: Request }) {
       level={2}
       anchor="checks"
       body="flush"
-      note={
-        checks === null
-          ? undefined
-          : t('phoneApproval.checks.passed', { passed: checks.passed, of: checks.of })
+      actions={
+        checks === null ? undefined : (
+          <Chip state={checks.passed === checks.of ? 'fair' : 'watch'}>
+            {t('phoneApproval.checks.passed', { passed: checks.passed, of: checks.of })}
+          </Chip>
+        )
       }
       footer={
         draft_id === null ? undefined : (
@@ -115,11 +141,15 @@ export function Checks({ request }: { request: Request }) {
         )
       }
     >
-      <List label={t('phoneApproval.checks.title')}>
-        {results.map((check, index) => (
-          <OneCheck key={check.key} check={check} last={index === results.length - 1} />
-        ))}
-      </List>
+      {results.every(isPlain) ? (
+        <AllPassed checks={results} />
+      ) : (
+        <List label={t('phoneApproval.checks.title')}>
+          {results.map((check, index) => (
+            <OneCheck key={check.key} check={check} last={index === results.length - 1} />
+          ))}
+        </List>
+      )}
       {reading === null ? null : <SecondReader reading={reading} />}
     </Card>
   );

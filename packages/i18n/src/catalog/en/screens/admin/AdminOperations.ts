@@ -30,6 +30,22 @@ export default screenWords('AdminOperations', {
   'source.workers': 'Counted by the workers',
   'source.queue': 'The queue, now',
 
+  // The state in one line
+  'board.title': 'The state of the platform',
+  'board.outbound_on': 'Outbound sending on',
+  'board.outbound_off': 'Outbound sending stopped',
+  'board.browser_on': 'Browser work on',
+  'board.browser_off': 'Browser work stopped',
+  'board.agents_on': 'Agents running',
+  'board.agents_off': {
+    one: 'Agents of {count} organization stopped',
+    other: 'Agents of {count} organizations stopped',
+  },
+  'board.worker': { one: '{busy} of {count} slot busy', other: '{busy} of {count} slots busy' },
+  'board.no_worker': 'No worker',
+  'board.retrying': { one: '{count} job retrying', other: '{count} jobs retrying' },
+  'board.release': 'release {release} · up since {at}',
+
   // The key figures
   'figure.done': 'Jobs done · {span}',
   'figure.gave_up': 'Gave up · {span}',
@@ -171,6 +187,11 @@ export default screenWords('AdminOperations', {
   'switches.about': 'What a switch stops waits and is not dropped. A switch never turns itself back on.',
   'switches.stopped': 'Stopped',
   'switches.runs': 'Running',
+  'switches.outbound': 'All outbound sending',
+  'switches.browser': 'Browser work',
+  'switches.on': 'On',
+  'switches.off': 'Off',
+  'switches.ops_only': 'Only the ops tool on the server changes it.',
   'switches.outbound_about':
     'Holds every email, every post and every browser write of every organization, and what would leave under a standing approval. Reading, drafting and approving go on.',
   'switches.outbound_stop': 'Stop all sending',

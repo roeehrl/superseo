@@ -40,17 +40,21 @@ export function mayLiveInCloud(account: { readonly runs_on: string }): void {
   );
 }
 
+const signInKind = 'communities.account_setup';
 /** What a new task and the return of a sign-in both name. */
 const signInTask = (profileId: string) =>
-  ({ kind: 'communities.account_setup', record: { kind: 'browser_profile', id: profileId } }) as const;
+  ({ kind: signInKind, record: { kind: 'browser_profile', id: profileId } }) as const;
 
-function openSignInTasks(trx: Trx, orgId: string, profileId: string) {
-  const { kind, record } = signInTask(profileId);
+function openSignInTasks(
+  trx: Trx,
+  orgId: string,
+  record: { readonly kind: 'browser_profile' | 'account'; readonly id: string },
+) {
   return trx
     .selectFrom('tasks')
     .select('id')
     .where('org_id', '=', orgId)
-    .where('kind', '=', kind)
+    .where('kind', '=', signInKind)
     .where('record_kind', '=', record.kind)
     .where('record_id', '=', record.id)
     .where('state', '=', 'needs_person')
@@ -137,7 +141,13 @@ export async function finishSignIn(
       ],
     },
   });
-  const waiting = await openSignInTasks(trx, orgId, profile.id);
+  // The tasks that asked for this sign-in, by the profile or, where the profile was gone, by its account.
+  const waiting = [
+    ...(await openSignInTasks(trx, orgId, signInTask(profile.id).record)),
+    ...(session.account_id === null
+      ? []
+      : await openSignInTasks(trx, orgId, { kind: 'account', id: session.account_id })),
+  ];
   for (const { id } of waiting) {
     await follow(deskOf(ctx), 'tasks', id, { from: ['needs_person'], to: 'done', event: 'task.done' });
   }
@@ -184,7 +194,7 @@ export async function raiseSignIn(
   reason: string,
 ): Promise<string | null> {
   const orgId = call.orgId ?? '';
-  const waiting = await openSignInTasks(call.trx, orgId, profileId);
+  const waiting = await openSignInTasks(call.trx, orgId, signInTask(profileId).record);
   if (waiting[0] !== undefined) return waiting[0].id;
   const profile = await call.trx
     .selectFrom('browser_profiles as profile')

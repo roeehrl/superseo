@@ -4,7 +4,7 @@
  */
 import type { ReleaseItem, ReleasePayload } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
-import { type Place, readPlace } from './place.ts';
+import { isInOwnThread, type Place, readPlace } from './place.ts';
 
 /** The Sorter's own floor: a reply below it needs a reading by a person. Chapter 14 section 8. */
 const sureFrom = 0.7;
@@ -54,6 +54,8 @@ export interface ItemFacts {
    */
   readonly conversation: string | null;
   readonly place: Place | null;
+  /** It is a post on the account's own feed, or a reply in a thread that began there. Chapter 13 section 5.3. */
+  readonly in_own_channel: boolean;
   readonly account: {
     readonly id: string;
     readonly owner_id: string | null;
@@ -338,6 +340,20 @@ async function readConversation(
   return worstFirst.find((kind) => kinds.includes(kind)) ?? kinds.find((kind) => kind !== null) ?? null;
 }
 
+async function inOwnChannel(
+  trx: Trx,
+  orgId: string,
+  { account_id, standing_kind }: AboutItem,
+  version: TextVersion | null,
+  place: Place | null,
+): Promise<boolean> {
+  if (version === null || place?.own_channel_tier == null) return false;
+  const url = version.answers_url;
+  // A reply that names no address is not known to be under an own post.
+  if (url === null) return standing_kind !== 'reply_api';
+  return isInOwnThread(trx, orgId, { url, account_id });
+}
+
 export async function readFacts(trx: Trx, orgId: string, item: AboutItem): Promise<ItemFacts> {
   const { record } = item;
   const recordOf = (kind: string): string | null => (record?.kind === kind ? record.id : null);
@@ -374,6 +390,7 @@ export async function readFacts(trx: Trx, orgId: string, item: AboutItem): Promi
           .where('org_id', '=', orgId)
           .where('id', '=', threadId)
           .executeTakeFirst();
+  const place = item.venue_id === null ? null : await readPlace(trx, orgId, item.venue_id);
   const written = [recordOf('lead_person'), version?.lead_person_id, thread?.lead_person_id];
   return {
     version,
@@ -383,7 +400,8 @@ export async function readFacts(trx: Trx, orgId: string, item: AboutItem): Promi
       opportunityId: recordOf('opportunity'),
       url: version?.answers_url ?? null,
     }),
-    place: item.venue_id === null ? null : await readPlace(trx, orgId, item.venue_id),
+    place,
+    in_own_channel: await inOwnChannel(trx, orgId, item, version, place),
     account:
       account === undefined
         ? null

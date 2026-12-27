@@ -1,14 +1,15 @@
 /** `/sign-in`: chapter 18a section 7.1. The host sends who is signed in on to `next` before this page is drawn. */
-import { Button, Card, MainAside, Note, Row, Stack, Text, useTheme } from '@superseo/ui';
+import { Button, Card, Note, Row, Stack, Text, useTheme } from '@superseo/ui';
 import { useEffect } from 'react';
 import { FaultNote } from '../../answer/refusal.tsx';
 import { useEngine } from '../../define/engine.ts';
 import type { ParamsOf } from '../../define/types.ts';
 import { useWords } from '../../define/use-words.ts';
 import { invitationAddress, useSession, useSignOut } from '../use-session.ts';
-import { About, Title } from './about.tsx';
+import { About, Title, WhatHolds } from './about.tsx';
 import { AttemptNote, useAttempt } from './attempt.tsx';
 import { CodingAgent, SignInForm } from './form.tsx';
+import { Halves, Narrow } from './halves.tsx';
 import { Worded } from './worded.tsx';
 
 type Params = ParamsOf<'SignIn'>;
@@ -20,26 +21,29 @@ export const SignInPage = ({ params }: { readonly params: Params }) => (
 );
 
 function Page({ params }: { params: Params }) {
-  const isPhone = useTheme().width === 'phone';
-  const enter = (
-    <Stack>
-      <Enter params={params} />
-      <CodingAgent />
-    </Stack>
-  );
-  // On a phone what a person came for is on the first screen.
-  if (isPhone)
+  // Under two halves' room, what a person came for is on the first screen.
+  if (useTheme().width !== 'wide')
     return (
-      <Stack>
+      <Narrow>
         <Title />
-        {enter}
-        <About withTitle={false} />
-      </Stack>
+        <Enter params={params} />
+        <CodingAgent />
+        <About />
+        <WhatHolds />
+      </Narrow>
     );
   return (
-    <MainAside width="wide" aside={enter}>
-      <About withTitle />
-    </MainAside>
+    <Halves
+      about={
+        <>
+          <About withTitle />
+          <WhatHolds />
+        </>
+      }
+    >
+      <Enter params={params} />
+      <CodingAgent />
+    </Halves>
   );
 }
 

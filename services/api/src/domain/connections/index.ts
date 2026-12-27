@@ -57,7 +57,7 @@ export {
   servesProduct,
   showConnection,
   showConnections,
-  usedByProduct,
   usesOf,
+  worksFor,
 } from './record.ts';
 export { type ConnectionWait, connectionWaits, holdTasks, releaseTasks } from './waiting.ts';

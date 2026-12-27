@@ -146,6 +146,36 @@ it('sends a chosen file as it is, without the cookie', async () => {
   await expect(picked?.send('https://files.example/1', {})).rejects.toThrow('403');
 });
 
+it('saves a file from its link, and one that was made in the page', async () => {
+  const clicked: { href: string; download: string }[] = [];
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) {
+    clicked.push({ href: this.href, download: this.download });
+  });
+  const made: Blob[] = [];
+  const revoked = vi.fn();
+  vi.useFakeTimers();
+  const { createObjectURL, revokeObjectURL } = URL;
+  Object.assign(URL, {
+    createObjectURL: (blob: Blob) => `blob:made-${made.push(blob)}`,
+    revokeObjectURL: revoked,
+  });
+  try {
+    await files.save({ name: 'a.csv', contentType: 'text/csv', link: 'https://files.example/2' });
+    await files.save({ name: 'b.csv', contentType: 'text/csv', text: 'é,b' });
+    expect(clicked).toEqual([
+      { href: 'https://files.example/2', download: 'a.csv' },
+      { href: 'blob:made-1', download: 'b.csv' },
+    ]);
+    expect(made.map(({ type, size }) => [type, size])).toEqual([['text/csv', 4]]);
+    expect(revoked).not.toHaveBeenCalled();
+    await vi.runAllTimersAsync();
+    expect(revoked.mock.calls).toEqual([['blob:made-1']]);
+  } finally {
+    Object.assign(URL, { createObjectURL, revokeObjectURL });
+    vi.useRealTimers();
+  }
+});
+
 describe('push', () => {
   const browser = (permission: string) => {
     const listeners = new Set<(event: { data: unknown }) => void>();

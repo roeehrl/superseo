@@ -24,11 +24,29 @@ export interface MainAsideProps {
   children: ReactNode;
   aside: ReactNode;
   width?: keyof typeof asideWidths;
+  /** `start` for a menu of what is on the page. In a narrower window it goes under the content like any other. */
+  side?: 'start' | 'end';
 }
 
 /** The content with an aside beside it. Under 1200 the aside goes under it (18a section 5). */
-export function MainAside({ children, aside, width = 'normal' }: MainAsideProps) {
+export function MainAside({ children, aside, width = 'normal', side = 'end' }: MainAsideProps) {
   const beside = useTheme().width === 'wide';
+  const content = (
+    <View
+      key="content"
+      style={{ gap: 16, minWidth: 0, ...(beside ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}) }}
+    >
+      {children}
+    </View>
+  );
+  const next = (
+    <View
+      key="aside"
+      style={{ gap: 16, minWidth: 0, ...(beside ? { width: asideWidths[width], flexShrink: 0 } : {}) }}
+    >
+      {aside}
+    </View>
+  );
   return (
     <View
       style={{
@@ -37,12 +55,8 @@ export function MainAside({ children, aside, width = 'normal' }: MainAsideProps)
         alignItems: beside ? 'flex-start' : 'stretch',
       }}
     >
-      <View style={{ gap: 16, minWidth: 0, ...(beside ? { flexGrow: 1, flexShrink: 1, flexBasis: 0 } : {}) }}>
-        {children}
-      </View>
-      <View style={{ gap: 16, minWidth: 0, ...(beside ? { width: asideWidths[width], flexShrink: 0 } : {}) }}>
-        {aside}
-      </View>
+      {/* In the order that they are read in and Tab goes through. */}
+      {beside && side === 'start' ? [next, content] : [content, next]}
     </View>
   );
 }

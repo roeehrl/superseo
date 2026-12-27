@@ -317,6 +317,7 @@ export const retriedAfterGivingUp: readonly JobKind[] = [
   'collect.store_ratings',
   'collect.store_reviews',
   'collect.venue_listing',
+  'data.delete',
   'listen.keyword_monitor',
   'listen.search',
   'mail.check_sending',

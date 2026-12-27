@@ -17,17 +17,29 @@ const rules = {
   account_owner: 'draft.after.account_owner',
 } as const satisfies Record<Approver['rule'], string>;
 
-/** The server compares the whole scope when it is asked. This leaves out what cannot cover the draft. */
-const fits = (draft: Draft) => (standing: Standing) => {
-  const { scope } = standing;
-  const kinds = scope.text_kinds ?? (standing.text_kind === null ? undefined : [standing.text_kind]);
+/** The kinds whose scope names kinds of text. What the others cover, only the release step can say. */
+const ofTexts: readonly Standing['kind'][] = ['post_api', 'reply_api', 'browser_post'];
+
+/** In force where this draft goes, whatever it covers there. */
+const isHere = (draft: Draft) => (standing: Standing) => {
   return (
     (standing.product_id === null || standing.product_id === draft.product_id) &&
     standing.venue_id === draft.venue_id &&
     (standing.account_id === null || standing.account_id === draft.account_id) &&
-    standing.route === draft.route &&
-    (standing.campaign_id === null || standing.campaign_id === draft.campaign_id) &&
-    (kinds === undefined || (draft.text_kind !== null && kinds.includes(draft.text_kind)))
+    standing.route === draft.route
+  );
+};
+
+/** The server compares the whole scope when it is asked. This leaves out what cannot cover the draft. */
+const covers = (draft: Draft) => (standing: Standing) => {
+  const { scope, kind, campaign_id } = standing;
+  const isReply = draft.answers_url !== null;
+  return (
+    ofTexts.includes(kind) &&
+    kind !== (isReply ? 'post_api' : 'reply_api') &&
+    (campaign_id === null || campaign_id === draft.campaign_id) &&
+    draft.text_kind !== null &&
+    (scope.text_kinds ?? []).includes(draft.text_kind)
   );
 };
 
@@ -52,11 +64,23 @@ function Alone({ draft, version }: { draft: Draft; version: Version }) {
   return (
     <Reading read={standing}>
       {({ items }) => {
-        const covering = items.filter(fits(draft));
+        const here = items.filter(isHere(draft));
+        const covering = here.filter(covers(draft));
         const active = covering.find(({ state }) => state === 'active');
         const found = active ?? covering[0];
         const why = whyNotAlone(version);
-        if (found === undefined) return <Text size="small">{t('draft.after.alone_none')}</Text>;
+        if (found === undefined) {
+          const [other] = here.filter(({ kind, state }) => state === 'active' && !ofTexts.includes(kind));
+          if (other === undefined) return <Text size="small">{t('draft.after.alone_none')}</Text>;
+          return (
+            <Stack gap={4} anchor="standing">
+              <Text size="small">{t('draft.after.alone_asked')}</Text>
+              <Link size="small" href={go.to('StandingApprovalDetail', { standing: other.id })}>
+                {other.sentence}
+              </Link>
+            </Stack>
+          );
+        }
         return (
           <Stack gap={4} anchor="standing">
             <Text size="small" weight={600}>
@@ -87,7 +111,13 @@ export function WhenYouAsk({
   requests: ReadPages<DataOf<'main', 'approval.list'>>;
 }) {
   const { t, format, locale } = useWords();
+  const go = useGo();
   const waiting = waitingOf(draft);
+  // The release step has decided about this very version, so nothing is said of what it would decide.
+  const asked =
+    waiting?.id === version.id
+      ? (requests.items.find(({ id }) => id === draft.waiting_approval_id)?.waits ?? null)
+      : null;
   const approver = requests.beside?.approver ?? null;
   const names = approver?.members.map(({ name }) => name) ?? [];
   const steps: TimelineItem[] = [
@@ -129,7 +159,23 @@ export function WhenYouAsk({
     <Card title={t('draft.after.title')} anchor="after">
       <Stack gap={16}>
         <Timeline label={t('draft.after.title')} items={steps} />
-        <Alone draft={draft} version={version} />
+        {asked === null ? (
+          <Alone draft={draft} version={version} />
+        ) : (
+          <Stack gap={4} anchor="standing">
+            <Text size="small" weight={600}>
+              {t('draft.after.alone_held')}
+            </Text>
+            <Text size="small" tone="dim">
+              {asked.says}
+            </Text>
+            {asked.held_under === null ? null : (
+              <Link size="small" href={go.to('StandingApprovalDetail', { standing: asked.held_under.id })}>
+                {t('draft.state.see_standing')}
+              </Link>
+            )}
+          </Stack>
+        )}
       </Stack>
     </Card>
   );

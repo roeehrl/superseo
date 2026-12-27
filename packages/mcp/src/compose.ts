@@ -2,8 +2,8 @@
 
 import { codingAgentRates } from '@superseo/api-contract/manifest/guardrails';
 import type { Answer, Refusal } from '@superseo/api-contract/primitives';
-import { isFields } from './read.ts';
-import type { ToolRun } from './tool.ts';
+import { isFields, textAt } from './read.ts';
+import type { CallOptions, ToolRun } from './tool.ts';
 
 /** An operation inside a tool gives all it can. The tool's own answer is cut after it. */
 export const whole = { characters: codingAgentRates.answer_characters_most };
@@ -79,3 +79,47 @@ export const gaps = (found: Pick<Gathered<string>, 'missing' | 'shortened'>): Re
   ...(Object.keys(found.missing).length === 0 ? {} : { missing: found.missing }),
   ...(found.shortened.length === 0 ? {} : { shortened: found.shortened }),
 });
+
+/** So many pages of one list are read for one answer. What is left then is said, and never left out in silence. */
+const pagesMost = 50;
+
+/** Two readings of one record: its lists follow each other, and what both readings repeat stands once. */
+function joined(before: unknown, after: unknown): unknown {
+  if (!isFields(before) || !isFields(after)) return after;
+  return Object.fromEntries(
+    Object.entries({ ...before, ...after }).map(([key, value]) => {
+      const held = before[key];
+      if (!Array.isArray(held) || !Array.isArray(value)) return [key, value];
+      const seen = new Set(held.map((entry) => JSON.stringify(entry)));
+      return [key, [...held, ...value.filter((entry) => !seen.has(JSON.stringify(entry)))]];
+    }),
+  );
+}
+
+/**
+ * A list to its last page, as one answer. For what is only right when nothing is missing, such as the words that must
+ * never be said. A page that is longer than one answer may be is read part by part.
+ */
+export async function everyPage(
+  read: (page: { readonly cursor?: string }, options: CallOptions) => Promise<Answer<unknown>>,
+): Promise<Answer<unknown>> {
+  const answers: Answer<unknown>[] = [];
+  let data: unknown;
+  let cursor: string | undefined;
+  for (let page = 0; page < pagesMost; page += 1) {
+    const at = cursor === undefined ? {} : { cursor };
+    let next: string | undefined;
+    for (let part = 1, of = 1; part <= of; part += 1) {
+      const answer = await read(at, { ...whole, ...(part === 1 ? {} : { part }) });
+      if (answer.status !== 'ok') return answer;
+      answers.push(answer);
+      data = data === undefined ? answer.data : joined(data, answer.data);
+      next ??= textAt(answer.data, 'next_cursor');
+      of = answer.part?.of ?? 1;
+    }
+    cursor = next;
+    if (cursor === undefined) break;
+  }
+  const left = cursor === undefined ? { next_cursor: null } : { next_cursor: cursor, more: true };
+  return { status: 'ok', data: isFields(data) ? { ...data, ...left } : data, ...extrasOf(answers) };
+}

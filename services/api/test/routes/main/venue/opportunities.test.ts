@@ -146,6 +146,7 @@ describe('venue.opportunity_list', () => {
       scored_at: ago(1).toISOString(),
       reason: quoted.reason,
       risks: [{ risk: 'It is old', is_blocking: false }],
+      missing_fact: null,
       freshness: 'aging',
       stale_at: ago(-10).toISOString(),
       posted_at: ago(10).toISOString(),
@@ -736,6 +737,29 @@ describe('venue.opportunity_queue', () => {
       scored_run_id: run.id,
       scored_at: app.clock.now(),
     });
+  });
+
+  test('names the fact that an honest answer still needs', async () => {
+    const row = await conversation();
+    expect(
+      (await app.as.viewer.ok('venue.opportunity_get', { opportunity_id: row.id })).missing_fact,
+    ).toBeNull();
+    const agent = app.platformAgent('supervisor', { productId: row.product_id });
+    const input = {
+      opportunity_id: row.id,
+      fit: 0.5,
+      reasons: [quoted],
+      missing_fact: 'Whether it runs on Windows',
+    };
+    const { opportunity } = await agent.ok('venue.opportunity_queue', input);
+    expect(opportunity).toMatchObject({ fit: 50, missing_fact: 'Whether it runs on Windows' });
+    const other = await conversation();
+    expect(
+      await app.as.member.refused('venue.opportunity_queue', {
+        opportunity_id: other.id,
+        missing_fact: 'The price',
+      }),
+    ).toMatchObject({ field: 'missing_fact' });
   });
 
   test('an agent queues only a good score, and a person gives none', async () => {

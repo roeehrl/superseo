@@ -1,12 +1,14 @@
 import type { MainRole } from '@superseo/api-contract/manifest/access';
 import contracts from '@superseo/api-contract/ops/main/mcp';
 import { mainRoutes } from '../../declare.ts';
+import { buildOf } from '../../domain/access/build.ts';
 import { callsByEffect, callsByHour, countCalls, listCalls } from '../../domain/access/calls.ts';
 import { listClients } from '../../domain/access/clients.ts';
 import { whoseOf } from '../../domain/access/filters.ts';
 import { listLogins, nameLogin, nameRequest } from '../../domain/access/logins.ts';
-import { listOperations, operationOf } from '../../domain/access/registry.ts';
+import { listOperations, mayCall, operationOf } from '../../domain/access/registry.ts';
 import { listTokens } from '../../domain/access/tokens.ts';
+import { useOf } from '../../domain/access/use.ts';
 import { callerParts } from '../../domain/access/whoami.ts';
 import { mustBeThere } from '../../named.ts';
 import {
@@ -39,8 +41,20 @@ export default mainRoutes(contracts, {
       };
     },
   },
-  'mcp.operation_list': { run: (ctx, input) => listOperations('main', ctx.caller, input) },
-  'mcp.operation_get': { run: (ctx, input) => operationOf('main', ctx.caller, input.name) },
+  'mcp.operation_list': {
+    async run(ctx, input) {
+      const page = listOperations('main', ctx.caller, input);
+      return input.cursor === undefined ? { ...page, build: await buildOf(ctx) } : page;
+    },
+  },
+  'mcp.operation_get': {
+    async run(ctx, input) {
+      const line = await operationOf('main', ctx.caller, input.name);
+      return mayCall('main', ctx.caller, 'org.audit_list')
+        ? { ...line, calls: await useOf(ctx, line) }
+        : line;
+    },
+  },
   'mcp.client_list': { run: listClients },
   'mcp.login_list': {
     async run(ctx, input) {

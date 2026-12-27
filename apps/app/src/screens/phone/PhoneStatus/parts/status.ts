@@ -27,6 +27,15 @@ export function handoffsOf({ groups }: Queue): readonly WaitingHandoff[] {
   return [...found.values()];
 }
 
+/** What each request that waits is about, by its id. */
+export const titlesOf = ({ groups }: Queue): ReadonlyMap<string, string> =>
+  new Map(
+    groups.flatMap(({ tasks, others }) => [
+      ...tasks.flatMap(({ approval, title }) => (approval === null ? [] : [[approval.id, title] as const])),
+      ...others.flatMap((one) => (one.what === 'approval' ? [[one.approval.id, one.title] as const] : [])),
+    ]),
+  );
+
 /** The agents whose last run failed since the day began. */
 export const failedOf = ({ items, day_started_at }: Agents): readonly Agent[] =>
   items.filter(

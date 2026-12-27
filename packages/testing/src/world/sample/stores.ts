@@ -450,6 +450,13 @@ async function seedAssets(kit: Kit): Promise<Record<'icon' | 'pressure' | 'pair'
   return ids;
 }
 
+/** The reviews that the examples of the standing approval for reviews answer. */
+const answered = {
+  'play review_one': drafts.review_one,
+  'play review_two': drafts.review_two,
+  'play review_three': drafts.review_three,
+} as const;
+
 async function seedReviews(kit: Kit): Promise<void> {
   const { moment } = kit;
   const reviews = [
@@ -502,6 +509,33 @@ async function seedReviews(kit: Kit): Promise<void> {
     ['apple price', 'app_store', 5, 'I looked for what it costs. Nothing? Nothing!', 'praise', 9, null],
     ['apple question', 'app_store', 4, 'Does it work with two screens?', 'question', 11, null],
     ['apple other', 'app_store', 2, 'My parcel never came.', 'not_about_product', 13, null],
+    [
+      'play review_one',
+      'google_play',
+      4,
+      'Drawing works. It lags in the evening. Is that my Wi-Fi?',
+      'question',
+      11,
+      'Thank you. The lag you see goes away on a 5 GHz network.',
+    ],
+    [
+      'play review_two',
+      'google_play',
+      5,
+      'A friend who draws showed me this. I use it every day now.',
+      'praise',
+      12,
+      'Thank you. A friend who draws is the best place to tell it.',
+    ],
+    [
+      'play review_three',
+      'google_play',
+      5,
+      'Great with my pen. Where did the undo shortcut go?',
+      'question',
+      13,
+      'Thank you. The shortcut you miss is under the pen icon.',
+    ],
     ['apple new', 'app_store', 5, 'Bought a cheap pen for it. Good evening of drawing.', null, 0, null],
   ] as const;
   for (const [key, store, stars, body, kind, days, reply] of reviews) {
@@ -525,6 +559,7 @@ async function seedReviews(kit: Kit): Promise<void> {
         ? {}
         : { store_reply_text: reply, store_replied_at: new Date(written_at.getTime() + 27_000_000) }),
       ...(key === 'play praise' ? { task_id: tasks.pad_reviews, draft_id: drafts.play_review_reply } : {}),
+      ...(key in answered ? { draft_id: answered[key as keyof typeof answered] } : {}),
       created_at: written_at,
     });
   }

@@ -4,12 +4,21 @@
  */
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
+import { readBrokerKeys } from './domain/browser/broker-keys.ts';
 
 const origin = z.url().refine((value) => new URL(value).origin === value, {
   error: 'An origin: the scheme and the host, with no path and no slash at the end',
 });
 const file = z.string().startsWith('/', { error: 'The full path of a file' });
 const onOff = z.enum(['on', 'off']);
+/** One that cannot be read stops the program here, and not the cloud broker at its first dial-in. */
+const brokerKeys = z.string().superRefine((text, ctx) => {
+  try {
+    readBrokerKeys(text);
+  } catch {
+    ctx.addIssue({ code: 'custom', message: 'One or two pairs <Ed25519>:<X25519> of 32 bytes in base64' });
+  }
+});
 
 const shared = {
   APP_ORIGIN: origin,
@@ -18,6 +27,11 @@ const shared = {
   ADMIN_API_ORIGIN: origin,
   RUNNER_ORIGIN: origin,
   RELEASE: z.string().min(1),
+  /**
+   * What this machine is. The live key of the payment provider is taken in production alone, and the key lies in the
+   * database, which a restored backup carries to another machine. So there is no value for one who left it out.
+   */
+  DEPLOYMENT: z.enum(['production', 'staging', 'development']),
   DATABASE_URL_FILE: file,
   REDIS_URL_FILE: file,
   R2_ACCOUNT: z.string().min(1),
@@ -42,6 +56,8 @@ const schema = z.discriminatedUnion('ROUTE_TABLE', [
     ...shared,
     MAIL_REPORT_SECRET_FILE: file,
     WEBPUSH_PUBLIC_KEY: z.string().min(1),
+    /** Of the cloud broker, the newest pair first (24 section 8). Left out: this platform has no cloud broker. */
+    BROKER_PUBLIC_KEYS: brokerKeys.optional(),
     /** The SearXNG that searches the open web (22 section 17). It is the service of the stack, unless this says another. */
     WEB_SEARCH_ORIGIN: origin.default('http://searxng:8080'),
   }),

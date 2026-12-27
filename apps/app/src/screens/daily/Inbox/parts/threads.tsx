@@ -16,13 +16,15 @@ import {
   ListGroup,
   ListRow,
   Mono,
+  ProductDot,
+  productColor,
   Row,
   Segments,
   Select,
   Stack,
   Text,
 } from '@superseo/ui';
-import { kindLooks, kinds, states, type Thread, wordsOf } from './inbox.ts';
+import { beginning, kindLooks, kinds, states, type Thread, wordsOf } from './inbox.ts';
 
 const { useParams, useGo } = screenHooks('Inbox');
 
@@ -129,7 +131,10 @@ function ThreadRow({ thread, threads, isOpen }: { thread: Thread; threads: Threa
   const [params] = useParams();
   const go = useGo();
   const saysDone = useDone();
+  const products = useProducts();
   const { person, lead, reply, last_message_at } = thread;
+  const product =
+    products.state === 'ready' ? products.data.items.find(({ id }) => id === thread.product_id) : undefined;
   const kind = reply?.reply_kind ?? null;
   const said = reply === null ? undefined : wordsOf(threads.outside, reply.message_id);
   const title =
@@ -155,8 +160,9 @@ function ThreadRow({ thread, threads, isOpen }: { thread: Thread; threads: Threa
       }
     >
       <Stack gap={4}>
-        {said === undefined ? null : <Outside text={said} short />}
+        {said === undefined ? null : <Outside text={beginning(said)} short />}
         <Row wrap gap={8}>
+          {product === undefined ? null : <ProductDot color={productColor(product.place)} />}
           {kind === null ? (
             <Chip>{t('inbox.list.unsorted')}</Chip>
           ) : (
@@ -191,24 +197,13 @@ export function ThreadList({ threads, openId }: { threads: Threads; openId: stri
       note={t('inbox.list.note')}
       body="flush"
       footer={
-        threads.hasMore ? (
-          <Row wrap>
-            <Button
-              label={t('inbox.list.more')}
-              size="small"
-              anchor="more-threads"
-              busy={threads.isReadingMore}
-              onPress={threads.more}
-            />
-            {all === undefined || params.kind != null ? null : (
-              <Text size="small" tone="faint">
-                {t('inbox.list.part', {
-                  shown: format.number(threads.items.length),
-                  all: format.number(all),
-                })}
-              </Text>
-            )}
-          </Row>
+        threads.hasMore && all !== undefined && params.kind == null ? (
+          <Text size="small" tone="faint">
+            {t('inbox.list.part', {
+              shown: format.number(threads.items.length),
+              all: format.number(all),
+            })}
+          </Text>
         ) : undefined
       }
     >

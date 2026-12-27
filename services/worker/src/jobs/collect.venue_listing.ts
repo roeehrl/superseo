@@ -14,6 +14,7 @@ import {
   type ProductToFind,
   readEntry,
   type ShownPage,
+  stillDiffering,
 } from '../listening_jobs/listing.ts';
 import { isLater, readPage } from '../reading/index.ts';
 
@@ -128,16 +129,16 @@ export default defineJob({
       }
     }
     const isThere = page !== null && isShown(page, product);
-    const shown = isThere && page !== null ? readEntry(page, product) : {};
+    const is_entry = url !== null && listing.kind !== 'curated_list';
+    const shown = isThere && page !== null ? readEntry({ ...page, is_entry }, product) : {};
     // The first page of a directory does not show every entry. An entry's own page and a list say it plainly.
     const isPlain = listing.url !== null || listing.kind === 'curated_list';
-    const differing = Object.entries(shown).filter(([, { against }]) => against === 'differs');
 
     await ctx.inOrg(org_id, async (call) => {
       const { trx } = call;
       const row = await trx
         .selectFrom('venue_listings')
-        .select(['state', 'state_reason', 'url'])
+        .select(['state', 'state_reason', 'url', 'facts_shown'])
         .where('org_id', '=', org_id)
         .where('id', '=', venue_listing_id)
         .forUpdate()
@@ -145,6 +146,16 @@ export default defineJob({
       // Somebody gave it another address while the page was read.
       if (row === undefined || row.url !== listing.url) return;
       let state = row.state as VenueListingState;
+      // It is listed again only when each thing that differed was read again and agrees.
+      const held =
+        isThere && state === 'out_of_date'
+          ? stillDiffering(listingFactsShape.parse(row.facts_shown), shown, product.facts)
+          : {};
+      const all = { ...shown, ...held };
+      const differing = Object.entries(all).filter(([, { against }]) => against === 'differs');
+      const named = (fields: readonly string[]) =>
+        fields.map((field) => labels[field] ?? field.replaceAll('_', ' ')).join(' and ');
+      const uncompared = named(Object.keys(held));
       const go = async (to: VenueListingState) => {
         if (state === to) return;
         await ctx.ports.machines.transition(call, { table: 'venue_listings', id: venue_listing_id, to });
@@ -157,7 +168,9 @@ export default defineJob({
       const state_reason = isThere
         ? differing.length === 0
           ? null
-          : `It differs from the fact sheet in ${differing.map(([field]) => labels[field] ?? field).join(' and ')}.`
+          : `It differs from the fact sheet in ${named(differing.map(([field]) => field))}.${
+              uncompared === '' ? '' : ` This time ${uncompared} could not be compared.`
+            }`
         : state === 'rejected'
           ? row.state_reason
           : null;
@@ -165,7 +178,7 @@ export default defineJob({
         .updateTable('venue_listings')
         .set({
           checked_at: call.clock.now(),
-          facts_shown: json(listingFactsShape.parse(shown)),
+          facts_shown: json(listingFactsShape.parse(all)),
           state_reason,
           ...(isThere ? { url } : {}),
         })

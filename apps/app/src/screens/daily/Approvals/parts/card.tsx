@@ -3,6 +3,7 @@ import { ActButton } from '@superseo/screens/answer';
 import type { Act } from '@superseo/screens/data';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, RouteMark, TierMark, useLeftWords } from '@superseo/screens/records';
+import type { Product } from '@superseo/screens/shell';
 import {
   Button,
   Card,
@@ -195,8 +196,8 @@ const kinds = {
 
 export interface CardProps {
   readonly request: Listed;
-  /** The place of its product among all of them, which is its colour. */
-  readonly place: number | undefined;
+  /** Its product among all of them, whose place is its colour. */
+  readonly product: Product | undefined;
   readonly proposed: readonly Standing[];
   readonly draft: Draft | undefined;
   readonly give: Act<unknown, InputOf<'main', 'approval.give'>>;
@@ -204,7 +205,7 @@ export interface CardProps {
   readonly onSentBack: (request: Listed) => void;
 }
 
-export function RequestCard({ request, place, proposed, draft, give, withdraw, onSentBack }: CardProps) {
+export function RequestCard({ request, product, proposed, draft, give, withdraw, onSentBack }: CardProps) {
   const { t, format } = useWords();
   const go = useGo();
   const leftWords = useLeftWords();
@@ -278,7 +279,11 @@ export function RequestCard({ request, place, proposed, draft, give, withdraw, o
         <Row wrap gap={12} justify="spread" grow>
           <Text size="small" tone="dim">
             {checks === null
-              ? t('approvals.card.no_checks')
+              ? t(
+                  request.record?.kind === 'sequence'
+                    ? 'approvals.card.emails_checked'
+                    : 'approvals.card.no_checks',
+                )
               : t(reader?.said === 'agreed' ? 'approvals.card.checks_reader' : 'approvals.card.checks', {
                   passed: checks.passed,
                   of: checks.of,
@@ -329,16 +334,23 @@ export function RequestCard({ request, place, proposed, draft, give, withdraw, o
     >
       <Stack gap={12}>
         <Row wrap gap={8}>
-          {place === undefined ? null : <ProductDot color={productColor(place)} />}
+          {product === undefined ? null : <ProductDot color={productColor(product.place)} />}
           {request.product === null ? null : (
             <Text size="small" weight={600}>
               {request.product.name}
             </Text>
           )}
-          {request.campaign === null ? null : (
+          {request.campaign === null ? null : product === undefined ? (
             <Text size="small" tone="dim">
               {request.campaign.name}
             </Text>
+          ) : (
+            <Link
+              size="small"
+              href={go.to('Campaign', { product: product.key, campaign: request.campaign.id })}
+            >
+              {request.campaign.name}
+            </Link>
           )}
           {request.route === null ? null : <RouteMark route={request.route} />}
           {request.text_tier === null ? null : <TierMark tier={request.text_tier} />}
@@ -363,13 +375,23 @@ export function RequestCard({ request, place, proposed, draft, give, withdraw, o
             {leftWords({ by: request.left_until.by, until: request.left_until.until, is_on: true })}
           </Text>
         )}
-        {request.draft_id === null ? null : (
-          <Row>
+        <Row wrap gap={16}>
+          {request.draft_id === null ? null : (
             <Link size="small" href={go.to('Draft', { draft: request.draft_id, walk: 'approvals' })}>
               {t('approvals.card.draft')}
             </Link>
-          </Row>
-        )}
+          )}
+          {request.record?.kind === 'store_experiment' && product !== undefined ? (
+            <Link size="small" href={go.to('ProductStores', { product: product.key })}>
+              {t('approvals.card.stores')}
+            </Link>
+          ) : null}
+          {request.record?.kind === 'mail_thread' ? (
+            <Link size="small" href={go.to('Inbox', { thread: request.record.id })}>
+              {t('approvals.card.thread')}
+            </Link>
+          ) : null}
+        </Row>
         {isSending ? <SendBack request={request} onDone={() => onSentBack(request)} /> : null}
       </Stack>
     </Card>

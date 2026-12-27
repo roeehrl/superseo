@@ -139,6 +139,15 @@ export default adminContracts('release', {
         migrations: z.array(z.string().min(1).max(200)).max(1000).default([]),
         notes: z.string().trim().max(10_000).default(''),
         is_rollback: z.boolean().default(false),
+        /**
+         * For the servers: when the parity test passed on this commit (chapter 26 section 3). The screen Operations
+         * shows it. Left out where whoever deploys does not know it.
+         */
+        parity_passed_at: timestampSchema.optional(),
+      })
+      .refine((input) => input.kind === 'server' || input.parity_passed_at === undefined, {
+        path: ['parity_passed_at'],
+        error: 'The parity test is of the servers',
       })
       .refine((input) => input.kind === 'phone' || Object.keys(input.images).length > 0, {
         path: ['images'],

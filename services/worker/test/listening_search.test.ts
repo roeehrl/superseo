@@ -3,6 +3,10 @@ import { buildBudget } from '@superseo/testing/builders/knowledge_agents';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import * as mastodon from '../../../packages/connectors/test/mastodon.recordings.ts';
+import { feedOf, readItems } from '../src/listening_jobs/feed.ts';
+import { streamsOf } from '../src/listening_jobs/mastodon.ts';
+import { webPage } from '../src/testing.ts';
 import {
   answerWith,
   createWorld,
@@ -71,7 +75,8 @@ describe('A search of a network', () => {
     });
     expect(Number(first?.stale_at) - Number(first?.posted_at)).toBe(48 * hour);
     expect(rows.find(({ url }) => String(url).endsWith('5002'))).toMatchObject({ freshness: 'aging' });
-    expect(await world.eventsOf(first?.id)).toEqual(['opportunity.found']);
+    // It is said once the Listener has scored it.
+    expect(await world.eventsOf(first?.id)).toEqual([]);
 
     const runs = await world.runs();
     expect(runs).toHaveLength(1);
@@ -203,6 +208,8 @@ describe('The scores', () => {
     const scored = await world.one('opportunities', String(weak?.id));
     expect(scored).toMatchObject({ state: 'new', kind: 'question', fit: '0.20' });
     expect(scored.scored_at).not.toBeNull();
+    expect(await world.eventsOf(weak?.id)).toEqual(['opportunity.found']);
+    expect((await world.eventsOf(good?.id)).filter((name) => name === 'opportunity.found')).toHaveLength(1);
     expect(scored.reasons).toMatchObject([
       { reason: 'It asks for this', evidence: { quote: 'Some words about a talk.' } },
     ]);
@@ -357,6 +364,30 @@ describe('A network that is paid by the read', () => {
     expect((spent.next_poll_at as Date) > world.now()).toBe(true);
   });
 
+  test('has a batch cut at its limit, and the row says when', async () => {
+    await world.connect('x');
+    const query = await world.listen(world.x.id, 'offline notes');
+    world.put('api.x.com/2/tweets/search/recent', () =>
+      answerWith({
+        data: Array.from({ length: 50 }, (_, n) => ({
+          id: String(8000 + n),
+          text: `Which app works offline, ${n}?`,
+          author_id: '99',
+          created_at: world.ago(hour).toISOString(),
+          lang: 'en',
+          public_metrics: { like_count: 1, reply_count: 0, retweet_count: 0, quote_count: 0 },
+        })),
+        meta: { result_count: 50, next_token: 'more' },
+      }),
+    );
+    expect(await run(query.id)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked).toHaveLength(1);
+    const cursor = JSON.parse(String((await world.one('listening_queries', query.id)).poll_cursor)).search;
+    expect(cursor.more).toBeNull();
+    expect(cursor.cut_at).not.toBeNull();
+    expect(cursor.since).toBe(cursor.cut_at);
+  });
+
   test('gives up where the credential is refused, and the connection says it', async () => {
     const connection_id = await world.connect('x');
     const query = await world.listen(world.x.id, 'offline notes');
@@ -394,5 +425,185 @@ describe('A site without an API', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ url: 'https://forum.example/t/12', title: 'Notes without a connection' });
     expect(await queued('listen.conversation')).toEqual([]);
+  });
+});
+
+describe('A site with a feed', () => {
+  const feed = 'https://forum.example/latest.rss';
+  const item = (n: number, title: string, at: Date, text = '') =>
+    `<item><title>${title}</title><link>https://forum.example/t/${n}</link><dc:creator><![CDATA[asker]]></dc:creator>
+      <description><![CDATA[<p>${text}</p>]]></description><pubDate>${at.toUTCString()}</pubDate></item>`;
+  const rss = (...items: string[]) =>
+    `<?xml version="1.0"?><rss version="2.0"><channel><title>Forum</title>${items.join('')}</channel></rss>`;
+  const xml = (text: string) => webPage(feed, text, { content_type: 'application/rss+xml' });
+  const home = `<html><head><link rel="alternate" type="application/rss+xml" title="Comments" href="/comments.rss">
+    <link rel="alternate" type="application/rss+xml" title="Latest" href="/latest.rss"></head><body><p>Forum</p></body></html>`;
+
+  test('is read by it, each hour, and is not searched on the open web', async () => {
+    const query = await world.listen(world.forum.id, 'offline notes');
+    world.browser.serve('https://forum.example/', home);
+    world.browser.serve(
+      feed,
+      xml(
+        rss(
+          item(21, 'Notes that work offline?', world.ago(hour), 'Which app is good for this?'),
+          item(22, 'My notes', world.ago(hour), 'Some words about a talk.'),
+          item(23, 'Offline notes', world.ago(9 * day)),
+        ),
+      ),
+    );
+    const began = world.now();
+    await run(query.id);
+    expect(world.asked).toEqual([]);
+    const rows = await world.all();
+    expect(rows).toMatchObject([
+      {
+        url: 'https://forum.example/t/21',
+        title: 'Notes that work offline?',
+        author_handle: 'asker',
+        extract: '',
+      },
+    ]);
+    const after = await world.one('listening_queries', query.id);
+    expect(after.last_error).toBeNull();
+    expect(at(after, 'next_poll_at')).toBe(new Date(began.getTime() + hour).toISOString());
+  });
+
+  test('that cannot be read is searched on the open web instead', async () => {
+    const query = await world.listen(world.forum.id, 'offline notes');
+    world.browser.serve('https://forum.example/', home);
+    world.browser.serve(feed, xml('<html><body>Sign in</body></html>'));
+    world.put('searxng:8080/search', {
+      query: 'x',
+      results: [{ title: 'Notes', url: 'https://forum.example/t/12', content: 'Is there an app?' }],
+      unresponsive_engines: [],
+    });
+    const began = world.now();
+    await run(query.id);
+    expect(await world.all()).toHaveLength(1);
+    expect(at(await world.one('listening_queries', query.id), 'next_poll_at')).toBe(
+      new Date(began.getTime() + day).toISOString(),
+    );
+    world.browser.serve('https://forum.example/', '<html><body><p>Forum</p></body></html>');
+  });
+
+  test('in Atom names its address, its author and its day in other places', () => {
+    const atom = `<feed xmlns="http://www.w3.org/2005/Atom"><entry><title type="html">A &amp;amp; B</title>
+      <link rel="self" href="https://a.example/self"/><link rel="alternate" href="/t/1?a=1&amp;b=2"/>
+      <author><name>dana</name></author><published>2027-01-12T08:00:00Z</published>
+      <content type="html">&lt;p&gt;Some words&lt;/p&gt;</content></entry></feed>`;
+    expect(readItems(atom, 'https://a.example/feed')).toEqual([
+      {
+        url: 'https://a.example/t/1?a=1&b=2',
+        title: 'A & B',
+        text: 'Some words',
+        author: ['dana'],
+        posted_at: new Date('2027-01-12T08:00:00Z'),
+        language: null,
+        is_closed: false,
+      },
+    ]);
+    expect(readItems('<html></html>', 'https://a.example/')).toBeNull();
+    expect(feedOf(home, 'https://forum.example/')).toBe(feed);
+  });
+});
+
+describe('Mastodon', () => {
+  const { host, omar } = mastodon;
+  const status = (id: string, text: string, values: object = {}) =>
+    mastodon.status(omar, id, {
+      at: world.ago(hour).toISOString(),
+      content: `<p>${text}</p>`,
+
+      ...values,
+    });
+  const stream = (tag: string) => `${host}/api/v1/timelines/tag/${tag}`;
+  const found = async () => (await world.all()).map(({ extract }) => extract).sort();
+  const listens = async (words: string, community: string | null = null) => {
+    await world.connect('mastodon');
+    const place = await world.venue('mastodon', community, { name: community ?? 'Mastodon' });
+    return world.listen(place.id, words);
+  };
+
+  test('is read by its hashtags, also on a server that has no search', async () => {
+    const query = await listens('offline notes');
+    world.put(stream('offline'), [status('801', 'Which #offline #notes app is good?')]);
+    world.put(stream('offlinenotes'), [
+      status('802', 'I look for an app for #offlinenotes'),
+      status('801', 'Which #offline #notes app is good?'),
+    ]);
+    world.put(`${host}/api/v2/search`, { statuses: [], accounts: [], hashtags: [] });
+    expect(await run(query.id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await found()).toEqual([
+      'I look for an app for #offlinenotes',
+      'Which #offline #notes app is good?',
+    ]);
+    const first = world.asked.find(({ pathname }) => pathname.endsWith('/tag/offline'));
+    expect(first?.searchParams.getAll('all[]')).toEqual(['notes']);
+  });
+
+  test('is searched too where the server offers it', async () => {
+    const query = await listens('notes');
+    world.put(stream('notes'), []);
+    world.put(`${host}/api/v2/search`, (url) =>
+      answerWith({ statuses: url.searchParams.get('offset') ? [] : [status('803', 'An app for my notes?')] }),
+    );
+    await run(query.id);
+    expect(await found()).toEqual(['An app for my notes?']);
+  });
+
+  test('is read as one server where the entry is one', async () => {
+    const query = await listens('notes', host);
+    const elsewhere = 'https://other.example/@dana/9';
+    world.put(stream('notes'), [
+      status('804', 'Here: #notes'),
+      { ...status('805', 'There: #notes'), url: elsewhere, uri: elsewhere },
+    ]);
+    world.put(`${host}/api/v2/search`, { statuses: [] });
+    await run(query.id);
+    expect((await world.one('listening_queries', query.id)).last_error).toBeNull();
+    expect(await found()).toEqual(['Here: #notes']);
+  });
+
+  test('asks for the hashtags of the query, and for that of the place', () => {
+    expect(streamsOf('#pkm offline', null)).toEqual([{ tag: 'pkm', all: [] }]);
+    expect(streamsOf('offline app', '#notes')).toEqual([{ tag: 'notes', all: [] }]);
+    expect(streamsOf('one two three four five six', null)).toEqual([
+      { tag: 'one', all: ['two', 'three', 'four', 'five'] },
+    ]);
+  });
+});
+
+describe('A batch that is larger than one reading', () => {
+  test('goes on where it stopped before the time moves, and nothing between is lost', async () => {
+    await pauseAgents();
+    const query = await world.listen(world.hn.id, 'offline notes');
+    const began = world.now();
+    const until = (url: URL) =>
+      Number(/created_at_i<=(\d+)/.exec(url.searchParams.get('numericFilters') ?? '')?.[1]) * 1000;
+    // Ten pages of one post each, an hour apart. A reading takes five.
+    const posts = Array.from({ length: 10 }, (_, n) =>
+      hit(6000 + n, new Date(began.getTime() - (n + 1) * hour), `Which app works offline, ${n}?`),
+    );
+    world.put(search, (url) => {
+      const before = until(url);
+      const left = posts.filter(({ created_at_i }) => Number.isNaN(before) || created_at_i * 1000 <= before);
+      const page = Number(url.searchParams.get('page') ?? 0);
+      return answerWith({ hits: left.slice(page, page + 1), page, nbPages: left.length });
+    });
+    const cursor = async () =>
+      JSON.parse(String((await world.one('listening_queries', query.id)).poll_cursor)).search;
+    await run(query.id);
+    expect(await world.all()).toHaveLength(5);
+    expect(await cursor()).toMatchObject({ since: null, more: { began: expect.any(String) } });
+    for (let n = 0; n < 4 && (await cursor()).more !== null; n += 1) {
+      world.app.clock.advance(11 * minute);
+      await run(query.id);
+    }
+    expect(await world.all()).toHaveLength(10);
+    const { since, more } = await cursor();
+    expect(more).toBeNull();
+    // What was written since the batch began is asked for by the next one.
+    expect(Math.abs(Date.parse(since) - began.getTime())).toBeLessThan(minute);
   });
 });

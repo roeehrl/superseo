@@ -7,8 +7,8 @@ import type { DataOf } from '@superseo/screens/define';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { useLeftWords } from '@superseo/screens/records';
 import { WalkEnd } from '@superseo/screens/walk';
-import { Announce, Button, Field, Modal, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
-import { useState } from 'react';
+import { Announce, Button, Col, Field, Modal, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
+import { type ReactNode, useState } from 'react';
 import { type Request, refresh } from './request.ts';
 
 const { useAct, useForm, useGo, useParams } = screenHooks('PhoneApproval');
@@ -99,6 +99,19 @@ function Started({ starts: { says, leaves_at, paused } }: Pick<DataOf<'main', 'a
   );
 }
 
+/** The yes takes the room that is left. Where both are off, each says why under the other. */
+function Side({ isWide, children }: { isWide: boolean; children: readonly [ReactNode, ReactNode] }) {
+  const [back, yes] = children;
+  return isWide ? (
+    <Stack gap={8}>{children}</Stack>
+  ) : (
+    <Row gap={8} align="start">
+      {back}
+      <Col grow>{yes}</Col>
+    </Row>
+  );
+}
+
 export function Foot({ request }: { request: Request }) {
   const { t } = useWords();
   const { platform } = useEngine();
@@ -131,7 +144,7 @@ export function Foot({ request }: { request: Request }) {
       ) : null}
       {isPending ? (
         <>
-          <Row wrap gap={8} align="start">
+          <Side isWide={whyNot !== undefined}>
             <Button
               label={t('phoneApproval.send_back')}
               anchor="open-send-back"
@@ -148,8 +161,9 @@ export function Foot({ request }: { request: Request }) {
               anchor="approve"
               reason={whyNot}
               elsewhere
+              block
             />
-          </Row>
+          </Side>
           {standing === null ? null : (
             <Stack gap={2}>
               <Button

@@ -1,8 +1,7 @@
 /** What would move faster with the person, in the three groups of the queue. None of them stops the rest. */
 import type { approvalWaitsBecause } from '@superseo/api-contract/manifest/machines/approval_request';
-import { designPhrases } from '@superseo/i18n';
-import { Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+import { ListReading, Reading } from '@superseo/screens/answer';
+import { type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
   DecisionWaits,
@@ -44,7 +43,7 @@ import {
   usePageOf,
 } from './today.ts';
 
-const { useRead, useGo, useParams } = screenHooks('PhoneToday');
+const { useReadPages, useGo, useParams } = screenHooks('PhoneToday');
 
 const words = ['approve', 'by_hand', 'unblock'] as const satisfies readonly GroupWord[];
 const titles = {
@@ -381,14 +380,15 @@ function OneGroup({
 }
 
 export function Queue({ read, ...shared }: Omit<Shared, 'last'> & { read: Read<Data> }) {
-  const { t, locale } = useWords();
+  const { t } = useWords();
   const [{ group }, setParams] = useParams();
-  const decisions = useRead(
+  const decisions = useReadPages(
     'decision.list',
     { state: 'waiting', limit: 50 },
     { events: ['decision.*', 'insight.*', 'plan_item.*', 'lesson.*'] },
   );
-  const waiting = decisions.state === 'ready' ? decisions.data.items : [];
+  useEveryPage(decisions);
+  const waiting = decisions.items;
   return (
     <Stack gap={12}>
       <Segments
@@ -398,7 +398,7 @@ export function Queue({ read, ...shared }: Omit<Shared, 'last'> & { read: Read<D
         options={[
           { value: '', label: t('phoneToday.group.all') },
           { value: 'approve', label: t('phoneToday.group.approve') },
-          { value: 'by_hand', label: designPhrases(locale).postByHand },
+          { value: 'by_hand', label: t('phoneToday.group.short_by_hand') },
           { value: 'unblock', label: t('phoneToday.group.short') },
         ]}
         anchor="groups"
@@ -407,6 +407,7 @@ export function Queue({ read, ...shared }: Omit<Shared, 'last'> & { read: Read<D
         {({ groups }) => {
           const of = (word: GroupWord) => groups.find(({ key }) => key === groupOf[word]);
           const isNothing =
+            decisions.state === 'ready' &&
             waiting.length === 0 &&
             groups.every(({ tasks, others }) => tasks.length === 0 && others.length === 0);
           if (isNothing)
@@ -449,7 +450,9 @@ export function Queue({ read, ...shared }: Omit<Shared, 'last'> & { read: Read<D
           );
         }}
       </Reading>
-      <Reading read={decisions}>{() => null}</Reading>
+      <ListReading read={decisions} empty={null}>
+        {() => null}
+      </ListReading>
     </Stack>
   );
 }

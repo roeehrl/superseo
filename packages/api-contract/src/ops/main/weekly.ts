@@ -8,7 +8,7 @@ import { approvalSchema, approvalWaitSchema, secondReadingSchema, standingRefSch
 import { decisionSchema } from './decision.ts';
 import { weekdaySchema } from './notification.ts';
 import { firstStopSchema, queueOtherSchema, queueTaskSchema } from './queue.ts';
-import { standingApprovalSchema } from './standing.ts';
+import { answeredSchema, standingApprovalSchema } from './standing.ts';
 import { placeRefSchema } from './task.ts';
 
 const count = z.int().min(0);
@@ -34,8 +34,11 @@ export const weeklyItemSchema = z.strictObject({
         .strictObject({
           at: timestampSchema,
           by_whom: z.string().nullable(),
-          reason: z.string().nullable(),
-          rule: z.string().nullable(),
+          /**
+           * The entry of `outside` with what the place's moderators said, and under which rule. Null: they gave no
+           * words.
+           */
+          source: z.string().nullable(),
         })
         .nullable(),
     })
@@ -107,6 +110,10 @@ export default mainContracts('weekly', {
             body: z.string().nullable(),
             fields: z.record(z.string(), z.unknown()).nullable(),
             answers_url: z.string().nullable(),
+            /** Of an email. Null: it is none. */
+            subject: z.string().nullable(),
+            /** The review or the post that it answers, whose words are in `outside`. Null: it answers nothing. */
+            answers: answeredSchema.nullable(),
             checks: z.strictObject({ passed: count, of: count }).nullable(),
             second_reader: secondReadingSchema.nullable(),
           }),

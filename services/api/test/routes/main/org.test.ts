@@ -433,6 +433,9 @@ conforms(
       'org.audit_list': Object.fromEntries(
         ['', 'id', 'membership', 'login', 'run', 'product', 'record'].map((word) => [word, 'it may be gone']),
       ),
+      'org.access_list': Object.fromEntries(
+        ['membership', 'login', 'run'].map((word) => [word, 'it may be gone']),
+      ),
     },
   },
 );

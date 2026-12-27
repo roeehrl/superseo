@@ -22,6 +22,11 @@ mkdir "$work/source"
 git archive "$commit" | tar --extract --directory "$work/source"
 options=(--provenance=false)
 [ -z "${BUILD_CA:-}" ] || options+=(--network host --secret "id=ca,src=$BUILD_CA")
+if [ -n "${NIMERPAY_REPOSITORY_KEY:-}" ]; then # as in scripts/build-images.sh
+  options+=(--secret "id=nimerpay,env=NIMERPAY_REPOSITORY_KEY")
+elif [ -n "${NIMERPAY_REPOSITORY_KEY_FILE:-}" ]; then
+  options+=(--secret "id=nimerpay,src=$NIMERPAY_REPOSITORY_KEY_FILE")
+fi
 docker buildx build --file "$work/source/services/broker/Dockerfile" --target runner "${options[@]}" \
   --platform "${PLATFORM:-linux/amd64,linux/arm64}" --build-arg "RELEASE=$version" --tag "$image" --push \
   --metadata-file "$work/built.json" "$work/source" >&2

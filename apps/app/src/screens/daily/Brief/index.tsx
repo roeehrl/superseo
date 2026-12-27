@@ -2,11 +2,24 @@
 import { textTierWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { RouteMark, TierMark } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import { WalkEnd } from '@superseo/screens/walk';
-import { Cols, Link, MainAside, Note, PageHead, ProductDot, productColor, Stack, Text } from '@superseo/ui';
+import {
+  Cols,
+  Link,
+  MainAside,
+  Note,
+  PageHead,
+  ProductDot,
+  productColor,
+  Row,
+  Stack,
+  Tag,
+  Text,
+} from '@superseo/ui';
 import { useEffect, useState } from 'react';
-import { type Draft, isOpen, newestOf, noonOf, placeName, pointsOf, type Task } from './parts/brief.ts';
+import { type Draft, isOpen, newestOf, noonOf, pointsOf, type Task } from './parts/brief.ts';
 import { FactsToUse } from './parts/facts.tsx';
 import { Gates } from './parts/gates.tsx';
 import { Optional, Structure, WhatNotToDo, WhenToPost, WhyNoDraft } from './parts/place.tsx';
@@ -111,14 +124,18 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
   const canWrite = canPost(task) && draft.state !== 'discarded' && draft.state !== 'sent';
   return (
     <Stack>
-      <Cols min={340}>
-        {task === null ? (
-          <Note anchor="state-no-task">{t('brief.state.no_task')}</Note>
-        ) : task.state === 'held' || !isOpen(task) ? (
-          <TaskState task={task} />
-        ) : null}
+      {task !== null && isOpen(task) && task.state !== 'held' ? (
         <Optional venue={venue} />
-      </Cols>
+      ) : (
+        <Cols min={340}>
+          {task === null ? (
+            <Note anchor="state-no-task">{t('brief.state.no_task')}</Note>
+          ) : (
+            <TaskState task={task} />
+          )}
+          <Optional venue={venue} />
+        </Cols>
+      )}
       {task === null ? null : <Gates task={task} named={points.gates} />}
       <MainAside
         width="wide"
@@ -145,7 +162,7 @@ function OneBrief({ draft, task }: { draft: Draft; task: Task | null }) {
               <PostIt
                 draftId={draft.id}
                 task={task}
-                venue={placeName(draft.venue)}
+                venue={draft.venue.name}
                 submitUrl={venue?.url ?? null}
                 onPosted={(placement) => {
                   setWritten(nothingWritten);
@@ -179,6 +196,7 @@ function BriefPage() {
   const task = taskRead.state === 'ready' ? taskRead.data : null;
   const products = useProducts();
   const discuss = useDiscuss();
+  const route = task?.place?.post_route ?? draft?.route ?? null;
   // Where "Posts as you" is on the task has a draft, and this address opens it.
   const isText = draft?.kind === 'text';
   const { address, to } = go;
@@ -202,11 +220,22 @@ function BriefPage() {
         eyebrow={
           draft === null
             ? undefined
-            : [product?.name, placeName(draft.venue), due].filter((part) => part !== undefined).join(' · ')
+            : [product?.name, draft.venue.name, due].filter((part) => part !== undefined).join(' · ')
         }
         lead={product === undefined ? undefined : <ProductDot color={productColor(product.place)} />}
-        title={isReady ? t(titleOf(draft, task), { venue: placeName(draft.venue) }) : t('screen.Brief')}
-        sub={t('brief.sub')}
+        title={isReady ? t(titleOf(draft, task), { venue: draft.venue.name }) : t('screen.Brief')}
+        sub={
+          <Stack gap={8}>
+            <Text tone="dim">{t('brief.sub')}</Text>
+            {draft === null || isText ? null : (
+              <Row wrap gap={8}>
+                {route === null || route === 'none' ? null : <RouteMark route={route} />}
+                <TierMark tier={task?.text_tier ?? 'brief_only'} />
+                <Tag>{t('brief.optional.tag')}</Tag>
+              </Row>
+            )}
+          </Stack>
+        }
         actions={
           draft === null || isText ? undefined : (
             <ActButton

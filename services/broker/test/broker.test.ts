@@ -337,7 +337,7 @@ describe('a scene of a capture plan', () => {
     await operator.ok('browser.read', { session_id, url: address });
     const fileOf = (at: number) => app.find('files', files[at]?.file_id as string);
     await until(async () => (await fileOf(0))?.state === 'ready', 'The first one is not ready');
-    await operator.ok('browser.session_close', { session_id });
+    await operator.ok('browser.session_close', { session_id, goal_met: true });
     await live.port.wake(org_id);
     await inState(session_id, 'finished');
     const link = await app.fakes.files.files.downloadLink((await fileOf(1))?.r2_key as string, {
@@ -349,6 +349,51 @@ describe('a scene of a capture plan', () => {
     expect(await fileOf(1)).toMatchObject({ state: 'ready', size_bytes: png.length });
     await live.pass(30_000);
     expect(await fileOf(2)).toMatchObject({ state: 'failed' });
+  });
+
+  it('types and presses what its steps say, on the site of the demo data', async () => {
+    await start();
+    const { app } = live;
+    const { id: product_id } = await buildProduct(app.build, { org_id });
+    const address = 'https://demo.example/new';
+    const source = { org_id, product_id, kind: 'site', is_demo: true, url: address };
+    const demo = await buildProductSource(app.build, source);
+    const script = await buildCaptureScript(app.build, {
+      org_id,
+      product_id,
+      demo_source_id: demo.id,
+      steps: JSON.stringify([
+        { text: 'Open the form' },
+        { text: 'Type "Draws with any pen" as the description and submit it' },
+      ]) as never,
+      sizes: JSON.stringify([
+        { kind: 'screenshot', store: 'google_play', width_px: 1080, height_px: 1920 },
+      ]) as never,
+      languages: [],
+    });
+    const { session_id, files } = await app.as.member.ok('asset.capture_start', {
+      capture_script_id: script.id,
+    });
+    await live.port.wake(org_id);
+    await inState(session_id, 'running');
+    const operator = app.platformAgent('operator', { productId: product_id });
+    const before = site.askedFor('/listings').length;
+    const act = { session_id, address, control: 'Submit' };
+    const other = [{ name: 'Description', value: 'Buy it now' }];
+    expect(await operator.refused('browser.act', { ...act, fields: other })).toMatchObject({
+      reason: 'guardrail',
+      field: 'approved_text',
+    });
+    const fields = [{ name: 'Description', value: 'Draws with any pen' }];
+    const done = await operator.ok('browser.act', { ...act, fields });
+    expect(done).toMatchObject({ state: 'done', placement_id: null });
+    const [sent, ...more] = site.askedFor('/listings').slice(before);
+    expect(more).toEqual([]);
+    expect(new URLSearchParams(sent?.body).get('about')).toBe('Draws with any pen');
+    await operator.ok('browser.session_close', { session_id, goal_met: true });
+    await live.port.wake(org_id);
+    await inState(session_id, 'finished');
+    expect(await app.find('files', files[0]?.file_id as string)).toMatchObject({ state: 'ready' });
   });
 });
 

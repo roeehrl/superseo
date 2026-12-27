@@ -394,7 +394,8 @@
                         "items": { "type": "string", "minLength": 1, "maxLength": 200 }
                       },
                       "notes": { "default": "", "type": "string", "maxLength": 10000 },
-                      "is_rollback": { "default": false, "type": "boolean" }
+                      "is_rollback": { "default": false, "type": "boolean" },
+                      "parity_passed_at": { "type": "string", "format": "date-time" }
                     },
                     "required": ["kind", "version", "commit_sha"],
                     "additionalProperties": false

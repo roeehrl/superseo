@@ -16,11 +16,11 @@ const lost = async (product_ids: string[]) => {
 describe('the Orchestrator', () => {
   it('reads what every product stands at, and changes nothing where nothing changed', async () => {
     types.answers({
-      'queue.runway_get': { first_stop: 'Swap stops in two days' },
+      'queue.runway_get': { first_stop: { name: 'The posts of Swap stop in two days' } },
       'agent.list': { items: [] },
     });
     await daily();
-    expect(types.shown('orchestrator.turn')).toContain('Swap stops in two days');
+    expect(types.shown('orchestrator.turn')).toContain('The posts of Swap stop in two days');
     expect(types.world.made('agent.directive_set')).toHaveLength(0);
     expect(types.world.made('budget.set')).toHaveLength(0);
   });

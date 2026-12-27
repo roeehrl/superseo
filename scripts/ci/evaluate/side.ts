@@ -158,6 +158,9 @@ async function main(): Promise<void> {
         throw new Error(`The worker did not start:\n${log.join('')}`);
       await wait(200);
     }
+    // A program refuses a variable that it does not know, and the commit that a change starts from may be from before it.
+    const config = readFileSync(join(checkout, 'services/api/src/config.ts'), 'utf8');
+    const deployment = config.includes('DEPLOYMENT') ? { DEPLOYMENT: 'development' } : {};
     /** The ops tool of the checkout, as it runs on the server, with the keys of the worker. */
     const ops = (words: readonly string[], input = ''): { code: number | null; data: Row; said: string } => {
       const file = (name: string) => join(files, name);
@@ -165,6 +168,7 @@ async function main(): Promise<void> {
         PATH: process.env.PATH,
         HOME: process.env.HOME,
         RELEASE: 'development',
+        ...deployment,
         LOG_LEVEL: 'error',
         ROUTE_TABLE: 'admin',
         APP_ORIGIN: 'https://app.superseo.example',

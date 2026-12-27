@@ -1,6 +1,7 @@
 import { accountSchema } from '@superseo/api-contract/ops/main/account';
 import { decisionSchema } from '@superseo/api-contract/ops/main/decision';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
+import { calendarDaySchema } from '@superseo/api-contract/ops/main/queue';
 import { standingApprovalSchema } from '@superseo/api-contract/ops/main/standing';
 import { taskListedSchema } from '@superseo/api-contract/ops/main/task';
 import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
@@ -8,6 +9,7 @@ import { fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import { record, sample } from '../ApprovalDetail/sample.ts';
+import { spanOf } from './parts/alone.tsx';
 import type { Day, Gate, Task } from './parts/days.ts';
 
 const pad = fixedId('product', 'pad');
@@ -342,6 +344,32 @@ describe('the days', () => {
     expect(href(stopped)).toBe(`/standing/${weekly}`);
     expect(day('2027-02-01').textContent).toContain('This standing approval ends');
     expect(day('2027-02-05').textContent).toContain('Runs alone until this day');
+  });
+
+  it('lays the horizon over the weeks: how far it runs alone, and what goes by itself', async () => {
+    const drawn = await draw();
+    const lines = page.getAllByText(/^Runs alone until Fri 5 Feb/);
+    expect(lines).toHaveLength(4);
+    expect(lines[0]?.textContent).toContain('Goes by itself: Weekly notes of hopsesh on Bluesky.');
+    drawn.unmount();
+    await draw({
+      'queue.runway_get': ok(sample('queue.runway_get', { runs_alone_until: null, time_zone: 'UTC' })),
+    });
+    expect(page.queryByText(/^Runs alone until Fri 5 Feb/)).toBeNull();
+  });
+
+  it('ends the line on the last day, and marks the first stop on its own', () => {
+    const week = (from: string) =>
+      Array.from({ length: 7 }, (_, at) => record(calendarDaySchema, { date: plus(from, at) }));
+    const beside = {
+      runway: sample('queue.runway_get', { ...dates, time_zone: 'UTC' }),
+      today: '2027-01-12',
+      zone: 'UTC',
+    };
+    expect(spanOf(week('2027-01-04'), beside)).toBeNull();
+    expect(spanOf(week('2027-01-11'), beside)).toEqual({ from: 1, to: 6, stop: null, ends: false });
+    expect(spanOf(week('2027-02-01'), beside)).toEqual({ from: 0, to: 4, stop: 0, ends: true });
+    expect(spanOf(week('2027-02-08'), beside)).toBeNull();
   });
 
   it('says of an item after its stop that it waits for a yes', async () => {

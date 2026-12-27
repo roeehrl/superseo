@@ -8,7 +8,7 @@ import { dayMs } from '@superseo/ui/charts';
 import { useState } from 'react';
 import { Proposed, RunsAlone, Stopped } from './parts/alone.tsx';
 import { LeftTheList } from './parts/gone.tsx';
-import { startOfDay } from './parts/horizon.tsx';
+import { hasNoEnd, startOfDay } from './parts/horizon.tsx';
 import { Queue } from './parts/queue.tsx';
 import { ItemSheet, type Sheet } from './parts/sheet.tsx';
 import { type Queue as Data, dayIn, startOfYesterday, useStartOf } from './parts/today.ts';
@@ -70,7 +70,7 @@ function PhoneToday() {
   );
   const stops = useRead(
     'notification.list',
-    { urgencies: ['stop'], is_open: true, limit: 50 },
+    { urgencies: ['stop'], is_open: true, limit: 200 },
     { events: [...noticeEvents] },
   );
   const asks = useRead(
@@ -108,7 +108,7 @@ function PhoneToday() {
         runway.state !== 'ready'
           ? t('screen.PhoneToday')
           : until === null
-            ? t('phoneToday.title.nothing')
+            ? t(hasNoEnd(runway.data) ? 'phoneToday.title.no_end' : 'phoneToday.title.nothing')
             : designPhrases(locale).runsAloneUntil(format.day(until))
       }
       sub={

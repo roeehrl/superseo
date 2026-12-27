@@ -3,6 +3,7 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('PhoneToday', {
   'title.nothing': 'Nothing runs alone',
+  'title.no_end': 'Runs alone, with no end known',
   sub: { one: '{count} day from today', other: '{count} days from today' },
   'sub.today': 'It ends today',
 
@@ -61,6 +62,7 @@ export default screenWords('PhoneToday', {
   'group.by_hand': 'Post by hand (optional)',
   'group.unblock': 'Would move faster with you',
   'group.short': 'Faster with you',
+  'group.short_by_hand': 'By hand',
   'group.all': 'All',
   'group.show': 'Show',
   'group.approve_about': 'Each says why it asks you',

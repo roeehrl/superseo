@@ -12,6 +12,7 @@ import {
   numberOf,
   type Row,
   read,
+  readWhole,
   referenceOf,
   rowOf,
   rowsOf,
@@ -125,7 +126,7 @@ export default defineAgentType({
     const campaign = campaign_id === null ? null : await read(kit, 'campaign.get', { campaign_id });
     const product = await read(kit, 'product.get', { product_id: productId });
     const draft = draft_id === undefined ? null : await read(kit, 'draft.get', { draft_id });
-    const lessons = await read(kit, 'lesson.list', { product_id: productId, state: 'applied' });
+    const lessons = await readWhole(kit, 'lesson.list', { product_id: productId, state: 'applied' });
     const { references, factIds } = await factsFor(kit, productId);
     const place = textOf(venue?.data, 'name');
     // Where an admin lets the platform post as the person, that person's account takes a finished text (13 section 5.13).

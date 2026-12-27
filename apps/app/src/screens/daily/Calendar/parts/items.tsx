@@ -18,6 +18,7 @@ function Line({
   title,
   meta,
   anchor,
+  dot,
   beside,
   isClosed = false,
 }: {
@@ -27,13 +28,18 @@ function Line({
   title: string;
   meta?: string | undefined;
   anchor?: string;
+  /** The product, under the icon, so that the title keeps the width. */
+  dot?: ReactNode;
   beside?: ReactNode;
   isClosed?: boolean;
 }) {
   return (
     <Col gap={0} anchor={anchor} label={title}>
       <Row gap={4} align="start">
-        {icon === undefined ? null : <Icon name={icon} size={12} />}
+        <Col gap={4}>
+          {icon === undefined ? null : <Icon name={icon} size={12} />}
+          {dot}
+        </Col>
         <Col gap={0} grow>
           {href === undefined ? (
             <Text size="small" strike={isClosed}>
@@ -91,19 +97,17 @@ export function TaskLine({ task, day, beside }: { task: Task; day: Day; beside: 
         ...(product === undefined ? [] : [product.name]),
         ...(detail === null ? [] : [detail]),
       ].join(separator)}
+      dot={product === undefined ? null : <ProductDot color={productColor(product.place)} />}
       beside={
-        <Row gap={4}>
-          {product === undefined ? null : <ProductDot color={productColor(product.place)} />}
-          {mayMove(task) ? (
-            <IconButton
-              icon="calendar"
-              size="small"
-              label={t('calendar.move.one', { title: task.title })}
-              anchor={`move-${task.id}`}
-              onPress={() => beside.onMove(task)}
-            />
-          ) : null}
-        </Row>
+        mayMove(task) ? (
+          <IconButton
+            icon="calendar"
+            size="small"
+            label={t('calendar.move.one', { title: task.title })}
+            anchor={`move-${task.id}`}
+            onPress={() => beside.onMove(task)}
+          />
+        ) : null
       }
     />
   );

@@ -26,6 +26,7 @@ import {
   buildVenue,
 } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { keepReplies } from '../../../src/domain/placements/index.ts';
 import { conforms } from '../../conforms.ts';
 
 let app: TestApp;
@@ -438,6 +439,80 @@ describe('placement.verify', () => {
     expect(whole).toMatchObject({ status: 'ok', data: { evidence: { url: row.url } } });
     expect(JSON.stringify(whole)).toContain('It is here');
     expect(JSON.stringify((whole as { data: unknown }).data)).not.toContain('It is here');
+  });
+
+  test('keeps the replies that the Listener read there, each once, and has them sorted', async () => {
+    const ours = await buildAccount(app.build, { org_id, venue_id: forum, handle: 'codonic' });
+    const row = await placement({ account_id: ours.id, state: 'recorded' });
+    const read_at = app.clock.now().toISOString();
+    const long = 'Does it open a file of two gigabytes on a machine with little memory?';
+    const said = (quote: string, author: string | null = 'ann') => ({
+      quote,
+      from: 'reply',
+      source: row.url,
+      read_at,
+      author,
+    });
+    const verify_ = (replies: object[]) =>
+      agent().ok('placement.verify', {
+        placement_id: row.id,
+        evidence: seen(row.url),
+        replies: replies as never,
+      });
+    const list = async () =>
+      app.as.viewer.call('placement.reply_list', { placement_id: row.id }).then((answer) => {
+        if (answer.status !== 'ok') throw new Error(JSON.stringify(answer));
+        return answer;
+      });
+    app.fakes.jobs.of('placement.read_replies');
+    await verify_([said(long), said('Thanks!'), said('Thanks!', 'bo'), said('We made it.', '@Codonic')]);
+    const first = await list();
+    expect(first.data.items).toHaveLength(3);
+    expect(first.data.items).toEqual(
+      Array.from({ length: 3 }, () =>
+        expect.objectContaining({ placement_id: row.id, kind: null, state: 'new', url: row.url }),
+      ),
+    );
+    // Their words are text from outside, and are never in the data.
+    expect(first.outside?.map(({ text }) => text).toSorted()).toEqual(
+      ['Thanks!', 'Thanks!', long].toSorted(),
+    );
+    expect(JSON.stringify(first.data)).not.toContain('gigabytes');
+    const [one] = first.data.items;
+    expect(await eventsOf(one?.opportunity_id ?? '')).toEqual(['opportunity.found']);
+    expect(app.fakes.jobs.of('placement.read_replies').at(-1)).toMatchObject({
+      payload: { placement_id: row.id },
+    });
+    // A second look brings the same words, one of them in part, and a new one.
+    await verify_([said(long.slice(0, 50)), said('Thanks!'), said('Where is the price list of it?', 'cy')]);
+    expect((await list()).data.items).toHaveLength(4);
+    expect(
+      await app.as.member.refused('placement.verify', { placement_id: row.id, replies: [said('Hi')] }),
+    ).toMatchObject({ field: 'replies' });
+  });
+
+  test('a reply that a network names later is the one that was read before', async () => {
+    const row = await placement();
+    const text = 'Does it open a file of two gigabytes on a machine with little memory?';
+    const under = { ...row, product_id: pad, stale_after_hours: 48 };
+    const seenReply = { key: null, url: null, author_handle: null, language: null, posted_at: null };
+    const keep = (replies: Parameters<typeof keepReplies>[2]) =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        keepReplies({ trx, orgId: org_id, now: app.clock.now() }, under, replies),
+      );
+    const [id] = await keep([{ ...seenReply, text }]);
+    const named = { key: 'forum:reply:7', url: `${row.url}#7`, author_handle: 'ann', language: 'en' };
+    expect(await keep([{ ...named, text: `${text} Asking for a friend.`, posted_at: ago(minute) }])).toEqual(
+      [],
+    );
+    expect(await app.find('opportunities', id ?? '')).toMatchObject({
+      conversation_key: 'forum:reply:7',
+      url: `${row.url}#7`,
+      author_handle: 'ann',
+      extract: `${text} Asking for a friend.`,
+    });
+    // Two that the network tells apart are two, whatever they say.
+    expect(await keep([{ ...named, key: 'forum:reply:8', text, posted_at: null }])).toHaveLength(1);
   });
 
   test('a sighting of a live post keeps its evidence, and ends the misses in a row', async () => {

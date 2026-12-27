@@ -2,9 +2,10 @@
 import { type NeverReason, neverReasons } from '@superseo/api-contract/registry';
 import { neverReasonWord } from '@superseo/i18n';
 import { useWords } from '@superseo/screens/define';
-import { Card, Col, Empty, Link, List, ListRow, Mono, Row, Stack, Text } from '@superseo/ui';
+import { Card, Col, Empty, Icon, List, ListRow, Mono, Stack, Text } from '@superseo/ui';
 import type { Line } from './line.ts';
 import { type Place, usePlaceOf } from './place.ts';
+import { PlaceLink } from './place-link.tsx';
 
 export function NeverLines({ lines }: { lines: readonly Line[] }) {
   const { t, format, locale } = useWords();
@@ -35,20 +36,13 @@ export function NeverLines({ lines }: { lines: readonly Line[] }) {
               key={reason}
               title={neverReasonWord(locale, reason)}
               last={index === kinds.length - 1}
-              meta={
-                <Row wrap gap={8}>
-                  {places.map(({ label, href }) =>
-                    href === null ? (
-                      <Text key={label} size="small" tone="dim">
-                        {label}
-                      </Text>
-                    ) : (
-                      <Link key={label} href={href}>
-                        {label}
-                      </Link>
-                    ),
-                  )}
-                </Row>
+              lead={<Icon name="lock" size={14} tone="faint" />}
+              trail={
+                <Col gap={2} align="end">
+                  {places.map((place) => (
+                    <PlaceLink key={place.label} place={place} align="end" />
+                  ))}
+                </Col>
               }
             />
           ))}

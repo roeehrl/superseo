@@ -72,15 +72,19 @@ export type CaptureTake = z.output<typeof captureTakeSchema>;
 
 /**
  * The session records a scene of a capture plan (chapter 11 section 5.5). The scene is worked once for each take, in
- * their order, and each take begins when `address` is opened: with a browser that knows nothing of the one before.
+ * their order, with a browser that knows nothing of the one before. The broker opens `address` for the first take, and
+ * each next one begins when it is opened again.
  */
 export const captureToMakeSchema = z.strictObject({
   address: z.string(),
+  /** How many steps the script has. The first one is the page as it opens. */
+  steps: z.int().positive(),
   /**
-   * `end`: the picture is the page as the scene leaves it. `last_look`: a still is taken in the middle of the scene,
-   * and the last page that was looked at is the picture.
+   * Null: the picture is the page as the scene leaves it. Otherwise it is a still from the middle of the scene: the
+   * page of the `look` that names itself the still. Where none does, it is that of the look with the number of changes
+   * of the page nearest to `after_steps`: so many steps of the script come after the opening and up to the still.
    */
-  picture: z.enum(['end', 'last_look']),
+  still: z.strictObject({ after_steps: z.int().nonnegative() }).nullable(),
   /** How long the scene takes. Null: as long as it does. */
   duration_seconds: z.int().positive().nullable(),
   takes: z.array(captureTakeSchema).min(1),
@@ -119,6 +123,15 @@ export const sessionToOpenSchema = z.strictObject({
 });
 export type SessionToOpen = z.output<typeof sessionToOpenSchema>;
 
+/**
+ * A step as the operation has it. A look may say that it is the still of a scene that is recorded. It is left out
+ * everywhere else, so that a machine with an older program takes the look.
+ */
+const readStepSchema = z.union([
+  z.strictObject({ kind: z.literal('look'), still: z.boolean().optional() }),
+  browserReadStepSchema,
+]);
+
 /** Whose hands are on the keyboard. While it is not the agent's, no command runs and no secret is typed. */
 export const handsSchema = z.enum(['agent', 'nobody', 'person']);
 export type Hands = z.infer<typeof handsSchema>;
@@ -131,7 +144,7 @@ export const commands = {
    */
   read: {
     args: z.strictObject({
-      step: browserReadStepSchema,
+      step: readStepSchema,
       rules: z.strictObject({
         hosts: z.array(z.string()),
         platform_hosts: z.array(z.string()),

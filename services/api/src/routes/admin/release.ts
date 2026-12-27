@@ -94,6 +94,7 @@ export default adminRoutes(contracts, {
           migrations: input.migrations,
           notes: input.notes,
           is_rollback: input.is_rollback,
+          parity_passed_at: input.parity_passed_at ?? null,
           released_by: ctx.who.identity_id,
           released_at: ctx.now,
         })

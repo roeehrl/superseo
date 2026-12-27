@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { codonic, createTestApp, people, staff, type TestApp } from '@superseo/api/testing';
+import { buildApiToken } from '@superseo/testing/builders/access';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import {
   buildAccessEntry,
   buildAuditEntry,
+  buildMcpCall,
   buildSupportSession,
 } from '@superseo/testing/builders/mcp_events_platform';
 import { buildProduct } from '@superseo/testing/builders/product';
@@ -279,6 +281,82 @@ describe('org.audit_list', () => {
     expect(await found({ record_id })).toEqual(only(ofRecord));
   });
 
+  test('takes several kinds of caller at once, in the rows and in the counts', async () => {
+    const at = app.build.at(-15 * day);
+    const made = (caller_kind: string) =>
+      buildAuditEntry(app.build, { org_id, at, caller_kind, channel: null });
+    const [agent, job] = [await made('platform_agent'), await made('job')];
+    await made('support');
+    const { items, activity } = await app.as.admin.ok('org.audit_list', {
+      from: at.toISOString(),
+      to: new Date(at.getTime() + minute).toISOString(),
+      caller_kinds: ['platform_agent', 'job'],
+      with_activity: true,
+    });
+    expect(items.map(({ id }) => id).sort()).toEqual([agent.id, job.id].sort());
+    expect(activity?.total).toBe(2);
+    const none = { caller_kinds: [] } as unknown as { caller_kinds: ['job'] };
+    expect(await app.as.admin.refused('org.audit_list', none)).toMatchObject({ field: 'caller_kinds' });
+  });
+
+  test("says of a coding agent's call what its login held and how long it took", async () => {
+    const operation = 'settings.autonomy_set';
+    const login_id = (await app.agent.operate.ok('mcp.whoami', {})).client?.login_id ?? null;
+    const refused = { operation, outcome: 'refused', refusal_reason: 'level', needed: 'administer' };
+    const audited = (offset: number, values: object = {}) =>
+      buildAuditEntry(app.build, {
+        ...{ org_id, caller_kind: 'person_agent', login_id, at: app.build.at(-12 * day + offset) },
+        ...refused,
+        ...values,
+      });
+    const called = (offset: number, duration_ms: number, values: object = {}) =>
+      buildMcpCall(app.build, {
+        ...{ org_id, login_id, effect: 'DANGER', duration_ms, at: app.build.at(-12 * day + offset) },
+        ...refused,
+        ...values,
+      });
+    const callOf = async (id: string) => (await app.as.admin.ok('org.audit_list', { id })).items[0]?.call;
+
+    const quick = await audited(10);
+    await called(13, 12);
+    // Another outcome, another operation and another login at the same moment are other calls.
+    await called(13, 90, { outcome: 'ok', refusal_reason: null, needed: null });
+    await called(13, 91, { operation: 'settings.backup_person_set' });
+    await called(13, 92, { login_id: randomUUID() });
+    expect(await callOf(quick.id)).toEqual({ level: 'operate', duration_ms: 12 });
+
+    // The next one is a minute after, and slow: the row of the audit log falls into its time.
+    const slow = await audited(minute + 100);
+    await called(minute + 4000, 4000);
+    expect(await callOf(slow.id)).toEqual({ level: 'operate', duration_ms: 4000 });
+    expect(await callOf(quick.id)).toEqual({ level: 'operate', duration_ms: 12 });
+
+    // Two side by side cannot be told apart, and a call that has no row says so.
+    const twin = await audited(5 * minute);
+    await called(5 * minute + 5, 20);
+    await called(5 * minute + 6, 30);
+    expect(await callOf(twin.id)).toEqual({ level: 'operate', duration_ms: null });
+    const token = await buildApiToken(app.build, 'script.logs', {
+      ...{ kind: 'script', label: 'Nightly', level: 'read_only', org_id },
+      identity_id: people.dana.identityId,
+    });
+    const script = await audited(10 * minute, { login_id: null, token_id: token.id });
+    expect(await callOf(script.id)).toEqual({ level: 'read_only', duration_ms: null });
+    await called(10 * minute + 7, 7, { login_id: null, token_id: token.id });
+    expect(await callOf(script.id)).toEqual({ level: 'read_only', duration_ms: 7 });
+
+    const person = await audited(20 * minute, { caller_kind: 'person', login_id: null });
+    expect(await callOf(person.id)).toBeUndefined();
+  });
+
+  test('has the call of an agent that was refused a moment ago', async () => {
+    await app.agent.operate.refused('settings.default_wait_set', { default_wait_hours: 12 });
+    const { items } = await app.as.admin.ok('org.audit_list', { operation: 'settings.default_wait_set' });
+    expect(items).toMatchObject([
+      { refusal: { reason: 'level', needs: 'administer' }, call: { level: 'operate', duration_ms: 0 } },
+    ]);
+  });
+
   test('refuses a range that ends before it begins, and counts over too long a one', async () => {
     expect(await app.as.admin.refused('org.audit_list', { from: iso(0), to: iso(0) })).toMatchObject({
       reason: 'invalid',
@@ -423,5 +501,40 @@ describe('org.access_list', () => {
     const range = { from: iso(from), to: iso(from + 60 * hour) };
     const { support_sessions } = await app.as.admin.ok('org.access_list', range);
     expect(support_sessions).toHaveLength(60);
+  });
+
+  test('is narrowed to one member, login, run or type of agent, and to several kinds', async () => {
+    const at = app.build.at(-25 * day);
+    const { membershipId: membership_id } = people.lin;
+    const [login_id, run_id] = [randomUUID(), randomUUID()];
+    const read = (values: object) => buildAccessEntry(app.build, { org_id, at, ...values });
+    const byPerson = await read({ caller_kind: 'person', membership_id });
+    const byLogin = await read({ caller_kind: 'person_agent', membership_id, login_id });
+    const byRun = await read({ caller_kind: 'platform_agent', agent_type: 'learner', run_id });
+    const byJob = await read({ caller_kind: 'job' });
+    await buildSupportSession(app.build, {
+      ...{ org_id, identity_id: staff.owner.identityId, started_at: at },
+      ends_at: app.build.at(-25 * day + 30 * minute),
+      ended_at: app.build.at(-25 * day + minute),
+      how_ended: 'by_hand',
+    });
+    const range = { from: at.toISOString(), to: new Date(at.getTime() + minute).toISOString() };
+    const found = async (filter: object) => {
+      const answer = await app.as.admin.ok('org.access_list', { ...range, ...filter });
+      return { rows: answer.items.map(({ id }) => id).sort(), sessions: answer.support_sessions.length };
+    };
+    const only = (sessions: number, ...rows: { id: string }[]) => ({
+      rows: rows.map(({ id }) => id).sort(),
+      sessions,
+    });
+    expect(await found({})).toEqual(only(1, byPerson, byLogin, byRun, byJob));
+    expect(await found({ membership_id })).toEqual(only(0, byPerson, byLogin));
+    expect(await found({ login_id })).toEqual(only(0, byLogin));
+    // The run and the login are gone, and what they read stays on record.
+    expect(await found({ run_id })).toEqual(only(0, byRun));
+    expect(await found({ agent_type: 'learner' })).toEqual(only(0, byRun));
+    expect(await found({ caller_kinds: ['platform_agent', 'job'] })).toEqual(only(0, byRun, byJob));
+    expect(await found({ caller_kinds: ['support', 'job'] })).toEqual(only(1, byJob));
+    expect((await app.other.ok('org.access_list', { membership_id })).items).toEqual([]);
   });
 });

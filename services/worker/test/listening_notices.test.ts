@@ -63,7 +63,6 @@ test('A match is stored for the query that asks for it, and scored', async () =>
     author_handle: 'asker',
     listening_query_id: query.id,
   });
-  expect(await world.eventsOf(rows[0]?.id)).toEqual(['opportunity.found']);
   const job = world.app.fakes.jobs.of('listen.conversation').at(-1);
   expect(job?.payload).toMatchObject({ opportunity_id: rows[0]?.id });
   await world.run('listen.conversation', { opportunity_id: rows[0]?.id });

@@ -1971,7 +1971,7 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
       "readOnlyHint": true,
       "title": "Today's queue",
     },
-    "description": "Returns today's tasks for the person, each with its draft or brief, the rules of its place and its link. By-hand tasks are optional work: no task in the queue stops the rest of the platform.",
+    "description": "Returns today's tasks for the person, each with its draft or brief, the rules of its place and its link, and what waits for the person and is no task: requests for a yes, browser sessions to take over, open questions and gates. By-hand tasks are optional work: no task in the queue stops the rest of the platform.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,

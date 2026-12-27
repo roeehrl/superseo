@@ -14,6 +14,7 @@
 import { type AgentTypeKey, agentOperations, agentType } from '@superseo/api-contract/manifest/agents';
 import type { EventName } from '@superseo/api-contract/manifest/events';
 import type { JudgeQuestionKey, ModelTaskKey } from '@superseo/api-contract/manifest/model-tasks';
+import type { MainInput } from '@superseo/api-contract/ops';
 import { type Answer, idSchema, timestampSchema } from '@superseo/api-contract/primitives';
 import type { MainOperationName } from '@superseo/api-contract/registry';
 import type { Effort } from '@superseo/llm';
@@ -55,6 +56,15 @@ export interface OutsideBlock {
 }
 
 /** What code may do in a run. Each call is a step of the trace. */
+type KeysOf<Input> = Input extends unknown ? keyof Input : never;
+/**
+ * The fields that an operation takes, by their names. What stands in one comes from a model or from an answer whose shape
+ * nobody promised, so the operation itself parses it: a test of a type holds each call to the contract.
+ */
+export type InputFields<Name extends MainOperationName> = {
+  readonly [Field in KeysOf<MainInput<Name>>]?: unknown;
+};
+
 export interface RunKit {
   /**
    * Calls an operation as this agent, and in `record` as the supervisor. A refusal is an answer. A DANGER line
@@ -63,9 +73,9 @@ export interface RunKit {
    * In `record` a refusal ends the run as failed, since its result was not kept. `mayRefuse` is for one of many
    * records, where the others are kept all the same.
    */
-  call(
-    operation: MainOperationName,
-    input: Readonly<Record<string, unknown>>,
+  call<Name extends MainOperationName>(
+    operation: Name,
+    input: InputFields<Name>,
     options?: { readonly confirm?: boolean; readonly mayRefuse?: boolean },
   ): Promise<Answer<unknown>>;
   /** Asks a model for one choice of a closed list, for what code cannot tell (22 section 16.5). */

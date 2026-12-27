@@ -17,6 +17,7 @@ import { type Later, later } from '../define.ts';
 import { HeldError } from '../gate.ts';
 import { askGmail, type Mailbox } from '../mailbox_reading_jobs/index.ts';
 import { contextFor } from '../operation-context.ts';
+import { askForRecords, recordsAreThere } from './check-task.ts';
 import { type DnsReader, dnsReader } from './dns.ts';
 import { isSendingLimit, pauseAtLimit } from './health.ts';
 import {
@@ -37,7 +38,9 @@ const minute = 60_000;
 /** A mail to oneself is there in seconds. After this it is not waited for. */
 const arrivesWithin = 15 * minute;
 const looksAgain = minute;
-const heldFor = 10 * minute;
+/** How long a new mailbox waits for a test mail that nothing may send now. Every other one waits for its next day. */
+const heldFor = 60 * minute;
+const nextDay = 24 * 60 * minute;
 const keyBitsLeast = 2048;
 
 const profileShape = z.object({ sender_name: z.string().nullable(), is_consumer: z.boolean() });
@@ -205,10 +208,12 @@ async function judgeSender(ctx: WriteContext, name: string): Promise<Result> {
 
 /**
  * The test mail, from the mailbox to itself. The same check asked again gets a new mail, since the key follows the
- * day and the last answer that was written down, and a job that is tried again finds the mail that it sent.
+ * day and the last signature that was read. A job that is tried again finds the mail that it sent, and so does every
+ * look at one that did not arrive: a day has one mail that nobody saw come in.
  */
 async function sendTest(ctx: JobContext, box: Mailbox): Promise<z.output<typeof sentShape>> {
-  const last = (box.checks as StoredChecks).dkim?.at ?? 'first';
+  const { dkim } = box.checks as StoredChecks;
+  const last = dkim === undefined || dkim.result === 'not_run' ? 'first' : dkim.at;
   const day = ctx.clock.now().toISOString().slice(0, 10);
   await ctx.inOrg(box.org_id, (call) => ctx.checkLeaving(call, { mailbox_id: box.id, route: 'api' }));
   const { answer } = await ctx.ports.connectors.host.write(box.org_id, {
@@ -229,7 +234,8 @@ async function sendTest(ctx: JobContext, box: Mailbox): Promise<z.output<typeof 
 type Tested =
   | { readonly is: 'read'; readonly signature: Signature }
   /** The check did not run, and why. What an earlier one found stands. */
-  | { readonly is: 'not_run'; readonly why: string; readonly until?: Later }
+  | { readonly is: 'not_run'; readonly why: string; readonly held?: true }
+  /** It is on its way. The checks of the DNS are written meanwhile. */
   | { readonly is: 'waits'; readonly until: Later };
 
 async function testSignature(ctx: JobContext, box: Mailbox): Promise<Tested> {
@@ -238,8 +244,7 @@ async function testSignature(ctx: JobContext, box: Mailbox): Promise<Tested> {
     sent = await sendTest(ctx, box);
   } catch (error) {
     if (error instanceof HeldError) {
-      const until = later(new Date(ctx.clock.now().getTime() + heldFor), error.message);
-      return { is: 'not_run', why: 'Nothing is sent at the moment, so no test mail went out.', until };
+      return { is: 'not_run', why: 'Nothing is sent at the moment, so no test mail went out.', held: true };
     }
     if (!isSendingLimit(error)) throw error;
     await ctx.inOrg(box.org_id, (call) => pauseAtLimit(contextFor(call, ctx), box.id, []));
@@ -260,13 +265,16 @@ async function testSignature(ctx: JobContext, box: Mailbox): Promise<Tested> {
 const gates = sendingChecks.filter((check) => check.gates).map(({ key }) => key);
 const words = { spf: 'SPF', dkim: 'DKIM', dmarc: 'DMARC' } as const;
 
-/** Writes the results, and moves the mailbox where the gated ones say. */
+/**
+ * Writes the results, and moves the mailbox where the gated ones say. Every round counts as the one of its day, also
+ * where DKIM could not run: else the sweep would ask for the next one each minute. Answers the state after it.
+ */
 async function writeChecks(
   ctx: WriteContext,
   mailboxId: string,
   found: Partial<Record<Key, Result>>,
-  given: { readonly is_consumer: boolean; readonly sender_name: string | null; readonly is_whole: boolean },
-): Promise<void> {
+  given: { readonly is_consumer: boolean; readonly sender_name: string | null },
+): Promise<string | null> {
   const { trx, orgId, now } = ctx;
   const row = await trx
     .selectFrom('mailboxes')
@@ -276,7 +284,7 @@ async function writeChecks(
     .where('state', 'not in', ['removed', 'reconnect_needed'])
     .forUpdate()
     .executeTakeFirst();
-  if (row === undefined) return;
+  if (row === undefined) return null;
   // A mailbox that is new has the name that it shows in Gmail, until a person sets another.
   const sender_name =
     row.sender_name === '' && row.state === 'connecting' ? (given.sender_name ?? '') : row.sender_name;
@@ -301,20 +309,25 @@ async function writeChecks(
       checks: json(checks),
       sender_name,
       account_limit_kind: kind,
-      ...(given.is_whole ? { checked_at: now } : {}),
+      checked_at: now,
     })
     .where('org_id', '=', orgId)
     .where('id', '=', row.id)
     .execute();
 
   const failing = gates.filter((key) => checks[key]?.result === 'failed');
-  if (failing.length > 0) await stopFor(ctx, row, failing);
-  else if (gates.every((key) => checks[key]?.result === 'passed')) await startAgain(ctx, row);
+  if (failing.length > 0) return stopFor(ctx, row, failing, checks);
+  return gates.every((key) => checks[key]?.result === 'passed') ? startAgain(ctx, row) : row.state;
 }
 
 type Row = { readonly id: string; readonly state: string };
 
-async function stopFor(ctx: WriteContext, { id, state }: Row, failing: readonly (typeof gates)[number][]) {
+async function stopFor(
+  ctx: WriteContext,
+  { id, state }: Row,
+  failing: readonly (typeof gates)[number][],
+  checks: StoredChecks,
+): Promise<string> {
   const { causes } = mailboxLevel({
     now: ctx.now,
     today: ctx.now.toISOString().slice(0, 10),
@@ -334,10 +347,11 @@ async function stopFor(ctx: WriteContext, { id, state }: Row, failing: readonly 
       .where('org_id', '=', ctx.orgId)
       .where('id', '=', id)
       .execute();
-    return;
+    return state;
   }
-  if (!['connecting', 'ramping', 'sending'].includes(state)) return;
-  if (state !== 'connecting') await holdPeople(deskOf(ctx), id, 'mailbox_stopped');
+  const wasAtWork = state === 'ramping' || state === 'sending';
+  if (!wasAtWork && state !== 'connecting') return state;
+  if (wasAtWork) await holdPeople(deskOf(ctx), id, 'mailbox_stopped');
   await ctx.transition({
     table: 'mailboxes',
     id,
@@ -345,12 +359,18 @@ async function stopFor(ctx: WriteContext, { id, state }: Row, failing: readonly 
     to: 'checks_failing',
     set: { state_reason },
   });
+  await askForRecords(ctx, id, { checks, failing, was_at_work: wasAtWork });
+  // What sends by itself from this mailbox pauses with it. Each is resumed by a person (14 section 4.4).
+  if (wasAtWork) await ctx.trip('mail_health', { kind: 'mailbox', id });
+  return 'checks_failing';
 }
 
-async function startAgain(ctx: WriteContext, { id, state }: Row): Promise<void> {
-  if (state !== 'connecting' && state !== 'checks_failing') return;
+async function startAgain(ctx: WriteContext, { id, state }: Row): Promise<string> {
+  if (state !== 'connecting' && state !== 'checks_failing') return state;
   await ctx.transition({ table: 'mailboxes', id, from: [state], to: 'ramping', set: { state_reason: null } });
   if (state === 'checks_failing') await releasePeople(deskOf(ctx), id, 'mailbox_stopped');
+  await recordsAreThere(ctx, id);
+  return 'ramping';
 }
 
 /** Runs the checks, and answers when they have to be looked at again. */
@@ -367,11 +387,13 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
   const profile = await askGmail(ctx, box, 'mailbox', {}, profileShape);
   const isFree = profile.is_consumer || box.is_free_address;
   const tested = await testSignature(ctx, box);
-  if (tested.is === 'waits') return tested.until;
   const signature = tested.is === 'read' ? tested.signature : null;
   const dkim: Result =
-    signature === null || tested.is !== 'read'
-      ? { result: 'not_run', problem: tested.is === 'not_run' ? tested.why : null }
+    signature === null
+      ? {
+          result: 'not_run',
+          problem: tested.is === 'not_run' ? tested.why : 'The test mail is on its way.',
+        }
       : await judgeDkim(dns, domain, signature);
   const spf = judgeSpf(domain, spfFound);
   const found: Partial<Record<Key, Result>> = {
@@ -386,13 +408,19 @@ export async function checkSending(ctx: JobContext, box: Mailbox): Promise<Later
   const shown = isFree
     ? Object.fromEntries(Object.entries(found).map(([key, one]) => [key, { ...one, record_to_add: null }]))
     : found;
-  await ctx.inOrg(box.org_id, (call) =>
-    writeChecks(contextFor(call, ctx), box.id, shown, { ...profile, is_whole: dkim.result !== 'not_run' }),
+  const state = await ctx.inOrg(box.org_id, (call) =>
+    writeChecks(contextFor(call, ctx), box.id, shown, profile),
   );
-  return tested.is === 'not_run' ? tested.until : undefined;
+  if (tested.is === 'waits') return tested.until;
+  if (tested.is === 'read' || state !== 'connecting') return undefined;
+  // The sweep asks for the checks of each day, and leaves out a mailbox that never passed them.
+  return later(new Date(ctx.clock.now().getTime() + (tested.held ? heldFor : nextDay)), tested.why);
 }
 
-/** After the last try: a check that never ran says why. What an earlier run found stands, with its time. */
+/**
+ * After the last try: a check that never ran says why. What an earlier run found stands, with its time. The next round
+ * is that of the next day, by the sweep, or by this job itself where the mailbox never passed its checks.
+ */
 export async function sayNotRun(
   ctx: JobContext,
   { org_id, mailbox_id }: { readonly org_id: string; readonly mailbox_id: string },
@@ -401,7 +429,7 @@ export async function sayNotRun(
   await ctx.inOrg(org_id, async (call) => {
     const row = await call.trx
       .selectFrom('mailboxes')
-      .select('checks')
+      .select(['checks', 'state'])
       .where('org_id', '=', org_id)
       .where('id', '=', mailbox_id)
       .where('state', '<>', 'removed')
@@ -415,9 +443,17 @@ export async function sayNotRun(
     }
     await call.trx
       .updateTable('mailboxes')
-      .set({ checks: json(checks) })
+      .set({ checks: json(checks), checked_at: call.clock.now() })
       .where('org_id', '=', org_id)
       .where('id', '=', mailbox_id)
       .execute();
+    if (row.state !== 'connecting') return;
+    await call.enqueue({
+      kind: 'mail.check_sending',
+      payload: { mailbox_id },
+      key: `mail.check_sending:${mailbox_id}`,
+      queue: `mailbox:${mailbox_id}`,
+      run_at: new Date(call.clock.now().getTime() + nextDay),
+    });
   });
 }

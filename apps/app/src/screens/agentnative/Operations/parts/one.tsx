@@ -60,9 +60,12 @@ function Line({ line }: { line: Detail }) {
   const placeOf = usePlaceOf();
   const roleOf = useRoleWords();
   const schema = line.input_schema as JsonSchema;
-  const example = exampleOf(schema);
+  const example = exampleOf(schema, line.effect !== 'READ');
   const call = callOf({ server: app.server, line, input: example, secret: t('call.secret') });
   const place = placeOf(line.screen);
+  const fields = fieldsOf(schema);
+  /** The schema asks for none of them by itself, and a change of nothing is no call to copy. */
+  const isOpenEnded = fields.length > 0 && !fields.some(({ isNeeded }) => isNeeded) && line.effect !== 'READ';
   return (
     <Stack gap={24}>
       <Row wrap gap={8}>
@@ -100,6 +103,15 @@ function Line({ line }: { line: Detail }) {
                   ),
                 },
               ]),
+          ...(line.calls === undefined
+            ? []
+            : [
+                {
+                  key: 'calls',
+                  term: t('operations.one.calls'),
+                  value: <Calls calls={line.calls} />,
+                },
+              ]),
         ]}
       />
       <Col gap={8}>
@@ -110,7 +122,11 @@ function Line({ line }: { line: Detail }) {
           <Row wrap gap={8}>
             <Text>{place.label}</Text>
             <Button
-              label={t('operations.one.open')}
+              label={
+                place.via === null
+                  ? t('operations.one.open')
+                  : t('operations.one.open_via', { screen: place.via })
+              }
               size="small"
               iconEnd="arrow"
               anchor="open-screen"
@@ -119,7 +135,7 @@ function Line({ line }: { line: Detail }) {
           </Row>
         )}
       </Col>
-      <Takes fields={fieldsOf(schema)} />
+      <Takes fields={fields} />
       {line.never !== null ? (
         <Note state="watch" icon="lock" title={t('operations.one.never')} anchor="never-why">
           {neverReasonWord(locale, line.never.reason)}
@@ -128,7 +144,7 @@ function Line({ line }: { line: Detail }) {
         <Stack gap={12}>
           <SectionHead title={t('operations.one.call')} level={3} />
           <Text size="small" tone="dim">
-            {t('operations.one.call_about')}
+            {t(isOpenEnded ? 'operations.one.call_some' : 'operations.one.call_about')}
           </Text>
           <PrintedCallCode call={call} label={t('operations.one.call')} />
         </Stack>
@@ -149,6 +165,34 @@ function Line({ line }: { line: Detail }) {
         ))}
       </Stack>
     </Stack>
+  );
+}
+
+const callers = {
+  person: 'operations.calls.person',
+  person_agent: 'operations.calls.person_agent',
+  platform_agent: 'operations.calls.platform_agent',
+  job: 'operations.calls.job',
+  support: 'operations.calls.support',
+} as const satisfies Record<NonNullable<Detail['calls']>['by_caller'][number]['kind'], string>;
+
+/** For whoever may read the whole log. An ordinary read by a person is not kept, and is not shown as none. */
+function Calls({ calls: { total, by_caller, counts_people } }: { calls: NonNullable<Detail['calls']> }) {
+  const { t } = useWords();
+  return (
+    <Col gap={2} anchor="calls" label={t('operations.one.calls')}>
+      <Text weight={600}>{t('operations.calls.total', { count: total })}</Text>
+      {by_caller.length === 0 ? null : (
+        <Text size="small" tone="dim">
+          {by_caller.map(({ kind, count }) => t(callers[kind], { count })).join(' · ')}
+        </Text>
+      )}
+      {counts_people ? null : (
+        <Text size="small" tone="dim">
+          {t('operations.calls.no_people')}
+        </Text>
+      )}
+    </Col>
   );
 }
 

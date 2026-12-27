@@ -4,7 +4,7 @@ import { type TaskKind, type TaskRoute, taskKind } from '@superseo/api-contract/
 import type { RecordRef } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { unblocking } from '../machines/raise-task.ts';
-import { type Place, postsAs } from '../release/place.ts';
+import { type Place, postsAs, tierOn } from '../release/place.ts';
 
 /**
  * The kind of a task that has none of its own. A run that could not finish and a draft take that of the task
@@ -84,6 +84,8 @@ export function tierFor(of: {
   readonly place: Place | null;
   readonly answers: boolean;
   readonly account_id: string | null;
+  /** A post on the account's own feed, or a reply under one. Chapter 13 section 5.3. */
+  readonly in_own_channel: boolean;
 }): TextTier | null {
   const { text_tiers, tier_from } = taskKind(of.kind);
   const { place } = of;
@@ -93,7 +95,7 @@ export function tierFor(of: {
       ? null
       : switched
         ? 'draft_ok'
-        : place.text_tier;
+        : tierOn(place, of.account_id, of.in_own_channel ? 'own_channel' : 'elsewhere');
   const said = [of.given, of.planned, there].filter((tier) => tier !== undefined && tier !== null);
   const strictest = (said as TextTier[]).toSorted(
     (a, b) => textTier(b).strictness - textTier(a).strictness,

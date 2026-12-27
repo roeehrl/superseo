@@ -79,16 +79,18 @@ function OneThread({ thread }: { thread: ThreadRow }) {
       lead={<AgentBadge name={agent.name} size="small" beside />}
       href={go.to('Chats', { ...params, thread: id })}
       selected={params.thread === id}
-      trail={
-        <Text size="small" tone="faint">
-          {format.dateTime(thread.last_at)}
-        </Text>
+      meta={
+        <>
+          <Text size="small" tone="faint">
+            {agent.name}
+          </Text>
+          <Text size="small" tone="faint">
+            {format.dateTime(thread.last_at)}
+          </Text>
+        </>
       }
     >
       <Stack gap={4}>
-        <Text size="small" tone="faint">
-          {agent.name}
-        </Text>
         {last_message === null ? null : (
           <Text size="small" tone="dim" lines={2}>
             {last_message.line}
@@ -132,7 +134,8 @@ export function Threads({ agents }: { agents: readonly Agent[] }) {
       ...(params.agent == null ? {} : { agent_id: params.agent }),
       ...(params.q == null || params.q === '' ? {} : { search: params.q }),
     },
-    { events: runEvents },
+    // Beside an open thread the list stays still, and a new one waits behind "1 new".
+    { events: runEvents, hold: params.thread != null },
   );
   const today = format.day(clock.now());
   const groups = (items: readonly ThreadRow[]) =>
@@ -150,23 +153,7 @@ export function Threads({ agents }: { agents: readonly Agent[] }) {
     ].filter(({ of }) => of.length > 0);
   const isFiltered = params.agent != null || (params.q ?? '') !== '';
   return (
-    <Card
-      title={t('chats.threads.title')}
-      level={2}
-      body="flush"
-      anchor="threads"
-      footer={
-        threads.hasMore ? (
-          <Button
-            label={t('chats.threads.more')}
-            size="small"
-            anchor="more-threads"
-            busy={threads.isReadingMore}
-            onPress={threads.more}
-          />
-        ) : undefined
-      }
-    >
+    <Card title={t('chats.threads.title')} level={2} body="flush" anchor="threads">
       <Stack gap={12} pad={16}>
         <Search />
         <Field label={t('chats.threads.agent')}>

@@ -41,7 +41,8 @@ export const noWords = {
 
 let places = 0;
 
-export async function createWorld() {
+/** `outside`: the search goes through the real host and its adapter, and this answers for the instance. */
+export async function createWorld({ outside }: { readonly outside?: typeof fetch } = {}) {
   let search: SearchAnswer = [];
   const searched: { orgId: string | null; request: ReadRequest }[] = [];
   // The search alone is asked of a provider here. Its adapter and the host have tests of their own.
@@ -51,7 +52,9 @@ export async function createWorld() {
     const results = search.map(({ url, title = 'A page', extract = '' }) => ({ url, title, extract }));
     return { answer: { results }, raw: null, cost_micros: 5_000 };
   };
-  const app: TestApp = await createTestApp({ ports: { connectors: { host: { read } } as never } });
+  const app: TestApp = await createTestApp(
+    outside === undefined ? { ports: { connectors: { host: { read } } as never } } : { outside },
+  );
   const worker: TestWorker = await createTestWorker(app);
   const browser = scriptBrowser(app, () => ({ title: 'A page', tree: 'document "A page"' }));
   const rows = <Row>(query: RawBuilder<Row>): Promise<Row[]> =>

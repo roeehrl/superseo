@@ -2,6 +2,7 @@
 
 import type { PortCall } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
+import { buildBrowserSession } from '@superseo/testing/builders/connections_browser';
 import { codonic, staff } from '@superseo/testing/world';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { approvePlatform, rejectPlatform } from '../index.ts';
@@ -92,6 +93,31 @@ describe('each breakpoint', () => {
       kind: 'breakpoint',
       breakpoint: 'new_account',
     });
+  });
+
+  it('does not ask again for what a session carries out after its yes', async () => {
+    await tighten({ breakpoints: { browser_write: set, new_account: set } });
+    const fresh = await world.accountWith({ first_used_at: null });
+    const item = { ...world.post(await world.draft(), { account_id: fresh.id }), route: 'browser' };
+    const { approval } = await call('approval.request', item);
+    const approval_id = approval?.id ?? '';
+    expect(await world.row(approval_id)).toMatchObject({ kind: 'breakpoint' });
+    const session = (values: object) =>
+      buildBrowserSession(world.build, {
+        org_id: world.org_id,
+        account_id: fresh.id,
+        state: 'running',
+        ...values,
+      });
+    const act = async (session_id: string) =>
+      (await call('browser.act', { product_id: world.product.id, account_id: fresh.id, session_id })).status;
+    const carrying = await session({ approval_id });
+    expect(await act(carrying.id)).toBe('pending_approval');
+    await world.member.ok('approval.give', { approval_id, fingerprint: approval?.fingerprint });
+    expect((await world.row(approval_id)).state).toBe('approved');
+    expect(await act(carrying.id)).toBe('ok');
+    // Another session of the account has no yes behind it.
+    expect(await act((await session({ account_id: null })).id)).toBe('pending_approval');
   });
 
   it('holds the first use of an account, and no other call that names it', async () => {

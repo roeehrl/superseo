@@ -1,11 +1,43 @@
 /** A released sequence whose mailbox stands at a Gmail that takes what is sent. */
 import type { TestApp } from '@superseo/api/testing';
+import { createRealWork } from '@superseo/connectors/suite';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { sql } from 'kysely';
+import pg from 'pg';
 import { started } from '../../../api/test/routes/main/outreach/world.ts';
 import { connectProvider, type TestWorker } from '../../src/testing.ts';
-import { find, org_id, overWaits, query, type Row } from '../mailbox_reading/world.ts';
+import { find, org_id, overWaits as oldWaits, query, type Row } from '../mailbox_reading/world.ts';
 import type { SendingGmail } from './outside.ts';
+
+/**
+ * The queries that are under way. A slow one is no wait of the clock: a write to Gmail reads its connection while its
+ * own deadline of 100 seconds runs, and a clock that moved on meanwhile ended it on a busy machine.
+ */
+const real = createRealWork();
+const { query: ask } = pg.Client.prototype;
+type Ask = (...asked: unknown[]) => unknown;
+pg.Client.prototype.query = function (this: pg.Client, ...asked: unknown[]) {
+  const answer = (ask as Ask).apply(this, asked);
+  return answer instanceof Promise ? real.track(answer) : answer;
+} as typeof ask;
+
+/** Moves the clock while a call to the outside waits between its own tries, and stands still for all that is real. */
+export async function overWaits<Result>(app: TestApp, work: Promise<Result>): Promise<Result> {
+  if (process.env.OLD) { const a = app.clock.now().getTime(); const b = Date.now(); const w = await oldWaits(app, work); console.log('DRIFT', app.clock.now().getTime() - a, 'real', Date.now() - b); return w; }
+  let isOver = false;
+  const over = () => {
+    isOver = true;
+  };
+  work.then(over, over);
+  while (!isOver) {
+    await real.idle();
+    for (let turn = 0; turn < 400 && !isOver && !real.busy; turn += 1) {
+      await new Promise((next) => setImmediate(next));
+    }
+    if (!isOver && !real.busy && app.clock.waiting > 0) await app.clock.advance(250);
+  }
+  return work;
+}
 
 let made = 0;
 /** Gmail holds the mailbox under `address`, and the platform reads and writes it through the real host. */
@@ -82,4 +114,21 @@ export async function sendTo(app: TestApp, worker: TestWorker, open: Open, enrol
   );
   const ends = await overWaits(app, worker.work());
   return ends.filter(({ kind }) => kind === 'send.sequence_message');
+}
+
+/** The mailbox alone: what other tests left open is not swept with it. */
+export const alone = (app: TestApp, id: string) =>
+  query(app, sql`update mailboxes set state = 'removed', connection_id = null where id <> ${id}`);
+
+/** The mails that came are read and sorted, and what follows from them runs. */
+export async function hear(app: TestApp, worker: TestWorker, open: Open): Promise<void> {
+  const mailbox_id = open.mailbox.id;
+  await worker.add(
+    'mail.sync',
+    { org_id, mailbox_id },
+    { key: `mail.sync:${mailbox_id}`, queue: `mailbox:${mailbox_id}` },
+  );
+  await overWaits(app, worker.work());
+  await worker.add('event.dispatch');
+  await overWaits(app, worker.work());
 }

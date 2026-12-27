@@ -37,14 +37,25 @@ const colours = { open: 'plain', reached: 'watch', over: 'foul' } as const satis
   State
 >;
 
-export function usePrice(): (price: Plan['price']) => string {
+const taxWords = {
+  included: 'adminCustomers.plan.tax_included',
+  added: 'adminCustomers.plan.tax_added',
+} as const;
+
+/** Each price of a plan on its own: a seller words the tax in its own way. None: it has no price. */
+export function usePrices(): (prices: Plan['prices']) => string[] {
   const { t, format } = useWords();
-  return (price) =>
-    price === null
-      ? t('adminCustomers.plan.free')
-      : t(price.per === 'month' ? 'adminCustomers.plan.a_month' : 'adminCustomers.plan.a_year', {
-          price: format.money(price.amount_cents * 10_000, price.currency),
-        });
+  return (prices) =>
+    prices.length === 0
+      ? [t('adminCustomers.plan.free')]
+      : prices.map(({ amount_cents, currency, per, tax }) =>
+          [
+            t(per === 'month' ? 'adminCustomers.plan.a_month' : 'adminCustomers.plan.a_year', {
+              price: format.money(amount_cents * 10_000, currency),
+            }),
+            t(tax === null ? 'adminCustomers.plan.tax_unknown' : taxWords[tax]),
+          ].join(', '),
+        );
 }
 
 function PlanForm({ detail, plans }: { detail: Detail; plans: readonly Plan[] }) {
@@ -94,7 +105,7 @@ function PlanForm({ detail, plans }: { detail: Detail; plans: readonly Plan[] })
 
 export function PlanCard({ detail, plans }: { detail: Detail; plans: readonly Plan[] }) {
   const { t, format } = useWords();
-  const price = usePrice();
+  const prices = usePrices();
   const { plan } = detail.limits;
   return (
     <Card title={t('adminCustomers.plan.title')} level={2} anchor="plan">
@@ -102,7 +113,7 @@ export function PlanCard({ detail, plans }: { detail: Detail; plans: readonly Pl
         <Facts
           items={[
             { key: 'plan', term: t('adminCustomers.list.plan'), value: plan.name, anchor: 'plan-name' },
-            { key: 'price', term: t('adminCustomers.plan.price'), value: price(plan.price) },
+            { key: 'price', term: t('adminCustomers.plan.price'), value: prices(plan.prices).join(dot) },
             {
               key: 'billing',
               term: t('adminCustomers.plan.billing'),

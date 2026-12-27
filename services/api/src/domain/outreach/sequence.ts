@@ -83,12 +83,19 @@ async function readAround(ctx: ReadContext, rows: readonly SequenceRow[]) {
   const { rows: names } = await sql<{
     id: string;
     campaign: string | null;
+    audience_id: string | null;
+    audience: string | null;
     address: string | null;
     mailbox_state: MailboxState | null;
   }>`
-    select s.id, c.name as campaign, m.address::text as address, m.state as mailbox_state
+    select s.id, c.name as campaign, a.id as audience_id, a.name as audience, m.address::text as address, m.state as mailbox_state
     from sequences s
       left join campaigns c on c.org_id = s.org_id and c.id = s.campaign_id
+      left join lateral (select case when count(distinct l.audience_id) = 1 and count(*) = count(l.audience_id)
+          then min(l.audience_id::text)::uuid end as audience_id
+        from sequence_enrollments e join leads l on l.org_id = e.org_id and l.id = e.lead_id
+        where e.org_id = s.org_id and e.sequence_id = s.id) p on true
+      left join audiences a on a.org_id = s.org_id and a.id = coalesce(c.audience_id, p.audience_id)
       left join mailboxes m on m.org_id = s.org_id and m.id = s.mailbox_id
     where s.org_id = ${orgId} and s.id = any (${given})`.execute(trx);
   const held = rows.flatMap(({ approval_id }) => (approval_id === null ? [] : [approval_id]));
@@ -170,6 +177,7 @@ function showOne(row: SequenceRow, around: Around, named: Named): ShownSequence 
     name: row.name,
     product_id: row.product_id,
     campaign: row.campaign_id === null ? null : { id: row.campaign_id, name: names?.campaign ?? '' },
+    audience: names?.audience_id == null ? null : { id: names.audience_id, name: names.audience ?? '' },
     lead_kind: row.lead_kind as ShownSequence['lead_kind'],
     mailbox:
       row.mailbox_id === null || names?.mailbox_state == null
@@ -248,7 +256,11 @@ export async function qualifyingFacts(ctx: ReadContext, leadIds: readonly string
 }
 
 /** The people, each with where they stand, their own sentence and the public fact behind it. */
-async function readPeople(ctx: ReadContext, sequenceId: string): Promise<ShownPerson[]> {
+async function readPeople(
+  ctx: ReadContext,
+  sequenceId: string,
+  release: ShownRelease | null,
+): Promise<ShownPerson[]> {
   const rows = await ctx.trx
     .selectFrom('sequence_enrollments as e')
     .innerJoin('lead_people as p', (join) =>
@@ -343,6 +355,11 @@ async function readPeople(ctx: ReadContext, sequenceId: string): Promise<ShownPe
         read_at,
       })),
     added: { by: named({ by: row.added_by, via: row.added_via_login_id }), at: row.created_at },
+    // Nobody joins one that runs, so all entered with its release but those who were taken out before it.
+    standing_approval_id:
+      release === null || (row.state === 'stopped' && row.state_changed_at < new Date(release.asked.at))
+        ? null
+        : (release.standing_approval?.id ?? null),
   }));
 }
 
@@ -467,19 +484,52 @@ async function readDays(ctx: ReadContext, sequenceId: string): Promise<SequenceD
   return [...days].map(([day, counted]) => ({ day, ...counted })).sort((a, b) => a.day.localeCompare(b.day));
 }
 
+/**
+ * What finding and qualifying its people and writing its texts cost. A run that found fifty leads, of whom ten are in this
+ * sequence, counts for a fifth: the whole of it would be counted again in the next sequence. A turn of a supervisor
+ * is no preparation of one sequence, and is left out.
+ */
+async function preparedCost(ctx: ReadContext, row: SequenceRow): Promise<number | null> {
+  const { rows } = await sql<{ cost: string | null }>`
+    with lines as (
+      select distinct coalesce((v.details->>'run_id')::uuid, v.run_id) as run_id, v.lead_id,
+        exists (select from sequence_enrollments e where e.org_id = v.org_id and e.lead_id = v.lead_id
+          and e.sequence_id = ${row.id}) as is_in
+      from lead_events v where v.org_id = ${ctx.orgId} and v.kind in ('found', 'qualified')),
+    parts as (
+      select run_id, count(*) filter (where is_in)::numeric / count(*) as part from lines
+      where run_id is not null group by run_id having bool_or(is_in)
+      union all select ${row.created_run_id}::uuid, 1),
+    most as (select run_id, max(part) as part from parts group by run_id)
+    select round(sum(r.spent_micros * m.part)) as cost from most m
+      join runs r on r.org_id = ${ctx.orgId} and r.id = m.run_id
+    where r.agent_type not in ('supervisor', 'orchestrator')`.execute(ctx.trx);
+  const cost = rows[0]?.cost ?? null;
+  return cost === null ? null : Number(cost);
+}
+
 /** One sequence, whole: `outreach.sequence_get`, and the answer of whatever changes one. */
 export async function sequenceDetail(ctx: ReadContext, row: SequenceRow): Promise<SequenceDetail> {
   const [shown] = await showSequences(ctx, [row]);
   if (shown === undefined) throw new Error(`The sequence ${row.id} is gone`);
+  const people_in_it = await readPeople(ctx, row.id, shown.release);
   return {
     ...shown,
+    release:
+      shown.release === null
+        ? null
+        : {
+            ...shown.release,
+            people_entered: people_in_it.filter((one) => one.standing_approval_id !== null).length,
+          },
+    prepared_cost_micros: await preparedCost(ctx, row),
     opt_out_line: row.opt_out_line,
     language: row.language,
     note: row.note,
     facts_used: factsUsedShape.parse(row.facts_used),
     claims_left_out: leftOutShape.parse(row.claims_left_out),
     step_texts: await readSteps(ctx, row.id),
-    people_in_it: await readPeople(ctx, row.id),
+    people_in_it,
     results: await readResults(ctx, row),
     days: await readDays(ctx, row.id),
   };

@@ -25,7 +25,7 @@ export const drafter = defineAgentType({
   }),
   job: (brief) => `Write the draft for the task ${brief.task_id}.`,
   async gather(brief, _about, kit) {
-    const task = await kit.call('task.get', { id: brief.task_id });
+    const task = await kit.call('task.get', { task_id: brief.task_id });
     const knowledge = await knowledgeFor(kit, { query: 'how to answer a thread' });
     return {
       reference: [
@@ -51,7 +51,7 @@ export const drafter = defineAgentType({
     draft: resultOf({
       schema: z.strictObject({ text: z.string() }),
       async record({ text }, about, kit) {
-        await kit.call('draft.save', { text, from_run: about.runId });
+        await kit.call('draft.save', { body: text, run_id: about.runId });
       },
     }),
   },
@@ -110,7 +110,7 @@ export const supervisor = defineAgentType({
   turn: {
     rules: {
       'approval.approved': async (event, _about, kit) => {
-        await kit.call('task.update', { id: event.record.id, state: 'sending' });
+        await kit.call('task.update', { task_id: event.record.id, note: 'It is on its way' });
         return 'settled';
       },
       'product.planned': async () => 'model',

@@ -90,7 +90,25 @@ export default mainContracts('fact', {
       /** Only facts whose source changed after they were read from it. */
       source_changed: z.boolean().optional(),
     }),
-    output: pageOf(factSchema),
+    output: pageOf(
+      factSchema.extend({
+        /**
+         * The standing approvals whose drafts rest on it, the active and the paused ones. An active one pauses itself when
+         * the fact is retired (28 section 2.4).
+         */
+        standing_approvals: z.array(
+          z.strictObject({
+            id: idSchema,
+            /** Its scope in one sentence. */
+            sentence: z.string(),
+            state: z.enum(['active', 'paused']),
+          }),
+        ),
+      }),
+    ).extend({
+      /** Drafts of the last 28 days that the fact sheet stopped, of the product or of the whole organization. */
+      stopped_28_days: z.int().min(0),
+    }),
   }),
 
   'fact.propose': operation({
@@ -138,7 +156,17 @@ export default mainContracts('fact', {
       product_id: idSchema.optional(),
       states: z.array(neverSayStateSchema).min(1).optional(),
     }),
-    output: pageOf(neverSaySchema).extend({
+    output: pageOf(
+      neverSaySchema.extend({
+        /**
+         * Drafts of the last 28 days that this entry stopped. Null: a topic, a claim or a form in words, which the Reviewer
+         * reads for. What it stops counts for the whole list and names no entry.
+         */
+        stopped_28_days: z.int().min(0).nullable(),
+      }),
+    ).extend({
+      /** Drafts of the last 28 days that the list stopped, of the product or of the whole organization. */
+      stopped_28_days: z.int().min(0),
       names: namesSchema,
       /** The platform's list of marks. Only the platform's team changes it. */
       trademarks: z.array(trademarkSchema),

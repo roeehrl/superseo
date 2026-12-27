@@ -49,6 +49,19 @@ export const mayApproveSchema = z.strictObject({
   why: z.string().nullable(),
 });
 
+/** What an item became in its place, wherever a row of `approvals` is shown. */
+export const placementOfApprovalSchema = z.strictObject({
+  id: idSchema,
+  state: z.string(),
+  url: z.string(),
+  posted_at: timestampSchema,
+  seen_live_at: timestampSchema.nullable(),
+  last_checked_at: timestampSchema.nullable(),
+  removed: z
+    .strictObject({ at: timestampSchema, by_whom: z.string().nullable(), reason: z.string().nullable() })
+    .nullable(),
+});
+
 const approvalFields = {
   id: idSchema,
   kind: approvalKindSchema,
@@ -148,9 +161,8 @@ const approvalFields = {
     .strictObject({ at: timestampSchema, detail: z.record(z.string(), z.unknown()).nullable() })
     .nullable(),
   expired_at: timestampSchema.nullable(),
-  placement: z
-    .strictObject({ id: idSchema, state: z.string(), url: z.string(), posted_at: timestampSchema })
-    .nullable(),
+  /** Null: it has not left, it is not recorded yet, or it was an email. */
+  placement: placementOfApprovalSchema.nullable(),
   /** A person left its notice until then. It goes on waiting. */
   left_until: z.strictObject({ until: timestampSchema, by: actorSchema.nullable() }).nullable(),
   created_at: timestampSchema,
@@ -238,7 +250,7 @@ export default mainContracts('approval', {
       payload: z.record(z.string(), z.unknown()),
       /** The eight checks of its version as they stand now. Empty: the item is no draft. */
       check_results: z.array(draftCheckSchema),
-      /** Its place among what waits, the oldest first. Null: it does not wait. */
+      /** Its place among what waits, in the order of `approval.list`. Null: it does not wait. */
       position: z.strictObject({ number: z.int(), of: z.int() }).nullable(),
       /** What happens after a yes. Null: it was decided. */
       after_yes: z

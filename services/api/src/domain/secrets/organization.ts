@@ -1,5 +1,6 @@
 /** The data key of an organization, and what is encrypted with it. Chapter 24 section 8. */
 import { randomBytes } from 'node:crypto';
+import { refuse } from '@superseo/api-contract/ops';
 import type { PortCall, SecretPlace } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { decrypt, encrypt, withKey } from './envelope.ts';
@@ -65,6 +66,13 @@ export async function open(
 ): Promise<Buffer> {
   const orgId = orgOf(call);
   const held = await readKey(call.trx, keys, orgId);
-  if (held === null) throw new Error(`Organization ${orgId} has no data key`);
+  if (held === null) {
+    // An organization gets its key when it is made, so nothing of one without a key was ever sealed for it.
+    throw refuse.state(
+      'without a key',
+      'Nothing of this organization can be opened: it has no key for its credentials yet. Connect it again.',
+      'connection.list',
+    );
+  }
   return withKey(held, (key) => decrypt(key, placeOf(place, orgId), ciphertext));
 }

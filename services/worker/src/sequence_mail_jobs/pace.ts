@@ -3,11 +3,12 @@
  * sections 4.3 and 6.3, chapter 23 section 17.
  */
 import { createHash } from 'node:crypto';
+import { stoppedAbove } from '@superseo/api/outreach';
 import { planLimit } from '@superseo/db';
 import { nextSendingTime, wallClock } from '@superseo/guardrails/sending';
 import type { SendingHours } from '@superseo/guardrails/shapes';
 import { sql } from 'kysely';
-import type { WriteContext } from '../api.ts';
+import { pauseOn, type WriteContext } from '../api.ts';
 
 const minute = 60_000;
 /** Several minutes between two mails of one mailbox, and never the same number. */
@@ -42,6 +43,27 @@ export function nextDay(at: Date, zone: string): Date {
   return next;
 }
 
+/**
+ * The running sequences of a mailbox that may send now. What the campaign or the product of another one holds takes
+ * nothing of the cap from the rest: they go on meanwhile (chapter 14 section 17).
+ */
+async function sequencesThatSend(ctx: WriteContext, mailbox_id: string): Promise<string[]> {
+  const rows = await ctx.trx
+    .selectFrom('sequences')
+    .select(['id', 'product_id', 'campaign_id'])
+    .where('org_id', '=', ctx.orgId)
+    .where('mailbox_id', '=', mailbox_id)
+    .where('state', '=', 'running')
+    .execute();
+  const free: string[] = [];
+  for (const { id, ...about } of rows) {
+    if ((await stoppedAbove(ctx, about)) !== null) continue;
+    const from = { ...about, mailbox_id, venue_id: null, account_id: null, route: 'api' as const };
+    if ((await pauseOn(ctx.trx, ctx.orgId, ctx.hard, from)) === null) free.push(id);
+  }
+  return free;
+}
+
 /** Null: it may leave now. Else the time to which it moves, and why. Nothing that was missed is made up for. */
 export async function waitsFor(
   ctx: WriteContext,
@@ -60,8 +82,11 @@ export async function waitsFor(
     because,
   });
   // First mails and follow-ups of every sequence, and single notes. An answer to somebody is no part of the cap.
-  const { rows: sent } = await sql<{ at: Date; position: number | null; sequence_id: string | null }>`
-    select m.happened_at as at, x.position, x.sequence_id from mail_messages m
+  const { rows: sent } = await sql<{ at: Date; is_new_person: boolean; sequence_id: string | null }>`
+    select m.happened_at as at, x.sequence_id, coalesce(x.position = 1 and not exists (select from mail_messages o
+        where o.org_id = m.org_id and o.sequence_message_id = m.sequence_message_id
+          and (o.happened_at, o.id) < (m.happened_at, m.id)), false) as is_new_person
+      from mail_messages m
       join mail_threads t on t.org_id = m.org_id and t.id = m.thread_id
       left join sequence_messages x on x.org_id = m.org_id and x.id = m.sequence_message_id
     where m.org_id = ${orgId} and t.mailbox_id = ${mailbox_id} and m.direction = 'outbound'
@@ -75,14 +100,13 @@ export async function waitsFor(
 
   const least = gap.least + uneven * gap.more;
   if (pace.position === 1) {
-    const news = sent.filter((one) => one.position === 1 && one.sequence_id === pace.sequence_id);
+    const news = sent.filter((one) => one.is_new_person && one.sequence_id === pace.sequence_id);
     if (news.length >= pace.cap_per_day) return tomorrow('The sequence wrote to its new people of today');
     const { rows } = await sql<{ today: number; due: number }>`
       select count(*)::int as today,
         (count(*) filter (where e.state = 'scheduled' and e.next_send_at <= ${now}))::int as due
       from sequence_enrollments e
-        join sequences s on s.org_id = e.org_id and s.id = e.sequence_id
-      where e.org_id = ${orgId} and s.mailbox_id = ${mailbox_id} and s.state = 'running'
+      where e.org_id = ${orgId} and e.sequence_id = any(${await sequencesThatSend(ctx, mailbox_id)}::uuid[])
         and e.state in ('scheduled', 'waiting') and e.step_sent > 0
         and (e.next_send_at at time zone ${org_zone})::date <= ${day}::date
         and exists (select from sequence_messages x where x.org_id = e.org_id and x.enrollment_id = e.id

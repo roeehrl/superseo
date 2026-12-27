@@ -236,6 +236,19 @@
                                   "name": { "type": "string" },
                                   "domain": { "type": ["string", "null"] },
                                   "country": { "type": ["string", "null"] },
+                                  "city": { "type": ["string", "null"] },
+                                  "city_source_url": { "type": ["string", "null"] },
+                                  "people_count": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
+                                  "people_count_source_url": { "type": ["string", "null"] },
                                   "source": {
                                     "type": "object",
                                     "properties": {
@@ -673,6 +686,10 @@
                                   "name",
                                   "domain",
                                   "country",
+                                  "city",
+                                  "city_source_url",
+                                  "people_count",
+                                  "people_count_source_url",
                                   "source",
                                   "stage",
                                   "stage_since",
@@ -968,6 +985,15 @@
                             "name": { "type": "string" },
                             "domain": { "type": ["string", "null"] },
                             "country": { "type": ["string", "null"] },
+                            "city": { "type": ["string", "null"] },
+                            "city_source_url": { "type": ["string", "null"] },
+                            "people_count": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count_source_url": { "type": ["string", "null"] },
                             "source": {
                               "type": "object",
                               "properties": {
@@ -1926,6 +1952,10 @@
                             "name",
                             "domain",
                             "country",
+                            "city",
+                            "city_source_url",
+                            "people_count",
+                            "people_count_source_url",
                             "source",
                             "stage",
                             "stage_since",
@@ -2130,6 +2160,25 @@
                       },
                       "domain": { "anyOf": [{ "type": "string", "maxLength": 300 }, { "type": "null" }] },
                       "country": { "anyOf": [{ "type": "string", "maxLength": 100 }, { "type": "null" }] },
+                      "city": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }] },
+                      "city_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count": {
+                        "anyOf": [
+                          { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000000 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
                       "source_url": {
                         "anyOf": [
                           { "type": "string", "maxLength": 2000, "format": "uri" },
@@ -2313,6 +2362,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -2750,6 +2808,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",
@@ -2782,6 +2844,8 @@
                                   "editor_type",
                                   "domain",
                                   "country",
+                                  "city",
+                                  "people_count",
                                   "source_url",
                                   "campaign_id",
                                   "audience_id",
@@ -2882,6 +2946,25 @@
                             },
                             "country": {
                               "anyOf": [{ "type": "string", "maxLength": 100 }, { "type": "null" }]
+                            },
+                            "city": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }] },
+                            "city_source_url": {
+                              "anyOf": [
+                                { "type": "string", "maxLength": 2000, "format": "uri" },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000000 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count_source_url": {
+                              "anyOf": [
+                                { "type": "string", "maxLength": 2000, "format": "uri" },
+                                { "type": "null" }
+                              ]
                             },
                             "source_url": {
                               "anyOf": [
@@ -3031,6 +3114,8 @@
                                         "editor_type",
                                         "domain",
                                         "country",
+                                        "city",
+                                        "people_count",
                                         "source_url",
                                         "campaign_id",
                                         "audience_id",
@@ -3150,6 +3235,25 @@
                       },
                       "domain": { "anyOf": [{ "type": "string", "maxLength": 300 }, { "type": "null" }] },
                       "country": { "anyOf": [{ "type": "string", "maxLength": 100 }, { "type": "null" }] },
+                      "city": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }] },
+                      "city_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count": {
+                        "anyOf": [
+                          { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000000 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
                       "campaign_id": {
                         "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                       },
@@ -3248,6 +3352,15 @@
                             "name": { "type": "string" },
                             "domain": { "type": ["string", "null"] },
                             "country": { "type": ["string", "null"] },
+                            "city": { "type": ["string", "null"] },
+                            "city_source_url": { "type": ["string", "null"] },
+                            "people_count": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count_source_url": { "type": ["string", "null"] },
                             "source": {
                               "type": "object",
                               "properties": {
@@ -3659,6 +3772,10 @@
                             "name",
                             "domain",
                             "country",
+                            "city",
+                            "city_source_url",
+                            "people_count",
+                            "people_count_source_url",
                             "source",
                             "stage",
                             "stage_since",
@@ -4929,6 +5046,25 @@
                         "required": ["route"],
                         "additionalProperties": false
                       },
+                      "city": { "anyOf": [{ "type": "string", "maxLength": 200 }, { "type": "null" }] },
+                      "city_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count": {
+                        "anyOf": [
+                          { "type": "integer", "exclusiveMinimum": 0, "maximum": 10000000 },
+                          { "type": "null" }
+                        ]
+                      },
+                      "people_count_source_url": {
+                        "anyOf": [
+                          { "type": "string", "maxLength": 2000, "format": "uri" },
+                          { "type": "null" }
+                        ]
+                      },
                       "run_id": { "type": "string", "format": "uuid" }
                     },
                     "required": ["lead_id"],
@@ -5014,6 +5150,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -5451,6 +5596,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",
@@ -5653,6 +5802,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -6090,6 +6248,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",
@@ -6260,6 +6422,15 @@
                             "name": { "type": "string" },
                             "domain": { "type": ["string", "null"] },
                             "country": { "type": ["string", "null"] },
+                            "city": { "type": ["string", "null"] },
+                            "city_source_url": { "type": ["string", "null"] },
+                            "people_count": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count_source_url": { "type": ["string", "null"] },
                             "source": {
                               "type": "object",
                               "properties": {
@@ -6671,6 +6842,10 @@
                             "name",
                             "domain",
                             "country",
+                            "city",
+                            "city_source_url",
+                            "people_count",
+                            "people_count_source_url",
                             "source",
                             "stage",
                             "stage_since",
@@ -6827,6 +7002,15 @@
                             "name": { "type": "string" },
                             "domain": { "type": ["string", "null"] },
                             "country": { "type": ["string", "null"] },
+                            "city": { "type": ["string", "null"] },
+                            "city_source_url": { "type": ["string", "null"] },
+                            "people_count": {
+                              "anyOf": [
+                                { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                { "type": "null" }
+                              ]
+                            },
+                            "people_count_source_url": { "type": ["string", "null"] },
                             "source": {
                               "type": "object",
                               "properties": {
@@ -7248,6 +7432,10 @@
                             "name",
                             "domain",
                             "country",
+                            "city",
+                            "city_source_url",
+                            "people_count",
+                            "people_count_source_url",
                             "source",
                             "stage",
                             "stage_since",
@@ -7452,6 +7640,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -7889,6 +8086,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",
@@ -8083,6 +8284,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -8520,6 +8730,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",
@@ -8849,6 +9063,15 @@
                                 "name": { "type": "string" },
                                 "domain": { "type": ["string", "null"] },
                                 "country": { "type": ["string", "null"] },
+                                "city": { "type": ["string", "null"] },
+                                "city_source_url": { "type": ["string", "null"] },
+                                "people_count": {
+                                  "anyOf": [
+                                    { "type": "integer", "exclusiveMinimum": 0, "maximum": 9007199254740991 },
+                                    { "type": "null" }
+                                  ]
+                                },
+                                "people_count_source_url": { "type": ["string", "null"] },
                                 "source": {
                                   "type": "object",
                                   "properties": {
@@ -9286,6 +9509,10 @@
                                 "name",
                                 "domain",
                                 "country",
+                                "city",
+                                "city_source_url",
+                                "people_count",
+                                "people_count_source_url",
                                 "source",
                                 "stage",
                                 "stage_since",

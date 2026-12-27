@@ -26,7 +26,7 @@ test('a person saves a version of a draft, and checks their own words for a brie
   const draft = await draftOf(platform, 'text');
   const page = await open(people.dana, { at: `/drafts/${draft.id}` });
   await page.getByTestId('edit').click();
-  const words = page.getByTestId('field-body');
+  const words = page.getByTestId('text');
   await words.fill('A door tag belongs on the plan, and we check it on every sheet.');
   await page.getByTestId('save').click();
   await expect(page.getByTestId('text')).toContainText('we check it on every sheet');
@@ -44,7 +44,7 @@ test('a person saves a version of a draft, and checks their own words for a brie
   await expect(page.getByTestId('check-answer')).toBeVisible();
 
   await endsWell(platform, {
-    operations: ['draft.save_version'],
+    operations: ['draft.save'],
     events: ['draft.version_saved'],
     tasks: [],
     secrets: [],

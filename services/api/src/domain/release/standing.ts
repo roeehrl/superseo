@@ -10,10 +10,10 @@ import { type JsonObject, json } from '@superseo/db';
 import { ChangedApprovalError } from '../../pipeline/release.ts';
 import { checkApprover, signedIn } from './approvers.ts';
 import { allPass, readChecks } from './checks.ts';
-import { byWhom, type Desk } from './desk.ts';
+import { type Act, byWhom, type Desk } from './desk.ts';
 import { readVersion } from './facts.ts';
 import { sendingStates } from './fit.ts';
-import { type Place, readPlace } from './place.ts';
+import { type Place, readPlace, tierOn } from './place.ts';
 import { showsHash } from './requests.ts';
 import {
   type KindAndScope,
@@ -74,7 +74,7 @@ interface Known {
 }
 
 /** Refuses a scope that no standing approval may have. The same for a preview, a proposal, a yes and a resume. */
-async function checkScope(desk: Desk, input: ScopeInput): Promise<Known> {
+async function checkScope(desk: Act, input: ScopeInput): Promise<Known> {
   const read = readScope(input.kind, input.scope);
   const entry = standingKind(read.kind);
   const route = input.route ?? (entry.routes.length === 1 ? entry.routes[0] : undefined);
@@ -98,7 +98,9 @@ async function checkScope(desk: Desk, input: ScopeInput): Promise<Known> {
   }
   const place = venueId === null ? null : await readPlace(desk.trx, desk.orgId, venueId);
   if (venueId !== null && place === null) throw refuse.notFound('place');
-  if (place !== null && entry.place_tier !== null && place.text_tier !== entry.place_tier) {
+  // A scope from the organization's own channel covers that channel. What is elsewhere waits for a person: `isInside`.
+  const tier = place === null ? null : tierOn(place, accountId, 'own_channel');
+  if (place !== null && entry.place_tier !== null && tier !== entry.place_tier) {
     throw refuse.guardrail(
       'text_tier',
       `Text for ${place.name} always needs a person, so no standing approval can cover it.`,
@@ -320,7 +322,7 @@ async function exampleOf(desk: Desk, known: Known, versionId: string): Promise<J
   };
 }
 
-async function examplesOf(desk: Desk, known: Known, ids: readonly string[]): Promise<JsonObject[]> {
+async function examplesOf(desk: Act, known: Known, ids: readonly string[]): Promise<JsonObject[]> {
   const unique = [...new Set(ids)];
   if (unique.length > standingLimits.examples) {
     throw refuse.invalid('examples', `At most ${standingLimits.examples}.`);
@@ -398,7 +400,7 @@ export async function proposeStanding(
 
 /** The three real drafts that a person reads when giving it. They can be set until then. */
 export async function setExamples(
-  desk: Desk,
+  desk: Act,
   id: string,
   versionIds: readonly string[],
 ): Promise<StandingRow> {

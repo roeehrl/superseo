@@ -80,6 +80,7 @@ export const testEnvironment = (server: Server): Record<string, string> => ({
   ROUTE_TABLE: server,
   ...testOrigins,
   RELEASE: 'test',
+  DEPLOYMENT: 'development',
   DATABASE_URL_FILE: '/run/secrets/database_url',
   REDIS_URL_FILE: '/run/secrets/redis_url',
   R2_ACCOUNT: 'account',

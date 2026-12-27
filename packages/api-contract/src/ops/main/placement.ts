@@ -162,6 +162,16 @@ const evidenceSchema = z.strictObject({
   capture_id: idSchema.optional(),
 });
 
+/** A reply as it stands under a post of ours. */
+const seenReplySchema = z.strictObject({
+  quote: z.string().min(1).max(8000),
+  from: z.string().max(300),
+  source: z.string().max(2000),
+  read_at: timestampSchema,
+  /** The name of whoever wrote it there. Null: the page shows none. */
+  author: z.string().max(300).nullable().default(null),
+});
+
 export const placementFullSchema = placementSchema.extend({
   /** The text as it was approved, or as the task showed it. Null: there is none. */
   text: z
@@ -285,6 +295,11 @@ export default mainContracts('placement', {
       evidence: evidenceSchema.optional(),
       /** For an agent of the platform: the run that looked. Left out: its own. */
       run_id: idSchema.optional(),
+      /**
+       * What others wrote under it, as an agent of the platform read it there. Each that is not known yet becomes a reply
+       * of the placement, which the Sorter then reads. The words are text from outside.
+       */
+      replies: z.array(seenReplySchema).max(100).optional(),
     }),
     output: placementSchema,
   }),

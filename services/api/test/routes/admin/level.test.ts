@@ -16,12 +16,18 @@ const settings = (set: string, values: unknown[]) =>
   app.database
     .pool('superseo_owner')
     .query(`update org_settings set ${set} where org_id = $1`, [codonic.id, ...values]);
-/** Every change that names an organization leaves a row that its owner can ask for (chapter 24 section 11). */
+/**
+ * Every change that names an organization leaves a row that its owner can ask for (chapter 24 section 12), and so
+ * does the question what it would do. That one has no reason.
+ */
 const logged = async (operation: string) =>
   (
     await app.database
       .pool('superseo_owner')
-      .query('select reason from access_log where org_id = $1 and operation = $2', [codonic.id, operation])
+      .query(
+        'select reason from access_log where org_id = $1 and operation = $2 order by reason nulls first',
+        [codonic.id, operation],
+      )
   ).rows;
 const get = (org_id = codonic.id) => app.staff.support.ok('level.get', { org_id });
 
@@ -69,7 +75,7 @@ describe('the ceiling', () => {
       reason,
       details: { before: 'summaries', after: 'read' },
     });
-    expect(await logged('level.set')).toEqual([{ reason }]);
+    expect(await logged('level.set')).toEqual([{ reason: null }, { reason }]);
 
     // The organization sees the new ceiling at once.
     expect((await app.as.owner.ok('settings.get', {})).level.ceiling).toBe('read');
@@ -159,7 +165,7 @@ describe('an override', () => {
       reason,
       details: { subject: 'platform_learning', before: null, after: 'summaries' },
     });
-    expect(await logged('level.override_set')).toEqual([{ reason }]);
+    expect(await logged('level.override_set')).toEqual([{ reason: null }, { reason }]);
 
     // The same again keeps the first reason. The ceiling moves and the override stays.
     const events = (await app.events()).length;

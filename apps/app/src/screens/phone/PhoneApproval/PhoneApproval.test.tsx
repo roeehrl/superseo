@@ -344,6 +344,18 @@ describe('what the page shows', () => {
     );
   });
 
+  it('names the checks and no more where all of them passed', async () => {
+    await withRequest(base({ check_results: [check(1, 'Text tier'), check(2, 'Fact sheet')] }));
+    for (const [number, name] of [
+      [1, 'Text tier'],
+      [2, 'Fact sheet'],
+    ]) {
+      const row = page.getByTestId(`check-${number}`);
+      expect(row.textContent).toContain(name);
+      expect(within(row).getByRole('img').getAttribute('aria-label')).toBe('Passed');
+    }
+  });
+
   it('names the newer version, who wrote it and what its checks said', async () => {
     const drawn = await draw();
     const about = said('newer-version');
@@ -483,6 +495,30 @@ describe('approve', () => {
     expect(page.getByTestId('approve')).not.toBeNull();
   });
 
+  it('reads the request again when it is no longer what the page showed', async () => {
+    const drawn = await draw(
+      {
+        'approval.get': ok(textRequest()),
+        'approval.give': refused('state', 'The page showed another text.'),
+      },
+      {},
+    );
+    const before = drawn.api.callsOf('approval.get').length;
+    const other = 'e'.repeat(64);
+    drawn.api.answer({
+      'approval.get': ok(textRequest({ payload_hash: other, fingerprint: 'eeee eeee eeee' })),
+    });
+    await press(drawn, 'approve');
+    expect(drawn.api.callsOf('approval.get').length).toBeGreaterThan(before);
+    expect(said('fingerprint')).toContain('eeee eeee eeee');
+    expect(all()).toContain('The page showed another text.');
+    await press(drawn, 'approve');
+    expect(drawn.api.callsOf('approval.give').at(-1)?.input).toEqual({
+      approval_id: approval,
+      fingerprint: other,
+    });
+  });
+
   it('never says that it went out where no answer came', async () => {
     const drawn = await draw({ 'approval.give': broken });
     await press(drawn, 'approve');
@@ -574,6 +610,72 @@ describe('a request that has ended', () => {
       }),
     });
     expect(said('placement')).toContain('https://bsky.app/1');
+  });
+
+  it('says whether it was seen where it was posted, or taken down', async () => {
+    const posted = (change: Partial<NonNullable<Request['placement']>>) =>
+      record(approvalSchema.shape.placement.unwrap(), {
+        url: 'https://bsky.app/1',
+        posted_at: at,
+        seen_live_at: null,
+        removed: null,
+        ...change,
+      });
+    const { unmount } = await ended({ state: 'used', used_at: at, placement: posted({}) });
+    expect(said('placement')).toContain('Not seen live yet');
+    unmount();
+    const seen = await ended({ state: 'used', used_at: at, placement: posted({ seen_live_at: at }) });
+    expect(said('placement')).toContain('Seen live Tue 12 Jan');
+    seen.unmount();
+    await ended({
+      state: 'used',
+      used_at: at,
+      placement: posted({ seen_live_at: at, removed: { at, by_whom: null, reason: 'Off topic' } }),
+    });
+    expect(said('placement')).toContain('Taken down Tue 12 Jan, 07:40: Off topic');
+  });
+
+  it('went out by itself: it names the standing approval, and has no buttons', async () => {
+    const under = { id: standing, kind: 'post_api' as const, sentence: 'Weekly posts in r/webdev.' };
+    const { unmount } = await ended({
+      kind: 'standing',
+      state: 'used',
+      used_at: at,
+      decided: null,
+      standing_approval: under,
+    });
+    expect(said('ended')).toContain('It went out under a standing approval');
+    expect(page.getByTestId('went-out')).not.toBeNull();
+    expect(page.getByText(under.sentence).getAttribute('href')).toContain(standing);
+    for (const anchor of ['approve', 'open-send-back']) expect(page.queryByTestId(anchor)).toBeNull();
+    unmount();
+    // It is let go and has not left: nothing says yet that it went out.
+    await ended({ kind: 'standing', state: 'approved', decided: null, standing_approval: under });
+    expect(said('ended')).toContain('It goes out under a standing approval');
+    expect(page.queryByTestId('went-out')).toBeNull();
+    expect(page.getByText(under.sentence).getAttribute('href')).toContain(standing);
+  });
+
+  it('was closed because a standing approval let the item go', async () => {
+    const born = fixedId('approval', 'born');
+    const closed = base({
+      state: 'cancelled',
+      may_approve: null,
+      waits: null,
+      cancelled: { at, by: null, reason: 'Released under a standing approval', replaced_by_id: born },
+    });
+    const released = base({
+      id: born,
+      kind: 'standing',
+      state: 'used',
+      used_at: at,
+      may_approve: null,
+      waits: null,
+      standing_approval: { id: standing, kind: 'post_api', sentence: 'Weekly posts in r/webdev.' },
+    });
+    await draw({ 'approval.get': ({ approval_id }) => ok(approval_id === born ? released : closed) });
+    expect(said('ended')).toContain('It went out under a standing approval');
+    expect(page.getByText('Open what took its place').getAttribute('href')).toBe(`/approvals/${born}`);
   });
 
   it('says that a changed request is void', async () => {

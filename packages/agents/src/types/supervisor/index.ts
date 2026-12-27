@@ -1,7 +1,8 @@
 /** The supervisor of one product. Chapter 22 section 3. */
 import { z } from 'zod';
 import { defineAgentType, type Reference, type RunKit, type TurnEvent } from '../../define.ts';
-import { read, referenceOf } from '../shared.ts';
+import { read, readWhole, referenceOf } from '../shared.ts';
+import { captureReference } from './captures.ts';
 import { daily, rules } from './rules.ts';
 
 /** How the record of an event is read, for the events that a model decides on. */
@@ -17,8 +18,13 @@ const reads = {
   run: ['run.get', 'run_id'],
 } as const;
 
+const pictureMissing =
+  'a scene of the capture plan was recorded in it. What came is kept as an asset already, and at least one picture or video did not come or could not be kept. Read in the record which one and why. A person starts the recording again, on the page of the assets, so make one task for them, in the group unblock and about the capture_script, that names what is missing and why. Make none where one is open';
+
 /** What to do with an event that no rule settled. Those of the table of chapter 22 section 3 come first. */
 const asked: Readonly<Record<string, string>> = {
+  'run.done':
+    'where it is a Planner, it proposed nothing, so the product has no plan. Read in its result what it left out and why, and what it says in research_needed. Start a Researcher for that, and the Planner again when it is back. Where nothing is to be found out, tell the person in one thread what stands in the way. Where it is another run, what follows it was refused: read why and take the next step that it names',
   'plan_item.accepted':
     'make its campaign, or add it to one that is there with campaign.save and nothing but campaign_id and plan_item_ids. Then make its tasks, on days that its gates and lead times allow',
   'campaign.confirmed': 'make its tasks, on days that the gates and lead times allow',
@@ -30,6 +36,9 @@ const asked: Readonly<Record<string, string>> = {
     'each item now waits for a yes of its own. Plan the unattended work in the scopes that still run',
   'standing.ended':
     'each item now waits for a yes of its own. Plan the unattended work in the scopes that still run',
+  'session.finished': pictureMissing,
+  'session.stopped': pictureMissing,
+  'session.failed': pictureMissing,
 };
 const line = ({ name, record, at, params }: TurnEvent): string =>
   `- ${name}, ${record.kind} ${record.id}, ${at}${Object.keys(params).length === 0 ? '' : ` ${JSON.stringify(params)}`}: ${asked[name] ?? 'the fixed action was refused. Read the reason in the record and take the next step it names'}`;
@@ -39,19 +48,21 @@ async function standOf(productId: string | null, kit: RunKit): Promise<Reference
   return [
     ...referenceOf('The product', await read(kit, 'product.get', of)),
     ...referenceOf('The plan', await read(kit, 'plan.get', of)),
-    ...referenceOf('The campaigns', await read(kit, 'campaign.list', of)),
+    ...referenceOf('The campaigns', await readWhole(kit, 'campaign.list', of)),
     ...referenceOf(
       'The open tasks',
-      await read(kit, 'task.list', {
+      await readWhole(kit, 'task.list', {
         ...of,
         states: ['scheduled', 'preparing', 'needs_person', 'held', 'sending'],
-        limit: 100,
       }),
     ),
     ...referenceOf('Until when it runs alone, and what stops first', await read(kit, 'queue.runway_get', of)),
-    ...referenceOf('The standing approvals', await read(kit, 'standing.list', of)),
-    ...referenceOf('What waits for a decision', await read(kit, 'decision.list', of)),
-    ...referenceOf('The accounts', await read(kit, 'account.list', of)),
+    ...referenceOf('The standing approvals', await readWhole(kit, 'standing.list', of)),
+    ...referenceOf(
+      'What waits for a decision',
+      await readWhole(kit, 'decision.list', { ...of, state: 'waiting' }),
+    ),
+    ...referenceOf('The accounts', await readWhole(kit, 'account.list', of)),
     ...referenceOf('This agent, with the directives it was given', await read(kit, 'agent.list', of)),
     ...referenceOf('Your own notes', await read(kit, 'agent.note_list', of)),
   ];
@@ -83,13 +94,19 @@ export default defineAgentType({
   turn: {
     rules,
     scheduled: daily,
-    async gather({ events }, { productId }, kit) {
+    async gather({ events }, about, kit) {
+      const { productId } = about;
       const records: Reference[] = [];
       const seen = new Set<string>();
       for (const { record } of events) {
-        const how = reads[record.kind as keyof typeof reads];
-        if (how === undefined || seen.has(record.id)) continue;
+        if (seen.has(record.id)) continue;
         seen.add(record.id);
+        if (record.kind === 'browser_session') {
+          records.push(...(await captureReference(record.id, about, kit)));
+          continue;
+        }
+        const how = reads[record.kind as keyof typeof reads];
+        if (how === undefined) continue;
         const [operation, name] = how;
         records.push(
           ...referenceOf(`${record.kind} ${record.id}`, await read(kit, operation, { [name]: record.id })),

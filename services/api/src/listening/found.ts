@@ -6,6 +6,9 @@
  * Dropped by code: a conversation in another language than the query's, one older than twice the reply window of its
  * place, one that is locked or was removed, one by an account of the organization or under its own post, one in a
  * place that is closed or paused for the product, and one that is stored already.
+ *
+ * No event is written here: `opportunity.found` says that the Listener scored a conversation (chapter 21 section
+ * 25.1), so whoever stores the score writes it.
  */
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
@@ -64,7 +67,7 @@ export const languageOf = (one: Pick<FoundConversation, 'language' | 'title' | '
     : detectLanguage(`${one.title}\n${one.text}`);
 
 /** What networks leave in the place of a post that is gone. */
-const isRemoved = ({ text }: FoundConversation): boolean =>
+const isRemoved = ({ text }: Pick<FoundConversation, 'text'>): boolean =>
   /^\s*\[(?:deleted|removed|flagged|dead)(?: by [^\]]*)?\]\s*$/i.test(text);
 
 const plainName = (name: string): string =>
@@ -80,6 +83,31 @@ const sameName = (a: string, b: string): boolean => {
   const isWhole = one.includes('@') && other.includes('@');
   return !isWhole && one.split('@')[0] === other.split('@')[0];
 };
+
+/**
+ * Why nobody would answer a conversation, by what is known of itself. Null: somebody may. What was found by a few
+ * words of a search is held against it again once its page was read, with the same rules.
+ */
+export async function leavesOut(
+  { trx, orgId }: Pick<PortCall<Trx>, 'trx' | 'orgId'>,
+  /** Without a language every one is let through. */
+  { network, language }: { readonly network: string; readonly language: string | null },
+): Promise<(one: Omit<FoundConversation, 'url' | 'posted_at'>) => string | null> {
+  const handles = await trx
+    .selectFrom('accounts')
+    .innerJoin('venues', 'venues.id', 'accounts.venue_id')
+    .select('accounts.handle')
+    .where('accounts.org_id', '=', orgId)
+    .where('venues.network', '=', network)
+    .execute();
+  return (one) => {
+    if (one.is_closed || isRemoved(one)) return 'It takes no answer any more.';
+    if (language !== null && !speaks(language, one)) return 'It is in another language.';
+    return one.author.some((name) => handles.some(({ handle }) => sameName(name, handle)))
+      ? 'An account of the organization wrote it.'
+      : null;
+  };
+}
 
 /** Null: this is no address of one conversation. */
 function addressOf(url: string): Address | null {
@@ -153,13 +181,14 @@ export async function keepFound(
   const call: OrgCall = { ...given, orgId };
   const { entry, product_id } = query;
   const now = clock.now();
+  const whyNot = await leavesOut(call, { network: entry.network, language: query.language });
   const byKey = new Map<string, { one: FoundConversation; address: Address }>();
   for (const one of found) {
     const address = addressOf(one.url);
     if (address === null || byKey.has(address.key)) continue;
     if (address.network !== null && address.network !== entry.network) continue;
     if (address.network === null && entry.network !== 'mastodon' && !isOnSite(one.url, entry)) continue;
-    if (one.is_closed || isRemoved(one) || !speaks(query.language, one)) continue;
+    if (whyNot(one) !== null) continue;
     byKey.set(address.key, { one, address });
   }
   if (byKey.size === 0) return [];
@@ -173,13 +202,6 @@ export async function keepFound(
     .where('conversation_key', 'in', keys)
     .execute();
   for (const { conversation_key } of known) byKey.delete(conversation_key);
-  const handles = await trx
-    .selectFrom('accounts')
-    .innerJoin('venues', 'venues.id', 'accounts.venue_id')
-    .select('accounts.handle')
-    .where('accounts.org_id', '=', orgId)
-    .where('venues.network', '=', entry.network)
-    .execute();
   const posts = await trx
     .selectFrom('placements')
     .innerJoin('venues', 'venues.id', 'placements.venue_id')
@@ -195,7 +217,6 @@ export async function keepFound(
   const shut = new Map<string, boolean>();
   for (const [key, { one, address }] of byKey) {
     if (ownPosts.has(key)) continue;
-    if (one.author.some((name) => handles.some(({ handle }) => sameName(name, handle)))) continue;
     const { community } = address;
     if (
       community !== null &&
@@ -220,8 +241,9 @@ export async function keepFound(
     const isClosed = shut.get(place.id) ?? (await isShut(call, product_id, place));
     shut.set(place.id, isClosed);
     if (isClosed) continue;
-    const stale_at =
-      posted_at === null ? null : new Date(posted_at.getTime() + place.stale_after_hours * hour);
+    // Where nobody says when it was written, its window begins when it was seen, so that it does end.
+    const from = posted_at ?? now;
+    const stale_at = new Date(from.getTime() + place.stale_after_hours * hour);
     const row = await trx
       .insertInto('opportunities')
       .values({
@@ -240,20 +262,13 @@ export async function keepFound(
         posted_at,
         seen_at: now,
         stale_at,
-        freshness: freshnessAt(posted_at, stale_at, now),
+        freshness: freshnessAt(from, stale_at, now),
         listening_query_id: query.id,
       })
       .onConflict((conflict) => conflict.columns(['org_id', 'product_id', 'conversation_key']).doNothing())
       .returning('id')
       .executeTakeFirst();
-    if (row === undefined) continue;
-    await call.emit({
-      name: 'opportunity.found',
-      record: { kind: 'opportunity', id: row.id },
-      product_id,
-      state_after: 'new',
-    });
-    kept.push(row.id);
+    if (row !== undefined) kept.push(row.id);
   }
   return kept;
 }

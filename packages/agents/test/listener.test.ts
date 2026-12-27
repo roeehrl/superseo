@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fact, id, quote, readAt, useTypes } from './typed.ts';
+import { fact, id, inPages, quote, readAt, useTypes } from './typed.ts';
 import { ok } from './world.ts';
 
 const types = useTypes();
@@ -46,6 +46,13 @@ describe('the Listener', () => {
     expect(types.world.asked('decide.judge')).toHaveLength(0);
   });
 
+  it('is told what caps the fit, which code holds it to', async () => {
+    await listen(candidate());
+    expect(types.shown('listener.score')).toContain(
+      'Where the place bans self-promotion, or the thread itself says that makers are not welcome, the fit is 0.3 at most',
+    );
+  });
+
   it.each([
     ['a place that bans promotion', {}, {}, { ...venue, self_promotion: 'banned' }],
     [
@@ -77,7 +84,7 @@ describe('the Listener', () => {
     types.world.script('decide.judge', { output: { choice: 'queue', confidence: 0.9, reason: 'Worth it' } });
     await listen(candidate(), { missing_fact: 'whether it runs on Windows' });
     expect(types.world.asked('decide.judge')).toHaveLength(1);
-    expect(queued()).toMatchObject([{ fit: 0.5 }]);
+    expect(queued()).toMatchObject([{ fit: 0.5, missing_fact: 'whether it runs on Windows' }]);
     types.world.script('decide.judge', { output: { choice: 'skip', confidence: 0.9, reason: 'No' } });
     await listen(candidate(), { fit: 0.6 });
     expect(queued()).toHaveLength(1);
@@ -90,17 +97,44 @@ describe('the Listener', () => {
     expect(queued()).toHaveLength(0);
   });
 
+  it('knows what was answered long ago too', async () => {
+    const placements = Array.from({ length: 101 }, (_, n) => ({ url: n === 100 ? url : `${url}${n}` }));
+    types.answers({ 'placement.list': inPages(placements) });
+    await listen(candidate());
+    expect(queued()).toHaveLength(0);
+    const one = candidate();
+    const tasks = Array.from({ length: 101 }, (_, n) => ({
+      opportunity_id: n === 100 ? one.opportunity_id : id(),
+    }));
+    types.answers({ 'placement.list': { items: [] }, 'task.list': inPages(tasks) });
+    await listen(one);
+    expect(queued()).toHaveLength(0);
+  });
+
   it('says that a placement is live only with what it saw', async () => {
     const placement = { placement_id: id(), url, session_id: id() };
-    const watched = (evidence: unknown) => ({
-      output: { placement_id: placement.placement_id, is_live: true, evidence, replies: [] },
+    const watched = (evidence: unknown, replies: unknown[] = []) => ({
+      output: { placement_id: placement.placement_id, is_live: true, evidence, replies },
     });
     types.answers({ 'browser.read': () => ok({ url }) });
     types.world.script('listener.score', watched(null));
     expect((await types.run('listener', { placement })).run.state).toBe('done');
+    // It was sent back once for the words that it read.
+    expect(types.world.asked('listener.score')).toHaveLength(2);
     expect(types.inputs('placement.verify')).toHaveLength(0);
-    types.world.script('listener.score', watched({ url, passage: quote(url, 'It runs offline') }));
+    const reply = { reply: quote(url, 'Does it run on Windows?', 'reply'), author: 'ann' };
+    const silent = { reply: quote(url, ' ', 'reply'), author: null };
+    types.world.script(
+      'listener.score',
+      watched({ url, passage: quote(url, 'It runs offline') }, [reply, silent]),
+    );
     await types.run('listener', { placement });
-    expect(types.inputs('placement.verify')).toMatchObject([{ placement_id: placement.placement_id }]);
+    // The replies go with it, and none is dropped: the Sorter says which of them wants an answer.
+    expect(types.inputs('placement.verify')).toMatchObject([
+      {
+        placement_id: placement.placement_id,
+        replies: [{ quote: 'Does it run on Windows?', source: url, author: 'ann' }],
+      },
+    ]);
   });
 });

@@ -8,7 +8,7 @@ import { type StandingKind, standingKind } from '@superseo/api-contract/manifest
 import type { TaskRoute } from '@superseo/api-contract/manifest/task-kinds';
 import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type { AudienceState } from '@superseo/api-contract/ops/main/audience';
-import type { KnowledgeSurface } from '@superseo/api-contract/ops/main/knowledge';
+import { evidenceStrengthSchema, type KnowledgeSurface } from '@superseo/api-contract/ops/main/knowledge';
 import {
   itemEvidenceSchema,
   type PlanGateState,
@@ -70,6 +70,16 @@ export async function findItem(ctx: ReadContext, id: string, lock = false): Prom
   return row;
 }
 
+/** From the strongest to the weakest (16 section 5.1). A class in words of its own stands behind those. */
+const strengthOf = (of: string): number => {
+  const at = (evidenceStrengthSchema.options as readonly string[]).indexOf(
+    sameWords(of).replaceAll(' ', '_'),
+  );
+  return at < 0 ? evidenceStrengthSchema.options.length : at;
+};
+const strongestOf = (classes: readonly string[]): string | null =>
+  classes.toSorted((a, b) => strengthOf(a) - strengthOf(b))[0] ?? null;
+
 /** Why no default is taken for an item that waits. Chapter 28 section 4. */
 async function whyItemWaits(ctx: ReadContext, row: ItemRow): Promise<WaitsBecause[]> {
   const fits = await decisionConditions.planItem(ctx, {
@@ -129,6 +139,7 @@ async function coversOf(ctx: ReadContext, rows: readonly ItemRow[]) {
       text_kind: null,
       fields: [],
       written_by_agent: false,
+      in_own_channel: true,
       review: null,
       approval: null,
       after: null,
@@ -235,6 +246,15 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
         .where('id', 'in', wanted)
         .execute(),
   );
+  const knowledge = await byIds(
+    rows.flatMap((row) => row.knowledge_item_ids),
+    (wanted) =>
+      ctx.trx
+        .selectFrom('knowledge_items')
+        .select(['id', 'evidence_strength'])
+        .where('id', 'in', wanted)
+        .execute(),
+  );
   const profiles = await newestProfiles(ctx.trx, ctx.orgId, productIds);
   const answered = new Map(
     [...profiles].map(([productId, profile]) => [
@@ -285,6 +305,7 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
             blocked_until: dayCame ? null : row.blocked_until,
             blocked_on: row.blocked_on,
           };
+    const own = z.array(itemEvidenceSchema).parse(row.evidence);
     const act = (ref: ActorRef, at: Date | null) =>
       at === null ? null : { by: named(ref), at: at.toISOString() };
     shown.push({
@@ -292,6 +313,10 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
       product_id: row.product_id,
       title: row.title,
       detail: row.detail,
+      reason: row.reasoning,
+      evidence_class:
+        strongestOf(own.map((one) => one.class)) ??
+        strongestOf(row.knowledge_item_ids.flatMap((id) => knowledge.get(id)?.evidence_strength ?? [])),
       surface: row.surface as KnowledgeSurface,
       state: row.state as PlanItemState,
       confidence: row.confidence as ShownItem['confidence'],

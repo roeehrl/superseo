@@ -1,6 +1,4 @@
 /** The person's own menu: who they are, how they see the app, where they are signed in. Chapter 18a section 3. */
-import { ApiFault } from '@superseo/api-client';
-import type { Refusal } from '@superseo/api-contract/primitives';
 import { type Locale, showingWord, themeWord } from '@superseo/i18n';
 import {
   Field,
@@ -23,13 +21,13 @@ import { type HostInstance, View } from 'react-native';
 import { showingLevels } from '../agent/bar.tsx';
 import { ActAnswer, ActButton } from '../answer/act.tsx';
 import { Reading } from '../answer/read.tsx';
-import { FaultNote, RefusalNote } from '../answer/refusal.tsx';
 import { useActOperation } from '../data/use-act.ts';
 import { addressOf } from '../define/address.ts';
 import { screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
-import { setsPreference, usePreferences, useSession, useSignOut } from '../session/use-session.ts';
+import { setsPreference, usePreferences, useSession } from '../session/use-session.ts';
 import { useMainRead } from './reads.ts';
+import { StillIn, useLeaving } from './sign-out.tsx';
 import { useFrameWords } from './words.ts';
 
 export function PersonMenu() {
@@ -37,21 +35,10 @@ export function PersonMenu() {
   const { app, words } = engine;
   const { t, locale } = useFrameWords();
   const session = useSession();
-  const signOut = useSignOut();
+  const leaving = useLeaving();
   const isPhone = useTheme().width === 'phone';
   const [open, setOpen] = useState<'menu' | 'you' | null>(null);
   const button = useRef<HostInstance>(null);
-  const [wrong, setWrong] = useState<Refusal | ApiFault | null>(null);
-  async function leave(): Promise<void> {
-    setWrong(null);
-    try {
-      const answer = await signOut();
-      if (answer?.status === 'refused') setWrong(answer.refusal);
-    } catch (error) {
-      if (!(error instanceof ApiFault)) throw error;
-      setWrong(error);
-    }
-  }
   if (session.state !== 'signed_in') return null;
   const { person, role } = session.person;
   // No agent takes part on a phone, so neither its logins nor how much it shows are there (18b section 6.0).
@@ -83,7 +70,7 @@ export function PersonMenu() {
       divided: true,
       onPress: () => {
         close();
-        void leave();
+        void leaving.leave();
       },
     },
   ];
@@ -112,11 +99,7 @@ export function PersonMenu() {
         closeLabel={words('answer.close')}
         items={items}
       />
-      {wrong === null ? null : wrong instanceof ApiFault ? (
-        <FaultNote fault={wrong} about={t('shell.person.still_in')} onRetry={() => void leave()} />
-      ) : (
-        <RefusalNote refusal={wrong} />
-      )}
+      <StillIn leaving={leaving} />
       <Modal
         open={open === 'you'}
         onClose={close}

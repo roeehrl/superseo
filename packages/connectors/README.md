@@ -42,7 +42,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 
 <!-- The table is written by `pnpm --filter @superseo/connectors generate`. -->
 
-32 providers, 173 reads and 46 writes.
+32 providers, 177 reads and 48 writes.
 
 | Provider | How it connects | Reads | Writes |
 |---|---|---|---|
@@ -66,7 +66,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 | LinkedIn<br>`linkedin` | A person consents on the provider's page (OAuth), with the platform's app `linkedin` | None | `send_post` (asks a person), `send_reply` (asks a person) |
 | Lobsters<br>`lobsters` | With nothing: it is public | `search_posts` (pages), `post`, `thread` | None |
 | Mastodon<br>`mastodon` | A person consents on the provider's page (OAuth), with the platform's app `mastodon` | `hashtag_posts` (pages), `search_posts` (pages), `post`, `thread`, `account`, `account_posts` (pages), `mentions` (pages), `warnings` (pages), `server` | `send_post` (looks first), `send_reply` (looks first) |
-| NimerPay<br>`nimerpay` | With the platform's own credential (`nimerpay`), set in the admin app | `subscription`, `invoices` (pages), `portal_session` | `change_subscription` (repeats), `end_subscription` (repeats) |
+| NimerPay<br>`nimerpay` | With the platform's own credential (`nimerpay`), set in the admin app | `product`, `catalogue`, `customer`, `subscription`, `invoices` (pages), `checkout_session`, `portal_session` | `cancel_subscription` (repeats), `resume_subscription` (repeats), `update_customer` (repeats), `delete_customer` (repeats) |
 | npm, PyPI, crates.io, Homebrew<br>`package_registries` | With nothing: it is public | `npm`, `pypi`, `crates`, `homebrew` | None |
 | PageSpeed Insights API<br>`pagespeed_insights` | With the platform's own credential (`google`), set in the admin app | `lab_run` | None |
 | Product Hunt<br>`product_hunt` | With the platform's own credential (`product_hunt`), set in the admin app | `topics`, `search_posts` (pages), `post`, `thread` (pages), `account`, `account_posts` | None |

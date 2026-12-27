@@ -6,6 +6,14 @@ on:
   pull_request:
   merge_group:
   workflow_call:
+    secrets:
+      NIMERPAY_REPOSITORY_KEY:
+        required: true
+      # Of the environment of the evaluations, which are not run for a caller.
+      ANTHROPIC_API_KEY:
+        required: false
+      GEMINI_API_KEY:
+        required: false
 
 permissions: {}
 
@@ -35,6 +43,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: The test jobs, with every package in one of them
         id: tests
         run: node scripts/ci/test.ts --matrix
@@ -54,6 +64,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - run: pnpm lint
       - name: The settings that a program reads are the ones that a server gives it
         run: node scripts/check-environment.ts
@@ -79,6 +91,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       # A package whose files, and those it stands on, are the same is not checked again.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -103,6 +117,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
       - name: Test
@@ -122,6 +138,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
       - run: bash scripts/ci/generated.sh
@@ -140,6 +158,8 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - run: node scripts/ci/breaking.ts "$BASE"
 
   security:
@@ -182,6 +202,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       # What the change has spent on earlier pushes, and what came of them.
       - name: Earlier runs of this change
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -196,6 +218,8 @@ jobs:
           TASKS: ${{ needs.plan.outputs.tasks }}
           KEY: ${{ needs.plan.outputs.key }}
           EVALUATION_BUDGET_USD: ${{ vars.EVALUATION_BUDGET_USD || '5' }}
+          # It installs the packages of the commit that the change starts from.
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: bash scripts/ci/evaluate/change.sh "$BASE" evaluations "$KEY"

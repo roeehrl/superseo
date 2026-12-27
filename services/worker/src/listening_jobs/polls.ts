@@ -22,11 +22,27 @@ const partShape = z.object({
   error: z.string().nullable().default(null),
   /** When the reading began that has not come to its end: an Operator works on it, or it waits for a person. */
   round: z.iso.datetime().nullable().default(null),
+  /**
+   * A batch that was larger than one reading: where each of its calls goes on, or null for one that came to its
+   * end. `since` moves to `began` only when all of them did, so that nothing between the two is lost.
+   */
+  more: z
+    .object({
+      since: z.iso.datetime(),
+      began: z.iso.datetime(),
+      left: z.record(z.string(), z.record(z.string(), z.string()).nullable()),
+    })
+    .nullable()
+    .default(null),
+  /** When a batch of a network that is paid for, or that allows few searches, was cut at its limit. */
+  cut_at: z.iso.datetime().nullable().default(null),
+  /** The feed of a site without an API, and when it was looked for. Without an address: it has none. */
+  feed: z.object({ url: z.string().nullable(), looked_at: z.iso.datetime() }).nullable().default(null),
 });
 export type PartOfCursor = z.output<typeof partShape>;
 const cursorShape = z.object({ search: partShape.optional(), monitor: partShape.optional() });
 type Cursor = z.output<typeof cursorShape>;
-const nothing: PartOfCursor = { since: null, next_at: null, error: null, round: null };
+const nothing: PartOfCursor = partShape.parse({});
 
 function cursorOf(value: string | null): Cursor {
   if (value === null) return {};
@@ -129,6 +145,10 @@ export interface PollEnd {
   readonly since?: Date;
   readonly error?: string | null;
   readonly round?: Date | null;
+  /** Left out: as it was. A reading that failed for good begins its batch again. */
+  readonly more?: PartOfCursor['more'];
+  readonly cut_at?: Date;
+  readonly feed?: PartOfCursor['feed'];
   /** The reading came to an end, well or not. */
   readonly is_read: boolean;
   /** Of a network that is paid by the read. */
@@ -163,6 +183,9 @@ export async function endPoll(
       next_at: iso(end.next_at),
       error: end.error === undefined ? before.error : end.error,
       round: end.round === undefined ? before.round : iso(end.round),
+      more: end.more === undefined ? before.more : end.more,
+      cut_at: end.cut_at === undefined ? before.cut_at : iso(end.cut_at),
+      feed: end.feed === undefined ? before.feed : end.feed,
     },
   };
   // One whose time has come is queued already, by the same minute that woke this one.

@@ -32,8 +32,6 @@ const { useRead, useGo } = screenHooks('Draft');
 
 export type Account = DataOf<'main', 'account.get'>;
 
-const placeName = ({ name, community }: Pick<Venue, 'name' | 'community'>) => community ?? name;
-
 /** The room that the text takes of the most that the place allows. */
 function Length({ label, text, limit }: { label: string; text: string; limit: Venue['fields'][string] }) {
   const { t, format } = useWords();
@@ -127,7 +125,7 @@ export function Preview({
           <Col gap={0}>
             <Strong>{account?.label ?? t('draft.preview.nobody')}</Strong>
             <Text size="small" tone="faint">
-              {t('draft.preview.of', { venue: placeName(draft.venue) })}
+              {t('draft.preview.of', { venue: draft.venue.name })}
             </Text>
           </Col>
         </Row>
@@ -259,7 +257,7 @@ export function ThePlace({
         {(venue) => (
           <Stack gap={12}>
             <Row wrap gap={8}>
-              <Strong>{placeName(venue)}</Strong>
+              <Strong>{venue.name}</Strong>
               {draft.route === null ? null : (
                 <RouteMark
                   route={draft.route}

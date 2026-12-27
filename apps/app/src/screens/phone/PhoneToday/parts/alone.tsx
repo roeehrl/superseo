@@ -18,7 +18,7 @@ import {
   Row,
   Text,
 } from '@superseo/ui';
-import { AloneLine, isSoon } from './horizon.tsx';
+import { AloneLine, hasNoEnd, isSoon } from './horizon.tsx';
 import { LeaveUntil } from './leave.tsx';
 import { stoppedStreams, type Why } from './stopped.ts';
 import { type Notice, productOf, type Runway, type Standings, useMovePage } from './today.ts';
@@ -61,7 +61,6 @@ function useStopPage() {
 function StopRow({ notice, last }: { notice: Notice; last: boolean }) {
   const { t } = useWords();
   const pageOf = useStopPage();
-  const leftWords = useLeftWords();
   const { id, text, urgency, left, product } = notice;
   const page = pageOf(notice);
   return (
@@ -79,11 +78,6 @@ function StopRow({ notice, last }: { notice: Notice; last: boolean }) {
     >
       <Col gap={4}>
         <Text size="small">{text.line}</Text>
-        {left?.is_on === true ? (
-          <Text size="small" tone="dim">
-            {leftWords(left)}
-          </Text>
-        ) : null}
         <LeaveUntil notice={notice} title={text.subject || t('phoneToday.stopped.stop')} />
       </Col>
     </ListRow>
@@ -121,71 +115,70 @@ export function Stopped({
         })
       : [];
   const count = told.length + paused.length + streams.length;
-  if (count === 0 && notices.state === 'ready') return null;
+  // While nothing is known to have stopped, nothing says that something has.
+  if (count === 0) return <Reading read={notices}>{() => null}</Reading>;
   return (
     <Card title={t('phoneToday.stopped.title')} level={2} body="flush" edge="magenta" anchor="stopped">
       <Reading read={notices}>{() => null}</Reading>
-      {count === 0 ? null : (
-        <List label={t('phoneToday.stopped.title')}>
-          {told.map((notice, index) => (
-            <StopRow key={notice.id} notice={notice} last={index === count - 1} />
-          ))}
-          {paused.map(({ id, sentence, paused: pause, left_until: left, product }, index) => (
+      <List label={t('phoneToday.stopped.title')}>
+        {told.map((notice, index) => (
+          <StopRow key={notice.id} notice={notice} last={index === count - 1} />
+        ))}
+        {paused.map(({ id, sentence, paused: pause, left_until: left, product }, index) => (
+          <ListRow
+            key={id}
+            anchor={`paused-${id}`}
+            title={sentence}
+            href={go.to('StandingApprovalDetail', { standing: id })}
+            last={told.length + index === count - 1}
+            meta={
+              <Row wrap gap={8}>
+                <Chip state="magenta">{t('phoneToday.stopped.stop')}</Chip>
+                {product === null ? null : <Text size="small">{product.name}</Text>}
+              </Row>
+            }
+          >
+            <Col gap={2}>
+              <Text size="small">
+                {pause?.says ??
+                  pause?.reason ??
+                  t(pause?.by == null ? 'phoneToday.stopped.paused' : 'phoneToday.stopped.paused_by')}
+              </Text>
+              {left === null ? null : (
+                <Text size="small" tone="dim">
+                  {leftWords({ by: left.by, until: left.until, is_on: true })}
+                </Text>
+              )}
+            </Col>
+          </ListRow>
+        ))}
+        {streams.map(({ key, why, waits_for, move, stream: { key: stream_key, name } }, index) => {
+          const page = move === null ? null : movePage(move, told);
+          return (
             <ListRow
-              key={id}
-              anchor={`paused-${id}`}
-              title={sentence}
-              href={go.to('StandingApprovalDetail', { standing: id })}
-              last={told.length + index === count - 1}
+              key={key}
+              anchor={`stream-${stream_key}`}
+              title={name}
+              last={told.length + paused.length + index === count - 1}
+              {...(page === null ? {} : { href: page })}
               meta={
-                <Row wrap gap={8}>
+                <Row>
                   <Chip state="magenta">{t('phoneToday.stopped.stop')}</Chip>
-                  {product === null ? null : <Text size="small">{product.name}</Text>}
                 </Row>
               }
             >
               <Col gap={2}>
-                <Text size="small">
-                  {pause?.says ??
-                    pause?.reason ??
-                    t(pause?.by == null ? 'phoneToday.stopped.paused' : 'phoneToday.stopped.paused_by')}
-                </Text>
-                {left === null ? null : (
+                <Text size="small">{t(stopWords[why])}</Text>
+                {waits_for === null ? null : (
                   <Text size="small" tone="dim">
-                    {leftWords({ by: left.by, until: left.until, is_on: true })}
+                    {t('phoneToday.stopped.waits_for', { who: waits_for })}
                   </Text>
                 )}
               </Col>
             </ListRow>
-          ))}
-          {streams.map(({ key, why, waits_for, move, stream: { key: stream_key, name } }, index) => {
-            const page = move === null ? null : movePage(move, told);
-            return (
-              <ListRow
-                key={key}
-                anchor={`stream-${stream_key}`}
-                title={name}
-                last={told.length + paused.length + index === count - 1}
-                {...(page === null ? {} : { href: page })}
-                meta={
-                  <Row>
-                    <Chip state="magenta">{t('phoneToday.stopped.stop')}</Chip>
-                  </Row>
-                }
-              >
-                <Col gap={2}>
-                  <Text size="small">{t(stopWords[why])}</Text>
-                  {waits_for === null ? null : (
-                    <Text size="small" tone="dim">
-                      {t('phoneToday.stopped.waits_for', { who: waits_for })}
-                    </Text>
-                  )}
-                </Col>
-              </ListRow>
-            );
-          })}
-        </List>
-      )}
+          );
+        })}
+      </List>
     </Card>
   );
 }
@@ -204,7 +197,13 @@ export function RunsAlone({
   const { clock } = useEngine();
   const movePage = useMovePage();
   const { first_stop: stop, runs_alone_until: until } = runway;
-  if (until === null) return <Note title={t('phoneToday.alone.nothing')} anchor="runs-alone" />;
+  if (until === null)
+    return (
+      <Note
+        title={t(hasNoEnd(runway) ? 'phoneToday.alone.none' : 'phoneToday.alone.nothing')}
+        anchor="runs-alone"
+      />
+    );
   const page = stop === null ? null : movePage(stop.move, notices);
   const place = stop === null ? undefined : productOf(products, stop.product_id)?.place;
   const near = isSoon(runway, clock.now());

@@ -2,12 +2,11 @@ import { codonic, createTestApp, people, type TestApp } from '@superseo/api/test
 import type { MainInput } from '@superseo/api-contract/ops';
 import { json } from '@superseo/db';
 import { buildApproval, buildPlacement, buildStandingApproval } from '@superseo/testing/builders/draft';
+import { buildLead, buildLeadPerson } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
-import { buildVenueVerification } from '@superseo/testing/builders/venue';
+import { buildOpportunity, buildVenue, buildVenueVerification } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { asJob } from '../../../src/domain/machines/call.ts';
-import { deskFor } from '../../../src/domain/release/index.ts';
-import { fillOpenProposals } from '../../../src/domain/releases/index.ts';
 import { conforms } from '../../conforms.ts';
 import { createPlaces, type Places } from './approval/world.ts';
 
@@ -184,20 +183,33 @@ describe('standing.propose', () => {
     expect(again).toMatchObject({ is_new: false, examples_missing: 2, examples_started: 0 });
   });
 
-  test('is filled by a draft that passes its checks, for whoever settles them', async () => {
+  test('is filled by each draft that passes its checks, and can then be given', async () => {
     const own = await createPlaces(app);
-    const { standing_approval } = await app.as.member.ok('standing.propose', own.proposal);
-    const { version } = await own.text();
+    const { standing_approval, examples_missing } = await app.as.member.ok('standing.propose', own.proposal);
+    expect(examples_missing).toBe(3);
+    const { id, fingerprint } = standing_approval;
     const { api } = app.main;
-    const fill = () =>
+    /** What `draft.run_checks` does with a draft whose eight checks passed. */
+    const pass = (draftId: string) =>
       asJob(
         { database: api.database, clock: app.clock, ids: api.ids, jobs: api.ports.jobs },
         { server: 'main', orgId: org_id, jobKind: 'draft.run_checks' },
-        (call) => fillOpenProposals(deskFor(call, api.ports.machines, api.config.hard), version.id),
+        (call) => api.ports.machines.transition(call, { table: 'drafts', id: draftId, to: 'ready' }),
       );
-    expect(await fill()).toEqual([standing_approval.id]);
-    expect(await examplesOf(standing_approval.id)).toEqual([version.id]);
-    expect(await fill()).toEqual([]);
+    const made: string[] = [];
+    for (let index = 0; index < 3; index += 1) {
+      const { draft, version } = await own.text();
+      await app.owner.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
+        trx.updateTable('drafts').set({ state: 'drafting' }).where('id', '=', draft.id).execute(),
+      );
+      await pass(draft.id);
+      made.push(version.id);
+      const shown = await get(id);
+      expect(shown.examples.map((one) => one.id).sort()).toEqual([...made].sort());
+    }
+    expect((await app.as.owner.ok('standing.give', { standing_approval_id: id, fingerprint })).state).toBe(
+      'active',
+    );
   });
 
   test('refuses what no scope may be', async () => {
@@ -237,6 +249,8 @@ describe('standing.give', () => {
     if (first.status !== 'needs_confirm') throw new Error(JSON.stringify(first));
     expect(first.would.what).toContain(sentence);
     expect(first.would.what).toContain('2027-02-09');
+    expect(first.would.what).toContain('Dana Reyes');
+    expect(first.would.what).toContain(fingerprint);
     expect(first.would.cost_micros).toBe(5_000_000);
     expect((await app.find('standing_approvals', id))?.state).toBe('proposed');
     const answer = await app.as.owner.ok('standing.give', { ...input, ends_at: at(14 * day) });
@@ -515,6 +529,364 @@ describe('standing.list and standing.get', () => {
     expect(await app.other.refused('standing.get', { standing_approval_id: other.id })).toMatchObject({
       reason: 'not_found',
     });
+  });
+});
+
+describe('what stands beside one', () => {
+  const notice = (record_id: string, values: object) =>
+    app.build.row('notifications', {
+      org_id,
+      event: 'standing.paused',
+      record_kind: 'standing_approval',
+      record_id,
+      urgency: 'stop',
+      ...values,
+    });
+
+  test('is the open notice about it, which can be left until a day', async () => {
+    const own = await createPlaces(app);
+    const { id } = await own.give();
+    expect((await get(id)).notice).toBeNull();
+    await notice(id, { event: 'standing.released', urgency: 'fyi' });
+    await notice(id, { state: 'closed', closed_at: app.build.at(), closed_event: 'standing.resumed' });
+    expect((await get(id)).notice).toBeNull();
+    const ends = await notice(id, { event: 'standing.ending_soon', urgency: 'needs_you' });
+    expect((await get(id)).notice).toEqual({
+      notification_id: ends.id,
+      event: 'standing.ending_soon',
+      urgency: 'needs_you',
+    });
+    const stop = await notice(id, {});
+    const { items } = await app.as.viewer.ok('standing.list', { product_id: own.product.id });
+    expect(items[0]?.notice).toMatchObject({ notification_id: stop.id, urgency: 'stop' });
+    // The one that a person left is the one that the page shows as left.
+    await app.as.owner.ok('notification.snooze', { notification_id: ends.id, until: '2027-01-15' });
+    const left = await get(id);
+    expect(left.notice?.notification_id).toBe(ends.id);
+    expect(left.left_until?.by).toMatchObject({ name: 'Dana Reyes' });
+  });
+
+  test('is until when its work runs alone if it is given, and if it is declined', async () => {
+    const own = await createPlaces(app);
+    const first = await own.give({ ends_at: at(5 * day) });
+    expect((await get(first.id)).runs_alone).toBeNull();
+    const { id } = await own.propose({
+      scope: { text_kinds: ['release_note'], campaign_id: null },
+      ends_at: at(20 * day),
+    });
+    expect((await get(id)).runs_alone).toEqual({
+      if_given: { until: at(5 * day), stopped: false, product_until: at(5 * day) },
+      if_declined: { until: at(5 * day), stopped: false, product_until: at(5 * day) },
+    });
+    // With no other left, the work goes on by this one alone.
+    await app.as.member.ok('standing.end', { standing_approval_id: first.id });
+    expect((await get(id)).runs_alone).toEqual({
+      if_given: { until: at(20 * day), stopped: false, product_until: at(20 * day) },
+      if_declined: { until: null, stopped: true, product_until: null },
+    });
+  });
+
+  test('is what the place says of automated posts, for a post in the browser alone', async () => {
+    const own = await createPlaces(app);
+    const place = await own.placeWith({
+      post_route: 'by_hand',
+      reply_route: 'by_hand',
+      automation_rule: 'No bots',
+      automation_rule_read_on: '2027-01-02',
+      account_risk: 'The account can be banned',
+    });
+    const posts = await stored({
+      product_id: own.product.id,
+      venue_id: place.id,
+      account_id: own.account.id,
+      kind: 'browser_post',
+    });
+    expect((await get(posts.id)).place_rule).toEqual({
+      automation_rule: 'No bots',
+      automation_rule_read_on: '2027-01-02',
+      account_risk: 'The account can be banned',
+    });
+    expect((await get((await another()).id)).place_rule).toBeNull();
+  });
+
+  test('is whom an example is written to, and what one answers', async () => {
+    const own = await createPlaces(app);
+    const lead = await buildLead(app.build, { org_id, product_id: own.product.id, name: 'Studio One' });
+    const person = await buildLeadPerson(app.build, {
+      org_id,
+      lead_id: lead.id,
+      name: 'Ada Berg',
+      email: 'ada@studio-one.example',
+    });
+    const mail = await own.text({ title: 'A question about your sets', lead_person_id: person.id });
+    const url = `https://posts.example/${app.build.next()}`;
+    const post = await buildOpportunity(app.build, {
+      org_id,
+      product_id: own.product.id,
+      venue_id: own.place.id,
+      url,
+      title: '',
+      extract: 'Does it move the folder too?',
+      author_handle: '@noor',
+    });
+    const reply = await own.text({ answers_url: url });
+    const unknown = await own.text({ answers_url: `${url}/gone` });
+    const row = await stored({
+      product_id: own.product.id,
+      venue_id: own.place.id,
+      account_id: own.account.id,
+      examples: json(
+        [mail, reply, unknown].map(({ version }) => ({ draft_version_id: version.id })),
+      ) as never,
+    });
+    const answer = await app.as.viewer.call('standing.get', { standing_approval_id: row.id });
+    if (answer.status !== 'ok') throw new Error(JSON.stringify(answer));
+    expect(answer.data.examples).toMatchObject([
+      {
+        to: {
+          lead_person_id: person.id,
+          name: 'Ada Berg',
+          address: 'ada@studio-one.example',
+          lead: { id: lead.id, name: 'Studio One' },
+        },
+        subject: 'A question about your sets',
+        answers: null,
+      },
+      {
+        to: null,
+        subject: null,
+        answers: { what: 'post', source: url, url, record: { kind: 'opportunity', id: post.id } },
+      },
+      { answers: { what: 'post', source: null, url: `${url}/gone`, record: null } },
+    ]);
+    expect(answer.outside).toMatchObject([
+      { from: '@noor', source: url, text: 'Does it move the folder too?' },
+    ]);
+    expect(JSON.stringify(answer.data)).not.toContain('Does it move the folder');
+  });
+});
+
+describe('what a new one may name', () => {
+  test('is every place and account that a kind can cover, and what its scope may say', async () => {
+    const own = await createPlaces(app);
+    const { mailbox, audience, campaign } = await own.mail();
+    const buyers = await buildVenue(app.build, {
+      network: 'email',
+      community: `buyer-${app.build.next()}`,
+      text_tier: 'draft_ok',
+      verify_state: 'verified',
+    });
+    const strict = await own.placeWith({ text_tier: 'assisted_draft' });
+    const byHand = await own.placeWith({ post_route: 'by_hand', reply_route: 'by_hand' });
+    await own.text({ text_kind: 'weekly_note' });
+    await own.text({ text_kind: 'reply', answers_url: 'https://posts.example/one' });
+    const list = (more: object) =>
+      app.as.viewer.ok('standing.list', { product_id: own.product.id, limit: 1, ...more });
+    expect((await list({})).choices).toBeNull();
+    const { choices } = await list({ with_choices: true });
+    const ways = (account_id: string) =>
+      choices?.from
+        .filter(({ account }) => account?.id === account_id)
+        .map(({ kind, route, place }) => [kind, route, place?.id]);
+    expect(ways(own.account.id)).toEqual([
+      ['post_api', 'api', own.place.id],
+      ['reply_api', 'api', own.place.id],
+    ]);
+    expect(choices?.from.filter((one) => one.mailbox?.id === mailbox.id)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'email_first',
+          place: expect.objectContaining({ id: buyers.id }),
+          lead_kind: buyers.community,
+          account: null,
+        }),
+      ]),
+    );
+    expect(choices?.from.some(({ place }) => place?.id === strict.id || place?.id === byHand.id)).toBe(false);
+    expect(choices?.products).toEqual([
+      {
+        product_id: own.product.id,
+        name: own.product.name,
+        text_kinds: {
+          posts: ['community_post', 'weekly_note'],
+          replies: ['community_reply', 'reply', 'thread_reply'],
+        },
+        campaigns: [{ id: campaign.id, name: 'Spring', audience_id: audience.id }],
+        audiences: [
+          {
+            id: audience.id,
+            name: 'Tool makers',
+            traits: ['makes tools'],
+            roles: ['Founder'],
+            disqualifiers: [],
+          },
+        ],
+        listings: [],
+        listing_texts: [],
+      },
+    ]);
+    // What it offers can be proposed as it stands.
+    const [first] = choices?.from.filter(({ account }) => account?.id === own.account.id) ?? [];
+    expect(
+      await app.as.member.ok('standing.preview', {
+        product_id: own.product.id,
+        kind: first?.kind,
+        venue_id: first?.place?.id,
+        account_id: first?.account?.id,
+        route: first?.route,
+        scope: { text_kinds: ['weekly_note'], campaign_id: null },
+      }),
+    ).toMatchObject({ cap_ceiling: first?.cap_ceiling, same_scope: null });
+  });
+
+  test('has the switch "Let the platform post here as me", the stores and the directories', async () => {
+    const own = await createPlaces(app);
+    const site = await own.placeWith({ post_route: 'by_hand', reply_route: 'by_hand' });
+    await app.build.row('org_venue_overrides', {
+      org_id,
+      venue_id: site.id,
+      autopost: json({
+        [own.account.id]: { by: people.dana.membershipId, at: app.build.at().toISOString() },
+      }) as never,
+    });
+    const directory = await buildVenue(app.build, {
+      network: `directory-${app.build.next()}`,
+      directory_kind: 'software_directory',
+      post_route: 'browser',
+      verify_state: 'verified',
+    });
+    const listed = await own.accountWith({ venue_id: directory.id });
+    const { choices } = await app.as.viewer.ok('standing.list', {
+      product_id: own.product.id,
+      with_choices: true,
+    });
+    const of = (id: string) =>
+      choices?.from
+        .filter(({ account }) => account?.id === id)
+        .map(({ kind, route, place, directory_kind }) => [kind, route, place?.id ?? null, directory_kind]);
+    expect(of(own.account.id)).toContainEqual(['browser_post', 'browser', site.id, null]);
+    expect(of(listed.id)).toEqual([
+      ['listing_change', 'browser', directory.id, null],
+      ['directory_form', 'browser', null, 'software_directory'],
+    ]);
+  });
+});
+
+/** Chapter 13 section 5.3: what an account named after the product posts on its own feed, with the replies there. */
+describe('the own channel on a network whose place is Assisted draft', () => {
+  let network: Promise<{ id: string }> | null = null;
+  async function channel() {
+    const own = await createPlaces(app);
+    // An account is on the entry of its whole network, which there is once.
+    network ??= buildVenue(app.build, { network: 'bluesky', text_tier: 'assisted_draft' });
+    const { id: venue_id } = await network;
+    const bluesky = await buildVenue(app.build, {
+      network: 'bluesky',
+      community: `feed-${app.build.next()}`,
+      text_tier: 'assisted_draft',
+      verify_state: 'verified',
+      post_route: 'api',
+      reply_route: 'api',
+    });
+    const brand = await own.accountWith({ venue_id, is_brand_account: true, owner_id: null });
+    const person = await own.accountWith({ venue_id, owner_id: null });
+    const ask = (account_id: string, more: object = {}) =>
+      app.as.member.call('standing.preview', {
+        product_id: own.product.id,
+        kind: 'reply_api',
+        venue_id: bluesky.id,
+        account_id,
+        scope: { text_kinds: ['reply'], campaign_id: null },
+        ...more,
+      });
+    return { ...own, bluesky, brand, person, ask };
+  }
+
+  test('can be covered from the account named after the product, and from no other', async () => {
+    const own = await channel();
+    expect(await own.ask(own.brand.id)).toMatchObject({ status: 'ok' });
+    expect(await own.ask(own.brand.id, { kind: 'post_api' })).toMatchObject({ status: 'ok' });
+    expect(await own.ask(own.person.id)).toMatchObject({
+      status: 'refused',
+      refusal: { reason: 'guardrail', field: 'text_tier' },
+    });
+    // The organization can only tighten, and that holds in its own channel too.
+    await app.build.row('org_venue_overrides', {
+      org_id,
+      venue_id: own.bluesky.id,
+      text_tier: 'assisted_draft',
+      tightened_at: app.build.at(),
+      tightened_by: people.dana.membershipId,
+    });
+    expect(await own.ask(own.brand.id)).toMatchObject({ status: 'refused' });
+  });
+
+  test('is not covered while nobody verified the rules of the place', async () => {
+    const own = await channel();
+    await own.change('venues', own.bluesky.id, { verify_state: 'unverified' });
+    expect(await own.ask(own.brand.id)).toMatchObject({ status: 'refused' });
+  });
+
+  test('has the replies under its own posts, and none in the thread of somebody else', async () => {
+    const own = await channel();
+    const written = async (values: object) => {
+      const made = await own.text(
+        { account_id: own.brand.id, ...values },
+        { venue_id: own.bluesky.id, text_kind: 'reply' },
+      );
+      return made.version.id;
+    };
+    const placed = (draft_version_id: string, values: object = {}) =>
+      buildPlacement(app.build, {
+        org_id,
+        product_id: own.product.id,
+        venue_id: own.bluesky.id,
+        account_id: own.brand.id,
+        draft_version_id,
+        url: `https://bsky.example/post/${app.build.next()}`,
+        ...values,
+      });
+    const note = await placed(await written({ answers_url: null }));
+    const asked = `https://bsky.example/post/${app.build.next()}`;
+    await buildOpportunity(app.build, {
+      org_id,
+      product_id: own.product.id,
+      venue_id: own.bluesky.id,
+      origin: 'reply',
+      placement_id: note.id,
+      url: asked,
+      reply_kind: 'question',
+    });
+    const elsewhere = `https://bsky.example/post/${app.build.next()}`;
+    const guest = await placed(await written({ answers_url: elsewhere }));
+    const request = async (answers_url: string) => {
+      const row = await buildApproval(app.build, {
+        org_id,
+        product_id: own.product.id,
+        venue_id: own.bluesky.id,
+        account_id: own.brand.id,
+        route: 'api',
+        standing_kind: 'reply_api',
+        text_kind: 'reply',
+        draft_version_id: await written({ answers_url }),
+      });
+      return row.id;
+    };
+    const inside = [
+      await request(note.url),
+      await request(asked),
+      await request(
+        (await placed(await written({ answers_url: note.url }), { parent_placement_id: note.id })).url,
+      ),
+    ];
+    const outside = [await request(elsewhere), await request(guest.url)];
+    const answer = await own.ask(own.brand.id);
+    if (answer.status !== 'ok') throw new Error(JSON.stringify(answer));
+    expect(answer.data.past.items.map(({ approval_id }) => approval_id).sort()).toEqual(inside.sort());
+    const tier = async (approval_id: string) =>
+      (await app.as.viewer.ok('approval.get', { approval_id })).text_tier;
+    expect(await tier(inside[1] ?? '')).toBe('draft_ok');
+    expect(await tier(outside[0] ?? '')).toBe('assisted_draft');
   });
 });
 
@@ -852,6 +1224,7 @@ describe('standing.renew', () => {
     if (first.status !== 'needs_confirm') throw new Error(JSON.stringify(first));
     expect(first.would.what).toContain(sentence);
     expect(first.would.what).toContain('2027-02-09');
+    expect(first.would.what).toContain('Dana Reyes');
     expect(first.would.cost_micros).toBe(5_000_000);
     expect(await app.as.member.ok('standing.renew', input)).toMatchObject({
       state: 'active',
@@ -1190,6 +1563,98 @@ describe('standing.release_list', () => {
     const lately = await list(id, { since: at(-day) });
     expect(lately.items.map((item) => item.id)).toEqual(made.slice(0, 2));
     expect(lately.counts.left).toBe(3);
+  });
+
+  test('has the whole text of an item, and one item alone', async () => {
+    const own = await createPlaces(app);
+    const { id } = await own.give();
+    const body = 'A long note. '.repeat(60).trim();
+    const url = `https://posts.example/${app.build.next()}`;
+    const released = async (values: object = {}) => {
+      const { version } = await own.text({ answers_url: url });
+      return app.build.row('approvals', {
+        org_id,
+        product_id: own.product.id,
+        kind: 'standing',
+        state: 'used',
+        operation: 'approval.request',
+        asked_by_kind: 'platform_agent',
+        payload: { text: body, fields: null },
+        payload_hash: 'a'.repeat(64),
+        standing_approval_id: id,
+        draft_version_id: version.id,
+        second_reader: 'agreed',
+        leaves_at: app.build.at(),
+        used_at: app.build.at(),
+        use_by: app.build.at(day),
+        ...values,
+      });
+    };
+    const first = await released();
+    const email = await released({ payload: { subject: 'Your plan sets', body: 'Hello' } });
+    await released();
+    const answer = await list(id, { approval_id: first.id });
+    expect(answer.items).toMatchObject([
+      {
+        id: first.id,
+        body,
+        fields: null,
+        subject: null,
+        answers: { what: 'post', url },
+        removal_source: null,
+      },
+    ]);
+    expect(answer.items[0]?.text).toMatchObject({ length: body.length });
+    expect(answer.counts.left).toBe(3);
+    expect((await list(id, { approval_id: email.id })).items).toMatchObject([
+      { subject: 'Your plan sets', body: 'Hello' },
+    ]);
+    expect((await list(id, { approval_id: first.id, state: 'held' })).items).toEqual([]);
+  });
+
+  test('has what went out across all of them, and says what the place said of a removal', async () => {
+    const { own, id, approval_id } = await working();
+    const two = await own.give({ scope: { text_kinds: ['release_note'], campaign_id: null } });
+    await own.change('approvals', approval_id, { state: 'used', used_at: app.build.at(), sends_done: 1 });
+    const placement = await buildPlacement(app.build, {
+      org_id,
+      product_id: own.product.id,
+      venue_id: own.place.id,
+      approval_id,
+      state: 'removed',
+      removed_at: app.build.at(120_000),
+      removed_by_whom: 'moderators',
+      removed_reason: 'It read as an advert',
+    });
+    const held = await buildApproval(app.build, {
+      org_id,
+      product_id: own.product.id,
+      held_under_id: two.id,
+      waits_because: 'check',
+      waits_check: 'reviewer',
+    });
+    await buildApproval(app.build, { org_id, product_id: own.product.id });
+    const all = (more: object = {}) =>
+      app.as.viewer.call('standing.release_list', { product_id: own.product.id, ...more });
+    const left = await all();
+    if (left.status !== 'ok') throw new Error(JSON.stringify(left));
+    const source = `placement:${placement.id}:removal`;
+    expect(left.data).toMatchObject({
+      standing_approval: null,
+      counts: { left: 1, leaves_later: 0, cancelled: 0, held: 1 },
+      items: [{ id: approval_id, standing_approval: { id }, removal_source: source }],
+    });
+    expect(left.outside).toMatchObject([{ from: 'moderators', source, text: 'It read as an advert' }]);
+    const waits = await all({ state: 'held' });
+    if (waits.status !== 'ok') throw new Error(JSON.stringify(waits));
+    expect(waits.data.items).toMatchObject([{ id: held.id, waits: { held_under: { id: two.id } } }]);
+    // An agent of one product gets its own without naming it, and is refused another.
+    const agent = app.platformAgent('supervisor', { productId: own.product.id });
+    expect((await agent.ok('standing.release_list', {})).counts).toMatchObject({ left: 1, held: 1 });
+    const other = await buildProduct(app.build, { org_id });
+    expect(await agent.refused('standing.release_list', { product_id: other.id })).toMatchObject({
+      reason: 'scope',
+    });
   });
 
   test('keeps an agent to its product', async () => {

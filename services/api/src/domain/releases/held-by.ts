@@ -6,10 +6,17 @@ import { type StandingKind, standingKind } from '@superseo/api-contract/manifest
 import { refuse } from '@superseo/api-contract/ops';
 import type { ReadContext } from '../../context.ts';
 import { sendingStates } from '../release/fit.ts';
-import { type LeavesFrom, type Place, pauseOn, readPlace, type StandingRow } from '../release/index.ts';
+import {
+  type LeavesFrom,
+  type Place,
+  pauseOn,
+  readPlace,
+  type StandingRow,
+  tierOn,
+} from '../release/index.ts';
 
 /** The mailbox is no longer connected. Any other state that does not send is a pause, which a person ends. */
-const disconnected: readonly string[] = ['reconnect_needed', 'removed'];
+export const disconnected: readonly string[] = ['reconnect_needed', 'removed'];
 
 async function readSource(ctx: ReadContext, from: Pick<LeavesFrom, 'account_id' | 'mailbox_id'>) {
   const account =
@@ -34,7 +41,7 @@ async function readSource(ctx: ReadContext, from: Pick<LeavesFrom, 'account_id' 
 }
 
 /** Whether the place still takes this kind by this route, as `approval.request` asks it for one item. */
-function takes(kind: StandingKind, route: string, place: Place): boolean {
+export function takes(kind: StandingKind, route: string, place: Place): boolean {
   const { post_route, reply_route } = place;
   switch (kind) {
     case 'post_api':
@@ -75,7 +82,7 @@ export async function checkPossible(ctx: ReadContext, row: Scoped): Promise<void
   const place = row.venue_id === null ? null : await readPlace(ctx.trx, ctx.orgId, row.venue_id);
   if (place === null) return;
   const { place_tier } = standingKind(kind);
-  if (place_tier !== null && place.text_tier !== place_tier) {
+  if (place_tier !== null && tierOn(place, row.account_id, 'own_channel') !== place_tier) {
     throw refuse.state(
       'another text tier',
       `Text for ${place.name} always needs a person now, so no standing approval can cover it.`,

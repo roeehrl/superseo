@@ -28,13 +28,17 @@ const queue = (
   payload: { knowledge_item_id: string } | { venue_id: string; trigger: 'schedule' | 'launch' },
 ) => call.enqueue({ kind: 'research.verify', payload, key: `research.verify:${id}` });
 
-/** What waits for a decision needs no second reading: the decision ends the state. */
+/**
+ * What waits for a decision needs no second reading: the decision ends the state. A dated change is watched until its
+ * day, and after it nobody else would look at it again.
+ */
 async function openItems(call: PortCall<Trx>): Promise<number> {
   const { rows } = await sql<{ id: string }>`
     with due as (
       select k.id, floor(extract(epoch from
         app.now() - coalesce(k.verify_due_at, k.last_verified_at, k.created_at)) / 86400)::int as days
-      from knowledge_items k where k.state = 'due' and k.kind <> 'dated_change'
+      from knowledge_items k where k.state = 'due'
+        and (k.kind <> 'dated_change' or k.effective_on < (app.now() at time zone 'UTC')::date)
         and not exists (select from learning_proposals p where p.org_id is null and p.knowledge_item_id = k.id
           and p.state in ('proposed', 'comparing', 'compared'))
     ) select id from due where days > 0 and days % ${againDays}::int = 0 order by id`.execute(call.trx);

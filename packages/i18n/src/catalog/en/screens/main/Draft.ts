@@ -226,5 +226,8 @@ export default screenWords('Draft', {
   'after.alone_not_accepted': 'Not this version: an accepted flag always waits for a yes.',
   'after.alone_not_agent': 'Not this version: a text from a coding agent always waits for a yes.',
   'after.alone_paused': 'A standing approval would cover it, and is paused, so a yes is asked.',
+  'after.alone_asked':
+    'A standing approval of another kind is in force here. Whether it covers this text is decided when you ask.',
+  'after.alone_held': 'It waits for a yes, and does not leave by itself',
   'after.alone_none': 'No standing approval covers this place and this kind of text, so a yes is asked.',
 });

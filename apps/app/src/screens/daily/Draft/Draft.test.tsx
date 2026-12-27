@@ -75,6 +75,7 @@ const versionOf = (id: string, version: number, more: Partial<Version> = {}): Ve
   author_agent_type: 'drafter',
   author_provider: null,
   run_id: run,
+  cost_micros: 110_000,
   language: null,
   body: oldText,
   fields: null,
@@ -432,6 +433,7 @@ const standingOf = (more: Partial<Standing> = {}): Standing => ({
   stopped_by: null,
   no_longer_possible: null,
   left_until: null,
+  notice: null,
   may_approve: null,
   created_at: now,
   ...more,
@@ -441,6 +443,7 @@ const standings = (items: readonly Standing[]) =>
     items,
     next_cursor: null,
     counts: { proposed: 0, active: items.length, paused: 0, ended: 0, declined: 0 },
+    choices: null,
     approver: { rule: 'any_member', members: [] },
   });
 
@@ -537,6 +540,12 @@ describe('the text of a draft', () => {
       { change: 'same', text: 'three ' },
       { change: 'added', text: 'four' },
     ]);
+    // A mark that moves with the words before it does not make those words new.
+    expect(compare('or returns.\n\nThen', 'or returns, in half.\n\nThen')).toEqual([
+      { change: 'same', text: 'or returns' },
+      { change: 'added', text: ', in half' },
+      { change: 'same', text: '.\n\nThen' },
+    ]);
     expect(compare('', 'new')).toEqual([{ change: 'added', text: 'new' }]);
     expect(compare('same', 'same')).toEqual([{ change: 'same', text: 'same' }]);
   });
@@ -615,7 +624,7 @@ describe('the page', () => {
 
   it('keeps the compared pair in the address, and restores the older one', async () => {
     const drawn = await open({ 'draft.save': ok(draftOf()) });
-    expect(page.getByText('10 words added, 3 removed.')).toBeTruthy();
+    expect(page.getByText('8 words added, 1 removed.')).toBeTruthy();
     await drawn.press('v1 to v2');
     expect(drawn.address()).toContain('compare=1-2');
     await drawn.press('Restore v1');
@@ -628,6 +637,56 @@ describe('the page', () => {
   it('opens the brief where the place wants no drafted text', async () => {
     const drawn = await open({ 'draft.get': ok(draftOf({ kind: 'brief' })) });
     expect(drawn.address()).toBe(`/briefs/${draft}`);
+  });
+
+  it('compares each field of a store page, and each file', async () => {
+    const file = { path: 'README.md', before: 'old', after: 'new', url: null };
+    const stored = ok(
+      draftOf({
+        versions: [
+          versionOf(fixedId('version', 'store-1'), 1, {
+            body: null,
+            fields: { subtitle: 'Notes by pen', price: 'free' },
+            change_set: [file],
+          }),
+          versionOf(fixedId('version', 'store-2'), 2, {
+            body: null,
+            fields: { subtitle: 'Drawings by pen', price: 'free' },
+            change_set: [{ ...file, after: 'newer' }],
+          }),
+        ],
+        waiting_approval_id: null,
+        requests: [],
+      }),
+    );
+    const drawn = await open({ 'draft.get': stored, 'draft.save': stored });
+    const compared = page.getByTestId('compare').textContent ?? '';
+    expect(compared).toContain('subtitle');
+    expect(compared).toContain('Drawings');
+    expect(compared).toContain('README.md');
+    expect(compared).toContain('2 words added, 2 removed.');
+    await drawn.user.click(page.getByTestId('restore-1'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('draft.save')[0]?.input).toMatchObject({
+      fields: { subtitle: 'Notes by pen', price: 'free' },
+      change_set: [file],
+    });
+    // The files stay as they are. The words beside them can be changed.
+    expect(page.getByTestId('edit')).toBeTruthy();
+  });
+
+  it('counts the fields of a store page, which has no text of its own', async () => {
+    await open({
+      'draft.get': ok(
+        draftOf({
+          versions: [versionOf(two, 1, { body: null, fields: { subtitle: 'Notes by pen' } })],
+          waiting_approval_id: null,
+          requests: [],
+        }),
+      ),
+    });
+    expect(page.getByText('12 characters')).toBeTruthy();
+    expect(page.getByText('3 words')).toBeTruthy();
   });
 
   it('reads again when a check is done', async () => {
@@ -692,6 +751,9 @@ describe('each state of a draft', () => {
       state: 'live',
       url: 'https://www.linkedin.com/feed/1',
       posted_at: now,
+      seen_live_at: now,
+      last_checked_at: now,
+      removed: null,
     };
     await titled(
       draftOf({ state: 'sent', versions: [fine], requests: [used], waiting_approval_id: null, sent_at: now }),
@@ -780,6 +842,36 @@ describe('whether it leaves without a yes', () => {
     });
     await drawn.event('draft.ready');
     expect(said()).toContain('a text from a coding agent always waits for a yes');
+  });
+
+  it('claims nothing of one whose scope names no kinds of text', async () => {
+    await open({
+      'draft.get': ok(ready),
+      'standing.list': standings([standingOf({ kind: 'review_reply', scope: { review_kinds: ['praise'] } })]),
+    });
+    expect(said()).toContain('Whether it covers this text is decided when you ask');
+    expect(said()).not.toContain('It leaves by itself');
+  });
+
+  it('not a post under one for replies', async () => {
+    await open({
+      'draft.get': ok(ready),
+      'standing.list': standings([standingOf({ kind: 'reply_api' })]),
+    });
+    expect(page.getByTestId('after').textContent).toContain('No standing approval covers');
+  });
+
+  it('says why the version that waits did not leave, and guesses nothing', async () => {
+    await open({
+      'draft.get': ok(
+        draftOf({
+          versions: [{ ...fine, id: two, version: 2 }],
+          state: 'waiting_approval',
+        }),
+      ),
+    });
+    expect(said()).toContain('does not leave by itself');
+    expect(said()).toContain('No standing approval covers it.');
   });
 
   it('not where none covers it, or where it is paused', async () => {

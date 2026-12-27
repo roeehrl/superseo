@@ -1,7 +1,7 @@
 /** The names of what approvals and standing approvals point at, read at once for a whole page. */
 import type { TextTier } from '@superseo/api-contract/manifest/guardrails';
 import type { ReadContext } from '../../context.ts';
-import { readPlaces } from '../release/place.ts';
+import { readPlaces, tierOn } from '../release/place.ts';
 
 /** The columns that a row of `approvals` and one of `standing_approvals` share. */
 export interface Pointing {
@@ -39,11 +39,14 @@ const byId = <Row extends { readonly id: string }>(rows: readonly Row[]): Readon
   new Map(rows.map((row) => [row.id, row]));
 const none = <Row>(): Promise<Row[]> => Promise.resolve([]);
 
-/** Reads the names behind `rows` at once, and answers how to name each of them. */
+/**
+ * Reads the names behind `rows` at once, and answers how to name each of them. `where` says whether the text is for
+ * the organization's own channel, which can have another tier than the place (13 section 5.3).
+ */
 export async function namesOf(
   { trx, orgId }: ReadContext,
   rows: readonly Pointing[],
-): Promise<(row: Pointing) => Names> {
+): Promise<(row: Pointing, where?: 'own_channel' | 'elsewhere') => Names> {
   const ids = {
     products: idsIn(rows.map(({ product_id }) => product_id)),
     campaigns: idsIn(rows.map(({ campaign_id }) => campaign_id)),
@@ -92,7 +95,7 @@ export async function namesOf(
           .where('id', 'in', ids.mailboxes)
           .execute(),
   );
-  return (row) => {
+  return (row, where = 'elsewhere') => {
     const place = places.get(row.venue_id ?? '');
     return {
       product: products.get(row.product_id ?? '') ?? null,
@@ -101,7 +104,7 @@ export async function namesOf(
         place === undefined
           ? null
           : { id: place.id, name: place.name, network: place.network, community: place.community },
-      text_tier: place === undefined ? null : place.text_tier,
+      text_tier: place === undefined ? null : tierOn(place, row.account_id, where),
       account: accounts.get(row.account_id ?? '') ?? null,
       mailbox: mailboxes.get(row.mailbox_id ?? '') ?? null,
     };

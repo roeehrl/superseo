@@ -22,6 +22,7 @@ import { keepCapture, waitingCapture } from '../domain/browser/captures.ts';
 import { visitsApartMs } from '../domain/browser/keep-alive.ts';
 import type { SessionRow } from '../domain/browser/records.ts';
 import { keepUpdate } from '../domain/browser/runner-rows.ts';
+import { noteCosts } from '../domain/browser/runs.ts';
 import {
   beginClosing,
   endChallenged,
@@ -119,12 +120,13 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
       .executeTakeFirst();
 
   /** Its row is locked by the operation that waits for this very step, so the counts follow after it. */
-  function count(orgId: string, sessionId: string, isProgress: boolean): void {
+  function count(orgId: string, sessionId: string, step: number, isProgress: boolean): void {
     const before = counting.get(sessionId) ?? Promise.resolve();
     const now = clock.now();
     const next = before
       .then(() =>
-        inOrg(parts, orgId, async ({ trx }) => {
+        inOrg(parts, orgId, async (call) => {
+          const { trx } = call;
           const recording = await trx
             .selectFrom('recordings')
             .select(['action_log', 'gaps'])
@@ -143,6 +145,7 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
             .where('id', '=', sessionId)
             .where('state', 'in', live)
             .execute();
+          await noteCosts(call, sessionId, step);
         }),
       )
       .catch((error: unknown) => log.error({ error }, 'The steps of a browser session were not counted'));
@@ -182,8 +185,9 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
     const before = held.actions.find(({ n }) => n === line.n);
     // What a person said of a write stands, also when its line comes once more or comes late.
     const isSettled = before !== undefined && before.settled !== null;
-    const { write = null, settled = null } = before ?? {};
-    const next = wholeLineSchema.parse({ ...line, cost_micros: 0, write, settled });
+    // A step that says more of itself keeps what it cost, which its broker does not know (runs.ts).
+    const { write = null, settled = null, cost_micros = 0 } = before ?? {};
+    const next = wholeLineSchema.parse({ ...line, cost_micros, write, settled });
     return {
       ...held,
       actions: [...held.actions.filter(({ n }) => n !== line.n), isSettled ? before : next].sort(
@@ -356,7 +360,7 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
           mine(await readSession(call, session_id), everStarted);
           await writeLog(call, session_id, withLine(line));
         });
-        count(orgId, session_id, is_progress);
+        count(orgId, session_id, line.n, is_progress);
         return {};
       }),
 
@@ -624,8 +628,8 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
       const orgId = await orgOf(session_id);
       const waiting = await inOrg(parts, orgId, async (call) => {
         const session = mine(await readSession(call, session_id), everStarted);
-        // Whoever stopped the session stopped the scene in the middle of it.
-        if (was_open && session.ends_as !== 'finished') return null;
+        // Any other end came in the middle of the scene: somebody stopped it, or the Operator gave it up.
+        if (was_open && session.end_reason !== 'goal_met') return null;
         return (await waitingCapture(call, session_id, file_id)) ?? null;
       });
       if (waiting === null || waiting.content_type !== content_type) {
@@ -637,13 +641,10 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
     },
 
     async capture_stored({ session_id, file_id, size_bytes }) {
-      await within(session_id, async (call) => {
-        mine(await readSession(call, session_id), everStarted);
-        const said = { session_id, file_id, size_bytes };
-        if (!(await keepCapture(call, machines, ports.files, said))) {
-          throw new FaultError('failed', 'The file is not in the store as it was announced');
-        }
-      });
+      await within(session_id, async (call) => mine(await readSession(call, session_id), everStarted));
+      const said = { session_id, file_id, size_bytes };
+      const isKept = await keepCapture((work) => within(session_id, work), machines, ports.files, said);
+      if (!isKept) throw new FaultError('failed', 'The file is not in the store as it was announced');
       return {};
     },
 

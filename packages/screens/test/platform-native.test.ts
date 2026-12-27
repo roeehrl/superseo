@@ -300,6 +300,13 @@ it('sends a file, and offers a downloaded one', async () => {
   await expect(picked?.send('https://files.example/1', {})).rejects.toThrow('403');
   await files.save({ name: 'b.csv', contentType: 'text/csv', link: 'https://files.example/2' });
   expect(phone.shared).toEqual([['cache/downloads/b.csv', { mimeType: 'text/csv', dialogTitle: 'b.csv' }]]);
+  await files.save({ name: 'c.csv', contentType: 'text/csv', text: 'a,b' });
+  expect(phone.shared.at(-1)).toEqual([
+    'cache/downloads/c.csv',
+    { mimeType: 'text/csv', dialogTitle: 'c.csv' },
+  ]);
+  // What the last one left is gone.
+  expect([...phone.files]).toEqual([['cache/downloads/c.csv', 'a,b']]);
 });
 
 it('reads what the build and the phone say', async () => {

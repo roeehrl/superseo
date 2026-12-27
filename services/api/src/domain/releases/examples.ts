@@ -8,11 +8,15 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
 import { readChecks } from '../release/checks.ts';
-import { type Desk, readScope, type StandingRow, setExamples } from '../release/index.ts';
+import type { Act } from '../release/desk.ts';
+import { readScope, type StandingRow, setExamples } from '../release/index.ts';
 import type { KindAndScope } from '../release/scope.ts';
+import { type AboutText, aboutTexts } from './answered.ts';
 import { idsIn } from './names.ts';
 
-export type ShownExample = Wire<z.output<typeof standingExampleSchema>>;
+/** With whom it is written to and what it answers. */
+export type WholeExample = Wire<z.output<typeof standingExampleSchema>>;
+export type ShownExample = Omit<WholeExample, keyof AboutText>;
 
 /** What reading them takes, for a handler and for a job alike. */
 type Rows = Pick<ReadContext, 'trx' | 'orgId'>;
@@ -158,6 +162,18 @@ export async function showExamples(
   return shown;
 }
 
+/** The same for a page: the words that a reply answers go beside them, as text from outside. */
+export async function wholeExamples(
+  ctx: ReadContext,
+  examples: readonly ShownExample[],
+): Promise<WholeExample[]> {
+  const about = await aboutTexts(
+    ctx,
+    examples.map(({ id }) => String(id)),
+  );
+  return examples.map((example) => ({ ...example, ...about(String(example.id)) }));
+}
+
 /** Those that a stored one holds. Until the yes their checks are read as they stand today. */
 export function examplesOf(ctx: Rows, row: StandingRow): Promise<ShownExample[]> {
   const stored = row.examples as unknown as readonly StoredExample[];
@@ -190,7 +206,7 @@ const passes = ({ checks }: ShownExample): boolean =>
  * these already.
  */
 export async function fillExamples(
-  desk: Desk,
+  desk: Act,
   row: StandingRow,
   named: readonly string[] = [],
 ): Promise<StandingRow | null> {
@@ -219,19 +235,16 @@ export async function fillExamples(
 }
 
 /**
- * For what settles the checks of a draft: a draft that passes them is an example of each open proposal of its place
- * that lacks one, so a proposal made before its drafts can be given once they are there. Answers the ids of those
- * that it changed.
+ * A draft that passes its checks is an example of each open proposal of its place that lacks one, so a proposal made
+ * before its drafts can be given once they are there (28 section 2.5). `../machines/transition.ts` calls it when a
+ * draft becomes `ready`. Answers the ids of those that it changed.
  */
-export async function fillOpenProposals(desk: Desk, draftVersionId: string): Promise<string[]> {
+export async function fillOpenProposals(desk: Act, draftId: string): Promise<string[]> {
   const draft = await desk.trx
-    .selectFrom('draft_versions as version')
-    .innerJoin('drafts as draft', (join) =>
-      join.onRef('draft.id', '=', 'version.draft_id').onRef('draft.org_id', '=', 'version.org_id'),
-    )
-    .select(['draft.product_id', 'draft.venue_id'])
-    .where('version.org_id', '=', desk.orgId)
-    .where('version.id', '=', draftVersionId)
+    .selectFrom('drafts')
+    .select(['product_id', 'venue_id'])
+    .where('org_id', '=', desk.orgId)
+    .where('id', '=', draftId)
     .executeTakeFirst();
   if (draft === undefined) return [];
   const rows = await desk.trx

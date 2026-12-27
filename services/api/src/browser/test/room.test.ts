@@ -14,7 +14,6 @@ import {
   switchOn,
 } from '../../../test/routes/main/browser/world.ts';
 import { queueKeepAlive } from '../../domain/browser/keep-alive.ts';
-import { browserAlarms, browserSignalsOf, joinBrowserSignals } from '../../domain/browser/signals.ts';
 import { codonic } from '../../testing.ts';
 import { inOrg } from '../parts.ts';
 import { cloudOf, createLiveApp, endAll, type LiveApp, runnerOf, signedInAt } from './world.ts';
@@ -107,6 +106,25 @@ describe('the room of a broker', () => {
     machine.settings.is_draining = false;
     await live.passUntil(async () => (await session(id))?.state === 'running', minute);
   });
+});
+
+it('is given to as many sessions as the plan has at once, and the next one waits for the end of one', async () => {
+  const cloud = await cloudOf(live);
+  cloud.settings.sessions_most = 5;
+  await live.passUntil(async () => (await live.port.brokers.find('cloud'))?.sessions_most === 5, minute);
+  const own = { org_id, key: 'browser_sessions_at_once', source: 'own', value: 1, reason: 'A test' };
+  const { id: limit } = await live.app.build.row('plan_limits', own as never);
+  const [first, second] = [await openWeb(), await openWeb()];
+  await inState(first, 'running');
+  await live.pass(6_000);
+  expect(await session(second)).toMatchObject({ state: 'queued', waits_for: null });
+  expect(cloud.askedFor('session_open')).toHaveLength(1);
+  await live.app.as.member.ok('browser.session_close', { session_id: first });
+  await live.port.wake(org_id);
+  await inState(second, 'running');
+  await live.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx.deleteFrom('plan_limits').where('id', '=', limit).execute(),
+  );
 });
 
 it('closes a browser that is still there though its session is over', async () => {
@@ -294,53 +312,4 @@ describe('a visit that keeps a sign-in alive', () => {
     await change(live.app, 'accounts', account.id, { paused_at: live.app.clock.now() });
     expect(await visit(account.id)).toEqual([]);
   });
-});
-
-it('counts what waits, what got stuck and where sites ask for a person', async () => {
-  const count = () =>
-    inOrg({ api: live.app.main.api }, org_id, async (call) =>
-      joinBrowserSignals([await browserSignalsOf(call)]),
-    );
-  // What the tests before this one left is out of the day.
-  await live.app.clock.advance(25 * hour);
-  expect(await count()).toEqual({ cloud_waits_since: null, no_progress_in_hour: 0, challenges: [] });
-  const now = live.app.clock.now();
-  const ended = {
-    state: 'stopped',
-    place: 'cloud',
-    end_reason: 'no_progress',
-    ends_as: 'stopped',
-    starting_at: ago(20 * minute),
-    closing_at: ago(10 * minute),
-    ended_at: ago(9 * minute),
-  };
-  for (const more of [{}, { challenge_count: 2 }, {}]) await buildOpenWeb(live.app, { ...ended, ...more });
-  // One of before this hour.
-  await buildOpenWeb(live.app, { ...ended, closing_at: ago(2 * hour), ended_at: ago(2 * hour) });
-  await buildOpenWeb(live.app, {
-    state: 'queued',
-    place: null,
-    waits_for: 'cloud_slot',
-    queued_at: ago(3 * hour),
-  });
-  const signals = await count();
-  expect(signals).toEqual({
-    cloud_waits_since: ago(3 * hour),
-    no_progress_in_hour: 3,
-    challenges: [{ site, place: 'cloud', sessions: 4, challenged: 1 }],
-  });
-  expect(browserAlarms(signals, now)).toEqual([
-    { signal: 'cloud_slots', level: 'pages', site: null, place: null },
-    { signal: 'no_progress', level: 'warns', site: null, place: null },
-  ]);
-  const other = { ...signals, cloud_waits_since: ago(40 * minute), no_progress_in_hour: 0 };
-  const both = joinBrowserSignals([
-    signals,
-    { ...other, challenges: [{ site, place: 'cloud', sessions: 2, challenged: 2 }] },
-  ]);
-  expect(both.challenges).toEqual([{ site, place: 'cloud', sessions: 6, challenged: 3 }]);
-  expect(browserAlarms({ ...other, challenges: both.challenges }, now)).toEqual([
-    { signal: 'cloud_slots', level: 'warns', site: null, place: null },
-    { signal: 'challenges', level: 'warns', site, place: 'cloud' },
-  ]);
 });

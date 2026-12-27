@@ -3,7 +3,13 @@
  * section 9. What stops an effect that leaves is checked again by the sender at the moment of sending, and by
  * the release step, which read the same rows. A query that fails lets nothing through: it fails the call.
  */
-import { askSupport, refuse, type Server } from '@superseo/api-contract/ops';
+import {
+  askSupport,
+  type FeatureSwitch,
+  featureSwitches,
+  refuse,
+  type Server,
+} from '@superseo/api-contract/ops';
 import type { ApiCaller } from '@superseo/api-contract/ports';
 import type { OperationEntry } from '@superseo/api-contract/registry';
 import type { Trx } from '@superseo/db';
@@ -45,6 +51,13 @@ export async function readSwitches(trx: Trx, orgId: string | null): Promise<Swit
   };
 }
 
+/**
+ * Whether a switch that is on stops this work: one of its own, or one that stops everything of the organization, as
+ * its suspension does. Whoever starts or keeps up work outside the pipeline asks this and names no switch.
+ */
+export const isStopped = ({ on }: Switches, work: NonNullable<FeatureSwitch['stops']>): boolean =>
+  featureSwitches.some(({ key, stops }) => on.has(key) && (stops === work || stops === 'everything'));
+
 /** The groups that lift a switch again, and so are never stopped by one. */
 const lifts = new Set(['switch', 'kill']);
 /** A verb that starts a run or a piece of work. A step that is running finishes, and nothing new starts. */
@@ -62,7 +75,7 @@ export function checkSwitches(
     const reason = on.get(key)?.trim() ?? '';
     return reason === '' ? '' : ` The reason: ${reason}`;
   };
-  if (server === 'main' && on.has('abuse.suspend')) {
+  if (server === 'main' && isStopped(switches, 'everything')) {
     throw refuse.paused(`This organization is suspended. ${askSupport}`);
   }
   if (caller.kind === 'person_agent' && (!hard.mcp || on.has('mcp'))) {

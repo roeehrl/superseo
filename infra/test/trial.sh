@@ -8,7 +8,8 @@
 #
 # The steps, in this order: images first people again next broken-migration unhealthy rollback secrets backup drill restore switches
 # A trial needs docker, age, git, rsync, jq, openssl, and the packages of this repository. TRIAL_DIR is its folder.
-# TRIAL_SOURCE is another copy of the repository to take the files and the images from. BUILD_CA: see build-images.sh.
+# TRIAL_SOURCE is another copy of the repository to take the files and the images from. BUILD_CA and
+# NIMERPAY_REPOSITORY_KEY_FILE: see build-images.sh.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 source="${TRIAL_SOURCE:-$(cd "$here/../.." && pwd)}"
@@ -124,6 +125,7 @@ RUNNER_ORIGIN=https://runner.superseo.localhost:8543
 ADMIN_ORIGIN=https://admin.superseo.localhost:9543
 ADMIN_API_ORIGIN=https://admin-api.superseo.localhost:9543
 DASHBOARDS_ORIGIN=https://admin.superseo.localhost:9500
+DEPLOYMENT=development
 PUBLIC_CERTIFICATES=internal
 R2_ACCOUNT=invented
 R2_BUCKET_FILES=files
@@ -326,7 +328,7 @@ if [ "${1:-}" = down ]; then down; exit; fi
 for step in "${steps[@]}"; do
   case "$step" in
     images | first | people | again | next | broken-migration | unhealthy | rollback | secrets | backup | drill | restore | switches) "$step" ;;
-    *) sed -n '2,13s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+    *) sed -n '2,14s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
   esac
 done
 title 'All of it went as it should'

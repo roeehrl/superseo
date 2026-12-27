@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type Browser, chromium, type Page } from '@playwright/test';
+import { pagesBefore } from '../../../../packages/screens/src/define/outside-pages.ts';
 import { codonic, people, staff } from '../../../../packages/testing/src/world/index.ts';
 import { sampleIds } from '../../../../packages/testing/src/world/sample/index.ts';
 import { adminScreens } from '../../../admin/src/gui/screens.ts';
@@ -31,6 +32,8 @@ interface Target {
   readonly app: AppName;
   readonly address: string;
   readonly phone: boolean;
+  /** A page before a session. Whoever has one is sent on from it. */
+  readonly before: boolean;
 }
 
 const { values, positionals } = parseArgs({
@@ -38,17 +41,46 @@ const { values, positionals } = parseArgs({
   options: {
     night: { type: 'boolean', default: false },
     sample: { type: 'boolean', default: false },
+    app: { type: 'string' },
     as: { type: 'string' },
     at: { type: 'string' },
   },
 });
 
+/** Every page of that name. The first one is taken where `--app` does not say, and that is the main app's. */
+function pagesOf(name: string): Target[] {
+  const before = (['main', 'admin'] as const).flatMap((server) =>
+    pagesBefore(server)
+      .filter((page) => page.name === name)
+      .map(({ addresses: [address = ''] }) => ({
+        name,
+        app: server === 'main' ? ('app' as const) : ('admin' as const),
+        address,
+        phone: false,
+        before: true,
+      })),
+  );
+  if (before.length > 0) return before;
+  return [
+    ...screens
+      .filter((screen) => screen.name === name)
+      .map(({ address, shell }) => ({
+        name,
+        app: 'app' as const,
+        address,
+        phone: shell === 'phone',
+        before: false,
+      })),
+    ...adminScreens
+      .filter((screen) => screen.name === name)
+      .map(({ path }) => ({ name, app: 'admin' as const, address: path, phone: false, before: false })),
+  ];
+}
+
 function find(name: string): Target {
-  const main = screens.find((screen) => screen.name === name);
-  if (main !== undefined) return { name, app: 'app', address: main.address, phone: main.shell === 'phone' };
-  const admin = adminScreens.find((screen) => screen.name === name);
-  if (admin !== undefined) return { name, app: 'admin', address: admin.path, phone: false };
-  throw new Error(`No app has a screen ${name}`);
+  const target = pagesOf(name).find(({ app }) => values.app === undefined || app === values.app);
+  if (target === undefined) throw new Error(`No ${values.app ?? 'app'} has a screen ${name}`);
+  return target;
 }
 
 /** Where the id in an address comes from: the first record of Codonic, as the sample world makes it. */
@@ -167,13 +199,19 @@ async function sideBySide(browser: Browser, name: string, width: number, height:
   await page.close();
 }
 
-/** Whose session the picture is of. The admin app is opened by the platform's own staff, the main app by members. */
-function visitorOf({ name, app }: Target): Someone {
+const nobody = 'nobody';
+
+/**
+ * Whose session the picture is of. The admin app is opened by the platform's own staff, the main app by members, and
+ * a page before a session by nobody.
+ */
+function visitorOf({ name, app, before }: Target): Someone | null {
+  if (values.as === nobody || (before && values.as === undefined)) return null;
   const theirs: Readonly<Record<string, Someone>> = app === 'admin' ? staff : people;
   const as = values.as ?? (app === 'admin' ? 'owner' : 'dana');
   const found = Object.hasOwn(theirs, as) ? theirs[as] : undefined;
   if (found === undefined)
-    throw new Error(`${name} is opened by ${Object.keys(theirs).join(', ')}, and not by ${as}`);
+    throw new Error(`${name} is opened by ${[...Object.keys(theirs), nobody].join(', ')}, and not by ${as}`);
   return found;
 }
 
@@ -190,6 +228,8 @@ async function fillFor(target: Target, platform: Platform): Promise<void> {
   await fill(platform);
 }
 
+if (values.app !== undefined && values.app !== 'app' && values.app !== 'admin')
+  throw new Error('--app is app or admin');
 if (values.at !== undefined && positionals.length > 1) throw new Error('--at is the address of one screen');
 if (process.env.WITH_LOCK_HELD === undefined)
   throw new Error('Call it as: bash scripts/screen-shot.sh <Name>');

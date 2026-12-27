@@ -19,7 +19,7 @@ import { type RawBuilder, sql } from 'kysely';
 import type { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
-import { type ApprovalRow, shownHash } from '../release/index.ts';
+import { type ApprovalRow, isInOwnThread, shownHash } from '../release/index.ts';
 import { recordOf } from '../release/rows.ts';
 import { writerOf } from '../tasks_drafts/drafts.ts';
 import { callerMayApprove } from './approvers.ts';
@@ -96,6 +96,7 @@ async function readVersions(ctx: ReadContext, ids: readonly string[]) {
       'version.run_id',
       'draft.id as draft_id',
       'draft.title',
+      'draft.answers_url',
       'newest.id as newer_id',
       'newest.version as newer_version',
       'checked.passed',
@@ -136,16 +137,38 @@ async function readPlacements(ctx: ReadContext, ids: readonly string[]) {
   if (ids.length === 0) return new Map<string, NonNullable<ShownApproval['placement']>>();
   const rows = await ctx.trx
     .selectFrom('placements')
-    .select(['id', 'approval_id', 'state', 'url', 'posted_at'])
+    .select([
+      'id',
+      'approval_id',
+      'state',
+      'url',
+      'posted_at',
+      'live_verified_at',
+      'last_checked_at',
+      'removed_at',
+      'removed_by_whom',
+      'removed_reason',
+    ])
     .where('org_id', '=', ctx.orgId)
     .where('approval_id', 'in', [...ids])
     .orderBy('posted_at', 'desc')
     .orderBy('id')
     .execute();
   return new Map(
-    rows.map(({ approval_id, id, state, url, posted_at }) => [
-      approval_id ?? '',
-      { id, state, url, posted_at },
+    rows.map((row) => [
+      row.approval_id ?? '',
+      {
+        id: row.id,
+        state: row.state,
+        url: row.url,
+        posted_at: row.posted_at,
+        seen_live_at: row.live_verified_at,
+        last_checked_at: row.last_checked_at,
+        removed:
+          row.removed_at === null
+            ? null
+            : { at: row.removed_at, by_whom: row.removed_by_whom, reason: row.removed_reason },
+      },
     ]),
   );
 }
@@ -240,6 +263,23 @@ const cancellerOf = (row: ApprovalRow): ActorRef => ({
   via: row.cancelled_via_login_id,
 });
 
+/** Whether a text is for the organization's own channel. It is looked up only where that makes another tier. */
+async function channelOf(
+  ctx: ReadContext,
+  row: ApprovalRow,
+  version: Version | undefined,
+  names: Awaited<ReturnType<typeof namesOf>>,
+): Promise<'own_channel' | 'elsewhere'> {
+  if (version === undefined || names(row, 'own_channel').text_tier === names(row).text_tier)
+    return 'elsewhere';
+  const { answers_url: url } = version;
+  const isOwn =
+    url === null
+      ? row.standing_kind !== 'reply_api'
+      : await isInOwnThread(ctx.trx, ctx.orgId, { url, account_id: row.account_id });
+  return isOwn ? 'own_channel' : 'elsewhere';
+}
+
 /** Shows some rows at once, in their order. */
 export async function showApprovals(
   ctx: ReadContext,
@@ -282,7 +322,7 @@ export async function showApprovals(
       venue_id: row.venue_id,
       account_id: row.account_id,
       mailbox_id: row.mailbox_id,
-      ...names(row),
+      ...names(row, await channelOf(ctx, row, version, names)),
       task_id: row.task_id,
       draft_id: version?.draft_id ?? null,
       draft_version_id: row.draft_version_id,

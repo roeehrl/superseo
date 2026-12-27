@@ -98,8 +98,9 @@ export function without(text: string, words: string): string {
   return `${before}${joins ? '' : ' '}${before === '' ? after.trimStart() : after}`;
 }
 
-/** Each word with the space after it, so that a space alone is never a change. */
-const wordsOf = (text: string): readonly string[] => text.match(/\s*\S+\s*/gu) ?? [];
+/** Each word and each mark after it with the space that follows, so that a space alone is never a change. */
+const wordsOf = (text: string): readonly string[] =>
+  text.match(/\s*(?:[.,;:!?]+(?=\s|$)|(?:(?![.,;:!?]+(?:\s|$))\S)+)\s*/gu) ?? [];
 const isSame = (one: string | undefined, other: string | undefined): boolean => one?.trim() === other?.trim();
 /** Over this many comparisons the middle is shown as one change: a page answers while a person reads it. */
 const most = 4_000_000;
@@ -158,7 +159,9 @@ export function compare(from: string, to: string): readonly ChangedPart[] {
 
 export const countWords = (text: string): number => text.match(/[^\s]+/gu)?.length ?? 0;
 export const countOf = (parts: readonly ChangedPart[], change: ChangedPart['change']): number =>
-  parts.filter((part) => part.change === change).reduce((sum, { text }) => sum + countWords(text), 0);
+  parts
+    .filter((part) => part.change === change)
+    .reduce((sum, { text }) => sum + (text.match(/\S*[\p{L}\p{N}]\S*/gu)?.length ?? 0), 0);
 
 export interface FileChange {
   readonly path: string;
@@ -179,6 +182,27 @@ export const fieldsOf = ({ fields }: Pick<Version, 'fields'>): readonly (readonl
   Object.entries(fields ?? {}).flatMap(([name, value]) =>
     typeof value === 'string' ? [[name, value] as const] : [],
   );
+
+export interface ChangedText {
+  /** `body`, the name of a field, or the path of a file. */
+  readonly name: string;
+  readonly parts: readonly ChangedPart[];
+}
+
+/** What changed in each text of a version: its body, its fields and its files. One that neither has is left out. */
+export function compareVersions(from: Version, to: Version): readonly ChangedText[] {
+  const textsOf = (version: Version) =>
+    new Map([
+      ...(version.body === null || version.body === '' ? [] : [['body', version.body] as const]),
+      ...fieldsOf(version),
+      ...filesOf(version).map(({ path, after }) => [path, after] as const),
+    ]);
+  const [before, after] = [textsOf(from), textsOf(to)];
+  return [...new Set([...after.keys(), ...before.keys()])].map((name) => ({
+    name,
+    parts: compare(before.get(name) ?? '', after.get(name) ?? ''),
+  }));
+}
 
 /** A fingerprint as a person compares it: its two ends. */
 export function shortPrint(fingerprint: string): string {

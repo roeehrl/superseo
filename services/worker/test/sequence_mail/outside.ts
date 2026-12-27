@@ -81,7 +81,10 @@ export function createSendingGmail(clock: { now(): Date }) {
           if (trouble instanceof Error) throw trouble;
           return trouble;
         }
-        const messages = gmail.state.mails.filter(({ labels }) => labels.includes('SENT')).map(listed);
+        const since = Number(/after:(\d+)/.exec(url.searchParams.get('q') ?? '')?.[1] ?? 0) * 1000;
+        const messages = gmail.state.mails
+          .filter(({ labels, at }) => labels.includes('SENT') && at.getTime() >= since)
+          .map(listed);
         return json({ messages, resultSizeEstimate: messages.length });
       }
       return gmail.reach(request);

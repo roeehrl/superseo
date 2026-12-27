@@ -476,6 +476,16 @@
                                   "run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
+                                  "cost_micros": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "language": { "type": ["string", "null"] },
                                   "body": { "type": ["string", "null"] },
                                   "fields": {
@@ -688,6 +698,7 @@
                                   "author_agent_type",
                                   "author_provider",
                                   "run_id",
+                                  "cost_micros",
                                   "language",
                                   "body",
                                   "fields",
@@ -1732,6 +1743,16 @@
                                   "run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
+                                  "cost_micros": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "language": { "type": ["string", "null"] },
                                   "body": { "type": ["string", "null"] },
                                   "fields": {
@@ -1944,6 +1965,7 @@
                                   "author_agent_type",
                                   "author_provider",
                                   "run_id",
+                                  "cost_micros",
                                   "language",
                                   "body",
                                   "fields",
@@ -2365,6 +2387,16 @@
                                   "run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
+                                  "cost_micros": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "language": { "type": ["string", "null"] },
                                   "body": { "type": ["string", "null"] },
                                   "fields": {
@@ -2577,6 +2609,7 @@
                                   "author_agent_type",
                                   "author_provider",
                                   "run_id",
+                                  "cost_micros",
                                   "language",
                                   "body",
                                   "fields",
@@ -3016,6 +3049,16 @@
                                   "run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
+                                  "cost_micros": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "language": { "type": ["string", "null"] },
                                   "body": { "type": ["string", "null"] },
                                   "fields": {
@@ -3228,6 +3271,7 @@
                                   "author_agent_type",
                                   "author_provider",
                                   "run_id",
+                                  "cost_micros",
                                   "language",
                                   "body",
                                   "fields",
@@ -3649,6 +3693,16 @@
                                   "run_id": {
                                     "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
                                   },
+                                  "cost_micros": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      { "type": "null" }
+                                    ]
+                                  },
                                   "language": { "type": ["string", "null"] },
                                   "body": { "type": ["string", "null"] },
                                   "fields": {
@@ -3861,6 +3915,7 @@
                                   "author_agent_type",
                                   "author_provider",
                                   "run_id",
+                                  "cost_micros",
                                   "language",
                                   "body",
                                   "fields",

@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { flagged, readChecks } from '../release/checks.ts';
 import { payloadHash } from '../release/index.ts';
-import { type Place, postsAs, readPlace } from '../release/place.ts';
+import { isInOwnThread, type Place, postsAs, readPlace, tierOn } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { momentOf } from '../release/zone.ts';
 import { assertAccount, isPromotional } from '../tasks_drafts/create.ts';
@@ -230,12 +230,17 @@ async function prepare(ctx: ReadContext, input: Input, lock = false) {
   // The admin let the platform post here as this account, so its own draft may go out. Chapter 28 section 3.
   const isSwitchedOn =
     route === 'browser' && postsAs(place, accountId, draft.answers_url === null ? 'post' : 'reply');
-  if (!isSwitchedOn && place.text_tier === 'brief_only') {
+  const { answers_url: url } = draft;
+  const isOwn =
+    place.own_channel_tier !== null &&
+    (url === null || (await isInOwnThread(ctx.trx, ctx.orgId, { url, account_id: accountId })));
+  const tier = tierOn(place, accountId, isOwn ? 'own_channel' : 'elsewhere');
+  if (!isSwitchedOn && tier === 'brief_only') {
     throw refuse.guardrail('text_tier', `${place.name} takes only what a person wrote and posts by hand.`, {
       operation: 'placement.record',
     });
   }
-  if (!isSwitchedOn && place.text_tier === 'assisted_draft' && draft.author_kind !== 'person') {
+  if (!isSwitchedOn && tier === 'assisted_draft' && draft.author_kind !== 'person') {
     throw refuse.guardrail(
       'text_tier',
       `Text for ${place.name} has to be written over by a person. Save your own version first.`,

@@ -119,6 +119,12 @@ export const connectionSchema = z.strictObject({
     set_at: timestampSchema.nullable(),
   }),
   used_for: z.array(connectionUseSchema),
+  /** The names of `used_for`, each once: one repository can be a source and give several numbers. */
+  used_names: z.array(z.string()),
+  /**
+   * The products that it serves: those of its sources and numbers, and those that its accounts and mailboxes work for,
+   * by their places, tasks, texts, posts, sequences and standing approvals.
+   */
   product_ids: z.array(idSchema),
   last_checked_at: timestampSchema.nullable(),
   last_ok_at: timestampSchema.nullable(),

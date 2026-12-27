@@ -19,7 +19,7 @@ import {
   Text,
 } from '@superseo/ui';
 import type { ReactNode } from 'react';
-import { type Draft, noonOf, type Points, placeName, type Task, type Venue, type Version } from './brief.ts';
+import { type Draft, noonOf, type Points, type Task, type Venue, type Version } from './brief.ts';
 
 const { useRead, useGo } = screenHooks('Brief');
 
@@ -35,7 +35,7 @@ export function Optional({ venue }: { venue: Venue | null }) {
           <>
             <Text>{t('brief.optional.autopost')}</Text>
             <Link href={go.to('VenueDetail', { venue: venue.id })}>
-              {t('brief.optional.rules', { venue: placeName(venue) })}
+              {t('brief.optional.rules', { venue: venue.name })}
             </Link>
           </>
         )}
@@ -99,9 +99,9 @@ export function Structure({
             )}
             <Text size="small" tone="faint">
               {venue.verification.last_verified_at === null
-                ? t('brief.structure.source_new', { venue: placeName(venue) })
+                ? t('brief.structure.source_new', { venue: venue.name })
                 : t('brief.structure.source', {
-                    venue: placeName(venue),
+                    venue: venue.name,
                     day: format.date(venue.verification.last_verified_at),
                   })}
             </Text>
@@ -279,7 +279,7 @@ export function WhyNoDraft({
             <Facts
               termWidth={96}
               items={[
-                { key: 'venue', term: t('brief.why.venue'), value: placeName(venue) },
+                { key: 'venue', term: t('brief.why.venue'), value: venue.name },
                 {
                   key: 'route',
                   term: t('brief.why.route'),

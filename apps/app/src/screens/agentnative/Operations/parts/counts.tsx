@@ -1,13 +1,16 @@
 /** What the registry holds, counted from its lines and never typed (18b section 8, row 5), and the rule it follows. */
 import { useWords } from '@superseo/screens/define';
 import { Card, Chip, Col, Eyebrow, Icon, Mono, Row, Rule, Stack, Tag, Text } from '@superseo/ui';
-import { countOf, effects, type Line, releases, releaseWords } from './line.ts';
+import { Split, type Tone } from '@superseo/ui/charts';
+import { countOf, effects, type Line, type LineList, releases, releaseWords } from './line.ts';
 
 const about = {
   READ: 'operations.counts.READ',
   WRITE: 'operations.counts.WRITE',
   DANGER: 'operations.counts.DANGER',
 } as const satisfies Record<Line['effect'], string>;
+
+const tones = { READ: 'quiet', WRITE: 'ink', DANGER: 'foul' } as const satisfies Record<Line['effect'], Tone>;
 
 export function EffectTag({ effect }: { effect: Line['effect'] }) {
   return <Tag look={effect === 'DANGER' ? 'ink' : effect === 'WRITE' ? 'shallows' : 'plain'}>{effect}</Tag>;
@@ -32,10 +35,20 @@ export function Counts({ lines }: { lines: readonly Line[] }) {
       anchor="counts"
     >
       <Stack gap={12}>
+        <Split
+          label={t('operations.counts.effect')}
+          nameWidth={72}
+          parts={effects.map((effect) => ({
+            id: effect,
+            label: effect,
+            value: countOf(lines, (line) => line.effect === effect),
+            says: count((line) => line.effect === effect),
+            tone: tones[effect],
+          }))}
+        />
         {effects.map((effect) => (
           <Row key={effect} gap={12} align="start">
             <EffectTag effect={effect} />
-            <Mono weight={600}>{count((line) => line.effect === effect)}</Mono>
             <Text size="small" tone="dim" grow>
               {t(about[effect])}
             </Text>
@@ -71,27 +84,54 @@ export function Counts({ lines }: { lines: readonly Line[] }) {
   );
 }
 
-export function TheRule() {
-  const { t } = useWords();
+type Build = LineList['build'];
+
+/** The build that was deployed last, and whether the test passed that fails one whose routes and lines differ. */
+export function Parity({ build, total }: { build: Build; total: number }) {
+  const { t, format } = useWords();
+  const passed = build?.parity_passed_at ?? null;
   return (
-    <Card title={t('operations.rule.title')} level={2}>
+    <Card
+      title={t('operations.rule.title')}
+      level={2}
+      anchor="parity"
+      actions={
+        <Chip state={passed === null ? 'plain' : 'fair'}>
+          {t(passed === null ? 'operations.rule.not_recorded' : 'operations.rule.passed')}
+        </Chip>
+      }
+      footer={
+        <Text size="small" tone="dim">
+          {build == null
+            ? t('operations.rule.no_build')
+            : passed === null
+              ? t('operations.rule.build_only', {
+                  version: build.version,
+                  released: format.dateTime(build.released_at),
+                })
+              : t('operations.rule.build', {
+                  version: build.version,
+                  passed: format.dateTime(passed),
+                  released: format.dateTime(build.released_at),
+                })}
+        </Text>
+      }
+    >
       <Stack gap={12}>
         <Text size="large" weight={600} face="title">
           {t('operations.rule.text')}
         </Text>
         <Col gap={8}>
-          {(
-            [
-              'operations.rule.routes',
-              'operations.rule.source',
-              'operations.rule.person',
-              'operations.rule.show',
-            ] as const
-          ).map((key) => (
-            <Row key={key} gap={8} align="start">
+          {[
+            t('operations.rule.routes', { total: format.number(total) }),
+            t('operations.rule.source'),
+            t('operations.rule.person'),
+            t('operations.rule.show'),
+          ].map((says) => (
+            <Row key={says} gap={8} align="start">
               <Icon name="check" size={14} tone="faint" />
               <Text size="small" grow>
-                {t(key)}
+                {says}
               </Text>
             </Row>
           ))}

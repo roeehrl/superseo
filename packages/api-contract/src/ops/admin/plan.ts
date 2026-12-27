@@ -5,20 +5,31 @@ import { observabilityLevelSchema } from '../../manifest/guardrails.ts';
 import { idSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { adminContracts, operation } from '../contract.ts';
 import { typedReasonSchema } from '../fields.ts';
-import { limitUseSchema, offeredPlanSchema, planKeySchema, planPriceSchema } from '../main/billing.ts';
+import {
+  limitUseSchema,
+  offeredPlanSchema,
+  planKeySchema,
+  planPriceSchema,
+  soldPlanKeySchema,
+} from '../main/billing.ts';
 
-/** One plan, with who is on it. */
+/**
+ * One plan, with who is on it. Its name, its limits and whether it is offered are saved here. What it costs is not:
+ * NimerPay sells it (D47), and its prices are those of the file that is sent there.
+ */
 export const planSchema = offeredPlanSchema.extend({
+  /** Of a plan that is sold and was never saved it can be one that `plan.save` does not take. */
+  key: soldPlanKeySchema,
   /** Whether an owner may ask to change to it. */
   is_offered: z.boolean(),
-  /** The price's id at the payment provider. */
-  payment_ref: z.string().nullable(),
+  /** Whether the payment provider sells it now. Whoever has a paid plan can change to it there, offered or not. */
+  is_sold: z.boolean(),
   /** The ceiling a new organization on this plan starts with (16 section 13). */
   starting_level: observabilityLevelSchema,
   /** Those on it, among the organizations that the caller may see. */
   organizations: z.int(),
   changed_by: z.string().nullable(),
-  /** Null: it was never saved, and has no limits. */
+  /** Null: it was never saved, and has no limits. Whoever pays for it does not get it before it is saved. */
   changed_at: timestampSchema.nullable(),
 });
 
@@ -34,7 +45,12 @@ export const customerLimitSchema = limitUseSchema.extend({
 export const customerPlanSchema = z.strictObject({
   org_id: idSchema,
   org_name: z.string(),
-  plan: z.strictObject({ key: planKeySchema, name: z.string(), price: planPriceSchema.nullable() }),
+  plan: z.strictObject({
+    key: planKeySchema,
+    name: z.string(),
+    /** What the organization pays for it. None: it pays nothing for the plan it is on. */
+    prices: z.array(planPriceSchema),
+  }),
   limits: z.array(customerLimitSchema),
 });
 
@@ -58,9 +74,8 @@ export default adminContracts('plan', {
           [Key in (typeof planLimits)[number]['key']]: typeof limitValue;
         },
       ),
-      price: planPriceSchema.nullable(),
+      /** Only a plan that the payment provider sells can be offered. */
       is_offered: z.boolean().default(false),
-      payment_ref: z.string().trim().min(1).max(200).nullable().default(null),
     }),
     output: planSchema,
     show: { result: { screen: 'AdminCustomers' } },

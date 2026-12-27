@@ -12,11 +12,13 @@ import {
   List,
   ListRow,
   LongList,
+  MainAside,
   NavItem,
   Progress,
   RunTree,
   Table,
   Tabs,
+  Text,
   Timeline,
   treeLines,
   UrgencyChip,
@@ -357,4 +359,21 @@ it('colours JSON and changes no letter of it', () => {
     'true',
     'null',
   ]);
+});
+
+it('puts an aside at the start, before the content that Tab then comes to, and under it where it is narrow', () => {
+  const texts = (width: 'wide' | 'medium', side?: 'start') => {
+    const { container, unmount } = draw(
+      <MainAside aside={<Text>Menu</Text>} {...(side === undefined ? {} : { side })}>
+        <Text>Content</Text>
+      </MainAside>,
+      { width },
+    );
+    const { textContent } = container;
+    unmount();
+    return textContent;
+  };
+  expect(texts('wide')).toBe('ContentMenu');
+  expect(texts('wide', 'start')).toBe('MenuContent');
+  expect(texts('medium', 'start')).toBe('ContentMenu');
 });

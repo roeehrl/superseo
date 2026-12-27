@@ -15,6 +15,7 @@ import { RefusedError } from '@superseo/api-contract/ops';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Answer } from '@superseo/api-contract/primitives';
 import type { Trx } from '@superseo/db';
+import { sql } from 'kysely';
 import { converse, promptFor, recordResults, shapesOf, type Working } from './conversation.ts';
 import type { RunAbout, RunKit, Turn, TurnDefinition, TurnEvent } from './define.ts';
 import { type DoneCalls, fullReach, kitFor } from './kit.ts';
@@ -90,6 +91,13 @@ async function waitedFor(trx: Trx, orgId: string): Promise<Set<string>> {
   );
 }
 
+/**
+ * A turn acts on what a subagent brought back. The end of a turn is nobody's result, and one that woke the next turn
+ * would do so for ever.
+ */
+const isNoTurn = sql<boolean>`not exists (select from runs as run where run.org_id = events.org_id
+  and run.id = events.record_id and run.agent_type in ('orchestrator', 'supervisor'))`;
+
 async function readEvent(trx: Trx, orgId: string, number: number): Promise<TurnEvent | null> {
   return (
     (await readEvents(trx, orgId, { after: number - 1, most: 1 })).find((event) => event.number === number) ??
@@ -100,6 +108,7 @@ async function readEvent(trx: Trx, orgId: string, number: number): Promise<TurnE
 async function readEvents(
   trx: Trx,
   orgId: string,
+  /** With `names` it is what a turn reads. */
   of: { after: number; most: number; names?: readonly string[]; productId?: string | null },
 ): Promise<TurnEvent[]> {
   let query = trx
@@ -118,7 +127,9 @@ async function readEvents(
     ])
     .where('org_id', '=', orgId)
     .where('number', '>', of.after);
-  if (of.names !== undefined) query = query.where('name', 'in', [...of.names]);
+  if (of.names !== undefined) {
+    query = query.where('name', 'in', [...of.names]).where(isNoTurn);
+  }
   if (of.productId != null) query = query.where('product_id', '=', of.productId);
   const rows = await query.orderBy('number').limit(of.most).execute();
   return rows.map((row) => ({
@@ -302,6 +313,12 @@ async function markWakes(
 ): Promise<void> {
   const kinds = listensTo(deps, event.name);
   if (kinds.length === 0) return;
+  const [read] = await readEvents(call.trx, orgId, {
+    after: event.number - 1,
+    most: 1,
+    names: [event.name],
+  });
+  if (read?.number !== event.number) return;
   for (const agent of await agentRows(call.trx, orgId)) {
     if (!kinds.includes(agent.kind) || agent.cursor >= event.number || agent.wakeAt !== null) continue;
     if (agent.kind === 'supervisor' && agent.productId !== event.product_id) continue;

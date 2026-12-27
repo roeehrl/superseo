@@ -22,13 +22,18 @@ export default screenWords('Operations', {
   'counts.agents_never': 'a person alone',
 
   // The rule
-  'rule.title': 'The rule',
+  'rule.title': 'Parity',
+  'rule.passed': 'Test passed',
+  'rule.not_recorded': 'Not recorded',
+  'rule.no_build': 'No release is recorded yet, so nothing is known of its test.',
+  'rule.build': 'Runs on every change. Passed {passed}, for version {version}, released {released}.',
+  'rule.build_only': 'Version {version}, released {released}. Whether its test passed was not recorded.',
   'rule.text': 'A feature that exists only as a button is a bug.',
-  'rule.routes': 'Each route of the API has one line here, and each line has one route.',
+  'rule.routes': '{total} lines, and a route for each. None without the other.',
   'rule.source': 'The page’s own source calls no address that has no line.',
   'rule.person':
     'Each line that waits for a person stops for an approval, and each that no agent may call names a screen.',
-  'rule.show': 'A build that breaks this does not pass its tests.',
+  'rule.show': 'A build that breaks one of these does not pass its tests.',
 
   // The named exceptions
   'never.title': 'The named exceptions',
@@ -38,6 +43,7 @@ export default screenWords('Operations', {
   },
   'never.about': 'Each of them answers an agent with the reason “never” and the link to its screen.',
   'never.in_page': 'The page itself',
+  'place.from': 'opened from {screen}',
   'never.none': 'No line of the registry is closed to agents.',
 
   // What a plain call cannot carry
@@ -83,6 +89,7 @@ export default screenWords('Operations', {
   'filter.group': 'Group',
   'filter.any_group': 'Every group',
   'filter.shown': 'Showing {shown} of {total}',
+  'filter.shown_in': 'Showing {shown} of {total} in {area}',
   'filter.clear': 'Clear the filter',
   'filter.none': 'No operation matches. Try other words, or clear the filter.',
 
@@ -122,10 +129,21 @@ export default screenWords('Operations', {
   'one.organization': 'The organization is not a field. It comes from the login.',
   'one.call': 'The call a coding agent makes',
   'one.call_about': 'An example, with the required fields. Nothing here is run.',
+  'one.call_some':
+    'An example, with the first of its fields. None is required by itself, and the operation needs some of them. Nothing here is run.',
   'one.workflow': 'Workflow tools',
   'one.level': 'Agent level needed',
   'one.route': 'Route',
   'one.open': 'Open the screen',
+  'one.open_via': 'Open it from {screen}',
+  'one.calls': 'Called in 28 days',
+  'calls.total': { one: '{count} time', other: '{count} times' },
+  'calls.person': '{count} by people in the page',
+  'calls.person_agent': '{count} by coding agents',
+  'calls.platform_agent': '{count} by the platform’s agents',
+  'calls.job': '{count} by the platform’s jobs',
+  'calls.support': '{count} by support',
+  'calls.no_people': 'A read by a person is not kept, so these are of agents alone.',
   'one.never': 'No agent can do this',
   'type.list': 'list of {of}',
   'type.or': '{first} or {second}',

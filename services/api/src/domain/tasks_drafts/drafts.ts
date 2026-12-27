@@ -18,6 +18,7 @@ import type { Selectable } from 'kysely';
 import { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { costsOf } from '../runs/costs.ts';
 
 export type VersionRow = Selectable<DraftVersions>;
 type CheckRow = Selectable<GuardrailChecks>;
@@ -216,6 +217,7 @@ function showVersion(
   checks: readonly CheckRow[],
   current: number | null,
   named: Named,
+  costs: ReadonlyMap<string, number>,
 ): ShownVersion {
   return {
     id: row.id,
@@ -226,6 +228,7 @@ function showVersion(
     author_agent_type: row.author_agent_type,
     author_provider: row.author_provider,
     run_id: row.run_id,
+    cost_micros: row.author_kind === 'platform_agent' ? (costs.get(row.run_id ?? '') ?? null) : null,
     language: row.language,
     body: row.body,
     fields: row.fields as Record<string, unknown> | null,
@@ -325,6 +328,10 @@ export async function wholeDraft(ctx: ReadContext, draft: DraftView): Promise<Fu
           .where('id', '=', draft.mail_thread_id)
           .executeTakeFirst();
   const discardedBy: ActorRef = { by: draft.discarded_by, via: draft.discarded_via_login_id };
+  const costs = await costsOf(
+    ctx,
+    versions.map(({ run_id }) => run_id),
+  );
   const named = await actorsOf(ctx, [
     writerOf(draft),
     ...versions.map(writerOf),
@@ -346,7 +353,7 @@ export async function wholeDraft(ctx: ReadContext, draft: DraftView): Promise<Fu
         ? (requests.find(({ state }) => state === 'sent_back')?.decision_note ?? null)
         : null,
     current_version: current,
-    versions: versions.map((row) => showVersion(row, checks, current, named)),
+    versions: versions.map((row) => showVersion(row, checks, current, named, costs)),
     requests: requests.map((row) => showRequest(row, named)),
     sent_at: draft.sent_at,
     discarded: draft.discarded_at === null ? null : { by: named(discardedBy), at: draft.discarded_at },

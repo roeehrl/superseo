@@ -4,6 +4,7 @@ import {
   buildBrowserProfile,
   buildBrowserSession,
   buildHandoff,
+  buildRecording,
 } from '@superseo/testing/builders/connections_browser';
 import { buildStandingApproval } from '@superseo/testing/builders/draft';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -382,6 +383,74 @@ describe('browser.handoff_return', () => {
     expect(await post()).toMatchObject({ state: 'done', approval_id: approval.id });
     expect(app.fakes.browser.asked).toHaveLength(before + 1);
     expect(await app.find('tasks', signedIn.task.id)).toMatchObject({ state: 'done' });
+  });
+
+  /** The button of an approved post was pressed, and the page said nothing. A person took the hand-off. */
+  async function unclear() {
+    const { signedIn, approval, session } = await sending();
+    await buildRecording(app.build, {
+      org_id,
+      session_id: session.id,
+      action_log: JSON.stringify([
+        {
+          n: 1,
+          at: app.clock.now().toISOString(),
+          by: 'agent',
+          what: 'press',
+          address: page,
+          outcome: 'failed',
+          reason: 'The page did not say whether it was sent',
+          cost_micros: 0,
+          frame: null,
+          once: approval.id,
+          write: { approval_id: approval.id, draft_version_id: null, submits: true },
+        },
+      ]),
+    });
+    const { id } = await operator(signedIn).ok('browser.handoff_open', {
+      session_id: session.id,
+      reason: 'outside_payload',
+    });
+    const asks = { asks_whether_sent: true };
+    expect(await app.as.member.ok('browser.handoff_take', { handoff_id: id })).toMatchObject(asks);
+    expect(await app.as.member.ok('browser.session_get', { session_id: session.id })).toMatchObject(asks);
+    const { items } = await app.as.member.ok('browser.handoff_list', {});
+    expect(items.filter((one) => one.asks_whether_sent && one.id !== id)).toEqual([]);
+    return { signedIn, approval, session, handoff_id: id };
+  }
+
+  it('asks whether a write was sent whose end the page did not say, and makes its records', async () => {
+    const { signedIn, approval, session, handoff_id } = await unclear();
+    expect(await app.as.member.refused('browser.handoff_return', { handoff_id })).toMatchObject({
+      reason: 'invalid',
+      field: 'was_sent',
+    });
+    const url = `https://${site}/posts/found`;
+    for (const input of [{ url }, { url, was_sent: false }])
+      expect(await app.as.member.refused('browser.handoff_return', { handoff_id, ...input })).toMatchObject({
+        reason: 'invalid',
+        field: 'url',
+      });
+    expect(await app.find('handoffs', handoff_id)).toMatchObject({ state: 'taken' });
+
+    const given = await app.as.member.ok('browser.handoff_return', { handoff_id, was_sent: true, url });
+    expect(given).toMatchObject({ state: 'returned', asks_whether_sent: false });
+    expect(await app.find('approvals', approval.id)).toMatchObject({ state: 'used' });
+    expect(await app.find('tasks', signedIn.task.id)).toMatchObject({ state: 'done' });
+    const { items } = await app.as.member.ok('placement.list', { task_id: signedIn.task.id });
+    expect(items).toMatchObject([{ url, state: 'recorded' }]);
+    const looked = await app.as.member.ok('browser.session_get', { session_id: session.id });
+    expect(looked).toMatchObject({ state: 'running', asks_whether_sent: false });
+  });
+
+  it('lets what was not sent be done once more', async () => {
+    const { signedIn, approval, session, handoff_id } = await unclear();
+    await app.as.member.ok('browser.handoff_return', { handoff_id, was_sent: false });
+    expect(await app.find('approvals', approval.id)).toMatchObject({ state: 'approved' });
+    expect(await app.find('tasks', signedIn.task.id)).toMatchObject({ state: 'sending' });
+    expect(await app.as.member.ok('browser.session_get', { session_id: session.id })).toMatchObject({
+      asks_whether_sent: false,
+    });
   });
 
   it('leaves a task alone that waits for an approval', async () => {

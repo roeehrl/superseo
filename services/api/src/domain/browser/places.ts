@@ -9,22 +9,27 @@ import { type BrowserRule, browserRuleShape } from '@superseo/guardrails/shapes'
 import type { ReadContext } from '../../context.ts';
 import { readSwitches } from '../../pipeline/switches.ts';
 import type { Brokers } from './brokers.ts';
+import { type Scene, sceneOfSession } from './captures.ts';
 import type { SessionRow } from './records.ts';
 import { profilesOf, readFleet, whereSignedIn } from './where.ts';
 
 export interface BrowserPlace {
-  readonly id: string;
+  /** The entry of the rulebook. Null: the demo workspace that a scene is recorded in, which is no place there. */
+  readonly id: string | null;
   readonly name: string;
   readonly url: string | null;
   readonly hosts: readonly string[];
   readonly rule: BrowserRule;
+  readonly scene?: Scene;
 }
+/** One that the rulebook has. */
+export type ListedPlace = BrowserPlace & { readonly id: string };
 
 /** The places of the rulebook, with their browser rule. A rule that cannot be read allows nothing. */
 export async function readPlaces(
   ctx: Pick<ReadContext, 'trx'>,
   ids: readonly (string | null)[],
-): Promise<BrowserPlace[]> {
+): Promise<ListedPlace[]> {
   const named = [...new Set(ids.filter((id) => id !== null))];
   if (named.length === 0) return [];
   const rows = await ctx.trx
@@ -44,6 +49,18 @@ export const hostsOf = (place: BrowserPlace): string[] =>
     rule: place.rule,
     addresses: place.url === null ? [] : [place.url],
   });
+
+/**
+ * The site of the demo data, for a session that records a scene (chapter 11 section 5.5). The plan of the scene is what
+ * lets the browser press and type there: `textWasApproved` holds each value to its steps.
+ */
+async function placeOfScene(ctx: ReadContext, session: SessionRow): Promise<BrowserPlace | undefined> {
+  const scene = await sceneOfSession(ctx, session);
+  if (scene === undefined) return undefined;
+  const hosts = hostsForTask({ venue_hosts: [], rule: { hosts: [] }, addresses: [scene.address] });
+  const rule = browserRuleShape.parse({ may_write: true });
+  return { id: null, name: 'the demo workspace', url: scene.address, hosts, rule, scene };
+}
 
 /** The place that a page of a session belongs to: that of its task first, then that of its account. */
 export async function placeOfPage(
@@ -80,11 +97,12 @@ export async function placeOfPage(
           .where('id', '=', session.account_id)
           .executeTakeFirst();
   const ids = [task?.venue_id ?? null, approval?.venue_id ?? null, account?.venue_id ?? null];
-  const places = await readPlaces(ctx, ids);
+  const listed = await readPlaces(ctx, ids);
   const host = URL.parse(address)?.hostname.toLowerCase() ?? '';
-  return ids
-    .map((id) => places.find((place) => place.id === id))
-    .find((place) => place !== undefined && isListed(host, hostsOf(place)));
+  const places = ids.every((id) => id === null)
+    ? [await placeOfScene(ctx, session)]
+    : ids.map((id) => listed.find((place) => place.id === id));
+  return places.find((place) => place !== undefined && isListed(host, hostsOf(place)));
 }
 
 /** The list of a new session. Refused when it is empty, or when it has what no session may open. */

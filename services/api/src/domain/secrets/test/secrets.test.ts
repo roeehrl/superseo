@@ -67,6 +67,13 @@ test('a ciphertext that is moved or changed does not open', async () => {
   });
 });
 
+test('an organization with no data key has nothing to open, and that is a refusal', async () => {
+  const { secrets, inOrg } = setting;
+  await expect(
+    inOrg(tidewater.id, (call) => secrets.open(call, placeA, Buffer.alloc(40))),
+  ).rejects.toMatchObject({ refusal: { reason: 'state', next: { operation: 'connection.list' } } });
+});
+
 test('two first secrets at once share one data key', async () => {
   const { secrets, inOrg } = setting;
   const places = [placeA, placeB];

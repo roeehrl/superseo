@@ -211,12 +211,12 @@ function TaskRow({
           </Stack>
         )}
         {handoff === null ? null : (
-          <Text size="small">
-            {t('main.handoff.asks', {
-              detail: handoff.detail,
-              at: format.time(handoff.lapses_at),
-            })}
-          </Text>
+          <Stack gap={2}>
+            <Text size="small">{handoff.detail}</Text>
+            <Text size="small" tone="dim">
+              {t('main.handoff.lapses', { at: format.time(handoff.lapses_at) })}
+            </Text>
+          </Stack>
         )}
         {approval === null ? null : <Because why={approval.waits_because} />}
         {approval?.second_reader_reason == null ? null : (

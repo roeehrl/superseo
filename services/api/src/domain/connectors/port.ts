@@ -52,6 +52,7 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
     instances: instancesOf(parts),
     clock,
     ids,
+    deployment: parts.config.values.DEPLOYMENT,
     async whenLost(call, lost) {
       await raiseReconnect(call, lost);
       await holdTasks(actOf(call), lost.id, 'lost');

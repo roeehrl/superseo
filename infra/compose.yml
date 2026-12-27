@@ -49,6 +49,8 @@ x-shared: &shared
   ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
   ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
   RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+  # What this machine is. The live key of the payment provider is taken in production alone.
+  DEPLOYMENT: ${DEPLOYMENT:?}
   REDIS_URL_FILE: /run/secrets/redis_url
   R2_ACCOUNT: ${R2_ACCOUNT:?}
   R2_BUCKET_FILES: ${R2_BUCKET_FILES:?}
@@ -96,6 +98,8 @@ services:
       ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
       ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
       R2_ACCOUNT: ${R2_ACCOUNT:?}
+      # Where a customer cancels a purchase, for the link on the sign-in page. Empty: nothing is sold yet.
+      CANCEL_URL: ${CANCEL_URL:-}
       PRIVATE_NETWORK: ${PRIVATE_NETWORK:?}
       PUBLIC_CERTIFICATES: ${PUBLIC_CERTIFICATES:-acme}
       ADMIN_CERTIFICATES: ${ADMIN_CERTIFICATES:-internal}

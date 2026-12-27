@@ -10,6 +10,7 @@
 !services/broker
 !services/db
 !infra/runner
+!scripts/private-packages.sh
 **/node_modules
 **/dist
 **/test

@@ -4,6 +4,7 @@
  * section 9.
  */
 import { openBox } from '@superseo/browser-protocol';
+import { buildTask } from '@superseo/testing/builders/plans';
 import { buildAccount } from '@superseo/testing/builders/venue';
 import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,7 @@ afterAll(() => live.close());
 afterEach(async () => {
   await switchOff(live.app, 'cloud_signed_in');
   await switchOff(live.app, 'kill.browser');
+  await switchOff(live.app, 'abuse.suspend');
   await endAll(live);
   await live.stopBrokers();
 });
@@ -163,11 +165,23 @@ describe('placing', () => {
     await live.port.wake(org_id);
     await inState(third, 'running');
 
-    const signedIn = await onRunner('One at a time');
-    const next = await openFor({ ...signedIn, task: (await buildSignedIn(live.app)).task } as never).catch(
-      () => null,
-    );
-    if (next !== null) await live.until(async () => (await session(next))?.waits_for === 'account');
+    const { account, venue, product, id: now, runner_id } = await onRunner('One at a time');
+    const task = await buildTask(live.app.build, {
+      org_id,
+      product_id: product.id,
+      venue_id: venue.id,
+      account_id: account.id,
+      kind: 'communities.community_post',
+      state: 'preparing',
+      route: 'browser',
+    });
+    const next = await open({ task_id: task.id, account_id: account.id });
+    await live.pass(6_000);
+    expect(await session(next)).toMatchObject({ state: 'queued', waits_for: 'account' });
+    await live.app.as.member.ok('browser.session_close', { session_id: now });
+    await live.port.wake(org_id);
+    await inState(next, 'running');
+    expect(await session(next)).toMatchObject({ account_id: account.id, runner_id });
   });
 
   it('fails a session whose browser does not come up, and frees the place', async () => {
@@ -387,6 +401,27 @@ describe('what stops everything at once', () => {
 
     await switchOff(live.app, 'kill.browser');
     await live.port.wake('*');
+    await inState(waiting, 'running');
+  });
+
+  it('the suspension of an organization does the same, whoever waits for a place', async () => {
+    const { id, machine, profile } = await onRunner('Suspended');
+    const held = machine.sessions.get(id);
+    if (held !== undefined) held.cookies_changed = true;
+    const { task } = await buildOpenWeb(live.app, { state: 'finished' });
+    const { id: waiting } = await live.app.as.member.ok('browser.session_open', { task_id: task.id });
+    await live.app.staff.owner.ok('abuse.suspend', { org_id, reason: 'It sends spam' });
+    // Nobody wakes the browser side: the event of the suspension does, or the clock.
+    await live.passUntil(async () => (await session(id))?.state === 'stopped', 30_000);
+    expect(await session(id)).toMatchObject({ end_reason: 'switch' });
+    expect(await live.app.find('browser_profiles', profile.id)).toMatchObject({ revision: 2 });
+    await cloudOf(live);
+    await live.port.wake(org_id);
+    await live.until(async () => (await session(waiting))?.waits_for === 'switch');
+    await live.pass(6_000);
+    expect(await session(waiting)).toMatchObject({ state: 'queued' });
+    await switchOff(live.app, 'abuse.suspend');
+    await live.port.wake(org_id);
     await inState(waiting, 'running');
   });
 

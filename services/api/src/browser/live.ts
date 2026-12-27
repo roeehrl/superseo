@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from '@fastify/websocket';
 import { type MainRole, mainRoleReaches } from '@superseo/api-contract/manifest/access';
-import { refuse } from '@superseo/api-contract/ops';
+import { askSupport, refuse } from '@superseo/api-contract/ops';
 import type { PersonCaller } from '@superseo/api-contract/ports';
 import {
   closeCodes,
@@ -24,6 +24,7 @@ import {
 import { sql } from 'kysely';
 import { type BrokerPlace, browserChannels, NoBrokerError, placeOf } from '../domain/browser/brokers.ts';
 import { keepingOf } from '../domain/browser/keeping.ts';
+import { isStopped, readSwitches } from '../pipeline/switches.ts';
 import { databaseCaller, namedBy } from '../pipeline/who.ts';
 import { type BrowserParts, inOrg } from './parts.ts';
 
@@ -67,7 +68,7 @@ export function createLiveViews(parts: BrowserParts) {
   const open = new Set<{ end(why: Extract<ToViewer, { t: 'ended' }>['why']): void; done: Promise<void> }>();
 
   /** The person as they are now, and the session as they may see it. A string: why they see nothing. */
-  async function look(whose: PassFor): Promise<Seen | 'not_allowed' | 'session_over'> {
+  async function look(whose: PassFor): Promise<Seen | 'not_allowed' | 'suspended' | 'session_over'> {
     const caller = databaseCaller(callerFrom(whose), whose.org_id);
     return database.transaction(
       caller,
@@ -84,6 +85,8 @@ export function createLiveViews(parts: BrowserParts) {
         const needs = whose.mode === 'replay' ? 'member' : 'viewer';
         if (member === undefined || !member.is_signed_in) return 'not_allowed';
         if (!mainRoleReaches(member.role as MainRole, needs)) return 'not_allowed';
+        // No operation of a suspended organization answers, and neither does its live view (25 section 12).
+        if (isStopped(await readSwitches(trx, whose.org_id), 'everything')) return 'suspended';
         const session = await trx
           .selectFrom('browser_sessions')
           .select(['state', 'runner_id'])
@@ -200,7 +203,7 @@ export function createLiveViews(parts: BrowserParts) {
     async function lookOnce(): Promise<void> {
       const now = await look(whose);
       if (over.aborted) return;
-      if (typeof now === 'string') return end(now);
+      if (typeof now === 'string') return end(now === 'suspended' ? 'not_allowed' : now);
       if (!isNoted) {
         await noteWatching(whose);
         isNoted = true;
@@ -413,6 +416,7 @@ export function createLiveViews(parts: BrowserParts) {
           'browser.recording_list',
         );
       }
+      if (seen === 'suspended') throw refuse.paused(`This organization is suspended. ${askSupport}`);
       if (seen === 'not_allowed') throw refuse.notFound('browser session');
       if (mode === 'replay' && seen.place === 'cloud') {
         throw refuse.state(

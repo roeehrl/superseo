@@ -176,9 +176,9 @@ export function Organizations({
       }
     >
       <Stack gap={0}>
-        <Card ground="none">
+        <Col pad={16}>
           <Filters plans={plans} />
-        </Card>
+        </Col>
         <ListReading
           read={list}
           empty={

@@ -308,6 +308,8 @@ describe('research.verify for a reviewer’s question', () => {
     expect(row?.evidence).toMatchObject([
       { url, read_on: today, quote: 'The subtitle has 30 characters too' },
     ]);
+    const key = knowledgeCaptureKey(row?.origin_run_id ?? proposal.id, { url, read_on: today });
+    expect(world.app.fakes.files.kept.get(key)?.body.toString()).toContain(docs);
     const note = row?.diff.note;
     await run('research.verify', { learning_proposal_id: proposal.id });
     expect((await proposals())[0]?.diff.note).toBe(note);

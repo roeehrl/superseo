@@ -372,9 +372,13 @@ async function seedReleases(kit: Kit): Promise<void> {
     });
   await released('server', '0.20.1', 14, '16:20', 'The daily digest and its times');
   await released('server', '0.20.2', 9, '17:02', 'Two store reports with one segment each');
-  await released('server', '0.20.1', 8, '09:15', 'Back: a report was read twice', { is_rollback: true });
+  await released('server', '0.20.1', 8, '09:15', 'Back: a report was read twice', {
+    is_rollback: true,
+    parity_passed_at: moment(14, '15:58'),
+  });
   await released('server', '0.21.0', 1, '18:04', 'Who may approve is told on every request', {
     migrations: ['0190_example'],
+    parity_passed_at: moment(1, '17:41'),
   });
   await released('web', '0.21.0', 1, '18:06', 'The page of the weekly review');
   await released('phone', '0.21.0', 1, '18:30', 'Notices open the exact text');

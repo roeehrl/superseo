@@ -136,6 +136,13 @@ export const shell = {
   'shell.admin.tag': 'ADMIN',
   'shell.admin.platform': 'Platform',
 
+  // An organization that the platform suspended
+  'shell.suspended.title': '{organization} is suspended',
+  /** Where the organization has no name that this page knows. */
+  'shell.suspended.yours': 'Your organization',
+  'shell.suspended.about': 'All of its work is stopped, and nothing is deleted.',
+  'shell.suspended.again': 'Look again',
+
   // The top bar
   'shell.top.search': 'Search, or run any operation',
   'shell.top.search_admin': 'Search the screens, or run any operation',

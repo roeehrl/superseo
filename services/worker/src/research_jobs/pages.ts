@@ -36,7 +36,10 @@ export interface KeptPage {
  * its reading, and with the run, or the item of a "still true", these are the whole key: no row has to hold it.
  */
 export const knowledgeCaptureKey = (
-  /** `origin_run_id` of a proposal, or the id of an item that was found still true. */
+  /**
+   * Of a proposal its `origin_run_id`, or its own id where no run made it. Of an item that was found still true, the
+   * id of the item.
+   */
   readBy: string,
   { url, read_on }: { readonly url: string; readonly read_on: string },
 ): string => `platform/knowledge/${readBy}/${shortHash(url.replace(/\/$/, ''))}-${read_on}.txt`;

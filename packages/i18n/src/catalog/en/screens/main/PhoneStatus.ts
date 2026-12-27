@@ -37,6 +37,7 @@ export default screenWords('PhoneStatus', {
   // Runs alone
   'alone.title': 'Runs alone until',
   'alone.nothing': 'Nothing goes out by itself now.',
+  'alone.no_end': 'Work goes on by itself, and nothing that runs has an end.',
   'alone.standing': 'Standing approvals',
   'alone.counts': '{active} active · {paused} paused · {proposed} proposed',
 

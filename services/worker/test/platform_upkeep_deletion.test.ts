@@ -22,8 +22,7 @@ import {
   credential as blueskyCredential,
   mina,
 } from '../../../packages/connectors/test/bluesky.recordings.ts';
-import { createJobContext } from '../src/context.ts';
-import { classNoteKey, organizationNoteKey, repeatDeletions } from '../src/platform_upkeep_jobs/deletions.ts';
+import { classNoteKey, organizationNoteKey } from '../src/platform_upkeep_jobs/deletions.ts';
 import { connectProvider } from '../src/testing.ts';
 import { createWorld, day, hour, minute, outcomes, type World } from './platform_upkeep/world.ts';
 
@@ -38,13 +37,20 @@ const noted = (key: string) => {
   const file = world.worker.backups.kept.get(key);
   return file === undefined ? null : JSON.parse(file.body.toString('utf8'));
 };
-const context = () =>
-  createJobContext(world.worker.worker.services, {
-    kind: 'restore.reconcile',
-    jobId: '1',
-    attempt: 1,
-    signal: new AbortController().signal,
-  });
+/** What the operator starts after a restore. */
+const reconcile = async () => {
+  await world.worker.add('restore.reconcile');
+  return outcomes(await world.workThrough(), 'restore.reconcile');
+};
+
+/** A session ends 14 days after its last use, and some tests move the clock past that. */
+async function renewSessions(): Promise<void> {
+  const now = world.app.clock.now();
+  await query('update sessions set signed_in_at = $1, last_used_at = $1, expires_at = $2', [
+    now,
+    new Date(now.getTime() + 30 * day),
+  ]);
+}
 
 beforeAll(async () => {
   world = await createWorld();
@@ -56,7 +62,7 @@ beforeEach(async () => {
   // What is made in a test is there before it is asked for.
   await world.app.clock.advance(1_000);
   // To delete an organization, a person has just signed in.
-  await query('update sessions set signed_in_at = $1', [world.app.clock.now()]);
+  await renewSessions();
 });
 
 async function approved(name: 'org.data_delete' | 'org.delete', input: object): Promise<string> {
@@ -72,7 +78,7 @@ const logged = async (approval_id: string) =>
   (
     await query(
       `select org_id, about_org_id, operation, outcome, details - 'approval_id' as details from audit_log
-       where job_kind = 'data.delete' and details ->> 'approval_id' = $1 order by at, id`,
+       where job_kind = 'data.delete' and details ->> 'approval_id' = $1 order by at, details ->> 'step' nulls last, id`,
       [approval_id],
     )
   ).map(({ org_id: own, about_org_id, ...row }) => ({ ...row, org: own, about: about_org_id }));
@@ -189,6 +195,7 @@ describe('data.delete of a class', () => {
     ]);
     expect(await world.app.find('recordings', one.id)).toMatchObject({ state: 'stored' });
     await world.worker.pool.query('delete from graphile_worker._private_jobs');
+    await world.app.clock.advance(minute);
     expect(await again(id)).toEqual(['done']);
     expect(await world.app.find('recordings', one.id)).toMatchObject({ state: 'deleted' });
     expect((await logged(id)).map(({ outcome }) => outcome)).toEqual(['failed', 'ok']);
@@ -272,12 +279,11 @@ describe('after a restore', () => {
     });
     await clock.advance(1_000);
     const since = await buildLead(build, { org_id, product_id: product.id, created_at: clock.now() });
-    const done = await repeatDeletions(context());
-    expect(done.organizations).toBe(0);
-    expect(done.rows).toBeGreaterThan(0);
+    expect(await reconcile()).toEqual(['done']);
     expect(await world.app.find('leads', back.id)).toBeUndefined();
     expect(await world.app.find('leads', since.id)).toBeDefined();
-    expect(await repeatDeletions(context())).toEqual({ organizations: 0, rows: 0 });
+    expect(await reconcile()).toEqual(['done']);
+    expect(await world.app.find('leads', since.id)).toBeDefined();
   });
 });
 
@@ -306,6 +312,7 @@ describe('what ends outside before an organization goes', () => {
     world.asked.filter(({ url }) => url.includes('/oauth2/revoke')).map(({ body }) => body);
 
   beforeAll(async () => {
+    await renewSessions();
     const [connector] = await query("select id from provider_apps where provider = 'nimerpay'");
     await world.app.staff.owner.ok('connector.key_set', {
       connector_id: connector.id,
@@ -340,6 +347,8 @@ describe('what ends outside before an organization goes', () => {
       });
     return { id, approve, isThere, x };
   }
+  const credentialsOf = async (connection_id: string) =>
+    (await query('select 1 from connection_secrets where connection_id = $1', [connection_id])).length;
   const work = async () => outcomes(await world.workThrough(), 'data.delete');
 
   it('ends the paid plan with the approval as the key, and only then deletes', async () => {
@@ -431,7 +440,10 @@ describe('what ends outside before an organization goes', () => {
     const one = await mill();
     // As `connection.disconnect` leaves it until its own job has run.
     const removed = await one.x('removed');
-    await query("update connections set state = 'removed' where id = $1", [removed]);
+    await query("update connections set state = 'removed', removed_at = $2 where id = $1", [
+      removed,
+      world.app.clock.now(),
+    ]);
     await one.x('healthy');
     await one.approve();
     world.answer(() => new Response(''));
@@ -448,11 +460,12 @@ describe('what ends outside before an organization goes', () => {
   it('asks a provider that is down for four tries, no other twice, and writes down what stays', async () => {
     const one = await mill();
     const ended = await one.x('up');
-    await one.x('down');
+    const down = await one.x('down');
     const approval_id = await one.approve();
     world.answer(({ body }) => new Response('', { status: String(body).endsWith('-of-up') ? 200 : 503 }));
     expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
-    expect(await world.app.find('connections', ended)).toMatchObject({ state: 'removed' });
+    expect(await credentialsOf(ended)).toBe(0);
+    expect(await credentialsOf(down)).toBe(1);
     for (const wait of [minute, 5 * minute]) {
       await world.app.clock.advance(wait);
       expect(await work()).toEqual(['tried_again']);
@@ -470,6 +483,40 @@ describe('what ends outside before an organization goes', () => {
         details: { step: 'access_stays', access_stays: 1, providers: ['x'] },
       },
       { operation: 'customer.delete', details: {} },
+    ]);
+  }, 30_000);
+
+  it('says that a connection is lost whose access was ended for a deletion that failed', async () => {
+    const one = await mill();
+    const connection_id = await one.x('one');
+    const approval_id = await one.approve();
+    world.answer(() => new Response(''));
+    const notDone = () => world.app.fakes.files.fail();
+    const waits = [minute, 5 * minute, 30 * minute, 2 * hour, ...Array.from({ length: 14 }, () => day)];
+    notDone();
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
+    const row = () => world.app.find('connections', connection_id);
+    expect(await credentialsOf(connection_id)).toBe(0);
+    // Nobody is told of a loss while the organization is still about to go, and no check fails for it.
+    expect(await row()).toMatchObject({ state: 'healthy' });
+    expect((await row())?.next_check_at?.getTime()).toBeGreaterThan(
+      world.app.clock.now().getTime() + 14 * day,
+    );
+    const ends: string[] = [];
+    for (const wait of waits) {
+      await world.app.clock.advance(wait);
+      notDone();
+      ends.push(...(await work()));
+    }
+    expect(ends.at(-1)).toBe('failed');
+    expect(revoked()).toHaveLength(2);
+    expect(await one.isThere()).toBe(true);
+    expect(await row()).toMatchObject({
+      state: 'lost',
+      state_reason: expect.stringContaining('to delete the organization'),
+    });
+    expect(await logged(approval_id)).toMatchObject([
+      { outcome: 'failed', org: null, about: one.id, details: { step: 'failed' } },
     ]);
   }, 30_000);
 });
@@ -501,6 +548,7 @@ describe('data.delete of an organization', () => {
       (entry) => entry.about_org_id === mill && entry.job_kind === 'data.delete',
     );
     expect(line).toMatchObject({ outcome: 'ok', details: { approval_id: id } });
+    await query('delete from connections where id = $1', [ours.id]);
   });
 
   it('ends the access at the providers, removes files and rows, and may run again', async () => {
@@ -535,7 +583,7 @@ describe('data.delete of an organization', () => {
       values: { external_id: mina.did, host: 'bsky.social' },
     });
     const id = await approved('org.delete', {});
-    // One provider ends the access, and one does not answer, which holds it up for 36 minutes.
+    // One provider ends the access. The other can end only a part of it, so nothing waits for its answer.
     world.answer(({ url }) => new Response('', { status: url.includes('/oauth2/revoke') ? 200 : 503 }));
     const told: unknown[] = [];
     // The way to the runners, of which the fake of the browser has none.
@@ -546,13 +594,7 @@ describe('data.delete of an organization', () => {
         return true;
       },
     });
-    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['tried_again']);
-    expect(told).toEqual([]);
-    for (const wait of [minute, 5 * minute, 30 * minute]) {
-      expect(await app.find('organizations', org_id)).toBeDefined();
-      await app.clock.advance(wait);
-      await world.workThrough();
-    }
+    expect(outcomes(await world.workOn('data.delete'), 'data.delete')).toEqual(['done']);
     expect(told).toEqual([
       { runner_id: runner.id, message: { kind: 'profile_reset', profile_id: profile.id } },
     ]);
@@ -576,8 +618,8 @@ describe('data.delete of an organization', () => {
 
     // A backup of the night before has the organization back.
     await query(`insert into organizations (id, name) values ($1, 'Codonic')`, [org_id]);
-    expect(await repeatDeletions(context())).toMatchObject({ organizations: 1 });
+    expect(await reconcile()).toEqual(['done']);
     expect(await app.find('organizations', org_id)).toBeUndefined();
-    expect(await repeatDeletions(context())).toEqual({ organizations: 0, rows: 0 });
+    expect(await reconcile()).toEqual(['done']);
   });
 });

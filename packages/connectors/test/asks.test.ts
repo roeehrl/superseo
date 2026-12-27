@@ -16,6 +16,14 @@ import { ConnectorError } from '../src/core/errors.ts';
 import { formerNamesOf, withFormerNames } from '../src/core/former-names.ts';
 import { loadConnectors } from '../src/core/load.ts';
 import { createConnectorPort } from '../src/core/port.ts';
+import {
+  customerId,
+  deleted,
+  madeSecret,
+  subscription,
+  subscriptionAnswer,
+  subscriptionId,
+} from './nimerpay.recordings.ts';
 import { consentConnector, keyConnector } from './sample.ts';
 import { app, createSetting, type Setting, status } from './setting.ts';
 
@@ -498,39 +506,80 @@ describe('a write with no connection', () => {
     expect(asked).toHaveLength(2);
   });
 
+  const payments = { api_key: 'np_test_marker_payment', webhook_secret: madeSecret('marker') };
+  const ending = {
+    provider: 'nimerpay',
+    connection_id: null,
+    method: 'cancel_subscription',
+    args: { system: 'sandbox', subscription: subscriptionId, when: 'period_end' },
+    key: 'the-approval',
+  } as const;
+
   test('goes to the payment provider with the key of the platform, and is asked again after a crash', async () => {
     const { host, asked, apps } = setting;
-    const request = {
-      provider: 'nimerpay',
-      connection_id: null,
-      method: 'subscription.end',
-      args: { customer: 'cus_1' },
-      key: 'the-approval',
-    };
-    const over = {
-      next_invoice: null,
-      period_ends_on: '2027-02-01',
-      ends_with_period: true,
-      needs_card: false,
-    };
-    expect((await caught(host.write(orgId, request))).kind).toBe('not_connected');
-    apps.set(
-      'nimerpay@',
-      app(JSON.stringify({ api_key: 'marker-payment-key', api_host: 'api.payments.example' })),
-    );
+    expect((await caught(host.write(orgId, ending))).kind).toBe('not_connected');
+    apps.set('nimerpay@', app(JSON.stringify(payments)));
     setting.provider(() => status(500));
-    expect(await caught(host.write(orgId, request))).toMatchObject({ kind: 'unavailable' });
-    setting.provider(() => over);
-    expect((await setting.drive(host.write(orgId, request))).answer).toEqual(over);
+    expect(await caught(host.write(orgId, ending))).toMatchObject({ kind: 'unavailable' });
+    setting.provider(() => ({ environment: 'sandbox', data: subscription }));
+    expect((await setting.drive(host.write(orgId, ending))).answer).toEqual(subscriptionAnswer);
     expect(asked).toMatchObject([
       {
-        method: 'DELETE',
-        url: 'https://api.payments.example/v1/customers/cus_1/subscription',
-        token: 'marker-payment-key',
+        method: 'POST',
+        url: `https://sandbox.billing.office.codonic.dev/api/v1/subscriptions/${subscriptionId}/cancel`,
+        token: payments.api_key,
       },
     ]);
-    await host.write(orgId, request);
+    await host.write(orgId, ending);
     expect(asked).toHaveLength(1);
+  });
+
+  test('takes the key from before the change only where that is of the system that is asked', async () => {
+    const { host, asked, apps } = setting;
+    const next = { ...payments, api_key: 'np_live_marker_payment' };
+    apps.set('nimerpay@', app(JSON.stringify(next), { previous: JSON.stringify(payments) }));
+    setting.provider(() => ({ environment: 'sandbox', data: subscription }));
+    await setting.drive(host.write(orgId, { ...ending, key: 'of the sandbox' }));
+    expect(asked).toMatchObject([{ token: payments.api_key }]);
+    const live = { ...ending, args: { ...ending.args, system: 'live' }, key: 'of the live one' };
+    // This program is no production, so the live key opens nothing, and the other one is of the sandbox.
+    expect((await caught(host.write(orgId, live))).kind).toBe('app_refused');
+    expect(asked).toHaveLength(1);
+    apps.set('nimerpay@', app(JSON.stringify(payments)));
+  });
+
+  test('is made for no organization too, where the key of the provider is enough', async () => {
+    const { host, asked, apps } = setting;
+    apps.set('nimerpay@', app(JSON.stringify(payments)));
+    setting.provider(() => ({ environment: 'sandbox', data: deleted }));
+    const forgetting = {
+      provider: 'nimerpay',
+      connection_id: null,
+      method: 'delete_customer',
+      args: { system: 'sandbox', organization_id: codonic.id },
+      key: 'customer.delete',
+    } as const;
+    const kept = async () =>
+      (await owner("select count(*)::int as n from idempotency_keys where caller = 'connector:nimerpay'"))
+        .rows[0];
+    const before = await kept();
+    const { answer, repeated } = await setting.drive(host.write(null, forgetting));
+    expect([answer, repeated]).toMatchObject([{ id: customerId }, false]);
+    // Nothing of ours remembers it, so it is sent again, and NimerPay knows it by its key.
+    await setting.drive(host.write(null, forgetting));
+    expect(asked).toHaveLength(2);
+    setting.provider(() => status(503));
+    expect((await caught(host.write(null, forgetting))).kind).toBe('unavailable');
+    expect(await kept()).toEqual(before);
+
+    setting.provider(() => new Response(null, { status: 202 }));
+    const args = { host: 'www.shop.example', key: 'a1b2c3d4e5f60718', urls: ['https://www.shop.example/a'] };
+    const submit = { provider: 'indexnow', connection_id: null, method: 'submit', args, key: 'nobody' };
+    await expect(host.write(null, submit)).rejects.toThrow('could happen twice');
+    const of = { connection_id: await connect(), method: 'reply', args: {}, key: 'nobody' };
+    setting.asked.length = 0;
+    await expect(host.write(null, of)).rejects.toThrow('belongs to an organization');
+    expect(setting.asked).toEqual([]);
   });
 
   test('is refused where a customer connects their own', async () => {

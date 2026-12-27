@@ -11,7 +11,7 @@ import { taskStateSchema } from '../../manifest/machines/task.ts';
 import { queueGroupSchema } from '../../manifest/task-kinds.ts';
 import { dateSchema, idSchema, microsSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
-import { actorSchema, pageFields, pageOf, typedReasonSchema } from '../fields.ts';
+import { actorSchema, gateStandingSchema, pageFields, pageOf, typedReasonSchema } from '../fields.ts';
 
 const actSchema = z.strictObject({ by: actorSchema.nullable(), at: timestampSchema });
 
@@ -113,6 +113,21 @@ export const auditSchema = z.strictObject({
     not_applicable: z.int(),
     could_not_check: z.int(),
   }),
+});
+
+/** One of the Core Web Vitals at the 75th percentile of real visitors, over 28 days. Chapter 09 section 5.1. */
+export const feltSpeedSchema = z.strictObject({
+  site: z.string(),
+  device: z.enum(['phone', 'desktop']),
+  measure: z.enum(['largest_paint', 'interaction', 'layout_shift']),
+  /** Milliseconds, and for the layout shift a number without one. Null: Google has too few visitors to say. */
+  value: z.number().nullable(),
+  good_up_to: z.number(),
+  is_good: z.boolean().nullable(),
+  source: z.string(),
+  last_day: dateSchema.nullable(),
+  /** For `metric.lineage`. */
+  lineage: z.string(),
 });
 
 /** A pull request beside what it is about. `source.pull_request_get` has the rest. */
@@ -597,6 +612,11 @@ export default mainContracts('source', {
       findings_total: z.int(),
       /** What one more would cost: the middle of the last ones, or else the most that one may cost. */
       estimate: z.strictObject({ cost_micros: microsSchema, from_audits: z.int() }),
+      /**
+       * Speed as visitors felt it, of each site as a whole: chapter 18a section 10.1. The findings say which pages are
+       * over. Empty: no site of the product was read at Google yet, or the audit is of another engine.
+       */
+      speed: z.array(feltSpeedSchema),
     }),
   }),
 
@@ -842,7 +862,14 @@ export default mainContracts('source', {
       kinds: z.array(installPathKindSchema).min(1).optional(),
       states: z.array(installPathStateSchema).min(1).optional(),
     }),
-    output: pageOf(installPathSchema),
+    output: pageOf(
+      installPathSchema.extend({
+        /** What the registry asks of a project before it takes it in (12 section 5.3). Null: it asks for nothing. */
+        rule: z.string().nullable(),
+        /** The part of it that the numbers of the repository do not meet. Null: they do, or no number decides. */
+        gate: gateStandingSchema.nullable(),
+      }),
+    ),
   }),
 
   'source.install_save': operation({

@@ -87,20 +87,28 @@ export function createPage(options: {
       const tab = tabs.front;
       const stood = await standing(tab.session);
       tab.blocked = null;
+      const isBlank = () => tabs.front.url === 'about:blank';
       let failed: string | undefined;
-      try {
-        const answer = await cdp.send(
-          'Page.navigate',
-          { url: address, transitionType: 'link' },
-          tab.session,
-          40_000,
-        );
-        failed = answer.errorText;
-      } catch (error) {
-        if (!(error instanceof CdpError)) throw error;
-        failed = 'the address was not taken';
+      // The first page of a new browser can be lost to the empty one that the browser itself was still opening. It
+      // says that the opening was cancelled, and what stands there then is nothing.
+      for (let tries = 1; tries <= 2; tries += 1) {
+        failed = undefined;
+        try {
+          const answer = await cdp.send(
+            'Page.navigate',
+            { url: address, transitionType: 'link' },
+            tab.session,
+            40_000,
+          );
+          failed = answer.errorText;
+        } catch (error) {
+          if (!(error instanceof CdpError)) throw error;
+          failed = 'the address was not taken';
+        }
+        await tabs.settle();
+        if (tab.blocked !== null || !isBlank() || (failed !== undefined && failed !== 'net::ERR_ABORTED'))
+          break;
       }
-      await tabs.settle();
       if (tab.blocked !== null || failed === 'net::ERR_BLOCKED_BY_ADMINISTRATOR') {
         const reason = tab.blocked ?? 'This page goes on to a site that is not on the list of this task';
         // The browser's own policy saw it first, and shows a page of its own in place of the one before.
@@ -114,7 +122,7 @@ export function createPage(options: {
       if (failed !== undefined && failed !== 'net::ERR_ABORTED') {
         throw new NotOpenedError(`${hostOf(address)} did not open: ${failed.replace(/^net::/, '')}`);
       }
-      if (tabs.front.url.startsWith('chrome-error:')) {
+      if (tabs.front.url.startsWith('chrome-error:') || isBlank()) {
         throw new NotOpenedError(`${hostOf(address)} did not open`);
       }
     },

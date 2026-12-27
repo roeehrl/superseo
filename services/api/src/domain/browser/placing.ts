@@ -6,9 +6,10 @@
 import { randomBytes } from 'node:crypto';
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import { type SessionToOpen, sealBox, sessionLimits } from '@superseo/browser-protocol';
-import type { Trx } from '@superseo/db';
+import { planLimit, type Trx } from '@superseo/db';
+import { hostsForTask } from '@superseo/guardrails/browser';
 import { sql } from 'kysely';
-import type { Switches } from '../../pipeline/switches.ts';
+import { isStopped, type Switches } from '../../pipeline/switches.ts';
 import { readRunnerPolicy } from '../fleet/policy.ts';
 import type { Secrets } from '../secrets/secrets.ts';
 import { sealedEntriesForSession } from '../secrets/vault.ts';
@@ -79,11 +80,33 @@ async function takeCloudSlot({ call, connected }: Placing): Promise<boolean> {
   return (rows[0]?.used ?? most) < most;
 }
 
+/**
+ * Whether the plan lets one more session of the organization run (chapter 25 section 14). It waits, and is not refused:
+ * the next place is free as soon as one of them has ended. Two that start at once wait for each other here, as they do
+ * for `checkRoom`, whose lock it is.
+ */
+async function hasRoomOnPlan({ call }: Placing): Promise<boolean> {
+  const orgId = call.orgId ?? '';
+  const key = 'browser_sessions_at_once';
+  const most = await planLimit(call.trx, orgId, key);
+  if (most === null) return true;
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`limit ${orgId} ${key}`}, 0))`.execute(call.trx);
+  const { count } = await call.trx
+    .selectFrom('browser_sessions')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('org_id', '=', orgId)
+    .where('state', 'in', ['starting', 'running', 'handoff', 'closing'])
+    .executeTakeFirstOrThrow();
+  return Number(count) < most;
+}
+
 async function choose(placing: Placing, session: SessionRow): Promise<Chosen> {
   const { call, switches } = placing;
   const now = call.clock.now();
-  if (switches.on.has('kill.browser')) return waits('switch');
+  if (isStopped(switches, 'browser')) return waits('switch');
   if (session.start_after !== null && session.start_after > now) return waits('start_after');
+  // None of the words that a session waits for is that of the plan, so it says none.
+  if (!(await hasRoomOnPlan(placing))) return waits(null);
   const inCloud = async (profile: ProfileOf | null, since: Date | null = null): Promise<Chosen> => {
     if (profile !== null && !switches.on.has('cloud_signed_in')) return waits('switch', since);
     if (!(await takeCloudSlot(placing))) return waits('cloud_slot', since);
@@ -265,12 +288,18 @@ export async function tryStart(
   const broker = connected.get(place);
   if (broker === undefined) throw new Error(`${place} was chosen and is not connected`);
   const { policy } = await readRunnerPolicy(call.trx);
+  const capture = chosen.place === 'cloud' ? await captureFor(call, session) : undefined;
+  // A scene is recorded where its demo data is, and nowhere else of the product.
+  const allow_list =
+    capture === undefined
+      ? session.allow_list
+      : hostsForTask({ venue_hosts: [], rule: { hosts: [] }, addresses: [capture.address] });
   const pass = await secrets.signPass(
     {
       aud: place,
       org_id,
       session_id: session.id,
-      allow_list: session.allow_list,
+      allow_list,
       profile_id: profile?.id ?? null,
     },
     policy.pass_seconds,
@@ -282,6 +311,7 @@ export async function tryStart(
     from: ['queued'],
     to: 'starting',
     set: {
+      allow_list,
       place: chosen.place,
       runner_id,
       runner_offline_since: chosen.runner_offline_since,
@@ -331,7 +361,6 @@ export async function tryStart(
           ({ kind }) => kind !== 'totp_seed' || usesSeed,
         )
       : [];
-  const capture = chosen.place === 'cloud' ? await captureFor(call, session) : undefined;
   return {
     place,
     open: {
@@ -339,7 +368,7 @@ export async function tryStart(
       org_id,
       pass,
       kind: session.kind as SessionToOpen['kind'],
-      allow_list: session.allow_list,
+      allow_list,
       platform_hosts: [...placing.platform_hosts],
       profile:
         profile === null || account === undefined

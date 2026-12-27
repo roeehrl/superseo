@@ -14,12 +14,17 @@ export function CodingAgentCalls({
   from,
   actor,
   outcome,
+  operation,
   events,
+  isOwn = false,
 }: {
   from: string;
   actor: Actor | null;
   outcome: AuditRow['outcome'] | null;
+  operation: string | null;
   events: Parameters<typeof useReadPages>[2]['events'];
+  /** They are those of the person's own logins alone. */
+  isOwn?: boolean;
 }) {
   const { t } = useWords();
   // Any other choice leaves no call of a coding agent, or is one that this log is not kept by.
@@ -32,6 +37,7 @@ export function CodingAgentCalls({
           limit: 20,
           ...(actor?.by === 'login' ? { login_id: actor.value } : {}),
           ...(outcome === null ? {} : { outcome }),
+          ...(operation === null ? {} : { operation }),
         }
       : null,
     { events },
@@ -40,7 +46,7 @@ export function CodingAgentCalls({
   const counts = calls.beside?.counts ?? null;
   return (
     <Card
-      title={t('accessLog.calls.title')}
+      title={t(isOwn ? 'accessLog.own.calls' : 'accessLog.calls.title')}
       note={counts === null ? undefined : t('accessLog.calls.note', { count: counts.total })}
       level={2}
       body="flush"
@@ -62,7 +68,13 @@ export function CodingAgentCalls({
         read={calls}
         empty={
           <Empty>
-            {t(actor === null && outcome === null ? 'accessLog.calls.none' : 'accessLog.calls.none_match')}
+            {t(
+              actor !== null || outcome !== null || operation !== null
+                ? 'accessLog.calls.none_match'
+                : isOwn
+                  ? 'accessLog.own.none'
+                  : 'accessLog.calls.none',
+            )}
           </Empty>
         }
       >

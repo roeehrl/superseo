@@ -317,6 +317,46 @@ describe('file.upload_start', () => {
     expect(answer.upload_url).toContain(answer.file_id);
   });
 
+  test('tells its address once, and gives another for the same file while it has not arrived', async () => {
+    const start = (key: string, more: object = {}) =>
+      app.as.member.call('file.upload_start', { ...asked, ...more }, { key });
+    const first = await start('upload-first-1');
+    if (first.status !== 'ok') throw new Error(JSON.stringify(first));
+    const { file_id, upload_url } = first.data;
+    expect(upload_url).toBeDefined();
+    // A repeat of the call finds the file, and the address was kept nowhere.
+    const repeated = await start('upload-first-1');
+    expect(repeated).toMatchObject({ replayed: true, data: { file_id } });
+    expect(JSON.stringify(repeated)).not.toContain('upload_url');
+    const stored = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('idempotency_keys').select('answer').where('org_id', '=', org_id).execute(),
+    );
+    expect(JSON.stringify(stored)).not.toContain(upload_url);
+
+    await app.clock.advance(1000);
+    const again = await app.as.member.ok('file.upload_start', { ...asked, file_id });
+    expect(again).toMatchObject({ file_id, expires_at: app.build.at(300_000).toISOString() });
+    expect(again.upload_url).toContain(file_id);
+    const count = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('files').select('id').where('id', '=', file_id).execute(),
+    );
+    expect(count).toHaveLength(1);
+
+    const refused = (more: object, by = app.as.member) =>
+      by.refused('file.upload_start', { ...asked, file_id, ...more });
+    expect(await refused({ size_bytes: 10 })).toMatchObject({ field: 'file_id' });
+    // The upload is that of whoever announced it.
+    expect(await refused({}, app.as.admin)).toMatchObject({ reason: 'not_found' });
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('files')
+        .set({ created_at: app.build.at(-3_600_000) })
+        .where('id', '=', file_id)
+        .execute(),
+    );
+    expect(await refused({})).toMatchObject({ reason: 'state' });
+  });
+
   test('refuses another type, too many bytes, a folder in the name, and a product that is not there', async () => {
     const refused = (more: object) => app.as.member.refused('file.upload_start', { ...asked, ...more });
     expect(await refused({ content_type: 'text/html' })).toMatchObject({ field: 'content_type' });

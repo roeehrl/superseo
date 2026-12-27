@@ -36,6 +36,7 @@ const written: Version = {
   author_agent_type: 'drafter',
   author_provider: null,
   run_id: run,
+  cost_micros: 40_000,
   language: null,
   body: null,
   fields: null,
@@ -320,6 +321,7 @@ const factOf = (id: string, statement: string, more: Partial<Fact> = {}): Fact =
   id,
   product_id: hopsesh,
   statement,
+  standing_approvals: [],
   state: 'confirmed',
   is_public: true,
   valid_until: null,
@@ -399,7 +401,7 @@ const answers: Answers<'main'> = {
   'draft.get': ok(draftOf()),
   'task.get': ok(taskOf()),
   'venue.get': ok(venueOf()),
-  'fact.list': ok({ items: facts, next_cursor: null }),
+  'fact.list': ok({ items: facts, stopped_28_days: 0, next_cursor: null }),
   'queue.calendar': calendar([listed]),
 };
 const open = (more: Answers<'main'> = {}, options: object = {}) =>
@@ -431,6 +433,16 @@ describe('the page', () => {
     const optional = page.getByTestId('optional');
     expect(optional.textContent).toContain('your own and blocks nothing');
     expect(within(optional).getByRole('link').getAttribute('href')).toBe(`/rulebook/${hackerNews}`);
+  });
+
+  it('says the route and the tier beside the title, and what a title may be long', async () => {
+    const drawn = await open({
+      'venue.get': ok(venueOf({ fields: { title: { characters_most: 80 } } })),
+    });
+    const head = page.getByRole('heading', { level: 1 }).parentElement?.textContent;
+    for (const word of ['By hand', 'Brief only', 'Optional']) expect(head).toContain(word);
+    await drawn.user.type(page.getByTestId('your-title'), 'Show HN');
+    expect(page.getByText(/7 of 80 characters/)).toBeTruthy();
   });
 
   it('says nothing of posting as the person where the place has no such switch', async () => {
@@ -483,17 +495,17 @@ describe('the page', () => {
   it('reads more facts, and says when the sheet has none', async () => {
     const drawn = await open({
       'fact.list': [
-        ok({ items: [factOf(moves, 'First.')], next_cursor: 'next' }),
-        ok({ items: [factOf(licence, 'Second.')], next_cursor: null }),
+        ok({ items: [factOf(moves, 'First.')], stopped_28_days: 0, next_cursor: 'next' }),
+        ok({ items: [factOf(licence, 'Second.')], stopped_28_days: 0, next_cursor: null }),
       ],
     });
-    await drawn.press('Show more facts');
+    await drawn.press('Show more');
     expect(page.getByText('Second.')).toBeTruthy();
     expect(drawn.api.callsOf('fact.list')[1]).toMatchObject({ input: { cursor: 'next' } });
   });
 
   it('says that the sheet has no fact for the public', async () => {
-    await open({ 'fact.list': ok({ items: [], next_cursor: null }) });
+    await open({ 'fact.list': ok({ items: [], stopped_28_days: 0, next_cursor: null }) });
     expect(page.getByText('No confirmed fact is on the sheet that may be said in public.')).toBeTruthy();
   });
 

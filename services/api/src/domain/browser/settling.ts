@@ -13,7 +13,7 @@ import { readWholeLog, type WholeLine } from './action-log.ts';
 import { doorOf } from './door.ts';
 import { placeOfPage } from './places.ts';
 import type { SessionRow } from './records.ts';
-import { endTask, recordPlacement, recordSubmitted } from './writing.ts';
+import { endTask, isExperiment, recordPlacement, recordSubmitted } from './writing.ts';
 
 interface Logged {
   readonly recording_id: string;
@@ -178,6 +178,7 @@ export async function settleWrite(
           .selectFrom('approvals')
           .select([
             'id',
+            'operation',
             'state',
             'product_id',
             'campaign_id',
@@ -192,16 +193,16 @@ export async function settleWrite(
   // An item that was used before is a form whose pages follow each other. Every other one goes out with this write.
   if (approval !== undefined && approval.state !== 'used') {
     if (approval.state === 'approved') await markSent(deskOf(ctx), approval.id);
-    const { id, state: _, venue_id, ...about } = approval;
+    const { id, operation, state: _, venue_id, ...about } = approval;
     const placement_id =
-      venue_id === null
+      venue_id === null || isExperiment(operation)
         ? null
         : await recordPlacement(ctx, { ...about, approval_id: id, venue_id, address, url });
     await endTask(ctx, approval.task_id);
     return { was_sent: true, placement_id };
   }
   const place = await placeOfPage(ctx, session, address);
-  if (place === undefined) return { was_sent: true, placement_id: null };
+  if (place === undefined || place.id === null) return { was_sent: true, placement_id: null };
   const placement_id = await recordSubmitted(ctx, {
     session,
     venue_id: place.id,

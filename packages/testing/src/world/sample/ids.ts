@@ -320,6 +320,7 @@ export const placements = named('placement', [
   'devto',
   'reddit_answer',
   'drift_guide',
+  'bluesky_note',
 ]);
 
 export const links = named('link', [

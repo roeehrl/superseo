@@ -20,7 +20,7 @@ import {
   showConnection,
   showConnections,
   showDetail,
-  usedByProduct,
+  worksFor,
 } from '../../domain/connections/index.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 
@@ -62,7 +62,7 @@ export default mainRoutes(contracts, {
         // An agent of one product sees what it may work with, and a person who names one what it uses.
         .$if(ctx.productId !== null, (query) => query.where(servesProduct(ctx.productId ?? '')))
         .$if(ctx.productId === null && product_id !== undefined, (query) =>
-          query.where(usedByProduct(product_id ?? '')),
+          query.where(worksFor(ctx.orgId, product_id ?? '')),
         )
         .where(isAfter('c.created_at', 'c.id', readCursor(input.cursor)))
         .orderBy('c.created_at', 'desc')

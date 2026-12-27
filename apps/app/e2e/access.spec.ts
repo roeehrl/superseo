@@ -41,7 +41,17 @@ test('a link of an email needs a press, and works once', async ({ open, platform
 
   const again = await open(null, { at: new URL(link).pathname + new URL(link).search });
   await again.getByTestId('finish').click();
-  await expect(again.getByTestId('link-refused')).toBeVisible();
+  // It is another browser too, and that is said first. Nothing changed in the meantime.
+  await expect(again.getByRole('heading', { level: 1 })).toHaveText(
+    'This link was asked for in another browser',
+  );
+  await expect(again.getByTestId('link-refused')).toHaveText(
+    'Nobody was signed in. Open the link in the browser that asked for it, or ask for a new one here.',
+  );
+
+  await page.goto(link);
+  await page.getByTestId('finish').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This link no longer works');
   await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [tokenIn(link)] });
 });
 
@@ -54,6 +64,12 @@ test('an invited person opens the mail, signs in and joins', async ({ open, plat
   const page = await open(null, { at: new URL(link).pathname + new URL(link).search });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Codonic invites you');
   await expect(page.getByTestId('invitation')).toContainText(ida.email);
+  // Somebody else is told whose it is, and by the real answer of the server.
+  const other = await open(people.sam, { at: new URL(link).pathname + new URL(link).search });
+  await other.getByRole('button', { name: /Join/ }).click();
+  await expect(other.getByTestId('accept-refused')).toHaveText(
+    `This invitation is for another addressSign in with ${ida.email} to accept this invitation.`,
+  );
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.getByRole('link', { name: ida.email }).click();
   await page.getByRole('button', { name: /Join/ }).click();
@@ -88,7 +104,22 @@ test('an admin reads the catalog and the log, and exports the log', async ({ ope
   await page.getByRole('button', { name: 'Read it again' }).click();
   // The export itself is a change, and so it is a row of the log.
   await expect(page.getByTestId('changes')).toContainText('org.export_start');
+
+  await page.getByRole('searchbox', { name: 'Operation' }).fill('product.li');
+  await page.getByRole('button', { name: 'product.list' }).click();
+  await expect(page.getByTestId('no-rows')).toBeVisible();
+  await expect(page.getByTestId('calls')).toContainText('product.list');
   await endsWell(platform, { operations: ['org.export_start'], events: [], tasks: [], secrets: [] });
+});
+
+test('a member reads the calls of their own logins, and nobody else’s', async ({ open, platform }) => {
+  // The login is that of the owner.
+  await platform.app.agent.operate.ok('product.list', {});
+  const page = await open(people.lin, { at: '/settings/access-log' });
+  await expect(page.getByTestId('needs-admin')).toContainText('The full log needs an admin.');
+  await expect(page.getByTestId('calls')).toContainText('No agent login of yours called in this range.');
+  await expect(page.getByTestId('changes')).toHaveCount(0);
+  await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [] });
 });
 
 test('a person approves a coding agent on the page of the API', async ({ open, platform }) => {

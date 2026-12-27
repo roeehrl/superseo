@@ -15,6 +15,7 @@ import { deskOf, follow } from '../release/desk.ts';
 import { beginSending, type Leave, markRefused, markSent, mayLeave } from '../release/index.ts';
 import { payloadHash } from '../release/payload.ts';
 import { canBeUsed } from '../stores/assets.ts';
+import type { Scene } from './captures.ts';
 import { doorOf } from './door.ts';
 import { holdForPerson } from './hold.ts';
 import { type BrowserPlace, placeOfPage } from './places.ts';
@@ -115,6 +116,56 @@ const heldIn = (version: Texts) =>
 const holdsFiles = (approved: readonly string[], { files = [] }: Pick<WritePayload, 'files'>): boolean =>
   files.every(({ asset_id }) => approved.includes(asset_id));
 
+/**
+ * The start and the stop of an experiment in the console of a store (chapter 11 section 5.3). They are let out like a
+ * post, and leave no placement.
+ */
+export const experimentOperations = ['store.experiment_start', 'store.experiment_stop'] as const;
+export const isExperiment = (operation: string): boolean =>
+  (experimentOperations as readonly string[]).includes(operation);
+
+const numbersIn = (value: unknown): number[] => {
+  if (typeof value === 'number') return [value];
+  return typeof value === 'object' && value !== null ? Object.values(value).flatMap(numbersIn) : [];
+};
+/** The one press that a stop needs, by the words that the consoles use for it. Any other is a person's. */
+const stopsIt = /^(?:stop|end)\b/i;
+
+/**
+ * Whether a write does what was approved of an experiment, in the console of its account. Every value stands in the
+ * payload, a share also with its sign, and what the variant shows is all there. The payload names no control, so a
+ * stop is held to the word on it.
+ */
+function putsExperiment(
+  approved: ApprovedText & { readonly operation: string },
+  { place, payload }: Pick<PreparedWrite, 'place' | 'payload'>,
+): boolean {
+  if (approved.venue_id !== place.id || approved.account_id !== payload.account_id) return false;
+  if (payload.draft_version_id !== null && payload.draft_version_id !== approved.draft_version_id)
+    return false;
+  if (payload.control === null) return false;
+  const { variant } = z
+    .object({
+      variant: z
+        .object({ text: z.string().nullable(), assets: z.array(z.object({ id: z.uuid() })) })
+        .nullish(),
+    })
+    .parse(approved.payload);
+  const files = payload.files ?? [];
+  const pictures = variant?.assets.map(({ id }) => id) ?? [];
+  if (!holdsFiles(pictures, payload) || pictures.some((id) => !files.some(({ asset_id }) => asset_id === id)))
+    return false;
+  const held = new Set([
+    ...textsIn(approved.payload),
+    ...numbersIn(approved.payload).flatMap((number) => [`${number}`, `${number}%`]),
+  ]);
+  const values = payload.fields.map(({ value }) => value).filter((value) => value !== '');
+  if (!values.every((value) => held.has(value))) return false;
+  if (approved.operation === 'store.experiment_stop') return stopsIt.test(payload.control.trim());
+  const isWhole = variant?.text == null || values.includes(variant.text);
+  return isWhole && values.length + files.length > 0;
+}
+
 interface ApprovedText {
   readonly draft_version_id: string | null;
   readonly venue_id: string | null;
@@ -176,6 +227,10 @@ async function approvalOf(
   if (row.operation === 'browser.act' || writePayloadSchema.safeParse(approved).success) {
     const is_same = row.payload_hash === payloadHash(write.payload);
     return { id, state, is_same, is_strict: true, once: id, approved };
+  }
+  // A console is the account's own, whichever of its hosts the page is on: it is one write, and nothing beside it.
+  if (isExperiment(row.operation)) {
+    return { id, state, is_same: putsExperiment(row, write), is_strict: true, once: id, approved };
   }
   const isText = await putsApprovedText(ctx, row, write);
   return {
@@ -396,10 +451,33 @@ export function mustRun(session: SessionRow): void {
 /* ------------------------------------------------------------------------------ outside a signed-in scope */
 
 /**
+ * On the site of the demo data the plan of the scene is what was agreed: what is typed stands in one of its steps, and
+ * no file is given away.
+ */
+function standsInScene({ name, steps }: Scene, { fields, files }: WritePayload): void {
+  if (files !== undefined) {
+    throw refuse.guardrail('approved_text', 'A scene of the capture plan uploads no file.', {
+      operation: 'asset.capture_plan_get',
+    });
+  }
+  const foreign = fields.find(({ value }) => value !== '' && !steps.some(({ text }) => text.includes(value)));
+  if (foreign === undefined) return;
+  throw refuse.guardrail(
+    'approved_text',
+    `No step of the scene "${name}" states what is typed into "${foreign.name}".`,
+    { operation: 'asset.capture_plan_get' },
+  );
+}
+
+/**
  * D26: outside a signed-in scope the text is a draft that passed the eight checks and that a person approved
  * once. Every field holds a text of that version, to the character.
  */
-export async function textWasApproved(ctx: ReadContext, { session, payload }: PreparedWrite): Promise<void> {
+export async function textWasApproved(
+  ctx: ReadContext,
+  { session, place, payload }: PreparedWrite,
+): Promise<void> {
+  if (place.scene !== undefined) return standsInScene(place.scene, payload);
   if (payload.fields.length === 0 && payload.files === undefined) return;
   const { trx, orgId } = ctx;
   if (payload.draft_version_id === null) {
@@ -658,6 +736,8 @@ export async function recordSubmission(
   { session, place, payload, carries }: PreparedWrite,
   url: string | null,
 ): Promise<string | null> {
+  // What a scene shows of the demo data is no post.
+  if (place.id === null) return null;
   return recordSubmitted(ctx, {
     session,
     venue_id: place.id,
@@ -785,7 +865,7 @@ export async function sendApproved(
   await markSent(desk, approval_id);
   const { row } = leave;
   const placement_id =
-    row.venue_id === null
+    row.venue_id === null || isExperiment(row.operation)
       ? null
       : await recordPlacement(ctx, {
           product_id: row.product_id,

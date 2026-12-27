@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fact, id, outside, useTypes } from './typed.ts';
+import { fact, id, inPages, outside, useTypes } from './typed.ts';
 import { ok } from './world.ts';
 
 const types = useTypes();
@@ -59,6 +59,20 @@ describe('the Drafter', () => {
     expect(system).toContain('best in class');
     expect(system).not.toContain('Which tool runs offline?');
     expect(JSON.stringify(request?.messages)).toContain('Which tool runs offline?');
+  });
+
+  it('knows every fact and everything that must not be said, however long the lists are', async () => {
+    place();
+    const last = { ...fact, id: id() };
+    const facts = [...Array.from({ length: 100 }, () => ({ ...fact, id: id() })), last];
+    const never = Array.from({ length: 101 }, (_, n) => ({ kind: 'phrase', value: `phrase number ${n}` }));
+    types.answers({ 'fact.list': inPages(facts), 'fact.never_say_list': inPages(never) });
+    types.world.script('drafter.write', draft({ claims: [{ claim: 'It runs offline', fact_id: last.id }] }));
+    await types.run('drafter', { task_id });
+    // A claim that rests on the last fact is a claim with a fact: it is not sent back.
+    expect(types.world.asked('drafter.write')).toHaveLength(1);
+    expect(types.inputs('draft.save')).toMatchObject([{ facts_used: [{ fact_id: last.id }] }]);
+    expect(types.shown('drafter.write')).toContain('phrase number 100');
   });
 
   it('writes no prose where the place is brief_only', async () => {

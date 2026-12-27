@@ -6,7 +6,13 @@ import { z } from 'zod';
 export type AuditRow = DataOf<'main', 'org.audit_list'>['items'][number];
 export type Activity = NonNullable<DataOf<'main', 'org.audit_list'>['activity']>;
 export type AccessList = DataOf<'main', 'org.access_list'>;
-type AuditInput = InputOf<'main', 'org.audit_list'>;
+/** What both logs take to narrow them to whoever acted. */
+type ByActor = Partial<
+  Pick<
+    InputOf<'main', 'org.access_list'>,
+    'caller_kind' | 'caller_kinds' | 'membership_id' | 'login_id' | 'run_id' | 'agent_type'
+  >
+>;
 
 const hour = 3_600_000;
 export const day = 24 * hour;
@@ -49,13 +55,13 @@ export const callerKinds = [
   'support',
 ] as const satisfies readonly AuditRow['caller']['kind'][];
 export type CallerKind = (typeof callerKinds)[number];
-export const kindWords = {
-  person: 'accessLog.actor.person',
-  person_agent: 'accessLog.actor.person_agent',
-  platform_agent: 'accessLog.actor.platform_agent',
-  job: 'accessLog.actor.job',
-  support: 'accessLog.actor.support',
-} as const satisfies Record<CallerKind, string>;
+/** What the filter offers. The work that the platform does by itself is that of its agents and of its jobs. */
+export const chips = [
+  { value: 'person', words: 'accessLog.actor.person', kinds: ['person'] },
+  { value: 'platform_agent', words: 'accessLog.actor.platform_agent', kinds: ['platform_agent', 'job'] },
+  { value: 'person_agent', words: 'accessLog.actor.person_agent', kinds: ['person_agent'] },
+  { value: 'support', words: 'accessLog.actor.support', kinds: ['support'] },
+] as const satisfies readonly { value: CallerKind; words: string; kinds: readonly CallerKind[] }[];
 
 export type Actor =
   | { readonly by: 'kind'; readonly value: CallerKind }
@@ -78,12 +84,14 @@ export function actorOf(text: string | null): Actor | null {
 }
 export const actorText = ({ by, value }: Actor): string => (by === 'kind' ? value : `${by}:${value}`);
 
-export function auditOf(actor: Actor | null): Partial<AuditInput> {
+export function byActor(actor: Actor | null): ByActor {
   switch (actor?.by) {
     case undefined:
       return {};
     case 'kind':
-      return { caller_kind: actor.value };
+      return actor.value === 'platform_agent'
+        ? { caller_kinds: ['platform_agent', 'job'] }
+        : { caller_kind: actor.value };
     case 'member':
       return { membership_id: actor.value };
     case 'login':

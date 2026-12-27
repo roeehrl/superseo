@@ -20,7 +20,7 @@ import { budgetSpent } from '../release/standing-stop.ts';
 import { changesSince } from '../venues/entry.ts';
 import { checkPossible } from './held-by.ts';
 import { capsGiven } from './preview.ts';
-import { checkCaps, checkEnd, checkSource, dayOf, nameOf } from './standing-change.ts';
+import { checkCaps, checkEnd, checkSource, dayOf, nameOf, nameOfPerson } from './standing-change.ts';
 import { capsOf, findStanding, readingDesk, type ShownStanding, showStanding } from './standings.ts';
 
 const day = 86_400_000;
@@ -54,11 +54,12 @@ export async function wouldRenew(ctx: ReadContext, input: MainInput<'standing.re
   checkEnd(ctx, ends);
   const { sentence } = await showStanding(ctx, row);
   const until = await dayOf(ctx, ends);
+  const name = await nameOfPerson(ctx, person.id);
   return {
     what:
       row.state === 'paused'
-        ? `Its end becomes ${until}, with the same scope and a new budget. It stays paused until you resume it: ${sentence}`
-        : `Until ${until} the platform goes on letting this out by itself, with a new budget: ${sentence}`,
+        ? `${name} renews it: its end becomes ${until}, with the same scope and a new budget. It stays paused until you resume it: ${sentence}`
+        : `${name} renews it: until ${until} the platform goes on letting this out by itself, with a new budget: ${sentence}`,
     cost_micros: microsOf(row.budget_cents),
   };
 }

@@ -12,6 +12,9 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 
+/** Longer than `data.delete` is tried. */
+const uncheckedMs = 15 * 86_400_000;
+
 export interface EndedAccess {
   readonly ended: number;
   /** The provider of each connection whose access is still there: a person ends it at the provider. */
@@ -23,7 +26,6 @@ export interface EndedAccess {
 interface Held {
   readonly id: string;
   readonly provider: string;
-  readonly is_removed: boolean;
   readonly end: 'ends' | 'less' | 'stays';
   /** An installation of the platform's app is one for the account there, for all connections through it. */
   readonly installation: string | null;
@@ -68,12 +70,69 @@ async function readHeld({ trx }: PortCall<Trx>, orgId: string): Promise<Held[]> 
     held.push({
       id,
       provider,
-      is_removed: state === 'removed',
       end,
       installation: isInstalled ? `${provider} ${external_id}` : null,
     });
   }
   return held;
+}
+
+/**
+ * It is worth nothing now, so the next try does not ask with it again. The connection keeps its state, because only
+ * an admin disconnects one (21 section 16), and is not checked while the deletion is still being tried.
+ */
+async function forgetCredential(
+  { trx, clock }: PortCall<Trx>,
+  orgId: string,
+  connectionId: string,
+): Promise<void> {
+  await trx
+    .deleteFrom('connection_secrets')
+    .where('org_id', '=', orgId)
+    .where('connection_id', '=', connectionId)
+    .execute();
+  await trx
+    .updateTable('connections')
+    .set({ next_check_at: new Date(clock.now().getTime() + uncheckedMs) })
+    .where('org_id', '=', orgId)
+    .where('id', '=', connectionId)
+    .where('state', 'in', ['healthy', 'degraded'])
+    .execute();
+}
+
+/**
+ * The deletion failed for good, so the organization goes on without the access that was ended for it: a person
+ * connects those again, and is told so as for each connection that is lost.
+ */
+export async function loseEnded(ctx: Pick<JobContext, 'inOrg' | 'ports'>, orgId: string): Promise<void> {
+  await ctx.inOrg(orgId, async (call) => {
+    const ended = await call.trx
+      .selectFrom('connections as c')
+      .select('c.id')
+      .where('c.org_id', '=', orgId)
+      .where('c.state', 'in', ['healthy', 'degraded'])
+      .where('c.credential_place', '=', 'connection_secrets')
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom('connection_secrets as s')
+              .select('s.id')
+              .whereRef('s.org_id', '=', 'c.org_id')
+              .whereRef('s.connection_id', '=', 'c.id'),
+          ),
+        ),
+      )
+      .orderBy('c.id')
+      .execute();
+    for (const { id } of ended) {
+      await ctx.ports.machines.transition(call, {
+        table: 'connections',
+        id,
+        to: 'lost',
+        set: { state_reason: 'Its access was ended to delete the organization, and that failed' },
+      });
+    }
+  });
 }
 
 export async function endAccess(ctx: JobContext, orgId: string): Promise<EndedAccess> {
@@ -101,15 +160,7 @@ export async function endAccess(ctx: JobContext, orgId: string): Promise<EndedAc
     }
     ended += 1;
     if (one.installation !== null) over.add(one.installation);
-    // Its credential is worth nothing now, so the next try does not ask with it again.
-    await ctx.inOrg(orgId, async (call) => {
-      if (!one.is_removed) return connect.remove(call, one.id);
-      await call.trx
-        .deleteFrom('connection_secrets')
-        .where('org_id', '=', orgId)
-        .where('connection_id', '=', one.id)
-        .execute();
-    });
+    await ctx.inOrg(orgId, (call) => forgetCredential(call, orgId, one.id));
   }
   return { ended, stays, unconfirmed };
 }

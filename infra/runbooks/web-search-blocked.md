@@ -11,7 +11,8 @@ address of this server. An engine that takes the server for a robot shows it a c
 
 ## What the platform does by itself
 
-- It asks at most once in two seconds, for all organizations together. An engine that showed a captcha is left alone for 15 minutes.
+- It asks at most once in two seconds, for all organizations together. An engine that showed a captcha is left alone for 15 minutes,
+  and for a day when the captcha is one of Cloudflare or Google. DuckDuckGo shows one to a search now and then and answers the next, so the same search is asked once more after 4 seconds.
 - While one engine answers, the search works with its results. The others are named under the checks of the connector.
 - When none answers, a person or an agent is told so with the time to try again, and jobs wait and come back. No customer is asked to
   connect anything, and "found nothing" is never said in its place.
@@ -45,8 +46,9 @@ address of this server. An engine that takes the server for a robot shows it a c
    The names are at docs.searxng.org, "Configured Engines". Take one that keeps to `site:`, and try it first: **Mac**, with the changed file,
 
    ```
+   image="$(sed -n 's/^ *image: \(searxng.*\)$/\1/p' infra/compose.yml)"
    docker run --rm --detach --name searxng-try --publish 127.0.0.1:8899:8080 --env SEARXNG_SECRET=try \
-     --volume "$PWD/infra/searxng/settings.yml:/etc/searxng/settings.yml:ro" searxng/searxng
+     --volume "$PWD/infra/searxng/settings.yml:/etc/searxng/settings.yml:ro" "$image"
    curl 'http://127.0.0.1:8899/search?format=json&q=site:github.com+notes'
    docker rm --force searxng-try
    ```

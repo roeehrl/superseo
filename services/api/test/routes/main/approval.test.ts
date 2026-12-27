@@ -393,6 +393,63 @@ describe('approval.list', () => {
     });
   });
 
+  test('says of a sent item when it was seen live, and that it was taken down', async () => {
+    const own = await createPlaces(app);
+    const product_id = own.product.id;
+    const sent = async (values: object) => {
+      const approval = await row({
+        product_id,
+        state: 'used',
+        ...yes(app),
+        used_at: app.build.at(),
+        waits_because: 'no_standing',
+      });
+      await buildPlacement(app.build, {
+        org_id,
+        product_id,
+        venue_id: own.place.id,
+        approval_id: approval.id,
+        ...values,
+      });
+      return approval.id;
+    };
+    const seen = { live_verified_at: app.build.at(60_000), last_checked_at: app.build.at(60_000) };
+    const live = await sent({ state: 'live', verified_by: 'api', ...seen });
+    const gone = await sent({
+      state: 'removed',
+      ...seen,
+      verified_by: 'api',
+      removed_at: app.build.at(120_000),
+      removed_by_whom: 'the moderators',
+      removed_reason: 'Off topic',
+    });
+    const { items } = await list({ product_id, states: ['used'] });
+    const placementOf = (id: string) => items.find((one) => one.id === id)?.placement;
+    expect(placementOf(live)).toMatchObject({
+      state: 'live',
+      seen_live_at: app.build.at(60_000).toISOString(),
+      last_checked_at: app.build.at(60_000).toISOString(),
+      removed: null,
+    });
+    expect((await get(gone)).placement).toMatchObject({
+      removed: { by_whom: 'the moderators', reason: 'Off topic' },
+    });
+  });
+
+  test('bears a decision that stands before its request', async () => {
+    const own = await createPlaces(app);
+    const product_id = own.product.id;
+    await row({
+      product_id,
+      state: 'approved',
+      ...yes(app),
+      created_at: app.build.at(),
+      decided_at: app.build.at(-3_600_000),
+      waits_because: 'no_standing',
+    });
+    expect((await list({ product_id })).summary?.minutes_to_decide).toBe(0);
+  });
+
   test('filters by each of its fields', async () => {
     const own = await createPlaces(app);
     const product_id = own.product.id;
@@ -554,11 +611,14 @@ describe('approval.get', () => {
     const agent = app.platformAgent('supervisor', { productId: own.product.id });
     const first = await row({ product_id: own.product.id, created_at: app.build.at(-1000) });
     const second = await row({ product_id: own.product.id });
-    expect((await agent.ok('approval.get', { approval_id: first.id })).position).toEqual({
+    // In the order of the list: whoever opens the first of it reads "1 of 2".
+    const { items } = await agent.ok('approval.list', { states: ['pending'] });
+    expect(items.map(({ id }) => id)).toEqual([second.id, first.id]);
+    expect((await agent.ok('approval.get', { approval_id: second.id })).position).toEqual({
       number: 1,
       of: 2,
     });
-    expect((await agent.ok('approval.get', { approval_id: second.id })).position).toEqual({
+    expect((await agent.ok('approval.get', { approval_id: first.id })).position).toEqual({
       number: 2,
       of: 2,
     });

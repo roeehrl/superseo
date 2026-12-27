@@ -1,84 +1,105 @@
 /**
- * What NimerPay tells the platform of by itself, such as a charge that failed or a plan that was ended on its own
- * page. Chapter 20 section 5: signed by the provider, with no caller.
+ * What NimerPay tells the platform of by itself, such as a plan that was paid for or a charge that failed. Chapter 20
+ * section 5: signed by the provider, with no caller.
  *
- *   const read = readNotice({ headers, body, app, now });
+ *   const read = readNotice({ headers, body, app, previous });
  *
- * As the rest of its API (./index.ts), the form of a notice is defined here:
+ * NimerPay's own SDK checks it: the signature over the bytes as they came, the time, the id, the system, and the fields
+ * that each kind of event has. This says which secrets count, and what kind of refusal it is.
  *
- * - `POST` of `{ id, type, customer }`, where `customer` is the id that `organizations.billing_ref` holds, or null for
- *   what is about none.
- * - The header `nimerpay-signature` is `t=<seconds>,v1=<signature>`: the HMAC-SHA256 of `<seconds>.<body>` in hex, with
- *   the part `webhook_secret` of the platform's credential. While a secret is being changed there may be two `v1`.
- * - One that is not answered with 2xx is sent again under the same `id`, signed anew.
+ * An event may come twice, late and out of its order. Its `id` is the same each time, and `version` of a customer's
+ * state says which of two is the newer. A type that the SDK does not know comes as a plain event.
  *
- * A notice says that something changed, and never what: `billing.read` asks. So one that comes late, twice or out of
- * its order can make nothing wrong. `delivery_id` is the key against handling one twice.
+ * The time of the signature is compared with that of the machine, because it is that of the world: no `Clock` of ours is
+ * asked here, and nowhere else is that so.
  */
-import { createHmac, timingSafeEqual } from 'node:crypto';
-import { z } from 'zod';
+import { WebhookError, WrongEnvironment } from 'nimerpay-sdk/errors';
+import type { Event } from 'nimerpay-sdk/events';
+import { type Environment, environmentOf } from 'nimerpay-sdk/keys';
+import { type HeadersLike, sign, verifyWebhook } from 'nimerpay-sdk/webhooks';
 import type { Credential } from '../../core/adapter.ts';
 
-/** An older signature could be a notice that somebody kept. */
-const signedWithinSeconds = 5 * 60;
+export {
+  CatalogueUpdated,
+  CheckoutCompleted,
+  CustomerDeleted,
+  CustomerStateChanged,
+  DisputeLost,
+  DisputeOpened,
+  DisputeWon,
+  DocumentIssued,
+  type Event,
+  GrantExpiring,
+  GrantIssued,
+  GrantRevoked,
+  PaymentFailed,
+  PaymentMethodExpiring,
+  PaymentSucceeded,
+  RefundFailed,
+  RefundSucceeded,
+  WebhookTest,
+} from 'nimerpay-sdk/events';
+export { type CustomerState, customerStateSchema } from './state.ts';
 
-export interface PaymentNotice {
-  readonly delivery_id: string;
-  /** NimerPay's own word for what happened, such as `invoice.charge_failed`. For the log alone. */
-  readonly event: string;
-  /** `organizations.billing_ref`. Null: it is about no customer. */
-  readonly customer: string | null;
-}
 export type ReadNotice =
-  | { readonly ok: true; readonly notice: PaymentNotice }
-  | { readonly ok: false; readonly reason: 'unsigned' | 'unreadable'; readonly message: string };
+  | { readonly ok: true; readonly event: Event }
+  | {
+      readonly ok: false;
+      /**
+       * `not_configured`: ours to mend, so NimerPay is to send it again. `refused`: it is not signed, or not now.
+       * `other_system`: it is of the sandbox and the key is live, or the other way round.
+       */
+      readonly reason: 'not_configured' | 'refused' | 'other_system';
+      /** In words for a log and for NimerPay. It holds nothing of the event. */
+      readonly message: string;
+    };
 
-const noticeSchema = z.object({
-  id: z.string().min(1).max(200),
-  type: z.string().regex(/^[a-z][a-z0-9_.]{0,99}$/),
-  customer: z.string().min(1).max(200).nullable(),
-});
+const systemOf = (credential: Credential | null): Environment | null => {
+  try {
+    const key = credential?.api_key;
+    return typeof key === 'string' ? environmentOf(key.trim()) : null;
+  } catch {
+    return null;
+  }
+};
 
-/** Whether these very bytes were signed with the secret, and not long ago. */
-export function isSigned(body: Uint8Array, header: string | null, secret: string, now: Date): boolean {
-  if (header === null || secret === '') return false;
-  const parts = header.split(',').map((part) => part.trim().split('='));
-  const at = parts.find(([name]) => name === 't')?.[1] ?? '';
-  if (!/^\d{1,12}$/.test(at)) return false;
-  if (Math.abs(now.getTime() / 1000 - Number(at)) > signedWithinSeconds) return false;
-  const expected = createHmac('sha256', secret).update(`${at}.`).update(body).digest();
-  return parts.some(([name, value = '']) => {
-    if (name !== 'v1' || !/^[0-9a-f]{64}$/.test(value)) return false;
-    return timingSafeEqual(Buffer.from(value, 'hex'), expected);
-  });
+/** Null for what is no secret of an endpoint. One of those among good ones would have the SDK refuse them all. */
+function secretOf(credential: Credential | null): string | null {
+  const secret = credential?.webhook_secret;
+  if (typeof secret !== 'string' || secret.trim() === '') return null;
+  try {
+    sign(secret, 'x', 0, '');
+    return secret;
+  } catch {
+    return null;
+  }
 }
 
-/** Checks the signature over the bytes as they came, and then reads them. `app` is what `provider_apps` holds. */
+/** `app` and `previous` are what `provider_apps` holds: the credential, and for 24 hours after a change the one before. */
 export function readNotice(given: {
-  readonly headers: Pick<Headers, 'get'>;
+  readonly headers: HeadersLike;
+  /** As it came. A body that was parsed and written again has another signature. */
   readonly body: Uint8Array;
-  readonly app: Credential;
-  readonly now: Date;
+  readonly app: Credential | null;
+  readonly previous: Credential | null;
 }): ReadNotice {
-  const { headers, body, app, now } = given;
-  const secret = typeof app.webhook_secret === 'string' ? app.webhook_secret : '';
-  const no = (reason: 'unsigned' | 'unreadable', message: string) =>
+  const { headers, body, app, previous } = given;
+  const no = (reason: 'not_configured' | 'refused' | 'other_system', message: string) =>
     ({ ok: false, reason, message }) as const;
-  if (!isSigned(body, headers.get('nimerpay-signature'), secret, now)) {
-    return no('unsigned', 'The notice is not signed by NimerPay');
-  }
-  let json: unknown;
+  const environment = systemOf(app);
+  if (environment === null) return no('not_configured', 'The platform has no key for NimerPay');
+  const secrets = [secretOf(app), systemOf(previous) === environment ? secretOf(previous) : null].filter(
+    (secret) => secret !== null,
+  );
+  if (secrets.length === 0)
+    return no('not_configured', 'The platform has no secret for the events of NimerPay');
   try {
-    json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body));
-  } catch {
-    return no('unreadable', 'The notice is no JSON');
+    return { ok: true, event: verifyWebhook(body, headers, secrets, { environment }) };
+  } catch (error) {
+    if (error instanceof WrongEnvironment) return no('other_system', error.message);
+    if (!(error instanceof WebhookError)) throw error;
+    // The words of the parser quote what it could not read.
+    const isQuoted = error.cause instanceof SyntaxError;
+    return no('refused', isQuoted ? 'The message is signed, and is no JSON' : error.message);
   }
-  const read = noticeSchema.safeParse(json);
-  if (!read.success) {
-    // Only the names of fields: what the notice says stays out of a log.
-    const places = read.error.issues.map(({ path }) => path.join('.') || 'the whole');
-    return no('unreadable', `The notice is not as expected: ${places.join(', ')}`);
-  }
-  const { id, type, customer } = read.data;
-  return { ok: true, notice: { delivery_id: id, event: type, customer } };
 }

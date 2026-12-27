@@ -2032,7 +2032,26 @@
                         "required": ["url"],
                         "additionalProperties": false
                       },
-                      "run_id": { "type": "string", "format": "uuid" }
+                      "run_id": { "type": "string", "format": "uuid" },
+                      "replies": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "quote": { "type": "string", "minLength": 1, "maxLength": 8000 },
+                            "from": { "type": "string", "maxLength": 300 },
+                            "source": { "type": "string", "maxLength": 2000 },
+                            "read_at": { "type": "string", "format": "date-time" },
+                            "author": {
+                              "default": null,
+                              "anyOf": [{ "type": "string", "maxLength": 300 }, { "type": "null" }]
+                            }
+                          },
+                          "required": ["quote", "from", "source", "read_at"],
+                          "additionalProperties": false
+                        }
+                      }
                     },
                     "required": ["placement_id"],
                     "additionalProperties": false

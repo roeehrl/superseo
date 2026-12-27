@@ -5,6 +5,7 @@
  */
 import { type MainInput, refuse } from '@superseo/api-contract/ops';
 import type { ReadContext } from '../../context.ts';
+import { experimentOperations } from './writing.ts';
 
 export type Opening = MainInput<'browser.session_open'>;
 
@@ -25,10 +26,11 @@ async function findTask(ctx: ReadContext, id: string) {
 export type TaskToOpen = Awaited<ReturnType<typeof findTask>>;
 
 /**
- * The operations whose approved item leaves through a browser: the write that the Operator asked for itself, and
- * the release of a text whose route is the browser (19 section 10, rows 7 to 9).
+ * The operations whose approved item leaves through a browser: the write that the Operator asked for itself, the
+ * release of a text whose route is the browser (19 section 10, rows 7 to 9), and the start and the stop of an
+ * experiment in the console of a store that has no other way in (11 section 5.3).
  */
-const byBrowser = ['browser.act', 'approval.request'];
+const byBrowser = ['browser.act', 'approval.request', ...experimentOperations];
 
 /** An approved write by the browser that has not left: the one named, or the one that waits for this task. */
 async function findApproval(ctx: ReadContext, input: Opening, task: TaskToOpen | null) {

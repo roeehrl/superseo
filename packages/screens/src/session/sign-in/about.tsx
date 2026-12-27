@@ -1,9 +1,22 @@
 /** What the product is, and what holds for a sign-in. Fixed text, but for the time of the check. */
-import { Card, Col, Cols, Dot, Eyebrow, Heading, Row, Stack, Text, Way, type WayStep } from '@superseo/ui';
-import { Contours } from '@superseo/ui/charts';
+import {
+  Card,
+  Col,
+  Cols,
+  Dot,
+  Eyebrow,
+  Heading,
+  Row,
+  Stack,
+  Text,
+  useTheme,
+  Way,
+  type WayStep,
+} from '@superseo/ui';
 import { useEngine } from '../../define/engine.ts';
 import type { Server } from '../../define/types.ts';
 import { useWords } from '../../define/use-words.ts';
+import { useHost } from './halves.tsx';
 import type { Health } from './health.ts';
 import { useHealth } from './use-health.ts';
 
@@ -35,63 +48,74 @@ const loop = [
   { key: 'measure', label: 'signIn.loop.measure', note: 'signIn.loop.measure_about', state: 'ahead' },
 ] as const satisfies readonly { key: string; label: string; note: string; state: WayStep['state'] }[];
 
-export function About({ withTitle }: { withTitle: boolean }) {
-  const { t, format } = useWords();
-  const { app, platform, config } = useEngine();
-  const isAdmin = app.server === 'admin';
-  const { whole, unused } = lasts[app.server];
-  const host = new URL(platform.origin ?? config.apiOrigin).host;
+/** The words and the six steps. In two halves the title stands over them. */
+export function About({ withTitle = false }: { withTitle?: boolean }) {
+  const { t } = useWords();
+  const isAdmin = useEngine().app.server === 'admin';
   return (
-    <Card body="flush" ground="none" label={t('signIn.about.eyebrow')}>
-      <Contours>
-        <Stack gap={32} pad={24}>
-          {withTitle ? <Title /> : null}
-          <Text size="large" tone="dim">
-            {t(isAdmin ? 'signIn.about.admin_text' : 'signIn.about.text')}
-          </Text>
-          {isAdmin ? null : (
-            <Way
-              label={t('signIn.loop.label')}
-              words={{
-                done: t('signIn.loop.state.done'),
-                now: t('signIn.loop.state.now'),
-                ahead: t('signIn.loop.state.ahead'),
-                failed: t('signIn.loop.state.failed'),
-              }}
-              steps={loop.map(({ key, label, note, state }) => ({
-                key,
-                label: t(label),
-                note: t(note),
-                state,
-              }))}
-            />
-          )}
-          <Card body="tight" label={t('signIn.where.title')}>
-            <Cols min={160}>
-              <Told title={t('signIn.where.title')} text={t('signIn.where.text', { host })} />
-              <Told
-                title={t('signIn.sessions.title')}
-                text={t('signIn.sessions.text', {
-                  whole: format.duration(whole),
-                  unused: format.duration(unused),
-                })}
-              />
-              <Told
-                title={t('signIn.record.title')}
-                text={t(isAdmin ? 'signIn.record.admin' : 'signIn.record.text')}
-              />
-              <Status health={useHealth()} />
-            </Cols>
-          </Card>
-        </Stack>
-      </Contours>
+    <Stack gap={32}>
+      {withTitle ? <Title /> : null}
+      <Text size="large" tone="dim">
+        {t(isAdmin ? 'signIn.about.admin_text' : 'signIn.about.text')}
+      </Text>
+      {isAdmin ? null : (
+        <Way
+          label={t('signIn.loop.label')}
+          words={{
+            done: t('signIn.loop.state.done'),
+            now: t('signIn.loop.state.now'),
+            ahead: t('signIn.loop.state.ahead'),
+            failed: t('signIn.loop.state.failed'),
+          }}
+          steps={loop.map(({ key, label, note, state }) => ({
+            key,
+            label: t(label),
+            note: t(note),
+            state,
+          }))}
+        />
+      )}
+    </Stack>
+  );
+}
+
+/** What holds for every sign-in here, in one box. */
+export function WhatHolds() {
+  const { t, format } = useWords();
+  const { server } = useEngine().app;
+  const { whole, unused } = lasts[server];
+  const isWide = useTheme().width === 'wide';
+  const told = (
+    <>
+      <Told title={t('signIn.where.title')} text={t('signIn.where.text', { host: useHost() })} />
+      <Told
+        title={t('signIn.sessions.title')}
+        text={t('signIn.sessions.text', { whole: format.duration(whole), unused: format.duration(unused) })}
+      />
+      <Told
+        title={t('signIn.record.title')}
+        text={t(server === 'admin' ? 'signIn.record.admin' : 'signIn.record.text')}
+      />
+      <Status health={useHealth()} />
+    </>
+  );
+  return (
+    <Card body="tight" label={t('signIn.where.title')}>
+      {/* All four in one line on their half, and as many as fit elsewhere. */}
+      {isWide ? (
+        <Row align="start" gap={16}>
+          {told}
+        </Row>
+      ) : (
+        <Cols min={160}>{told}</Cols>
+      )}
     </Card>
   );
 }
 
 function Told({ title, text }: { title: string; text: string }) {
   return (
-    <Col gap={4}>
+    <Col grow gap={4}>
       <Eyebrow>{title}</Eyebrow>
       <Text size="small">{text}</Text>
     </Col>
@@ -107,7 +131,7 @@ const statuses = {
 function Status({ health }: { health: Health | null }) {
   const { t, format } = useWords();
   return (
-    <Col gap={4} anchor="status" label={t('signIn.status.title')}>
+    <Col grow gap={4} anchor="status" label={t('signIn.status.title')}>
       <Eyebrow>{t('signIn.status.title')}</Eyebrow>
       {health === null ? (
         <Text size="small" tone="faint">

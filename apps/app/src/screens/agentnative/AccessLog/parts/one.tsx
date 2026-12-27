@@ -3,9 +3,11 @@ import {
   type LoginLevel,
   loginLevels,
   type MainRole,
+  mainRoleReaches,
   mainRoles,
 } from '@superseo/api-contract/manifest/access';
 import type { RefusalReason } from '@superseo/api-contract/primitives';
+import { isMainOperation, mainOperation } from '@superseo/api-contract/registry';
 import { levelWord, needsRole, roleWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
@@ -15,6 +17,7 @@ import {
   Code,
   Col,
   Drawer,
+  Eyebrow,
   Facts,
   jsonParts,
   Mono,
@@ -24,8 +27,10 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
+import { usePlaceOf } from '../../Operations/parts/place.ts';
 import { channelWords, OutcomeChip, useHow } from './changes.tsx';
 import { type Actor, type AuditRow, actorText } from './filter.ts';
+import { useMoment } from './moment.ts';
 import { useThrough } from './who.tsx';
 
 const { useReadPages, useParams, useGo } = screenHooks('AccessLog');
@@ -44,29 +49,6 @@ export const refusalWords = {
   invalid: 'accessLog.refusal.invalid',
   not_found: 'accessLog.refusal.not_found',
 } as const satisfies Record<RefusalReason, string>;
-
-/** The kinds that have a screen: the log says `draft`, and a link takes the table, `drafts`. */
-const tables: Readonly<Record<string, string>> = {
-  approval: 'approvals',
-  standing_approval: 'standing_approvals',
-  draft: 'drafts',
-  placement: 'placements',
-  thread: 'threads',
-  chat_thread: 'chat_threads',
-  lead: 'leads',
-  sequence: 'sequences',
-  mailbox: 'mailboxes',
-  opportunity: 'opportunities',
-  insight: 'insights',
-  revision: 'revisions',
-  lesson: 'lessons',
-  knowledge_item: 'knowledge_items',
-  run: 'runs',
-  venue: 'venues',
-  browser_session: 'browser_sessions',
-  connection: 'connections',
-  account: 'accounts',
-};
 
 /** The level or the role by its name, and anything else as the server wrote it. */
 export function useNeeds(): (needs: string) => string {
@@ -104,22 +86,114 @@ export function OneRow() {
   );
 }
 
+/** What the catalog says of the operation today: the role that it takes, and the screen where a person does it. */
+function useLine(name: string) {
+  const placeOf = usePlaceOf();
+  if (!isMainOperation(name)) return null;
+  const { role, screen } = mainOperation(name);
+  return { role: role === 'signed_in' ? null : role, place: placeOf(screen) };
+}
+
 function Refusal({ row, refusal }: { row: AuditRow; refusal: NonNullable<AuditRow['refusal']> }) {
-  const { t } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const needsOf = useNeeds();
+  const line = useLine(row.operation);
   const { reason, needs } = refusal;
-  const next =
+  const { caller, call } = row;
+  const level = reason === 'level' ? (loginLevels.find(({ key }) => key === needs) ?? null) : null;
+  const held = call?.level ?? null;
+  const isRoleEnough =
+    line?.role == null || caller.role === null ? null : mainRoleReaches(caller.role, line.role);
+
+  const roleSays =
+    reason !== 'level' || line?.role == null
+      ? null
+      : [
+          needsRole(locale, line.role),
+          isRoleEnough === null || caller.role === null
+            ? null
+            : t(isRoleEnough ? 'accessLog.one.role_enough' : 'accessLog.one.role_short', {
+                name: caller.name,
+                role: roleWord(locale, caller.role),
+              }),
+        ]
+          .filter((one) => one !== null)
+          .join('. ');
+
+  const open =
+    line?.place.href == null
+      ? null
+      : {
+          label: t('accessLog.one.open_screen', { screen: line.place.via ?? line.place.label }),
+          href: line.place.href,
+          anchor: 'to-screen',
+        };
+  const catalog = {
+    label: t('accessLog.catalog'),
+    href: go.to('Operations', { operation: row.operation }),
+    anchor: 'to-operation',
+  };
+  const steps: readonly { says: string; way: typeof catalog | null }[] =
     reason === 'level'
-      ? 'accessLog.one.next_level'
+      ? [
+          ...(open === null || isRoleEnough === false
+            ? []
+            : [{ says: t('accessLog.one.next_yourself'), way: open }]),
+          {
+            says:
+              level === null
+                ? t('accessLog.one.next_level')
+                : level.mainLasts.renews
+                  ? t('accessLog.one.next_approve', { level: levelWord(locale, level.key) })
+                  : t('accessLog.one.next_approve_ends', {
+                      level: levelWord(locale, level.key),
+                      length: format.duration(level.mainLasts.hours * 3_600_000),
+                    }),
+            way: {
+              label: t('accessLog.one.logins'),
+              href:
+                caller.login_id === null
+                  ? go.to('AgentLogins')
+                  : go.to('AgentLogins', { login: caller.login_id }),
+              anchor: 'to-logins',
+            },
+          },
+          { says: t('accessLog.one.next_leave'), way: catalog },
+        ]
       : reason === 'role'
-        ? 'accessLog.one.next_role'
+        ? [{ says: t('accessLog.one.next_role'), way: catalog }]
         : reason === 'never'
-          ? 'accessLog.one.next_never'
-          : 'accessLog.one.next_other';
+          ? [
+              { says: t('accessLog.one.next_never'), way: open },
+              { says: t('accessLog.one.next_catalog'), way: catalog },
+            ]
+          : [{ says: t('accessLog.one.next_other'), way: catalog }];
+
   return (
-    <Note state="foul" title={t('accessLog.one.refused')} anchor="refusal">
+    <Note
+      state="foul"
+      title={
+        level !== null && held !== null
+          ? t('accessLog.one.refused_level', {
+              held: levelWord(locale, held),
+              needed: levelWord(locale, level.key),
+            })
+          : t('accessLog.one.refused')
+      }
+      anchor="refusal"
+    >
       <Stack gap={12}>
+        <Text size="small" tone="dim">
+          {[
+            t('accessLog.one.nothing_changed'),
+            call?.duration_ms == null
+              ? null
+              : t('accessLog.calls.took', { ms: format.number(call.duration_ms) }),
+          ]
+            .filter((one) => one !== null)
+            .join(' · ')}
+        </Text>
         <Facts
           items={[
             {
@@ -135,29 +209,33 @@ function Refusal({ row, refusal }: { row: AuditRow; refusal: NonNullable<AuditRo
             ...(needs === null
               ? []
               : [{ key: 'needed', term: t('accessLog.one.needed'), value: needsOf(needs) }]),
-            { key: 'next', term: t('accessLog.one.next'), value: t(next) },
+            ...(reason !== 'level' || held === null
+              ? []
+              : [
+                  {
+                    key: 'held',
+                    term: t('accessLog.one.held'),
+                    value: levelWord(locale, held),
+                  },
+                ]),
+            ...(roleSays === null
+              ? []
+              : [{ key: 'role', term: t('accessLog.one.needed_role'), value: roleSays }]),
           ]}
         />
-        <Row wrap gap={8}>
-          {reason === 'level' ? (
-            <Button
-              label={t('accessLog.one.logins')}
-              size="small"
-              anchor="to-logins"
-              href={
-                row.caller.login_id === null
-                  ? go.to('AgentLogins')
-                  : go.to('AgentLogins', { login: row.caller.login_id })
-              }
-            />
-          ) : null}
-          <Button
-            label={t('accessLog.catalog')}
-            size="small"
-            anchor="to-operation"
-            href={go.to('Operations', { operation: row.operation })}
-          />
-        </Row>
+        <Eyebrow>{t('accessLog.one.next')}</Eyebrow>
+        <Col gap={8}>
+          {steps.map(({ says, way }) => (
+            <Row key={says} wrap gap={8} justify="spread">
+              <Text size="small" grow>
+                {says}
+              </Text>
+              {way === null ? null : (
+                <Button label={way.label} size="small" anchor={way.anchor} href={way.href} />
+              )}
+            </Row>
+          ))}
+        </Col>
       </Stack>
     </Note>
   );
@@ -165,6 +243,7 @@ function Refusal({ row, refusal }: { row: AuditRow; refusal: NonNullable<AuditRo
 
 function TheRow({ row }: { row: AuditRow }) {
   const { t, format, locale } = useWords();
+  const { zone, withSeconds } = useMoment();
   const go = useGo();
   const [, setParams] = useParams();
   const how = useHow()(row);
@@ -198,9 +277,15 @@ function TheRow({ row }: { row: AuditRow }) {
       {row.refusal === null ? null : <Refusal row={row} refusal={row.refusal} />}
       <Facts
         items={[
-          { key: 'when', term: t('accessLog.one.when'), value: format.dateTime(row.at) },
+          {
+            key: 'when',
+            term: t('accessLog.one.when'),
+            value: `${format.day(row.at)}, ${withSeconds(row.at)} ${zone}`,
+          },
           { key: 'who', term: t('accessLog.one.who'), value: caller.name },
-          ...(through === null ? [] : [{ key: 'through', term: t('accessLog.one.through'), value: through }]),
+          ...(through === null || caller.kind === 'person'
+            ? []
+            : [{ key: 'through', term: t('accessLog.one.through'), value: through }]),
           ...(caller.role === null
             ? []
             : [{ key: 'role', term: t('accessLog.one.role'), value: roleWord(locale, caller.role) }]),
@@ -235,11 +320,7 @@ function TheRow({ row }: { row: AuditRow }) {
                       {record.id === null ? (
                         <Text>{record.name}</Text>
                       ) : (
-                        <RecordLink
-                          kind={tables[record.kind] ?? record.kind}
-                          id={record.id}
-                          anchor="to-record"
-                        >
+                        <RecordLink kind={record.kind} id={record.id} anchor="to-record">
                           {record.name === '' ? record.kind : record.name}
                         </RecordLink>
                       )}

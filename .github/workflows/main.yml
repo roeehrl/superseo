@@ -23,12 +23,16 @@ jobs:
       issues: read
       pull-requests: read
     uses: ./.github/workflows/change.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
 
   flows:
     name: Flows
     permissions:
       contents: read
     uses: ./.github/workflows/flows.yml
+    secrets:
+      NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
 
   old-client:
     name: The client of the last release
@@ -43,9 +47,14 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: ./scripts/ci/setup
+        with:
+          nimerpay-repository-key: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
       - name: PostgreSQL and Redis
         run: bash scripts/ci/services.sh up
       - name: Test the old client against this API
+        env:
+          # It installs the packages of the last release.
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
         run: bash scripts/ci/old-client/run.sh
 
   images:
@@ -72,6 +81,7 @@ jobs:
       - id: build
         env:
           BUILD_CACHE: registry
+          NIMERPAY_REPOSITORY_KEY: ${{ secrets.NIMERPAY_REPOSITORY_KEY }}
         run: bash scripts/ci/images.sh build "$GITHUB_SHA"
 
   stack:

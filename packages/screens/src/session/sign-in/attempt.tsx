@@ -2,8 +2,9 @@
 import { ApiFault } from '@superseo/api-client';
 import type { Refusal } from '@superseo/api-contract/primitives';
 import { useCallback, useRef, useState } from 'react';
-import { FaultNote, RefusalNote } from '../../answer/refusal.tsx';
+import { FaultNote } from '../../answer/refusal.tsx';
 import type { AuthAnswer } from '../session.ts';
+import { type RefusalTitles, SignInRefused } from './refused.tsx';
 
 type Ended =
   | { readonly state: 'idle' | 'busy' }
@@ -42,9 +43,17 @@ export function useAttempt(): Attempt {
   return { now, run, clear };
 }
 
-export function AttemptNote({ attempt, anchor }: { attempt: Attempt; anchor: string }) {
+export function AttemptNote({
+  attempt,
+  anchor,
+  titles,
+}: {
+  attempt: Attempt;
+  anchor: string;
+  titles?: RefusalTitles;
+}) {
   const { now } = attempt;
-  if (now.state === 'refused') return <RefusalNote refusal={now.refusal} anchor={anchor} />;
+  if (now.state === 'refused') return <SignInRefused refusal={now.refusal} anchor={anchor} titles={titles} />;
   if (now.state === 'fault') return <FaultNote fault={now.fault} onRetry={now.again} />;
   return null;
 }

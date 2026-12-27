@@ -77,6 +77,29 @@ test('a code works once and for ten minutes, and a wrong one never', async () =>
   await first.stop();
 });
 
+test('a code enrols nothing when the plan has no room any more, and works again once it has', async () => {
+  const { runner, code } = await start('One too many');
+  const { id: limit } = await live.app.build.row('plan_limits', {
+    org_id: codonic.id,
+    key: 'runners',
+    source: 'own',
+    value: 0,
+    reason: 'A smaller plan',
+  } as never);
+  expect(await live.broker({ dialer: 'runner', enroll_code: code }).run()).toEqual({
+    is: 'ended',
+    why: 'no_room',
+  });
+  expect(await live.app.find('runners', runner.id)).toMatchObject({ state: 'enrolling', public_key: null });
+  await live.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx.deleteFrom('plan_limits').where('id', '=', limit).execute(),
+  );
+  const machine = live.broker({ dialer: 'runner', enroll_code: code });
+  void machine.run();
+  await live.until(() => machine.isUp);
+  await machine.stop();
+});
+
 test('a key that is unknown, that is enrolled already or that was revoked gets nothing', async () => {
   expect(await live.broker({ dialer: 'runner' }).run()).toEqual({ is: 'ended', why: 'unknown_key' });
 

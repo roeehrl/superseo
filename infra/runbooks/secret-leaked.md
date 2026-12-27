@@ -16,6 +16,8 @@ Nothing. No program can know it. Every use of an operation is in the audit log, 
 |---|---|---|
 | A model provider's key | A new key. Delete the old one | Server: `docker compose run --rm ops call provider.key_set --provider <anthropic or gemini>` |
 | An application's secret: Google, GitHub, LinkedIn, Threads, a search or data key | A new secret, or a new private key. Delete the old one | Connectors in the admin app |
+| NimerPay's key, or the secret of its events | In its console a new key, and the old one revoked (`api_keys.create`, `api_keys.revoke`). For the secret: `webhooks.endpoints.roll_secret` with no overlap | Connectors in the admin app, key and secret together. The key of the build: the secret `NIMERPAY_SANDBOX_KEY` or `NIMERPAY_LIVE_KEY` of its environment at GitHub |
+| The key of the build for NimerPay's repository | At GitHub, under Deploy keys of `roeehrl/nimerpay`: delete it. It could read that code, so look at what the code itself would give away | A new one: part 5 of [FIRST-SETUP.md](../FIRST-SETUP.md) |
 | The mail key, the report secret, the sign-in secret, the push token, the R2 key | A new one. Delete the old one | `infra/secrets/secrets.sh put <mail_key, mail_report_secret, signin_google_secret, push_token or r2_key>` |
 | An address of a heartbeat, or Pushover's | A new check, or a new application | `infra/secrets/secrets.sh put <heartbeat_url, backup_heartbeat_url, pushover_user or pushover_token>` |
 | A connection of an organization | The person takes the access back there | "Disconnect" and "Reconnect" on Connections |

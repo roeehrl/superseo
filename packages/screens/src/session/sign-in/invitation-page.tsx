@@ -15,7 +15,7 @@ import type { Invitation } from '../session.ts';
 import { invitationAddress, useSession, useSignIn, useSignOut } from '../use-session.ts';
 import { AttemptNote, useAttempt } from './attempt.tsx';
 import { SignInForm } from './form.tsx';
-import { Narrow } from './narrow.tsx';
+import { Narrow } from './halves.tsx';
 import { useTaken } from './taken.ts';
 import { Worded } from './worded.tsx';
 
@@ -180,7 +180,11 @@ function Accept({ organization, name, token, back }: AcceptProps) {
           onPress={() => void leave()}
         />
       </Row>
-      <AttemptNote attempt={accepting} anchor="accept-refused" />
+      <AttemptNote
+        attempt={accepting}
+        anchor="accept-refused"
+        titles={{ role: t('signIn.invitation.not_yours') }}
+      />
       <AttemptNote attempt={leaving} anchor="sign-out-refused" />
     </Stack>
   );

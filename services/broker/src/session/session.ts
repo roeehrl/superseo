@@ -479,11 +479,12 @@ export function createSession(parts: SessionParts) {
   }
 
   /** Whether the site takes this browser for its user, and what has to happen where it does not. */
-  async function signedInOrHandOff({ desk, page }: Up): Promise<HandOff | 'signed_in' | 'not_open'> {
+  async function signedInOrHandOff({ desk, page, capture }: Up): Promise<HandOff | 'signed_in' | 'not_open'> {
     const { start_at, kind, profile } = open;
     if (start_at !== null) {
       try {
         await page.open(start_at);
+        capture?.arrived();
         line({ what: 'open', by: 'broker', address: page.url });
       } catch (error) {
         const fault = faultOf(error);

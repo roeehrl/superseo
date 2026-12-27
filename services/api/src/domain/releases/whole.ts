@@ -10,11 +10,12 @@ import { type ApprovalRow, capCeiling, readPlace, type StandingRow } from '../re
 import { storedAs, timesOf } from '../release/payload.ts';
 import { aboutRow } from '../release/rows.ts';
 import { paceSlot } from '../release/slots.ts';
+import { runsAloneIfAnswered } from '../runway/index.ts';
 import { showChecks } from '../tasks_drafts/drafts.ts';
 import { findApproval, isTold, selectApprovals, showApprovals } from './approvals.ts';
 import { approversOf } from './approvers.ts';
 import { asBefore, couldCover, wouldCover } from './covering.ts';
-import { examplesOf } from './examples.ts';
+import { examplesOf, wholeExamples } from './examples.ts';
 import { heldBy } from './held-by.ts';
 import { scopeAnswer } from './preview.ts';
 import { findStanding, historyOf, showStanding, tripsOf } from './standings.ts';
@@ -22,10 +23,11 @@ import { findStanding, historyOf, showStanding, tripsOf } from './standings.ts';
 type WholeApproval = Wire<MainData<'approval.get'>>;
 type WholeStanding = Wire<MainData<'standing.get'>>;
 
+/** In the order of `approval.list`, the newest first, which a person walks through. */
 async function positionOf(ctx: ReadContext, row: ApprovalRow): Promise<WholeApproval['position']> {
   if (row.state !== 'pending') return null;
   const { rows } = await sql<{ number: number; of: number }>`
-    select (count(*) filter (where (created_at, id) <= (${row.created_at}::timestamptz, ${row.id}::uuid)))::integer
+    select (count(*) filter (where (created_at, id) >= (${row.created_at}::timestamptz, ${row.id}::uuid)))::integer
       as number, count(*)::integer as of
     from approvals where org_id = ${ctx.orgId} and state = 'pending' and (${isTold} or id = ${row.id})
       and (${ctx.productId}::uuid is null or product_id = ${ctx.productId})`.execute(ctx.trx);
@@ -124,6 +126,17 @@ async function approvedLikeIt(ctx: ReadContext, row: StandingRow): Promise<Appro
   return like;
 }
 
+/** What the place says about automated posts and what the account risks, before a person lets the platform post as them. */
+async function placeRuleOf(ctx: ReadContext, row: StandingRow): Promise<WholeStanding['place_rule']> {
+  if (row.kind !== 'browser_post' || row.venue_id === null) return null;
+  const entry = await ctx.trx
+    .selectFrom('venues')
+    .select(['automation_rule', 'automation_rule_read_on', 'account_risk'])
+    .where('id', '=', row.venue_id)
+    .executeTakeFirst();
+  return entry ?? null;
+}
+
 export async function readStandingApproval(ctx: ReadContext, id: string): Promise<WholeStanding> {
   const row = await findStanding(ctx, id);
   const kind = row.kind as StandingKind;
@@ -140,7 +153,12 @@ export async function readStandingApproval(ctx: ReadContext, id: string): Promis
   return {
     ...(await showStanding(ctx, row)),
     ...scopeAnswer(kind, capCeiling(kind, place, mailbox?.cap_ceiling ?? null)),
-    examples: await examplesOf(ctx, row),
+    examples: await wholeExamples(ctx, await examplesOf(ctx, row)),
+    place_rule: await placeRuleOf(ctx, row),
+    runs_alone:
+      row.state === 'proposed'
+        ? await runsAloneIfAnswered(ctx.trx, { orgId: ctx.orgId, now: ctx.now, hard: ctx.hard }, row.id)
+        : null,
     trips: tripsOf(kind),
     approved_like_it: await showApprovals(ctx, await approvedLikeIt(ctx, row)),
     history: await historyOf(ctx, row),

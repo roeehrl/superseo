@@ -9,7 +9,7 @@ import {
 import { openWithWs } from '@superseo/testing/fakes/browser-broker';
 import { sessionOf } from '@superseo/testing/world';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
-import { buildSignedIn, change, site } from '../../../test/routes/main/browser/world.ts';
+import { buildSignedIn, change, site, switchOff, switchOn } from '../../../test/routes/main/browser/world.ts';
 import { sessionCookie } from '../../server/security.ts';
 import { codonic, people } from '../../testing.ts';
 import { createLiveApp, endAll, type LiveApp, runnerOf, signedInAt } from './world.ts';
@@ -181,6 +181,19 @@ it('ends when the session is over, when the person may no longer look, and after
   await live.passUntil(() => page.codes.length === 1);
   expect(page.heard.at(-1)).toEqual({ t: 'ended', why: 'session_over' });
   expect((await ask(people.lin)).statusCode).toBe(409);
+});
+
+it('shows nothing of a suspended organization, and ends what is open', async () => {
+  const pass = await passFor(people.sam);
+  const view = look(pass);
+  await live.until(() => view.kinds('frame').length > 0);
+  await switchOn(live.app, 'abuse.suspend');
+  await live.passUntil(() => view.codes.length > 0, 10_000);
+  expect(view.kinds('ended')).toEqual([{ t: 'ended', why: 'not_allowed' }]);
+  const answer = await ask(people.sam);
+  expect(answer.statusCode).toBeGreaterThanOrEqual(400);
+  expect(answer.body).toContain('suspended');
+  await switchOff(live.app, 'abuse.suspend');
 });
 
 it('lets go of a person who was signed out', async () => {

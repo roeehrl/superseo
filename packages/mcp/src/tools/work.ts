@@ -4,7 +4,7 @@ import { nearestPath, RefusedError, refuse } from '@superseo/api-contract/ops';
 import type { Answer } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { ok, refusedWith, type ToolResult } from '../answers.ts';
-import { dataOf, extrasOf, gaps, gather, refusedWhole, whole } from '../compose.ts';
+import { dataOf, everyPage, extrasOf, gaps, gather, refusedWhole, whole } from '../compose.ts';
 import { hold, longestHoldSeconds, mainFollowed } from '../follow.ts';
 import { at, isFields, listAt, textAt } from '../read.ts';
 import { showFor } from '../show.ts';
@@ -56,7 +56,7 @@ const overview = defineTool({
       running: () => run.main('run.list', { states: ['queued', 'running', 'waiting'], ...brief }),
       runs_alone: () => run.main('queue.runway_get', {}),
       approvals: () => run.main('approval.list', { states: ['pending'], ...brief }),
-      decisions: () => run.main('decision.list', brief),
+      decisions: () => run.main('decision.list', { state: 'waiting', ...brief }),
       handoffs: () => run.main('browser.handoff_list', {}),
       standing_approvals: () => run.main('standing.list', { states: ['active', 'paused'], ...brief }),
       queue: () => run.main('queue.get', {}),
@@ -84,39 +84,65 @@ const overview = defineTool({
   },
 });
 
-/** The queue as a list of what to do. The queue tool has each task whole. */
+/** What an entry of the queue is and how it goes on. The queue tool has each one whole. */
+const briefFields = [
+  'id',
+  'what',
+  'title',
+  'state',
+  'kind',
+  'group',
+  'queue_group',
+  'route',
+  'optional',
+  'product_id',
+  'task_id',
+  'draft_id',
+  'minutes',
+  'due_date',
+];
+
+/** The queue as a list of what to do. */
 function inBrief(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(inBrief);
   if (!isFields(value)) return value;
   if (typeof value.id === 'string' && typeof value.title === 'string') {
-    const keep = [
-      'id',
-      'title',
-      'state',
-      'kind',
-      'group',
-      'queue_group',
-      'product_id',
-      'minutes',
-      'due_date',
-    ];
-    return Object.fromEntries(keep.filter((key) => value[key] != null).map((key) => [key, value[key]]));
+    const kept = Object.fromEntries(
+      briefFields.filter((key) => value[key] != null).map((key) => [key, value[key]]),
+    );
+    return {
+      ...kept,
+      ...given({ approval_id: textAt(value, 'approval.id'), handoff_id: textAt(value, 'handoff.id') }),
+    };
   }
   return Object.fromEntries(Object.entries(value).map(([key, held]) => [key, inBrief(held)]));
 }
 
-/** The tasks of a queue, whether it answers one list or a list for each group. */
-function tasksIn(data: unknown): readonly Record<string, unknown>[] {
-  const direct = listAt(data, 'items', 'tasks');
-  const groups =
-    listAt(data, 'groups') ??
-    Object.values(isFields(at(data, 'groups')) ? (at(data, 'groups') as object) : {});
-  const lists =
-    direct === undefined
-      ? groups.flatMap((group) => (Array.isArray(group) ? group : (listAt(group, 'items', 'tasks') ?? [])))
-      : direct;
-  return lists.filter(isFields);
-}
+/** How each kind of entry that is no task is settled, and by whom. */
+const settledBy = {
+  approval: {
+    read: 'approval.get',
+    text: 'Only the person can say yes, on the page of the request. superseo_wait tells when they have.',
+  },
+  handoff: {
+    read: 'browser.session_get',
+    text: 'Only the person can take the browser session over, on its page. superseo_wait tells when they have.',
+  },
+  question: {
+    operation: 'product.question_answer',
+    text: "Ask the person and send their answer, with the product and the question's id. Nothing else waits for it.",
+  },
+  gate: {
+    operation: 'task.gate_check',
+    text: 'Ask the person what they see, and send it in "answers" with the task and the gate. The task is held until then.',
+  },
+} as const;
+
+const entriesOf = (data: unknown, name: 'tasks' | 'others') =>
+  (listAt(data, 'groups') ?? []).flatMap((group) => {
+    const about = { group: textAt(group, 'key'), optional: at(group, 'optional') === true };
+    return (listAt(group, name) ?? []).filter(isFields).map((entry) => ({ entry, about }));
+  });
 
 const queue = defineTool({
   name: 'queue',
@@ -125,7 +151,7 @@ const queue = defineTool({
   outward: false,
   operations: ['queue.get', 'task.get', 'draft.get', 'venue.get'],
   description:
-    "Returns today's tasks for the person, each with its draft or brief, the rules of its place and its link. By-hand tasks are optional work: no task in the queue stops the rest of the platform.",
+    "Returns today's tasks for the person, each with its draft or brief, the rules of its place and its link, and what waits for the person and is no task: requests for a yes, browser sessions to take over, open questions and gates. By-hand tasks are optional work: no task in the queue stops the rest of the platform.",
   input: z.strictObject({
     task_id: z.uuid().optional().describe('Only this task, whatever its day.'),
     limit: z.int().min(1).max(8).default(5).describe('How many tasks to return whole.'),
@@ -135,12 +161,12 @@ const queue = defineTool({
   async run(run, { task_id, limit, skip }) {
     let ids = task_id === undefined ? [] : [task_id];
     let total: number | undefined;
+    let others: Record<string, unknown> = {};
     if (task_id === undefined) {
-      const today = await run.main('queue.get', {}, whole);
-      if (today.status === 'refused') return { answer: today };
-      const all = tasksIn(dataOf(today))
-        .map((task) => textAt(task, 'id', 'task_id'))
-        .filter((id) => id !== undefined);
+      const today = await wholeQueue(run);
+      if (today.status !== 'ok') return { answer: today };
+      const all = entriesOf(dataOf(today), 'tasks').flatMap(({ entry }) => textAt(entry, 'id') ?? []);
+      others = othersOf(dataOf(today));
       total = all.length;
       ids = all.slice(skip, skip + limit);
     }
@@ -152,7 +178,7 @@ const queue = defineTool({
       answer: ok(
         {
           tasks: tasks.map((task) => task.data),
-          ...(total === undefined ? {} : { total, ...(next < total ? { next_skip: next } : {}) }),
+          ...(total === undefined ? {} : { total, ...(next < total ? { next_skip: next } : {}), ...others }),
         },
         {
           ...extrasOf(tasks.map((task) => task.extras as Answer<unknown>)),
@@ -162,6 +188,24 @@ const queue = defineTool({
     };
   },
 });
+
+/** `queue.get` with all its parts, so that no group is cut off its end. */
+const wholeQueue = (run: ToolRun) => everyPage((_page, options) => run.main('queue.get', {}, options));
+
+/** What waits for the person and is no task, with a count of each kind and the way to settle the kinds that are there. */
+function othersOf(data: unknown) {
+  const others = entriesOf(data, 'others').map(({ entry, about }) => ({ ...entry, ...about }));
+  const counts: Partial<Record<keyof typeof settledBy, number>> = {};
+  for (const one of others) {
+    const what = textAt(one, 'what') as keyof typeof settledBy;
+    counts[what] = (counts[what] ?? 0) + 1;
+  }
+  return {
+    others,
+    others_total: { all: others.length, ...counts },
+    settled_by: Object.fromEntries(Object.entries(settledBy).filter(([what]) => what in counts)),
+  };
+}
 
 async function taskWhole(run: ToolRun, id: string) {
   const task = await run.main('task.get', { task_id: id });
@@ -254,8 +298,19 @@ const guide = defineTool({
   async run(run, { product_id, venue_id, words }) {
     const reads: Record<string, () => Promise<Answer<unknown>>> = {
       ...(venue_id === undefined ? {} : { place: () => run.main('venue.get', { venue_id }) }),
-      facts: () => run.main('fact.list', { product_id, states: ['confirmed'], limit: 200 }, whole),
-      never_say: () => run.main('fact.never_say_list', { product_id }, whole),
+      // All of both: a word that must not be said and is not shown would be said.
+      facts: () =>
+        everyPage((page, options) =>
+          run.main('fact.list', { product_id, states: ['confirmed'], limit: 100, ...page }, options),
+        ),
+      never_say: () =>
+        everyPage((page, options) =>
+          run.main(
+            'fact.never_say_list',
+            { product_id, states: ['confirmed'], limit: 100, ...page },
+            options,
+          ),
+        ),
       ...(words === undefined && venue_id === undefined
         ? {}
         : {

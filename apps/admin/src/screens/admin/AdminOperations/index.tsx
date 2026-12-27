@@ -3,6 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, MainAside, Note, PageHead, Row, Segments, Stack } from '@superseo/ui';
 import { useState } from 'react';
+import { Board } from './parts/board.tsx';
 import { Clock } from './parts/clock.tsx';
 import { Depth, Figures, rangeWords } from './parts/depth.tsx';
 import { Jobs } from './parts/jobs.tsx';
@@ -108,6 +109,9 @@ function AdminOperations() {
           </Row>
         }
       />
+      {stats.data == null || kills.data == null || workers.data == null ? null : (
+        <Board stats={stats.data} switches={kills.data.switches} workers={workers.data.workers} />
+      )}
       <Reading read={stats}>{(data) => <Figures stats={data} />}</Reading>
       <MainAside
         width="wide"

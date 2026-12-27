@@ -1,8 +1,63 @@
 import { refuse } from '@superseo/api-contract/ops';
+import queueContracts from '@superseo/api-contract/ops/main/queue';
+import { strangeIn } from '@superseo/testing/answers';
 import { expect, test } from 'vitest';
 import { connect, createPlatform } from './host.ts';
 
 const id = (n: number) => `0b8f8a52-6f0c-4b8e-9a55-${String(n).padStart(12, '0')}`;
+
+const approval = (n: number) => ({
+  id: id(n),
+  operation: 'approval.request',
+  waits_because: 'no_standing',
+  asked_at: '2027-01-12T08:00:00.000Z',
+});
+/** The queue as `queue.get` answers it: the tasks, and beside them what waits for the person and is no task. */
+const queueOf = (...tasks: object[]) => ({
+  day: '2027-01-12',
+  member_id: null,
+  groups: [
+    {
+      key: 'approve',
+      name: 'Approve',
+      optional: false,
+      tasks: [],
+      others: [
+        {
+          what: 'approval',
+          id: id(21),
+          title: 'A sequence for makers',
+          product_id: id(1),
+          minutes: 2,
+          route: 'api',
+          approval: approval(21),
+        },
+      ],
+    },
+    { key: 'post_by_hand', name: 'Post by hand (optional)', optional: true, tasks, others: [] },
+    {
+      key: 'unblock',
+      name: 'Would move faster with you',
+      optional: false,
+      tasks: [],
+      others: [
+        {
+          what: 'question',
+          id: 'price',
+          title: 'Is it free for a team?',
+          product_id: id(1),
+          minutes: null,
+          choices: ['Yes', 'No'],
+          went_on: false,
+          drafts: [],
+        },
+        { what: 'handoff', id: id(22), title: 'Sign in', product_id: null, minutes: 1, task_id: id(4) },
+      ],
+    },
+  ],
+});
+const answersOf = (group: { operations: Record<string, unknown> }, name: string) =>
+  (group.operations[name] as { output: Parameters<typeof strangeIn>[1] }).output;
 
 const orientation = {
   'mcp.whoami': { person: 'Dana', level: 'operate' },
@@ -14,10 +69,18 @@ const orientation = {
   'decision.list': { items: [] },
   'browser.handoff_list': { items: [] },
   'standing.list': { items: [{ id: id(3), state: 'active' }] },
-  'queue.get': {
-    groups: { approve: [], by_hand: [{ id: id(4), title: 'Post to HN', reason: 'Long words' }], unblock: [] },
-  },
+  'queue.get': queueOf({
+    id: id(4),
+    title: 'Post to HN',
+    route: 'by_hand',
+    points: ['Long words'],
+    approval: approval(23),
+  }),
 };
+
+test('the queue of these tests is one that its operation could answer', () => {
+  expect(strangeIn(orientation['queue.get'], answersOf(queueContracts, 'queue.get'), 'queue')).toEqual([]);
+});
 
 test('the overview says until when the platform runs alone, and what waits', async () => {
   const platform = createPlatform();
@@ -29,11 +92,33 @@ test('the overview says until when the platform runs alone, and what waits', asy
     runs_alone: { runs_alone_until: '2027-02-01', first_stop: { product: 'MrFix' } },
     waits_for_a_person: { approvals: { items: [{ id: id(2) }] } },
     may_leave_by_itself: { items: [{ id: id(3) }] },
-    queue: { groups: { by_hand: [{ id: id(4), title: 'Post to HN' }] } },
   });
+  // An entry says what it is, whether anybody has to do it, and the ids of the request and the task behind it.
+  expect(answer.data.queue.groups).toMatchObject([
+    { others: [{ what: 'approval', id: id(21), route: 'api', approval_id: id(21) }] },
+    { optional: true, tasks: [{ id: id(4), title: 'Post to HN', route: 'by_hand', approval_id: id(23) }] },
+    { others: [{ what: 'question' }, { what: 'handoff', task_id: id(4) }] },
+  ]);
   expect(JSON.stringify(answer.data.queue)).not.toContain('Long words');
   expect(answer.show.link).toBe('https://app.superseo.example/today');
   expect(platform.calls.every((call) => call.tool === 'superseo_overview')).toBe(true);
+});
+
+test('a decision that was taken already does not wait for a person', async () => {
+  const platform = createPlatform();
+  const decisions = [
+    { id: id(31), state: 'decided_by_default' },
+    { id: id(32), state: 'waiting' },
+  ];
+  platform.answers({
+    ...orientation,
+    'decision.list': ({ input }) => ({
+      items: decisions.filter(({ state }) => input.state === undefined || state === input.state),
+    }),
+  });
+  const { use } = await connect(platform);
+  const { answer } = await use('superseo_overview');
+  expect(answer.data.waits_for_a_person.decisions.items).toEqual([decisions[1]]);
 });
 
 test('a part of the overview that fails leaves the rest whole', async () => {
@@ -71,7 +156,7 @@ test('the overview is refused whole while agents are switched off', async () => 
 test('the queue brings each task with its draft and its place', async () => {
   const platform = createPlatform();
   platform.answers({
-    'queue.get': { groups: [{ key: 'by_hand', items: [{ id: id(1) }, { id: id(2) }, { id: id(3) }] }] },
+    'queue.get': queueOf({ id: id(1) }, { id: id(2) }, { id: id(3) }),
     'task.get': ({ input }) => ({ id: input.task_id, draft_id: id(8), venue_id: id(9) }),
     'draft.get': { id: id(8), body: 'A text' },
     'venue.get': { id: id(9), tier: 'brief_only' },
@@ -84,6 +169,19 @@ test('the queue brings each task with its draft and its place', async () => {
     draft: { body: 'A text' },
     venue: { tier: 'brief_only' },
   });
+  // What waits for the person and is no task is told too, each with the operation that settles it.
+  expect(answer.data.others).toMatchObject([
+    { what: 'approval', id: id(21), group: 'approve', optional: false },
+    { what: 'question', title: 'Is it free for a team?' },
+    { what: 'handoff', id: id(22) },
+  ]);
+  expect(answer.data.others_total).toEqual({ all: 3, approval: 1, question: 1, handoff: 1 });
+  expect(answer.data.settled_by).toMatchObject({
+    approval: { read: 'approval.get' },
+    question: { operation: 'product.question_answer' },
+    handoff: { read: 'browser.session_get' },
+  });
+  expect(answer.data.settled_by.gate).toBeUndefined();
   const rest = await use('superseo_queue', { limit: 2, skip: 2 });
   expect(rest.answer.data.tasks).toHaveLength(1);
   expect(rest.answer.data.next_skip).toBeUndefined();
@@ -151,6 +249,40 @@ test('the guide holds the place, the facts, the never-say list and the allowed v
   expect(answer.data.rules).toContain(
     'When an item is released, tell the person what leaves, when, and under which standing approval, and that approval.cancel stops it until then.',
   );
+});
+
+test('the guide holds the whole of both lists, however long they are', async () => {
+  const platform = createPlatform();
+  const all = Array.from({ length: 230 }, (_, n) => ({ id: id(n), statement: `Fact ${n}` }));
+  const paged = (input: Readonly<Record<string, unknown>>) => {
+    const from = Number(input.cursor ?? 0);
+    const to = from + Number(input.limit ?? 50);
+    return { items: all.slice(from, to), next_cursor: to < all.length ? String(to) : null };
+  };
+  platform.answers({
+    'fact.list': ({ input, part = 1 }) => {
+      const { items, next_cursor } = paged(input);
+      // Each page is longer than an answer may be, and comes in two parts.
+      const half = items.length / 2;
+      return {
+        status: 'ok',
+        data: { items: part === 1 ? items.slice(0, half) : items.slice(half), next_cursor },
+        part: { n: part, of: 2, narrow: '' },
+      };
+    },
+    'fact.never_say_list': ({ input }) => ({ ...paged(input), trademarks: [{ mark: 'Acme' }] }),
+    'mcp.operation_get': { name: 'draft.save' },
+  });
+  const { use } = await connect(platform);
+  const { answer } = await use('superseo_guide', { product_id: id(1) });
+  for (const list of [answer.data.facts, answer.data.never_say]) {
+    expect(list.items).toEqual(all);
+    expect(list.next_cursor).toBeNull();
+  }
+  expect(answer.data.never_say.trademarks).toEqual([{ mark: 'Acme' }]);
+  for (const { operation, input } of platform.calls) {
+    if (operation.startsWith('fact.')) expect(input.states).toEqual(['confirmed']);
+  }
 });
 
 test('a draft with problems is not saved, and one without is saved in the same call', async () => {

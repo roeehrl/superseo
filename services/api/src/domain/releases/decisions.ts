@@ -52,7 +52,7 @@ const neverDecided = 'It waits for a person. The platform never decides it by it
 
 function whatWaits({ default_action, answer_by }: WaitingDecision): string {
   if (default_action === 'wait' || answer_by === null) return neverDecided;
-  return `If nobody answers by ${answer_by.toISOString()}, the platform ${becomes[default_action]}.`;
+  return `If nobody answers in time, the platform ${becomes[default_action]}.`;
 }
 
 /** When the records were proposed or asked. */
@@ -146,7 +146,7 @@ export async function showDecisions(
       ...shared(row),
       state: 'decided_by_default' as const,
       default_action: null,
-      says: `Nobody answered, so the platform ${became[decisionRecords[row.record_kind].action]} at ${row.defaulted_at.toISOString()}.${row.can_undo ? '' : ' It can no longer be undone.'}`,
+      says: `Nobody answered, so the platform ${became[decisionRecords[row.record_kind].action]}.${row.can_undo ? '' : ' It can no longer be undone.'}`,
       decided_by: null,
       defaulted_at: row.defaulted_at,
       can_undo: row.can_undo,

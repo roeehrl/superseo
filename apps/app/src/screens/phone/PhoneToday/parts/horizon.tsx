@@ -64,6 +64,10 @@ export function AloneLine({
   );
 }
 
+/** Work goes on by itself, and nothing that ends it is known. */
+export const hasNoEnd = ({ runs_alone_until: until, products }: Runway): boolean =>
+  until === null && products.some(({ streams }) => streams.some(({ stopped }) => !stopped));
+
 /** Whether a person is asked for: the first stop is under two days away. */
 export function isSoon({ first_stop_at: at }: Runway, now: Date): boolean {
   return at !== null && timeOf(at) - now.getTime() < 2 * dayMs;

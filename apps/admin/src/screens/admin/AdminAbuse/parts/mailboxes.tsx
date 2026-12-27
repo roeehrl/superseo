@@ -2,7 +2,20 @@
 import { stateWord } from '@superseo/i18n';
 import { useWhyNot } from '@superseo/screens/data';
 import { useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Col, Empty, Note, Stack, type State, Table, Text } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Col,
+  Empty,
+  Mono,
+  Note,
+  Row,
+  Stack,
+  type State,
+  Table,
+  Text,
+} from '@superseo/ui';
 import { useState } from 'react';
 import { type Detail, dot, lineWords, type Mailbox } from './abuse.ts';
 import { useShare } from './organizations.tsx';
@@ -92,6 +105,33 @@ export function Mailboxes({ detail }: { detail: Detail }) {
   const whyLift = useWhyNot('abuse.mailbox_resume');
   const { mailbox_list, org_id, org_name } = detail;
   const opened = mailbox_list.find(({ id }) => id === open);
+  // Two mailboxes may have one label, and an anchor stands for one row.
+  const anchorOf = ({ id, label }: Mailbox) =>
+    mailbox_list.filter((one) => one.label === label).length === 1
+      ? `mailbox-${label}`
+      : `mailbox-${label}-${id.slice(0, 8)}`;
+  const stopButton = ({ id, label, state, stopped_by_platform }: Mailbox) => {
+    const isStopped = stopped_by_platform !== null;
+    const why = isStopped ? whyLift : whyStop;
+    // One that was removed sends nothing any more, so there is only a stop to lift.
+    if (state === 'removed' && !isStopped) return null;
+    return (
+      <Row>
+        <Button
+          label={t(isStopped ? 'adminAbuse.mailbox.lift' : 'adminAbuse.mailbox.stop')}
+          name={t(isStopped ? 'adminAbuse.mailbox.lift_one' : 'adminAbuse.mailbox.stop_one', { label })}
+          size="small"
+          disabled={why !== null}
+          reason={why ?? undefined}
+          anchor={`stop-${id}`}
+          onPress={() => {
+            setTold(null);
+            setOpen(id);
+          }}
+        />
+      </Row>
+    );
+  };
   return (
     <Card
       title={t('adminAbuse.mailbox.title')}
@@ -102,16 +142,16 @@ export function Mailboxes({ detail }: { detail: Detail }) {
     >
       <Stack gap={0}>
         {told === null ? null : (
-          <Card ground="none">
+          <Col pad={16}>
             <Note state="fair" title={told} told anchor="mailbox-told" />
-          </Card>
+          </Col>
         )}
         <Table
           label={t('adminAbuse.mailbox.title')}
           rows={mailbox_list}
           keyOf={({ id }) => id}
-          anchorOf={({ label }) => `mailbox-${label}`}
-          minWidth={900}
+          anchorOf={anchorOf}
+          minWidth={720}
           empty={<Empty icon="mail">{t('adminAbuse.against.no_mailbox')}</Empty>}
           columns={[
             {
@@ -119,9 +159,12 @@ export function Mailboxes({ detail }: { detail: Detail }) {
               head: t('adminAbuse.mailbox.mailbox'),
               share: 1.2,
               text: ({ label }) => label,
-              cell: ({ label, since, checked_at }) => (
+              cell: ({ id, label, since, checked_at }) => (
                 <Col gap={2}>
                   <Text weight={600}>{label}</Text>
+                  <Mono size="small" tone="faint">
+                    {id.slice(0, 8)}
+                  </Mono>
                   <Text size="small" tone="dim">
                     {[
                       t('adminAbuse.mailbox.connected', { at: format.date(since) }),
@@ -173,36 +216,12 @@ export function Mailboxes({ detail }: { detail: Detail }) {
               head: t('adminAbuse.list.state'),
               share: 1.7,
               text: ({ state }) => state,
-              cell: (mailbox) => <Stands mailbox={mailbox} />,
-            },
-            {
-              key: 'do',
-              head: t('adminAbuse.mailbox.do'),
-              quiet: true,
-              share: 0.9,
-              text: () => '',
-              cell: ({ id, label, state, stopped_by_platform }) => {
-                const isStopped = stopped_by_platform !== null;
-                const why = isStopped ? whyLift : whyStop;
-                // One that was removed sends nothing any more, so there is only a stop to lift.
-                if (state === 'removed' && !isStopped) return null;
-                return (
-                  <Button
-                    label={t(isStopped ? 'adminAbuse.mailbox.lift' : 'adminAbuse.mailbox.stop')}
-                    name={t(isStopped ? 'adminAbuse.mailbox.lift_one' : 'adminAbuse.mailbox.stop_one', {
-                      label,
-                    })}
-                    size="small"
-                    disabled={why !== null}
-                    reason={why ?? undefined}
-                    anchor={`stop-${id}`}
-                    onPress={() => {
-                      setTold(null);
-                      setOpen(id);
-                    }}
-                  />
-                );
-              },
+              cell: (mailbox) => (
+                <Col gap={8}>
+                  <Stands mailbox={mailbox} />
+                  {stopButton(mailbox)}
+                </Col>
+              ),
             },
           ]}
         />

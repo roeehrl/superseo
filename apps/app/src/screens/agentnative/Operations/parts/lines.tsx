@@ -2,10 +2,11 @@
 import type { MainRole } from '@superseo/api-contract/manifest/access';
 import { needsRole, roleWord } from '@superseo/i18n';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Col, Icon, Link, Mono, Note, Row, Stack, Table, Text } from '@superseo/ui';
+import { Card, Chip, Col, Icon, Mono, Note, Row, Stack, Table, Text } from '@superseo/ui';
 import { EffectTag, ReleaseChip } from './counts.tsx';
 import { countOf, effects, type Group, type Line, releaseWords } from './line.ts';
 import { usePlaceOf } from './place.ts';
+import { PlaceLink } from './place-link.tsx';
 
 const { useParams } = screenHooks('Operations');
 
@@ -132,10 +133,7 @@ function GroupCard({ group: { name, covers }, lines }: { group: Group; lines: re
             head: t('operations.line.screen'),
             share: 1.2,
             text: (line) => placeOf(line.screen).label,
-            cell: (line) => {
-              const { label, href } = placeOf(line.screen);
-              return href === null ? label : <Link href={href}>{label}</Link>;
-            },
+            cell: (line) => <PlaceLink place={placeOf(line.screen)} />,
           },
         ]}
       />

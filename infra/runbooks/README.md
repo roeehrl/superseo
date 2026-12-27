@@ -17,6 +17,7 @@ email, and "Runbook" on the page, is the heading of one of these.
 | [A `stop` notice was not delivered](stop-not-delivered.md) | A stop reached nobody |
 | [The platform's own mail is down](platform-mail-down.md) | Sign-in links do not arrive |
 | ["Runs alone until" is wrong](runs-alone-wrong.md) | The date on Today was not true |
+| [A payment, or NimerPay](payments.md) | A plan was paid for and is not there, or NimerPay's events do not arrive |
 | [A secret leaked](secret-leaked.md) | At the least doubt |
 | [A bad release](bad-release.md) | Something broke with a deploy |
 | [The disk fills](disk-fills.md) | Over 70% |

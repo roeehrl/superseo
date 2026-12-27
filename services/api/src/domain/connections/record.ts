@@ -51,6 +51,49 @@ export async function usesOf(
   return uses;
 }
 
+/**
+ * Each connection of the organization with each product that its accounts and mailboxes work for: one whose places name
+ * the account, whose tasks, texts and posts leave from it, whose sequences go out from the mailbox, or whose standing
+ * approvals name either.
+ */
+const workedFor = (orgId: string) => sql<{ connection_id: string; product_id: string }>`(
+  with work as (
+    select u.account_id as source_id, u.product_id from product_venues u where u.org_id = ${orgId}
+    union select t.account_id, t.product_id from tasks t where t.org_id = ${orgId}
+    union select coalesce(d.account_id, d.mailbox_id), d.product_id from drafts d where d.org_id = ${orgId}
+    union select p.account_id, p.product_id from placements p where p.org_id = ${orgId}
+    union select q.mailbox_id, q.product_id from sequences q where q.org_id = ${orgId}
+    union select coalesce(s.account_id, s.mailbox_id), s.product_id from standing_approvals s
+      where s.org_id = ${orgId}
+  )
+  select a.connection_id, work.product_id from accounts a join work on work.source_id = a.id
+    where a.org_id = ${orgId} and a.connection_id is not null and a.removed_at is null
+      and work.product_id is not null
+  union
+  select b.connection_id, work.product_id from mailboxes b join work on work.source_id = b.id
+    where b.org_id = ${orgId} and b.connection_id is not null and b.state <> 'removed'
+      and work.product_id is not null)`;
+
+/** The products of `workedFor`, by the id of the connection. */
+async function servedThrough(ctx: ReadContext, ids: readonly string[]): Promise<Map<string, string[]>> {
+  const served = new Map<string, string[]>();
+  if (ids.length === 0) return served;
+  const { rows } = await sql<{ connection_id: string; product_id: string }>`
+    select worked.connection_id, p.id as product_id
+    from ${workedFor(ctx.orgId)} worked join products p on p.org_id = ${ctx.orgId} and p.id = worked.product_id
+    where worked.connection_id = any (${ids}::uuid[]) and p.state <> 'archived'
+    order by p.name, p.id`.execute(ctx.trx);
+  for (const { connection_id, product_id } of rows) {
+    served.set(connection_id, [...(served.get(connection_id) ?? []), product_id]);
+  }
+  return served;
+}
+
+/** The connections whose `product_ids` name the product, for a person who asks for one. */
+export const worksFor = (orgId: string, productId: string) => sql<boolean>`(${usedByProduct(productId)}
+  or c.id in (select worked.connection_id from ${workedFor(orgId)} worked
+    where worked.product_id = ${productId}))`;
+
 /** The connections that a source or a number of the product names. `c` is the row of `connections`. */
 export const usedByProduct = (productId: string) => sql<boolean>`exists (
   select from product_sources s where s.org_id = c.org_id and s.connection_id = c.id and s.removed_at is null
@@ -181,6 +224,7 @@ export async function showConnections(ctx: ReadContext, rows: readonly Connectio
       .execute(),
   ];
   const runs = await lastRuns(ctx, rows);
+  const served = await servedThrough(ctx, ids);
   return rows.map((row) => {
     const state = row.state as ConnectionState;
     const quota = quotaSchema.parse(row.quota ?? {});
@@ -225,7 +269,11 @@ export async function showConnections(ctx: ReadContext, rows: readonly Connectio
           row.connected_at,
       },
       used_for: own,
-      product_ids: [...new Set(own.flatMap(({ product_id }) => (product_id === null ? [] : [product_id])))],
+      // Each name once: a repository can be a source, its stars one number and its traffic another.
+      used_names: [...new Set(own.map(({ name }) => name))],
+      product_ids: [
+        ...new Set([...own.map(({ product_id }) => product_id), ...(served.get(row.id) ?? [])]),
+      ].filter((id): id is string => id !== null && (ctx.productId === null || id === ctx.productId)),
       last_checked_at: row.last_checked_at,
       last_ok_at: row.last_ok_at,
       last_used_at: row.last_used_at,

@@ -6,6 +6,7 @@ export {
   keepFound,
   type ListensFor,
   languageOf,
+  leavesOut,
   speaks,
   windowsKept,
 } from './found.ts';

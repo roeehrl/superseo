@@ -24,7 +24,7 @@ import {
 import { useState } from 'react';
 import { AmountField } from './amount.tsx';
 import { dot, isBlank, type Level, levels, type Plan } from './customer.ts';
-import { usePrice } from './limits.tsx';
+import { usePrices } from './limits.tsx';
 import { ReasonField } from './reason.tsx';
 
 const { useForm } = screenHooks('AdminCustomers');
@@ -37,86 +37,13 @@ const limitsOf = (plan: Plan | null): LimitValues =>
     planLimits.map(({ key }) => [key, plan?.limits.find((one) => one.key === key)?.value ?? null]),
   ) as LimitValues;
 
-function PriceFields({
-  price,
-  onChange,
-  error,
-}: {
-  price: Plan['price'] | undefined;
-  onChange: (price: Plan['price']) => void;
-  error: string | undefined;
-}) {
-  const { t } = useWords();
-  const { words } = useEngine();
-  const now = price ?? null;
-  const [typed, setTyped] = useState(now === null ? '' : String(now.amount_cents / 100));
-  const cents = (text: string) => {
-    const value = Math.round(Number(text) * 100);
-    return /^\d+(\.\d{1,2})?$/.test(text.trim()) && value > 0 ? value : null;
-  };
-  const isWrong = now !== null && cents(typed) === null;
-  return (
-    <Stack gap={12}>
-      <Switch
-        label={t('adminCustomers.plans.has_price')}
-        detail={t('adminCustomers.plans.has_price_about')}
-        on={now !== null}
-        onChange={(on) =>
-          onChange(on ? { amount_cents: cents(typed) ?? 0, currency: 'USD', per: 'month' } : null)
-        }
-        anchor="plan-has-price"
-      />
-      {now === null ? null : (
-        <Cols min={160}>
-          <Field
-            label={t('adminCustomers.plan.price')}
-            error={isWrong ? t('adminCustomers.plans.price_wrong') : error}
-          >
-            <Input
-              value={typed}
-              onChange={(text) => {
-                setTyped(text);
-                onChange({ ...now, amount_cents: cents(text) ?? 0 });
-              }}
-              maxLength={12}
-              anchor="plan-price"
-            />
-          </Field>
-          <Field label={t('adminCustomers.plans.currency')}>
-            <Input
-              value={now.currency}
-              onChange={(currency) => onChange({ ...now, currency: currency.toUpperCase() })}
-              maxLength={3}
-              anchor="plan-currency"
-            />
-          </Field>
-          <Field label={t('adminCustomers.plans.per')}>
-            <Select
-              options={[
-                { value: 'month', label: t('adminCustomers.plans.month') },
-                { value: 'year', label: t('adminCustomers.plans.year') },
-              ]}
-              value={now.per}
-              onChange={(per) => onChange({ ...now, per })}
-              closeLabel={words('answer.close')}
-              anchor="plan-per"
-            />
-          </Field>
-        </Cols>
-      )}
-    </Stack>
-  );
-}
-
 /** The whole plan is sent. Saving one that exists replaces what it was, and changes nobody who is on it. */
 function PlanForm({ plan }: { plan: Plan | null }) {
   const { t } = useWords();
   const held = {
     name: plan?.name ?? '',
     limits: limitsOf(plan),
-    price: plan?.price ?? null,
     is_offered: plan?.is_offered ?? false,
-    payment_ref: plan?.payment_ref ?? null,
   };
   const form = useForm('plan.save', {
     initial: { ...held, ...(plan === null ? {} : { key: plan.key }) },
@@ -124,14 +51,14 @@ function PlanForm({ plan }: { plan: Plan | null }) {
     ...(plan === null ? {} : { source: held }),
     refresh: ['plan.list'],
   });
-  const [key, name, limits, price, offered, ref] = [
+  const [key, name, limits, offered] = [
     form.field('key'),
     form.field('name'),
     form.field('limits'),
-    form.field('price'),
     form.field('is_offered'),
-    form.field('payment_ref'),
   ];
+  // Only what the payment provider sells can be offered. One that is offered all the same can be taken back.
+  const isSold = plan?.is_sold ?? false;
   // Not a number yet: the contract takes a number or none, and an empty field is neither.
   const [missing, setMissing] = useState<readonly PlanLimitKey[]>([]);
   const isEmpty = isBlank(key.value) || isBlank(name.value);
@@ -142,9 +69,7 @@ function PlanForm({ plan }: { plan: Plan | null }) {
         labels={{
           name: t('adminCustomers.plans.name'),
           limits: t('adminCustomers.limits.title'),
-          price: t('adminCustomers.plan.price'),
           is_offered: t('adminCustomers.plans.offered'),
-          payment_ref: t('adminCustomers.plans.ref'),
         }}
       />
       <Text size="small" tone="dim">
@@ -183,27 +108,17 @@ function PlanForm({ plan }: { plan: Plan | null }) {
           />
         ))}
       </Cols>
-      <PriceFields price={price.value} onChange={price.onChange} error={price.error} />
       <Switch
         label={t('adminCustomers.plans.offered')}
-        detail={t('adminCustomers.plans.offered_about')}
+        detail={t(isSold ? 'adminCustomers.plans.offered_about' : 'adminCustomers.plans.offered_first')}
         on={offered.value ?? false}
         onChange={offered.onChange}
+        disabled={!isSold && offered.value !== true}
         anchor="plan-offered"
       />
-      <Field
-        label={t('adminCustomers.plans.ref')}
-        hint={t('adminCustomers.plans.ref_hint')}
-        error={ref.error}
-      >
-        <Input
-          mono
-          value={ref.value ?? ''}
-          onChange={(text) => ref.onChange(text === '' ? null : text)}
-          maxLength={200}
-          anchor="plan-ref"
-        />
-      </Field>
+      <Text size="small" tone="dim">
+        {t('adminCustomers.plans.price_about')}
+      </Text>
       <ActButton
         form={form}
         label={t('adminCustomers.plans.save')}
@@ -302,7 +217,7 @@ const newPlan = Symbol('new');
 export function Plans({ plans }: { plans: readonly Plan[] }) {
   const { t, format, locale } = useWords();
   const { words } = useEngine();
-  const price = usePrice();
+  const prices = usePrices();
   const why = useWhyNot('plan.save');
   const [open, setOpen] = useState<string | typeof newPlan | null>(null);
   const opened = plans.find(({ key }) => key === open) ?? null;
@@ -338,7 +253,7 @@ export function Plans({ plans }: { plans: readonly Plan[] }) {
               head: t('adminCustomers.list.plan'),
               share: 1.6,
               text: ({ name }) => name,
-              cell: ({ name, key, is_offered }) => (
+              cell: ({ name, key, is_offered, is_sold }) => (
                 <Col gap={4}>
                   <Text weight={600}>{name}</Text>
                   <Text size="small" tone="dim" face="mono">
@@ -347,6 +262,11 @@ export function Plans({ plans }: { plans: readonly Plan[] }) {
                   <Chip state={is_offered ? 'fair' : 'plain'}>
                     {t(is_offered ? 'adminCustomers.plans.is_offered' : 'adminCustomers.plans.not_offered')}
                   </Chip>
+                  {is_sold ? (
+                    <Text size="small" tone="dim">
+                      {t('adminCustomers.plans.is_sold')}
+                    </Text>
+                  ) : null}
                 </Col>
               ),
             },
@@ -354,7 +274,16 @@ export function Plans({ plans }: { plans: readonly Plan[] }) {
               key: 'price',
               head: t('adminCustomers.plan.price'),
               share: 1.2,
-              cell: (plan) => price(plan.price),
+              text: (plan) => prices(plan.prices).join(dot),
+              cell: (plan) => (
+                <Col gap={2}>
+                  {prices(plan.prices).map((price) => (
+                    <Text key={price} size="control">
+                      {price}
+                    </Text>
+                  ))}
+                </Col>
+              ),
             },
             {
               key: 'organizations',

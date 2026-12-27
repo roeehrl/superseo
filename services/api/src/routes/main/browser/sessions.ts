@@ -22,6 +22,7 @@ import {
   showSession,
   showSessions,
 } from '../../../domain/browser/records.ts';
+import { asksWhetherSent } from '../../../domain/browser/settling.ts';
 import { leaveSignIn, mayLiveInCloud, needsRunner } from '../../../domain/browser/sign-ins.ts';
 import { deskOf, follow } from '../../../domain/release/desk.ts';
 import { mustBeThere } from '../../../named.ts';
@@ -434,7 +435,13 @@ export const sessions = mainPart(contracts, {
   },
 
   'browser.session_get': {
-    run: async (ctx, input) => showSession(ctx, await findSession(ctx, input.session_id)),
+    async run(ctx, input) {
+      const session = await findSession(ctx, input.session_id);
+      return {
+        ...(await showSession(ctx, session)),
+        asks_whether_sent: session.state === 'handoff' && (await asksWhetherSent(ctx, session.id)),
+      };
+    },
   },
 
   'browser.session_open': {

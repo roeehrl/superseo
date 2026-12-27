@@ -40,6 +40,8 @@ const handlers = Object.fromEntries(
 const words: Partial<Record<Extract<LinkState, { is: 'ended' }>['why'], string>> = {
   code_unknown: 'This code is wrong, or it was used already. Make a new one on Accounts.',
   code_expired: 'This code has run out: it lasts 10 minutes. Make a new one on Accounts.',
+  no_room:
+    'The plan has no room for one more runner. Revoke one on Accounts, or ask for a larger plan, and use this code again.',
   version: 'This runner is too old, or too new, for the platform. Install the newest release.',
 };
 

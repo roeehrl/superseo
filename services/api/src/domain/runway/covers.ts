@@ -7,6 +7,7 @@ import {
   standingKind,
   standingKindSchema,
 } from '@superseo/api-contract/manifest/standing-kinds';
+import { tierOn } from '../release/place.ts';
 import { standingScopes } from '../release/scope.ts';
 import type { AccountRow, PlaceRow, StandingRow, TaskRow } from './types.ts';
 
@@ -65,14 +66,20 @@ const inside: Scoped = {
 };
 
 /** Whether the place lets anything leave under this standing approval. */
-export function placeAllows(standing: StandingRow, place: PlaceRow | undefined): boolean {
+export function placeAllows(
+  standing: StandingRow,
+  place: PlaceRow | undefined,
+  /** A scope covers the own channel. A task that answers somebody else's thread is outside it. */
+  inOwnChannel = true,
+): boolean {
   const kind = standingKindSchema.safeParse(standing.kind);
   if (!kind.success) return false;
   const { place_tier, names_venue } = standingKind(kind.data);
   if (!names_venue) return true;
   // The admin switched on, for this account, that the platform posts there as the person.
   if (kind.data === 'browser_post' && !place?.posts_as.has(standing.account_id ?? '')) return false;
-  return place !== undefined && (place_tier === null || place.text_tier === place_tier);
+  if (place === undefined || place_tier === null) return place !== undefined;
+  return tierOn(place, standing.account_id, inOwnChannel ? 'own_channel' : 'elsewhere') === place_tier;
 }
 
 export function covers(standing: StandingRow, task: TaskRow, around: CoverContext): boolean {
@@ -86,5 +93,7 @@ export function covers(standing: StandingRow, task: TaskRow, around: CoverContex
   if (task.account_id !== null && standing.account_id !== task.account_id) return false;
   if (task.mailbox_id !== null && standing.mailbox_id !== task.mailbox_id) return false;
   const place = around.places.get(task.venue_id ?? standing.venue_id ?? '');
-  return placeAllows(standing, place) && inside[kind.data](standing.scope, task, { place });
+  return (
+    placeAllows(standing, place, task.in_own_channel) && inside[kind.data](standing.scope, task, { place })
+  );
 }

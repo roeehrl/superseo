@@ -1,1 +1,1 @@
-["connection.end_access", "browser.forget", "billing.read"]
+["billing.read", "billing.catalogue", "billing.forget"]
