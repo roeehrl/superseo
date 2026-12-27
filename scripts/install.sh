@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 lock="${TMPDIR:-/tmp}/superseo-install-$(id -u).lock"
+command -v flock >/dev/null || { echo "install.sh needs flock (macOS: brew install flock)." >&2; exit 2; }
 exec 9>"$lock"
 if ! flock --nonblock 9; then
   echo "Another install is running. Waiting for it."

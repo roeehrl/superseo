@@ -62,7 +62,7 @@ pnpm check                                         lint, types and every test
 | [infra/rebuild.md](infra/rebuild.md) | The server is lost |
 | [infra/DEVICE-CHECKLIST.md](infra/DEVICE-CHECKLIST.md) | What to try by hand on a real iPhone and a real Android phone |
 | [infra/metrics/README.md](infra/metrics/README.md) | What is watched, and what pages |
-| [infra/ci/github-workflows/README.md](infra/ci/github-workflows/README.md) | The build at GitHub, and turning it on |
+| [.github/workflows/](.github/workflows/) | The build at GitHub: `change` for a pull request, `main` for a push to `main`, `nightly`, `monthly`, and `runner` for a release of the runner |
 
 A release goes out with `infra/deploy.sh <commit>` and back with `infra/deploy.sh --rollback`.
 

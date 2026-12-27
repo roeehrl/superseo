@@ -13,6 +13,7 @@ lock="/tmp/superseo-heavy-$(id -u).lock"
 holder="$lock.holder"
 wait="${WITH_LOCK_WAIT:-3600}"
 
+command -v flock >/dev/null || { echo "with-lock.sh needs flock (macOS: brew install flock)." >&2; exit 2; }
 exec 9>"$lock"
 if ! flock --nonblock 9; then
   echo "Waiting for the heavy lock. It runs: $(cat "$holder" 2>/dev/null || echo unknown)" >&2
@@ -20,10 +21,14 @@ if ! flock --nonblock 9; then
 fi
 printf '%s\n' "$*" >"$holder"
 
+# GNU timeout is "gtimeout" where Homebrew installed coreutils (macOS has none of its own).
+limit_with="$(command -v timeout || command -v gtimeout || true)"
+[ -n "$limit_with" ] || { echo "with-lock.sh needs timeout of GNU coreutils (macOS: brew install coreutils)." >&2; exit 2; }
+
 # The command does not inherit the lock: something it left running would hold it for ever. It is a group of
 # its own, so that stopping this script stops all of it.
 export WITH_LOCK_HELD=1
-timeout --kill-after=20 "${WITH_LOCK_LIMIT:-1800}" "$@" 9>&- &
+"$limit_with" --kill-after=20 "${WITH_LOCK_LIMIT:-1800}" "$@" 9>&- &
 child=$!
 trap 'kill -TERM "$child" 2>/dev/null || true' INT TERM HUP
 status=0

@@ -360,13 +360,7 @@ You see "Login Succeeded" on both.
 A deploy takes the images of one commit of `main`, which the build has made and tested. `<registry>` is `ghcr.io/<owner>/<repository>`,
 in small letters.
 
-**The build at GitHub**, once. It needs a push with the permission `workflow`, which is why its files are not in place yet:
-
-```
-mkdir -p .github/workflows
-cp infra/ci/github-workflows/*.yml .github/workflows/
-git add .github/workflows && git commit -m "Turn on continuous integration" && git push
-```
+**The build at GitHub** is the files of `.github/workflows/`. "Main" runs at every push to `main`, and nothing has to be turned on.
 
 For an Arm server, first set the variable `PLATFORM` to `linux/arm64` in the repository's Settings, Secrets and variables, Actions, Variables.
 At GitHub, under Actions, "Main" runs for about an hour. You see every job green, and under Packages the images `app`, `broker` and `web`.
