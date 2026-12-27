@@ -24,7 +24,12 @@ beforeAll(async () => {
   ): Promise<Place> => {
     const venue = await world.venue(network, { name: network });
     const connection_id = await world.connect({ provider: network, credential, values });
-    const account = await buildAccount(world.app.build, { org_id, venue_id: venue.id, handle, connection_id });
+    const account = await buildAccount(world.app.build, {
+      org_id,
+      venue_id: venue.id,
+      handle,
+      connection_id,
+    });
     return { venue_id: venue.id, account_id: account.id };
   };
   const { mina } = bluesky;
@@ -83,7 +88,9 @@ describe('Bluesky', () => {
   test('shows a post to everybody, with its numbers', async () => {
     const { id } = await post();
     world.put(publicPosts, { posts: [own()] });
-    expect(await world.run('placement.check_live', { placement_id: id })).toMatchObject([{ outcome: 'done' }]);
+    expect(await world.run('placement.check_live', { placement_id: id })).toMatchObject([
+      { outcome: 'done' },
+    ]);
     expect(await world.find('placements', id)).toMatchObject({
       state: 'live',
       verified_by: 'api',
@@ -181,9 +188,13 @@ describe('a text of ours', () => {
     expect(plainText('Pad **works** offline: https://pad.example/a?b=1')).toBe(
       plainText('Pad works offline: pad.example/a?…'),
     );
+    expect(plainText('Pad is at https://pad.example/')).toBe(plainText('Pad is at pad.example'));
+    expect(plainText('Pad works offline')).not.toBe(plainText('Pad works online'));
     const link = { url: 'https://pad.example/?ref=pad-ab12c', tag: 'pad-ab12c' };
     expect(linkIsIn(link, ['see pad.example/?ref=pad-ab12c'])).toBe(true);
-    expect(linkIsIn(link, ['https://out.example/?to=https%3A%2F%2Fpad.example%2F%3Fref%3Dpad-ab12c'])).toBe(true);
+    expect(linkIsIn(link, ['https://out.example/?to=https%3A%2F%2Fpad.example%2F%3Fref%3Dpad-ab12c'])).toBe(
+      true,
+    );
     expect(linkIsIn(link, ['https://pad.example/'])).toBe(false);
   });
 });

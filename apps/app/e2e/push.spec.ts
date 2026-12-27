@@ -7,12 +7,15 @@ test.use({ channel: 'chromium' });
 test('a browser that is asked for push installs the worker, which shows what comes', async ({
   open,
   platform,
+  problems,
 }) => {
+  // Every browser of a test is a private one, and Chromium says on its console why such a one has no address.
+  problems.allow(/does not support the Push API in incognito mode/);
   const page = await open(people.dana, { phone: true, at: '/notifications' });
   await page.context().grantPermissions(['notifications'], { origin: origins.app });
   await page.reload();
   await page.getByTestId('allow-push').click();
-  // The browser of a test has no push service: it gives no address, and the page says so.
+  // It gives no address, and the page says so.
   await expect(page.getByTestId('push-failed')).toBeVisible();
   expect(platform.fakes.push.sent).toEqual([]);
 

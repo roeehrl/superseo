@@ -282,7 +282,11 @@ async function readAnswer(
 /** The product for the switches and the scope, before the thread is held. */
 export async function answerActsOn(ctx: ReadContext, threadId: string): Promise<ActsOn> {
   const { row, product_id } = await findThread(ctx, threadId);
-  return { product_id, lead_ids: [row.lead_id], record: { kind: 'mail_thread', id: row.id } };
+  return {
+    product_id,
+    ...(row.lead_person_id === null ? {} : { person_ids: [row.lead_person_id] }),
+    record: { kind: 'mail_thread', id: row.id },
+  };
 }
 
 export async function askAnswer(

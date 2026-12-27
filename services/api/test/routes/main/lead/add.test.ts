@@ -333,7 +333,7 @@ describe('lead.add', () => {
     expect(await refused({ source: 'found', run_id, source_url: null })).toMatchObject({
       field: 'source_url',
     });
-    expect(await refused({ product_id: other, run_id })).toMatchObject({ field: 'run_id' });
+    expect(await refused({ product_id: other, run_id })).toMatchObject({ reason: 'not_found' });
     expect(await refused({ source: 'referred' })).toMatchObject({ field: 'referred_from_lead_id' });
     const theirs = await buildLead(app.build, { org_id, product_id: other });
     expect(await refused({ referred_from_lead_id: theirs.id })).toMatchObject({

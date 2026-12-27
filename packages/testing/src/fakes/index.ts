@@ -28,6 +28,10 @@ export const fakeEdges = [
   { key: 'webhook-address', stands_for: "The address that an organization's webhook sends to" },
   { key: 'files', stands_for: 'R2, as a local store with the same interface' },
   { key: 'mcp-client', stands_for: 'A coding agent: signs in with OAuth, lists tools, calls them, waits' },
+  {
+    key: 'trial-machine',
+    stands_for: 'The clean container that a coding agent tries a product in (10 section 5.6)',
+  },
 ] as const satisfies readonly { key: string; stands_for: string }[];
 
 export const fakeEdgeSchema = z.enum(fakeEdges.map((edge) => edge.key));

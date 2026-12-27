@@ -50,7 +50,8 @@ async function oursOf({ trx, orgId }: WriteContext): Promise<Ours> {
 }
 
 /** Hosts where everybody has a page: there an address is ours only with its path. */
-const shared = /(?:^|\.)(?:github\.com|gitlab\.com|google\.com|apple\.com|microsoft\.com|mozilla\.org|npmjs\.com|pypi\.org|jetbrains\.com|notion\.site)$/;
+const shared =
+  /(?:^|\.)(?:github\.com|gitlab\.com|google\.com|apple\.com|microsoft\.com|mozilla\.org|npmjs\.com|pypi\.org|jetbrains\.com|notion\.site)$/;
 function placeOf(url: string): string | null {
   if (!URL.canParse(url)) return null;
   const { hostname, pathname } = new URL(url);
@@ -60,7 +61,10 @@ function placeOf(url: string): string | null {
   return path === '' ? null : `${host}${path}`.toLowerCase();
 }
 
-export function isPromotional(post: Pick<Post, 'title' | 'text' | 'links'>, { names, addresses }: Ours): boolean {
+export function isPromotional(
+  post: Pick<Post, 'title' | 'text' | 'links'>,
+  { names, addresses }: Ours,
+): boolean {
   const said = `${post.title}\n${post.text}`;
   if (names.some((name) => name.test(said))) return true;
   const shown = [said, ...post.links].join('\n').toLowerCase();
@@ -130,7 +134,8 @@ async function write(ctx: WriteContext, id: string, reading: Reading): Promise<v
     reading.account?.created_at?.slice(0, 10) ??
     (account.created_on === null ? null : new Date(account.created_on).toISOString().slice(0, 10));
   const from = now.getTime() - days * day;
-  const recent = posts?.posts.filter(({ posted_at }) => posted_at !== null && Date.parse(posted_at) >= from) ?? [];
+  const recent =
+    posts?.posts.filter(({ posted_at }) => posted_at !== null && Date.parse(posted_at) >= from) ?? [];
   const ours = await oursOf(ctx);
   const promotional = recent.filter((post) => isPromotional(post, ours)).length;
   // A part of the posts is no share: the place would let more through than its rule allows.
@@ -174,7 +179,11 @@ async function judge(
   ctx: WriteContext,
   id: string,
   { account: read, warnings }: Reading,
-  score: { readonly karma: number | null; readonly before: number | null; readonly cleared_at: string | undefined },
+  score: {
+    readonly karma: number | null;
+    readonly before: number | null;
+    readonly cleared_at: string | undefined;
+  },
 ): Promise<void> {
   const from = score.cleared_at === undefined ? 0 : Date.parse(score.cleared_at);
   const news = warnings
@@ -192,7 +201,7 @@ async function judge(
   const account = await findAccount(ctx, id, true);
   const { held } = read ?? { held: null };
   const isNews: boolean =
-    held !== null && account.standing !== 'restricted' && (account.standing !== held as Held);
+    held !== null && account.standing !== 'restricted' && account.standing !== (held as Held);
   if (held !== null && isNews) {
     await warnAccount(ctx, account, {
       at: ctx.now,

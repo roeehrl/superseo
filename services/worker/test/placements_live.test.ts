@@ -51,7 +51,11 @@ describe('a post that a stranger sees', () => {
     expect(live.live_verified_at).toEqual(now());
     expect(await world.eventsOf(made.id)).toContain('placement.live');
     const file = await world.find('files', live.capture as string);
-    expect(file).toMatchObject({ kind: 'capture', state: 'ready', content_type: 'text/plain; charset=utf-8' });
+    expect(file).toMatchObject({
+      kind: 'capture',
+      state: 'ready',
+      content_type: 'text/plain; charset=utf-8',
+    });
     expect(await world.numbers('placement.reactions', made.id)).toMatchObject([
       { kind: 'comments', value: 2 },
       { kind: 'points', value: 12 },
@@ -89,7 +93,11 @@ describe('a post that a stranger sees', () => {
   });
 
   test('comes back after nobody found it', async () => {
-    const { id } = await world.post({ state: 'not_found', missed_checks: 4, first_missed_at: world.ago(day) });
+    const { id } = await world.post({
+      state: 'not_found',
+      missed_checks: 4,
+      first_missed_at: world.ago(day),
+    });
     world.shows(story(world.now()));
     await check(id);
     expect(await row(id)).toMatchObject({ state: 'live', missed_checks: 0, first_missed_at: null });

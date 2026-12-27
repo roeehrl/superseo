@@ -710,8 +710,9 @@ describe('insight.list', () => {
     expect(await ids({ metric: 'site.sessions' })).toEqual([second.id]);
     expect(await ids({ states: ['dismissed'] })).toEqual([]);
     expect(await ids({ confidence: ['possible'] })).toEqual(both);
-    expect(await ids({ reading_id: product.id })).toEqual([]);
-    expect(await ids({ campaign_id: product.id })).toEqual([]);
+    for (const wrong of [{ reading_id: product.id }, { campaign_id: product.id }]) {
+      expect(await app.as.viewer.refused('insight.list', wrong)).toMatchObject({ reason: 'not_found' });
+    }
     const page = await app.as.viewer.ok('insight.list', { product_id: product.id, limit: 1 });
     const rest = await ids({ limit: 1, cursor: page.next_cursor });
     expect([...page.items.map(({ id }) => id), ...rest].toSorted()).toEqual(both);

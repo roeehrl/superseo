@@ -103,7 +103,9 @@ describe('draft.list', () => {
     ])
       expect(await list(filter), JSON.stringify(filter)).toEqual([two.draft.id]);
     expect(await list({ states: ['discarded'] })).toEqual([dropped.draft.id]);
-    expect(await list({ campaign_id: missing })).toEqual([]);
+    expect(await app.as.viewer.refused('draft.list', { product_id, campaign_id: missing })).toMatchObject({
+      reason: 'not_found',
+    });
 
     const first = await app.as.viewer.ok('draft.list', { product_id, limit: 1 });
     const next = await app.as.viewer.ok('draft.list', {

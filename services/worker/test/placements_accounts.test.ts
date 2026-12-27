@@ -1,5 +1,4 @@
 import { people } from '@superseo/api/testing';
-import { json } from '@superseo/db';
 import { buildProductSource } from '@superseo/testing/builders/product';
 import { buildAccount } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
@@ -132,7 +131,7 @@ describe('the activity of an account', () => {
       handle: 'lin',
       standing: 'good',
       promotional_share: '0.100',
-      recent_activity: json({ days: 30, posts: 10, promotional: 1, cleared_at: '2027-01-02T09:00:00.000Z' }),
+      recent_activity: { days: 30, posts: 10, promotional: 1, cleared_at: '2027-01-02T09:00:00.000Z' },
     });
     await read(closed.id);
     expect(await account(closed.id)).toMatchObject({
@@ -223,6 +222,28 @@ describe('the numbers of a post on X', () => {
     expect(await world.find('placements', id)).toMatchObject({ state: 'live', missed_checks: 1 });
   });
 
+  test('stop when the key is refused, and the second look says that the connection is lost', async () => {
+    const { id } = await post();
+    const { connection_id } = onX;
+    world.put(tweets, () => answerWith({ title: 'Unauthorized' }, 401));
+    world.put('api.x.com/2/usage/credits', () => answerWith({ title: 'Unauthorized' }, 401));
+    world.put('api.x.com/2/oauth2/token', () => answerWith({ error: 'invalid_request' }, 400));
+    expect(await numbers(id)).toMatchObject([{ outcome: 'failed' }]);
+    expect(await world.numbers('placement.reactions', id)).toEqual([]);
+    expect(await world.find('connections', connection_id)).toMatchObject({
+      state: 'healthy',
+      first_refused_at: world.now(),
+      next_check_at: new Date(world.now().getTime() + 5 * minute),
+    });
+    await world.app.clock.advance(6 * minute);
+    await world.run('connection.health_check', { connection_id });
+    expect(await world.find('connections', connection_id)).toMatchObject({ state: 'lost' });
+    // A lost connection is not asked again.
+    const paid = world.asked.length;
+    await numbers(id);
+    expect(world.asked).toHaveLength(paid);
+  });
+
   test('wait for the moment that X names, and use up no try', async () => {
     const { id } = await post();
     world.put(tweets, () =>
@@ -240,20 +261,6 @@ describe('the numbers of a post on X', () => {
     expect(await numbers(loose.id)).toMatchObject([{ outcome: 'done' }]);
     expect(world.asked).toEqual([]);
   });
-
-  test('stop when the key is refused, and the connection says so', async () => {
-    const { id } = await post();
-    world.put(tweets, () => answerWith({ title: 'Unauthorized' }, 401));
-    world.put('api.x.com/2/oauth2/token', () => answerWith({ error: 'invalid_request' }, 400));
-    // The host looks a second time before it calls a credential lost.
-    expect(await numbers(id)).toMatchObject([{ outcome: 'waits' }]);
-    const [again] = await world.worker.queued('collect.post_numbers');
-    await world.app.clock.advance((again?.run_at.getTime() ?? 0) - world.now().getTime() + minute);
-    expect(await world.moving(world.worker.work())).toMatchObject([{ outcome: 'failed' }]);
-    const connection = await world.find('connections', onX.connection_id);
-    expect(connection.state).not.toBe('healthy');
-    expect(await world.numbers('placement.reactions', id)).toEqual([]);
-  });
 });
 
 describe('a post on X that only its account shows', () => {
@@ -270,6 +277,8 @@ describe('a post on X that only its account shows', () => {
     await world.moving(world.browser.workThrough(world.worker));
     const row = await world.find('placements', id);
     expect(row).toMatchObject({ state: 'recorded', missed_checks: 0, checks: [{ found: false, by: 'api' }] });
-    expect((row.checks as { note: string }[])[0]?.note).toContain('whether others see it could not be checked');
+    expect((row.checks as { note: string }[])[0]?.note).toContain(
+      'whether others see it could not be checked',
+    );
   });
 });

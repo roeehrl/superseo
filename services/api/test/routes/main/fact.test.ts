@@ -75,7 +75,7 @@ describe('fact.propose', () => {
     expect(await agent.refused('fact.never_say_propose', { ...never, product_id: null })).toMatchObject({
       reason: 'scope',
     });
-    const { id } = await agent.ok('fact.never_say_propose', never as never);
+    const { id } = await agent.ok('fact.never_say_propose', { ...never, product_id: pad });
     expect(await app.find('never_say', id)).toMatchObject({ product_id: pad });
   });
 

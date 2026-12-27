@@ -24,7 +24,7 @@ case "${1:-}" in
   '') ;;
   --list) stack 'docker compose run --rm --no-deps -T backup backup list'; exit ;;
   --backup) name="${2:?The name of a backup}" ;;
-  *) sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,16s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
 esac
 [[ "$name" =~ ^[0-9A-Za-z_.-]+$ ]] || fail "Not the name of a backup: $name"
 needs docker age openssl

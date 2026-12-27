@@ -16,8 +16,9 @@ regexes = [
 ]
 
 [[allowlists]]
-description = "Public: the example of RFC 8291, two ids of the search status page of Google, a fixed word of a handshake"
+description = "Public: the example of RFC 8291, two ids of the search status page of Google, a fixed word of a handshake, the public half of a push key of the tests"
 regexes = [
+  '''^BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4$''',
   '''^BTBZMqHH6r4Tts7J_aSIgg$''',
   '''^(rGHU1u87FJnkP6W2GwMi|pKUD9XkLn3TBLquSpQMD)$''',
   '''^c3VwZXJzZW8tY2hlY2sxMg==$''',

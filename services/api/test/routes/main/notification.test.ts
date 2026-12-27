@@ -155,7 +155,7 @@ conforms(
     }),
   },
   {
-    // A notice outlives what it is about, and the filter takes a record of any kind (09 section 3).
+    // A notice outlives what it is about, and the filter takes a record of any kind.
     unread: { 'notification.list': { record: 'it may be gone' } },
     agentInput: {
       'notification.read_mark': async () => ({ notification_ids: [(await tell(['dana'])).id] }),

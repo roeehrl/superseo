@@ -25,6 +25,7 @@ import {
   sites,
   storeListings,
   storeTerms,
+  venueListings,
   webQueries,
 } from './targets.ts';
 
@@ -71,6 +72,7 @@ export const schedules: readonly Schedule[] = [
   { kind: 'collect.community_profile', cron: '30 5 * * 1', each: repositories },
   { kind: 'collect.security_scorecard', cron: '35 5 * * 1', each: repositories },
   { kind: 'collect.list_pull_request', cron: '40 5 * * *', each: openPullRequests },
+  { kind: 'collect.venue_listing', cron: '25 5 * * *', each: venueListings },
   { kind: 'collect.account_activity', cron: '45 5 * * *', each: accounts },
   { kind: 'collect.post_numbers', cron: '50 5 * * *', each: ownPosts },
   { kind: 'placement.read_replies', cron: '*/5 * * * *', each: repliesDue },

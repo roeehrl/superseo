@@ -440,8 +440,12 @@ describe('approval.list', () => {
       expect(await ids(input)).toEqual([made.id]);
     }
     expect(await ids({ decided_after: new Date(now() - 2 * day).toISOString() })).toEqual([sent.id]);
-    expect(await ids({ mailbox_id: missing })).toEqual([]);
-    expect(await ids({ run_id: missing })).toEqual([]);
+    // What names nothing is said, and is no empty page.
+    for (const input of [{ mailbox_id: missing }, { run_id: missing }]) {
+      expect(await app.as.viewer.refused('approval.list', { product_id, ...input })).toMatchObject({
+        reason: 'not_found',
+      });
+    }
     expect((await list({ product_id, states: ['sent_back'] })).items[0]).toMatchObject({
       decided: { by: { id: people.dana.membershipId }, channel: 'phone', note: 'Shorter' },
       decision_note: 'Shorter',

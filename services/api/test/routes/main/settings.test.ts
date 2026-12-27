@@ -1,5 +1,7 @@
 import { codonic, createTestApp, people, type TestApp, tidewater } from '@superseo/api/testing';
-import { buildVenue } from '@superseo/testing/builders/venue';
+import { buildStandingApproval } from '@superseo/testing/builders/draft';
+import { buildProduct } from '@superseo/testing/builders/product';
+import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
 
@@ -116,10 +118,55 @@ describe('the DANGER settings', () => {
         outcome: 'ok',
         membership_id: people.omar.membershipId,
         record_kind: 'org_settings',
-        details: { before: 'any_member', after: 'admins' },
+        details: { before: 'any_member', after: 'admins', standing_approvals_paused: 0 },
       }),
     );
   });
+
+  test.each(['admins', 'account_owner'] as const)(
+    'settings.approver_rule_set to %s pauses what rests on the yes of somebody who may no longer give it',
+    async (approver_rule) => {
+      await app.as.admin.ok('settings.approver_rule_set', { approver_rule: 'any_member' });
+      const product = await buildProduct(app.build, { org_id: codonic.id });
+      const given = async (given_by: string, owner_id: string | null) => {
+        const place = await buildVenue(app.build);
+        const account = await buildAccount(app.build, { org_id: codonic.id, venue_id: place.id, owner_id });
+        return buildStandingApproval(app.build, {
+          org_id: codonic.id,
+          product_id: product.id,
+          venue_id: place.id,
+          account_id: account.id,
+          state: 'active',
+          given_by,
+          given_at: app.build.at(),
+          starts_at: app.build.at(),
+          examples: JSON.stringify([{}, {}, {}]),
+        });
+      };
+      // Lin is a member and Omar an admin. The account of each is their own, or the other's.
+      const ofLin = await given(
+        people.lin.membershipId,
+        approver_rule === 'admins' ? people.lin.membershipId : people.omar.membershipId,
+      );
+      const ofOmar = await given(people.omar.membershipId, people.omar.membershipId);
+      const asked = await app.as.admin.call('settings.approver_rule_set', { approver_rule });
+      expect(asked).toMatchObject({
+        would: { what: expect.stringContaining('One standing approval rests') },
+      });
+      const computed = app.fakes.jobs.of('runway.compute').length;
+      expect(await app.as.admin.ok('settings.approver_rule_set', { approver_rule })).toEqual({
+        approver_rule,
+        standing_approvals_paused: 1,
+      });
+      expect(await app.find('standing_approvals', ofLin.id)).toMatchObject({
+        state: 'paused',
+        trip: null,
+        pause_reason: 'The person who gave it may no longer approve',
+      });
+      expect(await app.find('standing_approvals', ofOmar.id)).toMatchObject({ state: 'active' });
+      expect(app.fakes.jobs.of('runway.compute')).toHaveLength(computed + 1);
+    },
+  );
 
   test('settings.approval_expiry_set keeps to 1 to 14 days', async () => {
     expect(await app.as.admin.ok('settings.approval_expiry_set', { approval_expiry_days: 3 })).toEqual({

@@ -198,6 +198,18 @@ describe('an earlier end', () => {
       cancel_reason: 'Its standing approval now ends before it',
     });
   });
+
+  it('stops the same when a person renews it to a day before the old one', async () => {
+    const { id } = await world.standing({ caps: { per_day: 1 } });
+    const today = await released(id);
+    const tomorrow = await released(id);
+    await world.owner.ok('standing.renew', { id, ends_at: iso(1) });
+    expect((await world.row(today.id)).state).toBe('approved');
+    expect(await world.row(tomorrow.id)).toMatchObject({
+      state: 'cancelled',
+      cancel_reason: 'Its standing approval now ends before it',
+    });
+  });
 });
 
 describe('pausing, resuming and ending', () => {

@@ -20,7 +20,6 @@ export const answering = mainPart(contracts, {
       const found = await findThread(ctx, input.thread_id);
       const about = {
         product_id: found.product_id,
-        lead_ids: [found.row.lead_id],
         record: { kind: 'mail_thread', id: found.row.id },
       };
       if (input.body !== undefined) return { ...about, cost_micros: 0 };

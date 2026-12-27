@@ -93,6 +93,15 @@ describe('each breakpoint', () => {
       breakpoint: 'new_account',
     });
   });
+
+  it('holds the first use of an account, and no other call that names it', async () => {
+    const fresh = await world.accountWith({ first_used_at: null });
+    await tighten({ breakpoints: { new_account: set } });
+    const about = { account_id: fresh.id, product_id: world.product.id };
+    expect((await call('task.create', { ...about, n: 'names it' })).status).toBe('ok');
+    const { approval } = await call('browser.act', { ...about, n: 'uses it' });
+    expect((await world.row(approval?.id ?? '')).breakpoint).toBe('new_account');
+  });
 });
 
 describe('the approvals of the platform', () => {

@@ -1,7 +1,7 @@
 import thread, { replyKindSchema } from '@superseo/api-contract/ops/main/thread';
 import { showingWord } from '@superseo/i18n';
 import { act, screen as page, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { expectNoViolation, ok } from '../src/testing/index.ts';
 import {
   admin,
@@ -13,6 +13,7 @@ import {
   mrfix,
   notices,
   organizationOf,
+  pages,
   productOf,
   productRow,
 } from './frames.tsx';
@@ -426,10 +427,15 @@ describe('the other frames', () => {
   });
 
   it('has one title over a page of its own on a phone, which stands in the head', async () => {
-    // Nobody of the frame has built this screen.
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    pages.PhoneStatus = () => {
+      throw new Error('A fault of the page');
+    };
     await main.renderScreen('PhoneStatus', { ...framed, onPhone: true });
     expect(page.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(page.getByRole('heading', { level: 2 }).textContent).toBe('Not in this build');
+    expect(page.getByRole('heading', { level: 2 }).textContent).toBe('This page could not be opened');
+    delete pages.PhoneStatus;
+    quiet.mockRestore();
   });
 
   it('reads again whether the weekly review waits when a day begins where the person is', async () => {

@@ -224,14 +224,12 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     if (!parsed.success) throw invalidInput(parsed.error);
     let input = parsed.data as Record<string, unknown>;
     if (typeof input.product_id === 'string') inScope(productId, input.product_id);
-    else if (productId !== null && input.product_id === null && entry.effect !== 'READ') {
-      // Null is every product, and an agent of one does not speak for the others.
-      throw refuse.scope(
-        'This agent works for one product, and null is every product. Name its own, or leave the field out.',
-      );
-    } else if (productId !== null && input.product_id === undefined && 'product_id' in contract.input.shape) {
+    else if (productId !== null && isLeftOut(rawInput) && 'product_id' in contract.input.shape) {
       // Left out, it means every product. For an agent of one product it means that one.
       input = { ...input, product_id: productId };
+    } else if (productId !== null && input.product_id === null && entry.effect !== 'READ') {
+      // Null is every product, and an agent of one does not speak for the others.
+      throw refuse.scope('This agent works for one product, and null is every product. Name its own.');
     }
     checkFreshSignIn(entry, caller, input, clock.now());
     const orgId =
@@ -973,6 +971,13 @@ function checkText(input: unknown, name = 'input'): void {
     }
   }
 }
+
+/** Whether the caller gave no product. A contract may say what that means with a default, which is no word of theirs. */
+const isLeftOut = (rawInput: unknown): boolean =>
+  typeof rawInput !== 'object' ||
+  rawInput === null ||
+  !('product_id' in rawInput) ||
+  rawInput.product_id === undefined;
 
 const productIn = (input: Record<string, unknown>): string | null =>
   typeof input.product_id === 'string' ? input.product_id : null;

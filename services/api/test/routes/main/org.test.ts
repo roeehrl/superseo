@@ -429,7 +429,7 @@ conforms(
   },
   {
     unread: {
-      // The log is append-only and keeps the ids of what is gone (24 section 12), so none of them is looked up.
+      // The log is append-only and keeps the ids of what is gone (24 section 13), so none of them is looked up.
       'org.audit_list': Object.fromEntries(
         ['', 'id', 'membership', 'login', 'run', 'product', 'record'].map((word) => [word, 'it may be gone']),
       ),

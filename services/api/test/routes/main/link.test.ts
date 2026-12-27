@@ -276,7 +276,9 @@ describe('link.list and link.get', () => {
     expect(await ids({ form: 'store_token' })).toEqual([b.id]);
     expect(await ids({ is_retired: true })).toEqual([c.id]);
     expect(await ids({ is_retired: false })).toEqual([a.id, b.id].sort());
-    expect(await ids({ campaign_id: missing })).toEqual([]);
+    expect(await app.as.viewer.refused('link.list', { product_id, campaign_id: missing })).toMatchObject({
+      reason: 'not_found',
+    });
     const first = await app.as.viewer.ok('link.list', { product_id, limit: 2 });
     const second = await app.as.viewer.ok('link.list', {
       product_id,

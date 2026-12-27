@@ -18,7 +18,12 @@ export const heldAfter = (standing: string, seen: Held | null): Held =>
 export async function warnAccount(
   ctx: WriteContext,
   account: Account,
-  warned: { readonly at: Date; readonly held: Held | null; readonly why: string; readonly product_id?: string },
+  warned: {
+    readonly at: Date;
+    readonly held: Held | null;
+    readonly why: string;
+    readonly product_id?: string;
+  },
 ): Promise<void> {
   const { warned_at } = activityOf(account);
   // Each warning counts once, however often it is read.

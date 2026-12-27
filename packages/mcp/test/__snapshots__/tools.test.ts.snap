@@ -311,6 +311,12 @@ exports[`the committed tool list, as an agent reads it: admin 1`] = `
           ],
           "type": "string",
         },
+        "org_id": {
+          "description": "The organization of the job, which its access log is told by. Leave it out for a job of the platform.",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+          "type": "string",
+        },
         "part": {
           "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
           "maximum": 9007199254740991,

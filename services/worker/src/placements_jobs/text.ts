@@ -1,9 +1,14 @@
 /** How a text of ours is known again where a network has set it in its own way. Chapter 13 section 5.9. */
 import { folded } from '../approved_sends_jobs/networks.ts';
 
-/** Without its addresses, which a network shortens, and without marks and spaces, which it sets itself. */
+/**
+ * Without its addresses, which a network shortens or shows without their `https://`, and without marks and spaces,
+ * which it sets itself. An address with no path is shown whole everywhere, and stays.
+ */
 export const plainText = (text: string): string =>
-  folded(text.replaceAll(/(?<![\p{L}\p{N}@.])(?:[\w-]+\.)+[a-z]{2,}\/\S*/giu, ''));
+  folded(
+    text.replaceAll(/https?:\/\//giu, '').replaceAll(/(?<![\p{L}\p{N}@.])(?:[\w-]+\.)+[a-z]{2,}\/\S+/giu, ''),
+  );
 
 const words = (text: string): string[] =>
   text

@@ -28,6 +28,7 @@ import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { mainRoutes } from '../../declare.ts';
 import { checkTimeZone } from '../../domain/org_data/organization.ts';
+import { deskOf, pauseWhereGiverGone, wouldPauseUnder } from '../../domain/release/index.ts';
 import { runwayJob } from '../../domain/runway/consumer.ts';
 
 const autonomySchema = z.partialRecord(z.string(), autonomySettingSchema);
@@ -375,16 +376,25 @@ export default mainRoutes(contracts, {
     async would(ctx, input) {
       const { approver_rule } = await readSettings(ctx);
       const was = approverWords[approver_rule as keyof typeof approverWords];
+      const change = `Who may approve a release, and give a standing approval, would change from ${was} to ${approverWords[input.approver_rule]}.`;
+      const pauses = await wouldPauseUnder(ctx, input.approver_rule);
+      if (pauses === 0) return { what: change };
+      const rest = pauses === 1 ? 'One standing approval rests' : `${pauses} standing approvals rest`;
       return {
-        what: `Who may approve a release, and give a standing approval, would change from ${was} to ${approverWords[input.approver_rule]}.`,
+        what: `${change} ${rest} on the yes of somebody who may not approve then, and would pause until somebody who may resumes it.`,
       };
     },
     async run(ctx, input) {
       const before = await readSettings(ctx, true);
       if (before.approver_rule === input.approver_rule) ctx.unchanged();
       await save(ctx, { approver_rule: input.approver_rule });
-      ctx.audit({ details: { before: before.approver_rule, after: input.approver_rule } });
-      return { approver_rule: input.approver_rule };
+      const paused = await pauseWhereGiverGone(deskOf(ctx));
+      const standing_approvals_paused = paused.length;
+      ctx.audit({
+        details: { before: before.approver_rule, after: input.approver_rule, standing_approvals_paused },
+      });
+      if (paused.length > 0) await ctx.enqueue(runwayJob(ctx.orgId));
+      return { approver_rule: input.approver_rule, standing_approvals_paused };
     },
   },
 

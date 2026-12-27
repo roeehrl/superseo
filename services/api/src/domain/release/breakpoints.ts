@@ -82,10 +82,12 @@ const contacts = new Set(['outreach.sequence_start', 'outreach.note_send']);
 
 async function hasNewPerson(trx: Trx, orgId: string, act: Act): Promise<boolean> {
   const { item, acts_on } = act;
+  const personIds = [...new Set(acts_on.person_ids ?? [])];
+  // Only a release writes to anybody. A line that saves a text or a setting contacts nobody, whomever it is about.
   const contacting =
     contacts.has(act.operation) ||
     item?.standing_kind === 'email_first' ||
-    (acts_on.lead_ids ?? []).length > 0;
+    (item !== null && personIds.length > 0);
   if (!contacting) return false;
   const people = trx
     .selectFrom('lead_people as person')
@@ -94,16 +96,15 @@ async function hasNewPerson(trx: Trx, orgId: string, act: Act): Promise<boolean>
     .where('person.removed_at', 'is', null)
     .where('person.last_written_at', 'is', null)
     .where('person.known_contact_at', 'is', null);
-  const leadIds = [...new Set(acts_on.lead_ids ?? [])];
-  if (leadIds.length > 0) {
+  if (personIds.length > 0) {
     const known = await trx
-      .selectFrom('leads')
+      .selectFrom('lead_people')
       .select('id')
       .where('org_id', '=', orgId)
-      .where('id', 'in', leadIds)
+      .where('id', 'in', personIds)
       .execute();
-    if (known.length < leadIds.length) return true;
-    return (await people.where('person.lead_id', 'in', leadIds).executeTakeFirst()) !== undefined;
+    if (known.length < personIds.length) return true;
+    return (await people.where('person.id', 'in', personIds).executeTakeFirst()) !== undefined;
   }
   const record = item?.record ?? acts_on.record ?? null;
   if (record?.kind === 'sequence') {
@@ -152,7 +153,11 @@ async function isNewVenue(trx: Trx, orgId: string, act: Act): Promise<boolean> {
   return placed === undefined;
 }
 
+/** Beside a release, what uses an account. To pause it, rename it or approve its scope is no use of it. */
+const accountActs = new Set(['browser.session_open', 'browser.act']);
+
 async function isNewAccount(trx: Trx, orgId: string, act: Act): Promise<boolean> {
+  if (act.item === null && !accountActs.has(act.operation)) return false;
   const accountId = act.item?.account_id ?? act.acts_on.account_id ?? null;
   if (accountId === null) return false;
   const account = await trx

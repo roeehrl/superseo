@@ -104,7 +104,10 @@ async function keep(ctx: JobContext, org_id: string, under: Under, replies: read
           conversation_key: key,
           origin: 'reply',
           placement_id: under.id,
-          extract: [reply.title, reply.text].filter((part) => part !== '').join('\n\n').slice(0, extractMost),
+          extract: [reply.title, reply.text]
+            .filter((part) => part !== '')
+            .join('\n\n')
+            .slice(0, extractMost),
           author_handle: reply.author?.handle ?? null,
           language: reply.language,
           posted_at,

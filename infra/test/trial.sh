@@ -224,6 +224,8 @@ secrets() {
   title 'A key of a provider, and the change of the master key, of the passes and of a password'
   local before
   printf 'sk-trial-0123456789abcdef\n' | compose run --rm --no-deps -T ops call provider.key_set --provider anthropic >"$dir/said" || { cat "$dir/said"; bad 'provider.key_set'; }
+  # An earlier run of this step has turned the provider off. In the first run it is on, and this is refused or changes nothing.
+  compose run --rm --no-deps -T ops call provider.enable --provider anthropic --reason 'A trial' --confirm >/dev/null 2>&1 || true
   before="$(sql --command "select encode(ciphertext, 'hex') from provider_keys")"
   [ -n "$before" ] || bad 'there is no provider key'
   for name in master_key pass_signing_key; do
@@ -256,7 +258,8 @@ backup() {
   for _ in $(seq 60); do [ "$(sql --command "select count(*) from graphile_worker.jobs where key = 'trial'")" != 0 ] || break; sleep 1; done
   gives 0 compose run --rm --no-deps -T backup
   gives 0 bash "$repo/infra/restore-drill.sh" --list
-  same 'two backups are there: before the migration, and tonight' 2 "$(grep -c 'dump.age$' "$dir/said")"
+  same 'the one from before the migration is there' 1 "$(grep -c 'before-9001_trial' "$dir/said")"
+  grep -q nightly "$dir/said" || bad 'the one of tonight is not there'
   local name
   name="$(head -n 1 "$dir/said")"
   compose run --rm --no-deps -T backup backup fetch "$name" >"$dir/one.age"

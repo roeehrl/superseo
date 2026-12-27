@@ -52,6 +52,15 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
+const captureFile = (values: object = {}) =>
+  buildFile(app.build, {
+    org_id,
+    kind: 'capture',
+    state: 'ready',
+    size_bytes: 10,
+    ready_at: app.build.at(),
+    ...values,
+  });
 const placement = (values: object = {}) =>
   buildPlacement(app.build, { org_id, product_id: pad, venue_id: forum, ...values });
 const campaignOf = async (product_id: string) => {
@@ -407,8 +416,6 @@ describe('placement.record', () => {
 describe('placement.verify', () => {
   const verify = (placement_id: string) => app.as.member.ok('placement.verify', { placement_id });
   const agent = () => app.platformAgent('supervisor', { productId: pad });
-  const captureFile = (values: object = {}) =>
-    buildFile(app.build, { org_id, kind: 'capture', state: 'ready', ...values });
   const seen = (url: string) => ({
     url,
     passage: { quote: 'It is here', from: 'dana', source: url, read_at: app.clock.now().toISOString() },

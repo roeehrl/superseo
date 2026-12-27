@@ -172,7 +172,9 @@ describe('venue.opportunity_list', () => {
     expect(await ids({ fit: 50 })).toEqual([best.id, other.id]);
     expect(await ids({ order: 'newest' })).toEqual([unscored.id, best.id, other.id]);
     expect(await ids({ kinds: ['question'] })).toEqual([best.id]);
-    expect(await ids({ venue_id: missing })).toEqual([]);
+    expect(await app.as.viewer.refused('venue.opportunity_list', { venue_id: missing })).toMatchObject({
+      reason: 'not_found',
+    });
     expect(await ids({ routes: ['by_hand'] })).toEqual([]);
     expect(await ids({ routes: ['api'], text_tiers: ['brief_only'] })).toHaveLength(3);
     expect(await ids({ text_tiers: ['draft_ok'] })).toEqual([]);

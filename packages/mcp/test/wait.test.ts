@@ -224,8 +224,7 @@ test('the admin server watches the platform, or the one customer that was named'
   platform.answers({ 'job.get': { state: 'failed' } });
   await use('superseoadmin_wait', { kind: 'job', id: '7', org_id: product });
   await use('superseoadmin_wait', { kind: 'job', id: '8' });
-  expect(platform.calls.filter(({ name }) => name === 'job.get').map(({ input }) => input)).toEqual([
-    { job_id: '7', org_id: product },
-    { job_id: '8' },
-  ]);
+  expect(platform.calls.filter(({ operation }) => operation === 'job.get').map(({ input }) => input)).toEqual(
+    [{ job_id: '7', org_id: product }, { job_id: '8' }],
+  );
 });

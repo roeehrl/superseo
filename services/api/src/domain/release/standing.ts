@@ -813,6 +813,7 @@ export async function renewStanding(
       spent_part_micros: 0,
     },
   });
+  if (endsAt < row.ends_at) await stopPastEnd(desk, row.id, endsAt);
   return renewed as unknown as StandingRow;
 }
 

@@ -90,12 +90,13 @@ export interface MayNot {
   readonly text: string;
 }
 
-/** Null: this member may say yes today. Otherwise who may. */
+/** Null: this member may say yes. Otherwise who may. Without `under` it is the rule of today. */
 export async function mayNotApprove(
   trx: Trx,
   orgId: string,
   member: Member,
   about: NeedsYes,
+  under?: ApproverRule,
 ): Promise<MayNot | null> {
   const reaches = (role: MainRole) => mainRoleReaches(member.role as MainRole, role);
   const own =
@@ -104,7 +105,7 @@ export async function mayNotApprove(
       : 'member';
   const least = own === ('signed_in' as string) || own === 'viewer' ? 'member' : own;
   if (!reaches(least)) return { needs: least, text: `This needs the role ${least}.` };
-  const rule = await approverRule(trx, orgId);
+  const rule = under ?? (await approverRule(trx, orgId));
   if (rule === 'any_member') return null;
   if (rule === 'account_owner') {
     const owner = await ownerOf(trx, orgId, about);
@@ -146,11 +147,12 @@ export function standsBehind(row: Behind): string | null {
   return last.by;
 }
 
-/** Why the person behind a standing approval may no longer approve it. Null: they may. */
+/** Why the person behind a standing approval may no longer approve it, `under` a rule or today's. Null: they may. */
 export async function giverGone(
   trx: Trx,
   orgId: string,
   row: Behind & { account_id: string | null; mailbox_id: string | null },
+  under?: ApproverRule,
 ): Promise<string | null> {
   const id = standsBehind(row);
   const member =
@@ -165,6 +167,6 @@ export async function giverGone(
   if (member === undefined || member.removed_at !== null) {
     return 'The person who gave it left the organization';
   }
-  const not = await mayNotApprove(trx, orgId, member, row);
+  const not = await mayNotApprove(trx, orgId, member, row, under);
   return not === null ? null : 'The person who gave it may no longer approve';
 }

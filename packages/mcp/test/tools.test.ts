@@ -215,6 +215,7 @@ test('no tool of the main server takes an organization, and the call tools of th
     'superseoadmin_read',
     'superseoadmin_write',
     'superseoadmin_act',
+    'superseoadmin_wait',
     'superseoadmin_watch',
   ]);
 });

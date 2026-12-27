@@ -16,6 +16,7 @@
     "./instructions": "./src/domain/instructions/index.ts",
     "./knowledge": "./src/domain/knowledge/index.ts",
     "./leads": "./src/domain/leads/index.ts",
+    "./listening": "./src/listening/index.ts",
     "./metrics": "./src/domain/metrics/index.ts",
     "./org_data": "./src/domain/org_data/index.ts",
     "./outreach": "./src/domain/outreach/index.ts",

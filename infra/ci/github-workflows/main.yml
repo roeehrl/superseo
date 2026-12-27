@@ -102,6 +102,9 @@ jobs:
   publish:
     name: Publish the images
     needs: [checks, flows, old-client, images, stack]
+    # Without it GitHub leaves this job out whenever a job inside the checks was, as the evaluations are here. The step that
+    # reads NEEDS lets nothing through that is not done and good.
+    if: ${{ !cancelled() }}
     runs-on: ${{ vars.RUNNER_LABEL || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:

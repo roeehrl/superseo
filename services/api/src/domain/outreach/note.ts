@@ -93,7 +93,7 @@ export async function noteActsOn(ctx: ReadContext, versionId: string): Promise<A
   return {
     product_id: draft.product_id,
     venue_id: draft.venue_id,
-    lead_ids: [person.lead_id],
+    person_ids: [person.id],
     record: { kind: 'lead_person', id: person.id },
   };
 }

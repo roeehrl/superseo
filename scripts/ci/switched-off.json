@@ -32,14 +32,6 @@
     "why": "Waits for the operations that the work of an agent calls, and runs when none of them is unbuilt"
   },
   {
-    "file": "services/api/test/routes/admin/playbook.test.ts",
-    "form": "test.skipIf",
-    "times": 1,
-    "since": "2026-12-27",
-    "owner": "the operation group playbook",
-    "why": "Waits for the operation of the group that owns the changed row, and runs when it is built"
-  },
-  {
     "file": "services/api/test/routes/main/store/experiments.test.ts",
     "form": "test.skipIf",
     "times": 1,

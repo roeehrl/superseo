@@ -1,6 +1,6 @@
 import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
-import { buildSuppression } from '@superseo/testing/builders/outreach';
+import { buildLeadPerson, buildSuppression } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { asJob } from '../../../../src/domain/machines/call.ts';
@@ -370,6 +370,49 @@ describe('thread.close', () => {
     });
     expect((await app.as.member.ok('thread.close', { thread_id: one.thread.id })).requests_withdrawn).toBe(1);
     expect((await app.find('approvals', request.id))?.state).toBe('cancelled');
+  });
+});
+
+describe('the breakpoint for a new person', () => {
+  const set = (breakpoints: object) =>
+    app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('org_settings')
+        .set({ breakpoints: JSON.stringify(breakpoints) as never })
+        .where('org_id', '=', org_id)
+        .execute(),
+    );
+  const writtenAt = (id: string, last_written_at: Date | null) =>
+    app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.updateTable('lead_people').set({ last_written_at }).where('id', '=', id).execute(),
+    );
+  const whyItWaits = async (thread_id: string) => {
+    const answer = await app.agent.operate.call('thread.reply_send', { thread_id });
+    if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+    return (await app.find('approvals', answer.approval.id))?.breakpoint;
+  };
+
+  test('looks at whom the answer goes to, and never at a text that is only written', async () => {
+    await set({ new_person: { set_by: null, set_at: '2027-01-12T09:00:00.000Z' } });
+    try {
+      // Nobody has written to the colleague yet, and no answer goes there.
+      const known = await written(app, pad, world, { thread: { state: 'needs_answer' }, colleague: true });
+      await writtenAt(known.person.id, app.build.at(-60_000));
+      await reply(app, known, 'What does it cost?');
+      const draft = { thread_id: known.thread.id, body, language: 'en' };
+      expect((await app.agent.operate.call('thread.reply_draft', draft)).status).toBe('ok');
+
+      const answers = await answered();
+      await buildLeadPerson(app.build, { org_id, lead_id: answers.lead.id, name: 'Bo Lie' });
+      await writtenAt(answers.person.id, app.build.at(-60_000));
+      expect(await whyItWaits(answers.thread.id)).toBeNull();
+
+      const unknown = await answered();
+      await writtenAt(unknown.person.id, null);
+      expect(await whyItWaits(unknown.thread.id)).toBe('new_person');
+    } finally {
+      await set({});
+    }
   });
 });
 

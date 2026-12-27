@@ -243,6 +243,7 @@ export const clockSchedules = [
   { kind: 'collect.community_profile', cron: '30 5 * * 1', for_each: 'repository' },
   { kind: 'collect.security_scorecard', cron: '35 5 * * 1', for_each: 'repository' },
   { kind: 'collect.list_pull_request', cron: '40 5 * * *', for_each: 'open pull request' },
+  { kind: 'collect.venue_listing', cron: '25 5 * * *', for_each: 'entry of a product in a directory' },
   { kind: 'collect.account_activity', cron: '45 5 * * *', for_each: 'account' },
   { kind: 'collect.post_numbers', cron: '50 5 * * *', for_each: 'post of its own' },
   { kind: 'placement.read_replies', cron: '*/5 * * * *', for_each: 'post whose replies are due' },
@@ -284,6 +285,7 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
     'It is read again the next day. Where the pull request was gone for a whole day, its placement was closed.',
   'data.export': 'Its file is marked as failed. Whoever asked for the export starts it again.',
   'data.trace_export': 'Whoever asked for the trace asks for it again.',
+  'eval.run': 'Its evaluation run says why it failed. An admin starts another one.',
   'release.second_reader': 'A person of the organization was asked to decide on the item instead.',
   'sample.answer': 'Its run of the round is counted as failed. The next round asks again.',
   'sample.read_source':
@@ -301,9 +303,19 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
 
 /** The kinds whose `gaveUp` tells somebody or sets a new time, and closes nothing: `job.retry` runs the work again. */
 export const retriedAfterGivingUp: readonly JobKind[] = [
+  'collect.account_activity',
   'collect.console_screen',
   'collect.search_status',
   'collect.site_crawl',
+  'collect.store_listing',
+  'collect.venue_listing',
+  'listen.keyword_monitor',
+  'listen.search',
+  'placement.check_live',
+  'placement.read_replies',
+  'research.scan',
+  'research.verify',
+  'research.watch',
   'run.analyst_reading',
 ];
 

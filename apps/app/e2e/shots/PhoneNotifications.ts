@@ -1,4 +1,4 @@
-/** One stop that is live, one request that waits, one that was answered, and one thing that went out by itself. */
+/** One stop that is live, one request that waits, one that nobody answered, and one thing that went out by itself. */
 import { buildConnection } from '../../../../packages/testing/src/builders/connections_browser.ts';
 import { buildApproval } from '../../../../packages/testing/src/builders/draft.ts';
 import {
@@ -21,11 +21,11 @@ const fill: Fill = async ({ app: { build } }) => {
     state: 'lost',
   });
   const asked = await buildApproval(build, { org_id });
-  const approved = await buildApproval(build, {
+  const expired = await buildApproval(build, {
     org_id,
-    state: 'approved',
-    decided_at: build.at(-hours(2)),
-    decided_by: dana,
+    state: 'expired',
+    expires_at: build.at(-hours(2)),
+    expired_at: build.at(-hours(2)),
   });
   const notices = [
     { event: 'connection.lost', urgency: 'stop', record_kind: 'connection', record_id: lost.id, ago: 15 },
@@ -41,10 +41,11 @@ const fill: Fill = async ({ app: { build } }) => {
       event: 'approval.requested',
       urgency: 'needs_you',
       record_kind: 'approval',
-      record_id: approved.id,
-      state: 'acted',
-      acted_at: build.at(-hours(2)),
-      acted_by: dana,
+      record_id: expired.id,
+      state: 'closed',
+      closed_at: build.at(-hours(2)),
+      closed_event: 'approval.expired',
+      ends_at: build.at(-hours(2)),
       ago: 20,
     },
   ] as const;
@@ -56,7 +57,7 @@ const fill: Fill = async ({ app: { build } }) => {
       membership_id: dana,
       due_at: build.at(-hours(ago)),
       sent_at: build.at(-hours(ago)),
-      ...('acted_at' in values ? { opened_at: build.at(-hours(2)) } : {}),
+      ...('closed_at' in values ? { opened_at: build.at(-hours(2)) } : {}),
     });
   }
 };

@@ -18,29 +18,53 @@ as different problems with different plans.
 | Part | What it is |
 |---|---|
 | `docs/design/` | The design of the full platform, end to end. The code is written to it |
-| `apps/`, `packages/`, `services/` | The platform's code: the main app and the admin app, the packages they share, the API, the worker and the database |
+| `apps/app` | The main app: the web, iOS and Android from one source |
+| `apps/admin` | The admin app of the platform's own team. It is reachable in the private network alone |
+| `services/api` | The API behind both apps, sign-in, the MCP endpoints for coding agents, and the webhooks of providers |
+| `services/worker` | The jobs: agent runs, collecting, sending, notices, schedules |
+| `services/broker` | The browser that works on sites. It runs on the server, and on a machine of the customer as the runner ([its README](services/broker/README.md)) |
+| `services/db` | The migrations, the seed, and the isolation of one organization from another |
+| `packages/` | What they share: the contract of every operation (`api-contract`), its client, the MCP layer, the agents, the model layer, the guardrails, the connectors to providers, the protocol of the browser, the sealing of secrets, the words, the design system, the frame of the screens, and the test helpers |
+| `infra/` | One server from nothing: Compose, Caddy, deploys, secrets, backups, watching, the build, and the runbooks |
 | `scripts/` | What a developer runs: services, install, one program for real, the checks |
 | `mockups/` | The sources of every screen and workflow diagram in the design. They are built with `mockups/build.py` (see [mockups/README.md](mockups/README.md)) |
 | `docs/brainstorm/` | What the owner asked for, what the owner decided, and what was proposed |
 | `reports/`, `research_notes/` | The research report and the notes behind it |
 | `pitch/` | The deck and the narrated films |
 
-What a program still lacks stands in the generated lists `unbuilt.generated.json`, one each for the API's
-operations, the worker's jobs and the provider adapters. A release does not start while one of its lists has an entry.
+**What is not built yet** stands in the generated lists `unbuilt.generated.json`: the API's operations, the worker's jobs, the
+provider adapters, and the screens of each app. A release does not start while one of the first three has an entry. No
+part of it has run against a real provider, a real server or a real phone: part 16 of the first setup lists what to watch.
 Legal questions were left out of the design: the owner's lawyer audits the system once it is ready.
 
-## Running it
+## Running it on your own machine
 
-[CLAUDE.md](CLAUDE.md) has the layout, every command and the rules of the code. In short, with Node 22.18 or
-newer and pnpm:
+With Node 22.18 or newer, pnpm 10 (`corepack enable`), PostgreSQL 16 and Redis. No account and no key is needed:
 
 ```
-bash scripts/dev-services.sh                       PostgreSQL and Redis
-bash scripts/install.sh                            the dependencies
-pnpm --filter @superseo/db db scratch <name>       a database. It prints the address
-bash scripts/dev-run.sh main <address>             the main API on port 8080. Also: admin, worker
+bash scripts/install.sh                            the dependencies. Never a plain pnpm install
+bash scripts/dev-services.sh                       PostgreSQL and Redis, started when they are down
+pnpm --filter @superseo/db db scratch <name>       a database, migrated and seeded. It prints the address
+pnpm --filter @superseo/api sample <address>       two sample organizations, and sessions to call the API with
+bash scripts/dev-run.sh main <address> --web       the main API, for the web app of this machine
+bash scripts/dev-web.sh app                        the main app, on http://localhost:8081
 pnpm check                                         lint, types and every test
 ```
+
+`dev-run.sh` also takes `admin` and `worker`, and `dev-web.sh` takes `admin`, on port 8082. [CLAUDE.md](CLAUDE.md) has every command, the layout and the rules of the code.
+
+## Running it for real
+
+| Read | When |
+|---|---|
+| [infra/FIRST-SETUP.md](infra/FIRST-SETUP.md) | A new server and nothing else: every account, then each step to the first organization, the runner and the phone app |
+| [infra/runbooks/README.md](infra/runbooks/README.md) | Something is wrong: one page for each case, and how to stop everything |
+| [infra/rebuild.md](infra/rebuild.md) | The server is lost |
+| [infra/DEVICE-CHECKLIST.md](infra/DEVICE-CHECKLIST.md) | What to try by hand on a real iPhone and a real Android phone |
+| [infra/metrics/README.md](infra/metrics/README.md) | What is watched, and what pages |
+| [infra/ci/github-workflows/README.md](infra/ci/github-workflows/README.md) | The build at GitHub, and turning it on |
+
+A release goes out with `infra/deploy.sh <commit>` and back with `infra/deploy.sh --rollback`.
 
 ## Notes
 

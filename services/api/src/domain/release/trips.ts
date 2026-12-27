@@ -1,7 +1,7 @@
 /** The eight trips: which standing approvals each one pauses. Chapter 28 section 2.4. */
 import type { RecordRef, ReleaseItem, StandingTripKey } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
-import { giverGone } from './approvers.ts';
+import { type ApproverRule, giverGone } from './approvers.ts';
 import type { Desk } from './desk.ts';
 import { readFacts } from './facts.ts';
 import { isInside, neverInside } from './inside.ts';
@@ -202,6 +202,22 @@ export async function countMiss(desk: Desk, item: ReleaseItem): Promise<string[]
     counted.push(row.id);
   }
   return counted;
+}
+
+/** How many active standing approvals would pause if this were the approver rule. */
+export async function wouldPauseUnder(
+  { trx, orgId }: Pick<Desk, 'trx' | 'orgId'>,
+  rule: ApproverRule,
+): Promise<number> {
+  const rows = await trx
+    .selectFrom('standing_approvals')
+    .selectAll()
+    .where('org_id', '=', orgId)
+    .where('state', '=', 'active')
+    .execute();
+  let pauses = 0;
+  for (const row of rows) if ((await giverGone(trx, orgId, row, rule)) !== null) pauses += 1;
+  return pauses;
 }
 
 /**

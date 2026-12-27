@@ -116,8 +116,8 @@ export interface ActsOn {
   readonly product_id?: string | null;
   readonly venue_id?: string | null;
   readonly account_id?: string | null;
-  /** People who would be contacted. */
-  readonly lead_ids?: readonly string[];
+  /** The rows of `lead_people` whom the call would write to. A text that is only written names nobody. */
+  readonly person_ids?: readonly string[];
   readonly record?: RecordRef | null;
   /** What the call can cost at most, for `spend_over` and a paid collection above an amount. */
   readonly cost_micros?: number;

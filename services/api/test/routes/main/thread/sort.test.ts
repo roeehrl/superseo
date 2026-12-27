@@ -205,7 +205,9 @@ describe('a person replied', () => {
         run_id: id,
       });
     expect(await refused(missing)).toMatchObject({ reason: 'not_found' });
-    expect(await refused(await sortingRun(false, { product_id: other }))).toMatchObject({ field: 'run_id' });
+    expect(await refused(await sortingRun(false, { product_id: other }))).toMatchObject({
+      reason: 'not_found',
+    });
     expect(await refused(await sortingRun(false, { agent_type: 'supervisor' }))).toMatchObject({
       reason: 'invalid',
       field: 'run_id',

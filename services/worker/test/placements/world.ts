@@ -22,7 +22,13 @@ export const answerWith = (json: unknown, status = 200, headers: Record<string, 
 
 const seconds = (at: Date) => Math.floor(at.getTime() / 1000);
 /** A comment as the search of Hacker News keeps it in the tree of its story. */
-export const comment = (id: number, author: string | null, text: string | null, at: Date, more: object = {}) => ({
+export const comment = (
+  id: number,
+  author: string | null,
+  text: string | null,
+  at: Date,
+  more: object = {},
+) => ({
   id,
   type: 'comment',
   author,
@@ -179,7 +185,9 @@ export async function createWorld() {
     eventsOf: async (id: unknown) =>
       (await app.events()).filter(({ record_id }) => record_id === id).map(({ name }) => name),
     tasksAbout: (kind: string, id: unknown) =>
-      query(sql`select * from tasks where record_kind = ${kind} and record_id = ${id} order by created_at, id`),
+      query(
+        sql`select * from tasks where record_kind = ${kind} and record_id = ${id} order by created_at, id`,
+      ),
     numbers: (metric: string, id: string) =>
       query<{ kind: string | null; value: number; day: string }>(sql`
         select dimensions ->> 'kind' as kind, value::float as value, day::text from metric_snapshots m
@@ -187,9 +195,7 @@ export async function createWorld() {
     /** Runs one kind, and answers how it ended. */
     async run(kind: Parameters<typeof worker.add>[0], payload: object) {
       await worker.add(kind, { org_id, ...payload });
-      const ends = (await moving(worker.work())).filter((end) => end.kind === kind);
-      if (process.env.DBG) for (const row of await worker.queued(kind)) console.log(row.last_error);
-      return ends;
+      return (await moving(worker.work())).filter((end) => end.kind === kind);
     },
     /** Nothing waits, the posts of the last test are gone, and the outside answers nothing. */
     async reset() {

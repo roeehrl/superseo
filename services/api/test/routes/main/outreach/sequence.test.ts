@@ -126,7 +126,7 @@ describe('outreach.sequence_create', () => {
     const input = { product_id: pad, lead_kind: 'buyer' as const };
     const theirs = await buildRun(app.build, { org_id, product_id: other });
     expect(await agent.refused('outreach.sequence_create', { ...input, run_id: theirs.id })).toMatchObject({
-      reason: 'scope',
+      reason: 'not_found',
     });
     expect(await agent.refused('outreach.sequence_create', { ...input, run_id: missing })).toMatchObject({
       reason: 'not_found',

@@ -22,7 +22,7 @@ if [ "${1:-}" = --check ]; then
 fi
 account="${1:-}" bucket="${2:-}"
 if [[ ! "$account" =~ ^[0-9a-f]{32}$ || ! "$bucket" =~ ^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$ ]]; then
-  sed -n '2,18s/^# \{0,1\}//p' "$0" >&2
+  sed -n '2,14s/^# \{0,1\}//p' "$0" >&2
   exit 2
 fi
 needs curl

@@ -301,6 +301,15 @@ describe('run.list', () => {
   });
 
   test('says why a queued run has not started, and which pause lies over it', async () => {
+    // The places are the organization's, so the runs of the tests before give theirs back.
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('runs')
+        .set({ state: 'done', finished_at: app.build.at() })
+        .where('org_id', '=', org_id)
+        .where('state', '=', 'running')
+        .execute(),
+    );
     const { id: product_id } = await buildProduct(app.build, { org_id });
     const agent = await buildAgent(app.build, { org_id, product_id, paused: true });
     const turn = {

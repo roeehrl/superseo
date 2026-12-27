@@ -76,7 +76,11 @@ async function lookByApi(
 ): Promise<{ look: Look; isSure: boolean } | null> {
   if (network.look === undefined) return null;
   try {
-    const seen = await network.look({ ...asksOf(ctx, org_id, { provider, connection_id }), is_own, ...asked });
+    const seen = await network.look({
+      ...asksOf(ctx, org_id, { provider, connection_id }),
+      is_own,
+      ...asked,
+    });
     if (seen === null) return null;
     if ('unknown' in seen) {
       return { look: { kind: 'unread', by: 'api', note: seen.unknown }, isSure: true };

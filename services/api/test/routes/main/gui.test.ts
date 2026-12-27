@@ -1099,7 +1099,7 @@ conforms(
   {
     agentInput: { 'gui.link_remove': async (app) => (await linkedTabs(app)) && {} },
     unread: {
-      // A tab closes at any moment, so a tab that is gone is an answer and no refusal (19 section 5).
+      // A tab closes at any moment, so a tab that is gone is an answer and no refusal (18b section 4.6).
       'gui.intent_send': { view: 'the answer is no_view' },
       'gui.view_result_post': { intent: 'an intent runs out while the page works, and taken is false' },
     },

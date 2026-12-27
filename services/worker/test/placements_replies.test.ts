@@ -3,7 +3,16 @@ import { json } from '@superseo/db';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { answerWith, comment, createWorld, day, hour, minute, org_id, type World } from './placements/world.ts';
+import {
+  answerWith,
+  comment,
+  createWorld,
+  day,
+  hour,
+  minute,
+  org_id,
+  type World,
+} from './placements/world.ts';
 
 let world: World;
 beforeAll(async () => {
@@ -184,7 +193,9 @@ describe('replies under a placement', () => {
     world.thread(comment(4002, 'reader', 'Hm.', world.ago(minute)));
     says('question', { confidence: 0.4 });
     await read(id);
-    expect(await replies(id)).toMatchObject([{ kind: 'reply', reply_kind: null, state: 'new', task_id: null }]);
+    expect(await replies(id)).toMatchObject([
+      { kind: 'reply', reply_kind: null, state: 'new', task_id: null },
+    ]);
   });
 
   test('that the maker answered already need no task', async () => {

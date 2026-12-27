@@ -35,5 +35,11 @@ const fill: Fill = async ({ app }) => {
     ],
   };
   await pool.query('select app.record_provider_app_quota($1, $2::jsonb)', [google, JSON.stringify([use])]);
+  // This connection is outside the programs, whose clock stands on the day of the sample world.
+  await pool.query(
+    `update provider_apps set last_checked_at = $1, quota_read_at = case when id = $2 then $1::timestamptz end
+      where last_checked_at is not null`,
+    [app.build.at(), google],
+  );
 };
 export default fill;

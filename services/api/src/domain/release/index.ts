@@ -52,4 +52,4 @@ export {
 export { type StandingRow, spend } from './standing-stop.ts';
 export { finishReading, giveUpReading, type ReadVersion, recheckWaiting } from './step.ts';
 export { expireStanding, type Swept, sweepReleases } from './timers.ts';
-export { countMiss, pauseAutopost, pauseWhereGiverGone, tripStanding } from './trips.ts';
+export { countMiss, pauseAutopost, pauseWhereGiverGone, tripStanding, wouldPauseUnder } from './trips.ts';

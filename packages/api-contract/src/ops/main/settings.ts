@@ -131,7 +131,11 @@ export default mainContracts('settings', {
 
   'settings.approver_rule_set': operation({
     input: z.strictObject({ approver_rule: approverRuleSchema }),
-    output: z.strictObject({ approver_rule: approverRuleSchema }),
+    output: z.strictObject({
+      approver_rule: approverRuleSchema,
+      /** Standing approvals that paused, because the person who gave them may no longer approve (24 section 7). */
+      standing_approvals_paused: z.int().min(0),
+    }),
   }),
 
   'settings.approval_expiry_set': operation({

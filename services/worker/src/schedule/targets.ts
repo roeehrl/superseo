@@ -143,6 +143,18 @@ export const openPullRequests = list(
   placement,
 );
 
+/** What each place shows of a product: weekly where an entry is there or was sent, and every 28 days elsewhere. */
+export const venueListings = list(
+  ({ now }) => sql<{ id: string }>`
+    select l.id from venue_listings l join venues v on v.id = l.venue_id
+      join products p on p.org_id = l.org_id and p.id = l.product_id
+    where p.state <> 'archived' and coalesce(l.url, v.url) is not null
+      and case when l.state in ('submitted', 'listed', 'out_of_date')
+        then ${itsDay('l.id', 7, now)} else ${itsDay('l.id', 28, now)} end
+    order by l.id`,
+  ({ id }) => ({ id, payload: { venue_listing_id: id } }),
+);
+
 /** A listing experiment that its store has to say something about. */
 export const openExperiments = list(
   () => sql<{ id: string }>`

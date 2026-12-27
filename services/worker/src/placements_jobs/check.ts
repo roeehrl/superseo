@@ -2,23 +2,18 @@
  * The live check of one placement. Chapter 13 sections 5.9 and 8, chapter 21 section 9. The look is made outside
  * every transaction (`look.ts`), and what it means is written here in one.
  */
-import {
-  askForLook,
-  findAccount,
-  findPlacement,
-  holdTasks,
-  recordRemoval,
-} from '@superseo/api/placements';
+
 import { askForReading } from '@superseo/api/domain/placements/change-account';
-import { raiseTask } from '@superseo/api/machines';
 import { actOf, follow } from '@superseo/api/domain/release/desk';
 import { readAddress } from '@superseo/api/domain/venues/conversation';
+import { raiseTask } from '@superseo/api/machines';
+import { askForLook, findAccount, findPlacement, holdTasks, recordRemoval } from '@superseo/api/placements';
 import { type JsonArray, json } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../api.ts';
+import { networkName } from '../approved_sends_jobs/shared.ts';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
-import { networkName } from '../approved_sends_jobs/shared.ts';
 import { contextFor } from '../operation-context.ts';
 import { readPage } from '../reading/page.ts';
 import { isLater } from '../reading/session.ts';
@@ -128,12 +123,7 @@ const append = (row: Placement, now: Date, look: Look, note: string | null) =>
   );
 
 const update = (ctx: WriteContext, id: string, set: Readonly<Record<string, unknown>>) =>
-  ctx.trx
-    .updateTable('placements')
-    .set(set)
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', id)
-    .execute();
+  ctx.trx.updateTable('placements').set(set).where('org_id', '=', ctx.orgId).where('id', '=', id).execute();
 
 /** The earlier of the next look by the timer and this one. */
 const lookAgainAt = (row: Placement, at: Date): Date =>

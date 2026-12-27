@@ -12,6 +12,13 @@ export {
 } from '@superseo/api';
 export { createJobs, createRates } from '@superseo/api/adapters';
 export type { ReadContext, WriteContext } from '@superseo/api/context';
+export {
+  type PlaybookType,
+  playbookOfLayer,
+  readWorsened,
+} from '@superseo/api/domain/evaluations/playbooks';
+export { evaluationCaseOf, readCase } from '@superseo/api/domain/instructions/cases';
+export { readWorsenedLayers } from '@superseo/api/domain/instructions/platform-watch';
 export { scanPairsOf } from '@superseo/api/domain/knowledge/research';
 export { isCurrent } from '@superseo/api/domain/metrics/rows';
 export { addDays, localTime } from '@superseo/api/domain/release/zone';
@@ -67,3 +74,4 @@ export {
   recheckWaiting,
   spend,
 } from '@superseo/api/release';
+export { trialAgents, trialMostMicros } from '@superseo/api/sources';

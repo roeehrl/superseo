@@ -564,6 +564,34 @@ describe('account.standing_report', () => {
   });
 });
 
+test('the breakpoint for a new account holds its first use, and not what is said about it', async () => {
+  const { breakpoints } = (await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx
+      .updateTable('org_settings')
+      .set({ breakpoints: jsonb({ new_account: { set_by: null, set_at: '2027-01-12T09:00:00.000Z' } }) })
+      .where('org_id', '=', org_id)
+      .returning('breakpoints')
+      .executeTakeFirstOrThrow(),
+  )) as { breakpoints: object };
+  expect(Object.keys(breakpoints)).toEqual(['new_account']);
+  try {
+    const { id: account_id } = await account({ first_used_at: null });
+    const { operate } = app.agent;
+    await operate.ok('account.update', { account_id, label: 'New here' });
+    await operate.ok('account.standing_report', { account_id, saw: 'all_well', note: 'It is there.' });
+    // An agent that sees something wrong can stop at once.
+    expect(await operate.ok('account.pause', { account_id })).toMatchObject({ paused: expect.any(Object) });
+  } finally {
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('org_settings')
+        .set({ breakpoints: jsonb({}) })
+        .where('org_id', '=', org_id)
+        .execute(),
+    );
+  }
+});
+
 describe('account.pause and account.resume', () => {
   test('all work for the account stops, and goes on', async () => {
     const row = await account();

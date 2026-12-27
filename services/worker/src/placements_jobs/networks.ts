@@ -22,7 +22,7 @@ const authorShape = z.union([
 ]);
 
 /** A post, a comment or a thread of any of them. What one of them does not say is left out. */
-export const postShape = z
+const postShape = z
   .object({
     ref: z.string().nullish(),
     id: z.string().nullish(),
@@ -187,7 +187,7 @@ export interface Network {
   warnings?(at: Where, since: Date): Promise<readonly Warning[]>;
 }
 
-export const seenShape = z
+const seenShape = z
   .object({ found: z.boolean(), seen_by_others: z.boolean().nullable(), post: postShape.nullable() })
   .transform(
     ({ found, seen_by_others, post }): Seen =>
@@ -199,7 +199,7 @@ const looksBy =
   (at: Where): Promise<Seen> =>
     at.ask('post', { ref: ref(at) }, seenShape);
 
-export const listShape = z.object({
+const listShape = z.object({
   posts: z.array(postShape),
   next_cursor: z.string().nullish(),
 });
@@ -236,7 +236,7 @@ const postsSince =
     return { posts, is_whole: is_whole && has_comments };
   };
 
-export const accountShape = z.object({
+const accountShape = z.object({
   created_at: moment,
   karma: count,
   labels: z.array(z.string()).nullish(),
@@ -259,8 +259,7 @@ const readsAccount =
   };
 /** Only the account's own connection knows who it is when it is not named. */
 const own = (at: Where): object | null => (at.is_own ? {} : null);
-const named = (at: Where): object | null =>
-  at.handle === null ? null : { account: plainName(at.handle) };
+const named = (at: Where): object | null => (at.handle === null ? null : { account: plainName(at.handle) });
 const since = (from: Date) => ({ since: from.toISOString() });
 
 /** A list of replies that a network gives whole, or with what is missing in it. */
@@ -275,7 +274,7 @@ const wholeThread = (args: (at: Where) => object, missing: readonly string[] = [
     return { replies: read.replies, is_whole: !isMissing };
   };
 };
-export const pagedShape = z.object({
+const pagedShape = z.object({
   replies: z.array(postShape).nullish(),
   posts: z.array(postShape).nullish(),
   next_cursor: z.string().nullish(),
@@ -361,9 +360,7 @@ const threads: Network = {
     const post = await at.ask('post', { post_id: at.provider_ref }, postShape.nullable());
     return post === null ? { found: false } : { found: true, seen_by_others: null, post };
   },
-  thread: pagedThread('posts', (at) =>
-    at.provider_ref === null ? null : { post_id: at.provider_ref },
-  ),
+  thread: pagedThread('posts', (at) => (at.provider_ref === null ? null : { post_id: at.provider_ref })),
   // Threads says nothing of an account but its name, and lists its posts without what it answered.
   posts: postsSince((_at, from) => since(from), false),
 };
@@ -426,7 +423,7 @@ const product_hunt: Network = {
   // It lists the launches of an account and not its comments, so no share can be worked out of them.
 };
 
-export const onGitHub = z.object({
+const onGitHub = z.object({
   state: z.enum(['there', 'hidden', 'gone', 'unknown']),
   post: postShape.nullable(),
   thread: z.object({ title: z.string() }).nullish(),

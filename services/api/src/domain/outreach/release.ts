@@ -143,12 +143,12 @@ function mayBeAsked(row: SequenceRow): void {
   throw refuse.state(words(row.state), 'It was released already. Resume it.', 'outreach.sequence_resume');
 }
 
-/** What the autonomy matrix is asked with: the product and the leads. */
+/** What the autonomy matrix is asked with: the product and the people. */
 export async function startActsOn(ctx: ReadContext, sequenceId: string): Promise<ActsOn> {
   const row = await findSequence(ctx, sequenceId);
   const people = await ctx.trx
     .selectFrom('sequence_enrollments')
-    .select('lead_id')
+    .select('lead_person_id')
     .distinct()
     .where('org_id', '=', ctx.orgId)
     .where('sequence_id', '=', row.id)
@@ -157,7 +157,7 @@ export async function startActsOn(ctx: ReadContext, sequenceId: string): Promise
   return {
     product_id: row.product_id,
     venue_id: await mailPlace(ctx, row.lead_kind),
-    lead_ids: people.map(({ lead_id }) => lead_id),
+    person_ids: people.map(({ lead_person_id }) => lead_person_id),
     record: { kind: 'sequence', id: row.id },
   };
 }
