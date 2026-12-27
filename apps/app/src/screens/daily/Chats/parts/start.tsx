@@ -241,11 +241,16 @@ export function ForTheOrchestrator({ agents }: { agents: Agents }) {
   const { words } = useEngine();
   const products = useProducts();
   const whyNot = useWhyNot('agent.escalate');
+  const [done, setDone] = useState<DataOf<'main', 'agent.escalate'> | null>(null);
   const items = products.state === 'ready' ? products.data.items : [];
   const form = useForm('agent.escalate', {
     initial: { product_id: '', question: '' },
     refresh: ['agent.list'],
-    onDone: () => form.reset(),
+    // The form is empty for the next question, which also takes its answer away. So the answer is kept here.
+    onDone: (answer) => {
+      setDone(answer);
+      form.reset();
+    },
   });
   const product = form.field('product_id');
   const question = form.field('question');
@@ -255,8 +260,6 @@ export function ForTheOrchestrator({ agents }: { agents: Agents }) {
       : (question.value ?? '').trim() === ''
         ? t('chats.escalate.empty')
         : undefined;
-  const { now } = form.act;
-  const done = now.state === 'ok' ? now.data : null;
   const open = agents.state === 'ready' ? agents.data.items.flatMap(({ escalations }) => escalations) : [];
   const known = [...new Map(open.map((one) => [one.id, one])).values()];
   return (

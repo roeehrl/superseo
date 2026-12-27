@@ -15,7 +15,7 @@ import {
   resultOf,
 } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
-import { type Row, read, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
+import { type Row, read, readAll, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
 import {
   type Finding,
   listingFindings,
@@ -168,13 +168,12 @@ async function assetsOn(
   kit: Kit,
 ): Promise<{ readonly ids: ReadonlySet<string>; readonly reference: readonly Reference[] }> {
   if (source === null || productId === null) return { ids: new Set(), reference: [] };
-  const got = await read(kit, 'asset.list', {
+  const assets = await readAll(kit, 'asset.list', {
     product_id: productId,
     state: 'current',
     store: source.kind === 'store_listing' ? (textOf(source, 'store') ?? 'none') : 'none',
-    limit: 100,
   });
-  const lines = rowsOf(got?.data).flatMap((asset) => {
+  const lines = assets.flatMap((asset) => {
     const id = textOf(asset, 'id');
     if (id === null) return [];
     const version = textOf(asset, 'shows_version');
@@ -200,8 +199,8 @@ const shownVersion = (version: string | null): string =>
 
 /** Reads the surface once and holds it to every rule that needs no judgement. */
 async function examine(sourceId: string, productId: string | null, kit: Kit): Promise<Examined> {
-  const sources = await read(kit, 'source.list', { product_id: productId });
-  const source = rowsOf(sources?.data).find(({ id }) => id === sourceId) ?? null;
+  const sources = await readAll(kit, 'source.list', { product_id: productId });
+  const source = sources.find(({ id }) => id === sourceId) ?? null;
   const unreached = (address: string): Finding => ({
     check: 'reachable',
     result: 'could_not_check',

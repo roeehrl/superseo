@@ -373,25 +373,22 @@ describe('A network that is paid by the read', () => {
 describe('A site without an API', () => {
   test('is searched on the open web, and each page is read whole before it is scored', async () => {
     const query = await world.listen(world.forum.id, 'offline notes');
-    world.put('api.search.brave.com/res/v1/web/search', {
-      type: 'search',
-      query: { original: 'x', more_results_available: false },
-      web: {
-        type: 'search',
-        results: [
-          {
-            title: 'Notes without a connection',
-            url: 'https://forum.example/t/12',
-            description: 'Is there an app?',
-          },
-          { title: 'Elsewhere', url: 'https://other.example/t/1', description: 'Not on the forum' },
-        ],
-      },
+    world.put('searxng:8080/search', {
+      query: 'x',
+      results: [
+        {
+          title: 'Notes without a connection',
+          url: 'https://forum.example/t/12',
+          content: 'Is there an app?',
+        },
+        { title: 'Elsewhere', url: 'https://other.example/t/1', content: 'Not on the forum' },
+      ],
+      unresponsive_engines: [],
     });
     await run(query.id);
     const after = await world.one('listening_queries', query.id);
     if (after.last_error !== null) throw new Error(String(after.last_error));
-    const asked = world.asked.find(({ host }) => host === 'api.search.brave.com');
+    const asked = world.asked.find(({ host }) => host === 'searxng:8080');
     expect(asked?.searchParams.get('q')).toBe('site:forum.example offline notes');
     const rows = await world.all();
     expect(rows).toHaveLength(1);

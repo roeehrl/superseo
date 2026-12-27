@@ -85,19 +85,35 @@ export async function read(kit: RunKit, operation: MainOperationName, input: Row
   };
 }
 
-const mostPages = 5;
-/** The rows of a list over its pages, up to 500 of them. */
-export async function readAll(kit: RunKit, operation: MainOperationName, input: Row): Promise<Row[]> {
-  const rows: Row[] = [];
+/**
+ * A list over all its pages. What takes it for everything there is, such as "nothing is answered twice", reads it here
+ * and never one page. `most` is for a list that only fills a prompt.
+ */
+export async function readWhole(
+  kit: RunKit,
+  operation: MainOperationName,
+  input: Row,
+  most = Number.POSITIVE_INFINITY,
+): Promise<Read & { readonly data: { readonly items: readonly Row[] } }> {
+  const items: Row[] = [];
+  const outside: OutsideBlock[] = [];
   let cursor: string | null = null;
-  for (let page = 0; page < mostPages; page += 1) {
-    const got = await read(kit, operation, { ...input, limit: 100, ...(cursor === null ? {} : { cursor }) });
-    rows.push(...rowsOf(got?.data));
+  do {
+    const got: Read | null = await read(kit, operation, {
+      ...input,
+      limit: 100,
+      ...(cursor === null ? {} : { cursor }),
+    });
+    items.push(...rowsOf(got?.data));
+    outside.push(...(got?.outside ?? []));
     cursor = textOf(got?.data, 'next_cursor');
-    if (cursor === null) break;
-  }
-  return rows;
+  } while (cursor !== null && items.length < most);
+  return { data: { items }, outside };
 }
+
+/** The rows of a list over all its pages. */
+export const readAll = async (...of: Parameters<typeof readWhole>): Promise<readonly Row[]> =>
+  (await readWhole(...of)).data.items;
 
 const longestReference = 24_000;
 
@@ -146,11 +162,10 @@ export async function factsFor(
   hasNeverSay = true,
 ): Promise<{ references: Reference[]; factIds: ReadonlySet<string> }> {
   const scope = productId === null ? {} : { product_id: productId };
-  const facts = await read(kit, 'fact.list', { ...scope, states: ['confirmed'], limit: 100 });
+  const rows = await readAll(kit, 'fact.list', { ...scope, states: ['confirmed'] });
   const never = hasNeverSay
-    ? await read(kit, 'fact.never_say_list', { ...scope, states: ['confirmed'], limit: 100 })
-    : null;
-  const rows = rowsOf(facts?.data);
+    ? await readAll(kit, 'fact.never_say_list', { ...scope, states: ['confirmed'] })
+    : [];
   const line = (row: Row) =>
     `- ${row.id}: ${row.statement}${row.is_public === false ? ' (true, and not to be said)' : ''}${textOf(row, 'valid_until') === null ? '' : ` (holds until ${row.valid_until})`}`;
   const list = (lines: readonly string[]) => (lines.length === 0 ? 'None.' : lines.join('\n'));
@@ -162,7 +177,7 @@ export async function factsFor(
             {
               title: 'The never-say list',
               text: list(
-                rowsOf(never?.data).map(
+                never.map(
                   (row) =>
                     `- ${row.kind}: ${row.value}${textOf(row, 'reason') === null ? '' : ` (${row.reason})`}`,
                 ),

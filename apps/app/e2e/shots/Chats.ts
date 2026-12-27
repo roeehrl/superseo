@@ -74,7 +74,7 @@ export async function someChats({ app }: Platform, key = 'mrfix', name = 'MrFix'
     author: 'agent',
     agent_id: supervisor.id,
     created_at: build.at(-hours(2)),
-    body: 'In two forum threads someone asks what MrFix costs for each seat. Your site has no pricing page, and the sales deck you uploaded gives a figure. I do not carry a number from a deck to a public place without asking you.\n\nSo the two drafts went on without the price. **Is the price per seat public?**',
+    body: 'In two forum threads someone asks what MrFix costs for each seat. Your site has no pricing page, and the sales deck you uploaded gives a figure. I do not carry a number from a deck to a public place without asking you.\n\nSo the two drafts went on without the price. Is the price per seat public?',
   });
   await say({
     author: 'person',

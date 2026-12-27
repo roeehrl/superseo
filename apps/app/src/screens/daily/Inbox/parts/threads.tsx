@@ -124,7 +124,7 @@ export function Filters({ threads }: { threads: Threads }) {
   );
 }
 
-function ThreadRow({ thread, threads }: { thread: Thread; threads: Threads }) {
+function ThreadRow({ thread, threads, isOpen }: { thread: Thread; threads: Threads; isOpen: boolean }) {
   const { t, format, locale } = useWords();
   const [params] = useParams();
   const go = useGo();
@@ -145,7 +145,7 @@ function ThreadRow({ thread, threads }: { thread: Thread; threads: Threads }) {
       title={title}
       lead={<Avatar name={person?.name ?? lead.name} beside />}
       href={go.to('Inbox', { ...params, thread: thread.id })}
-      selected={params.thread === thread.id}
+      selected={isOpen}
       trail={
         at === null ? undefined : (
           <Mono size="small" tone="faint">
@@ -153,33 +153,32 @@ function ThreadRow({ thread, threads }: { thread: Thread; threads: Threads }) {
           </Mono>
         )
       }
-      meta={
-        <Stack gap={4}>
-          {said === undefined ? null : <Outside text={said} short />}
-          <Row wrap gap={8}>
-            {kind === null ? (
-              <Chip>{t('inbox.list.unsorted')}</Chip>
-            ) : (
-              <Chip state={kindLooks[kind]}>{replyKindWord(locale, kind)}</Chip>
-            )}
-            {reply?.to_step == null ? null : (
-              <Text size="small" tone="faint">
-                {t('inbox.list.step', { step: reply.to_step })}
-              </Text>
-            )}
-            {done === null ? null : (
-              <Text size="small" tone="faint">
-                {done}
-              </Text>
-            )}
-          </Row>
-        </Stack>
-      }
-    />
+    >
+      <Stack gap={4}>
+        {said === undefined ? null : <Outside text={said} short />}
+        <Row wrap gap={8}>
+          {kind === null ? (
+            <Chip>{t('inbox.list.unsorted')}</Chip>
+          ) : (
+            <Chip state={kindLooks[kind]}>{replyKindWord(locale, kind)}</Chip>
+          )}
+          {reply?.to_step == null ? null : (
+            <Text size="small" tone="faint">
+              {t('inbox.list.step', { step: reply.to_step })}
+            </Text>
+          )}
+          {done === null ? null : (
+            <Text size="small" tone="faint">
+              {done}
+            </Text>
+          )}
+        </Row>
+      </Stack>
+    </ListRow>
   );
 }
 
-export function ThreadList({ threads }: { threads: Threads }) {
+export function ThreadList({ threads, openId }: { threads: Threads; openId: string | undefined }) {
   const { t, format, locale } = useWords();
   const [params, setParams] = useParams();
   const isFiltered = params.kind != null || params.state != null || params.product != null;
@@ -249,7 +248,14 @@ export function ThreadList({ threads }: { threads: Threads }) {
                     state === 'needs_reading' ? t('inbox.list.reading', { count: group.length }) : undefined
                   }
                 />,
-                ...group.map((thread) => <ThreadRow key={thread.id} thread={thread} threads={threads} />),
+                ...group.map((thread) => (
+                  <ThreadRow
+                    key={thread.id}
+                    thread={thread}
+                    threads={threads}
+                    isOpen={thread.id === openId}
+                  />
+                )),
               ];
             })}
           </List>

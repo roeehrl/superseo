@@ -207,7 +207,7 @@ what it serves shows "not connected".
 | **GitHub App** | See 1.7 | `client_id`, `client_secret`, `slug`, `private_key`, `webhook_secret` |
 | **LinkedIn** | At developer.linkedin.com an app, which needs a company page. Add the products "Sign In with LinkedIn using OpenID Connect" and "Share on LinkedIn". Return address with `linkedin` | `client_id`, `client_secret` |
 | **Threads** | At developers.facebook.com an app with the use case for the Threads API, and the permissions `threads_basic`, `threads_content_publish`, `threads_manage_replies`, `threads_read_replies`, `threads_keyword_search`. Return address with `threads`. Add your own profile as a Threads tester and accept it there. Other people need Meta's review | The id and the secret of the Threads app, not of the Meta app, as `client_id` and `client_secret` |
-| **Web search**: Brave Search API | At api-dashboard.search.brave.com a plan with Web Search, and a key | The key, as one text |
+| **Web search** | Nothing. The platform runs its own SearXNG, which is free and starts with the rest. In Connectors it says "Needs no key" | None |
 | **Stack Exchange** | At stackapps.com an app | Its key, as one text |
 | **Product Hunt** | An application, and in it a developer token | The token, as one text |
 | **DataForSEO** (places in stores and searches) | An account with some credit | `<login>:<password>` of its API, as one text |
@@ -445,6 +445,7 @@ which the next lines write by themselves:
 | `BACKUP_PUBLIC_KEY` | `age1...` of part 0 |
 | `SIGNIN_GOOGLE_CLIENT` | The client id of 1.4 |
 | `MAIL_FROM` | The sender of 1.3 |
+| `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address |
 | `OUTBOUND` | `off`, until part 13. Take the `#` away. It holds back emails of campaigns, posts and browser writes, and not the platform's own mail |
 | `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `codonic.dev`: when that is broken you have to hear of it. Add the line if it is not there |
 | `PAGER_MAIL_FROM` | A bare address at the domain of Resend, such as `alerts@superseo.codonic.dev`. Add the line if it is not there |
@@ -926,7 +927,8 @@ it off the list. "Look at" says where a fault would show.
 |---|---|
 | X, LinkedIn, Threads, Bluesky, Mastodon, YouTube, dev.to: signing in, renewing, posting, reading numbers | One post on each, to an account where it does no harm. Then the connection again after its token ended: hours at some, 60 days at Threads |
 | Stack Exchange takes the key in a header, as its page says. With an invented key it answered as if the key were another thing | The check in Connectors. If a good key is refused, the adapter has to send it as `key=` in the address |
-| Brave, DataForSEO, Product Hunt, Bing, Cloudflare's logs: keys, costs and limits | The first bill against Control. Brave says what a search costs, DataForSEO what each task did |
+| **Web search from this server's address.** The search engines may block the address of a server, for an hour or for good, and nobody can say before which of them do. It was tried from another machine: DuckDuckGo answered, and after a dozen quick searches showed a captcha for some minutes. Qwant and Yep refused from the start | "Web search" in Connectors, on the first day and after a week. "Answering" is right, and under its checks stand the engines that did not. "Failing its check", or the alert "The search of the open web has not worked for 45 minutes": [the runbook](runbooks/web-search-blocked.md) |
+| DataForSEO, Product Hunt, Bing, Cloudflare's logs: keys, costs and limits | The first bill against Control. DataForSEO says what each task cost |
 | App Store Connect, Google Play and the Chrome Web Store, reading and writing | The first numbers against the store's own page. The first answer to a review, by hand beside it |
 | **NimerPay.** No description of its API was there, so the adapter calls one that was assumed. **No paid plan can work before that is set right.** Give the build its documentation and a test account | Before the first customer pays |
 

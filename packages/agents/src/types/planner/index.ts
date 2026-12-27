@@ -9,6 +9,8 @@ import {
   isRow,
   type Row,
   read,
+  readAll,
+  readWhole,
   referenceOf,
   routeSchema,
   rowOf,
@@ -173,8 +175,8 @@ export default defineAgentType({
     const of = { product_id: productId };
     const product = await read(kit, 'product.get', of);
     const profile = await read(kit, 'product.profile_get', of);
-    const audiences = await read(kit, 'audience.list', of);
-    const venues = await read(kit, 'venue.list', { ...of, limit: 100 });
+    const audiences = await readWhole(kit, 'audience.list', of);
+    const listed = await readAll(kit, 'venue.list', of);
     const accounts = await read(kit, 'account.list', of);
     const plan = await read(kit, 'plan.get', of);
     const campaigns = await read(kit, 'campaign.list', of);
@@ -183,10 +185,9 @@ export default defineAgentType({
       query: 'Dated changes ahead',
       kind: 'dated_change',
     });
-    const listed = rowsOf(venues?.data);
     const known: Known = {
       venues: new Map(listed.map((row) => [String(row.id), row])),
-      audiences: new Set(rowsOf(audiences?.data).map(({ id }) => String(id))),
+      audiences: new Set(audiences.data.items.map(({ id }) => String(id))),
       retired: new Set(
         rowsOf(changes?.data)
           .filter(({ state }) => state === 'retired')

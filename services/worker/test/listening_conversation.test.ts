@@ -151,10 +151,10 @@ describe('A page of the open web', () => {
 
   test('is found by a search, read whole, and handed to the Listener', async () => {
     const query = await world.listen(world.forum.id, 'offline notes');
-    world.put('api.search.brave.com/res/v1/web/search', {
-      type: 'search',
-      query: { original: 'x', more_results_available: false },
-      web: { type: 'search', results: [{ title: 'Notes', url, description: 'Is there an app?' }] },
+    world.put('searxng:8080/search', {
+      query: 'x',
+      results: [{ title: 'Notes', url, content: 'Is there an app?' }],
+      unresponsive_engines: [],
     });
     world.browser.serve(url, page(world.ago(2 * hour)));
     await world.run('listen.search', { listening_query_id: query.id });

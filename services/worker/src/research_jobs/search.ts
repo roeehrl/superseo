@@ -8,8 +8,6 @@ import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import { GiveUpError, type Later, later } from '../define.ts';
 
-/** The connector host counts a search by organization. This is a number that no row has. */
-const nobody = '00000000-0000-0000-0000-000000000000';
 const wordsMost = 45;
 const charactersMost = 390;
 const resultsMost = 10;
@@ -28,7 +26,7 @@ export class SearchUnreadableError extends Error {
 export async function search(ctx: JobContext, asked: string, own: readonly string[]): Promise<Found[]> {
   const query = asked.trim().split(/\s+/).slice(0, wordsMost).join(' ').slice(0, charactersMost).trim();
   if (query === '') return [];
-  const { answer } = await ctx.ports.connectors.host.read(nobody, {
+  const { answer } = await ctx.ports.connectors.host.read(null, {
     provider: 'web_search',
     connection_id: null,
     method: 'search',

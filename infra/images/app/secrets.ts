@@ -67,6 +67,7 @@ for (const name of ['api', 'admin', 'worker', 'backup']) {
 keep('redis_url', () => `redis://:${password()}@redis:6379/0`);
 keep('redis_conf', () => `requirepass ${decodeURIComponent(new URL(read('redis_url')).password)}`);
 keep('grafana_password', password);
+keep('searxng_secret', password);
 keep('webpush_private_key', () => {
   const { d } = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ format: 'jwk' });
   if (d === undefined) throw new Error('No key was made');
@@ -82,6 +83,7 @@ for (const name of [
   ...['master_key', 'pass_signing_key', 'session_secret', 'broker_identity_key', 'broker_sealing_key'],
   ...['postgres_password', 'database_url_migrate', 'database_url_api', 'database_url_admin'],
   ...['database_url_worker', 'database_url_backup', 'redis_url', 'redis_conf', 'grafana_password'],
+  'searxng_secret',
   ...['webpush_private_key', 'dns_token', ...Object.keys(brought)],
 ]) {
   if (existsSync(at(name))) chmodSync(at(name), 0o444);

@@ -58,6 +58,8 @@ export const schedules: readonly Schedule[] = [
   { kind: 'run.analyst_daily', cron: '30 4 * * *', each: products },
   { kind: 'run.audit', cron: '0 3 * * *', each: auditSurfaces },
   { kind: 'research.scan', cron: '45 1 * * *', platform: async (_trx, now) => scanPairs(now) },
+  // The date of an item and of an entry is the sweep's. This is the round over what stayed open after it.
+  { kind: 'research.verify', cron: '15 1 * * *' },
   { kind: 'trial.run', cron: '0 2 1 * *', each: products },
 
   // Collectors with no stored time.
@@ -93,7 +95,6 @@ export const queuedBySweep: readonly JobKind[] = [
   'mail.check_sending',
   'mail.full_check',
   'mail.sync',
-  'research.verify',
   'research.watch',
   'run.orchestrator_turn',
   'run.supervisor_turn',

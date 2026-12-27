@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { fanOut } from '../agent_runs/index.ts';
 import { deskFor } from '../api.ts';
 import { defineJob } from '../define.ts';
+import { endExpired } from '../research_jobs/expired.ts';
 
 const kind = 'knowledge.apply_change';
 
@@ -30,7 +31,9 @@ export default defineJob({
     const carried = await ctx.inOrg(org_id, (call) =>
       carryKnowledge(deskFor(call, ctx.ports.machines, ctx.hard), about),
     );
-    ctx.log.info({ org_id, ...about, ...carried }, 'The decision reached the organization');
+    const expired =
+      learning_proposal_id !== undefined && (await endExpired(ctx, org_id, learning_proposal_id));
+    ctx.log.info({ org_id, ...about, ...carried, expired }, 'The decision reached the organization');
     return undefined;
   },
 });

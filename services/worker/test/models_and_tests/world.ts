@@ -59,13 +59,12 @@ export async function takeUp(app: TestApp, worker: TestWorker, kind: JobKind): P
   return work(app, worker, kind);
 }
 
-/** Works, and moves the clock on whenever a job waits for it, as between two tries of a call. */
-export async function work(app: TestApp, worker: TestWorker, kind: JobKind): Promise<string[]> {
+/** Moves the clock on whenever a job waits for it, as between two tries of a call, until all is done. */
+export async function drive<T>(app: TestApp, running: Promise<T>): Promise<T> {
   let isOver = false;
   const over = () => {
     isOver = true;
   };
-  const running = worker.work();
   running.then(over, over);
   while (!isOver) {
     for (let turn = 0; turn < 20 && !isOver; turn += 1) {
@@ -73,8 +72,12 @@ export async function work(app: TestApp, worker: TestWorker, kind: JobKind): Pro
     }
     if (!isOver && app.clock.waiting > 0) await app.clock.advance(250);
   }
-  return outcomes(await running, kind);
+  return running;
 }
+
+/** Works, and answers how the jobs of a kind ended. */
+export const work = async (app: TestApp, worker: TestWorker, kind: JobKind): Promise<string[]> =>
+  outcomes(await drive(app, worker.work()), kind);
 
 /** What the Sorter answers, in the shape that is asked of it. */
 export const sortedAs = (kind: 'interested' | 'not_now') => ({

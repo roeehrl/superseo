@@ -35,8 +35,8 @@ export {
 } from './connect.ts';
 export {
   type ConnectorFacts,
-  connectorPage,
   canBeChecked,
+  connectorPage,
   connectorsInUse,
   connectorsWithoutCredential,
   findConnector,

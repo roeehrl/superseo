@@ -56,6 +56,16 @@ tests:
       - { expr: 'count(ALERTS{alertname="ForgettingSourceNearlyLost", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="ForgettingSourceNearlyLost", alertstate="firing", level="page", says="github_traffic of the organization o1 was not collected for 5 days, and that source forgets"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
 
+  - name: WebSearchFails
+    interval: 30s
+    input_series:
+      # One check that failed is quiet. From minute 60 on each one fails.
+      - { series: 'superseo_log_alert_last_seconds{service="worker", alert="own_instance_failing", level="warn"}', values: '_x4 120x115 3600+30x120' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="WebSearchFails", alertstate="firing"})', eval_time: 55m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WebSearchFails", alertstate="firing"})', eval_time: 104m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="WebSearchFails", alertstate="firing", level="warn", says="The search of the open web has not worked for 45 minutes: its service is down, or every search engine behind it blocks the server"})', eval_time: 105m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
   - name: QuotaNearlyUsed
     interval: 30s
     input_series:

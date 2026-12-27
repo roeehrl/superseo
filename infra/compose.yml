@@ -70,6 +70,7 @@ x-main: &main
   MAIL_REPORT_SECRET_FILE: /run/secrets/mail_report_secret
   WEBPUSH_PUBLIC_KEY: ${WEBPUSH_PUBLIC_KEY:?}
   BROKER_PUBLIC_KEYS: ${BROKER_PUBLIC_KEYS:?}
+  WEB_SEARCH_ORIGIN: ${WEB_SEARCH_ORIGIN:-http://searxng:8080}
 
 x-admin: &admin
   <<: *shared
@@ -116,7 +117,7 @@ services:
     <<: *app
     command: [api]
     tmpfs: ['/tmp:mode=1777,size=64m']
-    networks: [edge, data, browse]
+    networks: [edge, data, browse, search]
     environment:
       <<: [*shared, *main]
       DATABASE_URL_FILE: /run/secrets/database_url_api
@@ -162,7 +163,7 @@ services:
   worker:
     <<: *app
     command: [worker]
-    networks: [data, out]
+    networks: [data, out, search]
     environment:
       <<: [*shared, *main]
       DATABASE_URL_FILE: /run/secrets/database_url_worker
@@ -302,6 +303,32 @@ services:
       start_period: 20s
       start_interval: 1s
 
+  # What the open web is searched with (22 section 17): the API and the worker ask it, and it asks the search engines.
+  # Nothing else reaches it, and it reaches no database, no Redis and no secret but its own. searxng/settings.yml says
+  # which engines, and why no limiter is on. An image has no version but its day: runbooks/web-search-blocked.md says
+  # when to take a newer one.
+  searxng:
+    <<: *every
+    image: searxng/searxng:2026.12.26-34c191342@sha256:65fbc80818551d6709ec3e231a4c33fa10fa51102be750fae1cffa0f5d29103b
+    user: '977:977'
+    networks: [search]
+    entrypoint: [/bin/sh, /etc/searxng/start.sh]
+    secrets: [searxng_secret]
+    volumes: ['./searxng:/etc/searxng:ro']
+    # Nothing that it keeps outlives it.
+    tmpfs: ['/tmp:mode=1777,size=32m', '/var/cache/searxng:mode=0700,uid=977,gid=977,size=16m']
+    mem_limit: 256m
+    memswap_limit: 256m
+    stop_grace_period: 15s
+    healthcheck:
+      # That it is up. Whether an engine answers it is the check of the connector (Connectors in the admin app).
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
+      interval: 30s
+      timeout: 5s
+      retries: 4
+      start_period: 60s
+      start_interval: 2s
+
   # ------------------------------------------------------------------------------------------ run once, and exit
 
   # Section 7. It signs in as the superuser, because the first migration makes the roles and the extensions. Every other
@@ -367,6 +394,8 @@ networks:
   browse: { internal: true }
   # The way to the internet.
   out: {}
+  # The search of the open web, with its own way to the internet. The broker, whose pages anyone wrote, is not on it.
+  search: {}
 
 volumes:
   # On the volume that is attached to the server, so that the server can be rebuilt without moving the data.
@@ -390,6 +419,7 @@ secrets:
   postgres_password: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/postgres_password' }
   redis_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/redis_url' }
   redis_conf: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/redis_conf' }
+  searxng_secret: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/searxng_secret' }
   r2_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/r2_key' }
   master_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/master_key' }
   pass_signing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/pass_signing_key' }

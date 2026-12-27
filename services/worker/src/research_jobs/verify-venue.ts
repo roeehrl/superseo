@@ -7,6 +7,9 @@
  *                       standing approvals for the place stop by `venue.apply_change`
  *   looser, or neither  it waits for a person and changes nothing
  *   no page readable    the entry is not verified any more
+ *
+ * Only the pages of the place and the provider's documents can do the first two (./evidence.ts). What any other page
+ * says, such as one that an organization reported, waits for a person.
  */
 import type { WriteContext } from '@superseo/api/context';
 import { isSame, venueDiffShape } from '@superseo/api/domain/venues/entry';
@@ -19,7 +22,8 @@ import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
 import { contextFor } from '../operation-context.ts';
-import { isLater } from '../reading/index.ts';
+import { isLater, type ReadPage } from '../reading/index.ts';
+import { isSameAddress, networkHostsOf, type PagesOfPlace, pagesOfPlace } from './evidence.ts';
 import { type Gathered, gather, pageWith, report } from './loop.ts';
 import { dayOf, runIdOf } from './model.ts';
 import { type KeptPage, keepPages } from './pages.ts';
@@ -59,7 +63,7 @@ const checkSchema = z.object({
   entry: entrySchema,
   /** A rule that is new in words alone forbids or asks for something that the entry does not. */
   is_stricter: z.boolean(),
-  /** For each field that differs, the words that say so. */
+  /** For each field that differs, the words that say so. Where none does, the words that show that the entry holds. */
   quotes: z.array(
     z.object({ field: z.enum(fieldNames as [Field, ...Field[]]), url: z.string(), quote: z.string() }),
   ),
@@ -72,12 +76,12 @@ const how = `Compare what the pages say with the entry of the place, field by fi
 - has_rules: true when a page that was read holds the rules of this place, or, for an API route, the provider's documents. A page about something else holds none.
 - entry: only the fields in which the pages differ from the entry, each with its whole new value. Leave out every field that the pages confirm, and every field that they do not speak about. When nothing differs it is empty. That is the usual result.
 - The routes are "api", "browser", "by_hand" and "none": what the platform may use there to listen, to post and to reply. text_tier is "brief_only" where generated text is not allowed, "assisted_draft" where a person has to write with help, and "draft_ok" where a draft may be used as it is. tier_reason quotes the rule it rests on.
-- pacing and account_gates replace the whole of what the entry has, so repeat the limits that still hold. rules is the whole list too: a rule as the page has it, word for word, with source_url as the page it stands on.
+- pacing and account_gates replace the whole of what the entry has, so repeat the limits that still hold. rules is the whole list too: repeat the rules that still hold as the entry has them, and give a new one as the page has it, word for word, with source_url as the page it stands on.
 - is_stricter: true when a rule that is new in words forbids or asks for something that the entry does not.
-- quotes: for each field in entry at least one passage, copied word for word, with the address of its page.
+- quotes: for each field in entry at least one passage, copied word for word, with the address of its page. When nothing differs, at least one passage from a page of the place itself that shows a rule as the entry has it, with the field that it confirms.
+- Pages of somebody else, such as an article about the place, prove nothing by themselves. Do not mix their passages with those of the place's own pages for one field.
 - why: what changed, in one or two sentences.`;
 
-type Trigger = CheckReason | 'schedule' | 'report' | 'removal';
 export interface VenueToCheck {
   readonly venue_id: string;
   readonly trigger?: CheckReason | undefined;
@@ -91,8 +95,9 @@ interface Report {
 interface Checked {
   readonly entry: Entry;
   readonly reports: readonly Report[];
-  readonly trigger: Trigger;
+  readonly trigger: CheckReason;
   readonly every_days: number;
+  readonly place: PagesOfPlace;
 }
 
 const findEntryOf = (trx: Trx, id: string, lock = false): Promise<Entry | undefined> =>
@@ -103,8 +108,8 @@ const findEntryOf = (trx: Trx, id: string, lock = false): Promise<Entry | undefi
     .$if(lock, (query) => query.forUpdate())
     .executeTakeFirst();
 
-/** Whoever queued it for another reason than its date did not always say so. The records tell. */
-function triggerOf(entry: Entry, reports: readonly Report[], given: CheckReason | undefined): Trigger {
+/** Whoever queued it before its date and did not say why: the records tell. */
+function triggerOf(entry: Entry, reports: readonly Report[], given: CheckReason | undefined): CheckReason {
   if (given !== undefined) return given;
   if (reports.length > 0) return 'report';
   const since = entry.last_verified_at === null ? '' : dayOf(entry.last_verified_at);
@@ -149,6 +154,7 @@ async function readChecked(
       reports,
       trigger: triggerOf(entry, reports, trigger),
       every_days: await everyDaysOf(trx, entry),
+      place: pagesOfPlace(entry, await networkHostsOf(trx, entry)),
     };
   });
 }
@@ -164,12 +170,6 @@ const isChecked = async (trx: Trx, runId: string): Promise<boolean> =>
 const fieldOf = (entry: Entry, field: string): unknown =>
   (entry as unknown as Readonly<Record<string, unknown>>)[field] ?? null;
 
-const ruleUrls = (entry: Entry): string[] =>
-  z
-    .array(z.unknown())
-    .parse(entry.rules)
-    .flatMap((rule) => z.looseObject({ source_url: z.url() }).safeParse(rule).data?.source_url ?? []);
-
 const sayEntry = (entry: Entry): string =>
   JSON.stringify(
     {
@@ -184,42 +184,56 @@ const sayEntry = (entry: Entry): string =>
 
 /* -------------------------------------------------------------------------------- what the pages change */
 
+type Quote = Check['quotes'][number];
+/** The page that a quote names, where its words stand in it and the page may prove what is asked of it. */
+type FindPage = (quote: Pick<Quote, 'url' | 'quote'> & Partial<Pick<Quote, 'field'>>) => ReadPage | undefined;
+
+const textOf = (rule: unknown): string =>
+  typeof rule === 'string' ? rule : (z.looseObject({ text: z.string() }).safeParse(rule).data?.text ?? '');
+const listOf = (rules: unknown): unknown[] => z.array(z.unknown()).parse(rules ?? []);
+
 /** Rules that the entry has already stand as they are. A new one has to stand in a page that was read. */
-function rulesThatStand(entry: Entry, gathered: Gathered, rules: NonNullable<VenueEdit['rules']>) {
-  const textOf = (rule: unknown) =>
-    typeof rule === 'string' ? rule : (z.looseObject({ text: z.string() }).safeParse(rule).data?.text ?? '');
-  const held = new Map(
-    z
-      .array(z.unknown())
-      .parse(entry.rules)
-      .map((rule) => [textOf(rule), rule]),
-  );
+function rulesThatStand(entry: Entry, find: FindPage, rules: NonNullable<VenueEdit['rules']>) {
+  const held = new Map(listOf(entry.rules).map((rule) => [textOf(rule), rule]));
   return rules.flatMap((rule): unknown[] => {
     const known = held.get(rule.text);
     if (known !== undefined) return [known];
     const { source_url: url } = rule;
-    const page = url === undefined ? undefined : pageWith(gathered, { url, quote: rule.text });
+    const page = url === undefined ? undefined : find({ url, quote: rule.text });
     return page === undefined ? [] : [{ text: rule.text, source_url: page.url }];
   });
 }
 
 /** The fields that differ and whose words stand in a page. */
-function changesIn(entry: Entry, gathered: Gathered, check: Check): Record<string, unknown> {
-  const quoted = new Set(
-    check.quotes.filter((one) => pageWith(gathered, one) !== undefined).map(({ field }) => field),
-  );
+function changesIn(entry: Entry, check: Check, find: FindPage): Record<string, unknown> {
+  const pages = new Map<string, ReadPage>();
+  for (const one of check.quotes) {
+    const page = find(one);
+    if (page !== undefined) pages.set(one.field, page);
+  }
   const changes: Record<string, unknown> = {};
   for (const [field, given] of Object.entries(check.entry)) {
-    if (given === undefined || !quoted.has(field as Field)) continue;
-    const value = field === 'rules' ? rulesThatStand(entry, gathered, check.entry.rules ?? []) : given;
+    if (given === undefined || !pages.has(field)) continue;
+    const value = field === 'rules' ? rulesThatStand(entry, find, check.entry.rules ?? []) : given;
     if (!isSame(fieldOf(entry, field), value)) changes[field] = value;
   }
-  if ('automation_rule' in changes) {
-    const [page] = gathered.pages.values();
-    changes.automation_rule_read_on = page === undefined ? null : dayOf(page.text.read_at);
+  const page = pages.get('automation_rule');
+  if ('automation_rule' in changes && page !== undefined) {
+    changes.automation_rule_read_on = dayOf(page.text.read_at);
   }
   return changes;
 }
+
+/** The page of a quote if it is the place's own, or one that the place sent the reader on to. */
+const ownPageOf =
+  (gathered: Gathered, place: PagesOfPlace): FindPage =>
+  (quote) => {
+    const page = pageWith(gathered, quote);
+    return page !== undefined && isOwnPage(gathered, place, page.url) ? page : undefined;
+  };
+const isOwnPage = ({ led }: Gathered, { counts }: PagesOfPlace, url: string): boolean =>
+  counts(url) ||
+  [...led].some(([at, asked]) => isSameAddress(at, url) && asked.some((address) => counts(address)));
 
 const wordFields: ReadonlySet<string> = new Set([
   'rules',
@@ -229,6 +243,26 @@ const wordFields: ReadonlySet<string> = new Set([
   'automation_rule_read_on',
   'account_risk',
 ]);
+/** What an edit may hold (ops/admin/venue.ts): the length of a text, and the number of rules. */
+const wordsMost = 4_000;
+const rulesMost = 100;
+
+/**
+ * A new text of a field that holds rules in words takes the old one away, and nobody can say by code that nothing
+ * was lost with it. So the old words stay beside the new ones until a person has decided about the new text.
+ */
+function withOldWords(field: string, before: unknown, after: unknown): unknown {
+  if (field === 'rules') {
+    const held = listOf(before);
+    const known = new Set(held.map(textOf));
+    return [...held, ...listOf(after).filter((rule) => !known.has(textOf(rule)))];
+  }
+  if (field === 'automation_rule_read_on' || typeof before !== 'string' || typeof after !== 'string') {
+    return after;
+  }
+  if (before === '' || after.includes(before)) return after;
+  return before.includes(after) ? before : `${before}\n${after}`;
+}
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -264,8 +298,18 @@ export function splitChanges(
     }
     const how = comparedWith(entry, { [field]: value });
     if (how === 'tightened') tight[field] = value;
-    else if (how === 'pending' && isStricterInWords && wordFields.has(field)) tight[field] = value;
-    else waits[field] = value;
+    else if (how === 'pending' && isStricterInWords && wordFields.has(field)) {
+      // The reason of a tier goes where its tier goes (below).
+      const whole =
+        field === 'tier_reason' && 'text_tier' in changes
+          ? value
+          : withOldWords(field, fieldOf(entry, field), value);
+      const fits = Array.isArray(whole)
+        ? whole.length <= rulesMost
+        : typeof whole !== 'string' || whole.length <= wordsMost;
+      if (fits && !isSame(fieldOf(entry, field), whole)) tight[field] = whole;
+      if (!fits || !isSame(whole, value)) waits[field] = value;
+    } else waits[field] = value;
   }
   // The reason of a tier says why the tier is what it is, so it goes with it.
   if ('text_tier' in changes && 'tier_reason' in changes) {
@@ -282,7 +326,7 @@ export function splitChanges(
 
 interface Finished {
   readonly runId: string;
-  readonly trigger: Trigger;
+  readonly trigger: CheckReason;
   readonly pages: readonly KeptPage[];
 }
 
@@ -324,6 +368,16 @@ const diffFrom = (entry: Entry, after: Record<string, unknown>) => ({
   after,
 });
 
+const holdsProvisionally = async (trx: Trx, venueId: string): Promise<boolean> =>
+  (await trx
+    .selectFrom('venue_verifications')
+    .select('id')
+    .where('venue_id', '=', venueId)
+    .where('applied_provisionally', '=', true)
+    .where('decision', 'is', null)
+    .limit(1)
+    .executeTakeFirst()) !== undefined;
+
 async function verified(
   ctx: JobContext,
   call: PortCall<Trx>,
@@ -332,7 +386,10 @@ async function verified(
 ): Promise<void> {
   const write = contextFor(call, ctx);
   const set = { last_verified_at: write.now, verify_every_days: every_days };
-  if (entry.verify_state === 'verified') {
+  // A stricter rule of an earlier check is why nothing differs now. It holds until a person has decided about it,
+  // and that decision verifies the entry and answers the reports.
+  const isOpen = await holdsProvisionally(call.trx, entry.id);
+  if (entry.verify_state === 'verified' || isOpen) {
     await call.trx.updateTable('venues').set(set).where('id', '=', entry.id).execute();
   } else {
     await ctx.ports.machines.transition(call, {
@@ -346,7 +403,7 @@ async function verified(
       'verified')`.execute(call.trx);
   }
   await writeCheck(write, entry.id, finished, { result: 'no_change' });
-  if (reports.length > 0) {
+  if (reports.length > 0 && !isOpen) {
     await sql`select app.answer_venue_requests(${reports.map(({ id }) => id)}::uuid[], ${entry.id}::uuid,
       ${`We read the rules of ${entry.name} again, and its entry stands as it was.`})`.execute(call.trx);
   }
@@ -396,13 +453,17 @@ async function tighten(
   return next;
 }
 
-/** One that says the same waits already, or it waits from now on. It writes no event and changes no entry. */
+/**
+ * One that says the same waits already, or it waits from now on. It writes no event and changes no entry. Where it
+ * waits already, the row of this check says what was found and holds no change, so that the queue has it once.
+ */
 async function putInQueue(
   ctx: JobContext,
   call: PortCall<Trx>,
   entry: Entry,
   after: Record<string, unknown>,
   finished: Finished,
+  hasRow: boolean,
 ): Promise<void> {
   const waiting = await call.trx
     .selectFrom('venue_verifications')
@@ -412,16 +473,24 @@ async function putInQueue(
     .where('decision', 'is', null)
     .execute();
   const isThere = waiting.some(({ diff }) => isSame(venueDiffShape.parse(diff).after, after));
-  if (isThere) return;
-  const compared = comparedWith(entry, after);
+  if (isThere && hasRow) return;
   await writeCheck(contextFor(call, ctx), entry.id, finished, {
-    result: compared === 'loosened' ? 'loosened' : 'pending',
-    diff: diffFrom(entry, after),
+    // One that is stricter comes here where a page of somebody else says it. Accepted, it pauses what a rule of the
+    // place would have paused.
+    result: comparedWith(entry, after),
+    ...(isThere ? {} : { diff: diffFrom(entry, after) }),
   });
 }
 
-async function unread(ctx: JobContext, call: PortCall<Trx>, entry: Entry, finished: Finished): Promise<void> {
-  if (entry.verify_state !== 'unverified') {
+async function unread(
+  ctx: JobContext,
+  call: PortCall<Trx>,
+  entry: Entry,
+  { own }: PagesOfPlace,
+  finished: Finished,
+): Promise<void> {
+  // Of a place without any page, such as the product's own site, none is gone and none asks for a sign-in.
+  if (entry.verify_state !== 'unverified' && own.length > 0) {
     await call.trx
       .updateTable('venues')
       .set({ verify_state: 'unverified', due_at: null })
@@ -444,12 +513,12 @@ export async function verifyVenue(ctx: JobContext, asked: VenueToCheck): Promise
   const runId = runIdOf(ctx);
   const checked = await readChecked(ctx, asked, runId);
   if (checked === null) return undefined;
-  const { entry, reports, trigger } = checked;
-  const own = [...new Set([...(entry.url === null ? [] : [entry.url]), ...ruleUrls(entry)])];
+  const { entry, reports, trigger, place } = checked;
+  const { own } = place;
   const start = [...own, ...reports.flatMap(({ url }) => url ?? [])];
   const isApi = [entry.listen_route, entry.post_route, entry.reply_route].includes('api');
   const gathered = await gather(ctx, {
-    question: `What are the rules of ${entry.name} now, for whoever writes there? Read the place's own rules pages${isApi ? " and the provider's documents of its API" : ''}, and compare them with the entry.`,
+    question: `What are the rules of ${entry.name} now, for whoever writes there? Read the place's own rules pages${isApi ? " and the provider's documents of its API" : ''}, and compare them with the entry. The pages of the place that the entry rests on: ${own.join(' ') || 'none'}.`,
     band: 'fact',
     start: [...new Set(start)].slice(0, startsMost),
     reference: [{ title: 'the entry of the rulebook', text: sayEntry(entry) }],
@@ -464,11 +533,8 @@ export async function verifyVenue(ctx: JobContext, asked: VenueToCheck): Promise
     pages: await keepPages(ctx, `${captureFolder}${entry.id}`, gathered.pages.values()),
   });
   const couldNotRead = async (): Promise<undefined> => {
-    // A site that did not answer now may answer at the next try. `gaveUp` says so after the last one.
-    if (gathered.unread.some(({ reason, url }) => mayPass.has(reason) && own.includes(url))) {
-      throw new PagesAwayError(`The rules of ${entry.name} did not answer`);
-    }
-    await writeUnread(ctx, entry.id, await finished());
+    assertAnswered(entry, own, gathered);
+    await writeUnread(ctx, entry.id, place, await finished());
     return undefined;
   };
   if (gathered.pages.size === 0) {
@@ -477,14 +543,39 @@ export async function verifyVenue(ctx: JobContext, asked: VenueToCheck): Promise
     }
     return couldNotRead();
   }
+  const isRead = [...gathered.pages.keys()].some((url) => isOwnPage(gathered, place, url));
+  // Before a model is paid: at the next try the place itself may say it.
+  if (!isRead) assertAnswered(entry, own, gathered);
+  const findOwn = ownPageOf(gathered, place);
+  /** A field for which a page of somebody else speaks too is not shown by the place alone. */
+  const mixed = ({ quotes }: Check): ReadonlySet<string> =>
+    new Set(
+      quotes
+        .filter((one) => pageWith(gathered, one) !== undefined && findOwn(one) === undefined)
+        .map(({ field }) => field),
+    );
   const check = await report(ctx, gathered, {
     how,
     output: checkSchema,
-    check: ({ entry: changes, quotes }) => {
-      const missing = Object.keys(changes).filter(
-        (field) => !quotes.some((one) => one.field === field && pageWith(gathered, one) !== undefined),
-      );
-      return missing.map((field) => `No words that stand in a page say that ${field} changed`);
+    check(form) {
+      const { entry: changes, quotes, has_rules } = form;
+      const fields = Object.keys(changes);
+      const foreign = mixed(form);
+      const isOwn = (field: string) =>
+        quotes.some((one) => one.field === field && findOwn(one) !== undefined);
+      return [
+        ...fields
+          .filter(
+            (field) => !quotes.some((one) => one.field === field && pageWith(gathered, one) !== undefined),
+          )
+          .map((field) => `No words that stand in a page say that ${field} changed`),
+        ...fields
+          .filter((field) => foreign.has(field) && isOwn(field))
+          .map((field) => `The passages for ${field} mix pages of the place with pages of somebody else`),
+        ...(has_rules && isRead && fields.length === 0 && !quotes.some((one) => findOwn(one) !== undefined)
+          ? ['Nothing differs, and no passage from a page of the place itself shows that the entry holds']
+          : []),
+      ];
     },
   });
   if (isLater(check)) return check;
@@ -495,33 +586,60 @@ export async function verifyVenue(ctx: JobContext, asked: VenueToCheck): Promise
     const now = await findEntryOf(call.trx, entry.id, true);
     if (now === undefined || (await isChecked(call.trx, runId))) return;
     // Compared with the entry as it stands: an admin may have changed it while the pages were read.
-    const changes = changesIn(now, gathered, check);
-    if (Object.keys(changes).length === 0) {
+    const said = changesIn(now, check, (quote) => pageWith(gathered, quote));
+    if (!isRead) {
+      await unread(ctx, call, now, place, done);
+      if (Object.keys(said).length > 0) await putInQueue(ctx, call, now, said, done, true);
+      return;
+    }
+    if (Object.keys(said).length === 0) {
       const claimed = Object.keys(check.entry).length > 0 && now.version === entry.version;
-      // The run saw a difference that it could not show. That is no reading that finds nothing changed.
-      if (claimed && !isOnlyRepeated(now, check)) {
+      const isShown = check.quotes.some((one) => findOwn(one) !== undefined);
+      // The run saw a difference that it could not show, or shows nothing. That verifies no entry.
+      if (!isShown || (claimed && !isOnlyRepeated(now, check))) {
         await writeCheck(contextFor(call, ctx), now.id, done, { result: 'pending' });
         return;
       }
       await verified(ctx, call, { ...checked, entry: now }, done);
       return;
     }
-    const { tight, waits } = splitChanges(now, changes, check.is_stricter);
-    const next = Object.keys(tight).length === 0 ? now : await tighten(ctx, call, now, tight, done);
-    if (Object.keys(waits).length > 0) await putInQueue(ctx, call, next, waits, done);
+    const foreign = mixed(check);
+    const shown = changesIn(now, check, (quote) =>
+      quote.field !== undefined && foreign.has(quote.field) ? undefined : findOwn(quote),
+    );
+    const { tight, waits } = splitChanges(now, shown, check.is_stricter);
+    // What only a page of somebody else says is a proposal, whether it is stricter or not.
+    for (const [field, value] of Object.entries(said)) {
+      if (!isSame(shown[field], value)) waits[field] = value;
+    }
+    const isTighter = Object.keys(tight).length > 0;
+    const next = isTighter ? await tighten(ctx, call, now, tight, done) : now;
+    if (Object.keys(waits).length > 0) await putInQueue(ctx, call, next, waits, done, isTighter);
   });
   return undefined;
+}
+
+/** A site that did not answer now may answer at the next try. `gaveUp` says so after the last one. */
+function assertAnswered({ name }: Entry, own: readonly string[], { unread: away }: Gathered): void {
+  if (away.some(({ reason, url }) => mayPass.has(reason) && own.some((one) => isSameAddress(one, url)))) {
+    throw new PagesAwayError(`The rules of ${name} did not answer`);
+  }
 }
 
 /** Every field that the form names has the value that the entry has. */
 const isOnlyRepeated = (entry: Entry, check: Check): boolean =>
   Object.entries(check.entry).every(([field, value]) => isSame(fieldOf(entry, field), value));
 
-async function writeUnread(ctx: JobContext, venueId: string, finished: Finished): Promise<void> {
+async function writeUnread(
+  ctx: JobContext,
+  venueId: string,
+  place: PagesOfPlace,
+  finished: Finished,
+): Promise<void> {
   await ctx.asPlatform(async (call) => {
     const now = await findEntryOf(call.trx, venueId, true);
     if (now === undefined || (await isChecked(call.trx, finished.runId))) return;
-    await unread(ctx, call, now, finished);
+    await unread(ctx, call, now, place, finished);
   });
 }
 
@@ -531,5 +649,5 @@ export async function venueGaveUp(ctx: JobContext, asked: VenueToCheck, error: u
   const runId = runIdOf(ctx);
   const checked = await readChecked(ctx, asked, runId);
   if (checked === null) return;
-  await writeUnread(ctx, asked.venue_id, { runId, trigger: checked.trigger, pages: [] });
+  await writeUnread(ctx, asked.venue_id, checked.place, { runId, trigger: checked.trigger, pages: [] });
 }

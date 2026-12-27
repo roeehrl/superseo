@@ -138,17 +138,6 @@ export async function createWorld(
       values: { external_id: 'f5bot' },
     }),
   };
-  const search_app = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
-    trx
-      .selectFrom('provider_apps')
-      .select('id')
-      .where('provider', '=', 'web_search')
-      .executeTakeFirstOrThrow(),
-  );
-  await app.staff.owner.ok('connector.key_set', {
-    connector_id: search_app.id,
-    credential: { api_key: 'made-up-search-key' },
-  });
   const connect = async (which: keyof typeof connections) => {
     await query(sql`update connections set state = 'healthy', state_reason = null, quota = '{}'
       where id = ${connections[which]}`);

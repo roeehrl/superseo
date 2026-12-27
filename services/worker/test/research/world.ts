@@ -43,9 +43,9 @@ let places = 0;
 
 export async function createWorld() {
   let search: SearchAnswer = [];
-  const searched: { orgId: string; request: ReadRequest }[] = [];
+  const searched: { orgId: string | null; request: ReadRequest }[] = [];
   // The search alone is asked of a provider here. Its adapter and the host have tests of their own.
-  const read = async (orgId: string, request: ReadRequest) => {
+  const read = async (orgId: string | null, request: ReadRequest) => {
     searched.push({ orgId, request });
     if (search instanceof Error) throw search;
     const results = search.map(({ url, title = 'A page', extract = '' }) => ({ url, title, extract }));

@@ -31,7 +31,7 @@ import {
 } from './items.ts';
 import { gather, report } from './loop.ts';
 import { day, hour, runIdOf } from './model.ts';
-import { keepPages } from './pages.ts';
+import { keepSources } from './pages.ts';
 import { hasProposed, propose } from './proposals.ts';
 import { searchFailed } from './search.ts';
 import {
@@ -66,7 +66,10 @@ ${howToEdit} All of them are null unless the verdict is "changed".
 ${howToQuote} Every verdict except "cannot_tell" has at least one.
 - why: what the pages say, in a few sentences. speaks_against: what speaks against it.`;
 
-/** Nothing of an item changes where no page was read. Its date stays, so it is still marked as due. */
+/**
+ * Nothing of an item changes where no page was read. Its date stays, so it is still marked as due, and the daily
+ * round has it read again later (./round.ts).
+ */
 async function verify(ctx: JobContext, known: Known): Promise<Later | undefined> {
   const { item } = known;
   const runId = runIdOf(ctx);
@@ -102,7 +105,7 @@ async function verify(ctx: JobContext, known: Known): Promise<Later | undefined>
   }
   const read = sourcesOf(gathered, quotes);
   if (said.verdict === 'still_true') {
-    await keepPages(ctx, `platform/knowledge/${item.id}`, gathered.pages.values());
+    await keepSources(ctx, item.id, gathered.pages.values());
     await ctx.asPlatform(async (call) => {
       const write = contextFor(call, ctx);
       const now = await knownIn(write, item.id);
@@ -123,6 +126,8 @@ async function verify(ctx: JobContext, known: Known): Promise<Later | undefined>
     return undefined;
   }
 
+  const urls = read.map(({ url }) => url);
+  await keepSources(ctx, runId, gathered.pages.values(), urls);
   await ctx.asPlatform(async (call) => {
     const write = contextFor(call, ctx);
     if (await hasProposed(write, runId)) return;

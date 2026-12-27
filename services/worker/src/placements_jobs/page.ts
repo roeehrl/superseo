@@ -7,7 +7,7 @@ import type { Later } from '../define.ts';
 import { readPage } from '../reading/page.ts';
 import { isLater } from '../reading/session.ts';
 import type { Look, ToLookFor } from './look.ts';
-import { linkIsIn, plainText, runsOf } from './text.ts';
+import { holds, linkIsIn, names, runsOf, tellingFields } from './text.ts';
 
 /** What stands where a post was. The name of its author can stay beside it. */
 const takenAway =
@@ -34,7 +34,8 @@ export async function lookAtPage(
   asked: ToLookFor & { readonly key: string },
 ): Promise<Look | Later> {
   if (asked.is_shared_url) {
-    return { kind: 'unread', by: 'listener', note: 'Its address is that of a whole page and names no post' };
+    const note = 'Its address is that of a whole page and names no post';
+    return { kind: 'unread', by: 'listener', note, is_closed: true };
   }
   const page = await readPage(ctx, {
     org_id,
@@ -43,39 +44,55 @@ export async function lookAtPage(
   });
   if (isLater(page)) return page;
   if (!page.ok) {
-    return page.reason === 'not_found'
-      ? { kind: 'missed', by: 'listener', note: page.detail }
-      : { kind: 'unread', by: 'listener', note: page.detail };
+    const { reason, detail: note } = page;
+    if (reason === 'not_found') return { kind: 'missed', by: 'listener', note };
+    const isDown = reason === 'timeout' || reason === 'unreachable';
+    return { kind: 'unread', by: 'listener', note, ...(isDown ? {} : { is_closed: true }) };
   }
   const { text } = page.text;
   const shown = `${text}\n${page.markup ?? ''}`;
   const capture = { text, screenshot_key: page.screenshot_key };
-  const seen = (live_text: string | null): Look => ({
+  const seen = (live_text: string | null, is_as_said: boolean | null): Look => ({
     kind: 'seen',
     by: 'listener',
     url: page.url,
     text: live_text,
-    is_whole: false,
+    is_cut_out: is_as_said !== true,
+    is_as_said,
     author: null,
     has_link: asked.link === null ? null : linkIsIn(asked.link, [shown]),
     numbers: {},
     capture,
   });
-  if (asked.text !== null && plainText(text).includes(plainText(asked.text))) return seen(asked.text);
-  const passage = asked.text === null ? null : passageLike(text, asked.text);
-  if (passage !== null) return seen(passage);
-  if (asked.link !== null && linkIsIn(asked.link, [shown])) return seen(null);
-  const isNamed =
-    asked.handle !== null && shown.toLowerCase().includes(asked.handle.replace(/^@/, '').toLowerCase());
-  if (isNamed && !takenAway.test(text)) return seen(null);
-  // With nothing to know the post by, a page that opens is all that can be seen of it.
-  if (asked.handle === null && asked.text === null && asked.link === null && !takenAway.test(text)) {
-    return seen(null);
+  const { said, link, handle } = asked;
+  if (said !== null) {
+    if (holds(text, said.text)) return seen(said.text, true);
+    // A directory shows each answer at its own place.
+    const wanted = tellingFields(said);
+    const there = wanted.filter((field) => holds(text, field));
+    if (there.length > 0) return seen(there.join('\n'), there.length === wanted.length);
   }
-  return {
-    kind: 'missed',
-    by: 'listener',
-    note: 'The page opens, and neither the account nor the text is on it',
-    capture,
-  };
+  const passage =
+    (said === null ? null : passageLike(text, said.text)) ??
+    (asked.seen_as === null ? null : passageLike(text, asked.seen_as));
+  if (passage !== null) return seen(passage, said === null ? null : false);
+  if (link !== null && linkIsIn(link, [shown])) return seen(null, said === null ? null : false);
+  const miss = (note: string): Look => ({ kind: 'missed', by: 'listener', note, capture });
+  if (takenAway.test(text))
+    return miss('The page says that something was taken away, and the post is not on it');
+  const isNamed = handle !== null && names(text, handle);
+  if (said === null && link === null && asked.seen_as === null) {
+    // With nothing else to know the post by, the name of its author is all that can be seen of it.
+    if (handle === null || isNamed) return seen(null, null);
+  } else if (isNamed && asked.may_differ) {
+    // Somebody else can have written the name. It is no proof, and the person may have posted other words.
+    const note =
+      'The page names the account, and shows neither the text nor the link that is known of the post';
+    return { kind: 'unread', by: 'listener', note };
+  }
+  return miss(
+    isNamed
+      ? 'The page opens and names the account, and the post is not on it'
+      : 'The page opens, and neither the account nor the text is on it',
+  );
 }

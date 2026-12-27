@@ -89,12 +89,18 @@ function OneShare({ share, product }: { share: Share; product: Product | undefin
       <ProductName product={product} />
       {value === null ? (
         // Too few for a share. How many of how many is known all the same.
-        <>
-          {base === 0 ? null : (
-            <Text>{t('main.figure.of', { named: format.number(count), count: base })}</Text>
-          )}
+        base === 0 ? (
           <MissingNumber gone={{ gap: 'not_in_yet', ...(state_text === null ? {} : { why: state_text }) }} />
-        </>
+        ) : (
+          <Stack gap={2}>
+            <Text>{t('main.figure.of', { named: format.number(count), count: base })}</Text>
+            {state_text === null ? null : (
+              <Text size="tiny" tone="dim">
+                {state_text}
+              </Text>
+            )}
+          </Stack>
+        )
       ) : (
         <Sounding
           value={value}

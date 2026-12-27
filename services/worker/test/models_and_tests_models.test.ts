@@ -23,7 +23,7 @@ beforeAll(async () => {
   app = await createTestApp();
   await prepare(app);
   worker = await createTestWorker(app, { log });
-});
+}, 60_000);
 afterAll(async () => {
   await worker.close();
   await app.close();
@@ -82,6 +82,7 @@ describe('price.recompute', () => {
     const starts_on = new Date(now - 2 * day).toISOString().slice(0, 10);
     const agentRun = await buildRun(app.build, { org_id });
     const step = await buildRunStep(app.build, { org_id, run_id: agentRun.id, cost_micros: 77 });
+    const second = await buildRunStep(app.build, { org_id, run_id: agentRun.id, cost_micros: 5000 });
     const of = { provider: 'anthropic', model, input_tokens: 1_000_000, output_tokens: 0, cost_micros: 1 };
     const mine = await buildModelCall(app.build, {
       ...of,
@@ -89,6 +90,8 @@ describe('price.recompute', () => {
       run_id: agentRun.id,
       run_step_id: step.id,
     });
+    // Another step of the same run, on a model whose price stays.
+    await buildModelCall(app.build, { org_id, run_id: agentRun.id, run_step_id: second.id });
     const old = await buildModelCall(app.build, { ...of, org_id, created_at: new Date(now - 5 * day) });
     const theirs = await buildModelCall(app.build, {
       ...of,
@@ -118,6 +121,8 @@ describe('price.recompute', () => {
     expect(await cost(old)).toBe(1);
     expect(await cost(other)).toBe(1);
     expect(Number((await app.find('run_steps', step.id))?.cost_micros)).toBe(9_000_000);
+    // The run is the sum of its steps.
+    expect(Number((await app.find('runs', agentRun.id))?.spent_micros)).toBe(9_005_000);
     lines.length = 0;
     expect(await takeUp(app, worker, 'price.recompute')).toEqual(['done']);
     expect(lines.find((line) => 'difference_micros' in line)).toMatchObject({

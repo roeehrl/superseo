@@ -42,6 +42,14 @@ groups:
         labels:
           level: warn
           says: 'Over 80% of the quota or the paid credit at {{ $labels.provider }} is used'
+      # The check of the connector runs every 10 minutes and says so in the log each time that it fails.
+      - alert: WebSearchFails
+        expr: max by (alert) (superseo_log_alert_last_seconds{alert="own_instance_failing"}) > time() - 900
+        for: 45m
+        labels:
+          level: warn
+          runbook: The web search is blocked
+          says: 'The search of the open web has not worked for 45 minutes: its service is down, or every search engine behind it blocks the server'
       - alert: FileStoreErrors
         expr: |
           sum(rate({__name__=~"superseo_(api|worker)_file_store_requests_total", outcome="failed"}[5m]))

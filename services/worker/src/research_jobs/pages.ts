@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { cleanOutside } from '@superseo/guardrails/outside';
 import type { JobContext } from '../context.ts';
 import { isLater, type ReadPage, readPage, type UnreadPage } from '../reading/index.ts';
+import { dayOf } from './model.ts';
 
 /** A run waits so long for its turn at a site. A longer pause is a page that was not read. */
 const waitsMostMs = 60_000;
@@ -30,22 +31,52 @@ export interface KeptPage {
   readonly capture_key: string;
 }
 
-/** What the page said, as text alone. The same page with the same words is one file, however often it is kept. */
+/**
+ * Where the text of a source stands that a run read for the shared knowledge. A source names its page and the day of
+ * its reading, and with the run, or the item of a "still true", these are the whole key: no row has to hold it.
+ */
+export const knowledgeCaptureKey = (
+  /** `origin_run_id` of a proposal, or the id of an item that was found still true. */
+  readBy: string,
+  { url, read_on }: { readonly url: string; readonly read_on: string },
+): string => `platform/knowledge/${readBy}/${shortHash(url.replace(/\/$/, ''))}-${read_on}.txt`;
+
+/** Keeps the pages behind what a run says of the shared knowledge. `urls`: only these, where they are given. */
+export async function keepSources(
+  ctx: JobContext,
+  readBy: string,
+  pages: Iterable<ReadPage>,
+  urls?: readonly string[],
+): Promise<void> {
+  for (const page of pages) {
+    if (urls !== undefined && !urls.includes(page.url)) continue;
+    const at = { url: page.url, read_on: dayOf(page.text.read_at) };
+    await putPage(ctx, knowledgeCaptureKey(readBy, at), page);
+  }
+}
+
+/** What a page said, as text alone. */
+async function putPage({ ports }: JobContext, key: string, { url, title, text }: ReadPage): Promise<void> {
+  const words = cleanOutside(text.text, Number.POSITIVE_INFINITY).text;
+  const head = [title ?? '', url, `Read on ${text.read_at.toISOString()}`].filter((line) => line !== '');
+  await ports.files.put({
+    key,
+    body: Buffer.from([...head, '', words].join('\n')),
+    content_type: 'text/plain; charset=utf-8',
+  });
+}
+
+/** For the checks of the rulebook, whose rows hold the key. The same page with the same words is one file, however often it is kept. */
 export async function keepPages(
-  { ports }: JobContext,
+  ctx: JobContext,
   folder: string,
   pages: Iterable<ReadPage>,
 ): Promise<KeptPage[]> {
   const kept: KeptPage[] = [];
-  for (const { url, title, text, content_hash } of pages) {
+  for (const page of pages) {
+    const { url, text, content_hash } = page;
     const capture_key = `${folder}/${shortHash(url)}-${content_hash.slice(0, 32)}.txt`;
-    const words = cleanOutside(text.text, Number.POSITIVE_INFINITY).text;
-    const head = [title ?? '', url, `Read on ${text.read_at.toISOString()}`].filter((line) => line !== '');
-    await ports.files.put({
-      key: capture_key,
-      body: Buffer.from([...head, '', words].join('\n')),
-      content_type: 'text/plain; charset=utf-8',
-    });
+    await putPage(ctx, capture_key, page);
     kept.push({ url, read_at: text.read_at.toISOString(), capture_key });
   }
   return kept;

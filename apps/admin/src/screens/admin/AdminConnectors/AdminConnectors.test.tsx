@@ -15,6 +15,7 @@ import type { Connector, ConnectorList, DatedChange, Detail, Quota } from './par
 
 const google = fixedId('connector', 'google');
 const github = fixedId('connector', 'github');
+const stack = fixedId('connector', 'stack');
 const search = fixedId('connector', 'search');
 const x = fixedId('connector', 'x');
 const codonic = fixedId('organization', 'codonic');
@@ -105,11 +106,15 @@ const failing = connectorOf(github, 'github', 'GitHub App', {
     previous_until: '2027-01-13T09:00:00.000Z',
   },
 });
-const empty = connectorOf(search, 'web_search', 'Web search', {
+const empty = connectorOf(stack, 'stack_exchange', 'Stack Exchange', {
   state: 'unknown',
   key: noKey,
   last_checked_at: null,
   last_check_ms: null,
+});
+/** The platform runs it itself. */
+const own = connectorOf(search, 'web_search', 'Web search', {
+  key: { ...noKey, takes: { text: null, parts: [] } },
 });
 const off = connectorOf(x, 'x', 'X', {
   state: 'off',
@@ -171,7 +176,8 @@ const detailOf = (connector: Connector, more: Partial<Detail> = {}): Detail => (
 const details: Readonly<Record<string, Detail>> = {
   [google]: detailOf(first, { dated_changes: [later] }),
   [github]: detailOf(failing),
-  [search]: detailOf(empty, { checks: [] }),
+  [stack]: detailOf(empty, { checks: [] }),
+  [search]: detailOf(own, { checks: [{ day: '2027-01-12', checks: 54, failed: 0, failed_at: [] }] }),
   [x]: detailOf(off),
 };
 
@@ -198,13 +204,14 @@ conformsToList('AdminConnectors', { params: { connector: google }, answers });
 describe('the page', () => {
   it('leads with how many answer, of those that hold a key and are on, and what is near', async () => {
     await draw();
-    expect(title()).toBe('1 of 2 provider apps with a key answer. One dated change is near.');
+    expect(title()).toBe('1 of 2 provider apps that are ready answer. One dated change is near.');
   });
 
   it.each([
-    [[first], 'The one provider app with a key answers.'],
-    [[first, { ...first, id: github }], 'All 2 provider apps with a key answer.'],
-    [[empty], 'No provider app has a key yet.'],
+    [[first], 'The one provider app that is ready answers.'],
+    [[first, { ...first, id: github }], 'All 2 provider apps that are ready answer.'],
+    [[empty], 'No provider app is ready yet.'],
+    [[empty, own], 'The one provider app that is ready answers.'],
   ])('has the answer in its title', async (items, said) => {
     await draw({ 'connector.list': listOf(items, { dated_changes: [] }) });
     expect(title()).toBe(said);
@@ -222,8 +229,8 @@ describe('the page', () => {
     expect(one.getByText(/^212 ms · checked .*08:50$/)).not.toBeNull();
     expect(part(`connector-${github}`).getByText('Failing its check')).not.toBeNull();
     expect(part(`connector-${github}`).getByText('Replace it now')).not.toBeNull();
-    expect(part(`connector-${search}`).getByText('No key')).not.toBeNull();
-    expect(part(`connector-${search}`).getByText('Not checked yet')).not.toBeNull();
+    expect(part(`connector-${stack}`).getByText('No key')).not.toBeNull();
+    expect(part(`connector-${stack}`).getByText('Not checked yet')).not.toBeNull();
     expect(part(`connector-${x}`).getByText('Off')).not.toBeNull();
     expect(page.getByText('An app password for each account')).not.toBeNull();
   });
@@ -339,13 +346,36 @@ describe('one connector', () => {
   });
 
   it('says of one that never ran a check, and of who switched one off', async () => {
-    const drawn = await open(search);
+    const drawn = await open(stack);
     expect(page.getByText('No check ran yet.')).not.toBeNull();
     expect(page.queryByRole('button', { name: 'Check now' })).toBeNull();
     drawn.unmount();
     await open(x);
     expect(page.getByText(/by Ada Berg · It charges twice$/)).not.toBeNull();
     expect(page.queryByRole('button', { name: 'Check now' })).toBeNull();
+  });
+});
+
+describe('a service that the platform runs itself', () => {
+  it('has no key to set, can be checked, and says which part of it did not answer', async () => {
+    const note = {
+      from: 'Web search',
+      source: `connector:${search}`,
+      read_at: '2027-01-12T08:50:00.000Z',
+      text: 'It answers. These engines behind it did not: qwant (CAPTCHA)',
+    };
+    const drawn = await open(search, {
+      'connector.list': listOf([own]),
+      'connector.get': ok(details[search] as Detail, { outside: [note] }),
+      'connector.check': ok({ asked: 1, connectors: [own], asked_at: now }),
+    });
+    expect(part(`connector-${search}`).getByText('Needs no key: the platform runs it')).not.toBeNull();
+    expect(page.queryByLabelText('The key')).toBeNull();
+    expect(page.queryByTestId('set-key')).toBeNull();
+    expect(part('checks').getByText('54 checks, all fine')).not.toBeNull();
+    expect(part('checks').getByText(note.text)).not.toBeNull();
+    await drawn.press('Check now');
+    expect(drawn.api.callsOf('connector.check')).toMatchObject([{ input: { connector_id: search } }]);
   });
 });
 
@@ -367,7 +397,7 @@ describe('a check', () => {
     drawn.api.stream.progress({ kind: 'connector', id: first.id });
     await drawn.pass(300);
     expect(page.getByText('The check is done.')).not.toBeNull();
-    expect(title()).toBe('All 2 provider apps with a key answer. One dated change is near.');
+    expect(title()).toBe('All 2 provider apps that are ready answer. One dated change is near.');
   });
 
   it('is asked for the one that is open, and says when it takes long', async () => {
@@ -437,7 +467,7 @@ describe('a key', () => {
   });
 
   it('goes in as one text where the app takes one, and says what the server found wrong', async () => {
-    const drawn = await open(search, {
+    const drawn = await open(stack, {
       'connector.key_set': refused('invalid', 'Give one key.', { field: 'credential' }),
     });
     await drawn.user.type(page.getByLabelText('The key'), 'not a key');

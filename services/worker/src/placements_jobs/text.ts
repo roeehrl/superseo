@@ -1,5 +1,6 @@
 /** How a text of ours is known again where a network has set it in its own way. Chapter 13 section 5.9. */
 import { folded } from '../approved_sends_jobs/networks.ts';
+import { plainName } from './networks.ts';
 
 /**
  * Without its addresses, which a network shortens or shows without their `https://`, and without marks and spaces,
@@ -58,3 +59,37 @@ export const linkIsIn = ({ url, tag }: TaggedLink, places: readonly string[]): b
     return shown.includes(bare) || (tag.length >= 6 && shown.includes(tag));
   });
 };
+
+/** The account by its name, as a word of its own: `dana` is not in `bandanas`. */
+export function names(text: string, handle: string): boolean {
+  const plain = plainName(handle).split('@')[0] ?? '';
+  if (plain === '') return false;
+  const word = plain.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  return new RegExp(String.raw`(?<![\p{L}\p{N}_-])${word}(?![\p{L}\p{N}_-])`, 'iu').test(text);
+}
+
+/** What was approved, or shown to the person who posted it. */
+export interface Said {
+  readonly text: string;
+  /** The answers to a form, which the place shows apart and with words of its own between them. Empty: one text. */
+  readonly fields: readonly string[];
+}
+
+/** A name or a category stands on many pages. What is told by its words has at least so many. */
+const wordsOfText = 4;
+/** The answers that can be looked for: those with some words, or all of them where none has. */
+export function tellingFields({ fields }: Said): readonly string[] {
+  const all = fields.filter((field) => plainText(field) !== '');
+  const long = all.filter((field) => words(field).length >= wordsOfText);
+  return long.length > 0 ? long : all;
+}
+export const holds = (shown: string, text: string): boolean => plainText(shown).includes(plainText(text));
+
+/** Whether what a network answered for the post is what was approved. `all` is its title with its text. */
+export function isAsSaid(said: Said, text: string, all: string, isWhole: boolean): boolean {
+  if (said.fields.length > 0) return tellingFields(said).every((field) => holds(all, field));
+  const [ours, found] = [plainText(said.text), plainText(text)];
+  if (ours === found) return true;
+  // A network can give the beginning of a long text alone.
+  return !isWhole && found !== '' && ours.startsWith(found);
+}

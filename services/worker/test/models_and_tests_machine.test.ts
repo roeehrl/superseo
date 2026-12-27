@@ -5,6 +5,7 @@ import { gzipSync } from 'node:zlib';
 import type { TrialAgent } from '@superseo/api-contract/ops/main/source';
 import { createTestClock } from '@superseo/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { z } from 'zod';
 import { createDocker } from '../src/models_and_tests_jobs/docker.ts';
 import { createDockerTrials, trialLimits } from '../src/models_and_tests_jobs/trial-docker.ts';
 import {
@@ -16,7 +17,8 @@ import {
   usageReader,
   withinTheTrial,
 } from '../src/models_and_tests_jobs/trial-gateway.ts';
-import type { TrialWork } from '../src/models_and_tests_jobs/trial-machine.ts';
+import type { TrialCall, TrialWork } from '../src/models_and_tests_jobs/trial-machine.ts';
+import { createTrials, trialVariables } from '../src/models_and_tests_jobs/trial-setup.ts';
 import { cut } from '../src/models_and_tests_jobs/trial-text.ts';
 import { startEngine } from './models_and_tests/engine.ts';
 
@@ -43,6 +45,18 @@ beforeEach(() => {
 const costOf: TrialWork['costOf'] = (_, usage) =>
   usage.input + usage.output * 2 + usage.reasoning * 2 + usage.cacheRead;
 
+/** What was told of the spending: the sums, and the calls. */
+const told: { micros: number; calls: readonly TrialCall[] }[] = [];
+let keeps: () => Promise<void> = async () => undefined;
+const spending: TrialWork['spending'] = async (micros, calls) => {
+  await keeps();
+  told.push({ micros, calls });
+};
+beforeEach(() => {
+  told.length = 0;
+  keeps = async () => undefined;
+});
+
 describe('the gateway', () => {
   let site: Server;
   let gateway: Gateway | undefined;
@@ -66,6 +80,7 @@ describe('the gateway', () => {
         model: { protocol: 'anthropic', origin: 'https://model.example', key: 'the-key' },
         most_micros: 1000,
         costOf,
+        spending,
         tooDear: () => {
           stops += 1;
         },
@@ -186,6 +201,77 @@ describe('the gateway', () => {
     provider = () => new Response('not JSON');
     await (await ask(origin, { model: 'one', messages: ['x'.repeat(350)] })).text();
     expect(gateway.spent()).toBeGreaterThan(100);
+  });
+
+  test('keeps the least a call can cost before it goes out, and what it cost before it is over', async () => {
+    const { origin, gateway } = await open();
+    const seen: number[] = [];
+    provider = () => {
+      seen.push(told.length);
+      return said(100, 50)();
+    };
+    await (await ask(origin, { model: 'asked', messages: ['x'.repeat(350)] })).text();
+    expect(seen, 'nothing was asked of the provider before the first was kept').toEqual([1]);
+    expect(told[0]?.micros).toBeGreaterThan(100);
+    expect(told[0]?.calls).toEqual([]);
+    expect(told[1]).toEqual({
+      micros: 200,
+      calls: [
+        {
+          at: clock.now(),
+          model: 'one',
+          usage: { input: 100, output: 50, cacheRead: 0, cacheWrite: 0, reasoning: 0 },
+          cost_micros: 200,
+          ms: 0,
+          is_whole: true,
+        },
+      ],
+    });
+    expect(told).toHaveLength(2);
+    expect(gateway.model()).toBe('one');
+  });
+
+  test('spends nothing that cannot be kept, and tells again what could not be', async () => {
+    const { origin, gateway } = await open();
+    keeps = () => Promise.reject(new Error('The database is away'));
+    expect((await ask(origin, { model: 'one' })).status).toBe(502);
+    expect(asked).toEqual([]);
+    expect(gateway.spent()).toBe(0);
+    let turns = 0;
+    keeps = async () => {
+      turns += 1;
+      if (turns === 2) throw new Error('The database is away');
+    };
+    await (await ask(origin, { model: 'one' })).text();
+    expect(told.flatMap(({ calls }) => calls)).toEqual([]);
+    await gateway.close();
+    expect(told.at(-1)).toMatchObject({ micros: 200, calls: [{ cost_micros: 200 }] });
+  });
+
+  test('counts a call that is broken off at the end', async () => {
+    const { origin, gateway } = await open();
+    const start = { type: 'message_start', message: { model: 'one', usage: { input_tokens: 70 } } };
+    let isOut = () => {};
+    const out = new Promise<void>((resolve) => {
+      isOut = resolve;
+    });
+    provider = () =>
+      new Response(
+        new ReadableStream({
+          start(stream) {
+            stream.enqueue(new TextEncoder().encode(`data: ${JSON.stringify(start)}\n\n`));
+          },
+          pull: () => isOut(),
+        }),
+        { headers: { 'content-type': 'text/event-stream' } },
+      );
+    const answer = await ask(origin, { model: 'one' });
+    const read = answer.text().catch(() => 'broken off');
+    await out;
+    await gateway.close();
+    await read;
+    expect(gateway.spent()).toBe(70);
+    expect(told.at(-1)).toMatchObject({ micros: 70, calls: [{ cost_micros: 70, is_whole: false }] });
   });
 
   test('reads a stream while it passes on each piece', async () => {
@@ -398,6 +484,7 @@ describe('the machine over an engine', () => {
     hosts: ['pad.dev'],
     most_micros: 1000,
     costOf,
+    spending,
   };
   const machine = (more: object = {}) =>
     createDockerTrials({
@@ -442,6 +529,7 @@ describe('the machine over an engine', () => {
       how: 'done',
       check: { passed: true, output: 'pad 1.4.0\n' },
       cost_micros: 200,
+      model: 'one',
       steps: [{ did: 'npm i -g pad' }],
       output: 'Pad is installed.',
     });
@@ -561,6 +649,26 @@ describe('the machine over an engine', () => {
     engine.fails('POST /containers/create');
     await expect(run()).rejects.toThrow('it does not work');
     nothingLeft();
+  });
+
+  test('is made from the variables of the platform, or is off', () => {
+    const lines: unknown[] = [];
+    const say = (fields: unknown) => void lines.push(fields);
+    const log = { debug: say, info: say, warn: say, error: say } as never;
+    const made = (more: object) =>
+      createTrials({ engine: engine.host, container: null, keys: null, clock, outside, log, ...more });
+    expect(made({ engine: 'off' })).toBeUndefined();
+    expect(lines).toEqual([{ variable: 'TRIALS_ENGINE' }]);
+    expect(made({ keys: '{"openai":"the-key"}' })?.run).toBeTypeOf('function');
+    expect(JSON.stringify(lines)).not.toContain('the-key');
+    for (const keys of [null, '', 'the-key', '{}', '{"cursor":"the-key"}']) {
+      expect(() => made({ keys }), String(keys)).toThrow('TRIAL_KEYS_FILE: a file with');
+    }
+    const variables = z.object(trialVariables);
+    expect(variables.parse({})).toEqual({ TRIALS_ENGINE: 'off' });
+    expect(variables.safeParse({ TRIALS_ENGINE: 'tcp://trials:2375' }).success).toBe(true);
+    expect(variables.safeParse({ TRIALS_ENGINE: 'unix:///run/trials.sock' }).success).toBe(true);
+    expect(variables.safeParse({ TRIALS_ENGINE: 'yes' }).success).toBe(false);
   });
 
   test('says what is no address of an engine', () => {

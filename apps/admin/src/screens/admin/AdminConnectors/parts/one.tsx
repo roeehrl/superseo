@@ -6,7 +6,7 @@ import { Card, Col, Drawer, Facts, List, ListRow, Mono, Row, Stack, Text } from 
 import { useState } from 'react';
 import { Health, KeyState } from './apps.tsx';
 import { type Check, CheckNote, useOwedCheck } from './check.tsx';
-import { type Detail, dot, nameOf } from './connector.ts';
+import { type Detail, dot, isReady, nameOf, needsNoKey } from './connector.ts';
 import { KeyForm } from './key.tsx';
 import { QuotaUse } from './quota.tsx';
 import { Shares } from './shares.tsx';
@@ -174,7 +174,7 @@ function Opened({
   return (
     <Stack>
       <SwitchedNote to={switched} />
-      {detail.is_enabled && detail.key.is_set ? (
+      {detail.is_enabled && isReady(detail.key) ? (
         <ActButton
           act={check.act}
           input={{ connector_id: detail.id }}
@@ -206,7 +206,7 @@ function Opened({
           lines={dated_changes.map(({ when, change }) => [when, change].join(dot))}
         />
       )}
-      <KeyForm detail={detail} />
+      {needsNoKey(detail.key) ? null : <KeyForm detail={detail} />}
       <Shares detail={detail} />
       <Switch key={to} detail={detail} to={to} onDone={setSwitched} />
     </Stack>

@@ -3,7 +3,7 @@ import { ActAnswer } from '@superseo/screens/answer';
 import { type ReadPages, useJobEnd } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Announce, Text } from '@superseo/ui';
-import { type ConnectorList, type Detail, refresh } from './connector.ts';
+import { type ConnectorList, type Detail, isReady, refresh } from './connector.ts';
 
 const { useAct } = screenHooks('AdminConnectors');
 
@@ -29,7 +29,7 @@ export function useOwedCheck({ id, is_enabled, key, switched, last_checked_at }:
   useJobEnd({
     since,
     isOpen:
-      is_enabled && key.is_set && since !== null && (last_checked_at === null || last_checked_at < since),
+      is_enabled && isReady(key) && since !== null && (last_checked_at === null || last_checked_at < since),
     records: [{ kind: 'connector', id }],
     refresh,
   });

@@ -84,42 +84,41 @@ function OneThread({ thread }: { thread: ThreadRow }) {
           {format.dateTime(thread.last_at)}
         </Text>
       }
-      meta={
-        <Stack gap={4}>
-          <Text size="small" tone="faint">
-            {agent.name}
+    >
+      <Stack gap={4}>
+        <Text size="small" tone="faint">
+          {agent.name}
+        </Text>
+        {last_message === null ? null : (
+          <Text size="small" tone="dim" lines={2}>
+            {last_message.line}
           </Text>
-          {last_message === null ? null : (
-            <Text size="small" tone="dim">
-              {last_message.line}
+        )}
+        {anchor?.name == null ? null : (
+          <Text size="small" tone="faint">
+            {t('chats.threads.about', { record: anchor.name })}
+          </Text>
+        )}
+        {thread.is_summarized ? (
+          <Text size="small" tone="faint">
+            {t('chats.threads.summarized')}
+          </Text>
+        ) : null}
+        <Row wrap gap={8}>
+          {is_shared ? <Chip state="sea">{t('chats.threads.shared')}</Chip> : null}
+          {is_mine || owner === null ? null : (
+            <Text size="small" tone="faint">
+              {t('chats.threads.of', { name: owner.name })}
             </Text>
           )}
-          {anchor?.name == null ? null : (
-            <Text size="small" tone="faint">
-              {t('chats.threads.about', { record: anchor.name })}
-            </Text>
+          {!thread.opened_by_agent ? null : thread.answered_at === null ? (
+            <Chip state="magenta">{t('chats.threads.asks')}</Chip>
+          ) : (
+            <Chip state="fair">{t('chats.threads.answered')}</Chip>
           )}
-          {thread.is_summarized ? (
-            <Text size="small" tone="faint">
-              {t('chats.threads.summarized')}
-            </Text>
-          ) : null}
-          <Row wrap gap={8}>
-            {is_shared ? <Chip state="sea">{t('chats.threads.shared')}</Chip> : null}
-            {is_mine || owner === null ? null : (
-              <Text size="small" tone="faint">
-                {t('chats.threads.of', { name: owner.name })}
-              </Text>
-            )}
-            {!thread.opened_by_agent ? null : thread.answered_at === null ? (
-              <Chip state="magenta">{t('chats.threads.asks')}</Chip>
-            ) : (
-              <Chip state="fair">{t('chats.threads.answered')}</Chip>
-            )}
-          </Row>
-        </Stack>
-      }
-    />
+        </Row>
+      </Stack>
+    </ListRow>
   );
 }
 

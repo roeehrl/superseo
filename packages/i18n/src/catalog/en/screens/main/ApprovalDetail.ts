@@ -112,6 +112,12 @@ export default screenWords('ApprovalDetail', {
     one: '{count} person does not fit before the last day.',
     other: '{count} people do not fit before the last day.',
   },
+  'days.problems': {
+    one: '{count} thing keeps it from leaving',
+    other: '{count} things keep it from leaving',
+  },
+  'days.all_problems': 'Show all',
+  'days.part': 'Showing {shown} of {of}',
   'days.expect': 'What to expect',
   'days.replies': '{least} to {most} replies, about {interested} of them interested.',
   'days.by_vendors':

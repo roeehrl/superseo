@@ -6,9 +6,9 @@ import {
   factsFor,
   type Row,
   read,
+  readAll,
   referenceOf,
   routeSchema,
-  rowsOf,
   shareSchema,
   standsIn,
   textOf,
@@ -110,11 +110,12 @@ export default defineAgentType({
       const account = await read(kit, 'account.get', { account_id: id });
       if (account !== null) accounts.push(account.data);
     }
-    const placements = await read(kit, 'placement.list', { ...of, limit: 100 });
-    const tasks = await read(kit, 'task.list', { ...of, engine: 'communities', limit: 100 });
-    // Nothing is answered twice.
+    // Nothing is answered twice, so this is everything that ever went out or is on its way.
+    const placements = candidates.length === 0 ? [] : await readAll(kit, 'placement.list', of);
+    const tasks =
+      candidates.length === 0 ? [] : await readAll(kit, 'task.list', { ...of, engine: 'communities' });
     const answered = new Set(
-      [...rowsOf(placements?.data), ...rowsOf(tasks?.data)].flatMap((row) =>
+      [...placements, ...tasks].flatMap((row) =>
         [textOf(row, 'url'), textOf(row, 'opportunity_id')].filter((one) => one !== null),
       ),
     );

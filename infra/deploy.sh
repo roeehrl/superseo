@@ -73,6 +73,7 @@ put_live() { # <commit>
   changed="$(rsync --archive --delete --itemize-changes --exclude=/.env "$root/releases/$1/infra/" "$live/")"
   with_digests "$1" "$live/.env"
   if grep -q ' metrics/' <<<"$changed"; then touch "$root/metrics-changed"; fi
+  if grep -q ' searxng/' <<<"$changed"; then touch "$root/searxng-changed"; fi
 }
 start() { # <service> ...
   if [ "$*" = broker ]; then
@@ -96,14 +97,15 @@ start_all() {
   # It takes no new session, and ends when the last one has or after 5 minutes.
   say 'The broker' && start broker || return
   if [ -e "$root/metrics-changed" ]; then in_live up --detach --no-deps --force-recreate metrics grafana 2>/dev/null || true; fi
+  if [ -e "$root/searxng-changed" ]; then in_live up --detach --no-deps --force-recreate searxng 2>/dev/null || true; fi
   for service in $(in_live config --services); do
     case "$service" in
       postgres | redis | api | admin-api | caddy | worker | broker) ;;
-      # What only watches holds no release up.
+      # What only watches holds no release up, and neither does the search of the open web: what needs it waits.
       *) start "$service" || echo "$service is not healthy. The release goes on without it" >&2 ;;
     esac
   done
-  rm -f "$root/metrics-changed"
+  rm -f "$root/metrics-changed" "$root/searxng-changed"
 }
 go_back() { # <commit>: after a step that failed
   echo "Putting $1 back" >&2

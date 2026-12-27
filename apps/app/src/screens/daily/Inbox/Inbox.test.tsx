@@ -598,10 +598,12 @@ describe('whether a standing approval covers an answer', () => {
 
 describe('the list', () => {
   it('leads with what waits for a person', async () => {
-    await open({}, {});
+    const drawn = await open({}, {});
     expect(title()).toBe('3 replies wait for you.');
     expect(page.getByRole('link', { name: 'Leads' }).getAttribute('href')).toBe('/leads');
-    expect(page.queryByTestId('open-thread')).toBeNull();
+    // Beside the list the first one that waits is open, and the address stays that of the list.
+    expect(drawn.api.callsOf('thread.get')).toMatchObject([{ input: { thread_id: unsure } }]);
+    expect(drawn.address()).toBe('/inbox');
   });
 
   it('groups the threads by state, each with the first words of its reply', async () => {

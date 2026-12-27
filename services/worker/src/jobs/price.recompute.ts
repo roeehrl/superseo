@@ -44,6 +44,20 @@ const addUpSteps = (trx: Trx, orgId: string, { provider, model }: Model, from: D
     trx,
   );
 
+/** A run shows what all its calls cost, as the engine keeps it, so it is added up again too. */
+const addUpRuns = (trx: Trx, orgId: string, { provider, model }: Model, from: Date, until: Date) =>
+  sql`
+    update runs r set spent_micros = again.cost
+    from (
+      select c.run_id, sum(c.cost_micros)::bigint as cost from model_calls c
+      where c.org_id = ${orgId}::uuid and c.run_id in (
+        select changed.run_id from model_calls changed
+        where changed.org_id = ${orgId}::uuid and changed.provider = ${provider} and changed.model = ${model}
+          and changed.created_at >= ${from} and changed.created_at < ${until})
+      group by c.run_id
+    ) again
+    where r.org_id = ${orgId}::uuid and r.id = again.run_id and r.spent_micros <> again.cost`.execute(trx);
+
 export default defineJob({
   kind: 'price.recompute',
   payload: z.object({ model_id: z.uuid(), starts_on: z.iso.date() }),
@@ -73,7 +87,10 @@ export default defineJob({
         const end = new Date(Math.min(day.getTime() + dayMs, until.getTime()));
         const done = await database.transaction(caller, async (trx) => {
           const again = await recomputeCosts(trx, { ...model, from: day, until: end, orgId });
-          if (orgId !== null && again.changed > 0) await addUpSteps(trx, orgId, model, day, end);
+          if (orgId !== null && again.changed > 0) {
+            await addUpSteps(trx, orgId, model, day, end);
+            await addUpRuns(trx, orgId, model, day, end);
+          }
           return again;
         });
         sum.calls += done.calls;

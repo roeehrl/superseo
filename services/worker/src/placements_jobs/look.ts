@@ -1,7 +1,7 @@
 /**
  * One look at a post of ours: through the API of its network where that shows what a stranger sees, and else on its
  * public page. Chapter 13 section 5.9, chapter 04 section 3. It never holds a transaction open, and it changes
- * nothing: `result.ts` says what the look means for the placement.
+ * nothing: `check.ts` says what the look means for the placement.
  */
 import { isConnectorError } from '@superseo/connectors';
 import type { JobContext } from '../context.ts';
@@ -9,7 +9,7 @@ import type { Later } from '../define.ts';
 import { asksOf } from '../github_jobs/reading.ts';
 import { isBy, type Numbers, type Reader } from './networks.ts';
 import { lookAtPage } from './page.ts';
-import { linkIsIn, type TaggedLink } from './text.ts';
+import { isAsSaid, linkIsIn, type Said, type TaggedLink } from './text.ts';
 
 export interface ToLookFor {
   readonly url: string;
@@ -20,7 +20,11 @@ export interface ToLookFor {
   readonly venue_id: string;
   readonly handle: string | null;
   /** As it was approved, or as the task showed it. */
-  readonly text: string | null;
+  readonly said: Said | null;
+  /** The text with which the platform saw it before. */
+  readonly seen_as: string | null;
+  /** A person posted it and may have written it anew, and the platform has not seen it yet. */
+  readonly may_differ: boolean;
   readonly link: TaggedLink | null;
 }
 
@@ -36,8 +40,10 @@ export type Look =
       readonly url: string | null;
       /** As found. Null: the page does not say where the post begins and ends. */
       readonly text: string | null;
-      /** The text above is all of it. */
-      readonly is_whole: boolean;
+      /** The text above was cut out of a page, and can hold words of the site. */
+      readonly is_cut_out: boolean;
+      /** Whether it is what was approved. Null: there is no text to hold it against. */
+      readonly is_as_said: boolean | null;
       readonly author: string | null;
       /** Null: no link of ours belongs in it. */
       readonly has_link: boolean | null;
@@ -53,7 +59,13 @@ export type Look =
       readonly capture?: Capture;
     }
   /** Nobody could look. It says nothing of the post. */
-  | { readonly kind: 'unread'; readonly by: 'api' | 'listener'; readonly note: string };
+  | {
+      readonly kind: 'unread';
+      readonly by: 'api' | 'listener';
+      readonly note: string;
+      /** No stranger can read the place, as behind a sign-in. Left out: it did not answer, or did not say enough. */
+      readonly is_closed?: true;
+    };
 
 /** After these the network's API does not say it to us, and the public page may. */
 const looksElsewhere: ReadonlySet<string> = new Set([
@@ -106,7 +118,8 @@ async function lookByApi(
         by: 'api',
         url: post.url,
         text: post.text,
-        is_whole: post.is_whole,
+        is_cut_out: false,
+        is_as_said: asked.said === null ? null : isAsSaid(asked.said, post.text, said, post.is_whole),
         author: post.author?.handle ?? null,
         has_link: asked.link === null ? null : linkIsIn(asked.link, [post.text, ...post.links]),
         numbers: post.numbers,
@@ -139,7 +152,7 @@ export async function lookFor(
   if (api === null || 'later' in page || page.kind === 'missed') return page;
   if (page.kind === 'unread') {
     const note = `The network shows it to its author, and whether others see it could not be checked: ${page.note}`;
-    return { kind: 'unread', by: 'api', note };
+    return { ...page, by: 'api', note };
   }
   const { look } = api;
   return look.kind === 'seen' ? { ...look, by: 'listener', capture: page.capture } : page;

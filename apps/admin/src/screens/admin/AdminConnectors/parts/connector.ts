@@ -26,6 +26,12 @@ export const colourOf = {
 export const nameOf = ({ name, host }: Pick<Connector, 'name' | 'host'>): string =>
   host === null ? name : `${name}, ${host}`;
 
+/** The platform runs the service itself: it takes neither one text nor parts, so there is no key to set. */
+export const needsNoKey = ({ takes }: Connector['key']): boolean =>
+  takes.text === null && takes.parts.length === 0;
+/** What a check can be run on, and what counts in the title. */
+export const isReady = (key: Connector['key']): boolean => key.is_set || needsNoKey(key);
+
 /** The readings that a change of a connector makes old. */
 export const refresh = ['connector.list', 'connector.get'] as const;
 

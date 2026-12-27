@@ -3,12 +3,12 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('AdminConnectors', {
   eyebrow: 'The platform’s own app credentials · keys are write-only',
-  'title.none': 'No provider app has a key yet.',
+  'title.none': 'No provider app is ready yet.',
   'title.all': {
-    one: 'The one provider app with a key answers.',
-    other: 'All {count} provider apps with a key answer.',
+    one: 'The one provider app that is ready answers.',
+    other: 'All {count} provider apps that are ready answer.',
   },
-  'title.some': '{answering} of {all} provider apps with a key answer.',
+  'title.some': '{answering} of {all} provider apps that are ready answer.',
   'title.near': { one: 'One dated change is near.', other: '{count} dated changes are near.' },
   sub: 'What the platform holds at each provider, how much of each quota is used, and the changes that providers have announced.',
   release: 'A new connector arrives with a release',
@@ -38,6 +38,7 @@ export default screenWords('AdminConnectors', {
   'apps.never_back':
     'A key can be set and replaced. It cannot be read back, in this app or by an agent. The table shows only when it was set.',
   'key.none': 'No key',
+  'key.needless': 'Needs no key: the platform runs it',
   'key.set': 'Set {at}',
   'key.due': 'Replace it now',
   'key.previous': 'The key before it works until {at}',

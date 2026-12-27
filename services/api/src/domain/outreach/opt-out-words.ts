@@ -1,6 +1,7 @@
 /**
  * What the page behind the opt-out link says, in the recipient's language where it is known (14 section 7).
- * English is what everybody else reads. No sentence names the address, or tells whether the platform knows it.
+ * English is what everybody else reads. No sentence names the address, or tells whether the platform knows it, or
+ * promises after a mistake that emails come again: the sender may have a reason of their own to send none.
  */
 export interface OptOutWords {
   readonly done: string;
@@ -20,8 +21,8 @@ export const english: OptOutWords = {
   means:
     'This holds for the address that the email came to. Nothing else has to be done. If another one comes, reply to it with one word: stop.',
   mistake: 'This was a mistake',
-  undone: 'You can be written to again',
-  undoneMeans: 'The address that the email came to is no longer on the list. You can close this page.',
+  undone: 'The opt-out was taken back',
+  undoneMeans: 'The link no longer stops emails to the address that it came to. You can close this page.',
   over: 'This can no longer be changed here. Reply to the email, and the person who sent it will read it.',
   incomplete: 'This link is not complete',
   unknown:
@@ -36,9 +37,9 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Das gilt für die Adresse, an die die E-Mail ging. Sie müssen nichts weiter tun. Kommt doch noch eine, antworten Sie mit einem Wort: Stopp.',
     mistake: 'Das war ein Versehen',
-    undone: 'Ihnen darf wieder geschrieben werden',
+    undone: 'Die Abmeldung ist zurückgenommen',
     undoneMeans:
-      'Die Adresse, an die die E-Mail ging, steht nicht mehr auf der Liste. Sie können diese Seite schließen.',
+      'Der Link hält keine E-Mails mehr auf, die an diese Adresse gehen. Sie können diese Seite schließen.',
     over: 'Hier lässt sich das nicht mehr ändern. Antworten Sie auf die E-Mail, dann liest es der Absender.',
     incomplete: 'Dieser Link ist unvollständig',
     unknown:
@@ -51,8 +52,9 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Vale para la dirección a la que llegó el correo. No tiene que hacer nada más. Si llega otro, responda con una palabra: baja.',
     mistake: 'Ha sido un error',
-    undone: 'Se le puede volver a escribir',
-    undoneMeans: 'La dirección a la que llegó el correo ya no está en la lista. Puede cerrar esta página.',
+    undone: 'La baja se ha anulado',
+    undoneMeans:
+      'El enlace ya no detiene los correos a la dirección a la que llegó. Puede cerrar esta página.',
     over: 'Ya no se puede cambiar aquí. Responda al correo y lo leerá la persona que lo envió.',
     incomplete: 'El enlace no está completo',
     unknown:
@@ -65,8 +67,9 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Cela vaut pour l’adresse qui a reçu l’e-mail. Vous n’avez rien d’autre à faire. S’il en arrive un autre, répondez par un mot : stop.',
     mistake: 'C’était une erreur',
-    undone: 'On peut de nouveau vous écrire',
-    undoneMeans: 'L’adresse qui a reçu l’e-mail n’est plus bloquée. Vous pouvez fermer cette page.',
+    undone: 'La désinscription est annulée',
+    undoneMeans:
+      'Le lien n’arrête plus les e-mails envoyés à l’adresse qui l’a reçu. Vous pouvez fermer cette page.',
     over: 'Ce choix ne peut plus être modifié ici. Répondez à l’e-mail : la personne qui l’a envoyé vous lira.',
     incomplete: 'Ce lien est incomplet',
     unknown: 'Ce lien est incomplet. Copiez le lien entier de l’e-mail, ou répondez par un mot : stop.',
@@ -78,8 +81,9 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Vale per l’indirizzo a cui è arrivata l’email. Non deve fare altro. Se ne arriva un’altra, risponda con una parola: stop.',
     mistake: 'È stato un errore',
-    undone: 'Le si può scrivere di nuovo',
-    undoneMeans: 'L’indirizzo a cui è arrivata l’email non è più nella lista. Può chiudere questa pagina.',
+    undone: 'La cancellazione è stata annullata',
+    undoneMeans:
+      'Il link non blocca più le email all’indirizzo a cui è arrivato. Può chiudere questa pagina.',
     over: 'Qui non si può più modificare. Risponda all’email e la leggerà chi l’ha inviata.',
     incomplete: 'Il link non è completo',
     unknown: 'Il link non è completo. Copi il link intero dall’email, oppure risponda con una parola: stop.',
@@ -91,9 +95,9 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Dit geldt voor het adres waarop de e-mail binnenkwam. U hoeft verder niets te doen. Komt er toch nog een, antwoord dan met één woord: stop.',
     mistake: 'Dit was een vergissing',
-    undone: 'U mag weer worden aangeschreven',
+    undone: 'De afmelding is ingetrokken',
     undoneMeans:
-      'Het adres waarop de e-mail binnenkwam, staat niet meer op de lijst. U kunt deze pagina sluiten.',
+      'De link houdt geen e-mails meer tegen aan het adres waar hij aankwam. U kunt deze pagina sluiten.',
     over: 'Dit kan hier niet meer worden gewijzigd. Beantwoord de e-mail, dan leest de afzender het.',
     incomplete: 'Deze link is niet volledig',
     unknown:
@@ -106,8 +110,8 @@ const others: Readonly<Record<string, OptOutWords>> = {
     means:
       'Isto vale para o endereço a que o e-mail chegou. Não precisa de fazer mais nada. Se chegar outro, responda com uma palavra: parar.',
     mistake: 'Foi um engano',
-    undone: 'Já lhe podem voltar a escrever',
-    undoneMeans: 'O endereço a que o e-mail chegou já não está bloqueado. Pode fechar esta página.',
+    undone: 'O cancelamento foi anulado',
+    undoneMeans: 'O link já não impede os e-mails para o endereço a que chegou. Pode fechar esta página.',
     over: 'Já não é possível alterar isto aqui. Responda ao e-mail e será lido por quem o enviou.',
     incomplete: 'O link não está completo',
     unknown: 'O link não está completo. Copie o link inteiro do e-mail, ou responda com uma palavra: parar.',

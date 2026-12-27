@@ -22,7 +22,7 @@ groups:
 
       # Whatever else a program raises in its log, with the field `alert`.
       - alert: LoggedWarning
-        expr: max by (service, alert) (superseo_log_alert_last_seconds{level="warn"}) > time() - 3600
+        expr: max by (service, alert) (superseo_log_alert_last_seconds{level="warn", alert!="own_instance_failing"}) > time() - 3600
         labels:
           level: warn
           logged: '{{ $labels.alert }}'

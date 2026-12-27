@@ -8,8 +8,10 @@ import { actOf, follow } from '@superseo/api/domain/release/desk';
 import { readAddress } from '@superseo/api/domain/venues/conversation';
 import { raiseTask } from '@superseo/api/machines';
 import { askForLook, findAccount, findPlacement, holdTasks, recordRemoval } from '@superseo/api/placements';
+import type { TaskKind } from '@superseo/api-contract/manifest/task-kinds';
 import { type JsonArray, json } from '@superseo/db';
 import { sql } from 'kysely';
+import { z } from 'zod';
 import type { WriteContext } from '../api.ts';
 import { networkName } from '../approved_sends_jobs/shared.ts';
 import type { JobContext } from '../context.ts';
@@ -21,8 +23,8 @@ import { keepCapture } from './capture.ts';
 import { type Look, lookFor, type ToLookFor } from './look.ts';
 import { readerFor } from './networks.ts';
 import { reactionsOf, writeNumbers } from './numbers.ts';
-import { pullRequestLook } from './pull-request.ts';
-import { distanceFrom, plainText } from './text.ts';
+import { type PullRequestLook, pullRequestLook } from './pull-request.ts';
+import { distanceFrom, type Said } from './text.ts';
 
 export interface PlacementOf {
   readonly org_id: string;
@@ -42,14 +44,13 @@ const dayApartMs = day - 10 * minute;
 const sameRunMs = 15 * minute;
 const checksKept = 200;
 
-/** The text of a version: its body, or the words of its fields. */
-function textOf(version: { readonly body: string | null; readonly fields: unknown } | undefined) {
-  if (version === undefined) return null;
-  if (version.body !== null && version.body.trim() !== '') return version.body;
-  const said = Object.values((version.fields ?? {}) as Record<string, unknown>).filter(
+/** What a version says: its body, or the words of its fields. */
+function saidIn(version: { readonly body: string | null; readonly fields: unknown }): Said | null {
+  if (version.body !== null && version.body.trim() !== '') return { text: version.body, fields: [] };
+  const fields = Object.values((version.fields ?? {}) as Record<string, unknown>).filter(
     (value): value is string => typeof value === 'string' && value.trim() !== '',
   );
-  return said.length === 0 ? null : said.join('\n');
+  return fields.length === 0 ? null : { text: fields.join('\n'), fields };
 }
 
 async function versionsOf({ trx, orgId }: Pick<WriteContext, 'trx' | 'orgId'>, row: Placement) {
@@ -70,17 +71,19 @@ async function versionsOf({ trx, orgId }: Pick<WriteContext, 'trx' | 'orgId'>, r
     // A coding agent's version counts as an agent's (23 section 3).
     .where('author_kind', '!=', 'person')
     .execute();
-  return { approved: textOf(own), suggestions: written.flatMap((one) => textOf(one) ?? []) };
+  return { approved: saidIn(own), suggestions: written.flatMap((one) => saidIn(one)?.text ?? []) };
 }
 
-const lookedForOf = (row: Placement, text: string | null): ToLookFor => ({
+const lookedForOf = (row: Placement, said: Said | null): ToLookFor => ({
   url: row.url,
   provider_ref: row.provider_ref,
   is_shared_url: row.is_shared_url,
   product_id: row.product_id,
   venue_id: row.venue_id,
   handle: row.account_handle,
-  text,
+  said,
+  seen_as: row.live_text,
+  may_differ: row.route === 'by_hand' && row.state !== 'live' && row.live_text === null,
   link:
     row.link_url === null || row.link_tag === null || row.link_form === 'store_token'
       ? null
@@ -110,11 +113,11 @@ interface Written {
   readonly note: string | null;
   readonly capture_id: string | null;
   /** The approved text, and what an agent had suggested for it. */
-  readonly approved: string | null;
+  readonly approved: Said | null;
   readonly suggestions: readonly string[];
 }
 
-const append = (row: Placement, now: Date, look: Look, note: string | null) =>
+const append = (row: Placement, now: Date, look: Pick<Look, 'kind' | 'by'>, note: string | null) =>
   json(
     [
       ...(row.checks as JsonArray),
@@ -129,22 +132,13 @@ const update = (ctx: WriteContext, id: string, set: Readonly<Record<string, unkn
 const lookAgainAt = (row: Placement, at: Date): Date =>
   row.next_check_at !== null && row.next_check_at < at ? row.next_check_at : at;
 
-const differs = (approved: string | null, look: Extract<Look, { kind: 'seen' }>): boolean | null => {
-  if (approved === null) return null;
-  if (look.text === null) return true;
-  const [ours, found] = [plainText(approved), plainText(look.text)];
-  if (ours === found) return false;
-  // A network can give the beginning of a long text alone.
-  return look.is_whole || found === '' || !ours.startsWith(found);
-};
-
 async function wasSeen(ctx: WriteContext, row: Placement, written: Written): Promise<void> {
   const { look, note, approved, suggestions, capture_id } = written;
   if (look.kind !== 'seen') return;
   const { now } = ctx;
-  const differs_from_approved = differs(approved, look);
+  const differs_from_approved = look.is_as_said === null ? null : !look.is_as_said;
   const isByHand = row.route === 'by_hand';
-  const posted = look.text ?? (differs_from_approved === false ? approved : null);
+  const posted = look.text ?? (look.is_as_said === true ? (approved?.text ?? null) : null);
   const distance =
     isByHand && posted !== null && suggestions.length > 0
       ? Math.min(...suggestions.map((one) => distanceFrom(posted, one)))
@@ -187,8 +181,10 @@ async function wasSeen(ctx: WriteContext, row: Placement, written: Written): Pro
       ctx.trx,
     );
   }
-  // Asked once: whoever posted it by hand knows what they wrote.
-  if (differs_from_approved === true && row.differs_from_approved !== true && !isByHand && row.product_id) {
+  // Asked once: whoever posted it by hand knows what they wrote. What was cut out of a page can hold words of the
+  // site, so it says that something differs and not that somebody edited it.
+  const isEdit = differs_from_approved === true && !look.is_cut_out;
+  if (isEdit && row.differs_from_approved !== true && !isByHand && row.product_id) {
     await raiseTask(ctx.port, {
       product_id: row.product_id,
       campaign_id: row.campaign_id,
@@ -280,13 +276,94 @@ async function wasMissed(ctx: WriteContext, row: Placement, { look, note, captur
   });
 }
 
-/** What the caller of the check is told where nobody could look: the state stays, and no miss is counted. */
+const unread = 'It could not be checked.';
+const unreadMost = 4;
+/** So many of the last looks said nothing, this one among them. */
+function unreadInRow(row: Placement): number {
+  const notes = z.array(z.looseObject({ note: z.string().nullish() })).parse(row.checks);
+  const last = notes.findLastIndex(({ note }) => note?.startsWith(unread) !== true);
+  return notes.length - last;
+}
+
+/** Asked once for a placement, whatever was answered: a person may not be able to say. */
+async function askOnce(
+  ctx: WriteContext,
+  row: Placement,
+  task: {
+    readonly kind: TaskKind;
+    readonly title: string;
+    readonly reason: string;
+    readonly minutes: number;
+  },
+): Promise<void> {
+  if (row.product_id === null) return;
+  const asked = await ctx.trx
+    .selectFrom('tasks')
+    .select('id')
+    .where('org_id', '=', ctx.orgId)
+    .where('record_kind', '=', 'placement')
+    .where('record_id', '=', row.id)
+    .where('kind', '=', task.kind)
+    .limit(1)
+    .executeTakeFirst();
+  if (asked !== undefined) return;
+  await raiseTask(ctx.port, {
+    ...task,
+    product_id: row.product_id,
+    campaign_id: row.campaign_id,
+    record: { kind: 'placement', id: row.id },
+  });
+}
+const askWhetherSeen = (ctx: WriteContext, row: Placement): Promise<void> =>
+  askOnce(ctx, row, {
+    kind: 'communities.standing_check',
+    title: `Can you see the post on ${row.venue_name}?`,
+    reason:
+      'The platform could not look at it from outside, so nobody has confirmed that it is there. Open the address and say what you see. Nothing is posted again in its place.',
+    minutes: 3,
+  });
+
+/** Nobody could look: no miss is counted. What was begun goes on, and what nobody can see is a person's word. */
 async function wasUnread(ctx: WriteContext, row: Placement, { look, note }: Written): Promise<void> {
   const { now } = ctx;
-  await update(ctx, row.id, {
+  const set = {
     last_checked_at: now,
-    checks: append(row, now, look, `It could not be checked. ${note ?? ''}`.trim()),
-  });
+    checks: append(row, now, look, `${unread} ${note ?? ''}`.trim()),
+  };
+  const isOver = row.state === 'recorded' && now.getTime() - row.created_at.getTime() >= lookedForMs;
+  const isMissed = row.first_missed_at !== null && row.missed_checks > 0;
+  if (!isOver && !(row.state === 'live' && isMissed)) {
+    await update(ctx, row.id, set);
+    return;
+  }
+  if (isOver && !isMissed && look.kind === 'unread' && look.is_closed === true) {
+    if (row.route !== 'by_hand') {
+      await update(ctx, row.id, set);
+      await askWhetherSeen(ctx, row);
+      return;
+    }
+    // "The person said so, and the screen says that is all we know" (13 section 5.9).
+    await follow(actOf(ctx.port), 'placements', row.id, {
+      from: ['recorded'],
+      to: 'live',
+      set: {
+        ...set,
+        verified_by: 'person',
+        live_verified_at: now,
+        verified_by_member: row.posted_by,
+        verified_via_login_id: null,
+      },
+      event: 'placement.live',
+    });
+    return;
+  }
+  if (unreadInRow(row) >= unreadMost) {
+    await update(ctx, row.id, set);
+    await askWhetherSeen(ctx, row);
+    return;
+  }
+  // The timer may have none left, or one in some weeks.
+  await update(ctx, row.id, { ...set, next_check_at: lookAgainAt(row, new Date(now.getTime() + day)) });
 }
 
 /** The second look is due although the timer has none left, as for one that a person asked for. */
@@ -306,6 +383,50 @@ async function write(ctx: JobContext, { org_id, placement_id }: PlacementOf, wri
     else await wasUnread(at, row, written);
     // Whether it is live is counted from the placement itself. What the place counts under it is written.
     if (look.kind === 'seen') await writeNumbers(call, row, reactionsOf(row.id, look.numbers));
+  });
+}
+
+const notYet = 'It is merged, and the site does not show it yet.';
+/** Since the first look after the merge. */
+function waitedFor(row: Placement, now: Date): number {
+  const looks = z.array(z.looseObject({ at: z.string(), note: z.string().nullish() })).parse(row.checks);
+  const first = looks.find(({ note }) => note?.startsWith(notYet) === true);
+  return first === undefined ? 0 : now.getTime() - Date.parse(first.at);
+}
+const askWhetherPublished = (ctx: WriteContext, row: Placement): Promise<void> =>
+  askOnce(ctx, row, {
+    kind: 'search.site_fix',
+    title: `Was pull request ${row.pr_number} published?`,
+    reason:
+      'It was merged two days ago, and the site still does not show its change. The build of the site may have failed. The platform goes on looking once a day.',
+    minutes: 5,
+  });
+
+/** A change that its site does not show yet is waited for: the site may take hours, or days, to publish it. */
+async function writePullRequest(
+  ctx: JobContext,
+  of: PlacementOf,
+  { look, note }: PullRequestLook,
+): Promise<void> {
+  if (look !== null) {
+    await write(ctx, of, { look, note, capture_id: null, approved: null, suggestions: [] });
+    return;
+  }
+  await ctx.inOrg(of.org_id, async (call) => {
+    const at = contextFor(call, ctx);
+    const row = await findPlacement(at, of.placement_id, true);
+    if (isDone(ctx, row, at.now)) return;
+    const { now } = at;
+    const waited = waitedFor(row, now);
+    await update(at, row.id, {
+      last_checked_at: now,
+      checks: append(row, now, { kind: 'unread', by: 'listener' }, `${notYet} ${note}`),
+      next_check_at: lookAgainAt(
+        row,
+        new Date(now.getTime() + (waited < 2 * hour ? 10 * minute : waited < 2 * day ? hour : day)),
+      ),
+    });
+    if (waited >= 2 * day) await askWhetherPublished(at, row);
   });
 }
 
@@ -336,8 +457,7 @@ export async function checkLive(ctx: JobContext, of: PlacementOf): Promise<Later
     const look = await pullRequestLook(ctx, org_id, row, key);
     if (look === null) return undefined;
     if (isLater(look)) return look;
-    const note = look.kind === 'seen' ? null : look.note;
-    await write(ctx, of, { look, note, capture_id: null, approved: null, suggestions: [] });
+    await writePullRequest(ctx, of, look);
     return undefined;
   }
   const asked = lookedForOf(row, approved);

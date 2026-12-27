@@ -1,10 +1,15 @@
 /**
- * What follows from the end of a run for the learning of the platform:
+ * What the learning of the platform makes of an event:
  *
  *   an Analyst's run ends    a lesson that passed its check at this reading is offered to the platform, where the
  *                            organization shares lessons (chapter 16 section 9.1, chapter 21 section 20 row 7)
  *   a Learner's run ends     a product that nobody could learn anything about is registered again, and says why
  *                            (chapter 21 section 2 row 4)
+ *   a proposal expires       the organization whose shared lesson was behind it has the lesson applied again
+ *                            (./expired.ts)
+ *   an entry is unverified   the admins of the overrides on it are asked to look again (./override-review.ts)
+ *
+ * The last two are the platform's own events, and their jobs go over the organizations.
  */
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
@@ -65,12 +70,33 @@ async function learningFailed(call: PortCall<Trx>, machines: MachinePort<Trx>, r
   );
 }
 
+async function takePlatform(
+  call: PortCall<Trx>,
+  events: Parameters<EventConsumer['take']>[2],
+): Promise<void> {
+  for (const { name, record_id: id, at } of events) {
+    if (name === 'proposal.expired') {
+      await call.enqueue({
+        kind: 'knowledge.apply_change',
+        payload: { learning_proposal_id: id },
+        key: `knowledge.apply_change:${id}`,
+      });
+    } else if (name === 'venue.unverified') {
+      await call.enqueue({
+        kind: 'venue.apply_change',
+        payload: { venue_id: id, stage: 'unverified', since: at.toISOString() },
+        key: `venue.apply_change:${id}:unverified`,
+      });
+    }
+  }
+}
+
 export default defineConsumer(
   ({ ports, jobs, clock, ids }): EventConsumer => ({
     name: 'learning',
     async take(trx, orgId, events) {
-      if (orgId === null) return;
       const call = jobCall({ trx, jobKind: 'event.dispatch', orgId, clock, ids, jobs });
+      if (orgId === null) return takePlatform(call, events);
       for (const event of events) {
         if (!runEnds.has(event.name)) continue;
         const run = await trx

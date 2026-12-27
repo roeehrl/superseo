@@ -180,13 +180,15 @@ describe('a run that is answered', () => {
     let odd: string | undefined;
     let tries = 0;
     // The engine says what answered only when the answer stands there: the first try is told, and the second kept.
-    const spy = vi.spyOn(perplexityAdapter, 'ask').mockImplementation(async (question: Question, through) => {
-      const isOdd = question.prompt === odd;
-      if (isOdd) tries += 1;
-      if (isOdd && tries === 1) return { failed: 'setting_mismatch' as const, detail: 'Model B answered' };
-      const came: AskedAnswer = await askPerplexity(question, through as ThroughBrowser & ThroughApi);
-      return 'failed' in came ? came : { ...came, model_name: isOdd ? 'Model B' : 'Model A' };
-    });
+    const spy = vi
+      .spyOn(perplexityAdapter, 'ask')
+      .mockImplementation(async (question: Question, through: ThroughBrowser | ThroughApi) => {
+        const isOdd = question.prompt === odd;
+        if (isOdd) tries += 1;
+        if (isOdd && tries === 1) return { failed: 'setting_mismatch' as const, detail: 'Model B answered' };
+        const came: AskedAnswer = await askPerplexity(question, through as ThroughBrowser & ThroughApi);
+        return 'failed' in came ? came : { ...came, model_name: isOdd ? 'Model B' : 'Model A' };
+      });
     const world = await open({ engines: ['perplexity'], prompts }, () => good);
     await world.go(0);
     const second = (await world.runs())[1];

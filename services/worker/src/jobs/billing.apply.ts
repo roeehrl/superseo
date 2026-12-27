@@ -12,7 +12,7 @@ import {
 import { ConnectorError, type ConnectorErrorKind } from '@superseo/connectors';
 import { z } from 'zod';
 import { defineJob } from '../define.ts';
-import { waitsFor } from '../platform_upkeep_jobs/payments.ts';
+import { untilAnswered, waitsFor } from '../platform_upkeep_jobs/payments.ts';
 
 /** The provider will say the same again, so the owner is told and decides. In our words: 18b section 3.4. */
 const refusals: Partial<Record<ConnectorErrorKind, string>> = {
@@ -23,11 +23,19 @@ const refusals: Partial<Record<ConnectorErrorKind, string>> = {
 };
 /** An earlier try may have arrived although the last one did not, so this does not say that nothing was done. */
 const notConfirmed =
-  'The payment provider did not confirm this change after several tries. Your plan here stays as it was. Look at your invoices before you ask again.';
+  'The payment provider did not confirm this change in two weeks of tries. Your plan here stays as it was.';
+/** Who never paid has no invoices here, also when a customer was made there. */
+const whereToLook = {
+  payer: 'Look at your invoices before you ask again.',
+  firstTime: 'Look whether your card was charged before you ask again.',
+};
 
 export default defineJob({
   kind: 'billing.apply',
   payload: z.object({ org_id: z.uuid(), approval_id: z.uuid() }),
+  // An open outcome may be a plan that is paid for, and the same key makes asking again harmless. So the change
+  // stays on its way for as long as the end of a period does.
+  retry: untilAnswered,
   async run(ctx, { org_id, approval_id }) {
     const asked = await ctx.inOrg(org_id, (call) => billingToAsk(call, approval_id));
     if (asked === null) return;
@@ -54,6 +62,19 @@ export default defineJob({
     ctx.log.info({ approval_id, method: asked.method }, 'A paid plan was changed');
   },
   async gaveUp(ctx, { org_id, approval_id }) {
-    await ctx.inOrg(org_id, (call) => refuseBilling(call, approval_id, notConfirmed));
+    await ctx.inOrg(org_id, async (call) => {
+      // Null: the change was settled, or there is another one since.
+      if ((await billingToAsk(call, approval_id)) === null) return;
+      const { billing_ref } = await call.trx
+        .selectFrom('organizations')
+        .select('billing_ref')
+        .where('id', '=', org_id)
+        .executeTakeFirstOrThrow();
+      const look = billing_ref === null ? whereToLook.firstTime : whereToLook.payer;
+      await refuseBilling(call, approval_id, `${notConfirmed} ${look}`);
+      if (billing_ref === null) return;
+      // What stands at the provider now is what the next request is measured by.
+      await call.enqueue({ kind: 'billing.read', key: `billing.read:${org_id}` });
+    });
   },
 });

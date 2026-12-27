@@ -50,6 +50,8 @@ export interface Gathered {
   readonly reference: readonly string[];
   /** By the address at which each was found in the end. */
   readonly pages: ReadonlyMap<string, ReadPage>;
+  /** For each page, every address that led to it. A site may move a page of its own to another address. */
+  readonly led: ReadonlyMap<string, readonly string[]>;
   readonly passages: readonly Passage[];
   readonly unread: readonly Unread[];
   /** What the last round brought and no round has read yet. */
@@ -113,7 +115,7 @@ async function instructionsOf(ctx: JobContext): Promise<string> {
 }
 
 const hostOf = (url: string): string => URL.parse(url)?.hostname.replace(/^www\./, '') ?? '';
-const plainUrl = (url: string): string => {
+export const plainUrl = (url: string): string => {
   const read = URL.parse(url);
   if (read === null) return url;
   read.hash = '';
@@ -133,6 +135,7 @@ export async function gather(ctx: JobContext, asked: Question): Promise<Gathered
   const callsMost = bands[asked.band];
   const own = await ctx.asPlatform(async (call) => doorOf(contextFor(call, ctx)).platform_hosts);
   const pages = new Map<string, ReadPage>();
+  const led = new Map<string, string[]>();
   /** Every address that was asked for, so that none is opened twice. */
   const tried = new Set<string>();
   const offered = new Set<string>();
@@ -156,6 +159,7 @@ export async function gather(ctx: JobContext, asked: Question): Promise<Gathered
     }
     const at = plainUrl(read.url);
     tried.add(at);
+    led.set(at, [...(led.get(at) ?? []), url]);
     if (pages.has(at)) return;
     pages.set(at, read);
     fresh.push(...pageBlocks(read));
@@ -246,6 +250,7 @@ export async function gather(ctx: JobContext, asked: Question): Promise<Gathered
     question: asked.question,
     reference,
     pages,
+    led,
     passages,
     unread,
     fresh,

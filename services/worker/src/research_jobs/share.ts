@@ -3,7 +3,8 @@
  * record is stored on the lesson first, in the organization's transaction, and is handed to the platform after it: a
  * try that ends between the two finds the record, and hands in that one.
  */
-import { createHmac } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
+import { follow } from '@superseo/api/domain/release/desk';
 import {
   buildSharedRecord,
   changeOf,
@@ -14,14 +15,16 @@ import {
 import { stored } from '@superseo/api/knowledge';
 import { RefusedError } from '@superseo/api-contract/ops';
 import type { SharedLesson } from '@superseo/api-contract/ops/main/lesson';
+import { json, type Trx } from '@superseo/db';
 import { fenceWhole } from '@superseo/guardrails/outside';
 import { z } from 'zod';
+import { deskFor } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
 import { contextFor } from '../operation-context.ts';
 import { isLater } from '../reading/index.ts';
 import { isContradicted } from './items.ts';
-import { isSharingOn, readNames, recordOf, whyNot } from './lesson.ts';
+import { isSharingOn, type Known, readNames, recordOf, whyNot } from './lesson.ts';
 import { ask } from './model.ts';
 import { propose } from './proposals.ts';
 
@@ -71,7 +74,7 @@ async function writeClaim(
   org_id: string,
   lesson: LessonRow,
   record: SharedLesson,
-  known: Awaited<ReturnType<typeof readNames>>,
+  known: Known,
 ): Promise<string | null | Later> {
   const { claim: _, relates_to: __, ...fields } = record;
   const own = JSON.stringify(
@@ -120,7 +123,7 @@ export async function share(
 ): Promise<Later | undefined> {
   const lesson = await findOr(ctx, org_id, id);
   if (lesson === null) return undefined;
-  if (lesson.state === 'waiting_review') return handIn(ctx, org_id, lesson);
+  if (lesson.state === 'waiting_review') return handInAgain(ctx, org_id, lesson);
   if (!isReady(lesson)) return undefined;
   const read = await ctx.inOrg(org_id, async (call) => ({
     is_on: await isSharingOn(call.trx, org_id),
@@ -187,11 +190,57 @@ export async function share(
   return left === null ? undefined : handIn(ctx, org_id, left);
 }
 
+/**
+ * The key of the count. It is made once and stays: with another one each organization would be counted a second time.
+ * So it is none of the secrets of the server, which a leak has changed.
+ */
+const saltKey = 'knowledge.support_salt';
+async function saltOf(trx: Trx): Promise<Buffer> {
+  await trx
+    .insertInto('platform_settings')
+    .values({ key: saltKey, value: json({ salt: randomBytes(32).toString('base64') }) })
+    .onConflict((conflict) => conflict.column('key').doNothing())
+    .execute();
+  const { value } = await trx
+    .selectFrom('platform_settings')
+    .select('value')
+    .where('key', '=', saltKey)
+    .executeTakeFirstOrThrow();
+  return Buffer.from(z.object({ salt: z.string().min(1) }).parse(value).salt, 'base64');
+}
+
 /** An organization in the count of one item. No two items give it the same hash, so that no two counts can be joined. */
-const hashOf = (ctx: JobContext, orgId: string, itemId: string): Buffer =>
-  createHmac('sha256', ctx.config.api.secret('SESSION_SECRET_FILE'))
-    .update(`knowledge_support ${itemId} ${orgId}`)
-    .digest();
+const hashOf = (salt: Buffer, orgId: string, itemId: string): Buffer =>
+  createHmac('sha256', salt).update(`knowledge_support ${itemId} ${orgId}`).digest();
+
+const findProposal = (trx: Trx, sharedRef: string): Promise<{ id: string } | undefined> =>
+  trx
+    .selectFrom('learning_proposals')
+    .select('id')
+    .where('org_id', 'is', null)
+    .where('shared_ref', '=', sharedRef)
+    .executeTakeFirst();
+
+/**
+ * The try before this one ended between the two halves. "An organization turns sharing off: nothing more leaves" (16
+ * section 20), so a record that has not reached the platform by then is taken back, and the lesson is applied again.
+ */
+async function handInAgain(ctx: JobContext, orgId: string, lesson: LessonRow): Promise<undefined> {
+  const { shared_ref } = lesson;
+  if (shared_ref !== null && (await ctx.asPlatform(({ trx }) => findProposal(trx, shared_ref))))
+    return undefined;
+  const mayLeave = await ctx.inOrg(orgId, async (call) => {
+    if (await isSharingOn(call.trx, orgId)) return true;
+    await follow(deskFor(call, ctx.ports.machines, ctx.hard), 'org_lessons', lesson.id, {
+      from: ['waiting_review'],
+      to: 'applied',
+      event: 'lesson.review_done',
+      set: { shared_payload: null, shared_ref: null, shared_at: null },
+    });
+    return false;
+  });
+  return mayLeave ? handIn(ctx, orgId, lesson) : undefined;
+}
 
 /** The platform's half: a row with the random reference and no organization on it. */
 async function handIn(ctx: JobContext, orgId: string, lesson: LessonRow): Promise<undefined> {
@@ -202,12 +251,7 @@ async function handIn(ctx: JobContext, orgId: string, lesson: LessonRow): Promis
     throw new Error('A lesson waits for the review without the record that left');
   }
   await ctx.asPlatform(async (call) => {
-    const known = await call.trx
-      .selectFrom('learning_proposals')
-      .select('id')
-      .where('shared_ref', '=', shared_ref)
-      .executeTakeFirst();
-    if (known !== undefined) return;
+    if ((await findProposal(call.trx, shared_ref)) !== undefined) return;
     const write = contextFor(call, ctx);
     const about = shared.relates_to;
     const item =
@@ -230,9 +274,10 @@ async function handIn(ctx: JobContext, orgId: string, lesson: LessonRow): Promis
     });
     if (item === undefined || about === null || about.says === null) return;
     const direction = about.says;
+    const org_hash = hashOf(await saltOf(call.trx), orgId, item.id);
     await call.trx
       .insertInto('knowledge_support')
-      .values({ item_id: item.id, org_hash: hashOf(ctx, orgId, item.id), direction })
+      .values({ item_id: item.id, org_hash, direction })
       .onConflict((conflict) => conflict.columns(['item_id', 'org_hash']).doUpdateSet({ direction }))
       .execute();
     // Results in aggregate against an item have it read again (16 section 5.4, "Triggered").

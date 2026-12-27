@@ -16,6 +16,7 @@ import { isLater } from '../reading/index.ts';
 import { editOf, howToEdit, knownIn, paceSchema, sayItem, verifyDays, wordsSchema } from './items.ts';
 import { type Gathered, gather, report } from './loop.ts';
 import { runIdOf } from './model.ts';
+import { keepSources } from './pages.ts';
 import { queueVenueChecks, readPlaces, sayPlaces } from './places.ts';
 import { hasProposed, propose } from './proposals.ts';
 import { searchFailed } from './search.ts';
@@ -241,6 +242,10 @@ export async function scan(ctx: JobContext, pair: Pair): Promise<Later | undefin
   });
   if (isLater(found)) return found;
 
+  const quoted = found.findings
+    .slice(0, findingsMost)
+    .flatMap(({ quotes }) => sourcesOf(gathered, quotes).map(({ url }) => url));
+  await keepSources(ctx, runId, gathered.pages.values(), quoted);
   const written = await ctx.asPlatform(async (call) => {
     const write = contextFor(call, ctx);
     if (await hasProposed(write, runId)) return { proposed: 0, checks: 0 };

@@ -3,6 +3,7 @@ import { json } from '@superseo/db';
 import { buildApproval, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { webPage } from '../src/testing.ts';
 import {
   answerWith,
   comment,
@@ -17,6 +18,12 @@ import {
 let world: World;
 beforeAll(async () => {
   world = await createWorld();
+  await world.app.staff.owner.ok('connector.key_set', {
+    connector_id: String(
+      (await world.query(sql`select id from provider_apps where provider = 'product_hunt'`))[0]?.id,
+    ),
+    credential: { developer_token: 'ph-developer-token-made-up-01' },
+  });
 });
 afterAll(() => world.close());
 beforeEach(() => world.reset());
@@ -282,13 +289,225 @@ describe('when something is in the way', () => {
     expect((await world.find('placements', id)).missed_checks).toBe(1);
   });
 
-  test('a place that nobody can read, or a post whose two weeks are over, asks for nothing', async () => {
-    const closed = await live({ venue_id: world.forum.id, url: 'https://forum.example/t/9' });
+  test('LinkedIn, or a post whose two weeks are over, asks for nothing', async () => {
+    const linkedin = await world.venue('linkedin', { name: 'LinkedIn' });
+    const url = 'https://www.linkedin.com/feed/update/urn:li:activity:1/';
+    const closed = await live({ venue_id: linkedin.id, url });
     expect(await read(closed.id)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.browser.fetched).not.toContain(url);
     expect((await world.find('placements', closed.id)).replies_checked_at).toEqual(world.now());
     const over = await live({ replies_until: world.ago(minute) });
     expect(await read(over.id)).toMatchObject([{ outcome: 'done' }]);
     expect((await world.find('placements', over.id)).replies_checked_at).toBeNull();
     expect(world.asked).toEqual([]);
+  });
+});
+
+describe('replies on a page, where no API reads them', () => {
+  const url = 'https://forum.example/t/11';
+  const post = (n: number, author: string, words: string, more = '') => `
+    <article class="post" id="post_${n}"><a class="author" href="/u/${author}">${author}</a>
+      <time datetime="${world.ago((40 - n) * minute).toISOString()}">now</time>
+      <div class="post-body"><p>${words}</p></div>${more}</article>`;
+  const html = (...posts: string[]) =>
+    webPage(url, `<html><body><h1>Talk</h1>${posts.join('')}</body></html>`);
+  const on = (values: object = {}) => live({ venue_id: world.forum.id, url, ...values });
+
+  test('of a forum are those after ours, each stored once as words from outside', async () => {
+    const { id } = await on();
+    const talk = [
+      post(1, 'asker', 'What do you use for notes?'),
+      post(2, 'maker_one', 'I made Pad, and it works offline.'),
+      post(3, 'reader', 'Does it sync?'),
+    ];
+    world.browser.serve(url, html(...talk));
+    says('question');
+    expect(await read(id)).toMatchObject([{ outcome: 'done' }]);
+    const found = await replies(id);
+    expect(found).toMatchObject([
+      { origin: 'reply', author_handle: 'reader', extract: 'Does it sync?', state: 'queued', url },
+    ]);
+    expect((await world.find('placements', id)).replies_checked_at).toEqual(world.now());
+
+    world.browser.serve(url, html(...talk, post(4, 'other', 'Thanks for it')));
+    says('thanks');
+    await read(id);
+    expect((await replies(id)).map(({ author_handle }) => author_handle)).toEqual(['reader', 'other']);
+
+    // A page never says that it shows the whole thread.
+    world.browser.serve(url, html(...talk.slice(0, 2)));
+    await read(id);
+    expect((await replies(id)).map(({ state }) => state)).toEqual(['queued', 'new']);
+  });
+
+  test('have the same name on another page and are kept apart', async () => {
+    const one = await on();
+    world.browser.serve(url, html(post(1, 'asker', 'A fine first question?')));
+    says('thanks');
+    await read(one.id);
+    const other = 'https://forum.example/t/12';
+    const two = await on({ url: other });
+    world.browser.serve(other, webPage(other, html(post(1, 'asker', 'Another one here?')).text));
+    says('thanks');
+    await read(two.id);
+    expect(await replies(one.id)).toHaveLength(1);
+    expect(await replies(two.id)).toHaveLength(1);
+  });
+
+  test('that stand under what they answer are only those under ours', async () => {
+    const { id } = await on();
+    world.browser.serve(
+      url,
+      html(
+        post(1, 'maker_one', 'I made Pad, and it works offline.', post(2, 'reader', 'Nice and quick')),
+        post(3, 'loud', 'Something else', post(4, 'louder', 'Agreed')),
+      ),
+    );
+    says('thanks');
+    await read(id);
+    expect((await replies(id)).map(({ author_handle }) => author_handle)).toEqual(['reader']);
+  });
+
+  test('are read out of the structured data of a page', async () => {
+    const { id } = await on();
+    const data = {
+      '@type': 'DiscussionForumPosting',
+      headline: 'Pad',
+      text: 'I made Pad, and it works offline.',
+      author: { '@type': 'Person', name: 'maker_one' },
+      datePublished: world.ago(hour).toISOString(),
+      comment: [
+        {
+          '@type': 'Comment',
+          url: `${url}#c5`,
+          text: 'It lost my notes',
+          author: { '@type': 'Person', name: 'Rea', url: 'https://forum.example/u/reader' },
+          datePublished: world.ago(minute).toISOString(),
+        },
+      ],
+    };
+    world.browser.serve(
+      url,
+      webPage(
+        url,
+        `<html><head><script type="application/ld+json">${JSON.stringify(data)}</script></head>
+        <body><p>${'Words of the page. '.repeat(20)}</p></body></html>`,
+      ),
+    );
+    says('thanks');
+    await read(id);
+    expect(await replies(id)).toMatchObject([
+      { author_handle: 'Rea', extract: 'It lost my notes', url: `${url}#c5` },
+    ]);
+  });
+
+  test('are read out of the tree of a page that needs a browser', async () => {
+    const { id } = await on();
+    world.browser.serve(url, webPage(url, '<html><body><script>start()</script></body></html>'));
+    world.browser.answer(() => ({
+      url,
+      title: 'Talk',
+      tree: [
+        'document "Talk"',
+        '  link e1 "maker_one" -> https://forum.example/u/maker_one',
+        '  I made Pad, and it works offline.',
+        '  link e2 "reader" -> https://forum.example/u/reader',
+        '  link e3 "2 minutes ago" -> https://forum.example/t/11#post-3',
+        '  Does it sync?',
+        '  button e4 "Reply"',
+      ].join('\n'),
+    }));
+    says('thanks');
+    await world.runOnPages('placement.read_replies', { placement_id: id });
+    expect(await replies(id)).toMatchObject([
+      { author_handle: 'reader', extract: 'Does it sync?', url: `${url}#post-3` },
+    ]);
+    world.browser.answer(() => ({ wall: 'sign_in' }));
+  });
+
+  test('behind a sign-in are none, and the reading is over', async () => {
+    const { id } = await on();
+    world.browser.serve(url, webPage(url, 'Sign in', { status: 401 }));
+    expect(await read(id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await replies(id)).toEqual([]);
+    expect((await world.find('placements', id)).replies_checked_at).toEqual(world.now());
+  });
+});
+
+describe('the comments of a launch on Product Hunt', () => {
+  const launch = 'https://www.producthunt.com/posts/pad';
+  const user = (name: string) => ({
+    id: name,
+    name,
+    username: name,
+    url: `https://www.producthunt.com/@${name}`,
+  });
+  const said = (id: string, parentId: string | null, who: string) => ({
+    id,
+    body: `Words of ${who}`,
+    url: `${launch}?comment=${id}`,
+    createdAt: world.ago(minute).toISOString(),
+    votesCount: 0,
+    parentId,
+    user: user(who),
+  });
+  const list = (nodes: unknown[], hasNextPage = false) => ({
+    edges: nodes.map((node) => ({ node })),
+    pageInfo: { hasNextPage, endCursor: null },
+  });
+  const answering = (id: string, parent: string, who: string, has = false) => ({
+    ...said(id, parent, who),
+    replies: { edges: has ? [{ node: { createdAt: world.ago(minute).toISOString() } }] : [] },
+  });
+
+  test('are read to the last answer under each, and then what is gone is taken away', async () => {
+    const venue = await world.venue('product_hunt', { name: 'Product Hunt' });
+    const { id } = await live({ venue_id: venue.id, url: launch });
+    const four = ['55', '54', '53', '52'].map((n) => answering(n, '51', `u${n}`, n === '52'));
+    const post = {
+      id: '1',
+      slug: 'pad',
+      name: 'Pad',
+      tagline: 'Notes',
+      description: 'Notes.',
+      url: launch,
+      website: 'https://www.producthunt.com/r/ABC',
+      createdAt: world.ago(hour).toISOString(),
+      featuredAt: null,
+      votesCount: 4,
+      commentsCount: 6,
+      user: user('maker_one'),
+      topics: { edges: [] },
+    };
+    let under = four;
+    const asked: string[] = [];
+    world.put('api.producthunt.com/v2/api/graphql', (_url: URL, body: string) => {
+      const { query, variables } = JSON.parse(body) as { query: string; variables: { id?: string } };
+      const headers = {
+        'x-rate-limit-limit': '6250',
+        'x-rate-limit-remaining': '5000',
+        'x-rate-limit-reset': '600',
+      };
+      const answer = (data: unknown) => answerWith({ data }, 200, headers);
+      if (query.startsWith('query Thread')) {
+        const top = { ...said('51', null, 'u51'), replies: list(under.slice(0, 3), under.length > 3) };
+        return answer({ post: { ...post, comments: list([top]) } });
+      }
+      asked.push(String(variables.id));
+      const replies = variables.id === '51' ? under : [answering('56', '52', 'deep')];
+      return answer({
+        comment: { ...said(String(variables.id), null, `u${variables.id}`), replies: list(replies) },
+      });
+    });
+    for (let n = 0; n < 6; n += 1) says('thanks');
+    expect(await read(id)).toMatchObject([{ outcome: 'done' }]);
+    const names = async () =>
+      (await replies(id)).filter(({ state }) => state === 'new').map(({ author_handle }) => author_handle);
+    expect((await names()).toSorted()).toEqual(['deep', 'u51', 'u52', 'u53', 'u54', 'u55']);
+    expect(asked).toEqual(['51', '52']);
+
+    under = four.slice(0, 3);
+    await read(id);
+    expect((await names()).toSorted()).toEqual(['u51', 'u53', 'u54', 'u55']);
   });
 });

@@ -30,14 +30,9 @@ export const states = [
   'awaiting_reply',
 ] as const satisfies ThreadState[];
 
-export const stateLooks = {
-  needs_reading: 'watch',
-  needs_answer: 'magenta',
-  answer_waiting: 'magenta',
-  handled: 'fair',
-  closed: 'plain',
-  awaiting_reply: 'plain',
-} as const satisfies Record<ThreadState, State>;
+/** It waits for a person: to name its kind, or to say yes to its answer. */
+export const isWaiting = (state: ThreadState): boolean =>
+  state === 'needs_reading' || state === 'needs_answer' || state === 'answer_waiting';
 
 export const kindLooks = {
   interested: 'fair',

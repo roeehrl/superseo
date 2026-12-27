@@ -13,9 +13,18 @@ import { type Api, definePlugin } from '../../wiring/define.ts';
 /** Of one network address, which a whole office can share. */
 const limit = { name: 'short links', amount: 240, per_ms: 60_000 };
 
-/** What fetches an address without a reader: previews of a chat, crawlers, and programs. */
-const programs =
-  /bot|crawl|spider|slurp|preview|fetch|scan|monitor|facebookexternalhit|embedly|whatsapp|telegram|skype|curl|wget|python|java\/|go-http|node|axios|okhttp|headless|lighthouse/i;
+/** Every browser begins like this, and so do the browsers inside the apps of the networks. */
+const browser = /^(?:Mozilla|Opera)\//;
+/**
+ * What a program that begins like a browser says of itself: where to ask about it, `compatible` as crawlers write it
+ * (an old Internet Explorer did too), or a name that ends in "bot". CUBOT is a make of phones.
+ */
+const programs = [
+  /\+(?:https?:|mailto:)/i,
+  /\bcompatible;(?! MSIE)/i,
+  /(?<![a-z])(?!cubot(?![a-z]))[a-z]*bot(?![a-z])/i,
+  /crawler|spider|slurp|preview|prerender|headless|lighthouse|facebookexternalhit|embedly/i,
+];
 
 interface Visit {
   readonly headers: Readonly<Record<string, string | string[] | undefined>>;
@@ -27,8 +36,8 @@ export function isAutomatic({ headers }: Visit): boolean {
   const purpose = [headers.purpose, headers['sec-purpose'], headers['x-moz']].flat().join(' ');
   return (
     typeof agent !== 'string' ||
-    agent.trim() === '' ||
-    programs.test(agent) ||
+    !browser.test(agent) ||
+    programs.some((mark) => mark.test(agent)) ||
     /prefetch|preview|prerender/i.test(purpose)
   );
 }

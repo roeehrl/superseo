@@ -3,6 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
+  Button,
   Card,
   Chip,
   Col,
@@ -217,6 +218,46 @@ function Recipients({ payload, preview }: { payload: SequencePayload; preview: P
   );
 }
 
+/** How many of the problems stand there at first: a fault of one text is there once for each recipient. */
+const mostProblems = 3;
+
+function Problems({ problems }: { problems: readonly string[] }) {
+  const { t } = useWords();
+  const [isWhole, setWhole] = useState(false);
+  const shown = isWhole ? problems : problems.slice(0, mostProblems);
+  if (problems.length === 0) return null;
+  return (
+    <Note
+      state="foul"
+      anchor="problems"
+      title={t('approvalDetail.days.problems', { count: problems.length })}
+      actions={
+        shown.length === problems.length ? undefined : (
+          <Button
+            label={t('approvalDetail.days.all_problems')}
+            size="small"
+            anchor="all-problems"
+            onPress={() => setWhole(true)}
+          />
+        )
+      }
+    >
+      <Stack gap={4}>
+        {shown.map((problem) => (
+          <Text key={problem} size="small">
+            {problem}
+          </Text>
+        ))}
+        {shown.length === problems.length ? null : (
+          <Text size="small" tone="dim">
+            {t('approvalDetail.days.part', { shown: shown.length, of: problems.length })}
+          </Text>
+        )}
+      </Stack>
+    </Note>
+  );
+}
+
 /** The plan as it would be if nobody replies: from the same calculation as the sender's. */
 function EmailsADay({ preview }: { preview: Preview }) {
   const { t, format } = useWords();
@@ -242,9 +283,7 @@ function EmailsADay({ preview }: { preview: Preview }) {
         {people_not_placed === 0 ? null : (
           <Note state="watch" title={t('approvalDetail.days.not_placed', { count: people_not_placed })} />
         )}
-        {problems.map((problem) => (
-          <Note key={problem} state="foul" title={problem} />
-        ))}
+        <Problems problems={problems} />
         <Row wrap gap={8}>
           <Chip>{t('approvalDetail.days.expect')}</Chip>
           <Text size="small">

@@ -354,13 +354,15 @@ export function OpenThread({
   return (
     <Stack gap={12}>
       <Row wrap>
-        <Button
-          label={t('inbox.thread.back')}
-          kind="ghost"
-          size="small"
-          anchor="back-to-list"
-          href={go.to('Inbox', { ...params, thread: undefined })}
-        />
+        {params.thread == null ? null : (
+          <Button
+            label={t('inbox.thread.back')}
+            kind="ghost"
+            size="small"
+            anchor="back-to-list"
+            href={go.to('Inbox', { ...params, thread: undefined })}
+          />
+        )}
         {at < 0 ? null : (
           <>
             <Button

@@ -150,6 +150,8 @@ interface Tried {
   readonly text: string;
   readonly provider: string | null;
   readonly fails: readonly (string | null)[];
+  /** Why there is no answer. Null: there is one. */
+  readonly silence: string | null;
   readonly costMicros: number;
   readonly ms: number | null;
 }
@@ -165,6 +167,7 @@ async function answer(ctx: JobContext, call: ModelCall, checks: readonly Check[]
       text,
       provider: said.provider,
       fails: checks.map((check) => failsOf(check, said.output ?? text)),
+      silence: null,
       costMicros: said.costMicros,
       ms: said.ms,
     };
@@ -172,7 +175,14 @@ async function answer(ctx: JobContext, call: ModelCall, checks: readonly Check[]
     if (!(error instanceof CallFailed) || !isAnswer(error.kind)) throw error;
     // It is what this version leads to, and no fault of the platform.
     const why = `No answer: ${error.message}`;
-    return { text: '', provider: null, fails: checks.map(() => why), costMicros: error.costMicros, ms: null };
+    return {
+      text: '',
+      provider: null,
+      fails: checks.map(() => why),
+      silence: why,
+      costMicros: error.costMicros,
+      ms: null,
+    };
   }
 }
 
@@ -181,17 +191,23 @@ const most = (count: number, of: number): boolean => count * 2 > of;
 
 function sideOf(tries: readonly Tried[], checks: readonly Check[]): Side {
   const [first] = tries;
-  const failed = checks.flatMap((_, at) => {
-    const why = tries.flatMap(({ fails }) => fails[at] ?? []);
-    return most(tries.length - why.length, tries.length) ? [] : [why[0] ?? ''];
-  });
+  // A version that gives no answer has not passed, also where no check of code would say so.
+  const silent = tries.flatMap(({ silence }) => silence ?? []);
+  const isSilent = !most(tries.length - silent.length, tries.length);
+  const failed =
+    isSilent && checks.length === 0
+      ? [silent[0] ?? '']
+      : checks.flatMap((_, at) => {
+          const why = tries.flatMap(({ fails }) => fails[at] ?? []);
+          return most(tries.length - why.length, tries.length) ? [] : [why[0] ?? ''];
+        });
   const times = tries.flatMap(({ ms }) => ms ?? []);
   const output = first?.text ?? '';
   return {
     output,
     words: output.split(/\s+/).filter((word) => word !== '').length,
     checks: checks.length,
-    checks_passed: checks.length - failed.length,
+    checks_passed: Math.max(0, checks.length - failed.length),
     failed_checks: failed,
     cost_micros: tries.reduce((sum, { costMicros }) => sum + costMicros, 0),
     duration_ms:
@@ -284,7 +300,7 @@ export async function runBench(ctx: JobContext, bench: Bench, prompts: Prompts):
       case_id: saved.id,
       version,
       against,
-      passed: version.checks_passed === version.checks,
+      passed: version.failed_checks.length === 0,
       judge: judged.judge,
     };
     const spent = version.cost_micros + (against?.cost_micros ?? 0) + judged.costMicros;

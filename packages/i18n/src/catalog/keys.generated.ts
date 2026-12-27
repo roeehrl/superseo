@@ -12,11 +12,17 @@ type Draft = typeof import('./en/screens/main/Draft.ts').default;
 type Inbox = typeof import('./en/screens/main/Inbox.ts').default;
 type Main = typeof import('./en/screens/main/Main.ts').default;
 type Operations = typeof import('./en/screens/main/Operations.ts').default;
+type PhoneApproval = typeof import('./en/screens/main/PhoneApproval.ts').default;
 type PhoneNotifications = typeof import('./en/screens/main/PhoneNotifications.ts').default;
+type PhoneStatus = typeof import('./en/screens/main/PhoneStatus.ts').default;
+type PhoneToday = typeof import('./en/screens/main/PhoneToday.ts').default;
 type SignIn = typeof import('./en/screens/main/SignIn.ts').default;
 type StandingApprovalDetail = typeof import('./en/screens/main/StandingApprovalDetail.ts').default;
 type StandingApprovals = typeof import('./en/screens/main/StandingApprovals.ts').default;
 type WeeklyReview = typeof import('./en/screens/main/WeeklyReview.ts').default;
+type AdminAbuse = typeof import('./en/screens/admin/AdminAbuse.ts').default;
 type AdminConnectors = typeof import('./en/screens/admin/AdminConnectors.ts').default;
+type AdminCustomers = typeof import('./en/screens/admin/AdminCustomers.ts').default;
+type AdminOperations = typeof import('./en/screens/admin/AdminOperations.ts').default;
 
-export interface ScreenCatalog extends AccessLog, AgentLogins, ApprovalDetail, Approvals, Brief, Calendar, Chats, Connections, Draft, Inbox, Main, Operations, PhoneNotifications, SignIn, StandingApprovalDetail, StandingApprovals, WeeklyReview, AdminConnectors {}
+export interface ScreenCatalog extends AccessLog, AgentLogins, ApprovalDetail, Approvals, Brief, Calendar, Chats, Connections, Draft, Inbox, Main, Operations, PhoneApproval, PhoneNotifications, PhoneStatus, PhoneToday, SignIn, StandingApprovalDetail, StandingApprovals, WeeklyReview, AdminAbuse, AdminConnectors, AdminCustomers, AdminOperations {}

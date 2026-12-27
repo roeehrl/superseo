@@ -74,6 +74,8 @@ const revisionsSchema = z.strictObject({
   ),
 });
 const mostPerCampaign = 3;
+/** So many values of the numbers fill the table. */
+const mostValues = 500;
 
 /** What was looked at in the window and is no number. Who starts the run reads it, since this type holds no list of it. */
 const seenSchema = z
@@ -129,7 +131,7 @@ export default defineAgentType({
     const { productId, campaignId } = about;
     const of = productId === null ? {} : { product_id: productId };
     const span = window === undefined ? {} : { window: `${window.from}_${window.to}` };
-    const metrics = await readAll(kit, 'metric.query', { ...of, ...span, compare: 'previous' });
+    const metrics = await readAll(kit, 'metric.query', { ...of, ...span, compare: 'previous' }, mostValues);
     const shares = await read(kit, 'sample.share', { ...of, ...span, compare: 'previous' });
     const placements = await read(kit, 'placement.list', { ...of, limit: 100 });
     const links = await read(kit, 'link.list', { ...of, limit: 100 });

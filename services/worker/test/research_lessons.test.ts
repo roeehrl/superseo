@@ -1,4 +1,5 @@
 /** `lesson.grade`, `lesson.share` and what follows from the end of a run. Chapters 16 sections 7.3 and 9, 21. */
+import { createHmac } from 'node:crypto';
 import { codonic, people } from '@superseo/api/testing';
 import { buildPlacement } from '@superseo/testing/builders/draft';
 import {
@@ -11,7 +12,7 @@ import {
 } from '@superseo/testing/builders/knowledge_agents';
 import { buildInsight, buildMechanismCheck, buildReading } from '@superseo/testing/builders/measurement';
 import { buildLead } from '@superseo/testing/builders/outreach';
-import { buildFact, buildProduct } from '@superseo/testing/builders/product';
+import { buildFact, buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -307,6 +308,98 @@ describe('lesson.share', () => {
     await stays(lesson.id);
     expect(world.asked('orchestrator.generalize')).toHaveLength(2);
     expect(world.asked('decide.judge')).toEqual([]);
+  });
+
+  let places = 0;
+  test.each([
+    ['the owner of the repository', 'Pull requests of zorblatt-labs with a test are merged.', false],
+    ['the name of the repository', 'Pull requests to quillbits with a test are merged.', false],
+    ['the public network alone', 'Pull requests on GitHub with a test are merged.', true],
+    ['a community of the organization', 'Answers in the Harbour Makers forum stay up.', false],
+    ['a community as the network writes it', 'Answers in r/somewhere stay up.', false],
+    ['an account', 'Answers by @somebody stay up.', false],
+    ['a channel', 'Answers in #general stay up.', false],
+  ])('%s: whether the sentence leaves', async (_, sentence, leaves) => {
+    places += 1;
+    const community = `Harbour Makers ${places}`;
+    const { lesson, product_id } = await held();
+    await buildProductSource(world.app.build, {
+      org_id,
+      product_id,
+      kind: 'repository',
+      url: 'https://github.com/zorblatt-labs/quillbits',
+    });
+    const venue = await buildVenue(world.app.build, { network: 'forum', community });
+    await buildPlacement(world.app.build, { org_id, product_id, venue_id: venue.id });
+    answers(sentence.replace('Harbour Makers', community));
+    await run(kind, lesson.id);
+    if (leaves) expect(await lessonOf(lesson.id)).toMatchObject({ state: 'waiting_review' });
+    else await stays(lesson.id);
+  });
+
+  test('a record that did not reach the platform before sharing was turned off is taken back', async () => {
+    const { lesson } = await held();
+    answers(claim);
+    await run(kind, lesson.id);
+    await world.rows(sql`delete from learning_proposals where org_id is null`);
+    await settings({ share_lessons: false });
+    await run(kind, lesson.id);
+    expect(await platform()).toEqual([]);
+    expect(await lessonOf(lesson.id)).toMatchObject({
+      state: 'applied',
+      shared_payload: null,
+      shared_ref: null,
+      shared_at: null,
+    });
+  });
+
+  test('one that reached the platform stays there when sharing is turned off', async () => {
+    const { lesson } = await held();
+    answers(claim);
+    await run(kind, lesson.id);
+    await settings({ share_lessons: false });
+    await run(kind, lesson.id);
+    expect(await platform()).toHaveLength(1);
+    expect(await lessonOf(lesson.id)).toMatchObject({ state: 'waiting_review' });
+  });
+
+  test('an organization is counted by a key that is none of the secrets of the server', async () => {
+    const { lesson, item } = await held();
+    answers(claim);
+    await run(kind, lesson.id);
+    const [setting] = await world.rows(sql<{ value: { salt: string } }>`
+      select value from platform_settings where key = 'knowledge.support_salt'`);
+    const salt = Buffer.from(setting?.value.salt ?? '', 'base64');
+    expect(salt).toHaveLength(32);
+    const [counted] = await support(item.id);
+    const expected = createHmac('sha256', salt).update(`knowledge_support ${item.id} ${org_id}`).digest();
+    expect(counted?.org_hash.equals(expected)).toBe(true);
+    // The next lesson finds the same key.
+    const next = await held({ knowledge_item_id: item.id });
+    await run(kind, next.lesson.id);
+    expect(await support(item.id)).toHaveLength(1);
+  });
+
+  test('a review that nobody ended in 90 days gives the lesson back to its organization', async () => {
+    const { lesson } = await held();
+    const other = await held();
+    answers(claim);
+    await run(kind, lesson.id);
+    await run(kind, other.lesson.id);
+    const ref = (await lessonOf(lesson.id))?.shared_ref;
+    await world.rows(sql`update learning_proposals set expires_at = ${new Date(world.app.clock.now().getTime() - 1)}
+      where shared_ref = ${ref}`);
+    await world.worker.add('sweep.timers');
+    await world.drive(world.worker.work());
+    await world.worker.add('event.dispatch');
+    await world.drive(world.worker.work());
+    expect(await platform()).toContainEqual(expect.objectContaining({ shared_ref: ref, state: 'expired' }));
+    expect(await lessonOf(lesson.id)).toMatchObject({ state: 'applied', platform_decision: null });
+    expect(await lessonOf(other.lesson.id)).toMatchObject({ state: 'waiting_review' });
+    expect((await world.events(lesson.id)).map(({ name }) => name)).toEqual([
+      'lesson.shared',
+      'lesson.review_done',
+    ]);
   });
 
   test('stays where nothing general is left, or where the judge is not sure', async () => {

@@ -11,9 +11,11 @@ import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
 import type { Later } from '../define.ts';
 import { asksOf } from '../github_jobs/reading.ts';
+import { isLater } from '../reading/session.ts';
 import type { PlacementOf } from './check.ts';
 import { isBy, type Post, readerFor, type ThreadRead } from './networks.ts';
 import { sortReplies } from './sort.ts';
+import { readThreadPage } from './thread-page.ts';
 
 const hour = 3_600_000;
 const extractMost = 8_000;
@@ -39,6 +41,7 @@ const placementOf = (ctx: JobContext, { org_id, placement_id }: PlacementOf) =>
       .selectFrom('placements')
       .innerJoin('venues', 'venues.id', 'placements.venue_id')
       .leftJoin('accounts', 'accounts.id', 'placements.account_id')
+      .leftJoin('draft_versions', 'draft_versions.id', 'placements.draft_version_id')
       .select([
         'placements.id',
         'placements.product_id',
@@ -48,6 +51,11 @@ const placementOf = (ctx: JobContext, { org_id, placement_id }: PlacementOf) =>
         'placements.provider_ref',
         'placements.posted_at',
         'placements.replies_until',
+        'placements.replies_checked_at',
+        'placements.is_shared_url',
+        'placements.pr_state',
+        'placements.live_text',
+        'draft_versions.body as approved',
         'venues.network',
         'venues.stale_after_hours',
         'accounts.handle',
@@ -175,7 +183,12 @@ async function takeAway(ctx: JobContext, org_id: string, id: string): Promise<vo
   });
 }
 
-async function readThread(ctx: JobContext, org_id: string, under: Under): Promise<ThreadRead | null> {
+/** Null: the network gives no thread here, and its page may. `gone`: there is none. */
+async function askNetwork(
+  ctx: JobContext,
+  org_id: string,
+  under: Under,
+): Promise<ThreadRead | 'gone' | null> {
   const { reader, url, provider_ref, handle, known } = under;
   if (reader === null) return null;
   const isQuick = ctx.now.getTime() - under.posted_at.getTime() < quickFor;
@@ -189,17 +202,17 @@ async function readThread(ctx: JobContext, org_id: string, under: Under): Promis
     );
   } catch (error) {
     if (!isConnectorError(error) || (error.kind !== 'not_found' && error.kind !== 'invalid')) throw error;
-    if (error.kind === 'not_found') {
-      // Whether the post is gone is the check's to say, which looks twice.
-      await ctx.inOrg(org_id, (call) =>
-        call.enqueue({
-          kind: 'placement.check_live',
-          payload: { placement_id: under.id },
-          key: `placement.check_live:${under.id}`,
-        }),
-      );
-    }
-    return null;
+    // What the network refuses to this address it may still show to everybody.
+    if (error.kind === 'invalid') return null;
+    // Whether the post is gone is the check's to say, which looks twice.
+    await ctx.inOrg(org_id, (call) =>
+      call.enqueue({
+        kind: 'placement.check_live',
+        payload: { placement_id: under.id },
+        key: `placement.check_live:${under.id}`,
+      }),
+    );
+    return 'gone';
   }
 }
 
@@ -207,8 +220,10 @@ export async function readReplies(ctx: JobContext, of: PlacementOf): Promise<Lat
   const { org_id, placement_id } = of;
   const under = await placementOf(ctx, of);
   if (under === null) return undefined;
-  const thread = await readThread(ctx, org_id, under);
-  if (thread === null) {
+  const asked = await askNetwork(ctx, org_id, under);
+  const thread = asked === null ? await readThreadPage(ctx, org_id, under) : asked;
+  if (isLater(thread)) return thread;
+  if (thread === null || thread === 'gone') {
     ctx.log.info({ placement_id, network: under.network }, 'Nobody can read the replies there');
     await checked(ctx, of);
     return undefined;

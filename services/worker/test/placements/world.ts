@@ -66,16 +66,18 @@ export const hit = (id: string, at: Date, text: string) => ({
   points: null,
 });
 
-type Answer = (url: URL) => Response | undefined;
+/** `body`: what was sent, for a provider that has one address for every question. */
+type Answer = (url: URL, body: string) => Response | undefined;
 
 export async function createWorld() {
   const answers = new Map<string, Answer>();
   const asked: URL[] = [];
   const reach: typeof fetch = async (input, init) => {
-    const url = new URL(new Request(input, init).url);
+    const request = new Request(input, init);
+    const url = new URL(request.url);
     asked.push(url);
     const at = `${url.host}${url.pathname}`;
-    const found = answers.get(at)?.(url);
+    const found = answers.get(at)?.(url, await request.text());
     if (found === undefined) throw new Error(`Nobody expected ${url.href}`);
     return found;
   };
@@ -196,6 +198,11 @@ export async function createWorld() {
     async run(kind: Parameters<typeof worker.add>[0], payload: object) {
       await worker.add(kind, { org_id, ...payload });
       return (await moving(worker.work())).filter((end) => end.kind === kind);
+    },
+    /** The same where a page needs the browser: what it brings up runs too. */
+    async runOnPages(kind: Parameters<typeof worker.add>[0], payload: object) {
+      await worker.add(kind, { org_id, ...payload });
+      return (await moving(browser.workThrough(worker))).filter((end) => end.kind === kind);
     },
     /** Nothing waits, the posts of the last test are gone, and the outside answers nothing. */
     async reset() {

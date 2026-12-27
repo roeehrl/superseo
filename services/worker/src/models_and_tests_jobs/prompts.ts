@@ -86,7 +86,8 @@ function partOf(task: ModelTaskKey, { mode }: Extras): Part {
     case 'analyst.revise':
       return { agent: 'analyst', result: 'revise' };
     case 'operator.act':
-      return { agent: 'operator', result: 'outcome' };
+      // It only runs in a mode. A case that names none, as one that an organization saved, is on the open web.
+      return { agent: 'operator', result: 'outcome', mode: mode ?? 'open_web' };
     default:
       throw new Error(`No suite can be run for ${task}`);
   }

@@ -30,7 +30,18 @@ export async function readPlaces(trx: Trx): Promise<Place[]> {
 export const sayPlaces = (places: readonly Place[]): string =>
   places.map(({ name }) => name).join('\n') || 'There is none.';
 
-export type CheckReason = 'research_finding' | 'dated_change';
+/** Why an entry is read again: `venue_verifications.trigger`. */
+export const checkReasons = [
+  'schedule',
+  'removal',
+  'account_warning',
+  'research_finding',
+  'dated_change',
+  'report',
+  'launch',
+  'admin',
+] as const;
+export type CheckReason = (typeof checkReasons)[number];
 /** One that was read in the last days is not paid for again because one more page names it. */
 const freshDays = 7;
 
@@ -39,7 +50,7 @@ export async function queueVenueChecks(
   call: PortCall<Trx>,
   names: readonly string[],
   places: readonly Place[],
-  trigger: CheckReason,
+  trigger: 'research_finding' | 'dated_change',
 ): Promise<number> {
   const named = new Set(names.map((name) => name.trim().toLowerCase()));
   const since = call.clock.now().getTime() - freshDays * day;

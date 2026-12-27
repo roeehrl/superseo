@@ -1260,10 +1260,11 @@ export const jobs = [
     namedBy: 'manifest',
     does: 'Starts a Researcher run that checks a knowledge item or a rulebook entry again.',
     schedule:
-      'When `verify_every_days` passed, when results contradict an item, on a report, on review’s question and when an admin starts one',
-    on: ['sweep', 'event', 'operation'],
-    // The proposal holds the reviewer's question (16 section 10). One to add an item has no item yet.
-    // `trigger`: why an entry is checked before its date, where a run or a dated change asks (16 section 12).
+      'When `verify_every_days` passed, when results contradict an item, on a report, on review’s question and when an admin starts one. Once a day it goes over what stayed due or unverified, and over the places of the launches that come near',
+    on: ['sweep', 'schedule', 'event', 'operation'],
+    // The proposal holds the reviewer's question (16 section 10). One to add an item has no item yet. Without a
+    // record it is the daily round.
+    // `trigger`: why an entry is checked, in the words of `venue_verifications.trigger` (16 section 12).
     payload: ['knowledge_item_id', 'venue_id', 'learning_proposal_id', 'trigger'],
     models: ['researcher.search', 'researcher.report'],
     retry:
@@ -1276,12 +1277,14 @@ export const jobs = [
   {
     key: 'venue.apply_change',
     namedBy: 'manifest',
-    does: 'Carries a change of a rulebook entry into the organizations: their waiting drafts for the place are checked again, a stricter rule pauses their standing approvals there, and an admin is asked to look at an override of the entry.',
-    schedule: 'When a change is applied as provisional, accepted or refused',
-    on: ['operation', 'change'],
+    does: 'Carries a change of a rulebook entry into the organizations: their waiting drafts for the place are checked again, a stricter rule pauses their standing approvals there, and an admin is asked to look at an override of the entry, also when the entry is not verified any more.',
+    schedule:
+      'When a change is applied as provisional, accepted or refused, and when an entry becomes unverified',
+    on: ['operation', 'change', 'event'],
     // Without `org_id` it queues one job for each organization, so that one that fails holds no other back.
-    // `stage`: `applied` when it begins to hold as provisional, `decided` when a person decided about it.
-    payload: ['venue_verification_id', 'stage', 'org_id'],
+    // `stage`: `applied` when it begins to hold as provisional, `decided` when a person decided about it, and
+    // `unverified`, which names the entry and the moment instead of a change.
+    payload: ['venue_verification_id', 'venue_id', 'stage', 'since', 'org_id'],
     models: [],
     retry: null,
     queue: null,
@@ -1308,8 +1311,9 @@ export const jobs = [
     key: 'knowledge.apply_change',
     namedBy: 'manifest',
     does: 'Carries a decision about shared knowledge into the organizations: the supervisors of the plans that rest on the item plan that part again, a person is asked where a running campaign is touched, and an organization whose lesson was behind the proposal is told that the platform decided.',
-    schedule: 'When an item is changed, retired or live again, and when a shared lesson is decided',
-    on: ['operation'],
+    schedule:
+      'When an item is changed, retired or live again, and when a shared lesson is decided or its proposal expires',
+    on: ['operation', 'event'],
     // Without `org_id` it queues one job for each organization, so that one that fails holds no other back.
     payload: ['knowledge_item_id', 'learning_proposal_id', 'org_id'],
     models: [],
@@ -1442,7 +1446,7 @@ export const jobs = [
     payload: ['org_id', 'approval_id'],
     models: [],
     retry:
-      'Tried again with growing waits. What the provider refuses for good stands on the organization, and nothing changes',
+      'Tried again with growing waits, and then once a day for two weeks, with the same key. What the provider refuses for good stands on the organization, and nothing changes',
     queue: null,
     operations: ['billing.plan_change', 'billing.cancel'],
     source: '20 §3, 06 D47',
@@ -1505,12 +1509,13 @@ export const jobs = [
   {
     key: 'data.delete',
     namedBy: 'manifest',
-    does: 'Removes the rows and files of what was deleted, together.',
+    does: 'Removes the rows and files of what was deleted, together. Before an organization goes, it ends its paid plan and the access at its providers.',
     schedule: 'On an approved deletion of a class of data, a product or the organization',
     on: ['operation'],
     payload: ['org_id', 'approval_id'],
     models: [],
-    retry: null,
+    retry:
+      'Tried again with growing waits, and then once a day for two weeks. An organization that pays stays until the payment provider has ended its plan',
     queue: null,
     operations: ['org.data_delete', 'org.delete', 'customer.delete'],
     source: '19 §24',

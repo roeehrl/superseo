@@ -11,17 +11,15 @@ import {
 } from '@superseo/api/domain/controls/index';
 import { z } from 'zod';
 import { defineJob, later } from '../define.ts';
-import { waitsFor } from '../platform_upkeep_jobs/payments.ts';
-import { usual } from '../retry.ts';
+import { untilAnswered, waitsFor } from '../platform_upkeep_jobs/payments.ts';
 
-const day = 86_400_000;
 const runs = 'The period that is paid for is not over';
 
 export default defineJob({
   kind: 'billing.period_end',
   payload: z.object({ org_id: z.uuid() }),
   // Until the provider answers, the plan goes on and nobody pays for it, so this does not end after one night.
-  retry: { waits: [...usual.waits, ...Array.from({ length: 14 }, () => day)] },
+  retry: untilAnswered,
   async run(ctx, { org_id }) {
     const end = await ctx.inOrg(org_id, readPeriodEnd);
     if (end.state === 'none') return;

@@ -7,12 +7,15 @@ import { runwayJob } from '@superseo/api/domain/runway/index';
 import { activityOf, findAccount } from '@superseo/api/placements';
 import { isConnectorError } from '@superseo/connectors';
 import { json } from '@superseo/db';
-import { sql } from 'kysely';
 import type { WriteContext } from '../api.ts';
 import type { JobContext } from '../context.ts';
+import type { Later } from '../define.ts';
 import { asksOf } from '../github_jobs/reading.ts';
 import { contextFor } from '../operation-context.ts';
-import { type AccountRead, type Post, type PostsRead, readerFor, type Warning } from './networks.ts';
+import { isLater } from '../reading/session.ts';
+import { type AccountRead, type PostsRead, readerFor, type Warning } from './networks.ts';
+import { isPromotional, oursOf } from './ours.ts';
+import { readProfile, showsAll } from './profile.ts';
 import { type Held, warnAccount } from './standing.ts';
 
 export interface AccountOf {
@@ -24,56 +27,6 @@ type Account = Awaited<ReturnType<typeof findAccount>>;
 const day = 86_400_000;
 /** The share counts "the last 30 days", and an account under 30 days is new (13 section 5.5). */
 const days = 30;
-
-/** What makes a post promotional: "its text names the product or carries its link". */
-interface Ours {
-  readonly names: readonly RegExp[];
-  readonly addresses: readonly string[];
-}
-async function oursOf({ trx, orgId }: WriteContext): Promise<Ours> {
-  const { rows } = await sql<{ names: string[]; addresses: string[] }>`
-    select
-      array(select name from products where org_id = ${orgId} and state <> 'archived') as names,
-      array(
-        select url from product_sources where org_id = ${orgId} and removed_at is null and url is not null
-        union select url from links where org_id = ${orgId}
-        union select destination from links where org_id = ${orgId}
-      ) as addresses`.execute(trx);
-  const [found] = rows;
-  return {
-    names: (found?.names ?? []).map((name) => {
-      const said = name.trim().replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-      return new RegExp(String.raw`(?<![\p{L}\p{N}])${said}(?![\p{L}\p{N}])`, 'iu');
-    }),
-    addresses: [...new Set((found?.addresses ?? []).flatMap((url) => placeOf(url) ?? []))],
-  };
-}
-
-/** Hosts where everybody has a page: there an address is ours only with its path. */
-const shared =
-  /(?:^|\.)(?:github\.com|gitlab\.com|google\.com|apple\.com|microsoft\.com|mozilla\.org|npmjs\.com|pypi\.org|jetbrains\.com|notion\.site)$/;
-function placeOf(url: string): string | null {
-  if (!URL.canParse(url)) return null;
-  const { hostname, pathname } = new URL(url);
-  const host = hostname.replace(/^www\./, '');
-  const path = pathname.replace(/\/+$/, '');
-  if (!shared.test(host)) return host;
-  return path === '' ? null : `${host}${path}`.toLowerCase();
-}
-
-export function isPromotional(
-  post: Pick<Post, 'title' | 'text' | 'links'>,
-  { names, addresses }: Ours,
-): boolean {
-  const said = `${post.title}\n${post.text}`;
-  if (names.some((name) => name.test(said))) return true;
-  const shown = [said, ...post.links].join('\n').toLowerCase();
-  return addresses.some((place) => {
-    const at = shown.indexOf(place);
-    // `notcodonic.com` is another site than `codonic.com`.
-    return at !== -1 && !/[\w-]/.test(shown[at - 1] ?? ' ');
-  });
-}
 
 interface Reading {
   readonly account: AccountRead | null;
@@ -94,7 +47,7 @@ async function orNull<Answer>(ctx: JobContext, what: string, read: Promise<Answe
   }
 }
 
-const later = (...moments: readonly (string | null | undefined)[]): string | undefined => {
+const latest = (...moments: readonly (string | null | undefined)[]): string | undefined => {
   const all = moments.flatMap((one) => (one == null ? [] : [new Date(one).toISOString()]));
   return all.toSorted().at(-1);
 };
@@ -140,7 +93,7 @@ async function write(ctx: WriteContext, id: string, reading: Reading): Promise<v
   const promotional = recent.filter((post) => isPromotional(post, ours)).length;
   // A part of the posts is no share: the place would let more through than its rule allows.
   const isKnown = posts?.is_whole === true;
-  const last_post_at = later(before.last_post_at, ...recent.map(({ posted_at }) => posted_at));
+  const last_post_at = latest(before.last_post_at, ...recent.map(({ posted_at }) => posted_at));
   const { warned_at, cleared_at, community_karma } = before;
   const recent_activity = {
     ...(posts === null ? {} : { days }),
@@ -220,12 +173,15 @@ async function judge(
   });
 }
 
-export async function readActivity(ctx: JobContext, { org_id, account_id }: AccountOf): Promise<undefined> {
+export async function readActivity(
+  ctx: JobContext,
+  { org_id, account_id }: AccountOf,
+): Promise<Later | undefined> {
   const found = await ctx.inOrg(org_id, async (call) => {
     const row = await call.trx
       .selectFrom('accounts')
       .innerJoin('venues', 'venues.id', 'accounts.venue_id')
-      .select(['accounts.handle', 'accounts.github_login', 'venues.network'])
+      .select(['accounts.handle', 'accounts.github_login', 'accounts.venue_id', 'venues.network'])
       .where('accounts.org_id', '=', org_id)
       .where('accounts.id', '=', account_id)
       .where('accounts.removed_at', 'is', null)
@@ -251,6 +207,25 @@ export async function readActivity(ctx: JobContext, { org_id, account_id }: Acco
       posts: await orNull(ctx, 'posts', network.posts?.(at, since)),
       warnings: is_own ? ((await orNull(ctx, 'warnings', network.warnings?.(at, since))) ?? []) : [],
     };
+  }
+  const isAgeKnown = reading.account?.created_at != null;
+  const isListWhole = reading.posts?.is_whole === true || !showsAll(row.network);
+  if (!isAgeKnown || !isListWhole) {
+    const profile = await readProfile(ctx, { org_id, account_id, ...row });
+    if (isLater(profile)) return profile;
+    if (profile !== null) {
+      const { account, posts } = reading;
+      reading = {
+        ...reading,
+        account: {
+          created_at: account?.created_at ?? profile.created_at,
+          karma: account?.karma ?? profile.karma,
+          held: account?.held ?? null,
+        },
+        // What the page shows of the posts is worth more only where it shows all of them.
+        posts: posts === null || (profile.posts.is_whole && !posts.is_whole) ? profile.posts : posts,
+      };
+    }
   }
   await ctx.inOrg(org_id, (call) => write(contextFor(call, ctx), account_id, reading));
   return undefined;

@@ -1,12 +1,9 @@
 {
   "screens": [
     "AdminAI",
-    "AdminAbuse",
-    "AdminCustomers",
     "AdminEvaluations",
     "AdminInstructions",
     "AdminKnowledge",
-    "AdminOperations",
     "AdminRecords",
     "AdminRoutes",
     "AdminRulebook",

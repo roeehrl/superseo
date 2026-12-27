@@ -11,6 +11,7 @@ import {
   credential as blueskyCredential,
   mina,
 } from '../../../packages/connectors/test/bluesky.recordings.ts';
+import { connectors } from '../src/schedule/targets.ts';
 import { connectProvider } from '../src/testing.ts';
 import { createWorld, day, minute, outcomes, type World } from './platform_upkeep/world.ts';
 
@@ -184,6 +185,48 @@ describe('connector.health_check', () => {
       health_detail: expect.stringContaining('nothing to check'),
       last_checked_at: world.app.clock.now(),
       recent_checks: [],
+    });
+  });
+
+  describe('of a service that the platform runs itself', () => {
+    const found = (results: object[], unresponsive_engines: string[][]) => () =>
+      Response.json({ query: 'wikipedia', results, unresponsive_engines });
+    const look = async () => {
+      const id = await idOf('web_search');
+      await query("update provider_apps set recent_checks = '[]' where id = $1", [id]);
+      await world.worker.add('connector.health_check', { connector_id: id });
+      expect(outcomes(await world.workThrough(), 'connector.health_check')).toEqual(['done']);
+      return appRow(id);
+    };
+
+    it('needs no key, and names the engines that did not answer', async () => {
+      world.answer(found([{ url: 'https://a.example/', title: 'A' }], [['qwant', 'CAPTCHA']]));
+      expect(await look()).toMatchObject({
+        health: 'answering',
+        health_detail: 'It answers. These engines behind it did not: qwant (CAPTCHA)',
+        ciphertext: null,
+      });
+      const seen = await world.app.staff.admin.call('connector.get', {
+        connector_id: await idOf('web_search'),
+      });
+      expect(seen.outside).toMatchObject([{ text: expect.stringContaining('qwant (CAPTCHA)') }]);
+    });
+
+    it('fails when every engine blocks the server', async () => {
+      world.answer(found([], [['qwant', 'CAPTCHA']]));
+      expect(await look()).toMatchObject({
+        health: 'failing',
+        health_detail: 'No search engine behind web search answered: qwant (CAPTCHA)',
+      });
+    });
+
+    it('is asked by the clock, with nothing set', async () => {
+      world.answer(found([], []));
+      const id = await idOf('web_search');
+      const targets = await world.app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+        connectors(trx, world.app.clock.now()),
+      );
+      expect(targets.map(({ payload }) => payload)).toContainEqual({ connector_id: id });
     });
   });
 

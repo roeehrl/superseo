@@ -115,7 +115,7 @@ change() { # <name> [--yes]
       start_again "$name"
       echo 'What is made from now on is closed with the new key. Next: secrets.sh finish master_key'
       ;;
-    session_secret)
+    session_secret | searxng_secret)
       make_anew "$name"
       start_again "$name"
       ;;

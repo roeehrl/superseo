@@ -183,6 +183,7 @@ export function createDockerTrials(options: DockerTrialsOptions): TrialMachine {
     const end = (how: TrialEnding): TrialEnd => ({
       ...how,
       cost_micros: gateway?.spent() ?? 0,
+      model: gateway?.model() ?? null,
       duration_ms: clock.now().getTime() - began,
       steps: gateway?.steps() ?? [],
       requests: gateway?.requests() ?? [],
@@ -235,7 +236,7 @@ export function createDockerTrials(options: DockerTrialsOptions): TrialMachine {
       }
     }
 
-    try {
+    const attempt = async (): Promise<TrialEnding> => {
       await clear(name);
       await ready(agent.image, any);
       const address = await join(name);
@@ -251,6 +252,7 @@ export function createDockerTrials(options: DockerTrialsOptions): TrialMachine {
         model,
         most_micros: work.most_micros,
         costOf: work.costOf,
+        spending: work.spending,
         tooDear: () => reach('too_dear'),
       });
       const origin = `http://${address}:${gateway.port}`;
@@ -305,10 +307,10 @@ export function createDockerTrials(options: DockerTrialsOptions): TrialMachine {
 
       const put = 'mkdir -p "$(dirname "$HOME/$FILE")" && printf %s "$TEXT" > "$HOME/$FILE"';
       const written = await within(minute, ['sh', '-c', put], { FILE: file.path, TEXT: file.text }, print);
-      if (written !== 0) return end({ how: 'not_run', why: `${agent.name} could not be set up.` });
+      if (written !== 0) return { how: 'not_run', why: `${agent.name} could not be set up.` };
       if (agent.install !== '') {
         const code = await within(trialLimits.install_ms, ['sh', '-c', agent.install], {}, print);
-        if (code !== 0) return end({ how: 'not_run', why: `${agent.name} could not be installed.` });
+        if (code !== 0) return { how: 'not_run', why: `${agent.name} could not be installed.` };
       }
       // From here it is the trial: only what the design opens to it.
       gateway.setHosts(open);
@@ -317,26 +319,36 @@ export function createDockerTrials(options: DockerTrialsOptions): TrialMachine {
         one === '{instruction}' ? work.instruction : one.replaceAll('{model}', work.model),
       );
       const code = await within(trialLimits.agent_ms, argv, { ...env, [agent.key_variable]: word }, print);
-      if (code === 'too_long') return end({ how: 'too_long' });
+      if (code === 'too_long') return { how: 'too_long' };
       if (gateway.spent() === 0 && gateway.steps().length === 0) {
         const last = cut(output.trim().split('\n').at(-1) ?? '', 300);
         const why = `${agent.name} ended with ${code} before it asked its model anything${last === '' ? '.' : `: ${last}`}`;
-        return end({ how: 'not_run', why });
+        return { how: 'not_run', why };
       }
-      if (check_command === null) return end({ how: 'done', check: null });
+      if (check_command === null) return { how: 'done', check: null };
       let said = '';
       const checked = await within(trialLimits.check_ms, ['sh', '-c', check_command], {}, (text) => {
         said = `${said}${text}`.slice(-20_000);
       });
-      return end({ how: 'done', check: { passed: checked === 0, output: cut(said, 10_000, 'end') } });
+      return { how: 'done', check: { passed: checked === 0, output: cut(said, 10_000, 'end') } };
+    };
+    let how: TrialEnding;
+    try {
+      how = await attempt();
     } catch (error) {
-      if (limit !== null) return end({ how: limit });
-      if (signal.aborted) return end({ how: 'interrupted' });
-      throw error;
+      if (limit !== null) how = { how: limit };
+      else if (signal.aborted) how = { how: 'interrupted' };
+      else throw error;
     } finally {
-      await gateway?.close();
-      await clear(name);
+      try {
+        // The compiler does not see that `attempt` has set it.
+        await (gateway as Gateway | null)?.close();
+      } finally {
+        await clear(name);
+      }
     }
+    // Only now is every call counted, the ones that were broken off as well.
+    return end(how);
   }
   return { run };
 }

@@ -41,11 +41,11 @@ const campaignOf = (record: Row): Row => {
 const lookAround: Rule = async (event, about, kit) => {
   const hand = hands(kit);
   const of = { product_id: about.productId };
-  const runs = rowsOf((await read(kit, 'run.list', { ...of, started_after: event.at }))?.data);
+  const runs = await readAll(kit, 'run.list', { ...of, started_after: event.at });
   if (runs.some(({ agent_type }) => agent_type === 'researcher')) return 'settled';
   const product = (await read(kit, 'product.get', of))?.data ?? null;
   const profile = (await read(kit, 'product.profile_get', of))?.data ?? null;
-  const sources = rowsOf((await read(kit, 'source.list', of))?.data);
+  const sources = await readAll(kit, 'source.list', of);
   for (const source of sources) {
     const engine = engineOf[String(source.kind)];
     if (engine === undefined || source.read_state === 'failed') continue;
@@ -72,7 +72,7 @@ const lookAround: Rule = async (event, about, kit) => {
  */
 const learnSource: Rule = async (event, about, kit) => {
   const { id } = event.record;
-  const sources = rowsOf((await read(kit, 'source.list', { product_id: about.productId }))?.data);
+  const sources = await readAll(kit, 'source.list', { product_id: about.productId });
   if (sources.find((source) => source.id === id)?.read_state !== 'pending') return 'settled';
   const hand = hands(kit);
   await hand.call('product.learn', { product_id: about.productId, source_id: id }, ['state']);
@@ -82,9 +82,10 @@ const learnSource: Rule = async (event, about, kit) => {
 /** The next source that came in while this Learner read others. */
 async function readWhatWaits(ended: Row, about: RunAbout, kit: RunKit) {
   const since = Date.parse(textOf(ended, 'started_at') ?? '');
-  const sources = rowsOf(
-    (await read(kit, 'source.list', { product_id: about.productId, read_states: ['pending'] }))?.data,
-  );
+  const sources = await readAll(kit, 'source.list', {
+    product_id: about.productId,
+    read_states: ['pending'],
+  });
   // One that was there and could not be read says so itself, and is not tried for ever.
   const next = sources.find((source) => Date.parse(textOf(rowOf(source, 'added'), 'at') ?? '') > since);
   if (next === undefined) return 'settled' as const;
@@ -102,9 +103,10 @@ const planWhenAllAreBack: Rule = async (event, about, kit) => {
   const product = (await read(kit, 'product.get', of))?.data ?? null;
   if (textOf(product, 'state') !== 'planning') return 'settled';
   const since = textOf(product, 'state_changed_at');
-  const listed = rowsOf(
-    (await read(kit, 'run.list', { ...of, ...(since === null ? {} : { started_after: since }) }))?.data,
-  );
+  const listed = await readAll(kit, 'run.list', {
+    ...of,
+    ...(since === null ? {} : { started_after: since }),
+  });
   const runs = listed.filter(({ agent_type }) =>
     ['auditor', 'researcher', 'planner'].includes(String(agent_type)),
   );
@@ -277,11 +279,11 @@ const keepTheNo: Rule = async (event, about, kit) => {
 
 /** What had not left was cancelled. Each item is asked for again, and then the model plans the other scopes. */
 const askAgain: Rule = async (event, _about, kit) => {
-  const listed = await read(kit, 'standing.release_list', {
+  const listed = await readAll(kit, 'standing.release_list', {
     standing_approval_id: event.record.id,
     state: 'cancelled',
   });
-  for (const item of rowsOf(listed?.data)) {
+  for (const item of listed) {
     const { draft_version_id, account_id = null, route = null } = item;
     const record = rowOf(item, 'record');
     if (record?.kind === 'sequence') await kit.call('outreach.sequence_start', { sequence_id: record.id });
@@ -308,9 +310,7 @@ const takeBack: Rule = async (event, about, kit) => {
   const by = kind === 'plan_item' ? { plan_item_id: id } : kind === 'campaign' ? { campaign_id: id } : null;
   // A revision changed a campaign, which has to go back to what it was. The other records leave nothing to undo.
   if (by === null) return kind === 'revision' ? 'model' : 'settled';
-  const tasks = rowsOf(
-    (await read(kit, 'task.list', { product_id: about.productId, ...by, limit: 100 }))?.data,
-  );
+  const tasks = await readAll(kit, 'task.list', { product_id: about.productId, ...by });
   const hand = hands(kit);
   for (const { id: task_id, state } of tasks) {
     if (['done', 'skipped', 'not_posted', 'cancelled'].includes(String(state))) continue;
@@ -418,14 +418,10 @@ const afterReply: Rule = async (event, about, kit) => {
 };
 
 const endItsStanding: Rule = async (event, about, kit) => {
-  const standing = rowsOf(
-    (
-      await read(kit, 'standing.list', {
-        product_id: about.productId,
-        states: ['active', 'paused', 'proposed'],
-      })
-    )?.data,
-  );
+  const standing = await readAll(kit, 'standing.list', {
+    product_id: about.productId,
+    states: ['active', 'paused', 'proposed'],
+  });
   const hand = hands(kit);
   for (const row of standing) {
     if (row.campaign_id !== event.record.id) continue;
@@ -566,7 +562,7 @@ export const daily = async (_schedule: string, about: RunAbout, kit: RunKit) => 
   if (share === undefined || now === null || before === null || before <= 0 || now >= before)
     return 'model' as const;
   const setAt = Date.parse(String(share.created_at));
-  for (const row of rowsOf((await read(kit, 'standing.list', { ...of, states: ['active'] }))?.data)) {
+  for (const row of await readAll(kit, 'standing.list', { ...of, states: ['active'] })) {
     // Once for one directive.
     if (Date.parse(textOf(row, 'tightened_at') ?? textOf(row, 'given_at') ?? '') >= setAt) continue;
     const caps = rowOf(row, 'caps');

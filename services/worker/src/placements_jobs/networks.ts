@@ -1,8 +1,10 @@
 /**
  * How each network with an API shows a post of ours, the thread under it, and an account with what it posted
  * lately. Chapter 13 sections 4.3, 5.5, 5.9 and 5.10. Every network answers in the same few words, so that the jobs
- * know none of them. A place that is not here is read as its public page (`page.ts`).
+ * know none of them. A place that is not here is read as its public page (`page.ts`, `thread-page.ts`,
+ * `profile.ts`).
  */
+import { isConnectorError } from '@superseo/connectors';
 import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import { UnreadableError } from '../collecting/index.ts';
@@ -94,7 +96,7 @@ function authorOf(who: {
 }
 
 /** `u/dana`, `@dana` and `dana` are one account, and so is `dana@social.example` on her own server. */
-const plainName = (name: string): string =>
+export const plainName = (name: string): string =>
   name
     .trim()
     .replace(/^\/?u\//i, '')
@@ -280,20 +282,25 @@ const pagedShape = z.object({
   next_cursor: z.string().nullish(),
   more_under: z.array(z.unknown()).nullish(),
 });
+/** `more_under`: the posts that have more answers than came with them. */
+async function pagedReplies(at: Where, list: 'replies' | 'posts', given: object) {
+  const more_under: unknown[] = [];
+  const { posts, is_whole } = await pages(async (cursor) => {
+    const read = await at.ask('thread', { ...given, ...(cursor === null ? {} : { cursor }) }, pagedShape);
+    const { [list]: found } = read;
+    if (found == null) throw new UnreadableError(`The answer has no ${list}`);
+    more_under.push(...(read.more_under ?? []));
+    return { posts: found, next: read.next_cursor ?? null };
+  });
+  return { posts, is_whole, more_under };
+}
 const pagedThread =
   (list: 'replies' | 'posts', args: (at: Where) => object | null) =>
   async (at: Where): Promise<ThreadRead | null> => {
     const given = args(at);
     if (given === null) return null;
-    let isCut = false;
-    const { posts, is_whole } = await pages(async (cursor) => {
-      const read = await at.ask('thread', { ...given, ...(cursor === null ? {} : { cursor }) }, pagedShape);
-      const { [list]: found } = read;
-      if (found == null) throw new UnreadableError(`The answer has no ${list}`);
-      if (read.more_under != null && read.more_under.length > 0) isCut = true;
-      return { posts: found, next: read.next_cursor ?? null };
-    });
-    return { replies: posts, is_whole: is_whole && !isCut };
+    const { posts, is_whole, more_under } = await pagedReplies(at, list, given);
+    return { replies: posts, is_whole: is_whole && more_under.length === 0 };
   };
 
 const statusOf = ({ provider_ref, url }: Where): string | null =>
@@ -415,10 +422,37 @@ const stack_exchange: Network = {
   thread: wholeThread(({ url }) => ({ ref: url }), ['truncated']),
 };
 
+/** So many comments of one launch are opened for the answers under them in one reading. */
+const mostOpened = 60;
 const product_hunt: Network = {
   reads_as: 'nobody',
   look: looksBy(({ url }) => url),
-  thread: pagedThread('replies', ({ url }) => ({ ref: url })),
+  /** A page of comments holds the newest three answers of each, so the others are asked for comment by comment. */
+  async thread(at) {
+    const first = await pagedReplies(at, 'replies', { ref: at.url });
+    const found = new Map(first.posts.map((post) => [post.ref, post]));
+    const wanted = new Set(z.array(z.string()).parse(first.more_under));
+    let { is_whole } = first;
+    let opened = 0;
+    // What is added while it is walked is walked too.
+    for (const ref of wanted) {
+      if (opened === mostOpened) {
+        is_whole = false;
+        break;
+      }
+      opened += 1;
+      try {
+        const under = await pagedReplies(at, 'replies', { ref });
+        for (const post of under.posts) if (!found.has(post.ref)) found.set(post.ref, post);
+        for (const more of z.array(z.string()).parse(under.more_under)) wanted.add(more);
+        is_whole &&= under.is_whole;
+      } catch (error) {
+        // It was taken away between the two questions, and its answers with it.
+        if (!isConnectorError(error) || error.kind !== 'not_found') throw error;
+      }
+    }
+    return { replies: [...found.values()], is_whole };
+  },
   account: readsAccount(named),
   // It lists the launches of an account and not its comments, so no share can be worked out of them.
 };

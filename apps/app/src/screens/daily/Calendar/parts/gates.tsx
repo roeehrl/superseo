@@ -4,7 +4,20 @@ import { stateWord } from '@superseo/i18n';
 import { ActButton, ListReading } from '@superseo/screens/answer';
 import type { Act } from '@superseo/screens/data';
 import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Badge, Card, Chip, Empty, Field, Input, List, ListRow, Row, Stack, Text } from '@superseo/ui';
+import {
+  Badge,
+  Card,
+  Chip,
+  Empty,
+  Field,
+  Heading,
+  Input,
+  List,
+  ListRow,
+  Row,
+  Stack,
+  Text,
+} from '@superseo/ui';
 import { useState } from 'react';
 import { type Calendar, type Gate, noonOf } from './days.ts';
 
@@ -116,23 +129,28 @@ function Held({ data, product_id }: { data: Calendar; product_id: string | undef
       {(items) => {
         const others = items.filter(({ id }) => !shown.has(id));
         return others.length === 0 ? null : (
-          <List label={t('calendar.gate.held')}>
-            {others.map(({ id, title, held_reason, due_date }, index) => (
-              <ListRow
-                key={id}
-                anchor={`held-${id}`}
-                title={title}
-                meta={t('calendar.gate.planned', { day: format.day(noonOf(due_date)) })}
-                last={index === others.length - 1}
-              >
-                {held_reason === null ? null : (
-                  <Text size="small" tone="dim">
-                    {held_reason}
-                  </Text>
-                )}
-              </ListRow>
-            ))}
-          </List>
+          <Stack gap={0}>
+            <Row padX={16} padY={8}>
+              <Heading level={3}>{t('calendar.gate.held')}</Heading>
+            </Row>
+            <List label={t('calendar.gate.held')}>
+              {others.map(({ id, title, held_reason, due_date }, index) => (
+                <ListRow
+                  key={id}
+                  anchor={`held-${id}`}
+                  title={title}
+                  meta={t('calendar.gate.planned', { day: format.day(noonOf(due_date)) })}
+                  last={index === others.length - 1}
+                >
+                  {held_reason === null ? null : (
+                    <Text size="small" tone="dim">
+                      {held_reason}
+                    </Text>
+                  )}
+                </ListRow>
+              ))}
+            </List>
+          </Stack>
         );
       }}
     </ListReading>

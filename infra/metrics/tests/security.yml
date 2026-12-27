@@ -83,6 +83,8 @@ tests:
     interval: 30s
     input_series:
       - { series: 'superseo_log_alert_last_seconds{service="worker", alert="send_unknown", level="warn"}', values: '_x5 120x200' }
+      # It has a rule of its own, in outward.yml.
+      - { series: 'superseo_log_alert_last_seconds{service="worker", alert="own_instance_failing", level="warn"}', values: '_x5 120x200' }
     promql_expr_test:
       - { expr: 'count(ALERTS{alertname="LoggedWarning", alertstate="firing"})', eval_time: 2m, exp_samples: [] }
       - { expr: 'count(ALERTS{alertname="LoggedWarning", alertstate="firing"})', eval_time: 1h2m, exp_samples: [] }

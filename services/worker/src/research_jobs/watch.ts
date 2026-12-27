@@ -13,6 +13,7 @@ import { isLater } from '../reading/index.ts';
 import { editOf, howToEdit, type Known, knownIn, readItem, sayItem, wordsSchema } from './items.ts';
 import { gather, report } from './loop.ts';
 import { dayOf, runIdOf } from './model.ts';
+import { keepSources } from './pages.ts';
 import { placesOfChange, queueVenueChecks, readPlaces } from './places.ts';
 import { hasProposed, propose } from './proposals.ts';
 import { searchFailed } from './search.ts';
@@ -47,17 +48,22 @@ ${howToQuote} Every outcome except "cannot_tell" has at least one, and that of "
 
 /**
  * The design keeps no link from an item to the change it depends on. An item depends on it where it rests on a page
- * on which the change is announced.
+ * on which the change is announced. `since` is the day from which a reading knows of it: the announced one, or an
+ * earlier one on which it was seen to have happened.
  */
-async function reviewDependents(call: PortCall<Trx>, { item, sources }: Known): Promise<number> {
+async function reviewDependents(
+  call: PortCall<Trx>,
+  { item, sources }: Known,
+  since: string,
+): Promise<number> {
   const urls = sources.map(({ url }) => url);
   const { rows } = await sql<{ id: string }>`
     select k.id from knowledge_items k where k.id <> ${item.id}::uuid and k.state in ('live', 'due')
       and exists (select from knowledge_sources s where s.item_id = k.id and s.url = any (${urls}::text[]))
       -- One that was read on the day or after it has been reviewed.
-      and coalesce((k.last_verified_at at time zone 'UTC')::date < ${item.effective_on}::date, true)
+      and coalesce((k.last_verified_at at time zone 'UTC')::date < ${since}::date, true)
       and not exists (select from learning_proposals p where p.org_id is null and p.origin = 'verify'
-        and p.knowledge_item_id = k.id and (p.created_at at time zone 'UTC')::date >= ${item.effective_on}::date)
+        and p.knowledge_item_id = k.id and (p.created_at at time zone 'UTC')::date >= ${since}::date)
     order by k.id`.execute(call.trx);
   for (const { id } of rows) {
     await call.enqueue({
@@ -67,7 +73,7 @@ async function reviewDependents(call: PortCall<Trx>, { item, sources }: Known): 
     });
   }
   const places = placesOfChange({ title: item.title, urls }, await readPlaces(call.trx)).filter(
-    ({ checked_at }) => checked_at === null || dayOf(checked_at) < (item.effective_on ?? ''),
+    ({ checked_at }) => checked_at === null || dayOf(checked_at) < since,
   );
   const names = places.map(({ name }) => name);
   return rows.length + (await queueVenueChecks(call, names, places, 'dated_change'));
@@ -81,12 +87,13 @@ export async function watch(ctx: JobContext, id: string): Promise<Later | undefi
     return undefined;
   const runId = runIdOf(ctx);
   const today = dayOf(ctx.now);
-  const hasCome = item.effective_on <= today;
+  const { effective_on } = item;
+  const hasCome = effective_on <= today;
   const isDone = await ctx.asPlatform(async (call) => {
     if (await hasProposed(contextFor(call, ctx), runId)) return true;
     // Before a model is asked, so that a page that does not answer holds no review back.
     if (hasCome) {
-      const queued = await reviewDependents(call, known);
+      const queued = await reviewDependents(call, known, effective_on);
       ctx.log.info({ knowledge_item_id: id, queued }, 'What depends on the dated change is read again');
     }
     return false;
@@ -118,11 +125,22 @@ export async function watch(ctx: JobContext, id: string): Promise<Later | undefi
   const read = sourcesOf(gathered, standing(gathered, said.quotes));
   if (said.outcome === 'cannot_tell' || read.length === 0) return undefined;
 
+  if (said.outcome !== 'as_announced') {
+    const urls = read.map(({ url }) => url);
+    await keepSources(ctx, runId, gathered.pages.values(), urls);
+  }
   await ctx.asPlatform(async (call) => {
     const write = contextFor(call, ctx);
     if (await hasProposed(write, runId)) return;
     const now = await knownIn(write, id);
     if (now === null || now.item.state === 'retired' || now.item.version !== item.version) return;
+    // "A dated change arrives early: items and entries that depend on it go to review at once" (16 section 20). Once
+    // for each proposal that says so: the change is seen again every day until somebody decides about it.
+    const arrived = async (proposalId: string | null): Promise<void> => {
+      if (proposalId === null || hasCome) return;
+      const queued = await reviewDependents(call, now, today);
+      ctx.log.info({ knowledge_item_id: id, queued }, 'The dated change came early');
+    };
     const about = { knowledge_item_id: id, based_on_version: item.version };
     const base = {
       kind: 'dated_change',
@@ -139,13 +157,18 @@ export async function watch(ctx: JobContext, id: string): Promise<Later | undefi
       if (said.new_date === null || !isDate(said.new_date)) return;
       const edit = editOf(now, { ...said.new_words, effective_on: said.new_date }, read);
       if (edit?.values.effective_on === undefined) return;
-      await propose(write, {
+      const proposed = await propose(write, {
         ...base,
         changes: [{ action: 'edit', ...about, values: edit.values, sources: edit.sources }],
       });
+      if (said.new_date <= today) await arrived(proposed);
     } else {
       const reason = said.outcome === 'happened' ? 'dated_change_arrived' : 'rule_changed';
-      await propose(write, { ...base, changes: [{ action: 'retire', ...about, reason, replaced_by: null }] });
+      const proposed = await propose(write, {
+        ...base,
+        changes: [{ action: 'retire', ...about, reason, replaced_by: null }],
+      });
+      if (said.outcome === 'happened') await arrived(proposed);
     }
   });
   return undefined;

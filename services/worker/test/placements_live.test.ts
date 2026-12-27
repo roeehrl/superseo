@@ -1,8 +1,12 @@
 import { people } from '@superseo/api/testing';
 import { json } from '@superseo/db';
 import { buildApproval, buildLink, buildStandingApproval } from '@superseo/testing/builders/draft';
+import { buildProductSource } from '@superseo/testing/builders/product';
+import { buildSitePage } from '@superseo/testing/builders/search_answers';
+import { buildAccount } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { showsChange } from '../src/placements_jobs/pull-request.ts';
 import { webPage } from '../src/testing.ts';
 import { answerWith, createWorld, day, hour, minute, org_id, story, type World } from './placements/world.ts';
 
@@ -272,6 +276,51 @@ describe('a post that was live', () => {
     ]);
   });
 
+  test('has its second look a day later again when nobody could look, and long after the last timer', async () => {
+    const { id } = await live({
+      created_at: world.ago(29 * day),
+      posted_at: world.ago(29 * day),
+      missed_checks: 1,
+      first_missed_at: world.ago(day),
+      next_check_at: null,
+    });
+    world.put('hacker-news.firebaseio.com/v0/item/4001.json', () => answerWith({}, 503));
+    await check(id);
+    for (let tries = 0; tries < 6 && (await row(id)).next_check_at === null; tries += 1) {
+      await world.app.clock.advance(3 * hour);
+      await world.moving(world.worker.work());
+    }
+    const after = await row(id);
+    expect(after).toMatchObject({ state: 'live', missed_checks: 1, last_checked_at: world.now() });
+    expect(after.next_check_at).toEqual(new Date(world.now().getTime() + day));
+    world.shows(null);
+    await world.app.clock.advance(day);
+    await check(id);
+    expect(await row(id)).toMatchObject({ state: 'removed' });
+  });
+
+  test('is a question to a person when four looks in a row said nothing', async () => {
+    const { id } = await live({
+      missed_checks: 1,
+      first_missed_at: world.ago(5 * day),
+      next_check_at: null,
+      venue_id: world.forum.id,
+      url: 'https://forum.example/t/5',
+    });
+    world.browser.serve(
+      'https://forum.example/t/5',
+      webPage('https://forum.example/t/5', 'Down', { status: 502 }),
+    );
+    for (let look = 0; look < 4; look += 1) {
+      await check(id);
+      await world.app.clock.advance(day);
+    }
+    expect(await row(id)).toMatchObject({ state: 'live', missed_checks: 1 });
+    expect(await world.tasksAbout('placement', id)).toMatchObject([
+      { title: 'Can you see the post on Forum?', state: 'needs_person' },
+    ]);
+  });
+
   test('starts to count again once it was seen', async () => {
     const { id } = await live();
     world.shows(null);
@@ -333,6 +382,142 @@ describe('a place without an API', () => {
   });
 });
 
+describe('a page and the name of the account', () => {
+  const url = 'https://forum.example/t/8';
+  const as = async (handle: string, values: object = {}) => {
+    const { id: account_id } = await buildAccount(world.app.build, {
+      org_id,
+      venue_id: world.forum.id,
+      handle,
+    });
+    return world.post({ venue_id: world.forum.id, url, account_id, ...values });
+  };
+  const live = () => ({ state: 'live', verified_by: 'listener', live_verified_at: world.now() });
+  const serve = (words: string) =>
+    world.browser.serve(url, webPage(url, `<html><body><p>${words}</p></body></html>`));
+
+  test('that stands inside another word is no sighting', async () => {
+    const { id } = await as('dana');
+    serve('How to fold bandanas at home, in nine steps.');
+    await check(id);
+    expect(await row(id)).toMatchObject({ state: 'recorded', missed_checks: 1, live_text: null });
+  });
+
+  test('that somebody else wrote does not keep a post that is gone', async () => {
+    const { app } = world;
+    const { id } = await as('maker_five', { ...live(), route: 'api' });
+    serve('whatever maker_five said was deleted, good.');
+    await check(id);
+    expect(await row(id)).toMatchObject({ state: 'live', missed_checks: 1 });
+    await app.clock.advance(day);
+    await check(id);
+    expect(await row(id)).toMatchObject({ state: 'removed' });
+  });
+
+  test('says too little of a post that a person may have written anew', async () => {
+    const { id } = await as('maker_six');
+    serve('maker_six wrote about something of their own here.');
+    await check(id);
+    const after = await row(id);
+    expect(after).toMatchObject({ state: 'recorded', missed_checks: 0 });
+    expect((after.checks as { note: string }[])[0]?.note).toContain('names the account');
+  });
+});
+
+describe('a place that nobody can read from outside', () => {
+  const url = 'https://forum.example/members/9';
+  const looks = async (id: string) => {
+    for (const wait of [10 * minute, 2 * hour, 22 * hour, 24 * hour]) {
+      await world.app.clock.advance(wait);
+      await check(id);
+    }
+  };
+  // The robots.txt is read once for a run of a job, so this one holds for the whole site.
+  const close = () =>
+    world.browser.serve(
+      'https://forum.example/robots.txt',
+      webPage('https://forum.example/robots.txt', 'User-agent: *\nDisallow: /members/', {
+        content_type: 'text/plain',
+      }),
+    );
+
+  test('is live by the word of the person who posted there', async () => {
+    close();
+    const { id } = await world.post({
+      venue_id: world.forum.id,
+      url,
+      posted_by: people.lin.membershipId,
+    });
+    await looks(id);
+    expect(await row(id)).toMatchObject({
+      state: 'live',
+      verified_by: 'person',
+      verified_by_member: people.lin.membershipId,
+      live_verified_at: world.now(),
+      missed_checks: 0,
+    });
+    expect(await world.eventsOf(id)).toEqual(['placement.live']);
+    expect(await world.tasksAbout('placement', id)).toEqual([]);
+  });
+
+  test('is asked about once where the platform sent the post', async () => {
+    close();
+    const { id } = await world.post({ venue_id: world.forum.id, url, route: 'browser' });
+    await looks(id);
+    expect(await row(id)).toMatchObject({ state: 'recorded', verified_by: null });
+    const asked = await world.tasksAbout('placement', id);
+    expect(asked).toMatchObject([
+      { kind: 'communities.standing_check', title: 'Can you see the post on Forum?', state: 'needs_person' },
+    ]);
+    await world.query(sql`update tasks set state = 'cancelled', cancel_reason = 'Seen'
+      where record_id = ${id}`);
+    await world.app.clock.advance(5 * day);
+    await check(id);
+    expect(await world.tasksAbout('placement', id)).toHaveLength(1);
+  });
+});
+
+describe('a form that was sent to a directory', () => {
+  const url = 'https://forum.example/tools/pad';
+  const fields = {
+    name: 'Pad',
+    tagline: 'Notes that work without a network',
+    description: 'Pad keeps every note on your own machine and opens in a blink.',
+    category: 'Writing',
+  };
+  const listed = async () => {
+    const made = await world.post({ venue_id: world.forum.id, url, route: 'browser' });
+    await world.query(sql`update draft_versions set body = null, fields = ${JSON.stringify(fields)}::jsonb
+      where id = ${made.version.id}`);
+    return made.id;
+  };
+  const page = (tagline: string, description: string) =>
+    webPage(
+      url,
+      `<html><body><h1>Pad</h1><p>${tagline}</p><h2>About this tool</h2><p>${description}</p><p>Listed in <a href="/c">Writing</a></p></body></html>`,
+    );
+
+  test('is as it was approved when each answer stands on the page', async () => {
+    const id = await listed();
+    world.browser.serve(url, page(fields.tagline, fields.description));
+    await check(id);
+    expect(await row(id)).toMatchObject({
+      state: 'live',
+      differs_from_approved: false,
+      live_text: `${fields.tagline}\n${fields.description}`,
+    });
+    expect(await world.tasksAbout('placement', id)).toEqual([]);
+  });
+
+  test('is marked when an answer is another one, and nobody is asked for what was cut out of a page', async () => {
+    const id = await listed();
+    world.browser.serve(url, page('The best notes of the year', fields.description));
+    await check(id);
+    expect(await row(id)).toMatchObject({ state: 'live', differs_from_approved: true });
+    expect(await world.tasksAbout('placement', id)).toEqual([]);
+  });
+});
+
 describe('a network that does not answer', () => {
   test('is asked again when it is down, waited for when it says so, and gives up with the record told', async () => {
     const down = await world.post();
@@ -379,7 +564,9 @@ describe('a pull request', () => {
     const { id } = await pull({ pr_state: 'open' });
     await world.worker.add('placement.check_live', { org_id, placement_id: id });
     const ends = await world.moving(world.worker.work());
-    expect(ends.map(({ kind }) => kind)).toEqual(['placement.check_live', 'collect.list_pull_request']);
+    const kinds = ends.map(({ kind }) => kind);
+    expect(kinds).toContain('collect.list_pull_request');
+    expect(kinds.filter((kind) => kind === 'placement.check_live')).toHaveLength(1);
     expect((await row(id)).state).toBe('recorded');
   });
 
@@ -391,5 +578,78 @@ describe('a pull request', () => {
     const closed = await pull({ pr_state: 'closed', state: 'removed', removed_at: world.now() });
     await check(closed.id);
     expect((await row(closed.id)).checks).toEqual([]);
+  });
+
+  test('is live only when the site shows its change, and then the engines are told', async () => {
+    const { app } = world;
+    const address = 'https://pad.example/pricing';
+    const source = await buildProductSource(app.build, {
+      org_id,
+      product_id: world.pad.id,
+      url: 'https://pad.example',
+      indexnow_key: 'a1b2c3d4e5f6a7b8',
+    });
+    await buildSitePage(app.build, {
+      org_id,
+      product_id: world.pad.id,
+      url: address,
+      repo_path: 'content/pricing.md',
+    });
+    const { version } = await world.post();
+    await world.query(sql`delete from placements where org_id = ${org_id}`);
+    const change = [
+      {
+        path: 'content/pricing.md',
+        before: '# Pricing\n\nPad costs four dollars a month.\n',
+        after: '# Pricing\n\nPad is free for one person and costs four dollars for a team.\n',
+      },
+    ];
+    await world.query(sql`update draft_versions set change_set = ${JSON.stringify(change)}::jsonb
+      where id = ${version.id}`);
+    const { id } = await pull({ route: 'pull_request', pr_state: 'merged', draft_version_id: version.id });
+    const serve = (words: string) =>
+      world.browser.serve(
+        address,
+        webPage(address, `<html><body><h1>Pricing</h1><p>${words}</p></body></html>`),
+      );
+    serve('Pad costs four dollars a month.');
+    await check(id);
+    const waits = await row(id);
+    expect(waits).toMatchObject({ state: 'recorded', missed_checks: 0, verified_by: null });
+    expect(waits.next_check_at).toEqual(new Date(world.now().getTime() + 10 * minute));
+    expect((waits.checks as { note: string }[])[0]?.note).toContain('does not show it yet');
+    expect(await world.worker.queued('send.indexnow')).toEqual([]);
+
+    await app.clock.advance(2 * day);
+    await check(id);
+    await check(id);
+    expect(await world.tasksAbout('placement', id)).toMatchObject([
+      { title: 'Was pull request 7 published?', state: 'needs_person' },
+    ]);
+
+    serve('Pad is <b>free</b> for one person and costs four dollars for a team.');
+    await world.worker.add('placement.check_live', { org_id, placement_id: id });
+    const ends = await world.moving(world.worker.work());
+    expect(ends.map(({ kind }) => kind)).toContain('send.indexnow');
+    const after = await row(id);
+    expect(after).toMatchObject({ state: 'live', verified_by: 'listener' });
+    expect(after.indexnow_notices).toMatchObject([{ source_id: source.id, urls: [address] }]);
+  });
+
+  test.each([
+    ['a line of a page', '<p>New words for all</p>', '<p>Old words for all</p>', 'New words for all', true],
+    ['the page before', '<p>New words for all</p>', '<p>Old words for all</p>', 'Old words for all', false],
+    ['a title in the head', 'title: "Notes for teams"', 'title: "Notes"', 'x Notes for teams y', true],
+    ['a part that was taken out', 'Kept line here', 'Kept line here\nGone line here', 'Kept line here', true],
+    [
+      'a part that is still there',
+      'Kept line here',
+      'Kept line here\nGone line here',
+      'Gone line here',
+      false,
+    ],
+    ['a program', 'const a = 2;', 'const a = 1;', 'Whatever', null],
+  ])('%s', (_what, after, before, shown, answer) => {
+    expect(showsChange(shown, [{ before, after }])).toBe(answer);
   });
 });

@@ -9,14 +9,14 @@
  * a count never takes it for a stop. The place where an install stopped becomes a task for the repository.
  */
 import { raiseTask } from '@superseo/api/machines';
-import type { TrialAgent } from '@superseo/api-contract/ops/main/source';
 import { orgFileKey } from '@superseo/api-contract/ports';
-import { costOf, dayOf, loadModels, readBudgets } from '@superseo/llm';
+import { costOf, dayOf, type KnownModels, loadModels } from '@superseo/llm';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import { trialAgents, trialMostMicros } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import { defineJob, GiveUpError, later } from '../define.ts';
+import { keepSpending, moneyLeft } from '../models_and_tests_jobs/trial-ledger.ts';
 import type { TrialEnd, Usage } from '../models_and_tests_jobs/trial-machine.ts';
 import { pickOf, placeOf } from '../models_and_tests_jobs/trial-result.ts';
 
@@ -36,6 +36,11 @@ const leastMicros = 100_000;
 
 /** Asks for a trial of each agent, for the month or for the release. */
 async function askForAll(ctx: JobContext, { org_id, product_id, release_tag }: Payload): Promise<void> {
+  if (ctx.trials === undefined) {
+    // Rows that all say the same of this platform would tell nobody anything about the product.
+    ctx.log.warn({ product_id }, 'This platform has no machine for trials, so none is asked for');
+    return;
+  }
   const agents = await ctx.inOrg(org_id, ({ trx }) => trialAgents(trx));
   const why = release_tag ?? ctx.now.toISOString().slice(0, 7);
   for (const agent of agents) {
@@ -51,39 +56,25 @@ async function askForAll(ctx: JobContext, { org_id, product_id, release_tag }: P
   }
 }
 
+interface Prices {
+  readonly models: KnownModels;
+  readonly costOf: (model: string, usage: Usage) => number;
+}
 /** What a call costs, by the prices of the platform. One that has no price there counts as the dearest of all. */
-async function priceList(
-  ctx: JobContext,
-  agent: TrialAgent,
-): Promise<((m: string, u: Usage) => number) | null> {
+async function priceList(ctx: JobContext, provider: string): Promise<Prices | null> {
   const models = await ctx.asPlatform(({ trx }) => loadModels(trx));
   const moment = { isBatch: false, day: dayOf(ctx.now) };
   const all = [...models.values()].filter(({ capabilities }) => !capabilities.embeddings);
   const probe: Usage = { input: 1_000_000, output: 1_000_000, cacheRead: 0, cacheWrite: 0, reasoning: 0 };
   if (all.every(({ prices }) => costOf(prices, probe, moment) === null)) return null;
-  const provider = agent.key_of.toLowerCase();
-  return (name, usage) => {
-    const known = models.get(`${provider}/${name}`);
-    const cost = known === undefined ? null : costOf(known.prices, usage, moment);
-    return cost ?? Math.max(...all.map(({ prices }) => costOf(prices, usage, moment) ?? 0));
+  return {
+    models,
+    costOf(name, usage) {
+      const known = models.get(`${provider}/${name}`);
+      const cost = known === undefined ? null : costOf(known.prices, usage, moment);
+      return cost ?? Math.max(...all.map(({ prices }) => costOf(prices, usage, moment) ?? 0));
+    },
   };
-}
-
-/** What the organization may still spend here. Trials are in no ledger of calls, so they are counted beside it. */
-async function moneyLeft(ctx: JobContext, { org_id, product_id }: Payload): Promise<number> {
-  return ctx.inOrg(org_id, async ({ trx }) => {
-    const of = { orgId: org_id, productId: product_id, campaignId: null, runId: null };
-    let left = Number.POSITIVE_INFINITY;
-    for (const { subject, amountMicros, spentMicros, periodStart } of await readBudgets(trx, of)) {
-      const { rows } = await sql<{ spent: string }>`
-        select coalesce(sum(t.cost_micros), 0) as spent from agent_trials t
-        join organizations o on o.id = t.org_id
-        where t.org_id = ${org_id} and (${subject !== 'product'} or t.product_id = ${product_id})
-          and t.created_at >= ${periodStart}::date::timestamp at time zone o.time_zone`.execute(trx);
-      left = Math.min(left, amountMicros - spentMicros - Number(rows[0]?.spent ?? 0));
-    }
-    return left;
-  });
 }
 
 const read = (ctx: JobContext, { org_id, product_id, trial_id }: Named) =>
@@ -145,9 +136,10 @@ function transcriptOf({ trial }: Found, end: TrialEnd): string {
     end.how === 'done' && end.check !== null
       ? [`${end.check.passed ? 'It passed.' : 'It did not pass.'}`, end.check.output]
       : ['It was not run.'];
+  const model = end.model ?? trial.model;
   return [
     `Told: ${trial.instruction}`,
-    `Agent: ${trial.agent}${trial.model === '' ? '' : `, ${trial.model}`}, in ${trial.image}`,
+    `Agent: ${trial.agent}${model === '' ? '' : `, ${model}`}, in ${trial.image}`,
     '',
     '== What it did ==',
     ...steps,
@@ -213,12 +205,15 @@ async function keepTranscript(ctx: JobContext, found: Found, end: TrialEnd): Pro
   return file_id;
 }
 
+/** Which model it was, since a new version can turn a pick over. What was asked for stands where none answered. */
+const modelOf = ({ model }: TrialEnd) => (model === null ? {} : { model });
+
 /** Ends a trial that says nothing about the product. */
 const fail = (
   ctx: JobContext,
   { org_id, trial_id }: Named,
   why: string,
-  more: { cost_micros?: number } = {},
+  more: { cost_micros?: number; model?: string } = {},
 ) =>
   ctx.inOrg(org_id, ({ trx }) =>
     trx
@@ -253,6 +248,7 @@ async function finish(ctx: JobContext, found: Found, end: TrialEnd, cost_micros:
         result,
         stopped_at,
         cost_micros,
+        ...modelOf(end),
         duration_ms: end.duration_ms,
         finished_at: ctx.clock.now(),
       })
@@ -292,11 +288,15 @@ async function runTrial(ctx: JobContext, given: Named) {
   if (trials === undefined) return void (await fail(ctx, given, 'The platform has no machine for trials.'));
   if (trial.product_state === 'archived') return void (await fail(ctx, given, 'The product was archived.'));
   if (agent === null) return void (await fail(ctx, given, `${trial.agent} is not tried any more.`));
-  const cost = await priceList(ctx, agent);
-  if (cost === null) return void (await fail(ctx, given, 'No model has a price, so nothing would end it.'));
-  // What an earlier try spent was spent, and the ceiling is that of the trial.
+  const provider = agent.key_of.toLowerCase();
+  const prices = await priceList(ctx, provider);
+  if (prices === null) return void (await fail(ctx, given, 'No model has a price, so nothing would end it.'));
+  // What an earlier try spent was spent, however it ended, and the ceiling is that of the trial.
   const before = Number(trial.cost_micros);
-  const most_micros = Math.min(trialMostMicros - before, await moneyLeft(ctx, given));
+  const most_micros = Math.min(
+    trialMostMicros - before,
+    await moneyLeft(ctx, given.org_id, given.product_id),
+  );
   if (most_micros < leastMicros) {
     const why =
       trialMostMicros - before < leastMicros ? 'It was cut short too often.' : 'The budget is spent.';
@@ -321,24 +321,23 @@ async function runTrial(ctx: JobContext, given: Named) {
       check_command: trial.check_command,
       hosts: hostsOf(found),
       most_micros,
-      costOf: cost,
+      costOf: prices.costOf,
+      spending: keepSpending(ctx, {
+        ...given,
+        run_id: trial.run_id,
+        provider,
+        before,
+        models: prices.models,
+      }),
     },
     ctx.signal,
   );
   const cost_micros = before + end.cost_micros;
   if (end.how === 'interrupted') {
-    await ctx.inOrg(given.org_id, ({ trx }) =>
-      trx
-        .updateTable('agent_trials')
-        .set({ cost_micros })
-        .where('org_id', '=', given.org_id)
-        .where('id', '=', given.trial_id)
-        .execute(),
-    );
     return later(ctx.clock.now(), 'The worker had to stop in the middle of a trial');
   }
   await keepTranscript(ctx, found, end);
-  if (end.how === 'not_run') return void (await fail(ctx, given, end.why, { cost_micros }));
+  if (end.how === 'not_run') return void (await fail(ctx, given, end.why, { cost_micros, ...modelOf(end) }));
   await finish(ctx, found, end, cost_micros);
   return undefined;
 }

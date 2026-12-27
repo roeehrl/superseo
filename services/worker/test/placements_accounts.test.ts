@@ -4,6 +4,9 @@ import { buildAccount } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import * as x from '../../../packages/connectors/test/x.recordings.ts';
+import { isPromotional, placeOf } from '../src/placements_jobs/ours.ts';
+import { joinedOn } from '../src/placements_jobs/profile.ts';
+import { webPage } from '../src/testing.ts';
 import { findTargets } from './placements/targets.ts';
 import { answerWith, createWorld, day, hit, hour, minute, org_id, type World } from './placements/world.ts';
 
@@ -172,6 +175,166 @@ describe('the activity of an account', () => {
     const ids = await findTargets(world, 'accounts');
     expect(ids).toContain(world.maker.id);
     expect(ids).toContain(onX.id);
+  });
+});
+
+describe('the public profile of an account that no API shows', () => {
+  const url = 'https://www.reddit.com/user/pad_maker/';
+  let id: string;
+  beforeAll(async () => {
+    const venue = await world.venue('reddit', { name: 'Reddit', hosts: ['reddit.com'] });
+    const made = await buildAccount(world.app.build, { org_id, venue_id: venue.id, handle: 'u/pad_maker' });
+    ({ id } = made);
+  });
+  const thing = (kind: 't1' | 't3', n: number, at: Date, words: string) => `
+    <div class="thing id-${kind}_${n}" data-fullname="${kind}_${n}" data-author="pad_maker"
+      data-permalink="/r/notes/comments/${n}/" data-timestamp="${at.getTime()}">
+      ${kind === 't3' ? `<a class="title" href="/r/notes/comments/${n}/">${words}</a>` : `<div class="usertext-body"><div class="md"><p>${words}</p></div></div>`}
+    </div>`;
+  const profile = (things: string, next: string | null = null) => `<html><body>
+    <div class="titlebox"><h1>pad_maker</h1><span class="karma">1,204</span> post karma
+    <span class="karma comment-karma">96</span> comment karma
+    <span class="age">redditor for <time datetime="2024-02-03T10:00:00+00:00">2 years</time></span></div>
+    <div id="siteTable">${things}</div>
+    ${next === null ? '' : `<span class="next-button"><a href="${next}" rel="nofollow next">next</a></span>`}
+    </body></html>`;
+
+  test('gives its age, its score, its posts and its share', async () => {
+    const next = `${url}?count=25&after=t1_2`;
+    world.browser.serve(
+      url,
+      webPage(
+        url,
+        profile(
+          thing('t1', 1, world.ago(day), 'I made Pad for this') +
+            thing('t3', 2, world.ago(3 * day), 'How do you keep notes?'),
+          next,
+        ),
+      ),
+    );
+    world.browser.serve(
+      next,
+      webPage(
+        next,
+        profile(
+          thing('t1', 3, world.ago(9 * day), 'I agree with that') +
+            thing('t1', 4, world.ago(20 * day), 'Paper is fine too') +
+            thing('t1', 5, world.ago(40 * day), 'Pad again'),
+          `${url}?count=50&after=t1_5`,
+        ),
+      ),
+    );
+    expect(await world.runOnPages('collect.account_activity', { account_id: id })).toMatchObject([
+      { outcome: 'done' },
+    ]);
+    expect(await account(id)).toMatchObject({
+      karma: 1300,
+      standing: 'good',
+      promotional_share: '0.250',
+      recent_activity: { days: 30, posts: 4, promotional: 1, last_post_at: world.ago(day).toISOString() },
+    });
+    const born = await world.query(sql`select created_on::text as day from accounts where id = ${id}`);
+    expect(born).toEqual([{ day: '2024-02-03' }]);
+  });
+
+  test('gives no share when it loads the rest of its list by itself', async () => {
+    const post = `<shreddit-post id="t3_9" author="pad_maker" post-title="I made Pad" permalink="/r/a/comments/9/"
+      created-timestamp="${world.ago(day).toISOString()}"></shreddit-post>`;
+    world.browser.serve(
+      url,
+      webPage(
+        url,
+        `<html><body><h1>pad_maker</h1><p>Cake day February 3, 2024</p>${post}
+        <faceplate-partial src="/more"></faceplate-partial></body></html>`,
+      ),
+    );
+    await world.runOnPages('collect.account_activity', { account_id: id });
+    expect(await account(id)).toMatchObject({
+      standing: 'good',
+      promotional_share: null,
+      recent_activity: { last_post_at: world.ago(day).toISOString() },
+    });
+  });
+
+  test('is unknown behind a sign-in', async () => {
+    world.browser.serve(url, webPage(url, 'Log in', { status: 401 }));
+    await world.runOnPages('collect.account_activity', { account_id: id });
+    expect(await account(id)).toMatchObject({ standing: 'unknown', promotional_share: null, karma: null });
+  });
+
+  test.each([
+    ['Joined March 2009', '2009-03-31'],
+    ['Cake day January 3, 2020', '2020-01-03'],
+    ['Member since 3 Jan 2020', '2020-01-03'],
+    ['Joined on Feb 29, 2024', '2024-02-29'],
+    ['Joined a club of makers', null],
+  ])('%s', (text, day) => {
+    expect(joinedOn(`dana\n${text}\nmore`)).toBe(day);
+  });
+});
+
+describe('what counts as ours', () => {
+  const shared = new Set([
+    'play.google.com',
+    'marketplace.visualstudio.com',
+    'hub.docker.com',
+    'short.example',
+  ]);
+  const places = (...addresses: string[]) =>
+    new Set(addresses.flatMap((address) => placeOf(address, shared) ?? []));
+  const carries = (text: string, ...addresses: string[]) =>
+    isPromotional({ title: '', text, links: [] }, { names: [], places: places(...addresses), shared });
+  const play = 'https://play.google.com/store/apps/details?id=example.pad';
+  const code = 'https://marketplace.visualstudio.com/items?itemName=codonic.pad';
+
+  test.each([
+    ['the same app', `See ${play}&hl=en.`, play, true],
+    [
+      'another app',
+      'Try https://play.google.com/store/apps/details?id=org.other.game it is fun',
+      play,
+      false,
+    ],
+    ['an app whose id begins the same', `${play}book`, play, false],
+    ['another extension', 'https://marketplace.visualstudio.com/items?itemName=other.x', code, false],
+    ['the same extension', `(${code})`, code, true],
+    ['another image', 'hub.docker.com/r/codonic/padlock', 'https://hub.docker.com/r/codonic/pad', false],
+    [
+      'a page of the image',
+      'hub.docker.com/r/codonic/pad/tags',
+      'https://hub.docker.com/r/codonic/pad',
+      true,
+    ],
+    ['another package', 'https://crates.io/crates/serde', 'https://crates.io/crates/pad', false],
+    ['an issue of the repository', 'github.com/codonic/pad/issues/3', 'https://github.com/codonic/pad', true],
+    ['another repository', 'github.com/codonic/padlock', 'https://github.com/codonic/pad', false],
+    ['a name under the site', 'docs.pad.example/start', 'https://www.pad.example/', true],
+    ['a site that ends the same', 'notpad.example/start', 'https://pad.example/', false],
+    ['the short link of somebody else', 'https://short.example/zz9', 'https://short.example/ab1', false],
+    ['the front page of a store', 'https://play.google.com/', play, false],
+  ])('%s', (_what, text, address, answer) => {
+    expect(carries(text, address)).toBe(answer);
+  });
+
+  test('takes the shared hosts from the places of the rulebook', async () => {
+    await world.venue('docker_hub', { name: 'Docker Hub', hosts: ['hub.docker.com'] });
+    await world.query(sql`update venues set hosts = '{hub.docker.com}' where network = 'docker_hub'`);
+    const source = await buildProductSource(world.app.build, {
+      org_id,
+      product_id: world.pad.id,
+      kind: 'documents',
+      url: 'https://hub.docker.com/r/codonic/pad',
+    });
+    user(512);
+    posted(
+      hit('1', world.ago(day), 'I use https://hub.docker.com/r/library/postgres'),
+      hit('2', world.ago(day), 'Pull hub.docker.com/r/codonic/pad'),
+    );
+    await read(world.maker.id);
+    expect(await account(world.maker.id)).toMatchObject({
+      recent_activity: { posts: 2, promotional: 1 },
+    });
+    await world.query(sql`delete from product_sources where id = ${source.id}`);
   });
 });
 

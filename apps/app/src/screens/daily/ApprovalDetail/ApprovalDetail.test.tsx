@@ -233,6 +233,7 @@ const answers: Answers<'main'> = {
   'outreach.sequence_preview': ok(
     sample('outreach.sequence_preview', {
       sequence_id: sequence,
+      problems: ['One', 'Two', 'Three', 'Four'].map((one) => `Email 1 to ${one}: the line is missing.`),
       message_count: 3,
       may_start: true,
       plan: {
@@ -483,6 +484,17 @@ describe('what the page shows', () => {
     await renderScreen('ApprovalDetail', { params: { approval }, answers, person: 'member', width: 'phone' });
     for (const anchor of ['why', 'fingerprint', 'payload', 'check-1', 'changes', 'approve'])
       expect(page.getByTestId(anchor)).not.toBeNull();
+  });
+
+  it('says what keeps a sequence from leaving, the first of a long list and then all of it', async () => {
+    const drawn = await draw();
+    const problems = page.getByTestId('problems');
+    expect(problems.textContent).toContain('4 things keep it from leaving');
+    expect(problems.textContent).toContain('Showing 3 of 4');
+    expect(problems.textContent).not.toContain('Email 1 to Four');
+    await drawn.user.click(page.getByTestId('all-problems'));
+    expect(problems.textContent).toContain('Email 1 to Four: the line is missing.');
+    expect(page.queryByTestId('all-problems')).toBeNull();
   });
 });
 

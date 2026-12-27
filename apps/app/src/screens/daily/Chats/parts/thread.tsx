@@ -296,7 +296,15 @@ function Said({
           <Chip state="magenta">{t('chats.thread.asked_you')}</Chip>
         ) : null}
       </Row>
-      {author === 'system' ? <Text tone="dim">{body}</Text> : <Prose>{body}</Prose>}
+      {author === 'system' ? (
+        <Text tone="dim">{body}</Text>
+      ) : author === 'person' ? (
+        <Panel>
+          <Prose>{body}</Prose>
+        </Panel>
+      ) : (
+        <Prose>{body}</Prose>
+      )}
       {run === null ? null : <Work run={run} message={message} thread={thread} send={send} isLast={isLast} />}
     </Stack>
   );

@@ -187,7 +187,7 @@ const answers: KindOfScope = {
 
 /** The store, the source and the language of a reading of a listing. */
 async function listingOf(id: string, productId: unknown, kit: RunKit): Promise<Row | null> {
-  const sources = rowsOf((await read(kit, 'source.list', { product_id: productId }))?.data);
+  const sources = await readAll(kit, 'source.list', { product_id: productId });
   for (const { id: source_id, kind, store } of sources) {
     if (kind !== 'store_listing' || typeof store !== 'string') continue;
     const readings = await readAll(kit, 'store.listing_history', { product_id: productId, store, source_id });
@@ -411,13 +411,12 @@ export const planInsideCaps: Rule = async (event, about, kit) => {
 /** Whether a standing approval that works names this detail of a reply. */
 export async function answersByItself(detail: string | null, about: RunAbout, kit: RunKit): Promise<boolean> {
   if (detail === null) return false;
-  const standing = await read(kit, 'standing.list', {
+  const standing = await readAll(kit, 'standing.list', {
     product_id: about.productId,
     kinds: ['email_answer'],
     states: ['active'],
-    limit: 100,
   });
-  return rowsOf(standing?.data).some(
+  return standing.some(
     ({ kind, scope }) =>
       kind === 'email_answer' && isRow(scope) && listOf(scope, 'reply_details').includes(detail),
   );

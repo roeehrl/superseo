@@ -13,17 +13,17 @@ import {
   type CandidateVersion,
   createEvaluationRunner,
   type EvaluationCase,
-  type ModelLayer,
 } from '@superseo/llm';
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import { defineJob, GiveUpError } from '../define.ts';
 import { failBench, runBench } from '../models_and_tests_jobs/bench.ts';
-import { extrasOf } from '../models_and_tests_jobs/case-input.ts';
 import { runEndState } from '../models_and_tests_jobs/end-state.ts';
 import { fixedPrompt } from '../models_and_tests_jobs/fixed-prompts.ts';
 import { openJournal } from '../models_and_tests_jobs/journal.ts';
+import { createPictures } from '../models_and_tests_jobs/pictures.ts';
 import { answererOf, callFor, type Prompts, platformLayers } from '../models_and_tests_jobs/prompts.ts';
+import { compareVectors } from '../models_and_tests_jobs/vectors.ts';
 
 /** What one change may spend on its suites. Chapter 26 section 7.4. */
 const ceilingMicros = 5_000_000;
@@ -58,28 +58,6 @@ async function comparedType(ctx: JobContext, candidate: unknown): Promise<string
   return product_type;
 }
 
-/** 20 pairs of texts: what means the same lies nearer than what does not, every time (26 section 7.3). */
-async function compareVectors(layer: ModelLayer, one: EvaluationCase, clock: JobContext['clock']) {
-  const { near, far } = extrasOf(one);
-  if (near === undefined || far === undefined)
-    throw new Error(`The case ${one.key} needs two texts that are near and one that is far`);
-  const began = clock.now().getTime();
-  const { vectors } = await layer.embed({ org_id: null, texts: [...near, far] });
-  const [a = [], b = [], c = []] = vectors;
-  const dot = (x: readonly number[], y: readonly number[]) =>
-    x.reduce((sum, value, at) => sum + value * (y[at] ?? 0), 0);
-  const likeness = (x: readonly number[], y: readonly number[]) =>
-    dot(x, y) / Math.sqrt(dot(x, x) * dot(y, y));
-  const [same, other] = [likeness(a, b), likeness(a, c)];
-  return {
-    passed: same > other,
-    note: `${same.toFixed(3)} for the two, ${other.toFixed(3)} for the other`,
-    // The layer writes it in the ledger and does not say it. It is a few millionths of a dollar.
-    costMicros: 0,
-    ms: clock.now().getTime() - began,
-  };
-}
-
 /** Opens a run again that could not be finished now, so that it is shown as running until the last try. */
 const reopen = (ctx: JobContext, id: string) =>
   ctx.asPlatform(({ trx }) =>
@@ -95,6 +73,7 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
   const { ports, admin, clock, agents, signal } = ctx;
   const prompts: Prompts = { catalog: agents.catalog, contracts: agents.contracts };
   const type = await comparedType(ctx, candidate);
+  const putPictures = createPictures(ctx);
   const journal = await openJournal({ files: ports.files, layer: ports.model }, evalRunId);
   if (journal.answered() > 0) ctx.log.info({ evalRunId, answers: journal.answered() }, 'The run goes on');
 
@@ -115,13 +94,14 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
     clock,
     checks: {},
     async prepare(task, one, version) {
+      if (task === 'guard.asset') await putPictures(one);
       const fixed = fixedPrompt(task);
       if (fixed !== null) return fixed(one, startedAt);
       const { closing: _, ...prepared } = (await promptOf(task, one, version)).prepared;
       return prepared;
     },
     async endState(task, one, version) {
-      if (task === 'embed.text') return compareVectors(journal.layer, one, clock);
+      if (task === 'embed.text') return compareVectors(ctx, ports.model, one, version, signal);
       const { answerer, prepared } = await promptOf(task, one, version);
       return runEndState(
         { layer: journal.layer, contracts: prompts.contracts, clock },

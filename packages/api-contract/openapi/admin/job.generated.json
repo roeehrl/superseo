@@ -1675,6 +1675,7 @@
                           "run.analyst_daily",
                           "run.audit",
                           "research.scan",
+                          "research.verify",
                           "trial.run",
                           "collect.google_postmaster",
                           "mail.watch_renew",

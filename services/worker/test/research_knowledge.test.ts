@@ -11,6 +11,7 @@ import { buildProduct } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { knowledgeCaptureKey } from '../src/research_jobs/pages.ts';
 import { createWorld, day, noWords, stored, type World } from './research/world.ts';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });
@@ -382,6 +383,49 @@ describe('research.watch', () => {
     }
   });
 
+  test('one that came early sends what depends on it to review, once', async () => {
+    const { site, item, url } = await change();
+    const dependent = await buildKnowledgeItem(world.app.build, {
+      title: 'Titles that end with the main word',
+      state: 'live',
+      last_verified_at: ago(20),
+    });
+    await buildKnowledgeSource(world.app.build, { item_id: dependent.id, url });
+    site.serve('/docs', 'Since yesterday titles have 50 characters.');
+    world.rounds({ is_done: true });
+    outcome({
+      outcome: 'happened',
+      quotes: [quote(url, 'Since yesterday titles have 50 characters.')],
+    });
+    const checks = async () => {
+      await world.worker.add('research.watch', { knowledge_item_id: item.id });
+      const ends = await world.drive(world.worker.work());
+      return ends.filter(({ kind }) => kind === 'research.verify').length;
+    };
+    expect(await checks()).toBeGreaterThanOrEqual(1);
+    expect(world.told('researcher.search').join(' ')).toContain(dependent.id);
+    await world.worker.pool.query('delete from graphile_worker._private_jobs');
+    // The proposal waits already, and the change is seen again the next day.
+    expect(await checks()).toBe(0);
+  });
+
+  test('the pages behind a proposal are kept, and the proposal names them', async () => {
+    const { site, item, url } = await change();
+    site.serve('/docs', 'The change comes on 1 April 2027.');
+    world.rounds({ is_done: true });
+    outcome({
+      outcome: 'moved',
+      new_date: '2027-04-01',
+      quotes: [quote(url, 'The change comes on 1 April 2027.')],
+    });
+    await run('research.watch', { knowledge_item_id: item.id });
+    const [proposal] = await proposals();
+    const key = knowledgeCaptureKey(proposal?.origin_run_id ?? '', { url, read_on: today });
+    expect(world.app.fakes.files.kept.get(key)?.body.toString()).toContain(
+      'The change comes on 1 April 2027.',
+    );
+  });
+
   test('on its day the items on the same page are read again', async () => {
     const { item, url } = await change({ effective_on: today });
     const dependent = await buildKnowledgeItem(world.app.build, { state: 'live', last_verified_at: ago(20) });
@@ -456,6 +500,9 @@ describe('research.scan', () => {
     world.reports({ findings: [finding({ quotes })], places: [] });
     const before = await world.rows(sql`select id from knowledge_items`);
     expect(await run(kind, pair)).toMatchObject([{ outcome: 'done' }]);
+    const [first] = await proposals();
+    const key = knowledgeCaptureKey(first?.origin_run_id ?? '', { url, read_on: today });
+    expect(world.app.fakes.files.kept.get(key)?.body.toString()).toContain('We tested 400 listings.');
     expect(await proposals()).toMatchObject([
       {
         kind: 'add',

@@ -1,7 +1,8 @@
 /** The redirect of a short link: chapter 15 sections 9.2 and 15. */
 import { codonic, createTestApp, type TestApp } from '@superseo/api/testing';
 import { buildLink } from '@superseo/testing/builders/draft';
-import { buildProduct } from '@superseo/testing/builders/product';
+import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
+import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import shortLink, { isAutomatic } from '../../../../src/domain/placements/plugin.ts';
 
@@ -12,13 +13,14 @@ const destination = 'https://github.com/codonic/pad?utm_content=pad-7k2qf';
 
 let app: TestApp;
 let link: string;
+let pad: string;
 beforeAll(async () => {
   app = await createTestApp({ plugins: [shortLink] });
-  const { id: product_id } = await buildProduct(app.build, { org_id, key: 'pad' });
+  pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   link = (
     await buildLink(app.build, {
       org_id,
-      product_id,
+      product_id: pad,
       form: 'short',
       tag: 'pad-7k2qf',
       short_host: host,
@@ -55,6 +57,26 @@ describe('the redirect of a short link', () => {
 
     await visit('pad-7k2qf', { 'user-agent': 'Slackbot-LinkExpanding 1.0' });
     expect(await clicks()).toEqual([{ day: '2027-01-12', clicks: 3, clicks_automatic: 1 }]);
+  });
+
+  test('serves the address that `link.mint` answers, once the edge has put it under /l', async () => {
+    await buildProductSource(app.build, {
+      org_id,
+      product_id: pad,
+      kind: 'site',
+      url: 'https://codonic.example/',
+    });
+    const made = await app.as.member.ok('link.mint', {
+      form: 'short',
+      product_id: pad,
+      destination: 'https://codonic.example/pad',
+      venue_id: (await buildVenue(app.build, { network: 'reddit' })).id,
+      short_host: host,
+    });
+    const { host: on, pathname } = new URL(made.url);
+    const answer = await visit(pathname.slice(1), { host: on });
+    expect(answer.statusCode).toBe(302);
+    expect(answer.headers.location).toBe(made.destination);
   });
 
   test('tells where it leads without a click, and takes nothing from the visitor into the address', async () => {
@@ -113,12 +135,55 @@ describe('the redirect of a short link', () => {
     expect(await clicks()).toEqual(before);
   });
 
+  const chrome = 'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+  const iphone =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
   test.each([
-    ['a browser', { 'user-agent': reader }, false],
-    ['no name at all', {}, true],
-    ['a preview of a chat', { 'user-agent': 'facebookexternalhit/1.1' }, true],
-    ['a browser that fetches ahead', { 'user-agent': reader, 'sec-purpose': 'prefetch' }, true],
-  ])('judges %s by what it says of itself', (_who, headers, expected) => {
-    expect(isAutomatic({ headers })).toBe(expected);
+    ['X', 'Twitterbot/1.0'],
+    ['Reddit', 'Mozilla/5.0 (compatible; redditbot/1.0; +http://www.reddit.com/feedback)'],
+    ['LinkedIn', 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)'],
+    ['Bluesky', 'Mozilla/5.0 (compatible; Bluesky Cardyb/1.1; +mailto:support@bsky.app)'],
+    ['Mastodon', 'Mastodon/4.2.10 (http.rb/5.1.1; +https://mastodon.social/)'],
+    ['Lemmy', 'Lemmy/0.19.5; +https://lemmy.world'],
+    [
+      'Facebook, Instagram and Threads',
+      'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+    ],
+    ['Slack', 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)'],
+    ['Discord', 'Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)'],
+    ['Telegram', 'TelegramBot (like TwitterBot)'],
+    ['WhatsApp', 'WhatsApp/2.23.20.0'],
+    ['Teams', 'Mozilla/5.0 (Windows NT 6.1; WOW64) SkypeUriPreview Preview/0.5'],
+    ['GitHub', 'github-camo (abcd1234)'],
+    [
+      'iMessage',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0',
+    ],
+    ['Google', `Mozilla/5.0 (Linux; Android 6.0.1) ${chrome} (compatible; GoogleOther)`],
+    ['a browser that nobody looks at', 'Mozilla/5.0 (X11; Linux x86_64) HeadlessChrome/126.0.0.0'],
+    ['a program', 'python-requests/2.32.3'],
+  ])('counts what %s sends as automatic', (_who, agent) => {
+    expect(isAutomatic({ headers: { 'user-agent': agent } })).toBe(true);
+  });
+
+  test.each([
+    ['a computer', reader],
+    ['a phone', `Mozilla/5.0 (Linux; Android 14; Pixel 8) ${chrome}`],
+    ['a CUBOT phone', `Mozilla/5.0 (Linux; Android 12; CUBOT KING KONG 5 Pro) ${chrome}`],
+    ['a CUBOT phone by its model', `Mozilla/5.0 (Linux; Android 11; CUBOT_X30) ${chrome}`],
+    [
+      'the browser inside Facebook',
+      `${iphone} Mobile/15E148 [FBAN/FBIOS;FBAV/465.0.0.38.103;FBDV/iPhone15,2]`,
+    ],
+    ['the browser inside LinkedIn', `${iphone} Mobile/15E148 [LinkedInApp]/9.29.8962`],
+    ['Opera Mini', 'Opera/9.80 (Android; Opera Mini/36.2.2254/119.132; U; id) Presto/2.12.423 Version/12.16'],
+    ['an old Internet Explorer', 'Mozilla/5.0 (compatible; MSIE 10.0; Windows NT 6.2; Trident/6.0)'],
+  ])('counts %s as a reader', (_who, agent) => {
+    expect(isAutomatic({ headers: { 'user-agent': agent } })).toBe(false);
+  });
+
+  test('counts a visit with no name and one that a browser made ahead as automatic', () => {
+    expect(isAutomatic({ headers: {} })).toBe(true);
+    expect(isAutomatic({ headers: { 'user-agent': reader, 'sec-purpose': 'prefetch' } })).toBe(true);
   });
 });

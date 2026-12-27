@@ -1,7 +1,7 @@
 /** The page behind the opt-out link: chapter 14 section 7. */
 import { createHash } from 'node:crypto';
-import { createTestApp, type TestApp } from '@superseo/api/testing';
-import { buildOptOutToken } from '@superseo/testing/builders/outreach';
+import { createTestApp, people, type TestApp } from '@superseo/api/testing';
+import { buildOptOutToken, buildSuppression } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import type { ReadContext } from '../../../../src/context.ts';
@@ -21,13 +21,12 @@ afterAll(() => app.close());
 
 let count = 0;
 /** A link as it was made for an address, with the token that only the email holds. */
-async function link(address: string) {
+async function link(address: string, mailbox_id?: string) {
   count += 1;
   const token = `held-by-the-email-${count}`.padEnd(32, '-');
-  const from = await mailbox(app);
   const row = await buildOptOutToken(app.build, {
     org_id,
-    mailbox_id: from.id,
+    mailbox_id: mailbox_id ?? (await mailbox(app)).id,
     address,
     token_hash: createHash('sha256').update(token).digest(),
   });
@@ -141,7 +140,7 @@ describe('the page behind the opt-out link', () => {
     await app.clock.advance(6 * dayMs);
     const answer = await send(url, 'undo=1');
     expect(answer.statusCode).toBe(200);
-    expect(answer.body).toContain('You can be written to again');
+    expect(answer.body).toContain('The opt-out was taken back');
     expect(await entryOf('mistake@studio.example')).toMatchObject([
       { lifted_at: app.clock.now(), lifted_by: null },
     ]);
@@ -160,6 +159,141 @@ describe('the page behind the opt-out link', () => {
     expect(
       (await entryOf('mistake@studio.example')).filter(({ lifted_at }) => lifted_at === null),
     ).toHaveLength(1);
+  });
+
+  /** A running sequence with somebody for each name, and the link that each of them got. */
+  async function sending(names: readonly string[]) {
+    const values = await running();
+    const of = await sequence(app, pad, values);
+    const all = [];
+    for (const name of names) {
+      const email = `${name}@studio.example`;
+      const one = await person(app, pad, of, { email });
+      all.push({ enrollment_id: one.enrollment.id, ...(await link(email, values.mailbox_id)) });
+    }
+    return { sequence_id: of.id, mailbox_id: values.mailbox_id, people: all };
+  }
+  const pauses = async (id: string) =>
+    (await app.events()).filter(
+      ({ name, record_id }) => name === 'sequence.paused_itself' && record_id === id,
+    );
+  const unsubscribes = async (mailbox_id: string) =>
+    (
+      await app.database
+        .pool('superseo_owner')
+        .query(
+          'select day::text, unsubscribes, replies_from_people from mail_health where mailbox_id = $1 order by day',
+          [mailbox_id],
+        )
+    ).rows;
+
+  test('pauses the sequence at the third opt-out, holds the others and tells it once', async () => {
+    const { sequence_id, people: all } = await sending(['p1', 'p2', 'p3', 'p4', 'p5']);
+    await open(all[0]?.url ?? '');
+    await open(all[1]?.url ?? '');
+    // The same two again are no third.
+    await open(all[1]?.url ?? '');
+    expect(await app.find('sequences', sequence_id)).toMatchObject({ state: 'running' });
+    expect(await pauses(sequence_id)).toEqual([]);
+
+    await open(all[2]?.url ?? '');
+    expect(await app.find('sequences', sequence_id)).toMatchObject({
+      state: 'paused_itself',
+      state_reason: expect.stringMatching(/unsubscribe/i),
+    });
+    for (const at of [3, 4]) {
+      expect(await app.find('sequence_enrollments', all[at]?.enrollment_id ?? '')).toMatchObject({
+        state: 'held',
+        held_reason: 'sequence_stopped_itself',
+      });
+    }
+    expect((await app.audit('suppression.add')).at(-1)?.details).toMatchObject({ sequences_paused: 1 });
+
+    await open(all[3]?.url ?? '');
+    expect(await pauses(sequence_id)).toHaveLength(1);
+  });
+
+  test('takes many of one sequence at the same moment, and pauses it once', async () => {
+    const { sequence_id, people: all } = await sending(['s1', 's2', 's3', 's4', 's5', 's6', 's7']);
+    const answers = await Promise.all(all.slice(0, 6).map(({ url }) => open(url)));
+    expect(answers.map(({ statusCode }) => statusCode)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect(await app.find('sequence_enrollments', all[6]?.enrollment_id ?? '')).toMatchObject({
+      state: 'held',
+    });
+    expect(await app.find('sequences', sequence_id)).toMatchObject({ state: 'paused_itself' });
+    expect(await pauses(sequence_id)).toHaveLength(1);
+  });
+
+  test('is counted once in the health of its mailbox, on the day it was used, and not after a mistake', async () => {
+    const { mailbox_id, people: all } = await sending(['counted']);
+    const url = all[0]?.url ?? '';
+    const day = app.clock.now().toISOString().slice(0, 10);
+    await open(url);
+    await open(url);
+    await send(url, 'List-Unsubscribe=One-Click');
+    expect(await unsubscribes(mailbox_id)).toEqual([{ day, unsubscribes: 1, replies_from_people: 0 }]);
+
+    await app.clock.advance(dayMs);
+    await send(url, 'undo=1');
+    await send(url, 'undo=1');
+    expect(await unsubscribes(mailbox_id)).toEqual([{ day, unsubscribes: 0, replies_from_people: 0 }]);
+
+    const next = app.clock.now().toISOString().slice(0, 10);
+    await open(url);
+    expect(await unsubscribes(mailbox_id)).toMatchObject([
+      { day, unsubscribes: 0 },
+      { day: next, unsubscribes: 1 },
+    ]);
+  });
+
+  test.each([
+    { source: 'person', reason: 'Their lawyer asked', added_by: people.dana.membershipId },
+    { source: 'hard_bounce', reason: 'The address does not exist', added_by: null },
+  ] as const)('takes back a mistake without lifting what a $source put on the list', async (made) => {
+    const address = `held.by.${made.source.replace('_', '.')}@studio.example`;
+    const added_at = new Date(app.clock.now().getTime() - dayMs);
+    const { id } = await buildSuppression(app.build, {
+      org_id,
+      kind: 'address',
+      value: address,
+      added_at,
+      ...made,
+    });
+    const { id: token_id, url } = await link(address);
+    const holding = async () => (await entryOf(address)).filter(({ lifted_at }) => lifted_at === null);
+    // Twice, and with a second opening between: the entry beneath is found again each time.
+    for (let round = 0; round < 2; round += 1) {
+      await open(url);
+      await open(url);
+      expect(await holding()).toMatchObject([{ source: 'opt_out_link', opt_out_token_id: token_id }]);
+      const answer = await send(url, 'undo=1');
+      expect(answer.statusCode).toBe(200);
+      expect(await holding()).toMatchObject([
+        { id, ...made, added_at, opt_out_token_id: null, lifted_by: null, lift_reason: null },
+      ]);
+      expect((await app.audit('suppression.remove')).at(-1)?.details).toMatchObject({ held_by: id });
+      await app.clock.advance(60_000);
+    }
+  });
+
+  test('brings back no entry that an admin lifted in the meantime', async () => {
+    const address = 'long.ago@studio.example';
+    const { url } = await link(address);
+    await buildSuppression(app.build, { org_id, kind: 'address', value: address, source: 'person' });
+    await open(url);
+    const pool = app.database.pool('superseo_owner');
+    await app.clock.advance(60_000);
+    await pool.query(
+      `update suppression set lifted_at = $2, lifted_by = $3, lift_reason = 'They wrote again'
+        where value = $1 and lifted_at is null`,
+      [address, app.clock.now(), people.dana.membershipId],
+    );
+    await app.clock.advance(60_000);
+    await send(url, 'undo=1');
+    const { url: later } = await link(address);
+    await open(later);
+    expect((await send(later, 'undo=1')).statusCode).toBe(200);
+    expect((await entryOf(address)).filter(({ lifted_at }) => lifted_at === null)).toEqual([]);
   });
 
   test('speaks the language of the recipient where it is known', async () => {

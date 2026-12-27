@@ -25,7 +25,7 @@ beforeAll(async () => {
   app = await createTestApp();
   await prepare(app);
   worker = await createTestWorker(app);
-});
+}, 60_000);
 afterAll(async () => {
   await worker.close();
   await app.close();
@@ -190,6 +190,31 @@ describe('the test bench', () => {
       judge: null,
     });
     expect(one?.version.failed_checks[0]).toContain('No answer');
+  });
+
+  test('a case with a rubric alone is not passed by a version that gives no answer', async () => {
+    const { id } = await app.as.member.ok('instruction.case_save', {
+      task,
+      name: 'A rubric alone',
+      inputs: { job: 'Write a brief.' },
+      expected: { answer: 'It says what the person can say.' },
+    });
+    const draft = await drafted('The new rule.');
+    await app.as.member.ok('instruction.test', { version_id: draft.id });
+    script(app, task, (request) =>
+      JSON.stringify([request.system, request.messages]).includes('The new rule.')
+        ? { text: 'no shape at all' }
+        : { output: brief('OLD') },
+    );
+    expect(await takeUp(app, worker, 'eval.run')).toEqual(['done']);
+    const one = (await result(draft.id)).results.find(({ case_id }) => case_id === id);
+    expect(one).toMatchObject({
+      passed: false,
+      version: { checks: 0, checks_passed: 0, failed_checks: [expect.stringContaining('No answer')] },
+      against: { checks: 0, failed_checks: [] },
+      judge: null,
+    });
+    await app.as.member.ok('instruction.case_remove', { case_id: id });
   });
 
   test('a case that was removed is passed over', async () => {

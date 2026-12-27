@@ -2,6 +2,7 @@
 import { isBuiltContract } from '@superseo/api-contract/ops';
 import { randomIds } from '@superseo/api-contract/primitives';
 import { isMainOperation } from '@superseo/api-contract/registry';
+import { strangeIn } from '@superseo/testing/answers';
 import { afterEach, beforeAll, beforeEach, expect } from 'vitest';
 import { z } from 'zod';
 import type { AgentKey } from '../src/define.ts';
@@ -26,45 +27,6 @@ export const quote = (source: string, text: string, from = 'page') => ({
 export const fact = { id: id(), statement: 'It runs offline', state: 'confirmed', is_public: true };
 
 type Answers = Record<string, unknown>;
-
-type Schema = Readonly<Record<string, unknown>>;
-/**
- * The fields of an answer that its contract does not have. A test says only what matters to it, so a field that is
- * left out is no mistake. One that is invented hides a definition that reads what no route gives.
- */
-function invented(value: unknown, schema: Schema, whole: Schema, path: string): string[] {
-  if (value === null || typeof value !== 'object') return [];
-  if (typeof schema.$ref === 'string') {
-    const held = schema.$ref
-      .split('/')
-      .slice(1)
-      .reduce<unknown>((at, name) => (at as Schema)[name], whole);
-    return invented(value, held as Schema, whole, path);
-  }
-  const among = (schema.anyOf ?? schema.oneOf) as readonly Schema[] | undefined;
-  if (among !== undefined) {
-    const found = among
-      .filter(({ type }) => type !== 'null')
-      .map((one) => invented(value, one, whole, path))
-      .toSorted((a, b) => a.length - b.length);
-    return found[0] ?? [];
-  }
-  if (Array.isArray(value)) {
-    return schema.items === undefined
-      ? []
-      : value.flatMap((item) => invented(item, schema.items as Schema, whole, `${path}[]`));
-  }
-  const { properties, additionalProperties } = schema as {
-    properties?: Schema;
-    additionalProperties?: unknown;
-  };
-  if (properties === undefined && additionalProperties !== false) return [];
-  return Object.entries(value).flatMap(([name, held]) => {
-    const inner = properties?.[name] ?? (additionalProperties === false ? undefined : additionalProperties);
-    if (inner === undefined) return [`${path}.${name}`];
-    return typeof inner === 'object' ? invented(held, inner as Schema, whole, `${path}.${name}`) : [];
-  });
-}
 
 export function useTypes() {
   let world: World;
@@ -105,8 +67,7 @@ export function useTypes() {
     const strange = answered.splice(0).flatMap(({ operation, data }) => {
       const contract = isMainOperation(operation) ? contracts(operation) : undefined;
       if (contract === undefined || !isBuiltContract(contract)) return [];
-      const schema = z.toJSONSchema(contract.output, { unrepresentable: 'any' }) as Schema;
-      return invented(data, schema, schema, operation);
+      return strangeIn(data, contract.output, operation);
     });
     expect([...new Set([...wrong, ...strange])]).toEqual([]);
   });

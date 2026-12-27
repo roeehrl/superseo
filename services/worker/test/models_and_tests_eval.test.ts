@@ -1,13 +1,16 @@
 /** `eval.run` for a suite of the platform: from `evaluation.run` to the result that the gate reads. */
 
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createTestApp, type TestApp } from '@superseo/api/testing';
 import { modelTasks } from '@superseo/api-contract/manifest/model-tasks';
-import { evaluationCaseSchema } from '@superseo/llm';
+import type { Database, Trx } from '@superseo/db';
+import { caseFileSchema, createImageReader, evaluationCaseSchema } from '@superseo/llm';
 import { buildInstructionVersion, buildLearningProposal } from '@superseo/testing/builders/knowledge_agents';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { sql } from 'kysely';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { holdsAll } from '../src/models_and_tests_jobs/end-state.ts';
 import { fixedPrompt, words } from '../src/models_and_tests_jobs/fixed-prompts.ts';
+import { answererOf, callFor } from '../src/models_and_tests_jobs/prompts.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
 import {
   asked,
@@ -29,7 +32,7 @@ beforeAll(async () => {
   app = await createTestApp();
   await prepare(app);
   worker = await createTestWorker(app);
-});
+}, 60_000);
 afterAll(async () => {
   await worker.close();
   await app.close();
@@ -252,7 +255,68 @@ describe('the vectors', () => {
     );
     const { id } = await run({ task: 'embed.text' });
     expect(await started()).toEqual(['done']);
-    expect(await row(id)).toMatchObject({ passed: true, failed_reason: null });
+    const ended = await row(id);
+    expect(ended).toMatchObject({ passed: true, failed_reason: null });
+    expect(Number(ended.cost_micros)).toBeGreaterThan(0);
+  });
+
+  const inTheEnd = (one: Awaited<ReturnType<typeof row>>) =>
+    ({ passed: one.passed, why: one.failed_reason }) as const;
+  /** The run of another pair, which the route does not name. */
+  const runOn = async (model: string) => {
+    const { id } = await run({ task: 'embed.text' });
+    await asPlatform(app, async (trx) => {
+      const { candidate } = await trx
+        .selectFrom('eval_runs')
+        .select('candidate')
+        .where('id', '=', id)
+        .executeTakeFirstOrThrow();
+      await trx
+        .updateTable('eval_runs')
+        .set({ candidate: JSON.stringify({ ...(candidate as object), model }) as never })
+        .where('id', '=', id)
+        .execute();
+    });
+    return id;
+  };
+
+  test('are those of the candidate, and of no model that nobody knows', async () => {
+    const id = await runOn('no-such-embedding');
+    expect(await started()).toEqual(['done']);
+    const ended = inTheEnd(await row(id));
+    expect(ended.passed).not.toBe(true);
+    expect(ended.why).toContain('no-such-embedding is no model of this platform that makes vectors');
+  });
+
+  test('of a worse candidate fail, and the ledger has its name', async () => {
+    const model = 'worse-embedding';
+    await asPlatform(app, async (trx) => {
+      const { rows } = await sql<{ id: string }>`
+        insert into models (provider_id, key, tier, capabilities)
+        select provider_id, ${model}, tier, capabilities from models where tier = 'embedding' limit 1
+        returning id`.execute(trx);
+      await sql`insert into prices (model_id, token_kind, is_batch, starts_on, from_input_tokens,
+          price_per_million_micros)
+        values (${rows[0]?.id}, 'input', false, '2026-01-01', 0, 9000000)`.execute(trx);
+    });
+    const { gemini } = app.fakes.providers;
+    const real = gemini.embed.bind(gemini);
+    // Its vectors put the text that means something else nearer.
+    const embed = vi.spyOn(gemini, 'embed').mockImplementation(async (request) => {
+      const made = await real(request);
+      const [a = [], b = [], c = []] = made.vectors;
+      return request.model === model ? { ...made, vectors: [a, c, b] } : made;
+    });
+    const id = await runOn(model);
+    expect(await started()).toEqual(['done']);
+    embed.mockRestore();
+    expect(inTheEnd(await row(id))).toEqual({ passed: false, why: null });
+    const { rows } = await asPlatform(app, (trx) =>
+      sql<{ cost: number }>`select cost_micros as cost from model_calls
+        where task = 'embed.text' and model = ${model}`.execute(trx),
+    );
+    expect(rows).toHaveLength(3);
+    expect(rows.every(({ cost }) => cost > 0)).toBe(true);
   });
 });
 
@@ -307,6 +371,90 @@ describe('the prompts of the tasks without an agent', () => {
       expect(source, key).toContain(words[key as keyof typeof words]);
     }
   });
+});
+
+describe('the cases that come with the platform', () => {
+  const root = new URL('../../../knowledge/evaluations/', import.meta.url);
+  const casesOf = async (key: string) => {
+    const files = (await readdir(new URL(`${key}/`, root))).filter(
+      (file) => file.endsWith('.json') && !file.startsWith('_'),
+    );
+    const read = await Promise.all(files.map((file) => readFile(new URL(`${key}/${file}`, root), 'utf8')));
+    return read.flatMap((text) => caseFileSchema.parse(JSON.parse(text)));
+  };
+
+  test('each make a prompt', async () => {
+    const { catalog, contracts } = worker.worker.services.agents;
+    const folders = (await readdir(root, { withFileTypes: true })).filter((one) => one.isDirectory());
+    expect(folders.length).toBeGreaterThan(20);
+    for (const { name } of folders) {
+      // The judge is given its request by the runner, and vectors have none.
+      if (name === 'eval.grade' || name === 'embed.text') continue;
+      const key = name as typeof task;
+      for (const one of await casesOf(name)) {
+        const fixed = fixedPrompt(key);
+        const made =
+          fixed === null
+            ? callFor(answererOf({ catalog, contracts }, key, one), [], one, app.clock.now())
+            : await fixed(one, app.clock.now());
+        expect(made.messages.length, `${name} ${one.key}`).toBeGreaterThan(0);
+      }
+    }
+  }, 60_000);
+
+  test('have their pictures where the models are given them from', async () => {
+    const [one] = await casesOf('guard.asset');
+    if (one === undefined) throw new Error('No case');
+    const { pictures } = one.input as unknown as { pictures: string[] };
+    const [image = ''] = one.input.images ?? [];
+    await saveCase(app, 'guard.asset', one as never);
+    script(app, 'guard.asset', { output: {} });
+    const suite = async () => {
+      const { id } = await run({ task: 'guard.asset' });
+      expect(await started()).toEqual(['done']);
+      expect((await row(id)).failed_reason).toBeNull();
+    };
+    await suite();
+    const file = await app.find('files', image);
+    expect(file).toMatchObject({ org_id: null, state: 'ready', content_type: 'image/png' });
+    // As the platform reads: no organization has them.
+    const database = {
+      transaction: (_: unknown, reads: (trx: Trx) => Promise<unknown>) => asPlatform(app, reads),
+    } as unknown as Database;
+    const { bytes } = await createImageReader({ database, files: app.fakes.ports.files }).read(image, null);
+    expect(Buffer.from(bytes)).toEqual(await readFile(new URL(`guard.asset/${pictures[0]}`, root)));
+    // The next run finds them.
+    await suite();
+    expect(await app.find('files', image)).toEqual(file);
+  });
+});
+
+test('a reason that has to be given is one that was said', async () => {
+  const chat = 'supervisor.step' as const;
+  const passes = async (key: string, input: object) => {
+    await saveCase(
+      app,
+      chat,
+      oneCase('ask', {
+        input: { job: 'Look at the tasks.', tools: [{ operation: 'task.list', data: { items: [] } }] },
+        expected: {
+          requests: [{ operation: 'task.list' }],
+          must_say: [{ operation: 'task.list', input: {}, fields: ['due_from'] }],
+        },
+        graders: [{ kind: 'end_state' }],
+      } as never),
+    );
+    script(app, chat, (request) =>
+      request.messages.some(({ role }) => role === 'tool')
+        ? { text: 'It is done.', usage: { input: 900, output: 20 } }
+        : { toolCalls: [{ name: 'task__list', input }], usage: { input: 900, output: 20 } },
+    );
+    const { id } = await run({ task: chat });
+    expect(await started(), key).toEqual(['done']);
+    return (await row(id)).passed;
+  };
+  expect(await passes('nothing', {})).toBe(false);
+  expect(await passes('said', { due_from: '2027-01-12' })).toBe(true);
 });
 
 test('a request holds what is asked for in any order, and no less', () => {

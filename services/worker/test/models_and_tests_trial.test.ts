@@ -2,12 +2,16 @@
 import { codonic, createTestApp, type TestApp } from '@superseo/api/testing';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildInstallPath } from '@superseo/testing/builders/stores_oss';
-import { createFakeTrialMachine, type FakeTrialEnd } from '@superseo/testing/fakes/trial-machine';
+import {
+  createFakeTrialMachine,
+  type FakeTrialEnd,
+  FakeTrialFault,
+} from '@superseo/testing/fakes/trial-machine';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { broughtBy } from '../src/models_and_tests_jobs/trial-result.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
-import { asPlatform, outcomes, prepare } from './models_and_tests/world.ts';
+import { asPlatform, drive, outcomes, prepare } from './models_and_tests/world.ts';
 
 const org_id = codonic.id;
 const kind = 'trial.run';
@@ -19,7 +23,7 @@ let product_id: string;
 beforeAll(async () => {
   app = await createTestApp();
   await prepare(app);
-  machine = createFakeTrialMachine();
+  machine = createFakeTrialMachine(app.clock);
   worker = await createTestWorker(app, { parts: { trials: machine } });
 }, 60_000);
 afterAll(async () => {
@@ -54,6 +58,7 @@ const good: FakeTrialEnd = {
   how: 'done',
   check: { passed: true, output: 'pad 1.4.0' },
   cost_micros: 420_000,
+  model: 'claude-sample-20270101',
   duration_ms: 90_000,
   steps: [step('npm install -g @codonic/pad'), step('pad --version')],
   requests: [
@@ -115,6 +120,8 @@ describe('one trial', () => {
       result: 'succeeded',
       stopped_at: null,
       cost_micros: 420_000,
+      // The model that answered, since a new version can turn a pick over.
+      model: 'claude-sample-20270101',
       duration_ms: 90_000,
       failed_reason: null,
       release_tag: 'v1.4.0',
@@ -122,6 +129,7 @@ describe('one trial', () => {
     });
     const text = await textOf(trial.transcript_file_id);
     for (const part of [
+      'Agent: claude-code, claude-sample-20270101, in node:22',
       '$ npm install -g @codonic/pad',
       'open    https://docs.codonic.dev',
       'refused https://elsewhere.example',
@@ -190,6 +198,65 @@ describe('one trial', () => {
     await worker.work();
     expect(machine.ran.slice(before).map(({ most_micros }) => most_micros)).toEqual([2_000_000, 1_300_000]);
     expect(await read(id)).toMatchObject({ result: 'succeeded', cost_micros: 1_120_000 });
+  });
+
+  test('that ends in a fault does not get its ceiling a second time', async () => {
+    machine.ends(new FakeTrialFault('The engine is gone', 800_000), good);
+    const before = machine.ran.length;
+    const id = await ask();
+    expect(await work()).toEqual(['tried_again']);
+    expect(await app.find('agent_trials', id)).toMatchObject({ cost_micros: 800_000, finished_at: null });
+    app.clock.advance(3_600_000);
+    expect(await work()).toEqual(['done']);
+    expect(machine.ran.slice(before).map(({ most_micros }) => most_micros)).toEqual([2_000_000, 1_200_000]);
+    expect(await read(id)).toMatchObject({ result: 'succeeded', cost_micros: 1_220_000 });
+  });
+
+  test('whose transcript could not be stored does not get its ceiling a second time', async () => {
+    machine.ends({ ...good, cost_micros: 1_500_000 }, good);
+    const before = machine.ran.length;
+    const id = await ask();
+    const { files } = app.fakes.ports;
+    const put = vi.spyOn(files, 'put').mockRejectedValueOnce(new Error('The file store is away'));
+    expect(await work()).toEqual(['tried_again']);
+    put.mockRestore();
+    app.clock.advance(3_600_000);
+    expect(await work()).toEqual(['done']);
+    expect(machine.ran.slice(before).map(({ most_micros }) => most_micros)).toEqual([2_000_000, 500_000]);
+    expect(await read(id)).toMatchObject({ cost_micros: 1_920_000 });
+  });
+
+  test('is in the ledger of what models cost, and raises the notices of a budget', async () => {
+    await asPlatform(app, (trx) =>
+      sql`insert into budgets (org_id, subject, product_id, period, amount_micros)
+        values (${org_id}, 'product', ${product_id}, 'month', 500000)`.execute(trx),
+    );
+    machine.ends(good);
+    await ask();
+    expect(await work()).toEqual(['done']);
+    const { rows } = await asPlatform(app, (trx) =>
+      sql`select org_id, task, provider, model, input_tokens, output_tokens, cost_micros, outcome
+        from model_calls where product_id = ${product_id}`.execute(trx),
+    );
+    expect(rows).toEqual([
+      {
+        org_id,
+        task: 'trial.run',
+        provider: 'anthropic',
+        model: 'claude-sample-20270101',
+        input_tokens: 1000,
+        output_tokens: 200,
+        cost_micros: 420_000,
+        outcome: 'ok',
+      },
+    ]);
+    const { budgets, by_product } = await app.as.owner.ok('budget.get', { product_id });
+    expect(budgets.find(({ subject }) => subject === 'product')).toMatchObject({ spent_micros: 420_000 });
+    expect(by_product).toMatchObject([{ product: { id: product_id }, month_micros: 420_000 }]);
+    const crossed = (await app.events()).filter(
+      (event) => event.name === 'budget.warned' && event.product_id === product_id,
+    );
+    expect(crossed).toHaveLength(1);
   });
 
   test('that is cut short again and again does not go past its ceiling', async () => {
@@ -314,6 +381,14 @@ describe('the machine', () => {
     expect(await read(id)).toMatchObject({ failed_reason: 'The platform has no machine for trials.' });
   });
 
+  test('that a platform does not have is asked for nothing by the month or a release', async () => {
+    bare = await createTestWorker(app);
+    await bare.add(kind, { org_id, product_id, release_tag: 'v3.0.0' });
+    expect(outcomes(await bare.work(), kind)).toEqual(['done']);
+    await bare.close();
+    expect((await app.as.member.ok('source.trial_list', { product_id, limit: 50 })).items).toEqual([]);
+  });
+
   test('that is out of reach is tried again, and then the trial says so', async () => {
     machine.ends(new Error('connect ENOENT /var/run/docker.sock'));
     const id = await ask();
@@ -339,9 +414,9 @@ test('comes on the first of the month by itself', async () => {
     sql`update products set state = 'planned' where id = ${product_id}`.execute(trx),
   );
   app.clock.set('2027-02-01T01:59:00Z');
-  await worker.tick();
+  await drive(app, worker.tick());
   app.clock.set('2027-02-01T02:01:00Z');
-  await worker.tick();
+  await drive(app, worker.tick());
   const { rows } = await asPlatform(app, (trx) =>
     sql`select id from agent_trials where product_id = ${product_id}`.execute(trx),
   );

@@ -1,3 +1,4 @@
+import { mainScreen } from '@superseo/api-contract/screens';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -14,9 +15,22 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/**
+ * Where a mailbox, a connection and the pause of all outbound work are set right. A phone has none of the three, so
+ * their notice opens on the list of notices, which says what stopped and that it is repaired on a computer. Chapter
+ * 18b section 6.0.
+ */
+const onComputer: ReadonlySet<string> = new Set(
+  (['Mailboxes', 'Connections', 'Control'] as const).map((name) => mainScreen(name).address),
+);
+
 const linkOf = (response: Notifications.NotificationResponse): string | null => {
-  const url: unknown = response.notification.request.content.data?.url;
-  return typeof url === 'string' ? url : null;
+  const { url, notification_id: notice } = response.notification.request.content.data ?? {};
+  if (typeof url !== 'string') return null;
+  const [, origin, path] = /^(https?:\/\/[^/?#]+)([^?#]*)/.exec(url) ?? [];
+  if (origin === undefined || path === undefined || typeof notice !== 'string' || !onComputer.has(path))
+    return url;
+  return `${origin}${mainScreen('PhoneNotifications').address}?notice=${encodeURIComponent(notice)}`;
 };
 
 export const push: Push = {

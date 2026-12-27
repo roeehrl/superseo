@@ -6,7 +6,7 @@ import { Empty, MainAside, PageHead, Stack, Text } from '@superseo/ui';
 import { ProviderApps, Theirs } from './parts/apps.tsx';
 import { DatedChanges, KeyAges } from './parts/beside.tsx';
 import { CheckNote, useCheck } from './parts/check.tsx';
-import type { Connector, DatedChange } from './parts/connector.ts';
+import { type Connector, type DatedChange, isReady } from './parts/connector.ts';
 import { OneConnector } from './parts/one.tsx';
 
 const { useReadPages, useParams } = screenHooks('AdminConnectors');
@@ -15,7 +15,7 @@ const { useReadPages, useParams } = screenHooks('AdminConnectors');
 function useTitle(connectors: readonly Connector[] | null, changes: readonly DatedChange[]): string {
   const { t } = useWords();
   if (connectors === null) return t('screen.AdminConnectors');
-  const held = connectors.filter(({ key, is_enabled }) => key.is_set && is_enabled);
+  const held = connectors.filter(({ key, is_enabled }) => isReady(key) && is_enabled);
   const answering = held.filter(({ state }) => state === 'answering').length;
   const near = changes.filter(({ is_near }) => is_near).length;
   return [
@@ -40,7 +40,7 @@ function AdminConnectors() {
   const beside = list.beside;
   const changes = beside?.dated_changes ?? [];
   const title = useTitle(isKnown ? list.items : null, changes);
-  const canCheck = list.items.some(({ key, is_enabled }) => key.is_set && is_enabled);
+  const canCheck = list.items.some(({ key, is_enabled }) => isReady(key) && is_enabled);
 
   return (
     <Stack gap={24}>

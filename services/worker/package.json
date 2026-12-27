@@ -25,6 +25,7 @@
     "graphile-worker": "^0.18.1",
     "ioredis": "^6.2.0",
     "kysely": "catalog:",
+    "parse5": "^8.0.0",
     "pg": "catalog:",
     "tldts": "^7.6.10",
     "zod": "catalog:"

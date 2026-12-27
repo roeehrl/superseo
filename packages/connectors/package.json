@@ -19,6 +19,7 @@
     "@superseo/api-contract": "workspace:*",
     "@superseo/db": "workspace:*",
     "kysely": "catalog:",
+    "nimerpay-sdk": "catalog:",
     "undici": "^8.14.1",
     "zod": "catalog:"
   },

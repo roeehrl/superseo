@@ -13,14 +13,16 @@ import { mainOperation } from '@superseo/api-contract/registry';
 import type { Trx } from '@superseo/db';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { sql } from 'kysely';
+import type { WriteContext } from '../../context.ts';
 import { html } from '../../oauth/html.ts';
 import { css, pagePolicy } from '../../oauth/style.ts';
 import { writeAudit } from '../../pipeline/logs.ts';
 import { type Api, definePlugin } from '../../wiring/define.ts';
+import { countMessage, judgeSequence, type Sorted } from '../leads/health.ts';
 import { asJob } from '../machines/call.ts';
-import { actOf } from '../release/desk.ts';
+import { type Act, actOf } from '../release/desk.ts';
 import { takeOff } from './lift.ts';
-import { entryName, putOnList } from './list.ts';
+import { byRecipient, type EntryRow, type EntrySource, entryName, putOnList, wroteSince } from './list.ts';
 import { type OptOutWords, optOutWords } from './opt-out-words.ts';
 import { keepTextsOfFewer } from './text-draft.ts';
 
@@ -62,7 +64,7 @@ const within = <Result>(api: Api, { org_id }: Token, work: (call: PortCall<Trx>)
 const lockToken = (trx: Trx, { org_id, id }: Token) =>
   trx
     .selectFrom('opt_out_tokens')
-    .select(['address', 'used_at', 'undone_at'])
+    .select(['address', 'mailbox_id', 'used_at', 'undone_at'])
     .where('org_id', '=', org_id)
     .where('id', '=', id)
     .forUpdate()
@@ -95,22 +97,118 @@ async function languageOf(trx: Trx, { org_id, address }: Token): Promise<string 
   return row?.language ?? null;
 }
 
+/** What the functions that a sorted reply uses take of their context. The platform is the caller here. */
+const contextOf = ({ call, trx, orgId, now }: Act): WriteContext =>
+  ({ trx, orgId, now, port: call }) as Pick<WriteContext, 'trx' | 'orgId' | 'now' | 'port'> as WriteContext;
+
+const message: Sorted = { reply_kind: null, reply_detail: null, is_complaint: false };
+const optOutMessage: Sorted = { ...message, reply_kind: 'unsubscribe' };
+
+/**
+ * One more unsubscribe of the mailbox on the day the link was used. The two kinds differ by that count alone, so
+ * nobody is counted as having replied.
+ */
+const count = (desk: Act, mailboxId: string, used: Date) =>
+  countMessage(contextOf(desk), mailboxId, { happened_at: used }, message, optOutMessage);
+const uncount = (desk: Act, mailboxId: string, used: Date) =>
+  countMessage(contextOf(desk), mailboxId, { happened_at: used }, optOutMessage, message);
+
+/** The sequences that sent this link. Somebody whose last email went out is stopped in none, and has opted out. */
+async function sequencesOf(trx: Trx, { org_id, id }: Token): Promise<string[]> {
+  const rows = await trx
+    .selectFrom('sequence_messages')
+    .select('sequence_id')
+    .distinct()
+    .where('org_id', '=', org_id)
+    .where('opt_out_token_id', '=', id)
+    .where('sent_at', 'is not', null)
+    .execute();
+  return rows.map(({ sequence_id }) => sequence_id);
+}
+
+const setAsideFor = 'The recipient opted out by the link';
+
+/**
+ * An entry that something else made gives way to the recipient's own, and keeps its row, its reason and who made it.
+ * Where `putOnList` would write over it, "this was a mistake" could not bring it back.
+ */
+async function setAside({ trx, orgId, now }: Act, address: string): Promise<void> {
+  const held = await trx
+    .selectFrom('suppression')
+    .selectAll()
+    .where('org_id', '=', orgId)
+    .where('kind', '=', 'address')
+    .where('value', '=', address)
+    .where('lifted_at', 'is', null)
+    .forUpdate()
+    .executeTakeFirst();
+  if (held === undefined || held.source === 'opt_out_link') return;
+  // Their own reply says the same as the link, until they write again.
+  if (byRecipient.has(held.source as EntrySource) && !(await wroteSince(trx, orgId, held))) return;
+  await trx
+    .updateTable('suppression')
+    .set({ lifted_at: now, lifted_by: null, lift_reason: setAsideFor })
+    .where('org_id', '=', orgId)
+    .where('id', '=', held.id)
+    .execute();
+}
+
+/** The entry that gave way to this one. Null: there was none, or somebody lifted what came after it. */
+async function beneath({ trx, orgId }: Act, { value }: EntryRow): Promise<string | null> {
+  const last = await trx
+    .selectFrom('suppression')
+    .select(['id', 'lifted_by', 'lift_reason'])
+    .where('org_id', '=', orgId)
+    .where('kind', '=', 'address')
+    .where('value', '=', value)
+    .where('lifted_at', 'is not', null)
+    .orderBy('lifted_at', 'desc')
+    .orderBy(sql`lift_reason = ${setAsideFor}`, 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return last !== undefined && last.lifted_by === null && last.lift_reason === setAsideFor ? last.id : null;
+}
+
+/** The entry of the link goes and the one before it holds again, so the address was free at no moment. */
+async function putBack({ trx, orgId, now }: Act, entry: EntryRow, before: string, reason: string) {
+  await trx
+    .updateTable('suppression')
+    .set({ lifted_at: now, lifted_by: null, lift_reason: reason })
+    .where('org_id', '=', orgId)
+    .where('id', '=', entry.id)
+    .execute();
+  await trx
+    .updateTable('suppression')
+    .set({ lifted_at: null, lifted_by: null, lift_reason: null })
+    .where('org_id', '=', orgId)
+    .where('id', '=', before)
+    .execute();
+}
+
 interface Applied {
   readonly language: string | null;
   /** Whether the button still does something. */
   readonly may_undo: boolean;
 }
 
-/** The entry, the stop of every message to that address and what tells of them are one transaction. */
+/**
+ * The entry, the stop of every message to that address, what it does to the health of the sequence and of the
+ * mailbox (section 4.4) and what tells of them are one transaction.
+ */
 const apply = (api: Api, token: Token): Promise<Applied> =>
   within(api, token, async (call) => {
-    const { trx } = call;
-    const now = call.clock.now();
+    const desk = actOf(call);
+    const { trx, now } = desk;
+    // One after the other: the third of a sequence holds everybody left in it, and a fourth at the same moment
+    // would wait for it while it waits for the fourth.
+    await sql`select pg_advisory_xact_lock(hashtextextended(${`opt_out ${token.org_id}`}, 0))`.execute(trx);
     const held = await lockToken(trx, token);
+    const address = held.address.toLowerCase();
     const sent = await deliveredAt(trx, token);
-    const { entry, changed, stopped } = await putOnList(actOf(call), {
+    await setAside(desk, address);
+    const { entry, changed, stopped } = await putOnList(desk, {
       kind: 'address',
-      value: held.address.toLowerCase(),
+      value: address,
       reason: 'The opt-out link was opened',
       source: 'opt_out_link',
       maybe_automatic: sent !== null && now.getTime() - sent.getTime() <= scannedWithin,
@@ -135,7 +233,11 @@ const apply = (api: Api, token: Token): Promise<Applied> =>
         .where('org_id', '=', token.org_id)
         .where('id', '=', token.id)
         .execute();
+      await count(desk, held.mailbox_id, now);
     }
+    const judged = new Set([...stopped.sequence_ids, ...(isNewUse ? await sequencesOf(trx, token) : [])]);
+    let paused = 0;
+    for (const id of [...judged].sort()) if (await judgeSequence(contextOf(desk), id)) paused += 1;
     if (changed || stopped.people > 0) {
       await writeAudit(trx, {
         entry: mainOperation('suppression.add'),
@@ -143,7 +245,12 @@ const apply = (api: Api, token: Token): Promise<Applied> =>
         orgId: token.org_id,
         outcome: 'ok',
         record: { kind: 'suppression', id: entry.id, name: entryName(entry) },
-        details: { source: 'opt_out_link', people: stopped.people, messages: stopped.messages },
+        details: {
+          source: 'opt_out_link',
+          people: stopped.people,
+          messages: stopped.messages,
+          sequences_paused: paused,
+        },
       });
     }
     const used = isNewUse ? now : (held.used_at ?? now);
@@ -156,8 +263,8 @@ const apply = (api: Api, token: Token): Promise<Applied> =>
 /** "This was a mistake." It takes back what this link did, and nothing that somebody else put there. */
 const undo = (api: Api, token: Token): Promise<Pick<Applied, 'language'> & { readonly is_undone: boolean }> =>
   within(api, token, async (call) => {
-    const { trx } = call;
-    const now = call.clock.now();
+    const desk = actOf(call);
+    const { trx, now } = desk;
     const held = await lockToken(trx, token);
     const about = { language: await languageOf(trx, token) };
     if (held.undone_at !== null) return { ...about, is_undone: true };
@@ -174,7 +281,10 @@ const undo = (api: Api, token: Token): Promise<Pick<Applied, 'language'> & { rea
       .executeTakeFirst();
     if (entry === undefined) return { ...about, is_undone: false };
     const reason = 'The recipient said that the opt-out was a mistake';
-    const { leads } = await takeOff(actOf(call), entry, reason, 'recipient');
+    const before = await beneath(desk, entry);
+    const freed = before === null ? (await takeOff(desk, entry, reason, 'recipient')).leads.length : 0;
+    if (before !== null) await putBack(desk, entry, before, reason);
+    await uncount(desk, held.mailbox_id, held.used_at);
     await trx
       .updateTable('opt_out_tokens')
       .set({ undone_at: now })
@@ -188,7 +298,7 @@ const undo = (api: Api, token: Token): Promise<Pick<Applied, 'language'> & { rea
       outcome: 'ok',
       reason,
       record: { kind: 'suppression', id: entry.id, name: entryName(entry) },
-      details: { source: 'opt_out_link', leads: leads.length },
+      details: { source: 'opt_out_link', leads: freed, ...(before === null ? {} : { held_by: before }) },
     });
     return { ...about, is_undone: true };
   });

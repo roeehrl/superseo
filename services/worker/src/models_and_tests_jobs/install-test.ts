@@ -156,6 +156,40 @@ export async function resultsOf(
   return new Map([...found].map(([id, own]) => [id, [...own.values()]]));
 }
 
+/** `cli-v1.4.0-rc.2` as its name, its numbers and its preview. Null: the tag is no version. */
+function versionOf(tag: string) {
+  const [, name = '', numbers = '', preview = ''] =
+    /^(.*?)[vV]?(\d+(?:\.\d+)*)(?:-([0-9A-Za-z.-]+))?(?:\+.*)?$/.exec(tag) ?? [];
+  if (numbers === '') return null;
+  return { name, numbers: numbers.split('.').map(BigInt), preview: preview === '' ? [] : preview.split('.') };
+}
+
+/** Below 0 where the first release is the older one, by the rules of semver.org. Null: the tags do not say. */
+export function compareTags(first: string, second: string): number | null {
+  if (first === second) return 0;
+  const [a, b] = [versionOf(first), versionOf(second)];
+  if (a === null || b === null || a.name !== b.name) return null;
+  for (let at = 0; at < Math.max(a.numbers.length, b.numbers.length); at += 1) {
+    const [x, y] = [a.numbers[at] ?? 0n, b.numbers[at] ?? 0n];
+    if (x !== y) return x < y ? -1 : 1;
+  }
+  // A preview comes before its release.
+  if (a.preview.length === 0 || b.preview.length === 0) {
+    return Math.sign(b.preview.length - a.preview.length);
+  }
+  for (let at = 0; at < Math.max(a.preview.length, b.preview.length); at += 1) {
+    const [x, y] = [a.preview[at], b.preview[at]];
+    if (x === y) continue;
+    if (x === undefined || y === undefined) return x === undefined ? -1 : 1;
+    const [xIsNumber, yIsNumber] = [/^\d+$/.test(x), /^\d+$/.test(y)];
+    if (xIsNumber && yIsNumber) {
+      if (BigInt(x) !== BigInt(y)) return BigInt(x) < BigInt(y) ? -1 : 1;
+    } else if (xIsNumber !== yIsNumber) return xIsNumber ? -1 : 1;
+    else return x < y ? -1 : 1;
+  }
+  return 0;
+}
+
 /** Keeps the result of one path, with its state and the task that a failure needs. False: it was known. */
 export async function keepResult(
   ctx: JobContext,
@@ -172,15 +206,20 @@ export async function keepResult(
   const { org_id, product_id } = at;
   const path = await call.trx
     .selectFrom('install_paths')
-    .select(['name', 'state', 'last_tested_at'])
+    .select(['name', 'state', 'last_tested_at', 'tested_systems'])
     .where('org_id', '=', org_id)
     .where('id', '=', path_id)
     .forUpdate()
     .executeTakeFirst();
   if (path === undefined) return false;
   const ended = new Date(run.updated_at);
-  // A run that ended later was read before: this one says what was true before it.
-  if (path.last_tested_at !== null && path.last_tested_at > ended) return false;
+  const known = z.array(z.looseObject({ tag: z.string() })).parse(path.tested_systems)[0]?.tag;
+  const order = known === undefined ? null : compareTags(tag, known);
+  // The test of an old release can be run again today. It says nothing about what people install now.
+  if (order !== null && order < 0) return false;
+  // Of one release, or where the tags do not say: a run that ended later was read before, and this one is older. A
+  // newer release counts whenever its run ended.
+  if ((order ?? 0) === 0 && path.last_tested_at !== null && path.last_tested_at > ended) return false;
   const set = {
     tested_systems: json(given.systems.map((one) => ({ ...one, tag }))),
     last_tested_at: ended,

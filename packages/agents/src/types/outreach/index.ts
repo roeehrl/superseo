@@ -10,6 +10,7 @@ import {
   leftOutSchema,
   type Row,
   read,
+  readAll,
   referenceOf,
   rowsOf,
   textOf,
@@ -285,8 +286,8 @@ const isSuppressed = async (address: string | null, kit: RunKit): Promise<boolea
   address !== null && (await read(kit, 'suppression.check', { address }))?.data.is_suppressed === true;
 
 async function gatherToFind({ audience_id, lead_id }: Brief, { productId, mode }: RunAbout, kit: RunKit) {
-  const audiences = await read(kit, 'audience.list', { product_id: productId });
-  const audience = rowsOf(audiences?.data).find(({ id }) => id === audience_id);
+  const audiences = await readAll(kit, 'audience.list', { product_id: productId });
+  const audience = audiences.find(({ id }) => id === audience_id);
   const lead = mode === 'qualify' ? await read(kit, 'lead.get', { lead_id }) : null;
   // Whoever is on the do-not-contact list is dropped before anything is read of them. The lead stays while one
   // person of it may be written to.

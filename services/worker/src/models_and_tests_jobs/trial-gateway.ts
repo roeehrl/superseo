@@ -21,7 +21,7 @@ import { connect, isIP, type Socket } from 'node:net';
 import { gunzipSync, zstdDecompressSync } from 'node:zlib';
 import type { Clock } from '@superseo/api-contract/primitives';
 import { isPublicIp } from '@superseo/connectors';
-import type { TrialRequest, TrialStep, Usage } from './trial-machine.ts';
+import type { TrialCall, TrialRequest, TrialStep, TrialWork, Usage } from './trial-machine.ts';
 import { cut } from './trial-text.ts';
 
 export type Protocol = 'anthropic' | 'openai';
@@ -41,6 +41,7 @@ export interface GatewayWork {
   readonly model: ModelSide;
   readonly most_micros: number;
   readonly costOf: (model: string, usage: Usage) => number;
+  readonly spending: TrialWork['spending'];
   /** Called once, when the ceiling is reached. */
   readonly tooDear: () => void;
 }
@@ -59,8 +60,11 @@ export interface Gateway {
   /** Lets more names through, such as those the agent is installed from, or takes them back. */
   setHosts(hosts: readonly string[]): void;
   readonly spent: () => number;
+  /** The model that most of it went to. Null: none was asked. */
+  readonly model: () => string | null;
   readonly steps: () => readonly TrialStep[];
   readonly requests: () => readonly TrialRequest[];
+  /** Breaks off what is still going on, counts it, and throws where that could not be kept. */
   close(): Promise<void>;
 }
 
@@ -259,14 +263,34 @@ export async function openGateway(deps: GatewayDeps, address: string, work: Gate
   const { word, model } = work;
   let hosts = work.hosts.map((host) => host.toLowerCase());
   let spent = 0;
+  /** The least that the calls which are out now cost. */
+  let held = 0;
+  let untold: TrialCall[] = [];
+  let told: Promise<void> = Promise.resolve();
+  const byModel = new Map<string, number>();
+  const answering = new Set<Promise<void>>();
   let isTooDear = false;
   const steps = new Map<string, TrialStep>();
   const requests: TrialRequest[] = [];
   const sockets = new Set<Socket>();
   const closing = new AbortController();
 
-  const charge = (micros: number) => {
-    spent += micros;
+  /** One at a time, so that an earlier sum is never written over a later one. */
+  const tell = (): Promise<void> => {
+    const next = told
+      .catch(() => undefined)
+      .then(async () => {
+        const calls = untold;
+        await work.spending(spent + held, calls);
+        untold = untold.slice(calls.length);
+      });
+    told = next;
+    return next;
+  };
+  const charge = (call: TrialCall) => {
+    spent += call.cost_micros;
+    untold = [...untold, call];
+    byModel.set(call.model, (byModel.get(call.model) ?? 0) + call.cost_micros);
     if (spent < work.most_micros || isTooDear) return;
     isTooDear = true;
     work.tooDear();
@@ -332,26 +356,53 @@ export async function openGateway(deps: GatewayDeps, address: string, work: Gate
     };
     const gone = new AbortController();
     response.on('close', () => gone.abort());
-    const answer = await outside(`${model.origin}${path}`, {
-      method,
-      headers: sent,
-      ...(body.length === 0 ? {} : { body: new Uint8Array(body) }),
-      signal: AbortSignal.any([gone.signal, closing.signal]),
-    });
-    const type = answer.headers.get('content-type') ?? 'application/json';
-    const back: Record<string, string> = { 'content-type': type };
-    for (const name of ['retry-after', 'request-id', 'x-request-id']) {
-      const value = answer.headers.get(name);
-      if (value !== null) back[name] = value;
-    }
-    response.writeHead(answer.status, back);
-    const isStream = type.includes('event-stream');
+    const isPaid = isCounted[model.protocol].test(`${method} ${bare}`);
+    const askedFor = typeof asked?.model === 'string' ? asked.model : model.protocol;
+    // The size of the request, which no answer costs less than: until the provider says what it used, or if never.
+    const least: Usage = {
+      input: Math.ceil(body.length / 3.5),
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      reasoning: 0,
+    };
+    const holding = isPaid ? work.costOf(askedFor, least) : 0;
+    held += holding;
+    const at = clock.now();
     const reader = usageReader(model.protocol);
-    const decoder = new TextDecoder();
-    let whole = '';
+    let isTaken = false;
+    let isWhole = false;
     try {
+      // Where this cannot be kept, no money is spent.
+      if (isPaid) await tell();
+      const stop = AbortSignal.any([gone.signal, closing.signal]);
+      stop.throwIfAborted();
+      isTaken = true;
+      const answer = await outside(`${model.origin}${path}`, {
+        method,
+        headers: sent,
+        ...(body.length === 0 ? {} : { body: new Uint8Array(body) }),
+        signal: stop,
+      }).catch((error: unknown) => {
+        // One that was broken off here was with the provider already. One that did not get there costs nothing.
+        isTaken = stop.aborted;
+        throw error;
+      });
+      isTaken = answer.ok;
+      const type = answer.headers.get('content-type') ?? 'application/json';
+      const back: Record<string, string> = { 'content-type': type };
+      for (const name of ['retry-after', 'request-id', 'x-request-id']) {
+        const value = answer.headers.get(name);
+        if (value !== null) back[name] = value;
+      }
+      response.writeHead(answer.status, back);
+      const isStream = type.includes('event-stream');
+      const decoder = new TextDecoder();
+      let whole = '';
       if (answer.body !== null) {
-        for await (const chunk of answer.body as unknown as AsyncIterable<Uint8Array>) {
+        // The signal ends the reading here too, whatever the body itself does with it.
+        const body = answer.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal: stop });
+        for await (const chunk of body as unknown as AsyncIterable<Uint8Array>) {
           const text = decoder.decode(chunk, { stream: true });
           if (isStream) reader.line(text);
           else whole += text;
@@ -359,22 +410,27 @@ export async function openGateway(deps: GatewayDeps, address: string, work: Gate
         }
       }
       if (!isStream) reader.whole(whole);
+      isWhole = true;
     } finally {
-      // Also where the agent went away in the middle: what was made until then is charged for.
-      if (answer.ok && isCounted[model.protocol].test(`${method} ${bare}`)) {
-        const { model: name, usage } = reader.read();
-        const askedFor = typeof asked?.model === 'string' ? asked.model : work.model.protocol;
-        // A provider that says nothing of it: the size of the request, which no answer costs less than.
-        const least = {
-          input: Math.ceil(body.length / 3.5),
-          output: 0,
-          cacheRead: 0,
-          cacheWrite: 0,
-          reasoning: 0,
-        };
-        charge(work.costOf(name || askedFor, usage ?? least));
+      held -= holding;
+      if (isPaid) {
+        // Also where the agent went away in the middle: what was made until then is charged for.
+        if (isTaken) {
+          const { model: name, usage } = reader.read();
+          const used = usage ?? least;
+          charge({
+            at,
+            model: name || askedFor,
+            usage: used,
+            cost_micros: work.costOf(name || askedFor, used),
+            ms: clock.now().getTime() - at.getTime(),
+            is_whole: isWhole,
+          });
+        }
+        // What could not be kept now is told again with the next call, and at the end.
+        await tell().catch(() => undefined);
       }
-      response.end();
+      if (response.headersSent) response.end();
     }
   }
 
@@ -426,10 +482,12 @@ export async function openGateway(deps: GatewayDeps, address: string, work: Gate
       }
       await answerPage(message, response, new URL(target));
     };
-    answer().catch(() => {
+    const answered = answer().catch(() => {
       if (!response.headersSent) response.writeHead(502);
       response.end();
     });
+    answering.add(answered);
+    answered.finally(() => answering.delete(answered));
   });
   server.on('connection', (socket) => {
     sockets.add(socket);
@@ -472,19 +530,22 @@ export async function openGateway(deps: GatewayDeps, address: string, work: Gate
     server.once('error', reject);
     server.listen(0, address, resolve);
   });
-  const at = server.address();
+  const own = server.address();
   return {
-    port: typeof at === 'object' && at !== null ? at.port : 0,
+    port: typeof own === 'object' && own !== null ? own.port : 0,
     setHosts(next) {
       hosts = next.map((host) => host.toLowerCase());
     },
     spent: () => spent,
+    model: () => [...byModel].sort(([, a], [, b]) => b - a)[0]?.[0] ?? null,
     steps: () => [...steps.values()],
     requests: () => requests,
     async close() {
       closing.abort(new Error('The trial is over'));
       for (const socket of sockets) socket.destroy();
       await new Promise((resolve) => server.close(resolve));
+      await Promise.all(answering);
+      if (untold.length > 0) await tell();
     },
   };
 }

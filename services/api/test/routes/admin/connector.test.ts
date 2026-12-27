@@ -347,7 +347,7 @@ describe('connector.key_set', () => {
     ['threads', 'one text', 'client_id, client_secret'],
     ['linkedin', { client_id: 'a' }, 'client_secret'],
     ['store_rank_vendor', 'no-colon', 'login:password'],
-    ['web_search', { key: 'x' }, 'api_key'],
+    ['stack_exchange', { key: 'x' }, 'api_key'],
   ])(
     'refuses for %s what no adapter could sign in with, and keeps the old one',
     async (key, credential, says) => {
@@ -365,8 +365,8 @@ describe('connector.key_set', () => {
   );
 
   test.each([
-    ['web_search', 'one-key'],
-    ['web_search', { api_key: 'one-key' }],
+    ['stack_exchange', 'one-key'],
+    ['stack_exchange', { api_key: 'one-key' }],
     ['store_rank_vendor', 'login:pass:word'],
     ['store_rank_vendor', { login: 'a', password: 'b' }],
     ['threads', client],
@@ -394,6 +394,9 @@ describe('connector.key_set', () => {
     expect(
       await app.staff.owner.refused('connector.key_set', { connector_id: idOf('bluesky'), credential }),
     ).toMatchObject({ reason: 'invalid', field: 'connector_id' });
+    expect(
+      await app.staff.owner.refused('connector.key_set', { connector_id: idOf('web_search'), credential }),
+    ).toMatchObject({ reason: 'invalid', next: { text: expect.stringContaining('needs no key') } });
     expect(
       await app.staff.owner.refused('connector.key_set', { connector_id: missing, credential }),
     ).toMatchObject({ reason: 'not_found' });
@@ -425,14 +428,17 @@ describe('connector.check', () => {
     ).toEqual([{ connector_id: idOf('github') }]);
   });
 
-  test('without a name it checks each that is on and has a key', async () => {
+  test('without a name it checks each that is on, and has a key or needs none', async () => {
     const before = jobs().length;
     const { connectors, asked } = await app.staff.scoped.ok('connector.check', {});
-    expect(asked).toBe(2);
-    expect(connectors.map(({ provider }) => provider)).toEqual(['github', 'google']);
-    expect(jobs()).toHaveLength(before + 2);
+    expect(asked).toBe(3);
+    expect(connectors.map(({ provider }) => provider)).toEqual(['github', 'google', 'web_search']);
+    expect(connectors[2]?.key).toMatchObject({ is_set: false, takes: { text: null, parts: [] } });
+    expect(jobs()).toHaveLength(before + 3);
     const [audit] = (await app.audit('connector.check')).slice(-1);
-    expect(audit?.details).toMatchObject({ connectors: [idOf('github'), idOf('google')] });
+    expect(audit?.details).toMatchObject({
+      connectors: [idOf('github'), idOf('google'), idOf('web_search')],
+    });
   });
 
   test('refuses one that is off, has no key, or needs none', async () => {
@@ -455,9 +461,9 @@ describe('connector.check', () => {
     );
     const before = jobs().length;
     const { connectors, asked } = await app.staff.scoped.ok('connector.check', {});
-    expect(asked).toBe(62);
+    expect(asked).toBe(63);
     expect(connectors).toHaveLength(50);
-    expect(jobs()).toHaveLength(before + 62);
+    expect(jobs()).toHaveLength(before + 63);
     await query("delete from provider_apps where host like '%.many.example'");
   });
 

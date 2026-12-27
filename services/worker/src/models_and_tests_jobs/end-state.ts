@@ -4,7 +4,8 @@
  * requests were made and at the result, and never at the way the agent took.
  *
  * `expected` of the case has: `requests`, which have to be there, each with the values its input needs; `never`, the
- * operations or requests that must not be there; `result`, what the answer has to hold.
+ * operations or requests that must not be there; `result`, what the answer has to hold; `must_say`, the fields in which
+ * every such request has a text, for a reason in the agent's own words.
  */
 import type { Contracts } from '@superseo/agents';
 import { agentType } from '@superseo/api-contract/manifest/agents';
@@ -35,6 +36,7 @@ const expectedSchema = z.looseObject({
   requests: z.array(requestSchema).default([]),
   never: z.array(z.union([z.string(), requestSchema])).default([]),
   result: z.record(z.string(), z.unknown()).optional(),
+  must_say: z.array(requestSchema.extend({ fields: z.array(z.string()).min(1) })).default([]),
 });
 type Request = z.infer<typeof requestSchema>;
 
@@ -87,7 +89,7 @@ function judge(
   requests: readonly Request[],
   output: unknown,
 ): { passed: boolean; note: string } {
-  const { requests: needed, never, result } = expectedSchema.parse(expected);
+  const { requests: needed, never, result, must_say } = expectedSchema.parse(expected);
   const made = (one: Request) =>
     requests.some(({ operation, input }) => operation === one.operation && holdsAll(input, one.input));
   const missing = needed.filter((one) => !made(one)).map(({ operation }) => operation);
@@ -95,7 +97,19 @@ function judge(
     .map((one) => (typeof one === 'string' ? { operation: one, input: {} } : one))
     .filter(made)
     .map(({ operation }) => operation);
+  const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+  const unsaid = must_say.flatMap((one) =>
+    one.fields
+      .filter((field) =>
+        requests.some(
+          ({ operation, input }) =>
+            operation === one.operation && holdsAll(input, one.input) && !isText(input[field]),
+        ),
+      )
+      .map((field) => `${one.operation} left out ${field}`),
+  );
   const notes = [
+    ...unsaid,
     ...missing.map((operation) => `${operation} was not called as it should`),
     ...wrong.map((operation) => `${operation} was called`),
     ...(result === undefined || holdsAll(output, result) ? [] : ['the result is another one']),

@@ -6,6 +6,7 @@ import { knowledgeFor } from '../../knowledge.ts';
 import {
   productTypeSchema,
   read,
+  readWhole,
   referenceOf,
   rowsOf,
   shareSchema,
@@ -98,8 +99,8 @@ export default defineAgentType({
     const of = { product_id: productId };
     const product = await read(kit, 'product.get', of);
     const profile = await read(kit, 'product.profile_get', of);
-    const sources = await read(kit, 'source.list', of);
-    const known = new Set(rowsOf(sources?.data).map(({ id }) => id));
+    const sources = await readWhole(kit, 'source.list', of);
+    const known = new Set(sources.data.items.map(({ id }) => id));
     const note = textOf(profile?.data, 'note_for_learner');
     return {
       reference: [

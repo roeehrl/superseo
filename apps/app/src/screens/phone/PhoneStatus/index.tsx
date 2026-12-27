@@ -1,0 +1,126 @@
+/** Status on a phone: `/agents` at the narrow width. Chapter 18b section 6.7. */
+import { Reading } from '@superseo/screens/answer';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { PhonePage } from '@superseo/screens/shell';
+import { Card, Chip, Link, Note, Row, Text } from '@superseo/ui';
+import { AloneLine, isSoon } from '../PhoneToday/parts/horizon.tsx';
+import { stoppedStreams } from '../PhoneToday/parts/stopped.ts';
+import { Agents } from './parts/agents.tsx';
+import { Spent, Yours } from './parts/figures.tsx';
+import { Pause } from './parts/pause.tsx';
+import { failedOf, handoffsOf } from './parts/status.ts';
+import { Stops } from './parts/stops.tsx';
+import { WentOut } from './parts/went.tsx';
+
+const { useRead, useGo } = screenHooks('PhoneStatus');
+
+function PhoneStatus() {
+  const { t, format } = useWords();
+  const { clock } = useEngine();
+  const go = useGo();
+  const agents = useRead('agent.list', {}, { events: ['run.*', 'pause.*', 'handoff.*'] });
+  const runway = useRead(
+    'queue.runway_get',
+    {},
+    {
+      events: ['runway.low', 'standing.*', 'approval.*', 'pause.*', 'connection.*', 'mailbox.*', 'handoff.*'],
+    },
+  );
+  const standing = useRead(
+    'standing.list',
+    { states: ['active', 'paused', 'proposed'], limit: 200 },
+    { events: ['standing.*'] },
+  );
+  const queue = useRead(
+    'queue.get',
+    {},
+    { events: ['task.*', 'approval.*', 'handoff.*', 'draft.*', 'product.*'] },
+  );
+  const budget = useRead('budget.get', {}, { events: ['budget.*', 'run.*'] });
+
+  const items = agents.state === 'ready' ? agents.data.items : [];
+  const working = items.filter(({ state }) => state === 'working').length;
+  const held = items.reduce((sum, { waits_for_person }) => sum + waits_for_person.length, 0);
+  const failed = agents.state === 'ready' ? failedOf(agents.data) : [];
+  const handoffs = queue.state === 'ready' ? handoffsOf(queue.data) : [];
+  const paused =
+    standing.state === 'ready' ? standing.data.items.filter(({ state }) => state === 'paused') : [];
+  const streams =
+    runway.state === 'ready'
+      ? stoppedStreams(runway.data, {
+          said: new Set(paused.map(({ id }) => id)),
+          without: handoffs.length > 0 ? ['handoff_waits'] : [],
+        })
+      : [];
+  const stopped = paused.length + handoffs.length + streams.length;
+  const isKnown = [agents, queue, standing, runway].every(({ state }) => state === 'ready');
+  const sub = [
+    ...(held === 0 ? [] : [t('phoneStatus.sub.held', { count: held })]),
+    ...(stopped === 0 ? [] : [t('phoneStatus.sub.stopped', { count: stopped })]),
+    ...(failed.length === 0 ? [] : [t('phoneStatus.sub.failed', { count: failed.length })]),
+    // It is said only once all that could have stopped was read.
+    ...(isKnown && stopped === 0 && failed.length === 0 ? [t('phoneStatus.sub.quiet')] : []),
+  ].join(' ');
+  const isPaused = items.some(({ paused_by }) => paused_by === 'organization');
+
+  return (
+    <PhonePage
+      title={
+        agents.state !== 'ready'
+          ? t('screen.PhoneStatus')
+          : working === 0
+            ? t('phoneStatus.title.none')
+            : t('phoneStatus.title', { count: working })
+      }
+      sub={sub === '' ? undefined : sub}
+      foot={<Pause isPaused={isPaused} />}
+    >
+      <Stops paused={paused} handoffs={handoffs} streams={streams} failed={failed} />
+      <Reading read={runway}>
+        {(data) => {
+          const { first_stop: stop, runs_alone_until: until } = data;
+          if (until === null) return <Note title={t('phoneStatus.alone.nothing')} anchor="runs-alone" />;
+          return (
+            <Card label={t('phoneStatus.alone.title')} anchor="alone">
+              <AloneLine runway={data} title={t('phoneStatus.alone.title')}>
+                {stop === null ? null : (
+                  <Row wrap gap={8}>
+                    <Text size="small">{stop.name}</Text>
+                    {isSoon(data, clock.now()) ? (
+                      <Chip state="magenta">{t('phoneStatus.stops.stop')}</Chip>
+                    ) : null}
+                  </Row>
+                )}
+              </AloneLine>
+            </Card>
+          );
+        }}
+      </Reading>
+      <Reading read={standing}>
+        {({ counts: { active, paused: held_back, proposed } }) => (
+          <Card label={t('phoneStatus.alone.standing')} body="tight" anchor="standing">
+            <Link href={go.to('StandingApprovals', {})} anchor="open-standing">
+              {t('phoneStatus.alone.standing')}
+            </Link>
+            <Text size="small">
+              {t('phoneStatus.alone.counts', {
+                active: format.number(active),
+                paused: format.number(held_back),
+                proposed: format.number(proposed),
+              })}
+            </Text>
+          </Card>
+        )}
+      </Reading>
+      <Reading read={agents}>{(data) => <Agents data={data} handoffs={handoffs} />}</Reading>
+      <Reading read={budget}>{(data) => <Spent data={data} />}</Reading>
+      <Reading read={queue}>{(data) => <Yours data={data} />}</Reading>
+      <WentOut />
+    </PhonePage>
+  );
+}
+
+export default defineScreen('PhoneStatus', {
+  Component: PhoneStatus,
+  title: (t) => t('screen.PhoneStatus'),
+});

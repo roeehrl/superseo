@@ -85,6 +85,9 @@ reaches() { # <service> <host> <port>
 reaches_from_shell() { # postgres has no Node, and bash has a socket of its own
   compose exec -T "$1" timeout 6 bash -c "exec 3<>/dev/tcp/$2/$3" 2>/dev/null && echo open || echo closed
 }
+searxng_reaches() { # <host> <port>: it has no Node
+  compose exec -T searxng nc -z -w 5 "$1" "$2" </dev/null >/dev/null 2>&1 && echo open || echo closed
+}
 address_of() { # <service> <network>
   docker inspect --format "{{(index .NetworkSettings.Networks \"superseo-local_$2\").IPAddress}}" "$(compose ps --quiet "$1")"
 }
@@ -133,6 +136,21 @@ check() {
   expect 'redis does not reach the internet' closed "$(compose exec -T redis timeout 6 nc -w 5 1.1.1.1 443 </dev/null >/dev/null 2>&1 && echo open || echo closed)"
   expect 'postgres does not reach the internet' closed "$(reaches_from_shell postgres 1.1.1.1 443)"
   expect 'postgres does not reach the network of the broker' closed "$(reaches_from_shell postgres "$(address_of broker browse)" 8080)"
+
+  echo 'The search of the open web'
+  local searxng
+  searxng="$(address_of searxng search)"
+  expect 'api reaches it' open "$(reaches api searxng 8080)"
+  expect 'worker reaches it' open "$(reaches worker searxng 8080)"
+  expect 'admin-api does not' closed "$(reaches admin-api "$searxng" 8080)"
+  expect 'broker does not' closed "$(reaches broker "$searxng" 8080)"
+  expect 'no port of it is on this machine' '' "$(docker port "$(compose ps --quiet searxng)")"
+  expect 'it reaches the API' open "$(searxng_reaches api 8080)"
+  expect 'it does not reach the address of postgres' closed "$(searxng_reaches "$postgres" 5432)"
+  expect 'it does not reach the address of redis' closed "$(searxng_reaches "$redis" 6379)"
+  expect 'it does not reach the admin API' closed "$(searxng_reaches "$(address_of admin-api data)" 8080)"
+  expect 'it gives JSON to the worker' 200 "$(compose exec -T worker node -e '
+    fetch("http://searxng:8080/search?format=json&q=wikipedia").then(({ status }) => console.log(status), () => console.log("none"))')"
   return "$failed"
 }
 

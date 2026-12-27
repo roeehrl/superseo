@@ -1,6 +1,7 @@
 import { codonic, people, tidewater } from '@superseo/api/testing';
 import { buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildKnowledgeItem, buildKnowledgeSource } from '@superseo/testing/builders/knowledge_agents';
+import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import {
   buildOrgVenueOverride,
@@ -11,6 +12,7 @@ import {
 } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { webPage } from '../src/testing.ts';
 import { createWorld, day, minute, stored, type World } from './research/world.ts';
 
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });
@@ -65,6 +67,9 @@ const says = (values: object = {}) =>
     why: 'Read on the rules page.',
     ...values,
   });
+/** Nothing differs, and the place's own page shows it. */
+const stands = (site: { at(path: string): string }) =>
+  says({ quotes: [{ field: 'rules', url: site.at('/rules'), quote: 'Be kind to each other.' }] });
 const check = async (venue_id: string, more: object = {}) => {
   world.rounds({ is_done: true });
   await world.worker.add(kind, { venue_id, ...more });
@@ -95,7 +100,7 @@ describe('research.verify of a rulebook entry', () => {
       venue_id: venue.id,
       detail: 'I think one link is the limit now',
     });
-    says();
+    stands(site);
     expect((await check(venue.id))[0]).toMatchObject({ kind, outcome: 'done' });
     expect(await venueOf(venue.id)).toMatchObject({
       verify_state: 'verified',
@@ -240,7 +245,18 @@ describe('research.verify of a rulebook entry', () => {
       verify_state: 'due',
       version: venue.version,
     });
-    expect(await checksOf(venue.id)).toMatchObject([{ result: 'loosened', applied_at: null }]);
+    // The second check has its row in the history, and the queue has the change once.
+    const rows = await checksOf(venue.id);
+    expect(rows).toHaveLength(2);
+    expect(rows.map(({ result, applied_at }) => [result, applied_at])).toEqual([
+      ['loosened', null],
+      ['loosened', null],
+    ]);
+    expect(rows.filter(({ diff }) => diff !== null)).toHaveLength(1);
+    expect(rows.find(({ diff }) => diff === null)).toMatchObject({
+      finished_at: world.app.clock.now(),
+      pages_read: [{ url: site.at('/rules') }],
+    });
     expect(await world.events(venue.id)).toEqual([]);
   });
 
@@ -309,9 +325,186 @@ describe('research.verify of a rulebook entry', () => {
     expect(await checksOf(venue.id)).toMatchObject([{ result: 'could_not_read' }]);
   });
 
-  test('a second try of a check that was written changes nothing', async () => {
+  test('a page that an organization reported changes nothing, and what it says waits for a person', async () => {
+    const { site, venue } = await entry();
+    const elsewhere = world.site();
+    elsewhere.serve('/made-up', 'In that forum no links are allowed at all.');
+    await buildVenueRequest(world.app.build, {
+      org_id: codonic.id,
+      kind: 'report',
+      venue_id: venue.id,
+      url: elsewhere.at('/made-up'),
+      detail: 'No links any more',
+    });
+    says({
+      entry: { links_max: 0 },
+      is_stricter: true,
+      quotes: [
+        { field: 'links_max', url: elsewhere.at('/made-up'), quote: 'no links are allowed at all' },
+        { field: 'rules', url: site.at('/rules'), quote: 'Be kind to each other.' },
+      ],
+    });
+    await check(venue.id);
+    expect(await venueOf(venue.id)).toMatchObject({
+      links_max: 2,
+      version: venue.version,
+      provisional_since: null,
+    });
+    expect(await checksOf(venue.id)).toMatchObject([
+      { applied_at: null, applied_provisionally: false, diff: { after: { links_max: 0 } } },
+    ]);
+    expect((await world.events(venue.id)).map(({ name }) => name)).not.toContain('venue.provisional');
+  });
+
+  test('a page of another host shows no rule of the place, also where it says the same words', async () => {
     const { venue } = await entry();
-    says();
+    const elsewhere = world.site();
+    elsewhere.serve('/copy', rulesText);
+    const quotes = [{ field: 'rules', url: elsewhere.at('/copy'), quote: 'Be kind to each other.' }];
+    says({ quotes });
+    world.finds([{ url: elsewhere.at('/copy') }]);
+    world.rounds({ searches: ['rules of the forum'] }, { open: [elsewhere.at('/copy')] }, { is_done: true });
+    await world.worker.add(kind, { venue_id: venue.id });
+    await world.drive(world.worker.work());
+    // It was asked once more for words of the place itself.
+    expect(world.asked('researcher.report')).toHaveLength(2);
+    expect(await venueOf(venue.id)).toMatchObject({ verify_state: 'due' });
+    const [row] = await checksOf(venue.id);
+    expect(row).toMatchObject({ result: 'pending', diff: null });
+    expect(row?.pages_read.map(({ url }) => url)).toContain(elsewhere.at('/copy'));
+  });
+
+  test('an entry whose own page is gone is not verified by another page', async () => {
+    const { site, venue } = await entry();
+    site.gone('/rules');
+    const elsewhere = world.site();
+    elsewhere.serve('/blog', 'We like this forum. Be kind to each other.');
+    world.finds([{ url: elsewhere.at('/blog') }]);
+    says({ quotes: [{ field: 'rules', url: elsewhere.at('/blog'), quote: 'Be kind to each other.' }] });
+    world.rounds({ searches: ['rules of the forum'] }, { open: [elsewhere.at('/blog')] }, { is_done: true });
+    await world.worker.add(kind, { venue_id: venue.id });
+    await world.drive(world.worker.work());
+    expect(await venueOf(venue.id)).toMatchObject({ verify_state: 'unverified', links_max: 2 });
+    const rows = await checksOf(venue.id);
+    expect(rows).toMatchObject([{ result: 'could_not_read' }]);
+    expect(rows[0]?.pages_read.map(({ url }) => url)).toEqual([elsewhere.at('/blog')]);
+  });
+
+  test('the documents of the provider count where the place is reached by an API', async () => {
+    const documents = 'https://docs.joinmastodon.org/api/posting';
+    world.browser.serve(documents, webPage(documents, 'An account may post five times a day.'));
+    const say = () =>
+      says({
+        entry: { pacing: { account_per_day: 5 } },
+        quotes: [{ field: 'pacing', url: documents, quote: 'An account may post five times a day.' }],
+      });
+    const read = async (post_route: 'api' | 'by_hand') => {
+      const { venue } = await entry({
+        network: 'mastodon',
+        community: `place-${post_route}`,
+        post_route,
+        pacing: stored({ account_per_day: 9 }),
+      });
+      say();
+      world.finds([{ url: documents }]);
+      world.rounds({ searches: ['posting limits'] }, { open: [documents] }, { is_done: true });
+      await world.worker.add(kind, { venue_id: venue.id });
+      await world.drive(world.worker.work());
+      return venueOf(venue.id);
+    };
+    expect(await read('api')).toMatchObject({ pacing: { account_per_day: 5 } });
+    expect(await read('by_hand')).toMatchObject({ pacing: { account_per_day: 9 } });
+  });
+
+  test('a stricter rule in words leaves the rules that it does not repeat until a person decides', async () => {
+    const { site, venue } = await entry();
+    const url = site.at('/rules');
+    site.serve('/rules', 'Links to stores are removed.');
+    const fresh = { text: 'Links to stores are removed.', source_url: url };
+    says({
+      entry: { rules: [fresh] },
+      is_stricter: true,
+      quotes: [{ field: 'rules', url, quote: 'Links to stores are removed.' }],
+    });
+    await check(venue.id);
+    expect((await venueOf(venue.id))?.rules).toEqual([
+      { text: 'Be kind to each other.', source_url: url },
+      fresh,
+    ]);
+    const rows = await checksOf(venue.id);
+    expect(rows).toHaveLength(2);
+    expect(rows.find(({ applied_provisionally }) => !applied_provisionally)?.diff?.after).toEqual({
+      rules: [fresh],
+    });
+  });
+
+  test('a stricter text of a rule for automation stands beside the old one until a person decides', async () => {
+    const { site, venue } = await entry({ automation_rule: 'No bots.' });
+    site.serve('/rules', 'Accounts that post by themselves are closed.');
+    const text = 'Accounts that post by themselves are closed.';
+    says({
+      entry: { automation_rule: text },
+      is_stricter: true,
+      quotes: [{ field: 'automation_rule', url: site.at('/rules'), quote: text }],
+    });
+    await check(venue.id);
+    expect((await venueOf(venue.id))?.automation_rule).toBe(`No bots.\n${text}`);
+    const waiting = (await checksOf(venue.id)).find((row) => !row.applied_provisionally);
+    expect(waiting?.diff?.after).toMatchObject({ automation_rule: text });
+  });
+
+  test('a second check does not decide about a provisional rule for the person', async () => {
+    const { site, venue } = await entry();
+    site.serve('/rules', 'Be kind to each other. One link in a post is allowed.');
+    says({
+      entry: { links_max: 1 },
+      quotes: [{ field: 'links_max', url: site.at('/rules'), quote: 'One link in a post is allowed.' }],
+    });
+    await check(venue.id);
+    const asked = await buildVenueRequest(world.app.build, {
+      org_id: codonic.id,
+      kind: 'report',
+      venue_id: venue.id,
+      detail: 'Is it one link?',
+    });
+    await world.app.clock.advance(minute);
+    stands(site);
+    await check(venue.id);
+    expect(await venueOf(venue.id)).toMatchObject({
+      links_max: 1,
+      verify_state: 'due',
+      provisional_since: expect.any(Date),
+      last_verified_at: world.app.clock.now(),
+    });
+    expect((await checksOf(venue.id)).map(({ result }) => result).sort()).toEqual(['no_change', 'tightened']);
+    expect(await world.app.find('venue_requests', asked.id)).not.toMatchObject({ state: 'answered' });
+    expect((await world.events(venue.id)).map(({ name }) => name)).not.toContain('venue.verified');
+  });
+
+  test('a site without a path that does not answer is tried again too', async () => {
+    const { site, venue } = await entry({ rules: stored([]) });
+    const url = site.at('');
+    await world.app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx.updateTable('venues').set({ url }).where('id', '=', venue.id).execute(),
+    );
+    site.down('/');
+    expect(await check(venue.id)).toMatchObject([{ outcome: 'tried_again' }]);
+    expect(await venueOf(venue.id)).toMatchObject({ verify_state: 'due' });
+  });
+
+  test.each(['admin', 'report', 'removal', 'account_warning', 'launch', 'schedule'])(
+    'the history says that the check came by %s',
+    async (trigger) => {
+      const { site, venue } = await entry();
+      stands(site);
+      await check(venue.id, { trigger });
+      expect(await checksOf(venue.id)).toMatchObject([{ trigger }]);
+    },
+  );
+
+  test('a second try of a check that was written changes nothing', async () => {
+    const { site, venue } = await entry();
+    stands(site);
     world.rounds({ is_done: true });
     await world.worker.add(kind, { venue_id: venue.id });
     const [first] = await world.drive(world.worker.work());
@@ -334,16 +527,18 @@ describe('research.verify of a rulebook entry', () => {
       title: 'Quarry Board closes its API',
       effective_on: '2027-03-01',
     });
-    says();
-    for (const { venue } of [hand, ahead, own]) await check(venue.id);
+    for (const { site, venue } of [hand, ahead, own]) {
+      stands(site);
+      await check(venue.id);
+    }
     expect(await venueOf(hand.venue.id)).toMatchObject({ verify_every_days: 30 });
     expect(await venueOf(ahead.venue.id)).toMatchObject({ verify_every_days: 30 });
     expect(await venueOf(own.venue.id)).toMatchObject({ verify_every_days: 14 });
   });
 
   test('an admin asks for it, and the way ends at the entry', async () => {
-    const { venue } = await entry({ verify_state: 'verified', due_at: null });
-    says();
+    const { site, venue } = await entry({ verify_state: 'verified', due_at: null });
+    stands(site);
     world.rounds({ is_done: true });
     await world.app.staff.admin.ok('venue.verify', { venue_id: venue.id });
     await world.handOver(kind);
@@ -407,6 +602,119 @@ describe('venue.apply_change', () => {
   });
 });
 
+describe('an entry that is not verified any more', () => {
+  const override = (venue_id: string, more: object = {}) =>
+    buildOrgVenueOverride(world.app.build, {
+      org_id: codonic.id,
+      venue_id,
+      post_route: 'by_hand',
+      route_set_at: ago(20),
+      created_at: ago(20),
+      ...more,
+    });
+  const tasksOf = (id: string) =>
+    world.rows(sql<{ org_id: string; kind: string; state: string }>`
+      select org_id, kind, state from tasks where record_id = ${id}`);
+  const dispatch = async () => {
+    await world.worker.add('event.dispatch');
+    await world.drive(world.worker.work());
+  };
+
+  test('its event has the admin of an override look again, once', async () => {
+    const { site, venue } = await entry();
+    await tied(venue.id);
+    const own = await override(venue.id);
+    site.gone('/rules');
+    await check(venue.id);
+    await dispatch();
+    expect(await world.app.find('org_venue_overrides', own.id)).toMatchObject({
+      review_asked_at: world.app.clock.now(),
+    });
+    expect(await tasksOf(own.id)).toEqual([
+      { org_id: codonic.id, kind: 'knowledge.override_review', state: 'needs_person' },
+    ]);
+    const payload = { venue_id: venue.id, stage: 'unverified', since: world.app.clock.now().toISOString() };
+    await world.worker.add('venue.apply_change', payload);
+    await world.worker.work();
+    expect(await tasksOf(own.id)).toHaveLength(1);
+  });
+
+  test('nobody is asked about an entry that is verified again, or about an override set after it', async () => {
+    const since = world.app.clock.now().toISOString();
+    const again = await entry({ verify_state: 'verified', due_at: null });
+    const later = await entry({ verify_state: 'unverified', due_at: null });
+    const first = await override(again.venue.id);
+    const second = await override(later.venue.id, { route_set_at: new Date(Date.parse(since) + minute) });
+    for (const { venue } of [again, later]) {
+      await world.worker.add('venue.apply_change', { venue_id: venue.id, stage: 'unverified', since });
+      await world.worker.work();
+    }
+    expect([...(await tasksOf(first.id)), ...(await tasksOf(second.id))]).toEqual([]);
+  });
+});
+
+describe('the daily round', () => {
+  const round = async () => {
+    says();
+    world.rounds({ is_done: true });
+    await world.worker.add(kind);
+    const ends = await world.drive(world.worker.work());
+    expect(ends[0]).toMatchObject({ kind, outcome: 'done' });
+  };
+  /** The checks of the round, by their reason. */
+  const checked = async (id: string) =>
+    (await checksOf(id)).map(({ trigger, result }) => (result === 'could_not_read' ? null : trigger));
+
+  test('has what stayed open read again after two weeks', async () => {
+    const { venue } = await entry({ verify_state: 'unverified', due_at: null });
+    const recent = await entry({ verify_state: 'unverified', due_at: null });
+    for (const [id, days] of [
+      [venue.id, 14],
+      [recent.venue.id, 13],
+    ] as const) {
+      await buildVenueVerification(world.app.build, {
+        venue_id: id,
+        trigger: 'schedule',
+        result: 'could_not_read',
+        finished_at: ago(days),
+      });
+    }
+    const item = (title: string, days: number) =>
+      buildKnowledgeItem(world.app.build, { title, state: 'due', verify_due_at: ago(days) });
+    await item('An item from two weeks ago', 14);
+    await item('An item from yesterday', 1);
+    await round();
+    expect(await checked(venue.id)).toContain('schedule');
+    expect(await checked(recent.venue.id)).toEqual([null]);
+    const told = world.told('researcher.search').join(' ');
+    expect(told).toContain('An item from two weeks ago');
+    expect(told).not.toContain('An item from yesterday');
+  });
+
+  test('has the place of a launch read ahead of its date', async () => {
+    const launch = async (values: Parameters<typeof entry>[0], due_date: string, state = 'scheduled') => {
+      const { venue } = await entry({ verify_state: 'verified', due_at: null, ...values });
+      const { id: product_id } = await buildProduct(world.app.build, { org_id: codonic.id });
+      await buildTask(world.app.build, {
+        org_id: codonic.id,
+        product_id,
+        kind: 'communities.launch_post',
+        venue_id: venue.id,
+        due_date,
+        state: state as 'scheduled',
+      });
+      return venue.id;
+    };
+    const old = await launch({ last_verified_at: ago(20) }, '2027-01-19');
+    const fresh = await launch({ last_verified_at: ago(3) }, '2027-01-19');
+    const far = await launch({ last_verified_at: ago(20) }, '2027-02-19');
+    const over = await launch({ last_verified_at: ago(20) }, '2027-01-19', 'cancelled');
+    await round();
+    expect(await checked(old)).toEqual(['launch']);
+    for (const id of [fresh, far, over]) expect(await checked(id)).toEqual([]);
+  });
+});
+
 test('the day of a dated change sends its place to review', async () => {
   const { site, venue } = await entry({ name: 'Harbor Lounge', verify_state: 'verified', due_at: null });
   const item = await buildKnowledgeItem(world.app.build, {
@@ -434,7 +742,13 @@ test('the day of a dated change sends its place to review', async () => {
       quotes: [],
       why: '',
     },
-    { has_rules: true, entry: {}, is_stricter: false, quotes: [], why: '' },
+    {
+      has_rules: true,
+      entry: {},
+      is_stricter: false,
+      quotes: [{ field: 'rules', url: site.at('/rules'), quote: 'Be kind to each other.' }],
+      why: '',
+    },
   );
   await world.worker.add('research.watch', { knowledge_item_id: item.id });
   await world.drive(world.worker.work());

@@ -23,6 +23,7 @@
     "@superseo/browser-protocol": "workspace:*",
     "@superseo/db": "workspace:*",
     "kysely": "catalog:",
+    "nimerpay-sdk": "catalog:",
     "ws": "^8.23.4",
     "zod": "catalog:"
   },

@@ -1,7 +1,15 @@
 /** The platform's own app at each provider, and the providers where it has none. */
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Chip, Col, Empty, Icon, Row, Table, Text } from '@superseo/ui';
-import { type Connector, type ConnectorList, colourOf, dot, nameOf, stateWords } from './connector.ts';
+import {
+  type Connector,
+  type ConnectorList,
+  colourOf,
+  dot,
+  nameOf,
+  needsNoKey,
+  stateWords,
+} from './connector.ts';
 import { FirstQuota } from './quota.tsx';
 
 const { useGo } = screenHooks('AdminConnectors');
@@ -32,6 +40,12 @@ export function Health({ connector }: { connector: Connector }) {
 /** Whether a key is there and how old it is. Nothing here could show the key: no answer holds it. */
 export function KeyState({ connector: { key } }: { connector: Connector }) {
   const { t, format } = useWords();
+  if (needsNoKey(key))
+    return (
+      <Text size="small" tone="faint">
+        {t('adminConnectors.key.needless')}
+      </Text>
+    );
   if (!key.is_set)
     return (
       <Text size="small" tone="faint">

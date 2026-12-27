@@ -43,6 +43,8 @@ catalog:
   happy-dom: ^21.0.4
   kysely: ^0.29.10
   kysely-codegen: ^0.20.0
+  # The SDK of the payment provider (D47), by the commit: its repository is private and gives it no other version.
+  nimerpay-sdk: git+https://github.com/roeehrl/nimerpay.git#f9adbf17792eb6254d40180fbc74e4145fb0c68d
   pg: ^8.23.1
   react: 19.3.0
   react-dom: 19.3.0

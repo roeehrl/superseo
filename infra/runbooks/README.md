@@ -7,6 +7,7 @@ email, and "Runbook" on the page, is the heading of one of these.
 |---|---|
 | [A model provider is down](model-provider-down.md) | Calls to Anthropic or Gemini fail |
 | [A data provider is down, or a connection lost its health](data-provider-or-connection.md) | Numbers stop, or a connection says "lost health" |
+| [The web search is blocked](web-search-blocked.md) | Searches of the open web fail, or find much less than before |
 | [A mailbox pauses itself](mailbox-paused.md) | Bounces, a complaint, a block or a high spam rate |
 | [A queue backs up](queue-backs-up.md) | The oldest job waits too long |
 | [The runner goes offline](runner-offline.md) | The Mac mini does not answer |
@@ -57,7 +58,7 @@ infra/deploy.sh --switch MCP off
 infra/deploy.sh --status
 ```
 
-**What a program says. Server.** The programs are `api`, `admin-api`, `worker`, `broker`, `caddy`, `postgres`, `redis`, `metrics` and `grafana`:
+**What a program says. Server.** The programs are `api`, `admin-api`, `worker`, `broker`, `caddy`, `postgres`, `redis`, `searxng`, `metrics` and `grafana`:
 
 ```
 journalctl CONTAINER_NAME=superseo-worker-1 -o cat --since -1h

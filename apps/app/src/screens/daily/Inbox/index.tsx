@@ -3,7 +3,7 @@ import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Cols, Note, PageHead, Stack, useTheme } from '@superseo/ui';
 import { HandledAlone, UnderPosts } from './parts/alone.tsx';
-import { threadEvents } from './parts/inbox.ts';
+import { isWaiting, threadEvents } from './parts/inbox.ts';
 import { OpenThread } from './parts/thread.tsx';
 import { Filters, ThreadList } from './parts/threads.tsx';
 import { Mailboxes, Tripped } from './parts/top.tsx';
@@ -61,20 +61,22 @@ function InboxPage() {
   const counts = threads.beside?.counts.by_state;
   const waiting =
     counts === undefined ? null : counts.needs_reading + counts.needs_answer + counts.answer_waiting;
-  const isOpen = params.thread != null;
+  // Where both fit, the first one that waits for a person is open before any is chosen.
+  const first = threads.items.find(({ state }) => isWaiting(state))?.id;
+  const openId = params.thread ?? (width === 'wide' ? first : undefined);
   // One column has room for the list or for the thread, never for both.
   const isNarrow = width !== 'wide';
   const list = (
     <Stack>
       <Filters threads={threads} />
-      <ThreadList threads={threads} />
+      <ThreadList threads={threads} openId={openId} />
       <HandledAlone ofProduct={isNamed ? ofProduct : null} standings={answers} />
       <UnderPosts ofProduct={isNamed ? ofProduct : null} />
     </Stack>
   );
   const thread =
-    params.thread == null ? null : (
-      <OpenThread key={params.thread} id={params.thread} around={threads.items} standings={answers.items} />
+    openId === undefined ? null : (
+      <OpenThread key={openId} id={openId} around={threads.items} standings={answers.items} />
     );
   return (
     <Stack gap={24}>
@@ -94,7 +96,7 @@ function InboxPage() {
       ) : null}
       <Mailboxes read={mailboxes} />
       <Tripped standings={standings.items} />
-      {!isOpen ? (
+      {openId === undefined ? (
         list
       ) : isNarrow ? (
         thread

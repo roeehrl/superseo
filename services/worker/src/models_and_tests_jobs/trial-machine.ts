@@ -27,6 +27,18 @@ export interface TrialRequest {
   readonly was_allowed: boolean;
 }
 
+/** One call of the agent's model that is paid for. */
+export interface TrialCall {
+  readonly at: Date;
+  /** As the provider names it. */
+  readonly model: string;
+  readonly usage: Usage;
+  readonly cost_micros: number;
+  readonly ms: number;
+  /** False: it was broken off, and the usage is what is known of it. */
+  readonly is_whole: boolean;
+}
+
 export interface TrialWork {
   readonly trial_id: string;
   readonly agent: TrialAgent;
@@ -40,6 +52,11 @@ export interface TrialWork {
   readonly most_micros: number;
   /** What a call of its model costs. */
   readonly costOf: (model: string, usage: Usage) => number;
+  /**
+   * Keeps what this try has cost, so that no stop of the worker loses it: awaited before each call of the model, with
+   * the least that call can cost counted in, and after it. `calls` are those that ended since it last succeeded.
+   */
+  readonly spending: (micros: number, calls: readonly TrialCall[]) => Promise<void>;
 }
 
 export type TrialEnding =
@@ -54,6 +71,8 @@ export type TrialEnding =
 
 export type TrialEnd = TrialEnding & {
   readonly cost_micros: number;
+  /** The model that most of the money went to, as its provider names it. Null: none was asked. */
+  readonly model: string | null;
   readonly duration_ms: number;
   readonly steps: readonly TrialStep[];
   readonly requests: readonly TrialRequest[];

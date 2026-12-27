@@ -60,7 +60,15 @@ function ChatsPage() {
                 </Stack>
               }
             >
-              <OpenThread key={data.id} thread={data} agents={agents} />
+              <Stack>
+                <OpenThread key={data.id} thread={data} agents={agents} />
+                {width === 'phone' ? null : (
+                  <Cols min={280}>
+                    <StartWith agents={agents} />
+                    <WhatTheyAsked asked={asked} />
+                  </Cols>
+                )}
+              </Stack>
             </MainAside>
           )}
         </Reading>

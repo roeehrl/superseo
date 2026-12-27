@@ -3,7 +3,10 @@ import type { ScreenLoader } from '@superseo/screens/define';
 
 /** Each screen is read when it is first opened. */
 export const registry: Readonly<Record<string, ScreenLoader>> = {
+  AdminAbuse: () => import('./admin/AdminAbuse/index.tsx'),
   AdminConnectors: () => import('./admin/AdminConnectors/index.tsx'),
+  AdminCustomers: () => import('./admin/AdminCustomers/index.tsx'),
+  AdminOperations: () => import('./admin/AdminOperations/index.tsx'),
   SignIn: () => import('./start/SignIn/index.tsx'),
   SignInLink: () => import('./start/SignInLink/index.tsx'),
 };

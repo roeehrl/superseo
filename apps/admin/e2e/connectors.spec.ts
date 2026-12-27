@@ -38,7 +38,9 @@ test('an app gets its key, a quota near its end is shared, and the app is turned
   await support.close();
 
   const page = await open(staff.owner, { at: '/connectors' });
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('No provider app has a key yet.');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    '0 of 1 provider apps that are ready answer.',
+  );
   const row = page.getByTestId(`connector-${google}`);
   await expect(row).toContainText('Most of it: Codonic (5,000) and Tidewater (3,500)');
   await row.getByRole('link', { name: 'Manage Google OAuth client' }).click();

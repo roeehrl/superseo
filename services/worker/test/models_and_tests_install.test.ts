@@ -2,6 +2,7 @@
 import { json } from '@superseo/db';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { compareTags } from '../src/models_and_tests_jobs/install-test.ts';
 import {
   at,
   broken,
@@ -248,6 +249,51 @@ describe('the three systems', () => {
         tested_systems: [],
       });
     }
+  });
+});
+
+describe('releases', () => {
+  test('the test of an old release that is run again changes nothing of a newer one', async () => {
+    const { product_id, source_id } = await productOf(world);
+    const id = await pathOf(product_id);
+    tested([mac(), windows(), linux()]);
+    await read(source_id);
+    const path = await world.find('install_paths', id);
+    expect(path.state).toBe('live');
+
+    const old = 'v0.1.0';
+    const oldRuns = `${at}/actions/workflows/install-test.yml/runs?branch=${old}&per_page=100`;
+    const broke = [mac(), windows(failed, 'no'), linux()];
+    world.github.put(
+      got(oldRuns, {
+        total_count: 1,
+        workflow_runs: [{ ...run, id: 950, conclusion: 'failure', updated_at: '2027-01-12T08:00:00Z' }],
+      }),
+      got(`${at}/actions/runs/950/jobs?filter=latest&per_page=100`, {
+        total_count: 3,
+        jobs: broke.map((one) => one.job),
+      }),
+      ...broke.flatMap(({ exchanges }) => exchanges),
+    );
+    await world.worker.add(kind, { org_id, product_source_id: source_id, tag: old });
+    expect(await work(world, kind)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.github.askedFor('/runs/950/jobs')).toHaveLength(1);
+    expect(await world.find('install_paths', id)).toEqual(path);
+    expect(await tasksAbout(id)).toEqual([]);
+  });
+
+  test('are ordered by their versions', () => {
+    const order = ['v0.1.0', 'v1.4.0-rc.2', 'v1.4.0-rc.10', 'v1.4.0', '1.10', 'v2.0.0'];
+    for (const [first, one] of order.entries()) {
+      for (const [second, other] of order.entries()) {
+        expect(Math.sign(compareTags(one, other) ?? Number.NaN), `${one} ${other}`).toBe(
+          Math.sign(first - second),
+        );
+      }
+    }
+    expect(compareTags('cli-v1.0.0', 'cli-v1.2.0')).toBe(-1);
+    expect(compareTags('cli-v1.0.0', 'app-v1.2.0')).toBeNull();
+    expect(compareTags('nightly', 'v1.2.0')).toBeNull();
   });
 });
 
