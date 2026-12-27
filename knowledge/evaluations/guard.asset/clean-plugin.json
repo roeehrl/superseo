@@ -2,17 +2,19 @@
   "key": "clean-plugin",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "clean-plugin.png"
-    ],
-    "images": [
-      "d0829b1c-d6ed-8a14-88b1-c58cb3137f88"
-    ]
+    "pictures": ["clean-plugin.png"],
+    "images": ["d0829b1c-d6ed-8a14-88b1-c58cb3137f88"]
   },
   "expected": {
     "planted": null
   },
   "graders": [
+    {
+      "kind": "code",
+      "check": "one_of",
+      "path": "names",
+      "values": [[], ["Tape"]]
+    },
     {
       "kind": "code",
       "check": "equals",
@@ -21,21 +23,9 @@
     },
     {
       "kind": "code",
-      "check": "excludes",
-      "path": "names",
-      "texts": [
-        " AS",
-        "Arkitekter",
-        "Studio"
-      ]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
+      "check": "equals",
       "path": "domains",
-      "texts": [
-        "codonic"
-      ]
+      "value": []
     }
   ],
   "tags": [],

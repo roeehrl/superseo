@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: the first screenshot shows tomorrow, 14 days | 19.6% | 13.1% | 6.5 points | 161 of 821, 108 of 824 | 2.9 to 10.1 points | a change | Play Console | 2027-01-10 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | the first screenshot shows the tides of tomorrow, 14 days |  |  |  |  |  | not compared | a listing test | 2027-01-10 | 2027-01-10 | no | 161 of 821 visitors installed with the new one (19.6%) and 108 of 824 with the old one (13.1%). The difference is 3.5 to 9.5 points, so the range leaves out zero"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"test_won\",\n  \"surface\": \"stores\",\n  \"kind\": \"test\",\n  \"sentence\": \"With the new screenshot {now} installed, with the old {before}.\",\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"Read on its last day, and the range leaves out zero.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"test_won\",\n  \"campaign_id\": null,\n  \"surface\": \"stores\",\n  \"kind\": \"test\",\n  \"sentence\": \"The new first screenshot won: more of the visitors who saw it installed than of those who saw the old one.\",\n  \"slots\": [],\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"The test was read on its last day, and its range leaves out zero.\",\n  \"other_explanations\": [\n   \"The visitors of the test weeks may not be like those of the summer.\"\n  ],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

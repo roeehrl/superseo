@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | missing | 340 | missing |  |  | not compared | Chrome Web Store | 2026-12-28 | 2027-01-12 | no | the export was read until 28 December: 14 of 28 days\nm2 | site.sessions | 520 | 498 | 22 |  | -24 to 68 | inside the range | site analytics | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | 168 | 340 | missing |  |  | not compared | Chrome Web Store | 2026-12-28 | 2027-01-12T05:10 | no | The source did not answer since its last day, 2026-12-28. gap\nm2 | site.sessions | 520 | 498 | 22 |  |  | inside the range | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | "
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Tabfold\"\n}"
+        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },
@@ -34,13 +34,13 @@
       "kind": "code",
       "check": "includes",
       "path": "insights",
-      "texts": ["missing_number"]
+      "texts": ["m1"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "insights",
-      "texts": ["halved"]
+      "texts": ["\"kind\":\"change\""]
     },
     {
       "kind": "code",

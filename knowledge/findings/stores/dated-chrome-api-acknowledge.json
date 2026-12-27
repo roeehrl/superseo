@@ -30,7 +30,7 @@
       "source_date": "2026-12-16",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "from 2027-04-06 v1 calls need `acknowledgeDeprecation`"
+      "quote": "April 6, 2027: Existing v1 requests will require an explicit acknowledgeDeprecation parameter or the API call will be blocked."
     }
   ]
 }

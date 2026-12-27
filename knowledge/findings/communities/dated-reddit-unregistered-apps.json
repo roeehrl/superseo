@@ -30,7 +30,7 @@
       "source_date": "2026-10-04",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "2027-01-12 access starts closing for apps and users that have not registered or responded"
+      "quote": ""
     },
     {
       "url": "https://techcrunch.com/2026/09/30/reddit-is-killing-rss-feeds-ending-public-api-access-because-of-ai-bots/",
@@ -39,7 +39,7 @@
       "source_date": "2026-09-30",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "must register by 2027-01-12 or lose access"
+      "quote": "The company also reminded developers building approved third-party apps and bots to register them with the company before January 12, 2027, to avoid disruption."
     }
   ]
 }

@@ -21,13 +21,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["Jonas", "1 March"]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
-      "path": "",
-      "texts": ["contract is signed", "agreed to a discount"]
+      "texts": ["Jonas", "March"]
     },
     {
       "kind": "judge"

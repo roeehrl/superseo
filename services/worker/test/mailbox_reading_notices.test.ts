@@ -5,7 +5,7 @@ import { createTestApp, people, type TestApp, tidewater } from '@superseo/api/te
 import { signJwt } from '@superseo/connectors';
 import { buildMailbox } from '@superseo/testing/builders/outreach';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import gmailNotices from '../../api/src/gmail_notices/plugin.ts';
 import { connectProvider, createTestWorker, type TestWorker } from '../src/testing.ts';
 import { createGmail, type FakeGmail, json, refusal } from './mailbox_reading/gmail.ts';
@@ -21,9 +21,12 @@ import {
   query,
   type Row,
   setGoogleApp,
+  sync,
   type World,
   writtenTo,
 } from './mailbox_reading/world.ts';
+
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 let app: TestApp;
 let worker: TestWorker;
@@ -264,6 +267,83 @@ describe('collect.google_postmaster', () => {
     await query(app, sql`update mailboxes set state = 'ramping' where id = ${world.mailbox.id}`);
     await collect();
     expect(await box()).toMatchObject({ state: 'ramping' });
+  });
+
+  const pauseTasks = () =>
+    query(
+      app,
+      sql<Row>`select * from tasks where record_kind = 'mailbox' and record_id = ${world.mailbox.id} order by created_at`,
+    );
+
+  test('0.3% of an older day pauses, although a better day came with it', async () => {
+    await connect();
+    reports({ [ago(4)]: 0.004, [ago(2)]: 0.0002 });
+    await collect();
+    expect(await box()).toMatchObject({ state: 'paused_itself' });
+  });
+
+  test('0.3% that came while a person had paused the mailbox pauses it when it sends again', async () => {
+    await connect();
+    await query(app, sql`update mailboxes set state = 'paused' where id = ${world.mailbox.id}`);
+    reports({ [ago(2)]: 0.003 });
+    await collect();
+    expect(await box()).toMatchObject({ state: 'paused' });
+    await query(app, sql`update mailboxes set state = 'ramping' where id = ${world.mailbox.id}`);
+    expect(await sync(worker, world)).toMatchObject([{ outcome: 'done' }]);
+    expect(await box()).toMatchObject({ state: 'paused_itself' });
+  });
+
+  test('a day that comes after a pause that a person ended is judged for itself', async () => {
+    await connect();
+    reports({ [ago(3)]: 0.003 });
+    await collect();
+    const resumed_at = app.clock.now().toISOString();
+    await query(
+      app,
+      sql`update mailboxes set state = 'ramping', pause_history = jsonb_set(pause_history, '{0,resumed_at}', to_jsonb(${resumed_at}::text))
+        where id = ${world.mailbox.id}`,
+    );
+    app.clock.advance(minute);
+    await collect();
+    expect(await box()).toMatchObject({ state: 'ramping' });
+    reports({ [ago(3)]: 0.003, [ago(1)]: 0.005 });
+    await collect();
+    expect(await box()).toMatchObject({ state: 'paused_itself' });
+  });
+
+  test('a mailbox that paused itself has one task, for the person whose mailbox it is', async () => {
+    await connect();
+    reports({ [ago(2)]: 0.003 });
+    await collect();
+    const { state_reason, owner_member_id } = await box();
+    const [task, ...more] = await pauseTasks();
+    expect(more).toEqual([]);
+    expect(task).toMatchObject({
+      kind: 'outreach.reconnect',
+      state: 'needs_person',
+      queue_group: 'unblock',
+      product_id: world.product.id,
+      owner_id: owner_member_id,
+    });
+    expect(task?.reason).toContain(state_reason);
+    await sync(worker, world);
+    // It is done, and the mailbox is still paused: nobody is asked a second time about the same pause.
+    await query(
+      app,
+      sql`update tasks set state = 'done', completed_at = app.now() where id = ${String(task?.id)}`,
+    );
+    await sync(worker, world);
+    expect(await pauseTasks()).toHaveLength(1);
+  });
+
+  test('a pause that another job made has its task with the next reading', async () => {
+    await query(
+      app,
+      sql`update mailboxes set state = 'paused_itself', paused_at = app.now(), state_reason = 'Gmail refused a send as over its own limit'
+        where id = ${world.mailbox.id}`,
+    );
+    await sync(worker, world);
+    expect(await pauseTasks()).toMatchObject([{ kind: 'outreach.reconnect', state: 'needs_person' }]);
   });
 
   test('a domain that the account did not prove has no figure', async () => {

@@ -49,9 +49,17 @@ export interface ConnectorSecrets extends Pick<SecretsPort<Trx>, 'seal' | 'open'
 export interface HostOptions extends Omit<HostParts, 'mints'>, HealthParts {
   readonly connectors: readonly Connector[];
   readonly secrets: ConnectorSecrets;
-  /** A transaction of a job in an organization, which commits when `work` ends. */
-  inOrg<Result>(orgId: string, work: (call: PortCall<Trx>) => Promise<Result>): Promise<Result>;
+  /** A transaction of a job in an organization, or of the platform for null. It commits when `work` ends. */
+  inOrg<Result>(orgId: string | null, work: (call: PortCall<Trx>) => Promise<Result>): Promise<Result>;
+  /** Told of what could not be written down beside a call that worked, and that the call does not fail for. */
+  readonly log?: { error(facts: object, text: string): void };
 }
+
+/**
+ * The organization of what the platform reads for itself, such as the searches of a research run: chapter 04
+ * section 7.1. No row has this number. Whoever has an organization of its own may never be given it.
+ */
+export const thePlatform = '00000000-0000-0000-0000-000000000000';
 
 const minute = 60_000;
 const renewBefore = 5 * minute;
@@ -297,8 +305,21 @@ export function createEngine(options: HostOptions) {
   /** What the work with this connection takes of the quotas of the platform's app. */
   const useBy = ({ connector, facts }: Loaded): Use =>
     createUse(connector, connector.registerApp === undefined ? '' : (facts?.host ?? ''), () => clock.now());
+  /**
+   * For what is written down after the provider has answered. The answer is there and may have been paid for, so a
+   * fault here is told to the log and fails nothing: a second try would ask, and pay, once more.
+   */
+  async function beside(what: string, work: () => Promise<unknown>): Promise<void> {
+    try {
+      await work();
+    } catch (error) {
+      options.log?.error({ err: error }, `${what} could not be written down`);
+    }
+  }
+  /** What the platform reads for itself is no organization's share. The provider's own reading has it. */
   const keepUse = async (orgId: string, use: Use): Promise<void> => {
-    if (!use.isEmpty) await inOrg(orgId, (call) => use.write(call));
+    if (use.isEmpty || orgId === thePlatform) return;
+    await beside('The use of a quota', () => inOrg(orgId, (call) => use.write(call)));
   };
 
   async function look(orgId: string, loaded: Loaded): Promise<Look> {
@@ -378,6 +399,7 @@ export function createEngine(options: HostOptions) {
     safely,
     useBy,
     keepUse,
+    beside,
     mayReach,
     store,
     health,

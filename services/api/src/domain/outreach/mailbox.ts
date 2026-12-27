@@ -384,13 +384,20 @@ export async function mailboxDetail(ctx: ReadContext, row: MailboxRow): Promise<
   };
 }
 
-/** Has the mailbox looked at again when its checks are older than a day. Chapter 14 section 4.2. */
+/** Checks as fresh as this were made just before the release. Each round of them sends one mail to the mailbox. */
+const freshMs = 60 * 60_000;
+
+/**
+ * Has the mailbox looked at again just before a release: when it is asked for, and when the yes lets it go, which can
+ * be days later. Chapter 14 section 4.2, chapter 21 section 13. The check waits in the queue of the mailbox, ahead of
+ * what the release puts there, and a mailbox that fails it sends nothing.
+ */
 export async function checkMailboxAgain(
   ctx: WriteContext,
   mailbox: { readonly id: string; readonly checked_at: Date | null } | null,
 ): Promise<void> {
   if (mailbox === null) return;
-  if (mailbox.checked_at !== null && ctx.now.getTime() - mailbox.checked_at.getTime() < dayMs) return;
+  if (mailbox.checked_at !== null && ctx.now.getTime() - mailbox.checked_at.getTime() < freshMs) return;
   await ctx.enqueue({
     kind: 'mail.check_sending',
     payload: { mailbox_id: mailbox.id },

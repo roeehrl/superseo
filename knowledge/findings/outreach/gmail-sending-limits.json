@@ -30,7 +30,7 @@
       "source_date": "2026-12-17",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "2,000 messages per day (1,500 for mail merge; 500 for trial accounts)"
+      "quote": "Daily sending limit per user account* 2,000 1,500 for mail merge (previously called multi-send) 500 for trial accounts"
     },
     {
       "url": "https://support.google.com/mail/answer/22839",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"more than 500 emails sent in a day\""
+      "quote": "more than 500 emails sent in a day"
     }
   ]
 }

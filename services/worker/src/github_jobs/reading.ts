@@ -1,7 +1,8 @@
 /**
  * How a job reads a repository of the organization for which nobody makes a row of `metric_sources`: its activity,
  * its community profile and its scorecard. Chapter 12 section 4.2. Such a reading starts from the repository of the
- * product, has no row of `collector_runs`, and what fails is in the log of the job.
+ * product, has no row of `collector_runs`, and what fails is in the log of the job. Its raw answers are not kept: no row
+ * would name them, so nothing would remove them after their time.
  */
 import { seenRepository } from '@superseo/api/sources';
 import { isConnectorError } from '@superseo/connectors';
@@ -14,7 +15,7 @@ export const repositoryPayload = z.object({ org_id: z.uuid(), product_source_id:
 export type RepositoryPayload = z.infer<typeof repositoryPayload>;
 
 export interface Asks {
-  /** One read of a provider. The raw answer is kept, and it is held against `shape`. */
+  /** One read of a provider. The answer is held against `shape`. */
   ask<Answer>(method: string, args: unknown, shape: z.ZodType<Answer>): Promise<Answer>;
 }
 
@@ -29,11 +30,17 @@ export interface RepositoryToRead extends Asks {
   readonly added_at: Date;
 }
 
-/** What this provider answers over this connection, in the form that is expected. */
+/**
+ * What this provider answers over this connection, in the form that is expected. `keep_raw: false` is for a reader
+ * that writes the key of the raw answer on no row, because whatever removes such a file after its time goes by the rows.
+ */
 export function asksOf(
   ctx: JobContext,
   orgId: string,
-  from: { readonly provider: string; readonly connection_id: string | null },
+  {
+    keep_raw = true,
+    ...from
+  }: { readonly provider: string; readonly connection_id: string | null; readonly keep_raw?: boolean },
 ): Asks {
   return {
     async ask(method, args, shape) {
@@ -41,7 +48,7 @@ export function asksOf(
         ...from,
         method,
         args,
-        keep_raw: true,
+        keep_raw,
         onRaw: ({ key }) => ctx.log.debug({ method, raw_file_key: key }, 'A raw answer is kept'),
         signal: ctx.signal,
       });

@@ -1,11 +1,11 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "G2 now owns four review sites that give 65% of the review pages AI answers cite",
-  "summary": "It announced the purchase of Capterra, Software Advice and GetApp in January 2026. Gartner Peer Insights had 18% and TrustRadius 6%.",
-  "statement": "G2 announced on 29 January 2026 that it would buy Capterra, Software Advice and GetApp from Gartner. In December 2026 an agency put 113 questions on business software to five AI services: of the review pages they cited, 65% belonged to these four sites, 18% to Gartner Peer Insights and 6% to TrustRadius. Review sites stood in 84% of the answers on \"best reviews\" and in 18% of those on \"which is best\".",
+  "title": "The four review sites of G2 gave 65% of the review pages that AI answers cited",
+  "summary": "One agency's count of December 2026 has G2, Capterra, Software Advice and GetApp at 65%, Gartner Peer Insights at 18% and TrustRadius at 6%.",
+  "statement": "In December 2026 an agency put 113 questions on business software to five AI services. Of the review pages they cited, 65% belonged to G2, Capterra, Software Advice and GetApp, which the agency counts as the sites of G2, 18% to Gartner Peer Insights and 6% to TrustRadius. Review sites stood in 84% of the answers on \"best reviews\" and in 18% of those on \"which is best\". It is one count by a seller of such work.",
   "works_when": "The free profiles on G2 and Capterra are complete and alike.",
-  "fails_when": "Money goes into five review sites before there are ten reviews.",
+  "fails_when": "Money goes into five review sites before there are ten reviews. Published by a vendor: direction only.",
   "surface": "outreach",
   "product_types": ["appliance", "business_platform"],
   "also_for": [],
@@ -18,20 +18,11 @@
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
-  "evidence_strength": "documented",
+  "evidence_strength": "vendor_published",
   "confidence": "medium",
   "verify_every_days": 90,
   "effective_on": null,
   "sources": [
-    {
-      "url": "https://company.g2.com/news/g2-acquires-capterra-software-advice-getapp",
-      "publisher": "G2",
-      "source_kind": "documented",
-      "source_date": "2026-01-29",
-      "read_on": "2026-12-25",
-      "opened": true,
-      "quote": "would acquire Capterra, Software Advice and GetApp from Gartner"
-    },
     {
       "url": "https://www.marketscale.com/industries/marketing-tech/study-g2s-sites-take-65-of-the-b2b-review-site-pages-ai-apps-cite",
       "publisher": "MarketScale",
@@ -39,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "took 65% of those, Gartner Peer Insights 18%, TrustRadius 6%"
+      "quote": "G2's sites (G2, Capterra, Software Advice and GetApp) took 607 of the 932 review-site pages, or 65%. … Gartner Peer Insights took 18%, TrustRadius 6%"
     }
   ]
 }

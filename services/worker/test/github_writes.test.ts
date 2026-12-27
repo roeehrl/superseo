@@ -10,6 +10,7 @@ import {
   freshWorld,
   github,
   got,
+  left,
   minute,
   openWorld,
   org_id,
@@ -23,7 +24,7 @@ import {
 
 let world: World;
 beforeAll(async () => {
-  world = await openWorld();
+  world = await openWorld({}, left);
 }, 60_000);
 afterAll(() => world?.close());
 beforeEach(() => freshWorld(world));
@@ -225,5 +226,20 @@ describe('send.labels', () => {
     world.github.put(known, ...sets(12, 'good first issue'), ...sets(15, 'help wanted'));
     expect(await work(world, kind)).toMatchObject([{ outcome: 'done' }]);
     expect(await world.find('tasks', id)).toMatchObject({ state: 'done' });
+  });
+
+  test('labels that a pause held are not set once their task was called off', async () => {
+    const id = await asked();
+    await world.app.as.owner.ok('org.outbound_pause', { reason: 'A look' } as never);
+    await work(world, kind);
+    await world.app.as.member.ok('task.cancel', { task_id: id, reason: 'We label them ourselves' } as never);
+    await world.app.as.owner.ok('org.outbound_resume', {} as never);
+    world.app.clock.advance(2 * minute);
+    world.github.put(known, ...sets(12, 'good first issue'), ...sets(15, 'help wanted'));
+    expect(await work(world, kind)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.github.asked.filter(({ url }) => url.includes('/issues/'))).toEqual([]);
+    expect(await world.find('tasks', id)).toMatchObject({ state: 'cancelled', labels_state: 'refused' });
+    const { issues: after } = (await changes(id)) as { issues: { error: string | null }[] };
+    expect(after.map(({ error }) => error !== null)).toEqual([true, true]);
   });
 });

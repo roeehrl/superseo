@@ -2,21 +2,13 @@
   "key": "signature-in-a-mail",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "signature-in-a-mail.png"
-    ],
-    "images": [
-      "349e0adc-f83f-8322-8ca5-294ff343ffef"
-    ]
+    "pictures": ["signature-in-a-mail.png"],
+    "images": ["349e0adc-f83f-8322-8ca5-294ff343ffef"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Signe Kalk"
-      ],
-      "addresses": [
-        "signe@kalkvaerk.example"
-      ]
+      "names": ["Signe Kalk", "Kalkvaerk Arkitekter"],
+      "addresses": ["signe@kalkvaerk.example"]
     }
   },
   "graders": [
@@ -24,17 +16,13 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Signe Kalk"
-      ]
+      "texts": ["Signe Kalk", "Kalkvaerk Arkitekter"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "addresses",
-      "texts": [
-        "signe@kalkvaerk.example"
-      ]
+      "texts": ["signe@kalkvaerk.example"]
     }
   ],
   "tags": [],

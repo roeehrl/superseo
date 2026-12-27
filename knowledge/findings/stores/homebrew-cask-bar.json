@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "a trial whose full version is Mac App Store-only is ineligible"
+      "quote": "The trial cask is not eligible when the full version is available only through the Mac App Store."
     },
     {
       "url": "https://docs.brew.sh/Package-Acceptance-Policy",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"at least 90 forks, 90 watchers or 225 stars\""
+      "quote": "at least 90 forks, 90 watchers or 225 stars"
     }
   ]
 }

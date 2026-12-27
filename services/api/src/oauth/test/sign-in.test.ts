@@ -385,7 +385,13 @@ describe('the approval page', () => {
       'dana@codonic.dev',
       'Asked a moment ago',
       '30 days, renewing',
-      '8 hours, then you approve again',
+      '<b>30 days</b>',
+      'renewing while in use',
+      '8 hours',
+      'then you approve again',
+      'Offered because you are an owner.',
+      'always stops at <span class="mono">pending_approval</span>',
+      'A token for this server and Codonic, and nothing else.',
       'https://app.superseo.example/settings/agent-logins',
       'Invite or remove a member, or change a role.',
     ]) {
@@ -396,6 +402,15 @@ describe('the approval page', () => {
     // Nothing is typed, and nothing runs.
     expect(page.text).not.toMatch(/<script|type="(?:text|password|email)"|<textarea|\son\w+=|style="/i);
     expect(page.text).not.toContain('undefined');
+  });
+
+  test('of the admin server says how long a login lasts there, and offers nothing for a role', async () => {
+    const page = await oauth.browser('admin', staff.owner.identityId).open(await authorizeUrl({}, 'admin'));
+    expect(page.status).toBe(200);
+    expect(page.text).toContain('<b>8 hours</b>');
+    expect(page.text).toContain('A token for the admin server, and nothing else.');
+    expect(page.text).not.toContain('renewing while in use');
+    expect(page.text).not.toContain('Offered because');
   });
 
   test('cannot be framed, and may load and send nothing beyond itself and the client', async () => {

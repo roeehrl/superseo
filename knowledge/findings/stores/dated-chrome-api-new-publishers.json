@@ -30,7 +30,7 @@
       "source_date": "2026-12-16",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "newly created publishers cannot call v1 as of 2026-12-16"
+      "quote": "As of today: Newly created publishers won't be able to call API v1 endpoints."
     }
   ]
 }

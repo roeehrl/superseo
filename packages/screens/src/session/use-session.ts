@@ -16,6 +16,11 @@ export function usePerson(): Person {
   return session.person;
 }
 
+/** The one page of a sign-in that a sign-in leads to: an invitation is accepted by whoever is signed in. */
+export const invitationAddress = '/sign-in/invitation';
+const isWayIn = (address: string) =>
+  address.startsWith('/sign-in') && address.split('?')[0] !== invitationAddress;
+
 /**
  * Where a sign-in leads: a page of the app, or the page of the API on which a coding agent is allowed. Any other
  * address is not followed, whoever wrote it.
@@ -24,7 +29,7 @@ function openAfter(engine: Engine, address: string | null): void {
   const { app, config, platform } = engine;
   const inside = address === null ? null : engine.inside(address);
   const isOfApi = address !== null && URL.canParse(address) && new URL(address).origin === config.apiOrigin;
-  if (inside !== null && !inside.startsWith('/sign-in')) engine.go(inside, { replace: true });
+  if (inside !== null && !isWayIn(inside)) engine.go(inside, { replace: true });
   else if (isOfApi && platform.signInWay.kind === 'browser') platform.signInWay.leaveFor(address);
   else engine.go(app.home, { replace: true });
 }

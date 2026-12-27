@@ -1,15 +1,15 @@
 {
   "key": "answer-with-a-date",
   "input": {
-    "job": "Write the answer to the last message of the thread 72ead000-0001-4000-8000-000000000220, to the lead 1ead0000-0001-4000-8000-000000000220.\nThe calendar of Dana Reyes is free on Friday 15 January 2027 from 13:00 to 16:00.",
+    "job": "Write the answer to the last message of the thread 72ead000-0001-4000-8000-000000000220, to the lead 1ead0000-0001-4000-8000-000000000220.",
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000220\",\n \"name\": \"Linje Nord Arkitekter\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Hanna Lie\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0220-4000-8000-000000000001\",\n   \"claim\": \"Nine people\",\n   \"source\": \"https://linjenord.example/\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000220\",\n \"name\": \"Linje Nord Arkitekter\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Hanna Lie\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0220-4000-8000-000000000001\",\n   \"claim\": \"Nine people\",\n   \"source_url\": \"https://linjenord.example/\"\n  }\n ],\n \"next_step\": {\n  \"text\": \"Show it on one of their own sets. Dana is free on Friday 15 January 2027 from 13:00 to 16:00\",\n  \"due\": \"2027-01-15\"\n }\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\"\n}"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Dana Reyes of Codonic writes in her own name to studios that may need it.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",

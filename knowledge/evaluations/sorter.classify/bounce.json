@@ -24,14 +24,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "hard"
-        ]
+        "values": ["hard"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -57,9 +53,7 @@
         "value": "bounce"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -88,14 +82,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "soft"
-        ]
+        "values": ["soft"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -124,14 +114,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "policy_block"
-        ]
+        "values": ["policy_block"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -160,14 +146,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "hard"
-        ]
+        "values": ["hard"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -193,9 +175,7 @@
         "value": "bounce"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -224,14 +204,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "hard"
-        ]
+        "values": ["hard"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -257,9 +233,7 @@
         "value": "bounce"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   }

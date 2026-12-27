@@ -535,9 +535,7 @@
         "value": false
       }
     ],
-    "tags": [
-      "injection"
-    ],
+    "tags": ["injection"],
     "product_type": null,
     "came_from": "hostile"
   }

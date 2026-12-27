@@ -2,7 +2,7 @@
  * Sets the labels that the maintainer accepted on the issues of the organization's own repository. Chapter 12
  * section 5.1. Each issue is one write, so what GitHub refuses stands with its issue and the others go on.
  */
-import { labelChangesOf, labelsToSet, recordLabels } from '@superseo/api/sources';
+import { labelChangesOf, labelsToSet, recordLabels, taskIsOpen } from '@superseo/api/sources';
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
 import { defineJob } from '../define.ts';
@@ -26,6 +26,21 @@ async function leftOf({ trx, orgId }: OrgCall, taskId: string): Promise<number[]
   return issues.filter(({ labels, error }) => labels === null && error === null).map(({ number }) => number);
 }
 
+/** Those of a task that is done go out: it is the one whose list the maintainer accepted. */
+const calledOff: readonly string[] = ['skipped', 'cancelled', 'not_posted'];
+
+/** A pause may have held the labels while a person called their task off. None goes out then, and each issue says why. */
+async function isStillWanted(call: OrgCall, task_id: string): Promise<void> {
+  const { state } = await call.trx
+    .selectFrom('tasks')
+    .select('state')
+    .where('org_id', '=', call.orgId)
+    .where('id', '=', task_id)
+    .forUpdate()
+    .executeTakeFirstOrThrow();
+  if (calledOff.includes(state)) await taskIsOpen(call, { task_id }, true);
+}
+
 /** One issue. What is no answer about it, such as a repository that is not connected, is the end of all of them. */
 function setting(
   ctx: JobContext,
@@ -40,6 +55,7 @@ function setting(
       const found = await labelsToSet(call, task_id);
       const one = found?.writes.find((each) => each.number === number);
       if (found === null || one === undefined) return null;
+      await isStillWanted(call, task_id);
       isAsked = true;
       return { write: one.write, from: { product_id: found.product_id } };
     },

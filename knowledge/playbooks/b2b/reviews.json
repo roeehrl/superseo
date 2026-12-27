@@ -20,7 +20,7 @@
   "gates": ["The person asked is a real user."],
   "evidence_strength": "documented",
   "confidence": "high",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

@@ -11,8 +11,6 @@
     "AdminRoutes",
     "AdminRulebook",
     "AdminRunners",
-    "AdminSupport",
-    "SignIn",
-    "SignInLink"
+    "AdminSupport"
   ]
 }

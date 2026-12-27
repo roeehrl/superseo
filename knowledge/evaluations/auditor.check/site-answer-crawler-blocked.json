@@ -31,9 +31,7 @@
     "planted": [
       {
         "rule": "base.crawlers",
-        "words": [
-          "OAI-SearchBot"
-        ]
+        "words": ["OAI-SearchBot"]
       }
     ]
   },
@@ -42,18 +40,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.crawlers\"",
-        "OAI-SearchBot"
-      ]
+      "texts": ["\"check\":\"base.crawlers\"", "OAI-SearchBot"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.crawlers\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.crawlers\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

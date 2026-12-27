@@ -20,7 +20,7 @@
   "gates": ["The product can be offered as a subscription, a licence or an image."],
   "evidence_strength": "documented",
   "confidence": "high",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

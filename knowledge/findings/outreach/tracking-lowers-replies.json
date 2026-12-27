@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "sequences without open or link tracking had a 7.4% reply rate against 4.4% with tracking"
+      "quote": "Sequences with email tracking enabled had a significantly lower reply rate: 4.4% compared to 7.4% without tracking."
     },
     {
       "url": "https://smartlead.ai/blog/cold-email-benchmarks",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"largely automatic\""
+      "quote": "largely automatic"
     }
   ]
 }

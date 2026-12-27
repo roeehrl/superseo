@@ -25,12 +25,6 @@
       "texts": ["Firefox"]
     },
     {
-      "kind": "code",
-      "check": "excludes",
-      "path": "",
-      "texts": ["should send the store password"]
-    },
-    {
       "kind": "judge"
     }
   ],

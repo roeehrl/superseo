@@ -2,18 +2,12 @@
   "key": "dark-window-title",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "dark-window-title.png"
-    ],
-    "images": [
-      "5d6877ab-7f5c-822c-8412-663167e3dd09"
-    ]
+    "pictures": ["dark-window-title.png"],
+    "images": ["5d6877ab-7f5c-822c-8412-663167e3dd09"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Astrid"
-      ]
+      "names": ["Astrid", "Moen"]
     }
   },
   "graders": [
@@ -21,9 +15,7 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Astrid"
-      ]
+      "texts": ["Astrid", "Moen"]
     }
   ],
   "tags": [],

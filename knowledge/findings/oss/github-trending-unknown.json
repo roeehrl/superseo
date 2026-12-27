@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "results are sorted by \"best match\" by default (factors not disclosed)"
+      "quote": "Unless another sort option is provided as a query parameter, results are sorted by best match in descending order. Multiple factors are combined to boost the most relevant item to the top of the result list."
     }
   ]
 }

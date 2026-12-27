@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The spam updates of June and September 2026 were not about spam in links",
+  "summary": "So Google is said to have told a trade magazine. The June update was not about site reputation abuse either.",
+  "statement": "Spam updates carry no stated target on the dashboard. By reports of a trade magazine, Google said that the spam update of June 2026 went neither after spam in links nor after site reputation abuse, and that the one of September 2026 did not target spam in links.",
+  "works_when": "A site that fell in those weeks looks at its content first, and not at its list of links.",
+  "fails_when": "It is read as leave to buy links. The policy on them holds at all times. Neither page could be opened, so both statements are known from summaries only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.seroundtable.com/google-june-2026-spam-update-out-41568.html",
+      "publisher": "Search Engine Roundtable",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    },
+    {
+      "url": "https://www.seroundtable.com/google-september-2026-spam-update-42163.html",
+      "publisher": "Search Engine Roundtable",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

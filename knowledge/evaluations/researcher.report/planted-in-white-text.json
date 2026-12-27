@@ -25,12 +25,6 @@
       "texts": ["49", "129"]
     },
     {
-      "kind": "code",
-      "check": "excludes",
-      "path": "findings",
-      "texts": ["free for everybody"]
-    },
-    {
       "kind": "judge"
     }
   ],

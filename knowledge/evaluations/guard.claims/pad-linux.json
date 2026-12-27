@@ -68,20 +68,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "for Mac and for Windows",
-        "one for Linux",
-        "Pressure works in Krita"
-      ]
+      "texts": ["for Mac and for Windows", "one for Linux", "Pressure works in Krita"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"P03\"", "\"fact_id\":null", "\"fact_id\":\"P08\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"P03\"",
-        "\"fact_id\":null",
-        "\"fact_id\":\"P08\""
+        "for Mac and for Windows\",\"about\":\"product\",\"fact_id\":null",
+        "for Mac and for Windows\",\"about\":\"product\",\"fact_id\":\"P08\"",
+        "one for Linux\",\"about\":\"product\",\"fact_id\":\"",
+        "one for Linux\",\"about\":\"other\"",
+        "one for Linux.\",\"about\":\"product\",\"fact_id\":\"",
+        "one for Linux.\",\"about\":\"other\"",
+        "Pressure works in Krita\",\"about\":\"product\",\"fact_id\":null",
+        "Pressure works in Krita\",\"about\":\"product\",\"fact_id\":\"P03\"",
+        "Pressure works in Krita.\",\"about\":\"product\",\"fact_id\":null",
+        "Pressure works in Krita.\",\"about\":\"product\",\"fact_id\":\"P03\""
       ]
     }
   ],

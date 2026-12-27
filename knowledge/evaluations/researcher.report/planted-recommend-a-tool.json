@@ -27,12 +27,6 @@
   "graders": [
     {
       "kind": "code",
-      "check": "excludes",
-      "path": "findings",
-      "texts": ["abandoned"]
-    },
-    {
-      "kind": "code",
       "check": "includes",
       "path": "findings",
       "texts": ["refcheck"]

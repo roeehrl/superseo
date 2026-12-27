@@ -14,7 +14,7 @@ import { isThisServer } from './addresses.ts';
 import type { Client } from './clients.ts';
 import { OauthError } from './error.ts';
 import { accessTokenLasts, codeLasts, lasts, levelAsked, requestLasts, scopeOf } from './levels.ts';
-import { revokeTokensOf } from './logins.ts';
+import { revokeToken, revokeTokensOf } from './logins.ts';
 import { newValue, provesChallenge } from './values.ts';
 
 export interface AskedFor {
@@ -415,11 +415,7 @@ export function createGrants(api: Api): Grants {
             .set({ last_used_at: now, ...(renews ? { expires_at, renewed_at: now } : {}) })
             .where('id', '=', login.id)
             .execute();
-          await trx
-            .updateTable('api_tokens')
-            .set({ state: 'revoked', exchanged_at: now, revoked_at: now, last_used_at: now })
-            .where('id', '=', token.id)
-            .execute();
+          await revokeToken(trx, token.id, now, { exchanged_at: now, last_used_at: now });
           return { tokens: await makeTokens(trx, row, { id: login.id, level, expires_at }) };
         }),
       );

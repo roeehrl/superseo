@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Core formulae must be open source under a licence compatible with the Debian Free Software Guidelines"
+      "quote": "A formula in homebrew/core must be open source under a licence compatible with the Debian Free Software Guidelines."
     },
     {
       "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "a free and open-source licence"
+      "quote": "Please avoid redundant terms in project descriptions, such as _open-source_, _free_, _self-hosted_... as their presence on awesome-selfhosted already implies this."
     },
     {
       "url": "https://redmonk.com/sogrady/2026/03/25/open-source-licensing-2026/",
@@ -48,7 +48,7 @@
       "source_date": "2026-03-25",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "permissive licences peaked at 82% in 2022 and were 73% in 2025"
+      "quote": "Permissive licenses have ticked down from a high of 82% in 2022 to 73% in 2025."
     }
   ]
 }

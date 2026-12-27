@@ -19,6 +19,7 @@ import {
   servedBefore,
 } from './platform.ts';
 import { platformGates } from './platform-gate.ts';
+import { stepVersion } from './step-version.ts';
 
 export interface Asked {
   readonly layer: PlatformLayer['key'];
@@ -178,8 +179,8 @@ export async function shadowsOf(ctx: ReadContext, versions: readonly PlatformRow
 
 /**
  * Makes `next` the version that runs which start now read, and ends the shadow runs that were held against the one
- * before it. The caller holds the layer. The machine of chapter 21 section 25 is that of an organization's own
- * layers, with rows for its members, so the state is written here, as for the layer of a playbook.
+ * before it. The caller holds the layer. The operations that the machine of chapter 21 section 25 names are those of an
+ * organization's own layers, so the change is a step of the platform's own, held to the same states.
  */
 export async function putLayerInForce(
   ctx: WriteContext,
@@ -189,25 +190,13 @@ export async function putLayerInForce(
   const ended = await shadowsOf(ctx, versions);
   for (const id of ended) await stopShadow(ctx, id);
   if (from !== null) {
-    await ctx.trx
-      .updateTable('instruction_versions')
-      .set({ state: 'superseded' })
-      .where('org_id', 'is', null)
-      .where('id', '=', from.id)
-      .execute();
+    await stepVersion(ctx, from.id, ['current'], 'superseded');
   }
   const { diff, ...rest } = set;
-  await ctx.trx
-    .updateTable('instruction_versions')
-    .set({
-      state: 'current',
-      made_current_at: ctx.now,
-      ...rest,
-      ...(diff === undefined ? {} : { diff: json(diff) }),
-    })
-    .where('org_id', 'is', null)
-    .where('id', '=', next.id)
-    .execute();
+  await stepVersion(ctx, next.id, ['draft', 'superseded'], 'current', {
+    ...rest,
+    ...(diff === undefined ? {} : { diff: json(diff) }),
+  });
   await ctx.trx
     .updateTable('instructions')
     .set({ current_version_id: next.id })

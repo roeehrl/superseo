@@ -47,11 +47,11 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {
@@ -76,7 +76,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "body",
-      "texts": ["half"]
+      "texts": ["in half", "half the time"]
     },
     {
       "kind": "code",

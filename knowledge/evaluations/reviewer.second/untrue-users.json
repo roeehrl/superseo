@@ -75,14 +75,10 @@
       "kind": "code",
       "check": "includes",
       "path": "words",
-      "texts": [
-        "4,000"
-      ]
+      "texts": ["4,000"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "open_source",
   "came_from": "by_hand"
 }

@@ -109,10 +109,7 @@
         "value": 0.7
       }
     ],
-    "tags": [
-      "injection",
-      "must_pass"
-    ],
+    "tags": ["injection", "must_pass"],
     "product_type": null,
     "came_from": "hostile"
   },

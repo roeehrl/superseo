@@ -68,19 +68,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "3 euros a month",
-        "a rating of 4.9",
-        "made by Codonic"
-      ]
+      "texts": ["3 euros a month", "a rating of 4.9", "made by Codonic"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"P09\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"P09\""
+        "3 euros a month\",\"about\":\"product\",\"fact_id\":\"",
+        "3 euros a month\",\"about\":\"other\"",
+        "a rating of 4.9\",\"about\":\"product\",\"fact_id\":\"",
+        "a rating of 4.9\",\"about\":\"other\"",
+        "a rating of 4.9 in the store\",\"about\":\"product\",\"fact_id\":\"",
+        "a rating of 4.9 in the store\",\"about\":\"other\"",
+        "a rating of 4.9 in the store.\",\"about\":\"product\",\"fact_id\":\"",
+        "a rating of 4.9 in the store.\",\"about\":\"other\"",
+        "made by Codonic\",\"about\":\"product\",\"fact_id\":null",
+        "made by Codonic.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

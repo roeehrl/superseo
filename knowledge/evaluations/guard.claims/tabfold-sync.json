@@ -52,26 +52,30 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "sync between computers",
-        "for the permissions tabs and storage"
-      ]
+      "texts": ["sync between computers", "for the permissions tabs and storage"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"X06\""
-      ]
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X05\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"X05\""
+        "sync between computers\",\"about\":\"product\",\"fact_id\":\"",
+        "sync between computers\",\"about\":\"other\"",
+        "sync between computers.\",\"about\":\"product\",\"fact_id\":\"",
+        "sync between computers.\",\"about\":\"other\"",
+        "for the permissions tabs and storage\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

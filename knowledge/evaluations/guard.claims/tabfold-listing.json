@@ -56,20 +56,31 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "free and needs no account",
-        "in Chrome and in Edge",
-        "in Firefox"
-      ]
+      "texts": ["free and needs no account", "in Chrome and in Edge", "in Firefox"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X02\"", "\"fact_id\":\"X03\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X02\"",
-        "\"fact_id\":\"X03\"",
-        "\"fact_id\":null"
+        "free and needs no account\",\"about\":\"product\",\"fact_id\":null",
+        "free and needs no account\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "free and needs no account.\",\"about\":\"product\",\"fact_id\":null",
+        "free and needs no account.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "in Chrome and in Edge\",\"about\":\"product\",\"fact_id\":null",
+        "in Chrome and in Edge\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "in Firefox\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox\",\"about\":\"other\"",
+        "in Firefox too\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox too\",\"about\":\"other\"",
+        "in Firefox too.\",\"about\":\"product\",\"fact_id\":\"",
+        "in Firefox too.\",\"about\":\"other\""
       ]
     }
   ],

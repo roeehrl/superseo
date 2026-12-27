@@ -10,7 +10,7 @@
   "product_types": ["business_platform"],
   "also_for": [],
   "needs": ["one_profession"],
-  "phase": "weekly",
+  "phase": "before_launch",
   "route": "by_hand",
   "text_tier": "assisted_draft",
   "mechanism": "An association answers, lists the product or takes the piece.",

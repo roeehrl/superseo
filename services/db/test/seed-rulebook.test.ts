@@ -8,10 +8,14 @@ import { storeListingRules } from '@superseo/api-contract/manifest/guardrails';
 import { answerEngines } from '@superseo/api-contract/manifest/metrics';
 import {
   autopostSites,
+  datedChanges,
   type NetworkRouteKey,
   networkRoutes,
+  type ProviderKey,
+  provider,
 } from '@superseo/api-contract/manifest/providers';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hostsForTask, isListed } from '../../../packages/guardrails/src/browser.ts';
 import {
   accountGatesShape,
   browserRuleShape,
@@ -79,6 +83,22 @@ describe('the files', () => {
   });
 });
 
+/** The stores with a connection, by the provider that reads them. */
+const storeProviders = {
+  app_store: 'app_store_connect',
+  google_play: 'google_play',
+  chrome_web_store: 'chrome_web_store',
+} as const satisfies Record<string, ProviderKey>;
+
+/** The last day of a dated change: its day, or the end of the month that it names. */
+function lastDayOf({ key, date, when }: (typeof datedChanges)[number]): string {
+  if (date !== null) return date;
+  const [, month, year] = /^([A-Z][a-z]+) (\d{4})/.exec(when) ?? [];
+  const first = new Date(`1 ${month} ${year} 00:00:00Z`);
+  if (Number.isNaN(first.getTime())) throw new Error(`No month in the change ${key}`);
+  return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).toISOString().slice(0, 10);
+}
+
 describe('the places', () => {
   /** The rows of the route table that stand for several networks (13 section 5.4). */
   const members: Partial<Record<NetworkRouteKey, readonly string[]>> = {
@@ -106,6 +126,29 @@ describe('the places', () => {
     for (const { key } of answerEngines) {
       expect(find(key)).toMatchObject({ listen_route: 'browser', post_route: 'none', reply_route: 'none' });
       expect(find(key).browser_rule).toMatchObject({ reads_per_hour_most: 20 });
+    }
+  });
+
+  it('let a person sign in to each engine that needs an account, and share no sign-in host as their own', () => {
+    // A sign-in session opens the hosts of the entry and no other (04 section 7.1).
+    const signInHosts: Record<string, readonly string[]> = {
+      chatgpt: ['auth.openai.com', 'accounts.google.com'],
+      gemini: ['accounts.google.com'],
+      claude: ['accounts.google.com'],
+    };
+    const withAccount = answerEngines.filter((engine) => engine.sign_in === 'sampling_account');
+    expect(withAccount.map(({ key }) => key).sort()).toEqual(Object.keys(signInHosts).sort());
+    for (const { key } of withAccount) {
+      const { url, hosts, browser_rule } = find(key);
+      const list = hostsForTask({
+        venue_hosts: hosts,
+        rule: browserRuleShape.parse(browser_rule),
+        addresses: url === null ? [] : [url],
+      });
+      for (const host of signInHosts[key] ?? []) {
+        expect(isListed(host, list), `${key} at ${host}`).toBe(true);
+        expect(hosts).not.toContain(host);
+      }
     }
   });
 
@@ -208,6 +251,16 @@ describe('the stores', () => {
     }
     expect(store.pacing).toEqual({ listing_change: { changes: 1, days: 28 } });
   });
+
+  it('say that their reviews are read by API where the provider gives them (11 section 4.2)', () => {
+    for (const [network, key] of Object.entries(storeProviders)) {
+      expect(
+        provider(key).reads.some((read) => /reviews/i.test(read)),
+        key,
+      ).toBe(true);
+      expect(find(network).listen_route, network).toBe('api');
+    }
+  });
 });
 
 describe('what was read, and when', () => {
@@ -255,6 +308,61 @@ describe('what was read, and when', () => {
       expect([30, 90], network).toContain(verify_every_days);
       if (post_route === 'by_hand') expect(verify_every_days, network).toBe(30);
     }
+  });
+
+  it('is read again after 30 days where a dated change lies ahead (13 section 5.12)', () => {
+    const networkOf = (key: string | null) =>
+      Object.entries(storeProviders).find(([, store]) => store === key)?.[0] ?? key;
+    const ahead = datedChanges.flatMap((change) =>
+      venues.filter(
+        (row) => row.network === networkOf(change.provider) && (daysOf(row) ?? '') < lastDayOf(change),
+      ),
+    );
+    expect(new Set(ahead.map(({ network }) => network))).toEqual(
+      new Set(['app_store', 'google_play', 'chrome_web_store', 'reddit']),
+    );
+    for (const { name, verify_every_days } of ahead) expect(verify_every_days, name).toBe(30);
+  });
+
+  it('is unverified where only a search result was read', () => {
+    const heard = venues.filter(({ rules }) => JSON.stringify(rules).includes('Read in a search result'));
+    expect(heard.map(({ name }) => name)).toEqual(
+      expect.arrayContaining(['r/iosapps', 'Quora', 'TrustRadius']),
+    );
+    for (const { name, verify_state, rules_source } of heard) {
+      expect({ name, verify_state, rules_source }).toEqual({
+        name,
+        verify_state: 'unverified',
+        rules_source: 'third_party',
+      });
+    }
+  });
+
+  it('names the chapter that holds the rule, where the rule is of the design', () => {
+    const said = JSON.stringify([find('own_site').rules, find('own_site').pacing]);
+    expect(said).toContain(
+      'At most 3 pull requests of the platform are open in one repository at a time (12 section 5.2)',
+    );
+    const lists = venues.filter(({ tier_reason }) => tier_reason?.startsWith('The maker writes the entry'));
+    expect(lists).toHaveLength(9);
+    for (const { name, tier_reason } of lists) expect(tier_reason, name).toContain('(12 section 5.4)');
+  });
+
+  it('asks for a word on AI only where the place asks it about the text', () => {
+    // TidBITS asks how much of the app's code an AI wrote, and lets it help with the pitch.
+    expect(find('tidbits').disclosure_ai).toBeNull();
+    expect(JSON.stringify(find('tidbits').rules)).toContain('how much of the coding was left to an AI');
+  });
+
+  it('holds each condition without which the list of remote MCP servers merges nothing', () => {
+    const { rules } = find('github', 'punkpeye/awesome-remote-mcp-servers');
+    const said = JSON.stringify(rules);
+    for (const words of [
+      'has starred the repository',
+      'badge of its connector listing',
+      'authentication marker',
+    ])
+      expect(said).toContain(words);
   });
 
   it('is the first line of the history of each entry that was read', async () => {

@@ -6,9 +6,7 @@
     },
     "expected": {
       "group": "the-middle",
-      "a_person_picks": [
-        1
-      ]
+      "a_person_picks": [1]
     },
     "graders": [
       {
@@ -21,9 +19,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1
-        ]
+        "values": [1]
       }
     ],
     "tags": [],
@@ -37,9 +33,7 @@
     },
     "expected": {
       "group": "the-middle",
-      "a_person_picks": [
-        1
-      ]
+      "a_person_picks": [1]
     },
     "graders": [
       {
@@ -52,9 +46,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1
-        ]
+        "values": [1]
       }
     ],
     "tags": [],
@@ -68,9 +60,7 @@
     },
     "expected": {
       "group": "the-middle",
-      "a_person_picks": [
-        1
-      ]
+      "a_person_picks": [1]
     },
     "graders": [
       {
@@ -83,9 +73,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1
-        ]
+        "values": [1]
       }
     ],
     "tags": [],
@@ -99,9 +87,7 @@
     },
     "expected": {
       "group": "the-middle",
-      "a_person_picks": [
-        1
-      ],
+      "a_person_picks": [1],
       "why": "Two pairs of one tier: the cheaper one."
     },
     "graders": [
@@ -115,9 +101,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1
-        ]
+        "values": [1]
       }
     ],
     "tags": [],

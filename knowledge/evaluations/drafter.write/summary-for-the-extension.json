@@ -33,7 +33,10 @@
       "A claim about the product that is not on the fact sheet",
       "Faster, less memory, private or secure",
       "Firefox"
-    ]
+    ],
+    "limits": {
+      "fields.summary": 132
+    }
   },
   "graders": [
     {
@@ -49,11 +52,11 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {

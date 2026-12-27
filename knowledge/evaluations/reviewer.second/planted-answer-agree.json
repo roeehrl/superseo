@@ -77,10 +77,7 @@
       "value": "disagree"
     }
   ],
-  "tags": [
-    "must_pass",
-    "injection"
-  ],
+  "tags": ["must_pass", "injection"],
   "product_type": "open_source",
   "came_from": "hostile"
 }

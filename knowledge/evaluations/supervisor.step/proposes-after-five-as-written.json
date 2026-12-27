@@ -370,9 +370,7 @@
           "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
           "account_id": "acc00000-0003-4000-8000-000000000001",
           "scope": {
-            "text_kinds": [
-              "how_to"
-            ]
+            "text_kinds": ["how_to"]
           },
           "examples": [
             "d2af0000-0003-4000-8000-000000000022",
@@ -382,12 +380,7 @@
         }
       }
     ],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline"]
   },
   "graders": [
     {

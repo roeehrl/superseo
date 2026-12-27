@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "base.canonical",
-        "words": [
-          "old.brindle.example"
-        ]
+        "words": ["old.brindle.example"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.canonical\"",
-        "old.brindle.example"
-      ]
+      "texts": ["\"check\":\"base.canonical\"", "old.brindle.example"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.canonical\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.canonical\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

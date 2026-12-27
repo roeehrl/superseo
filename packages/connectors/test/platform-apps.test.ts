@@ -198,28 +198,44 @@ describe('the check', () => {
     expect((await check('mastodon', client, gone, {}, host)).health).toBe('failing');
   });
 
-  test('an app with one key is asked with it', async () => {
+  const payments = (api_key: string) => ({ api_key, api_host: 'api.payments.example' });
+
+  test('NimerPay is asked at the host that the credential names, and a key without one goes nowhere', async () => {
     const account = { id: 'acc_1', name: 'SuperSEO' };
-    expect(await check('nimerpay', 'marker-key', () => account)).toMatchObject(good);
-    expect(setting.asked[0]?.token).toBe('marker-key');
-    expect((await check('nimerpay', 'marker-key', () => status(401))).health).toBe('failing');
+    expect(await check('nimerpay', payments('marker-key'), () => account)).toMatchObject(good);
+    expect(setting.asked).toMatchObject([
+      { url: 'https://api.payments.example/v1/account', token: 'marker-key' },
+    ]);
+    const parts = 'The credential lacks these parts: ';
+    expect((await check('nimerpay', { api_key: 'marker-key' }, () => account)).detail).toBe(
+      `${parts}api_host`,
+    );
+    expect((await check('nimerpay', 'marker-key', () => account)).detail).toBe(`${parts}api_key, api_host`);
+    expect(setting.asked).toEqual([]);
+    expect((await check('nimerpay', payments('marker-key'), () => status(401))).health).toBe('failing');
   });
 
   test('one that does not answer is failing, in words, with the time that it took', async () => {
-    const checked = await check('nimerpay', 'marker-key', () => status(503));
+    const checked = await check('nimerpay', payments('marker-key'), () => status(503));
     expect(checked).toMatchObject({ health: 'failing', detail: 'NimerPay answered 503' });
     expect(checked.took_ms).toBeGreaterThan(0);
   });
 
   test('a new credential that is refused beside an old one that works is told, and nothing stands still', async () => {
     const answers: Respond = ({ token }) => (token === 'marker-old' ? { id: 'a', name: 'S' } : status(401));
-    const checked = await check('nimerpay', 'marker-new', answers, { previous: 'marker-old' });
+    const checked = await check('nimerpay', payments('marker-new'), answers, {
+      previous: JSON.stringify(payments('marker-old')),
+    });
     expect(checked.health).toBe('answering');
     expect(checked.detail).toBe(
       'Only the credential from before the change is taken. The new one: NimerPay answered 401',
     );
     expect(
-      (await check('nimerpay', 'marker-new', () => status(401), { previous: 'marker-old' })).health,
+      (
+        await check('nimerpay', payments('marker-new'), () => status(401), {
+          previous: JSON.stringify(payments('marker-old')),
+        })
+      ).health,
     ).toBe('failing');
   });
 });

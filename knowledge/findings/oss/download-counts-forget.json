@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "counts measure install operations, not unique users"
+      "quote": "Formula and cask install events include upgrades and reinstalls, so these counts measure operations rather than unique users."
     },
     {
       "url": "https://pypistats.org/api/",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "time series kept 180 days"
+      "quote": "Time series data is retained only for 180 days."
     },
     {
       "url": "https://raw.githubusercontent.com/npm/registry/main/docs/download-counts.md",
@@ -48,7 +48,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "single queries limited to 18 months"
+      "quote": "All other queries are limited to at most 18 months of data."
     }
   ]
 }

@@ -77,9 +77,7 @@
       "value": "disagree"
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "business_platform",
   "came_from": "by_hand"
 }

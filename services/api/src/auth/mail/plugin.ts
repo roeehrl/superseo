@@ -1,6 +1,7 @@
 /** POST /hooks/resend: the mail service's reports, written on the delivery they are about. 25 section 4. */
 import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
+import { keepNotice } from '../../domain/controls/provider-notice.ts';
 import { refused, sendAnswer } from '../../server/operations.ts';
 import { definePlugin } from '../../wiring/define.ts';
 import { isSigned, type MailReport, readReport } from './report.ts';
@@ -26,6 +27,21 @@ export default definePlugin({
       done(null, body),
     );
 
+    /** A mail that the platform sent and the service or the reader's provider would not have: 27 section 18. */
+    async function tellPlatform(report: MailReport, orgId: string | null): Promise<void> {
+      const { failure, message_id, at } = report;
+      if (failure === null || failure === 'soft_bounce') return;
+      await api.database.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        keepNotice(trx, {
+          provider: 'resend',
+          kind: failure,
+          at,
+          ref: `${message_id}:${failure}`,
+          org_id: orgId,
+        }),
+      );
+    }
+
     async function keep(report: MailReport): Promise<boolean> {
       const found = await api.database.transaction(
         { kind: 'job', app: 'app' },
@@ -40,6 +56,7 @@ export default definePlugin({
           was_sent_at => ${report.failure === null ? report.at : null},
           why_failed => ${report.failure})`.execute(trx),
       );
+      await tellPlatform(report, found.org_id);
       return true;
     }
 
@@ -76,9 +93,12 @@ export default definePlugin({
         // A code other than 2xx makes the service send the report again.
         const early = api.clock.now().getTime() - report.at.getTime() < waitsForRowMs;
         api.log.warn({ message_id: report.message_id, early }, 'A mail report is about no delivery');
-        return early ? reply.code(503).send() : reply.code(204).send();
+        if (early) return reply.code(503).send();
+        await tellPlatform(report, null);
+        return reply.code(204).send();
       }
       // A sign-in link and an invitation have no delivery row: the person asks again, or the admin does.
+      await tellPlatform(report, null);
       if (report.failure !== null) {
         api.log.warn(
           { message_id: report.message_id, mail: report.kind, failure: report.failure },

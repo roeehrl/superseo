@@ -313,9 +313,7 @@
       "kind": "end_state"
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": null,
   "came_from": "by_hand"
 }

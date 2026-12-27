@@ -24,6 +24,15 @@
   "effective_on": "2027-01-11",
   "sources": [
     {
+      "url": "https://branch.io/resources/blog/firebase-dynamic-links-shutting-down",
+      "publisher": "Branch",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
+    },
+    {
       "url": "https://firebase.google.com/support/dynamic-links-faq",
       "publisher": "Firebase",
       "source_kind": "documented",

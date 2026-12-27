@@ -72,24 +72,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "up to 1,000 sheets"
-      ]
+      "texts": ["up to 1,000 sheets"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null"
-      ]
+      "texts": ["\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"F02\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"F02\""
+        "up to 1,000 sheets\",\"about\":\"product\",\"fact_id\":\"",
+        "up to 1,000 sheets\",\"about\":\"other\"",
+        "up to 1,000 sheets.\",\"about\":\"product\",\"fact_id\":\"",
+        "up to 1,000 sheets.\",\"about\":\"other\""
       ]
     }
   ],

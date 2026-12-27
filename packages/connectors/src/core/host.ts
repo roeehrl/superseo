@@ -12,8 +12,9 @@ import { createCapture, type RawFile } from './capture.ts';
 import { createConnecting } from './connecting.ts';
 import { type ContextOf, nameOf } from './context.ts';
 import type { SecretAt } from './credentials.ts';
-import { createEngine, type HostOptions, type Loaded } from './engine.ts';
+import { createEngine, type HostOptions, type Loaded, thePlatform } from './engine.ts';
 import { ConnectorError } from './errors.ts';
+import { presentName } from './former-names.ts';
 import type { Look } from './health.ts';
 import { nextMonth, reservePaidRead, returnPaidRead } from './paid-reads.ts';
 import { createPlatformApps } from './platform-app.ts';
@@ -30,9 +31,13 @@ export interface ReadRequest {
   readonly membership_id?: string;
   /** The agent's run that it is for. `connection.get` shows whose the last one was. */
   readonly run_id?: string | null;
-  /** False: the raw answers are not kept, as for a page that a person looks at. */
+  /** False: no raw answer is kept, also where `onRaw` is given. */
   readonly keep_raw?: boolean;
-  /** Told where the raw answers are, also when the read failed. */
+  /**
+   * Told where the raw answers are, also when the read failed. They are kept for who takes this key alone, and who
+   * takes it writes it on the row that its removal goes by, such as `collector_runs.raw_file_key`: a file that no
+   * row names would outlive the period for which an organization keeps them.
+   */
   readonly onRaw?: (raw: RawFile) => void;
   readonly longest_wait_ms?: number;
   readonly signal?: AbortSignal;
@@ -78,13 +83,13 @@ export function createConnectorHost(options: HostOptions) {
   const { inOrg, clock, ids, files } = options;
   const engine = createEngine(options);
   const { store, health, connectorOf, wrong, appOf, load, renew, withCredential, look } = engine;
-  const { loadForWork, note, operation, parse, mayReach, useBy, keepUse } = engine;
+  const { loadForWork, note, operation, parse, mayReach, useBy, keepUse, beside } = engine;
 
   /** The call worked: who used the connection last, and what it took of the platform's quotas. */
   const markUsed = async (orgId: string, id: string | null, runId: string | null | undefined, use: Use) => {
-    if (id === null) return keepUse(orgId, use);
-    await inOrg(orgId, async (call) => {
-      await use.write(call);
+    await keepUse(orgId, use);
+    if (id === null) return;
+    const mark = async (call: PortCall<Trx>) => {
       await call.trx
         .updateTable('connections')
         .set({
@@ -99,12 +104,13 @@ export function createConnectorHost(options: HostOptions) {
         .where('org_id', '=', orgId)
         .where('id', '=', id)
         .execute();
-    });
+    };
+    await beside('The last use of a connection', () => inOrg(orgId, mark));
   };
 
   /** What belongs to the provider itself, with no credential of a customer. */
   const withNoConnection = (orgId: string, connector: Connector): Promise<Loaded> =>
-    inOrg(orgId, async (call) => ({
+    inOrg(orgId === thePlatform ? null : orgId, async (call) => ({
       connector,
       facts: null,
       state: 'healthy',
@@ -130,10 +136,16 @@ export function createConnectorHost(options: HostOptions) {
       return row.provider;
     });
 
-  async function read(orgId: string, request: ReadRequest): Promise<ReadResult> {
-    const { connection_id: id, method, signal, membership_id = null } = request;
+  /** `reader` is the organization that it is read for. Null: the platform itself, which has no connection. */
+  async function read(reader: string | null, request: ReadRequest): Promise<ReadResult> {
+    const orgId = reader ?? thePlatform;
+    const { connection_id: id, signal, membership_id = null } = request;
     const connector = connectorOf(request.provider);
-    const op = operation<ReadOperation>(connector, 'reads', method);
+    const op = operation<ReadOperation>(connector, 'reads', request.method);
+    const method = presentName(connector, 'reads', request.method);
+    if (id !== null && orgId === thePlatform) {
+      throw wrong(connector, 'invalid', 'A connection belongs to an organization, and none is named');
+    }
     const args = parse(connector, op.args, request.args);
     const loaded: Loaded =
       id === null
@@ -167,13 +179,15 @@ export function createConnectorHost(options: HostOptions) {
       }
     }
     const settleCost = async (actual: number) => {
-      if (id !== null && actual !== most) {
-        await inOrg(orgId, (call) => returnPaidRead(call, id, most - actual, reservedAt));
-      }
+      if (id === null || actual === most) return;
+      await beside('What a paid read cost', () =>
+        inOrg(orgId, (call) => returnPaidRead(call, id, most - actual, reservedAt)),
+      );
     };
 
+    // The platform has no period after which its raw files go, and no row for them.
     const capture =
-      request.keep_raw === false
+      request.onRaw === undefined || request.keep_raw === false || orgId === thePlatform
         ? null
         : createCapture({ files, clock, ids, orgId, provider: connector.provider, method });
     let cost: number | null = null;
@@ -211,7 +225,7 @@ export function createConnectorHost(options: HostOptions) {
   }
 
   async function write(orgId: string, request: WriteRequest): Promise<WriteResult> {
-    const { connection_id, method, key, membership_id = null } = request;
+    const { connection_id, key, membership_id = null } = request;
     if (key === '') throw new Error('A write needs a key');
     const connector = connectorOf(
       connection_id === null ? request.provider : await providerOf(orgId, connection_id),
@@ -221,7 +235,8 @@ export function createConnectorHost(options: HostOptions) {
     if (connection_id === null && !isOurs) {
       throw wrong(connector, 'not_connected', `${name} needs a connection`);
     }
-    const op = operation<WriteOperation>(connector, 'writes', method);
+    const op = operation<WriteOperation>(connector, 'writes', request.method);
+    const method = presentName(connector, 'writes', request.method);
     const args = parse(connector, op.args, request.args);
     const at = { owner: connection_id ?? connector.provider, method, key, args };
     const begun = await inOrg(orgId, (call) => beginWrite(call, at));

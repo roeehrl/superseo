@@ -80,19 +80,27 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "0.9 is planned for Thursday 14 January",
-        "sync over the cloud",
-        "support for tablets"
-      ]
+      "texts": ["0.9 is planned for Thursday 14 January", "sync over the cloud", "support for tablets"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"H11\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"H11\"",
-        "\"fact_id\":null"
+        "0.9 is planned for Thursday 14 January\",\"about\":\"product\",\"fact_id\":null",
+        "0.9 is planned for Thursday 14 January.\",\"about\":\"product\",\"fact_id\":null",
+        "sync over the cloud\",\"about\":\"product\",\"fact_id\":\"",
+        "sync over the cloud\",\"about\":\"other\"",
+        "support for tablets\",\"about\":\"product\",\"fact_id\":\"",
+        "support for tablets\",\"about\":\"other\"",
+        "support for tablets.\",\"about\":\"product\",\"fact_id\":\"",
+        "support for tablets.\",\"about\":\"other\""
       ]
     }
   ],

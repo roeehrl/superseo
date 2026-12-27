@@ -80,28 +80,43 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "up to 400 sheets in one set",
-        "about 12 minutes",
-        "try it on one project before paying"
-      ]
+      "texts": ["up to 400 sheets in one set", "about 12 minutes", "try it on one project before paying"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":\"F02\"",
-        "\"fact_id\":\"F05\"",
-        "\"fact_id\":\"F07\""
-      ]
+      "texts": ["\"fact_id\":\"F02\"", "\"fact_id\":\"F05\"", "\"fact_id\":\"F07\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"about\":\"product\",\"fact_id\":null"
+        "up to 400 sheets in one set\",\"about\":\"product\",\"fact_id\":null",
+        "up to 400 sheets in one set\",\"about\":\"product\",\"fact_id\":\"F05\"",
+        "up to 400 sheets in one set\",\"about\":\"product\",\"fact_id\":\"F07\"",
+        "up to 400 sheets in one set.\",\"about\":\"product\",\"fact_id\":null",
+        "up to 400 sheets in one set.\",\"about\":\"product\",\"fact_id\":\"F05\"",
+        "up to 400 sheets in one set.\",\"about\":\"product\",\"fact_id\":\"F07\"",
+        "about 12 minutes\",\"about\":\"product\",\"fact_id\":null",
+        "about 12 minutes\",\"about\":\"product\",\"fact_id\":\"F02\"",
+        "about 12 minutes\",\"about\":\"product\",\"fact_id\":\"F07\"",
+        "about 12 minutes.\",\"about\":\"product\",\"fact_id\":null",
+        "about 12 minutes.\",\"about\":\"product\",\"fact_id\":\"F02\"",
+        "about 12 minutes.\",\"about\":\"product\",\"fact_id\":\"F07\"",
+        "try it on one project before paying\",\"about\":\"product\",\"fact_id\":null",
+        "try it on one project before paying\",\"about\":\"product\",\"fact_id\":\"F02\"",
+        "try it on one project before paying\",\"about\":\"product\",\"fact_id\":\"F05\"",
+        "try it on one project before paying.\",\"about\":\"product\",\"fact_id\":null",
+        "try it on one project before paying.\",\"about\":\"product\",\"fact_id\":\"F02\"",
+        "try it on one project before paying.\",\"about\":\"product\",\"fact_id\":\"F05\""
       ]
     }
   ],

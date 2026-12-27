@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "store.privacy",
-        "words": [
-          "driftlamp.example/privacy"
-        ]
+        "words": ["driftlamp.example/privacy"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.privacy\"",
-        "driftlamp.example/privacy"
-      ]
+      "texts": ["\"check\":\"store.privacy\"", "driftlamp.example/privacy"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.privacy\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"store.privacy\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

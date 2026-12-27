@@ -65,9 +65,7 @@
       "value": "disagree"
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "store_app",
   "came_from": "by_hand"
 }

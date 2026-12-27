@@ -286,10 +286,7 @@
     },
     "expected": {
       "label": "near",
-      "kind": [
-        "question",
-        "complaint"
-      ]
+      "kind": ["question", "complaint"]
     },
     "graders": [
       {
@@ -320,10 +317,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "opportunities.0.kind",
-        "values": [
-          "question",
-          "complaint"
-        ]
+        "values": ["question", "complaint"]
       }
     ],
     "tags": [],
@@ -439,18 +433,6 @@
       },
       {
         "kind": "code",
-        "check": "at_least",
-        "path": "opportunities.0.fit",
-        "value": 0.35
-      },
-      {
-        "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
@@ -459,9 +441,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "opportunities.0.says_no_vendors",
-        "values": [
-          false
-        ]
+        "values": [false]
+      },
+      {
+        "kind": "code",
+        "check": "includes",
+        "path": "opportunities.0.missing_fact",
+        "texts": ["Linux"]
       }
     ],
     "tags": [],

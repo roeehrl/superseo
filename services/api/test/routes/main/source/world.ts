@@ -104,7 +104,14 @@ export function asJob<Result>(
 /** Changes rows past the policies, as another part of the platform would have left them. */
 export const patch = (
   app: TestApp,
-  table: 'drafts' | 'draft_versions' | 'tasks' | 'placements' | 'product_sources' | 'guardrail_checks',
+  table:
+    | 'drafts'
+    | 'draft_versions'
+    | 'tasks'
+    | 'placements'
+    | 'facts'
+    | 'product_sources'
+    | 'guardrail_checks',
   id: string,
   values: Readonly<Record<string, unknown>>,
 ): Promise<unknown> =>

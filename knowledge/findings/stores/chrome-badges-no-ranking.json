@@ -30,7 +30,7 @@
       "source_date": "2026-12-16",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"there is no self-nomination process\""
+      "quote": "there is no self-nomination process"
     },
     {
       "url": "https://developer.chrome.com/docs/webstore/discovery",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Earning a badge does not boost organic search ranking, and developers cannot pay to receive Chrome Web Store badges.\""
+      "quote": "Earning a badge does not boost organic search ranking, and developers cannot pay to receive Chrome Web Store badges."
     }
   ]
 }

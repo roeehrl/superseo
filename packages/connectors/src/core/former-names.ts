@@ -80,6 +80,24 @@ const former: Readonly<Record<string, Former>> = {
   },
 };
 
+/** Every former name of a provider's operations, with its present one. */
+export const formerNamesOf = (
+  provider: string,
+): {
+  readonly reads: Readonly<Record<string, string>>;
+  readonly writes: Readonly<Record<string, string>>;
+} => {
+  const { reads = {}, writes = {} } = former[provider] ?? {};
+  return { reads, writes };
+};
+
+/** What an operation is called now. Whatever looks at the name of an operation looks at this one. */
+export function presentName(connector: Connector, kind: 'reads' | 'writes', method: string): string {
+  if (Object.keys(connector[kind]).includes(method)) return method;
+  const names = formerNamesOf(connector.provider)[kind];
+  return Object.hasOwn(names, method) ? (names[method] ?? method) : method;
+}
+
 const hasPlace = (place: Place, args: unknown): args is Record<string, unknown> =>
   typeof args === 'object' && args !== null && Object.hasOwn(args, place) && !Object.hasOwn(args, 'cursor');
 

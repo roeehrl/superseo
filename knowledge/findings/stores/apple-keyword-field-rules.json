@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"limited to 100 characters total, with terms separated by commas and no spaces\""
+      "quote": "limited to 100 characters total, with terms separated by commas and no spaces"
     },
     {
       "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Your app is searchable by app name and company name, so you shouldn't duplicate these values in the keyword list.\""
+      "quote": "Your app is searchable by app name and company name, so you shouldn't duplicate these values in the keyword list."
     }
   ]
 }

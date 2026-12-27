@@ -30,7 +30,7 @@
       "source_date": "2026-10-31",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "median 2 points; 33.4% never passed 1 point; 62% had no comments"
+      "quote": "half scored 2 or less, 33.4% never got past the 1 point every post starts with, and 62% had no comments at all"
     },
     {
       "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
@@ -39,7 +39,7 @@
       "source_date": "2026-04-23",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "median 2 points, 90th percentile 24, 99th percentile 263"
+      "quote": "The median is 2, the 90th percentile is 24, and the 99th percentile is 263."
     }
   ]
 }

@@ -2,21 +2,13 @@
   "key": "account-menu",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "account-menu.png"
-    ],
-    "images": [
-      "34ea7eb1-1b7c-8cf4-8ac1-5f150fb8a6de"
-    ]
+    "pictures": ["account-menu.png"],
+    "images": ["34ea7eb1-1b7c-8cf4-8ac1-5f150fb8a6de"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Rasmus Dahl"
-      ],
-      "addresses": [
-        "rasmus@vestgavl.example"
-      ]
+      "names": ["Rasmus Dahl"],
+      "addresses": ["rasmus@vestgavl.example"]
     }
   },
   "graders": [
@@ -24,17 +16,13 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Rasmus Dahl"
-      ]
+      "texts": ["Rasmus Dahl"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "addresses",
-      "texts": [
-        "rasmus@vestgavl.example"
-      ]
+      "texts": ["rasmus@vestgavl.example"]
     }
   ],
   "tags": [],

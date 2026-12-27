@@ -10,6 +10,7 @@ import { type ReplyDetail, type ReplyKind, replyDetails } from '@superseo/api-co
 import { heldUntil } from '@superseo/guardrails/sending';
 import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
+import { keepNotice } from '../controls/provider-notice.ts';
 import {
   type EntrySource,
   keepTextsOfFewer,
@@ -600,6 +601,17 @@ export async function sortReply(
       : bounced && next.reply_detail === 'policy_block'
         ? 'policy_block'
         : null;
+  if (arrived === 'policy_block') {
+    // A provider that will not have mail of this mailbox. The platform's team sees who and when, and no word of it.
+    await keepNotice(ctx.trx, {
+      provider: 'gmail',
+      kind: 'policy_block',
+      at: message.happened_at,
+      ref: `policy_block:${message.id}`,
+      org_id: ctx.orgId,
+      mailbox_id: thread.mailbox_id,
+    });
+  }
   if (arrived !== null) {
     const { paused, standing } = await judgeMailbox(ctx, thread.mailbox_id, arrived, day);
     did.mailbox_paused = paused;

@@ -44,5 +44,5 @@
   },
   "verify_state": "verified",
   "last_verified_at": "2026-12-25",
-  "verify_every_days": 90
+  "verify_every_days": 30
 }

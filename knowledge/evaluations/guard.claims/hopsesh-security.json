@@ -90,9 +90,16 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"H08\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"H08\"",
-        "\"fact_id\":null"
+        "between your own machines over SSH\",\"about\":\"product\",\"fact_id\":null",
+        "encrypted at rest\",\"about\":\"product\",\"fact_id\":\"",
+        "encrypted at rest\",\"about\":\"other\""
       ]
     }
   ],

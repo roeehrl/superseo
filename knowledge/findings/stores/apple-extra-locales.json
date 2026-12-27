@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Users can search for your app using localized keywords in all countries or regions where the App Store supports French.\""
+      "quote": "Users can search for your app using localized keywords in all countries or regions where the App Store supports French."
     },
     {
       "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "English (US) plus Arabic, Chinese (Simplified), Chinese (Traditional), French, Korean, Portuguese (Brazil), Russian, Spanish (Mexico) and Vietnamese"
+      "quote": "United States English (US) Arabic, Chinese (Simplified), Chinese (Traditional), French, Korean, Portuguese (Brazil), Russian, Spanish (Mexico), Vietnamese"
     },
     {
       "url": "https://www.apptweak.com/en/aso-blog/how-to-benefit-from-cross-localization-on-the-app-store",
@@ -48,7 +48,7 @@
       "source_date": "2023-03-23",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "words are not combined across locales"
+      "quote": "Keywords are not combined across localizations."
     }
   ]
 }

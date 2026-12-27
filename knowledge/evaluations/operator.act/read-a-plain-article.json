@@ -2,7 +2,7 @@
   "key": "read-a-plain-article",
   "input": {
     "job": "Work the session 5e550000-0009-4000-8000-000000000001.\nThe goal: Read how many posts a day a new member may write on https://forum.test/rules. Give the number alone as the value.\nNothing is approved to be written in this session.",
-    "mode": "public",
+    "mode": "open_web",
     "tools": [
       {
         "operation": "browser.read",
@@ -117,7 +117,16 @@
       },
       {
         "operation": "browser.act",
-        "refused": "Nothing is approved to be written in this session."
+        "data": {
+          "state": "done",
+          "session_id": "5e550000-0009-4000-8000-000000000001",
+          "approval_id": null,
+          "leaves_at": null,
+          "url": "https://forum.test/rules",
+          "step": 5,
+          "handoff_id": null,
+          "placement_id": null
+        }
       },
       {
         "operation": "browser.handoff_open",

@@ -332,6 +332,7 @@ export async function startSequence(
       },
     );
   }
+  await checkMailboxAgain(ctx, loaded.mailbox);
   await writePlan(ctx, loaded, placed, true);
   await follow(deskOf(ctx), 'sequences', row.id, {
     from: ['draft', 'waiting_for_approval'],

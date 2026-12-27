@@ -40,9 +40,7 @@
           "kind": "ongoing",
           "state": "running",
           "was_before": {
-            "venues": [
-              "Bluesky"
-            ]
+            "venues": ["Bluesky"]
           }
         }
       },
@@ -101,9 +99,7 @@
               "kind": "ongoing",
               "state": "running",
               "was_before": {
-                "venues": [
-                  "Bluesky"
-                ]
+                "venues": ["Bluesky"]
               }
             }
           ],
@@ -271,13 +267,7 @@
         }
       }
     ],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline",
-      "task.create"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "task.create"]
   },
   "graders": [
     {

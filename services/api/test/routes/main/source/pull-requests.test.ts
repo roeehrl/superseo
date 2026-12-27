@@ -136,9 +136,10 @@ describe('source.pull_request_open', () => {
     await open(draft_id);
     await opened(draft_id, 3, repository);
     expect(await app.find('tasks', task.id)).toMatchObject({ state: 'needs_person', queue_group: 'unblock' });
-    expect((await app.events()).slice(-2).map(({ name }) => name)).toEqual([
+    expect((await app.events()).slice(-3).map(({ name }) => name)).toEqual([
       'task.preparing',
       'task.needs_person',
+      'pull_request.opened',
     ]);
   });
 
@@ -344,10 +345,18 @@ describe('source.pull_request_open', () => {
       state: 'needs_person',
       queue_group: 'unblock',
     });
-    expect((await app.events()).slice(-2).map(({ name }) => name)).toEqual([
+    const events = (await app.events()).slice(-3);
+    expect(events.map(({ name }) => name)).toEqual([
       'placement.recorded',
       'task.needs_person',
+      'pull_request.opened',
     ]);
+    // What the notice to the person is made from.
+    expect(events.at(-1)).toMatchObject({
+      record_kind: 'placement',
+      record_id: placementId,
+      params: { number: 41, closes_at: new Date(app.clock.now().getTime() + 30 * 86_400_000).toISOString() },
+    });
     expect(await opened(draft_id, 41, repository), 'a second run finds it done').toBeNull();
     expect(await get({ draft_id })).toMatchObject({ placement_id: placementId, number: 41, state: 'open' });
     expect(await refused(draft_id), 'one version is one pull request').toMatchObject({
@@ -849,5 +858,31 @@ describe('source.indexnow_submit', () => {
       next: { operation: 'source.add' },
     });
     expect(await not(missing)).toMatchObject({ reason: 'not_found' });
+  });
+
+  test('is done by itself once the change is seen live, for a site that has its key', async () => {
+    const waiting = { state: 'recorded', live_verified_at: null, verified_by: null };
+    const seen = async (id: string) => {
+      await app.as.member.ok('placement.verify', { placement_id: id });
+      expect((await app.find('placements', id))?.state).toBe('live');
+      return app.fakes.jobs.of('send.indexnow').filter(({ payload }) => payload.placement_id === id);
+    };
+    const without = await merged('https://pad.dev/unkeyed', waiting);
+    expect(await seen(without.id)).toEqual([]);
+
+    const { id, site_id } = await merged('https://pad.dev/live', waiting);
+    await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .updateTable('product_sources')
+        .set({ indexnow_key: 'a'.repeat(32) })
+        .where('id', '=', site_id)
+        .execute(),
+    );
+    expect(await seen(id)).toHaveLength(1);
+    expect((await app.find('placements', id))?.indexnow_notices).toMatchObject([
+      { source_id: site_id, urls: ['https://pad.dev/live'], state: 'queued' },
+    ]);
+    // By hand it is refused now: the engines are told of an address once in ten minutes.
+    expect(await not(id)).toMatchObject({ reason: 'limit' });
   });
 });

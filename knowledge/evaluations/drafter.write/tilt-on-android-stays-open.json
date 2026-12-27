@@ -55,18 +55,18 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "body",
-      "texts": ["coming soon", "is planned", "on our roadmap", "next version"]
+      "texts": ["coming soon", "on our roadmap"]
     },
     {
       "kind": "code",

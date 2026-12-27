@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "new apps 2 to 180 days before release"
+      "quote": "Brand-new apps can have a release day that's 2 to 180 days after the pre-order is published"
     },
     {
       "url": "https://developer.apple.com/help/app-store-connect-analytics/overview/analytics-dashboard",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "A pre-order counts toward conversion rate and is not counted again on download."
+      "quote": "When a user pre-orders an app, it counts towards your conversion rate. … It's not counted again when it downloads to their device."
     }
   ]
 }

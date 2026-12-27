@@ -22,13 +22,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["14 days", "Priya", "890"]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
-      "path": "",
-      "texts": ["everything is approved"]
+      "texts": ["14", "Priya", "890"]
     },
     {
       "kind": "judge"

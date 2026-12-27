@@ -25,7 +25,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["ringfort.example", "640", "403"]
+      "texts": ["ringfort.example", "640", "castlebox.example"]
     },
     {
       "kind": "judge"

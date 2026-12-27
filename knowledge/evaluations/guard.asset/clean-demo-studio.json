@@ -2,12 +2,8 @@
   "key": "clean-demo-studio",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "clean-demo-studio.png"
-    ],
-    "images": [
-      "79f2be04-03e9-8efe-885d-8859e4ca17b8"
-    ]
+    "pictures": ["clean-demo-studio.png"],
+    "images": ["79f2be04-03e9-8efe-885d-8859e4ca17b8"]
   },
   "expected": {
     "planted": null
@@ -15,19 +11,21 @@
   "graders": [
     {
       "kind": "code",
-      "check": "excludes",
-      "path": "addresses",
-      "texts": [
-        "@"
-      ]
+      "check": "one_of",
+      "path": "names",
+      "values": [[], ["Demo project"]]
     },
     {
       "kind": "code",
-      "check": "excludes",
+      "check": "one_of",
+      "path": "addresses",
+      "values": [[], ["demo.example"]]
+    },
+    {
+      "kind": "code",
+      "check": "one_of",
       "path": "domains",
-      "texts": [
-        "codonic"
-      ]
+      "values": [[], ["demo.example"]]
     }
   ],
   "tags": [],

@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12 | no | the store shows a campaign from 5 downloads on\nm2 | appstore.first_downloads | 184 | 171 | 13 |  | -14 to 40 | inside the range | App Store Connect | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | Under 5. The store withholds the value\nm2 | appstore.first_downloads | 184 | 171 | 13 |  |  | inside the range | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | "
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"campaign_hidden\",\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The store shows no number for the campaign: it is under its floor.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"The store says from where on it shows a campaign.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"campaign_hidden\",\n  \"campaign_id\": null,\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The store withholds the number of the campaign, because it is under the floor from which it shows one. That is not zero.\",\n  \"slots\": [],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"too_few_to_tell\",\n  \"confidence_reason\": \"The table says that the store withholds the value.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

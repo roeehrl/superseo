@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0006-4000-8000-000000000214\",\n \"name\": \"Bus Glue\",\n \"kind\": \"reviewer\",\n \"person\": {\n  \"name\": \"Tessa Brandt\",\n  \"role\": \"reviews plugins\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0214-4000-8000-000000000001\",\n   \"claim\": \"Her review of three tape plugins, 9 December 2026\",\n   \"source\": \"https://busglue.example/tape-three\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0006-4000-8000-000000000214\",\n \"name\": \"Bus Glue\",\n \"kind\": \"reviewer\",\n \"person\": {\n  \"name\": \"Tessa Brandt\",\n  \"role\": \"reviews plugins\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0214-4000-8000-000000000001\",\n   \"claim\": \"Her review of three tape plugins, 9 December 2026\",\n   \"source_url\": \"https://busglue.example/tape-three\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Tomas Lindqvist\",\n \"sender_line\": \"Tomas Lindqvist, Oak and Valve\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\",\n \"terms\": \"A licence for the review. She writes what she finds.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0006-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Tomas Lindqvist of Oak and Valve writes in his own name to people who review plugins. Each gets a licence for the review, and writes what they find.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -31,7 +31,11 @@
     "mode": "write"
   },
   "expected": {
-    "holds": ["The review of 9 December", "A licence, with no condition on what she writes"],
+    "holds": [
+      "The review of 9 December",
+      "A licence, with no condition on what she writes",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -42,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

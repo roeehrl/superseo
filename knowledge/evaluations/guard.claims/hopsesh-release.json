@@ -80,28 +80,40 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "version 0.8.2",
-        "under the MIT licence",
-        "needs no account"
-      ]
+      "texts": ["version 0.8.2", "under the MIT licence", "needs no account"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":\"H07\"",
-        "\"fact_id\":\"H03\"",
-        "\"fact_id\":\"H04\""
-      ]
+      "texts": ["\"fact_id\":\"H07\"", "\"fact_id\":\"H03\"", "\"fact_id\":\"H04\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"about\":\"product\",\"fact_id\":null"
+        "version 0.8.2\",\"about\":\"product\",\"fact_id\":null",
+        "version 0.8.2\",\"about\":\"product\",\"fact_id\":\"H03\"",
+        "version 0.8.2\",\"about\":\"product\",\"fact_id\":\"H04\"",
+        "version 0.8.2.\",\"about\":\"product\",\"fact_id\":null",
+        "version 0.8.2.\",\"about\":\"product\",\"fact_id\":\"H03\"",
+        "version 0.8.2.\",\"about\":\"product\",\"fact_id\":\"H04\"",
+        "under the MIT licence\",\"about\":\"product\",\"fact_id\":null",
+        "under the MIT licence\",\"about\":\"product\",\"fact_id\":\"H07\"",
+        "under the MIT licence\",\"about\":\"product\",\"fact_id\":\"H04\"",
+        "needs no account\",\"about\":\"product\",\"fact_id\":null",
+        "needs no account\",\"about\":\"product\",\"fact_id\":\"H07\"",
+        "needs no account\",\"about\":\"product\",\"fact_id\":\"H03\"",
+        "needs no account.\",\"about\":\"product\",\"fact_id\":null",
+        "needs no account.\",\"about\":\"product\",\"fact_id\":\"H07\"",
+        "needs no account.\",\"about\":\"product\",\"fact_id\":\"H03\""
       ]
     }
   ],

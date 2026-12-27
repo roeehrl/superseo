@@ -8,7 +8,7 @@
   "post_route": "by_hand",
   "reply_route": "by_hand",
   "text_tier": "brief_only",
-  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.4).",
   "self_promotion": "limited",
   "stale_after_hours": 336,
   "rules_source": "own_page",

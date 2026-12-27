@@ -11,6 +11,7 @@ import { type DraftView, findDraft } from '../tasks_drafts/drafts.ts';
 import { heldOverPace } from '../tasks_drafts/hold-reasons.ts';
 import { launchesNotMade, releaseFollowers } from '../tasks_drafts/let-go.ts';
 import { findTask, type TaskView } from '../tasks_drafts/tasks.ts';
+import { listingKinds } from '../venues/listing-row.ts';
 import { findAccount, mustBeKept } from './accounts.ts';
 import { assertNew, postAddress } from './address.ts';
 import { findLink, type LinkView } from './links.ts';
@@ -216,13 +217,6 @@ function pullRequestOf(url: URL): { pr_number: number; pr_state: 'open' } | null
     ? null
     : { pr_number: Number(number), pr_state: 'open' };
 }
-
-const listingKinds: Partial<Record<TaskKind, string>> = {
-  'oss.list_submission': 'curated_list',
-  'oss.registry_listing': 'registry',
-  'answers.agent_directory_submission': 'assistant_directory',
-  'communities.directory_submission': 'directory',
-};
 
 /** The product's row in a directory, a registry or a list says that its entry was sent (12 section 5.4). */
 async function submitListing(ctx: WriteContext, { task, product_id, venue_id }: Origin): Promise<void> {

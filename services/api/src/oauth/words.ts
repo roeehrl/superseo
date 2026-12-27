@@ -68,11 +68,16 @@ export const words = {
   asksFirst: 'Before anything that deletes, stops work or spends money, it asks you in the conversation.',
   needsYourYes:
     'Anything that goes out in your name needs your yes: for the item, or a standing approval you gave.',
+  ownText: 'Text the agent wrote itself always stops at',
+  offeredAs: (role: string) => `Offered because you are ${/^[aeio]/.test(role) ? 'an' : 'a'} ${role}.`,
   reaches: (count: number, all: number) => `Reaches ${count} of the ${all} operations`,
   theClientAsked: 'the client asked for this',
   needsFresh: 'You signed in more than 10 minutes ago, so this asks you to sign in again first.',
   daysRenewing: (days: number) => `${days} days, renewing`,
-  hoursOnly: (hours: number) => `${hours} hours, then you approve again`,
+  days: (days: number) => `${days} days`,
+  whileInUse: 'renewing while in use',
+  hours: (hours: number) => `${hours} hours`,
+  thenAgain: 'then you approve again',
 
   seeItWork: 'You will see it work.',
   seeItWorkMore:

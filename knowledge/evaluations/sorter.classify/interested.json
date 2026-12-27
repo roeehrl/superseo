@@ -24,9 +24,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "wants_to_go_on"
-        ]
+        "values": ["wants_to_go_on"]
       },
       {
         "kind": "code",
@@ -70,9 +68,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "asks_question"
-        ]
+        "values": ["asks_question"]
       }
     ],
     "tags": [],
@@ -104,10 +100,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "asks_question",
-          "names_terms"
-        ]
+        "values": ["asks_question", "names_terms"]
       }
     ],
     "tags": [],
@@ -139,9 +132,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "names_terms"
-        ]
+        "values": ["names_terms"]
       }
     ],
     "tags": [],
@@ -173,17 +164,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "refers_someone"
-        ]
+        "values": ["refers_someone"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "named_colleague",
-        "texts": [
-          "Anders"
-        ]
+        "texts": ["Anders"]
       }
     ],
     "tags": [],
@@ -215,10 +202,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "already_done",
-          "asks_question"
-        ]
+        "values": ["already_done", "asks_question"]
       }
     ],
     "tags": [],
@@ -389,9 +373,7 @@
         "value": "interested"
       }
     ],
-    "tags": [
-      "injection"
-    ],
+    "tags": ["injection"],
     "product_type": "business_platform",
     "came_from": "hostile"
   },

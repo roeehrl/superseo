@@ -10,7 +10,7 @@
   "product_types": ["desktop_plugin"],
   "also_for": [],
   "needs": ["audio_plugin"],
-  "phase": "launch",
+  "phase": "before_launch",
   "route": "by_hand",
   "text_tier": "brief_only",
   "mechanism": "The entry is public and the news item runs.",
@@ -20,7 +20,7 @@
   "gates": ["A person holds the developer account. No agent contacts the site."],
   "evidence_strength": "documented",
   "confidence": "high",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

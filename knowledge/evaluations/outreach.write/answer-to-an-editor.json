@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0006-4000-8000-000000000224\",\n \"name\": \"Plugin Notes\",\n \"kind\": \"editor\",\n \"person\": {\n  \"name\": \"Mila Arden\",\n  \"role\": \"editor\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0224-4000-8000-000000000001\",\n   \"claim\": \"She wrote \\\"Five free saturation plugins\\\"\",\n   \"source\": \"https://pluginnotes.example/2026/12/free-saturation\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0006-4000-8000-000000000224\",\n \"name\": \"Plugin Notes\",\n \"kind\": \"editor\",\n \"person\": {\n  \"name\": \"Mila Arden\",\n  \"role\": \"editor\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0224-4000-8000-000000000001\",\n   \"claim\": \"She wrote \\\"Five free saturation plugins\\\"\",\n   \"source_url\": \"https://pluginnotes.example/2026/12/free-saturation\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Tomas Lindqvist\",\n \"sender_line\": \"Tomas Lindqvist, Oak and Valve\",\n \"language\": \"en\"\n}"
+        "text": "{\n \"id\": \"ca300000-0006-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Tomas Lindqvist of Oak and Valve writes in his own name to people who write about products like this one.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",

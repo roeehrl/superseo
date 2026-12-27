@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Crawlers may cache robots.txt for up to 24 hours"
+      "quote": ""
     },
     {
       "url": "https://developers.openai.com/api/docs/bots",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Search-related robots.txt changes take about 24 hours to take effect"
+      "quote": ""
     },
     {
       "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
@@ -48,7 +48,7 @@
       "source_date": "2026-11-04",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "IP blocking is discouraged because it stops the bots reading robots.txt"
+      "quote": ""
     }
   ]
 }

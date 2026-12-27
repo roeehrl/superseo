@@ -30,7 +30,7 @@
       "source_date": "2026-12-16",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"query item analytics metrics: impressions, installs, uninstalls, page views, and users\""
+      "quote": "Programmatically query item analytics metrics (impressions, installs, uninstalls, page views, and users)."
     },
     {
       "url": "https://developer.chrome.com/docs/webstore/metrics",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"The Users stats only captures installations; it doesn't monitor whether users are active or not.\""
+      "quote": "The Users stats only captures installations; it doesn't monitor whether users are active or not."
     }
   ]
 }

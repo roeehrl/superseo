@@ -3,9 +3,13 @@
  * its owner types a card. Decision D47, chapter 20 section 3 (`billing`), chapter 27 section 19.
  *
  * The design names the provider and does not describe its API, and no description of it is public. So the API is
- * defined here, by what `services/api/src/domain/controls/payments.ts` needs of it. All that this file says of paths,
- * names of fields and the host is that definition, and the rest of the platform knows none of it: when the real API
- * is another one, this file and its recordings change.
+ * defined here and in ./notices.ts, by what `services/api/src/domain/controls/payments.ts` needs of it. All that they
+ * say of paths and names of fields is that definition, and the rest of the platform knows none of it: when the real
+ * API is another one, this folder and its recordings change.
+ *
+ * Which host it answers at is not guessed. It is a part of the credential, `api_host`, which the person who sets the
+ * key takes from NimerPay's own documentation. Without it nothing is sent, so the key never goes to a host that nobody
+ * confirmed. It is also how a key of the sandbox (chapter 26 section 15) goes to the sandbox.
  *
  * - `GET /v1/account` says whose the key is.
  * - `POST /v1/customers` makes a customer: `{ reference, name }` gives `{ id }`. The reference is our own id of the
@@ -17,6 +21,7 @@
  * - `POST /v1/customers/{id}/portal_sessions` opens the customer's own page for a short time.
  * - A change takes an `Idempotency-Key`: the same key again changes nothing and is answered the same.
  * - What goes wrong is `{ error: { code, message } }`.
+ * - What changes there without us is told by a signed notice: ./notices.ts.
  *
  * The key is the platform's, in `provider_apps` under `nimerpay`. No customer connects NimerPay, so there is no
  * connection either: the host reads and writes with `connection_id: null`.
@@ -28,7 +33,6 @@ import {
   type ConnectorContext,
   type Credential,
   defineConnector,
-  oneKey,
   type PlatformApp,
   read,
   write,
@@ -38,18 +42,30 @@ import { cursor } from '../../core/fields.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 
 const provider = 'nimerpay';
-const host = 'api.nimerpay.com';
-const api = `https://${host}/v1`;
 const reading = 'billing.read';
 const changing = 'billing.write';
 
-/** The key as the one line that was pasted, or as a named part. */
-function keyOf({ secret, api_key }: Credential): string {
-  const key = typeof api_key === 'string' ? api_key : secret;
-  if (typeof key !== 'string' || key.trim() === '') {
+function keyOf({ api_key }: Credential): string {
+  if (typeof api_key !== 'string' || api_key.trim() === '') {
     throw new ConnectorError('app_refused', 'The platform has no key for NimerPay', { provider });
   }
-  return key.trim();
+  return api_key.trim();
+}
+/** A name of the public web, in small letters: no address of a machine, no port and no path. */
+const hostName = /^(?=.{4,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+
+function hostOf({ api_host }: Credential): string | null {
+  const host = typeof api_host === 'string' ? api_host.trim().toLowerCase() : '';
+  return hostName.test(host) ? host : null;
+}
+/** The address of a path of the API. */
+function api(app: Credential, path: string): string {
+  const host = hostOf(app);
+  if (host === null) {
+    const text = 'The credential of the platform names no host at which NimerPay answers (`api_host`)';
+    throw new ConnectorError('app_refused', text, { provider });
+  }
+  return `https://${host}/v1/${path}`;
 }
 const bearer = (credential: Credential) => ({ authorization: `Bearer ${keyOf(credential)}` });
 const authorize = (context: ConnectorContext, { headers }: OutgoingRequest) =>
@@ -91,13 +107,13 @@ const invoiceSchema = z.object({
   file_url: z.url({ protocol: /^https$/ }).nullable(),
 });
 
-const ofCustomer = (customer: string, path: string) =>
-  `${api}/customers/${encodeURIComponent(customer)}/${path}`;
+const ofCustomer = ({ app }: ConnectorContext, customer: string, path: string) =>
+  api(app, `customers/${encodeURIComponent(customer)}/${path}`);
 
 /** Whose the key is. `given`: one that is not the platform's yet. */
 async function account(context: ConnectorContext, given?: Credential) {
   const { body } = await context.http.send({
-    url: `${api}/account`,
+    url: api(given ?? context.app, 'account'),
     ...(given === undefined ? {} : { authorize: false, headers: bearer(given) }),
     answer: z.object({ id: z.string().min(1), name: z.string().min(1) }),
   });
@@ -113,8 +129,18 @@ const step = (key: string, name: string) =>
 
 const paymentsApp: PlatformApp = {
   key: provider,
-  hosts: [host],
-  credential: { text: oneKey, parts: [{ name: 'api_key', required: true }] },
+  hosts: [],
+  app_host: hostOf,
+  public_fields: ['api_host'],
+  credential: {
+    text: null,
+    parts: [
+      { name: 'api_key', required: true },
+      { name: 'api_host', required: true },
+      // Signs the notices. Without it none is taken, and what changed there is seen at the next reading.
+      { name: 'webhook_secret', required: false },
+    ],
+  },
   authorize,
   readError,
   async check(context) {
@@ -127,7 +153,9 @@ export default defineConnector({
   provider,
   app: provider,
   platform_app: paymentsApp,
-  hosts: [host],
+  hosts: [],
+  app_host: hostOf,
+  public_fields: ['api_host'],
   capabilities: [reading, changing],
   // A pace that no owner waits for, and that lets no organization hold up the others.
   limits: [
@@ -137,8 +165,11 @@ export default defineConnector({
   credential_place: 'provider_apps',
   connect: {
     kind: 'key',
-    fields: [{ name: 'api_key', label: 'API key', secret: true, required: true }],
-    /** Tries a key. It is kept as the platform's own (`connector.key_set`), and in no connection. */
+    fields: [
+      { name: 'api_key', label: 'API key', secret: true, required: true },
+      { name: 'api_host', label: 'Host of the API', secret: false, required: true },
+    ],
+    /** Tries a key at the host that the platform was told of. It is kept as the platform's own (`connector.key_set`), and in no connection. */
     async accept(context, { values }) {
       const { id, name } = await account(context, values);
       return {
@@ -167,7 +198,7 @@ export default defineConnector({
       args: z.strictObject({ customer: customerId }),
       capability: reading,
       async run(context, { customer }) {
-        const url = ofCustomer(customer, 'subscription');
+        const url = ofCustomer(context, customer, 'subscription');
         return (await context.http.send({ url, answer: subscriptionSchema })).body;
       },
     }),
@@ -181,7 +212,7 @@ export default defineConnector({
       capability: reading,
       async run(context, { customer, limit, cursor }) {
         const { body } = await context.http.send({
-          url: ofCustomer(customer, 'invoices'),
+          url: ofCustomer(context, customer, 'invoices'),
           query: { limit, cursor },
           answer: z.object({ invoices: z.array(invoiceSchema), next_cursor: z.string().min(1).nullable() }),
         });
@@ -194,7 +225,7 @@ export default defineConnector({
       async run(context, { customer }) {
         const { body } = await context.http.send({
           method: 'POST',
-          url: ofCustomer(customer, 'portal_sessions'),
+          url: ofCustomer(context, customer, 'portal_sessions'),
           // Whoever has the address is on the page. The answer of a request that brings its own key is not kept.
           headers: bearer(context.app),
           authorize: false,
@@ -223,7 +254,7 @@ export default defineConnector({
         if (customer === null) {
           const made = await context.http.send({
             method: 'POST',
-            url: `${api}/customers`,
+            url: api(context.app, 'customers'),
             json: { reference: organization.id, name: organization.name },
             ...step(key, 'customer'),
             answer: z.object({ id: customerId }),
@@ -232,7 +263,7 @@ export default defineConnector({
         }
         const { body } = await context.http.send({
           method: 'PUT',
-          url: ofCustomer(customer, 'subscription'),
+          url: ofCustomer(context, customer, 'subscription'),
           json: { price },
           ...step(key, 'subscription'),
           answer: subscriptionSchema,
@@ -248,7 +279,7 @@ export default defineConnector({
       async run(context, { customer }, { key }) {
         const { body } = await context.http.send({
           method: 'DELETE',
-          url: ofCustomer(customer, 'subscription'),
+          url: ofCustomer(context, customer, 'subscription'),
           ...step(key, 'end'),
           answer: endedSchema,
         });

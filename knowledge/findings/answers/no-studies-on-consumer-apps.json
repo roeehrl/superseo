@@ -1,9 +1,9 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Nobody has published how assistants recommend consumer apps and extensions",
-  "summary": "The studies that were found cover business software and tools for developers. For a mobile app or a browser extension the product's own panel is the only evidence.",
-  "statement": "The research of December 2026 found no study on how assistants recommend consumer apps, mobile apps or browser extensions, nor on how often they cite store pages. The figures on software come from business categories, as in the one agency test of 40 categories of business software.",
+  "title": "No study was found on how AI assistants recommend consumer apps and extensions",
+  "summary": "The independent studies that were found cover business software and tools for developers. For a mobile app or a browser extension the answers to the product's own questions are the best evidence.",
+  "statement": "The research of December 2026 found no independent study on how ChatGPT and the other general assistants recommend mobile apps or browser extensions, nor on how often they cite store pages. That none was found is no proof that none exists. The figures on software come from business categories, such as one agency's test of 40 of them. What Google itself says on how Ask Play and Gemini treat an app on Google Play is another matter, and an item on the stores.",
   "works_when": "The makers of an app ask the engines their own questions and write down which pages are cited.",
   "fails_when": "Figures from business software are carried over to a game or an extension as if they were measured there. Direction only.",
   "surface": "answers",
@@ -19,7 +19,7 @@
   "lead_time_days": null,
   "gates": [],
   "evidence_strength": "vendor_published",
-  "confidence": "medium",
+  "confidence": "low",
   "verify_every_days": 180,
   "effective_on": null,
   "sources": [
@@ -30,7 +30,7 @@
       "source_date": "2026-06-18",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "40 B2B SaaS categories, one buyer-intent prompt each in ChatGPT with web search"
+      "quote": ""
     }
   ]
 }

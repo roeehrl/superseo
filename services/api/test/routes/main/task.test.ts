@@ -12,7 +12,7 @@ import {
 } from '@superseo/testing/builders/outreach';
 import { buildCampaign, buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/plans';
 import { buildAudience, buildFact, buildProduct } from '@superseo/testing/builders/product';
-import { buildSitePage } from '@superseo/testing/builders/search_answers';
+import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
 import { buildAsset, buildInstallPath, buildStoreExperiment } from '@superseo/testing/builders/stores_oss';
 import {
   buildAccount,
@@ -100,6 +100,45 @@ const eventsOf = async (id: string) =>
   (await app.events()).filter(({ record_id }) => record_id === id).map(({ name }) => name);
 
 describe('task.create', () => {
+  test('gives the place of an entry its row, which is read before anything is sent', async () => {
+    const venue = await buildVenue(app.build, { network: 'saashub', directory_kind: 'software_directory' });
+    await app.as.member.ok('task.create', {
+      ...asked(),
+      kind: 'communities.directory_submission' as const,
+      title: 'Hand in the listing',
+      venue_id: venue.id,
+    });
+    const listings = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('venue_listings').selectAll().where('venue_id', '=', venue.id).execute(),
+    );
+    expect(listings).toMatchObject([{ kind: 'directory', state: 'absent', product_id: pad, org_id }]);
+  });
+
+  test('queues the finding that it is about, once for as long as the task is to be done', async () => {
+    const audit = await buildAudit(app.build, { org_id, product_id: pad });
+    const finding = await buildAuditFinding(app.build, { org_id, product_id: pad, audit_id: audit.id });
+    const about = {
+      ...asked(),
+      kind: 'search.site_fix' as const,
+      record: { kind: 'audit_finding', id: finding.id },
+    };
+    const supervisor = await app.platformAgent('supervisor', { productId: pad });
+    const first = await supervisor.ok('task.create', { ...about, title: 'Name one canonical address' });
+    expect(await app.find('audit_findings', finding.id)).toMatchObject({
+      state: 'task_queued',
+      task_id: first.id,
+    });
+    await supervisor.ok('task.create', { ...about, title: 'Look at the template too' });
+    expect(await app.find('audit_findings', finding.id)).toMatchObject({ task_id: first.id });
+
+    await app.as.member.ok('task.cancel', { task_id: first.id, reason: 'The page goes away' });
+    const next = await supervisor.ok('task.create', { ...about, title: 'Name the address after all' });
+    expect(await app.find('audit_findings', finding.id)).toMatchObject({
+      state: 'task_queued',
+      task_id: next.id,
+    });
+  });
+
   test('a person asks for one', async () => {
     const task = await app.as.member.ok('task.create', {
       ...asked(),

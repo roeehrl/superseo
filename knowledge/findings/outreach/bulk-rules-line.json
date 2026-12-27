@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"We will not specify a volume threshold\""
+      "quote": "We will not specify a volume threshold"
     },
     {
       "url": "https://support.google.com/a/answer/14229414",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Senders who meet the above criteria at least once are permanently considered bulk senders\""
+      "quote": "Senders who meet the above criteria at least once are permanently considered bulk senders"
     },
     {
       "url": "https://support.google.com/a/answer/81126",
@@ -48,7 +48,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "spam rate in Postmaster Tools below 0.3%"
+      "quote": "Keep spam rates reported in Postmaster Tools below 0.3%."
     }
   ]
 }

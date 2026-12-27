@@ -43,6 +43,80 @@ const typesOf: Record<string, readonly string[]> = {
 /** The kinds of evidence, the strongest first (16 section 5.1). */
 const strengths = ['documented', 'measured', 'vendor_published', 'practitioner'];
 
+/** What the phase tables of chapter 08 say, by section and line, with the rows that the words mean. */
+const phaseWords: readonly (readonly [number, string, string, ...string[]])[] = [
+  [4, 'Before launch', 'Both consoles connected and collected daily', 'store.collect'],
+  [4, 'Before launch', 'The pricing model decided', 'store.pricing'],
+  [4, 'Before launch', 'the closed test', 'store.closed_test'],
+  [4, 'Before launch', 'Listing text', 'store.apple_text', 'store.play_text'],
+  [4, 'Before launch', 'screenshots from a scripted demo', 'store.assets'],
+  [4, 'Before launch', 'campaign tokens', 'store.tokens'],
+  [4, 'Before launch', 'a press page', 'base.press'],
+  [4, 'Before launch', 'a featuring nomination', 'store.nomination'],
+  [4, 'Weekly loop', 'Answer request threads by hand', 'store.threads'],
+  [4, 'Weekly loop', 'Reply to low-star reviews', 'store.reviews'],
+  [4, 'Weekly loop', 'one test at a time', 'store.test'],
+  [5, 'Before launch', 'Publisher identity verified early', 'ext.verify'],
+  [5, 'Before launch', 'Name, summary, description and images', 'ext.text', 'ext.images'],
+  [5, 'Before launch', 'The onboarding page and the uninstall survey', 'ext.onboarding'],
+  [5, 'Before launch', 'Tagged links minted', 'ext.links'],
+  [5, 'Before launch', 'The slot limit planned for', 'ext.slots'],
+  [5, 'Weekly loop', 'Answer threads by hand', 'ext.threads'],
+  [5, 'Weekly loop', 'Reply to reviews', 'ext.reviews'],
+  [6, 'Before launch', 'Every build signed', 'desk.sign'],
+  [6, 'Before launch', 'A download page with one main button', 'desk.page'],
+  [6, 'Before launch', 'The first-run event', 'desk.first_run'],
+  [6, 'Before launch', 'The press kit', 'base.press'],
+  [6, 'Before launch', 'a database entry with exact format tags', 'desk.plugin_db'],
+  [6, 'Launch', 'the one monthly post', 'desk.slots'],
+  [6, 'Launch', "the editors' emails", 'desk.editors'],
+  [6, 'Weekly loop', 'One page per format or host', 'desk.formats'],
+  [7, 'Before launch', 'The GitHub App installed and traffic stored', 'oss.collect'],
+  [7, 'Before launch', "The repository's face", 'oss.face'],
+  [7, 'Before launch', "The project's own tap or bucket", 'oss.packages'],
+  [7, 'Before launch', 'The posting accounts active for months', 'oss.accounts'],
+  [7, 'Before launch', 'Documentation an agent can read', 'oss.agent_ready'],
+  [7, 'Launch', 'the main venue by hand', 'oss.show_hn'],
+  [7, 'Launch', 'the lists whose age gate is open', 'oss.lists'],
+  [7, 'Weekly loop', 'Answer issues within 48 hours', 'oss.issues'],
+  [7, 'Weekly loop', 'A release on a regular rhythm', 'oss.releases'],
+  [
+    8,
+    'Before the first outreach',
+    'The category pages, the price, the trust page',
+    'sec.categories',
+    'b2b.pricing',
+    'sec.trust',
+  ],
+  [8, 'Before the first outreach', 'Review profiles claimed', 'b2b.profiles'],
+  [8, 'Before the first outreach', "The pipeline's buyer steps agreed", 'b2b.pipeline'],
+  [8, 'Launch', 'the design partners, the first partners', 'sec.design_partners', 'sec.partners'],
+  [8, 'Launch', 'where a free edition exists', 'sec.free_edition'],
+  [8, 'Weekly loop', 'One small campaign at a time', 'b2b.outbound'],
+  [8, 'Weekly loop', 'One post', 'b2b.linkedin'],
+  [8, 'Weekly loop', 'One answer in a community', 'b2b.threads'],
+  [9, 'Before the first outreach', 'Use-case and comparison pages', 'biz.use_cases'],
+  [9, 'Before the first outreach', 'The AI answer panel and its first reading', 'base.panel'],
+  [9, 'Before the first outreach', "The list of the profession's associations", 'biz.associations'],
+  [9, 'Launch', "the category's directory or award", 'biz.directory'],
+  [9, 'Launch', 'the first reference customers', 'biz.references'],
+];
+/** The rows of section 5.4 of chapter 16 whose sources are the page of a provider, or of a place, with its rules. */
+const ofProviders = [
+  'b2b.profiles',
+  'b2b.reviews',
+  'base.site',
+  'desk.editors',
+  'desk.plugin_db',
+  'oss.collect',
+  'oss.face',
+  'oss.lists',
+  'oss.newsletters',
+  'oss.packages',
+  'sec.marketplace',
+  'store.closed_test',
+];
+
 let db: TestDatabase;
 const asOwner = <Result>(work: (trx: Trx) => Promise<Result>) => db.owner.transaction(platform, work);
 const itemsOf = () =>
@@ -146,7 +220,45 @@ describe('the catalog', () => {
       phase: 'launch',
       evidence_strength: 'measured',
     });
+    // The gates of a list are those of each list, so no one number of days stands for all of them.
+    expect(items.get('oss.lists')).toMatchObject({ phase: 'launch', lead_time_days: null });
     expect(items.get('base.facts')).toMatchObject({ route: null, text_tier: null, lead_time_days: null });
+  });
+
+  it('puts each row in the phase whose line in the chapter names it', async () => {
+    const items = new Map((await itemsOf()).map((item) => [item.key, item]));
+    const lines: Record<string, string> = {
+      'Before launch': 'before_launch',
+      'Before the first outreach': 'before_launch',
+      Launch: 'launch',
+      'Weekly loop': 'weekly',
+    };
+    for (const [section, start, words, ...keys] of phaseWords) {
+      const from = chapter.indexOf(`\n## ${section}.`);
+      const line = chapter
+        .slice(from, chapter.indexOf('\n## ', from + 1))
+        .split('\n')
+        .find((row) => row.startsWith(`| ${start} |`));
+      expect(line?.toLowerCase(), `${section} ${start}`).toContain(words.toLowerCase());
+      for (const key of keys) expect(items.get(key)?.phase, key).toBe(lines[start]);
+    }
+  });
+
+  it('gives a Show HN the four gates of the one list in chapter 13, and no fifth', async () => {
+    const communities = readFileSync(`${root}/docs/design/13-engine-communities.md`, 'utf8');
+    const from = communities.indexOf('The gates of a Show HN are these four.');
+    const part = communities.slice(from, communities.indexOf('Four more things are checked', from));
+    const named = [...part.matchAll(/^\| \d \| ([^|]+) \|/gm)].map(([, gate]) => gate ?? '');
+    expect(named).toHaveLength(4);
+    const gates = (await itemsOf()).find(({ key }) => key === 'oss.show_hn')?.gates as string[];
+    expect(gates).toHaveLength(4);
+    for (const [index, gate] of named.entries())
+      expect(gates[index]?.startsWith(`${gate}.`), gate).toBe(true);
+  });
+
+  it('reads again within 60 days what rests on the limits, fees or rules of a provider or a place', async () => {
+    const items = new Map((await itemsOf()).map((item) => [item.key, item]));
+    for (const key of ofProviders) expect(items.get(key)?.verify_every_days, key).toBe(60);
   });
 
   it('names the types by the prefix, and asks a site of what every product with a site has', async () => {
@@ -188,7 +300,7 @@ describe('the catalog', () => {
         expect(url).toMatch(/^https:\/\//);
         expect(publisher.length).toBeGreaterThan(0);
         expect(quote.length).toBeGreaterThan(0);
-        expect(read_on).toBe('2026-12-25');
+        expect(['2026-12-25', '2026-12-27']).toContain(read_on);
       }
       // A page that was never opened counts as the word of a practitioner (16 section 5.1).
       const best = Math.min(
@@ -295,6 +407,8 @@ describe('the lists', () => {
     const marks = trademarkSchema.array().parse(setting?.value);
     expect(marks).toHaveLength(list('trademarks.json').length);
     expect(new Set(marks.map(({ mark }) => mark.toLowerCase())).size).toBe(marks.length);
+    // A word for a kind of plug-in, which no owner spells for others.
+    expect(marks.map(({ mark }) => mark)).not.toContain('Audio Unit');
     expect(marks).toContainEqual({
       mark: 'GitHub',
       spelling: 'GitHub',

@@ -10,7 +10,7 @@
   "product_types": ["open_source"],
   "also_for": [],
   "needs": [],
-  "phase": "launch",
+  "phase": "before_launch",
   "route": "by_hand",
   "text_tier": null,
   "mechanism": "The package installs from the manager by its name.",

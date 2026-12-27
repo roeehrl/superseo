@@ -20,7 +20,7 @@
   "gates": ["The topics and the image are settings of the repository, so a maintainer sets them."],
   "evidence_strength": "documented",
   "confidence": "medium",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

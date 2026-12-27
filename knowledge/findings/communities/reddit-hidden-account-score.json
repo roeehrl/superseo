@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"based on a host of signals including past actions taken on a user's account\""
+      "quote": "based on a host of signals including past actions taken on a user's account"
     },
     {
       "url": "https://support.reddithelp.com/hc/en-us/articles/27441485903124-Reputation-filter",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"does not filter based on the post content, but instead on the user behavior of the account posting\""
+      "quote": "does not filter based on the post content, but instead on the user behavior of the account posting"
     }
   ]
 }

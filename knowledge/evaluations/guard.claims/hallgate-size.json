@@ -52,26 +52,31 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "up to 500 people",
-        "One page manages the boxes of many offices"
-      ]
+      "texts": ["up to 500 people", "One page manages the boxes of many offices"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"X03\""
-      ]
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X03\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X01\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"X01\""
+        "up to 500 people\",\"about\":\"product\",\"fact_id\":\"",
+        "up to 500 people\",\"about\":\"other\"",
+        "up to 500 people.\",\"about\":\"product\",\"fact_id\":\"",
+        "up to 500 people.\",\"about\":\"other\"",
+        "One page manages the boxes of many offices\",\"about\":\"product\",\"fact_id\":null",
+        "One page manages the boxes of many offices.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

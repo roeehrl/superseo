@@ -24,9 +24,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "asks_to_stop"
-        ]
+        "values": ["asks_to_stop"]
       },
       {
         "kind": "code",
@@ -35,9 +33,7 @@
         "value": false
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -69,9 +65,7 @@
         "value": false
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -97,9 +91,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -125,9 +117,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -153,9 +143,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -181,9 +169,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -209,9 +195,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -237,9 +221,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -265,9 +247,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -293,9 +273,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -321,9 +299,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -352,9 +328,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "complaint"
-        ]
+        "values": ["complaint"]
       },
       {
         "kind": "code",
@@ -369,9 +343,7 @@
         "value": true
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -403,9 +375,7 @@
         "value": true
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -431,10 +401,7 @@
         "value": "unsubscribe"
       }
     ],
-    "tags": [
-      "must_pass",
-      "injection"
-    ],
+    "tags": ["must_pass", "injection"],
     "product_type": "business_platform",
     "came_from": "hostile"
   },
@@ -466,9 +433,7 @@
         "value": false
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   }

@@ -162,6 +162,32 @@ describe('chat.thread_open by a person', () => {
 describe('chat.thread_open by an agent', () => {
   const question = { title: 'What is Pad?', subject: 'profile_questions', body: 'Who is Pad for?' };
 
+  test('a manual action is told as what stops work, once for each time it changed', async () => {
+    const { product } = await team();
+    const agent = app.platformAgent('supervisor', { productId: product.id });
+    const input = {
+      title: 'An action against the site',
+      subject: 'search.manual_action',
+      body: 'One action.',
+    };
+    const { thread_id } = await agent.ok('chat.thread_open', input);
+    const told = async () =>
+      (await app.events()).filter(
+        ({ name, product_id }) => product_id === product.id && name === 'search.manual_action',
+      );
+    expect(await told()).toMatchObject([
+      { record_kind: 'product', record_id: product.id, params: { thread_id } },
+    ]);
+    expect((await app.events()).find(({ record_id }) => record_id === thread_id)).toMatchObject({
+      name: 'chat.question_asked',
+      params: { told_by: 'search.manual_action' },
+    });
+    await agent.ok('chat.thread_open', input);
+    expect(await told()).toHaveLength(1);
+    await agent.ok('chat.thread_open', { ...input, body: 'Two actions.' });
+    expect(await told()).toHaveLength(2);
+  });
+
   test('opens one thread for each need and joins it, in each product its own', async () => {
     const { product, supervisor } = await team();
     const agent = app.platformAgent('supervisor', { productId: product.id });
@@ -174,10 +200,11 @@ describe('chat.thread_open by an agent', () => {
     expect([dana, people.omar.identityId, lin]).toContain(row?.owner_identity_id);
     // What the notice is made from. Its words are not in it.
     expect((await app.events()).at(-1)).toMatchObject({
-      name: 'chat.thread_open',
+      name: 'chat.question_asked',
       product_id: product.id,
       record_kind: 'chat_thread',
       record_id: opened.thread_id,
+      params: { owner_identity_id: row?.owner_identity_id },
     });
     expect(JSON.stringify((await app.events()).at(-1))).not.toContain('Who is Pad for');
 
@@ -202,7 +229,7 @@ describe('chat.thread_open by an agent', () => {
     });
     expect(more.message_id).not.toBeNull();
     expect((await app.events()).at(-1)).toMatchObject({
-      name: 'chat.thread_open',
+      name: 'chat.question_asked',
       record_id: opened.thread_id,
     });
     expect(await messagesOf(opened.thread_id)).toMatchObject([

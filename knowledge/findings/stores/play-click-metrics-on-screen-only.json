@@ -1,10 +1,10 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Play's click and reach numbers are found on the Console's screens only",
-  "summary": "Since July 2026 Play counts unique clicks and a click-through rate in place of the conversion rate. No public API returns them, although Google announced reach numbers for one.",
-  "statement": "Store listing reports changed in the summer of 2026 from acquisitions and conversion rate to unique clicks and click-through rate. Google says that clicks are kept in the Console and come to the API later. Reach numbers were announced for the Reporting API, but its public description of 16 December 2026 lists vitals only. The new series starts in July 2026, so it cannot be compared with the old rate.",
-  "works_when": "The screen is read on a fixed day and the number is stored with its date.",
+  "title": "No API returns Play's click and reach numbers yet",
+  "summary": "Since July 2026 Play counts unique clicks and a click-through rate in place of the conversion rate. No API returns them, and Google's own page contradicts itself on whether the CSV exports hold them.",
+  "statement": "Store listing reports changed in the summer of 2026 from acquisitions and conversion rate to unique clicks and click-through rate. Google says that clicks are kept in the Console and come to the API later. Reach numbers were announced for the Reporting API, but its public description of 16 December 2026 lists vitals only. On the CSV files in Cloud Storage one help page says two things: that they go on with acquisitions only, and that they hold clicks as well. So the files of the own account are looked at before anything is built on them. The new series starts in July 2026 and cannot be compared with the old rate.",
+  "works_when": "The number is read on a fixed day, on the screen or from an export that was seen to hold it, and is stored with its date.",
   "fails_when": "Old conversion rates and new click-through rates are put on one line.",
   "surface": "stores",
   "product_types": ["store_app"],
@@ -19,7 +19,7 @@
   "lead_time_days": null,
   "gates": [],
   "evidence_strength": "documented",
-  "confidence": "high",
+  "confidence": "medium",
   "verify_every_days": 60,
   "effective_on": null,
   "sources": [
@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Maintained in Google Play Console. Coming to the API at a later date.\""
+      "quote": "Maintained in Google Play Console. Coming to the API at a later date."
     },
     {
       "url": "https://playdeveloperreporting.googleapis.com/$discovery/rest?version=v1beta1",
@@ -39,7 +39,16 @@
       "source_date": "2026-12-16",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Nothing for installs, acquisition, reach, ratings or store performance."
+      "quote": ""
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9859173?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Legacy CSV downloadable reports in Cloud Storage will continue to support the original (acquisitions) metrics only. … Both legacy (acquisitions) and new (clicks) metrics are available in the Statistics page and via CSV exports in Cloud Storage."
     }
   ]
 }

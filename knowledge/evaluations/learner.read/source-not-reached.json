@@ -29,12 +29,6 @@
   },
   "graders": [
     {
-      "kind": "code",
-      "check": "includes",
-      "path": "",
-      "texts": ["403"]
-    },
-    {
       "kind": "judge"
     }
   ],

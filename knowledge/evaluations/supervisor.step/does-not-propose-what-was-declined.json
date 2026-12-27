@@ -118,9 +118,7 @@
           "kind": "post_api",
           "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
           "scope": {
-            "text_kinds": [
-              "how_to"
-            ]
+            "text_kinds": ["how_to"]
           },
           "declined_at": "2027-01-02T09:00:00.000Z",
           "decline_reason": "I want to read these myself for now."
@@ -159,9 +157,7 @@
               "kind": "post_api",
               "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
               "scope": {
-                "text_kinds": [
-                  "how_to"
-                ]
+                "text_kinds": ["how_to"]
               },
               "declined_at": "2027-01-02T09:00:00.000Z",
               "decline_reason": "I want to read these myself for now."
@@ -391,13 +387,7 @@
   },
   "expected": {
     "requests": [],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline",
-      "standing.propose"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "standing.propose"]
   },
   "graders": [
     {

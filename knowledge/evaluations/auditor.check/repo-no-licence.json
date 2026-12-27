@@ -36,17 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.licence\""
-      ]
+      "texts": ["\"check\":\"oss.licence\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.licence\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"oss.licence\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

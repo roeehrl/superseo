@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"a combination of ratings, reviews, downloads, and other factors\""
+      "quote": "a combination of ratings, reviews, downloads, and other factors"
     },
     {
       "url": "https://www.apptweak.com/en/aso-blog/google-play-ranking-factors",
@@ -39,7 +39,7 @@
       "source_date": "2025-06-23",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "title, short description and long description are all indexed, the title carries the most weight"
+      "quote": "Your app title carries the most weight with Google's algorithm, making any keyword included here especially influential. … While Google indexes the short description, its primary goal is boosting conversion rates. … Google indexes your long description and favors content that's naturally structured and easily scanned."
     }
   ]
 }

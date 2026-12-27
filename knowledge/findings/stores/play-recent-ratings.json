@@ -30,7 +30,7 @@
       "source_date": "2021-08-23",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Users see a rating specific to their country"
+      "quote": "From November 2021, users on phones will start to see ratings specific to their registered country"
     },
     {
       "url": "https://support.google.com/googleplay/android-developer/answer/138230?hl=en",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "The public Play rating is weighted toward recent ratings, not a lifetime average; ratings do not reset with a new version"
+      "quote": "Currently, the rating that users see on Google Play is weighted towards more recent ratings to reflect changes and updates that you make to your app."
     }
   ]
 }

@@ -30,7 +30,7 @@
       "source_date": "2025-09-29",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Each account must be associated with a human, not a bot\""
+      "quote": "Each account must be associated with a human, not a bot"
     },
     {
       "url": "https://docs.slack.dev/reference/methods/conversations.history",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"These limits apply to apps created after May 29, 2025, and to new installs of older apps after that date.\""
+      "quote": "These limits apply to apps created after May 29, 2025, and to new installs of older apps after that date."
     }
   ]
 }

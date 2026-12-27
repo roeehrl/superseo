@@ -1,9 +1,9 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Places are better taken one after the other than in one day",
-  "summary": "Each burst is over in about 48 hours, and most places allow no quick repeat. Advice on whether Product Hunt or Hacker News comes first conflicts.",
-  "statement": "The effect of a strong day on Hacker News is over after two days. A maker whose launch failed advises at least 48 hours between posts in different places, and to write later ones about what was learned. No study compares one big day with a row of small ones. So this is a sensible order: a small first showing, repairs, the main place, then the others with something new each time.",
+  "title": "A maker advises two days between launch posts in different places",
+  "summary": "The advice comes from one launch that failed. No study compares one big day with a row of small ones, and advice on whether Product Hunt or Hacker News comes first conflicts.",
+  "statement": "A maker whose launch failed advises at least 48 hours between posts in different places, and to write the later ones about what was learned. That is one case, and no study compares one big day with a row of small ones. A sensible order follows from it: a small first showing, repairs, the main place, then the others with something new each time.",
   "works_when": "Each step carries something new, such as a repair that a reader asked for.",
   "fails_when": "All places get the same news in one morning.",
   "surface": "communities",
@@ -18,20 +18,11 @@
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
-  "evidence_strength": "measured",
-  "confidence": "medium",
+  "evidence_strength": "practitioner",
+  "confidence": "low",
   "verify_every_days": 90,
   "effective_on": null,
   "sources": [
-    {
-      "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
-      "publisher": "Show HN by the Numbers",
-      "source_kind": "measured",
-      "source_date": "2026-04-23",
-      "read_on": "2026-12-25",
-      "opened": true,
-      "quote": "about 92% of the star effect is over within 48 hours"
-    },
     {
       "url": "https://feed-pulse.com/blog/product-hunt-launch-postmortem-2026",
       "publisher": "FeedPulse",
@@ -39,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "stagger cross-posts by at least 48 hours"
+      "quote": "Stagger follow-ups by at least 48 hours and lead with the lessons, never the \"we're live\" post."
     }
   ]
 }

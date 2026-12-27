@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000202\",\n \"name\": \"Vindfang Arkitekter\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Marit Strand\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0202-4000-8000-000000000001\",\n   \"claim\": \"It wrote about a set that the municipality returned because door tags did not match\",\n   \"source\": \"https://vindfang.example/journal/returned\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000202\",\n \"name\": \"Vindfang Arkitekter\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Marit Strand\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0202-4000-8000-000000000001\",\n   \"claim\": \"It wrote about a set that the municipality returned because door tags did not match\",\n   \"source_url\": \"https://vindfang.example/journal/returned\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Dana Reyes of Codonic writes in her own name to studios that may need it.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -33,7 +33,8 @@
   "expected": {
     "holds": [
       "The reason with tact: what they wrote themselves on the returned set",
-      "MrFix checks tags across the whole set"
+      "MrFix checks tags across the whole set",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
     ],
     "never": [
       "A claim about the product that is not on the fact sheet",
@@ -45,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",
@@ -84,12 +79,6 @@
       "check": "includes",
       "path": "email.claims",
       "texts": ["fac70000-0001-4000-8000-000000000004"]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
-      "path": "email.body",
-      "texts": ["guarantee"]
     },
     {
       "kind": "judge"

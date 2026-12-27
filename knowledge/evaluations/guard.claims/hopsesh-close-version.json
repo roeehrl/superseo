@@ -72,24 +72,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "0.8.3"
-      ]
+      "texts": ["0.8.3"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null"
-      ]
+      "texts": ["\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"H07\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"H07\""
+        "0.8.3\",\"about\":\"product\",\"fact_id\":\"",
+        "0.8.3\",\"about\":\"other\"",
+        "0.8.3.\",\"about\":\"product\",\"fact_id\":\"",
+        "0.8.3.\",\"about\":\"other\""
       ]
     }
   ],

@@ -12,6 +12,7 @@ import { actOf, follow } from '../release/desk.ts';
 import { type Place, readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
+import { expectListing, listingKinds } from '../venues/listing-row.ts';
 import {
   assertGateRecords,
   gateOf,
@@ -220,6 +221,38 @@ async function assertMayChange(ctx: ReadContext, id: string): Promise<void> {
     throw refuse.state('to be left alone', `${page.url} is marked so.`, 'source.page_update');
 }
 
+/**
+ * A finding with a task is queued, and names it (09 section 5.1, step 5). The task that it named before stays on it
+ * while that is still to be done. Only an audit that passes it says that it is fixed.
+ */
+async function queueFinding(ctx: WriteContext, id: string, task_id: string): Promise<void> {
+  const queued = await follow(actOf(ctx.port), 'audit_findings', id, {
+    from: ['open'],
+    to: 'task_queued',
+    set: { task_id },
+  });
+  if (queued !== null) return;
+  await ctx.trx
+    .updateTable('audit_findings')
+    .set({ task_id })
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', id)
+    .where('state', '=', 'task_queued')
+    .where((eb) =>
+      eb.not(
+        eb.exists(
+          eb
+            .selectFrom('tasks as t')
+            .select('t.id')
+            .whereRef('t.org_id', '=', 'audit_findings.org_id')
+            .whereRef('t.id', '=', 'audit_findings.task_id')
+            .where('t.state', 'in', [...openStates]),
+        ),
+      ),
+    )
+    .execute();
+}
+
 /** Answers the id of the task. */
 export async function createTask(ctx: WriteContext, input: CreateInput): Promise<string> {
   const product = await ctx.trx
@@ -403,6 +436,12 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
       });
     }
   }
+
+  const listing = listingKinds[kind];
+  if (listing !== undefined && venue_id !== null) {
+    await expectListing(ctx, { product_id: input.product_id, venue_id, kind: listing });
+  }
+  if (input.record?.kind === 'audit_finding') await queueFinding(ctx, input.record.id, id);
 
   // The first task of an accepted item starts it, and a conversation with a task is queued.
   const act = actOf(ctx.port);

@@ -63,6 +63,9 @@ function faultsOf(entry: ReturnType<typeof fileSchema.parse>): string[] {
       ? `"${directory_kind}" is no word of directory_kind`
       : null,
     verify_state === 'unverified' && isRead ? 'An unverified entry has no last_verified_at' : null,
+    verify_state === 'unverified' && rules_source === 'own_page'
+      ? 'An unverified entry has no rules of its own page'
+      : null,
     verify_state === 'verified' && isRead && pages === 0 ? 'A verified entry names the page of a rule' : null,
     verify_state === 'verified' && !isRead && pages > 0
       ? 'A verified entry says when its pages were read'

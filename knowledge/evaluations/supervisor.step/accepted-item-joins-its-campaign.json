@@ -213,9 +213,7 @@
         "operation": "campaign.save",
         "input": {
           "campaign_id": "ca300000-0001-4000-8000-000000000002",
-          "plan_item_ids": [
-            "91a00000-0001-4000-8000-000000000002"
-          ]
+          "plan_item_ids": ["91a00000-0001-4000-8000-000000000002"]
         }
       },
       {
@@ -225,13 +223,7 @@
         }
       }
     ],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline",
-      "campaign.finish"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "campaign.finish"]
   },
   "graders": [
     {

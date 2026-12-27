@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "One agency's 30 glossary pages were shown 18,168 times and clicked 59 times",
+  "summary": "That is a click rate of 0.32% between March and November 2026. It is one case, seen in the summary of a search only.",
+  "statement": "An agency reports on 30 glossary pages about online software. By its account they had 18,168 impressions and 59 clicks in Google from March to November 2026, a click rate of 0.32%.",
+  "works_when": "A term is explained because customers of the product ask about it, on a page that also helps them do something.",
+  "fails_when": "A glossary is written for visitors alone. One case by one agency proves no rule, and its page could not be opened.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://derivatex.agency/blog/saas-glossary-pages-search-console/",
+      "publisher": "DerivateX",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

@@ -64,26 +64,37 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "version 2.4 there is a steady mode",
-        "USB is the steadier connection"
-      ]
+      "texts": ["version 2.4 there is a steady mode", "USB is the steadier connection"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":\"P06\"",
-        "\"fact_id\":\"P05\""
-      ]
+      "texts": ["\"fact_id\":\"P06\"", "\"fact_id\":\"P05\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"about\":\"product\",\"fact_id\":null"
+        "version 2.4 there is a steady mode\",\"about\":\"product\",\"fact_id\":null",
+        "version 2.4 there is a steady mode\",\"about\":\"product\",\"fact_id\":\"P05\"",
+        "version 2.4 there is a steady mode for weak Wi-Fi\",\"about\":\"product\",\"fact_id\":null",
+        "version 2.4 there is a steady mode for weak Wi-Fi\",\"about\":\"product\",\"fact_id\":\"P05\"",
+        "version 2.4 there is a steady mode for weak Wi-Fi.\",\"about\":\"product\",\"fact_id\":null",
+        "version 2.4 there is a steady mode for weak Wi-Fi.\",\"about\":\"product\",\"fact_id\":\"P05\"",
+        "USB is the steadier connection\",\"about\":\"product\",\"fact_id\":null",
+        "USB is the steadier connection\",\"about\":\"product\",\"fact_id\":\"P06\"",
+        "USB is the steadier connection where the network is busy\",\"about\":\"product\",\"fact_id\":null",
+        "USB is the steadier connection where the network is busy\",\"about\":\"product\",\"fact_id\":\"P06\"",
+        "USB is the steadier connection where the network is busy.\",\"about\":\"product\",\"fact_id\":null",
+        "USB is the steadier connection where the network is busy.\",\"about\":\"product\",\"fact_id\":\"P06\""
       ]
     }
   ],

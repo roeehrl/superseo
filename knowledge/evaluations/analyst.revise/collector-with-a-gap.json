@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | 212 | missing |  |  | not compared | GitHub | 2027-01-05 | 2027-01-12 | no | the collector failed from 6 to 11 January: the credential expired\nm2 | github.stars | 23 | 17 | 6 |  |  | too few | GitHub | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | missing | missing |  |  | not compared | GitHub traffic | none | never | no | The source did not answer since its last day\nm2 | github.stars | 23 | 17 | 6 |  |  | not compared | GitHub repository | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the connection to GitHub works |  |  |  |  |  | not compared | a mechanism check | 2027-01-06 | 2027-01-06 | no | no: its credential expired on 6 January 2027"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"cloners_gap\",\n  \"surface\": \"oss\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The number of cloners is missing: the source could not be read.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"The collector says why.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"cloners_gap\",\n  \"campaign_id\": null,\n  \"surface\": \"oss\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"The number of cloners is missing: the credential of the connection expired, and the source could not be read.\",\n  \"slots\": [],\n  \"rows\": [\n   \"m1\",\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The table gives no value, and the check of the connection says why.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

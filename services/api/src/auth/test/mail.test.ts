@@ -153,6 +153,28 @@ describe('a report of the mail service', () => {
     }
   });
 
+  test('tells the platform what the service would not send or had back, once and without the mail', async () => {
+    const notices = (messageId: string) =>
+      world.app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+        const found = await sql<object>`
+          select provider, kind, to_char(noticed_on, 'YYYY-MM-DD') as noticed_on, org_id, mailbox_id, state
+          from provider_notices where provider_ref like ${`${messageId}:%`}`.execute(trx);
+        return found.rows;
+      });
+    const notice = { provider: 'resend', noticed_on: '2027-01-12', mailbox_id: null, state: 'new' };
+    const { sent } = await delivery();
+    await post(world.mail.report('email.bounced', sent, { bounce: { type: 'Transient' } }));
+    expect(await notices(sent.message_id)).toEqual([]);
+    await post(world.mail.report('email.complained', sent));
+    await post(world.mail.report('email.complained', sent));
+    expect(await notices(sent.message_id)).toEqual([{ ...notice, kind: 'complaint', org_id: codonic.id }]);
+
+    // The mail of a sign-in is nobody's: the notice names no organization.
+    const link = { message_id: randomUUID(), kind: 'sign_in' as const };
+    await post(world.mail.report('email.bounced', link, { bounce: { type: 'Permanent' } }));
+    expect(await notices(link.message_id)).toEqual([{ ...notice, kind: 'hard_bounce', org_id: null }]);
+  });
+
   test('without the right signature is refused, and changes nothing', async () => {
     const { sent, now } = await delivery();
     const good = world.mail.report('email.bounced', sent, { bounce: { type: 'Permanent' } });

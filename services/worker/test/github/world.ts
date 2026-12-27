@@ -8,6 +8,7 @@ import type { Exchange } from '@superseo/connectors';
 import { json } from '@superseo/db';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { type RawBuilder, sql } from 'kysely';
+import { z } from 'zod';
 import {
   communityQuery,
   countsQuery,
@@ -16,6 +17,8 @@ import {
 import * as github from '../../../../packages/connectors/test/github.recordings.ts';
 import { capabilities } from '../../../api/test/routes/main/source/world.ts';
 import { asJob } from '../../src/api.ts';
+import { type AnyJob, defineJob, later } from '../../src/define.ts';
+import { builtKinds } from '../../src/registry.ts';
 import { connectProvider, createTestWorker, type TestWorker } from '../../src/testing.ts';
 
 export { github };
@@ -155,10 +158,38 @@ export interface World {
   close(): Promise<void>;
 }
 
-export async function openWorld(options: Parameters<typeof createTestApp>[0] = {}): Promise<World> {
+/**
+ * The jobs that these tests work, with the timers. What they queue for others stays in the queue with its key and its
+ * payload, whether that kind has a file or not: what it does is tested where it is.
+ */
+const works: ReadonlySet<string> = new Set([
+  'send.release_draft',
+  'send.labels',
+  'collect.github_repository',
+  'collect.github_activity',
+  'collect.community_profile',
+  'collect.security_scorecard',
+  'collect.list_pull_request',
+  'sweep.timers',
+]);
+export const left = builtKinds()
+  .filter((kind) => !works.has(kind))
+  .map((kind) =>
+    defineJob({
+      kind,
+      payload: z.unknown(),
+      run: async ({ clock }) => later(new Date(clock.now().getTime() + 365 * day), 'It is left in the queue'),
+    }),
+  );
+
+/** `jobs`: in place of those with a file. Left out: every kind is worked. */
+export async function openWorld(
+  options: Parameters<typeof createTestApp>[0] = {},
+  jobs: readonly AnyJob[] = [],
+): Promise<World> {
   const fake = createGitHub();
   const app = await createTestApp({ ...options, outside: fake.fetch });
-  const worker = await createTestWorker(app);
+  const worker = await createTestWorker(app, { jobs });
   const connection_id = await connectProvider(app, {
     org_id,
     provider: 'github',
@@ -199,7 +230,7 @@ export async function freshWorld({ worker, github: fake, query }: World): Promis
   await query(sql`update connections set last_error = null, state = 'healthy', state_reason = null,
     first_refused_at = null where provider = 'github'`);
   await query(
-    sql`update product_sources set removed_at = app.now() where repository = ${pad} and removed_at is null`,
+    sql`update product_sources set removed_at = app.now() where org_id = ${org_id} and kind = 'repository' and removed_at is null`,
   );
 }
 
@@ -277,8 +308,15 @@ export function whole(
   {
     comments = [],
     reviews,
+    lines = [],
     on = at,
-  }: { comments?: readonly object[]; reviews?: readonly object[]; on?: string } = {},
+  }: {
+    comments?: readonly object[];
+    reviews?: readonly object[];
+    /** What a review says at the lines of the code. */
+    lines?: readonly object[];
+    on?: string;
+  } = {},
 ) {
   return [
     got(`${on}/issues/${number}`, issue),
@@ -287,7 +325,7 @@ export function whole(
       ? []
       : [
           got(`${on}/pulls/${number}/reviews?per_page=100`, reviews),
-          got(`${on}/pulls/${number}/comments?per_page=100`, []),
+          got(`${on}/pulls/${number}/comments?per_page=100`, lines),
         ]),
   ];
 }
@@ -315,3 +353,29 @@ export const profile = (files: object, more: object = {}) => [
 /** The ways in which an answer is none. */
 export const broken = (url: string, status: number, headers: Record<string, string> = {}) =>
   call('GET', url, null, { message: 'No' }, status, headers);
+
+/** A second repository of the organization, which the connection reads too. Its address, and what it answers. */
+export const pen = 'codonic/pen';
+const penAt = `${api}/repos/${pen}`;
+export const penFacts = (stars: number, forks: number, ...found: readonly object[]) => [
+  got(penAt, { ...github.facts, full_name: pen, stargazers_count: stars, forks_count: forks }),
+  asked(
+    countsQuery,
+    { owner: 'codonic', name: 'pen' },
+    { repository: { ...github.counts, stargazerCount: stars, forkCount: forks } },
+  ),
+  got(`${penAt}/releases?per_page=100`, found),
+  got(`${penAt}/stargazers/history?per_page=30`, []),
+];
+export async function readsPen(world: World, product_id: string) {
+  await world.query(sql`update connections set selected_resources = ${[pad, pen]},
+    granted_resources = ${JSON.stringify([pad, pen].map((name) => ({ ref: name, name, kind: 'repository' })))}::jsonb
+    where id = ${world.connection_id}`);
+  return buildProductSource(world.app.build, {
+    org_id,
+    product_id,
+    kind: 'repository',
+    url: `https://github.com/${pen}`,
+    repository: pen,
+  });
+}

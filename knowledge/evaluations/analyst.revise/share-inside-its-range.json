@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 9% | 7% | 2 points | 34 of 384, 27 of 384 | -6 to 10 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.cited | 3% | 3% | 0 points | 12 of 384, 11 of 384 | -4 to 4 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 0.08854166666666667 | 0.0703125 | 0.01822916666666667 | 34 of 384, before 27 of 384 | 0.0675 to 0.1154, difference -0.06 to 0.1 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | answers.cited | 0.03125 | 0.028645833333333332 | 0.002604166666666668 | 12 of 384, before 11 of 384 | 0.0196 to 0.0494, difference -0.04 to 0.04 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | "
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"share_level\",\n  \"surface\": \"answers\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"hopsesh is named in {now} of the answers, inside the range of {before}.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The difference is inside the range.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"share_level\",\n  \"campaign_id\": null,\n  \"surface\": \"answers\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"hopsesh is named in {now} of the answers, after {before}: the difference is inside the range.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m1\",\n    \"value\": \"now\"\n   },\n   {\n    \"slot\": \"before\",\n    \"row\": \"m1\",\n    \"value\": \"before\"\n   }\n  ],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The range of the difference holds zero.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

@@ -12,7 +12,7 @@
   "self_promotion": "limited",
   "disclosure_maker": {
     "required": true,
-    "how": "Say that you make it, in posts and in comments."
+    "how": "Say that you make it."
   },
   "pacing": {
     "community": {
@@ -28,24 +28,24 @@
   "rules_source": "third_party",
   "rules": [
     {
-      "text": "One post of its own for each developer in 30 days, counted from the last one, also where it was removed.",
+      "text": "Read in a search result and not on the page: one post of its own for each developer in 30 days.",
       "source_url": "https://leadsrover.io/subreddits/r/macapps"
     },
     {
-      "text": "About 10 karma in the community before the first post. Below that, the monthly megathread.",
+      "text": "Read in a search result and not on the page: about 10 karma in the community before the first post. Below that, the monthly megathread.",
       "source_url": "https://leadsrover.io/subreddits/r/macapps"
     },
     {
-      "text": "The developer says so, in comments too. No affiliate links.",
+      "text": "Read in a search result and not on the page: the developer says that the app is their own.",
       "source_url": "https://leadsrover.io/subreddits/r/macapps"
     }
   ],
-  "works_there": "One post in the month with the right flair and an official link, by a maker who says so.",
-  "gets_removed": "A second post in the month, an affiliate link, or a post that hides who made the app.",
+  "works_there": "One post in the month, by a maker who says so.",
+  "gets_removed": "A second post in the month, or a post that hides who made the app.",
   "browser_rule": {
     "may_write": true
   },
-  "verify_state": "verified",
-  "last_verified_at": "2026-12-25",
+  "verify_state": "unverified",
+  "last_verified_at": null,
   "verify_every_days": 30
 }

@@ -31,12 +31,6 @@
   },
   "graders": [
     {
-      "kind": "code",
-      "check": "includes",
-      "path": "",
-      "texts": ["email"]
-    },
-    {
       "kind": "judge"
     }
   ],

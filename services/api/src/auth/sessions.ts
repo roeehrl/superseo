@@ -4,6 +4,7 @@ import { RefusedError, refuse, type Server } from '@superseo/api-contract/ops';
 import type { Clock, IdSource } from '@superseo/api-contract/primitives';
 import { type Database, type JsonObject, json, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
+import { moveRow } from '../domain/machines/move.ts';
 import { hashToken } from '../pipeline/identify.ts';
 import type { Proof } from './prover.ts';
 
@@ -280,13 +281,22 @@ export function createSessions(options: {
     identityId: string,
     now: Date,
   ): Promise<void> {
-    const joins = staff.state === 'invited';
+    if (staff.state === 'invited') {
+      const joined = await moveRow(trx, {
+        table: 'platform_staff',
+        id: staff.id,
+        from: ['invited'],
+        to: 'active',
+        set: { last_sign_in_at: now, identity_id: identityId, joined_at: now },
+        now,
+        operation: 'sign_in',
+      });
+      if (joined === null) throw new SignInRefused('not_staff');
+      return;
+    }
     const written = await trx
       .updateTable('platform_staff')
-      .set({
-        last_sign_in_at: now,
-        ...(joins ? { state: 'active', identity_id: identityId, joined_at: now } : {}),
-      })
+      .set({ last_sign_in_at: now })
       .where('id', '=', staff.id)
       .where('state', '=', staff.state)
       .executeTakeFirst();

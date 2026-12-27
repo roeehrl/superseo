@@ -36,14 +36,10 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "Warmroom"
-      ]
+      "texts": ["Warmroom"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "desktop_plugin",
   "came_from": "by_hand"
 }

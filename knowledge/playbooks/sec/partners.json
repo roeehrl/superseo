@@ -10,7 +10,7 @@
   "product_types": ["appliance"],
   "also_for": [],
   "needs": ["via_partners"],
-  "phase": "weekly",
+  "phase": "launch",
   "route": "api",
   "text_tier": "draft_ok",
   "mechanism": "A provider answers, and then uses the product itself.",

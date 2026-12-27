@@ -786,6 +786,8 @@ export const agentTypes = [
         'source.list',
         'source.read',
         'connection.list',
+        // 11 section 5.5 has the Auditor say which images a release made out of date.
+        'asset.list',
         'metric.query',
         'venue.get',
         'knowledge.search',

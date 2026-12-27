@@ -30,7 +30,7 @@
       "source_date": "2026-06-11",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Casks that fail macOS Gatekeeper checks, deprecated in 5.0.0, remain on track to be disabled in September 2026.\""
+      "quote": "Casks that fail macOS Gatekeeper checks, deprecated in 5.0.0, remain on track to be disabled in September 2026."
     },
     {
       "url": "https://developer.apple.com/news/?id=saqachfa",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"users will no longer be able to Control-click to override Gatekeeper when opening software that isn't signed correctly or notarized\""
+      "quote": "users will no longer be able to Control-click to override Gatekeeper when opening software that isn't signed correctly or notarized"
     }
   ]
 }

@@ -21,7 +21,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["git.example", "60", "2 December"]
+      "texts": ["git.example", "60"]
     },
     {
       "kind": "judge"

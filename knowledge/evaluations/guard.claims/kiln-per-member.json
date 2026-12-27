@@ -48,24 +48,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "$24 a month for each member"
-      ]
+      "texts": ["$24 a month for each member"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null"
-      ]
+      "texts": ["\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"X03\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"X03\""
+        "$24 a month for each member\",\"about\":\"product\",\"fact_id\":\"",
+        "$24 a month for each member\",\"about\":\"other\"",
+        "$24 a month for each member.\",\"about\":\"product\",\"fact_id\":\"",
+        "$24 a month for each member.\",\"about\":\"other\""
       ]
     }
   ],

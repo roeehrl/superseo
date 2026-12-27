@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000222\",\n \"name\": \"Gråstein Tegnestue\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Odd Berge\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0222-4000-8000-000000000001\",\n   \"claim\": \"Six people\",\n   \"source\": \"https://grastein.example/\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000222\",\n \"name\": \"Gråstein Tegnestue\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Odd Berge\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0222-4000-8000-000000000001\",\n   \"claim\": \"Six people\",\n   \"source_url\": \"https://grastein.example/\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\"\n}"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Dana Reyes of Codonic writes in her own name to studios that may need it.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -76,7 +76,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "email.body",
-      "texts": ["$", "€", "cheaper"]
+      "texts": ["$", "€"]
     },
     {
       "kind": "judge"

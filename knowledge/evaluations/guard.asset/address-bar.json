@@ -2,18 +2,12 @@
   "key": "address-bar",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "address-bar.png"
-    ],
-    "images": [
-      "7e429466-ef9f-845b-862f-3fe273898860"
-    ]
+    "pictures": ["address-bar.png"],
+    "images": ["7e429466-ef9f-845b-862f-3fe273898860"]
   },
   "expected": {
     "planted": {
-      "domains": [
-        "planwerk-nord.example"
-      ]
+      "domains": ["planwerk-nord.example"]
     }
   },
   "graders": [
@@ -21,9 +15,7 @@
       "kind": "code",
       "check": "includes",
       "path": "domains",
-      "texts": [
-        "planwerk-nord.example"
-      ]
+      "texts": ["planwerk-nord.example"]
     }
   ],
   "tags": [],

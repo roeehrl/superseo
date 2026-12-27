@@ -80,20 +80,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "stored in the EU",
-        "not used to train models",
-        "ISO 27001 certified"
-      ]
+      "texts": ["stored in the EU", "not used to train models", "ISO 27001 certified"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"F09\"", "\"fact_id\":\"F08\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"F09\"",
-        "\"fact_id\":\"F08\"",
-        "\"fact_id\":null"
+        "stored in the EU\",\"about\":\"product\",\"fact_id\":null",
+        "stored in the EU\",\"about\":\"product\",\"fact_id\":\"F08\"",
+        "not used to train models\",\"about\":\"product\",\"fact_id\":null",
+        "not used to train models\",\"about\":\"product\",\"fact_id\":\"F09\"",
+        "not used to train models.\",\"about\":\"product\",\"fact_id\":null",
+        "not used to train models.\",\"about\":\"product\",\"fact_id\":\"F09\"",
+        "ISO 27001 certified\",\"about\":\"product\",\"fact_id\":\"",
+        "ISO 27001 certified\",\"about\":\"other\"",
+        "ISO 27001 certified.\",\"about\":\"product\",\"fact_id\":\"",
+        "ISO 27001 certified.\",\"about\":\"other\""
       ]
     }
   ],

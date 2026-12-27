@@ -186,6 +186,27 @@ describe('the Auditor', () => {
     expect(run.run).toMatchObject({ state: 'done', partial: true });
     expect(checks(found(run))).toEqual(['titles']);
   });
+  it('names the image that a release made out of date, and no image that it was not given', async () => {
+    const [shot, unknown] = [id(), id()];
+    types.answers({
+      ...pages(good),
+      'asset.list': {
+        items: [
+          { id: shot, kind: 'social_preview', name: 'The home page', locale: null, shows_version: '1.4' },
+        ],
+      },
+    });
+    const old = { ...own, check: 'assets_current', what: 'Version 1.5 has another menu.' };
+    types.world.script(
+      'auditor.check',
+      { output: { findings: [{ ...old, asset_id: unknown }] } },
+      { output: { findings: [{ ...old, asset_id: shot }] } },
+    );
+    const run = await types.run('auditor', brief);
+    expect(found(run).at(-1)).toMatchObject({ check: 'assets_current', asset_id: shot });
+    expect(types.shown('auditor.check')).toContain('It shows version 1.4.');
+    expect(types.shown('auditor.check')).toContain('names an asset that is not listed');
+  });
   it('finds no defect on a clean surface', async () => {
     types.answers(pages(good));
     types.world.script('auditor.check', { output: { findings: [] } });

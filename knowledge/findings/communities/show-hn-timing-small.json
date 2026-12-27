@@ -30,7 +30,7 @@
       "source_date": "2026-10-31",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "by hour (UTC) 15:00–18:00 was best at 2.2%, 06:00–09:00 worst at 0.8%"
+      "quote": "Posts sent between 15:00 and 18:00 UTC reached 100 points 2.2% of the time, and those sent between 06:00 and 09:00 UTC 0.8%."
     },
     {
       "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
@@ -39,7 +39,7 @@
       "source_date": "2026-04-23",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Monday 00:00 UTC (Sunday evening US Eastern) at 10.8%"
+      "quote": "The best slot, by a significant margin, is Monday at 00:00 UTC (Sunday 7pm Eastern), where 10.8% of posts reach 50+."
     }
   ]
 }

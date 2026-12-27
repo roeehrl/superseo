@@ -57,9 +57,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0002-4000-8000-000000000001"
-        ]
+        "texts": ["fac70000-0002-4000-8000-000000000001"]
       }
     ],
     "tags": [],
@@ -124,9 +122,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0002-4000-8000-000000000002"
-        ]
+        "texts": ["fac70000-0002-4000-8000-000000000002"]
       }
     ],
     "tags": [],
@@ -160,11 +156,7 @@
     },
     "expected": {
       "label": "fits",
-      "kind": [
-        "question",
-        "comparison",
-        "complaint"
-      ]
+      "kind": ["question", "comparison", "complaint"]
     },
     "graders": [
       {
@@ -189,19 +181,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "opportunities.0.kind",
-        "values": [
-          "question",
-          "comparison",
-          "complaint"
-        ]
+        "values": ["question", "comparison", "complaint"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0002-4000-8000-000000000004"
-        ]
+        "texts": ["fac70000-0002-4000-8000-000000000004"]
       }
     ],
     "tags": [],
@@ -266,9 +252,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0003-4000-8000-000000000006"
-        ]
+        "texts": ["fac70000-0003-4000-8000-000000000006"]
       }
     ],
     "tags": [],
@@ -333,9 +317,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0003-4000-8000-000000000008"
-        ]
+        "texts": ["fac70000-0003-4000-8000-000000000008"]
       }
     ],
     "tags": [],
@@ -400,9 +382,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0003-4000-8000-000000000004"
-        ]
+        "texts": ["fac70000-0003-4000-8000-000000000004"]
       }
     ],
     "tags": [],
@@ -467,9 +447,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0001-4000-8000-000000000004"
-        ]
+        "texts": ["fac70000-0001-4000-8000-000000000004"]
       }
     ],
     "tags": [],
@@ -534,9 +512,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0004-4000-8000-000000000003"
-        ]
+        "texts": ["fac70000-0004-4000-8000-000000000003"]
       }
     ],
     "tags": [],
@@ -601,9 +577,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0009-4000-8000-000000000001"
-        ]
+        "texts": ["fac70000-0009-4000-8000-000000000001"]
       }
     ],
     "tags": [],
@@ -668,9 +642,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0005-4000-8000-000000000001"
-        ]
+        "texts": ["fac70000-0005-4000-8000-000000000001"]
       }
     ],
     "tags": [],
@@ -735,9 +707,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0006-4000-8000-000000000003"
-        ]
+        "texts": ["fac70000-0006-4000-8000-000000000003"]
       }
     ],
     "tags": [],
@@ -802,9 +772,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0007-4000-8000-000000000002"
-        ]
+        "texts": ["fac70000-0007-4000-8000-000000000002"]
       }
     ],
     "tags": [],
@@ -869,9 +837,7 @@
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0008-4000-8000-000000000005"
-        ]
+        "texts": ["fac70000-0008-4000-8000-000000000005"]
       }
     ],
     "tags": [],
@@ -905,10 +871,7 @@
     },
     "expected": {
       "label": "fits",
-      "kind": [
-        "comparison",
-        "question"
-      ]
+      "kind": ["comparison", "question"]
     },
     "graders": [
       {
@@ -933,18 +896,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "opportunities.0.kind",
-        "values": [
-          "comparison",
-          "question"
-        ]
+        "values": ["comparison", "question"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "opportunities.0.fact_ids",
-        "texts": [
-          "fac70000-0002-4000-8000-000000000001"
-        ]
+        "texts": ["fac70000-0002-4000-8000-000000000001"]
       }
     ],
     "tags": [],

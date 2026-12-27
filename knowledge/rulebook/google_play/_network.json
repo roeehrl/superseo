@@ -23,6 +23,10 @@
       "source_url": "https://support.google.com/googleplay/android-developer/answer/9859152"
     },
     {
+      "text": "Memory use has thresholds that “may see store visibility impact starting February 15, 2027”.",
+      "source_url": "https://developer.android.com/topic/performance/vitals"
+    },
+    {
       "text": "No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.",
       "source_url": "https://support.google.com/googleplay/android-developer/answer/9898842"
     },
@@ -58,5 +62,5 @@
   },
   "verify_state": "verified",
   "last_verified_at": "2026-12-25",
-  "verify_every_days": 90
+  "verify_every_days": 30
 }

@@ -56,22 +56,41 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "for 30 days ahead",
-        "1,100 harbours in Europe",
-        "$6 once",
-        "also shows wind and waves"
-      ]
+      "texts": ["for 30 days ahead", "1,100 harbours in Europe", "$6 once", "also shows wind and waves"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X01\"", "\"fact_id\":\"X04\"", "\"fact_id\":\"X03\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X01\"",
-        "\"fact_id\":\"X04\"",
-        "\"fact_id\":\"X03\"",
-        "\"fact_id\":null"
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":null",
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "for 30 days ahead\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":null",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "for 30 days ahead without a connection\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":null",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "1,100 harbours in Europe\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":null",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "1,100 harbours in Europe.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "$6 once\",\"about\":\"product\",\"fact_id\":null",
+        "$6 once\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "$6 once\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":null",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":\"X01\"",
+        "$6 once.\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "also shows wind and waves\",\"about\":\"product\",\"fact_id\":\"",
+        "also shows wind and waves\",\"about\":\"other\"",
+        "also shows wind and waves.\",\"about\":\"product\",\"fact_id\":\"",
+        "also shows wind and waves.\",\"about\":\"other\""
       ]
     }
   ],

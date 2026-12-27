@@ -40,17 +40,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.install\""
-      ]
+      "texts": ["\"check\":\"oss.install\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.install\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"oss.install\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

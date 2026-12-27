@@ -72,24 +72,27 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "any set takes 12 minutes"
-      ]
+      "texts": ["any set takes 12 minutes"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":null"
-      ]
+      "texts": ["\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"fact_id\":\"F05\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"fact_id\":\"F05\""
+        "any set takes 12 minutes\",\"about\":\"product\",\"fact_id\":\"",
+        "any set takes 12 minutes\",\"about\":\"other\""
       ]
     }
   ],

@@ -5,7 +5,7 @@
   "summary": "Signals gather for each site, so a new domain starts without any. No controlled study compares one domain with several, so this is a reading of the documents and no measurement.",
   "statement": "Google uses signals of the whole site beside those of the page, so what one product earns helps its neighbours on the same domain. The price of a shared domain is small: a folder cannot have a site name of its own, and usually no more than two results of one site are shown for a search.",
   "works_when": "The products share a maker, an audience and a name that people can remember.",
-  "fails_when": "A product has an audience or a brand of its own, or already has a domain that ranks. No controlled comparison was found, and and nothing in the documents says that a second domain never pays.",
+  "fails_when": "A product has an audience or a brand of its own, or already has a domain that ranks. No controlled comparison was found, and nothing in the documents says that a second domain never pays.",
   "surface": "search",
   "product_types": [],
   "also_for": [],

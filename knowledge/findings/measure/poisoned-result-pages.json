@@ -1,11 +1,11 @@
 {
   "key": null,
   "kind": "warning",
-  "title": "Google feeds false results to programs that collect them",
+  "title": "Vendors report that Google feeds false results to programs that collect them",
   "summary": "In autumn 2026 8% of the collected pages in one large sample were wrong, up to a quarter on some days. A sudden fall in a tool can be a fault of the tool.",
-  "statement": "Since September 2026 Google answers suspected collectors with pages that look normal and name the wrong sites. One vendor found this on 8.0% of 27.5 million pages, with peaks of 25% to 27% at the end of September. Page one was hardly touched, and places below ten were hit most.",
+  "statement": "By reports of vendors and the trade press, Google has answered suspected collectors since September 2026 with pages that look normal and name the wrong sites. One vendor found this on 8.0% of 27.5 million pages, with peaks of 25% to 27% at the end of September. Page one was hardly touched, and places below ten were hit most.",
   "works_when": "A fall is believed when Search Console shows it too, or when a second check on another day does.",
-  "fails_when": "A tool says \"not ranking\" and the page is rewritten the same day. How far this went on after October is not known. Figures from vendors: direction only.",
+  "fails_when": "A tool says \"not ranking\" and the page is rewritten the same day. How far this went on after October is not known. Google has not confirmed any of this. Figures from vendors: direction only.",
   "surface": "measure",
   "product_types": [],
   "also_for": [],
@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "treat small daily swings as possible measurement noise because some tools now sample"
+      "quote": ""
     },
     {
       "url": "https://www.brightlocal.com/blog/googles-anti-scraping-poison-serp/",
@@ -39,7 +39,7 @@
       "source_date": "2026-10-19",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Nozzle measured 8.0% of 27.5 million results pages across 49 countries affected"
+      "quote": ""
     }
   ]
 }

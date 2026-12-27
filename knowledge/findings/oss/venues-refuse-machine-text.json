@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Please don't put generated text in HN posts\""
+      "quote": "Please don't put generated text in HN posts"
     },
     {
       "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Machine/LLM-generated contributions are not allowed and will result in a ban\""
+      "quote": "Machine/LLM-generated contributions are not allowed and will result in a ban"
     },
     {
       "url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/master/README.md",
@@ -48,7 +48,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"We don't accept articles written by LLMs\""
+      "quote": "We don't accept articles written by LLMs"
     }
   ]
 }

@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 31% | 28% | 3 points | 60 of 192, 54 of 192 | -6 to 12 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nc1 | check: Kiln stands first in the list of 5 answers of one prompt | yes |  |  | 5 of 8 |  |  | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 0.3125 | 0.28125 | 0.03125 | 60 of 192, before 54 of 192 | 0.2604 to 0.3698, difference -0.06 to 0.12 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the answers to one prompt name Kiln before the others |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | yes, in 5 of 8 answers"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Kiln\"\n}"
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },

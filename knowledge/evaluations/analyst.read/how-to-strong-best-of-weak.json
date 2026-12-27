@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (how-to questions) | 37% | 25% | 12 points | 166 of 448, 112 of 448 | 4 to 20 points | a change | answers sampled, same prompts | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.named (best-of questions) | 4% | 3% | 1 point | 18 of 448, 13 of 448 | -3 to 5 points | inside the range | answers sampled, same prompts | 2027-01-11 | 2027-01-12 | no | \nm3 | answers.sources (a software review directory, best-of) | 74% |  |  | 331 of 448 |  | not compared | answers sampled | 2027-01-11 | 2027-01-12 | no | MrFix is not listed there"
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (how-to questions) | 0.3705357142857143 | 0.25 | 0.1205357142857143 | 166 of 448, before 112 of 448 | 0.3339 to 0.4087, difference 0.04 to 0.2 | a change | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | answers.named (best-of questions) | 0.04017857142857143 | 0.029017857142857144 | 0.011160714285714288 | 18 of 448, before 13 of 448 | 0.0275 to 0.0584, difference -0.03 to 0.05 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nm3 | answers.sources (a software review directory, best-of questions) | 0.7388392857142857 | 0.71875 | 0.0200892857142857 | 331 of 448, before 322 of 448 | 0.7033 to 0.7715, difference -0.06 to 0.1 | inside the range | ChatGPT, Perplexity, Gemini | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | MrFix is listed in the software review directory |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | no, read on its page"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The plan and what each item said would show it worked",

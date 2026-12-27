@@ -76,18 +76,26 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "Running sub-processes move along",
-        "rewrites the paths"
-      ]
+      "texts": ["Running sub-processes move along", "rewrites the paths"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"H06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"H06\""
+        "Running sub-processes move along\",\"about\":\"product\",\"fact_id\":\"",
+        "Running sub-processes move along\",\"about\":\"other\"",
+        "Running sub-processes move along.\",\"about\":\"product\",\"fact_id\":\"",
+        "Running sub-processes move along.\",\"about\":\"other\"",
+        "rewrites the paths\",\"about\":\"product\",\"fact_id\":null",
+        "rewrites the paths on the other side\",\"about\":\"product\",\"fact_id\":null",
+        "rewrites the paths on the other side.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

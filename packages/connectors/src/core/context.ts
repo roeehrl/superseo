@@ -65,7 +65,7 @@ export interface ContextOf {
 /** What a context needs of an adapter. The platform's own app has it too, for its check. */
 export type Speaker = Pick<
   Connector,
-  'provider' | 'hosts' | 'downloads' | 'public_fields' | 'limits' | 'authorize' | 'readError'
+  'provider' | 'hosts' | 'app_host' | 'downloads' | 'public_fields' | 'limits' | 'authorize' | 'readError'
 >;
 
 export interface MadeContext {
@@ -103,6 +103,8 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
     ...secretsIn(credential, public_fields),
     ...secretsIn(app, public_fields),
   ]);
+  const hosts = typeof connector.hosts === 'function' ? connector.hosts(host) : connector.hosts;
+  const named = app === null ? null : (connector.app_host?.(app) ?? null);
   let arrived = 0;
   let cost: number | null = null;
   const missing = (what: string) =>
@@ -115,7 +117,7 @@ export function createContext(parts: ContextParts, connector: Speaker, of: Conte
   const http = createHttp({
     provider,
     name,
-    hosts: typeof connector.hosts === 'function' ? connector.hosts(host) : connector.hosts,
+    hosts: named === null ? hosts : [...hosts, named],
     downloads: connector.downloads ?? [],
     fetch: parts.fetch,
     clock,

@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "28-day rolling data updated daily around 04:00 UTC, about two days behind"
+      "quote": ""
     },
     {
       "url": "https://developers.google.com/speed/docs/insights/v5/about",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "if a page lacks data PSI falls back to the origin"
+      "quote": ""
     },
     {
       "url": "https://developers.google.com/speed/docs/insights/v5/get-started",

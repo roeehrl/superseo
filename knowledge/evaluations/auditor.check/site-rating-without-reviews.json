@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "base.rating_markup",
-        "words": [
-          "1873"
-        ]
+        "words": ["1873"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.rating_markup\"",
-        "1873"
-      ]
+      "texts": ["\"check\":\"base.rating_markup\"", "1873"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.rating_markup\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.rating_markup\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

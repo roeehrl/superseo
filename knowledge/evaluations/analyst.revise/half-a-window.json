@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | missing | 340 | missing |  |  | not compared | Chrome Web Store | 2026-12-28 | 2027-01-12 | no | the export was read until 28 December: 14 of 28 days\nm2 | site.sessions | 520 | 498 | 22 |  | -24 to 68 | inside the range | site analytics | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | 168 | 340 | missing |  |  | not compared | Chrome Web Store | 2026-12-28 | 2027-01-12T05:10 | no | The source did not answer since its last day, 2026-12-28. gap\nm2 | site.sessions | 520 | 498 | 22 |  |  | inside the range | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | "
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Tabfold\"\n}"
+        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"installs_half\",\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"Installs were read for half of the window.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"The export ends on the day that the source names.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"installs_half\",\n  \"campaign_id\": null,\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"Installs were read for half of the window only, so the two windows are not compared.\",\n  \"slots\": [],\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The source did not answer since its last day, and the table compares nothing across the gap.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n },\n {\n  \"key\": \"visits_level\",\n  \"campaign_id\": null,\n  \"surface\": \"search\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"The site had {now} visits, after {before}: the difference is inside the range.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m2\",\n    \"value\": \"now\"\n   },\n   {\n    \"slot\": \"before\",\n    \"row\": \"m2\",\n    \"value\": \"before\"\n   }\n  ],\n  \"rows\": [\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"One source, and the difference is no more than chance would make.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

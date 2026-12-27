@@ -14,6 +14,7 @@ import { defineJob } from '../define.ts';
 import { followConversations } from '../github_jobs/conversations.ts';
 import { findUnreported } from '../github_jobs/list-entries.ts';
 import { followOwnPulls } from '../github_jobs/own-pulls.ts';
+import { cameBack, cameBackPoints, isMeasured, responsePoints } from '../github_jobs/people.ts';
 import {
   type RepositoryPayload,
   type RepositoryToRead,
@@ -27,7 +28,7 @@ import {
   readReleases,
   releasePoints,
 } from '../github_jobs/releases.ts';
-import { type Thread, threadShape, threadsShape } from '../github_jobs/threads.ts';
+import { type Thread, threadShape, threadsShape, wholeThreads } from '../github_jobs/threads.ts';
 
 /** The window of every measure that is made of these. */
 const firstDays = 28;
@@ -45,16 +46,20 @@ const firstDay = ({ ctx, org_id, product_id, repository }: RepositoryToRead, tod
 
 async function threadsOf(
   { ask, repository }: RepositoryToRead,
-  method: 'repository.issues' | 'repository.discussions',
+  method: 'repository_issues' | 'repository_discussions',
   since: string,
 ): Promise<Thread[]> {
   const found = new Map<number, Thread>();
-  let page: string | null = null;
+  let cursor: string | null = null;
   do {
-    const answer: z.infer<typeof threadsShape> = await ask(method, { repository, since, page }, threadsShape);
+    const answer: z.infer<typeof threadsShape> = await ask(
+      method,
+      { repository, since, cursor },
+      threadsShape,
+    );
     for (const thread of answer.threads) found.set(thread.number, thread);
-    page = answer.next;
-  } while (page !== null);
+    cursor = answer.next_cursor;
+  } while (cursor !== null);
   return [...found.values()];
 }
 
@@ -73,7 +78,7 @@ async function discussionsOf(at: RepositoryToRead, since: string): Promise<Threa
       .executeTakeFirstOrThrow(),
   );
   return scopes.some((scope) => scope.startsWith('discussions:'))
-    ? threadsOf(at, 'repository.discussions', since)
+    ? threadsOf(at, 'repository_discussions', since)
     : [];
 }
 
@@ -103,7 +108,7 @@ async function newContributors(
   );
   const perDay = new Map<string, number>();
   for (const author of [...authors].sort()) {
-    const all = await ask('pull_requests.by_author', { repository, author }, byAuthorShape);
+    const all = await ask('pull_requests_by_author', { repository, author }, byAuthorShape);
     // The newest come first. Who opened more than one answer holds is not new.
     if (!all.is_whole) continue;
     const [first] = all.pull_requests.flatMap(({ merged_at }) => merged_at ?? []).sort();
@@ -140,6 +145,51 @@ function countsOf(
   return points;
 }
 
+/** The source of the daily numbers of this repository, whose own run keeps where each of them came from. */
+const numbersOf = ({ ctx, org_id, product_id, repository }: RepositoryToRead) =>
+  ctx.inOrg(org_id, ({ trx }) =>
+    trx
+      .selectFrom('metric_sources')
+      .select('id')
+      .where('org_id', '=', org_id)
+      .where('product_id', '=', product_id)
+      .where('source', '=', 'github_repository')
+      .where((eb) => eb(eb.fn<string>('lower', ['target']), '=', repository.toLowerCase()))
+      .where('is_on', '=', true)
+      .executeTakeFirst(),
+  );
+
+/**
+ * A new release is read at once by the job of the daily numbers, which does what follows from it. Where nobody collects
+ * those numbers, its tag is kept here, so that the gates find it, and what follows is done here.
+ */
+async function followNewest(at: RepositoryToRead, today: string): Promise<void> {
+  const { ctx, org_id, product_id, source_id, repository } = at;
+  const releases = await readReleases(at, repository, 'newest');
+  const numbers = await numbersOf(at);
+  const isReleased = await ctx.inOrg(org_id, async (inner) => {
+    const call = { ...inner, orgId: org_id };
+    const fresh = await newReleases(call, { product_id, repository }, releases);
+    if (numbers !== undefined) {
+      if (fresh.length === 0) return false;
+      await call.enqueue({
+        kind: 'collect.github_repository',
+        payload: { metric_source_id: numbers.id },
+        key: `collect.github_repository:${numbers.id}`,
+      });
+      return false;
+    }
+    await writePoints(
+      call,
+      { product_id, time_zone: 'UTC', kind: 'collect.github_repository', provider: 'github' },
+      releasePoints(repository, releases, today),
+    );
+    await followReleases(ctx, call, { product_id, product_source_id: source_id }, fresh);
+    return fresh.length > 0;
+  });
+  if (isReleased) await lookAtGates(ctx, org_id, product_id);
+}
+
 export default defineJob<RepositoryPayload>({
   kind: 'collect.github_activity',
   payload: repositoryPayload,
@@ -149,34 +199,27 @@ export default defineJob<RepositoryPayload>({
       const today = localTime(ctx.now, 'UTC').date;
       const from = await firstDay(at, today);
       const since = `${from}T00:00:00Z`;
-      const issues = await threadsOf(at, 'repository.issues', since);
+      const look = wholeThreads(at);
+      const issues = await threadsOf(at, 'repository_issues', since);
       const threads = [...issues, ...(await discussionsOf(at, since))];
       const newOnes = await newContributors(at, issues, from);
-      const releases = await readReleases(at, repository, 'newest');
+      const newest = isMeasured(cameBack.days_90)
+        ? await threadsOf(at, 'repository_issues', `${addDays(today, 1 - 90)}T00:00:00Z`)
+        : [];
 
       // Before the numbers: they say how far the reading came, and a run that is cut begins there again.
-      await followConversations(at, threads);
-      const isReleased = await ctx.inOrg(org_id, async (inner) => {
-        const call = { ...inner, orgId: org_id };
-        const fresh = await newReleases(call, product_id, releases);
-        const where = { product_id, time_zone: 'UTC' };
-        // The totals of the releases are those of the daily numbers, so that a gate sees a new one at once.
-        await writePoints(
-          call,
-          { ...where, kind: 'collect.github_repository', provider: 'github' },
-          releasePoints(releases, today),
-        );
-        await followReleases(ctx, call, product_id, fresh);
-        await writePoints(
-          call,
-          { ...where, kind: 'collect.github_activity' },
-          countsOf(repository, threads, newOnes, { from, to: today }),
-        );
-        return fresh.length > 0;
-      });
+      await followConversations(at, threads, look);
+      await followNewest(at, today);
+      const points = [
+        ...countsOf(repository, threads, newOnes, { from, to: today }),
+        ...(await responsePoints(at, issues, look)),
+        ...cameBackPoints(repository, newest, today),
+      ];
+      await ctx.inOrg(org_id, (call) =>
+        writePoints(call, { product_id, time_zone: 'UTC', kind: 'collect.github_activity' }, points),
+      );
       const waits = await followOwnPulls(at);
       await findUnreported(at);
-      if (isReleased) await lookAtGates(ctx, org_id, product_id);
       return waits;
     }),
 });

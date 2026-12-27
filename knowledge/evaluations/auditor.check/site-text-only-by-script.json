@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "base.prerendered",
-        "words": [
-          "root"
-        ]
+        "words": ["root"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.prerendered\"",
-        "root"
-      ]
+      "texts": ["\"check\":\"base.prerendered\"", "root"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.prerendered\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.prerendered\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

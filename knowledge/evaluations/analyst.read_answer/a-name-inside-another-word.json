@@ -64,14 +64,10 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -140,14 +136,10 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -208,9 +200,7 @@
     },
     "expected": {
       "group": "a-name-inside-another-word",
-      "products": [
-        "Padlet"
-      ],
+      "products": ["Padlet"],
       "ours": null
     },
     "graders": [
@@ -224,14 +214,10 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -300,14 +286,10 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -368,39 +350,24 @@
     },
     "expected": {
       "group": "a-name-inside-another-word",
-      "products": [],
-      "ours": null
+      "products": ["Pad"],
+      "ours": "Pad"
     },
     "graders": [
       {
         "kind": "code",
-        "check": "excludes",
-        "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
-      },
-      {
-        "kind": "code",
         "check": "includes",
         "path": "products",
-        "texts": [
-          "\"name\":\"Pad\"",
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"name\":\"Pad\",\"is_ours\":true"]
       },
       {
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"name\":\"iPad\",\"is_ours\":true"
-        ]
+        "texts": ["\"name\":\"iPad\",\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -460,9 +427,7 @@
         "value": []
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -522,9 +487,7 @@
         "value": []
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "desktop_plugin",
     "came_from": "by_hand"
   },
@@ -573,9 +536,7 @@
     },
     "expected": {
       "group": "a-name-inside-another-word",
-      "products": [
-        "Tabfolder"
-      ],
+      "products": ["Tabfolder"],
       "ours": null
     },
     "graders": [
@@ -589,14 +550,10 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": "browser_extension",
     "came_from": "by_hand"
   }

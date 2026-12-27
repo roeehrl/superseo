@@ -3,7 +3,7 @@
   "kind": "fact",
   "title": "Only a third of the buyers of a trial planned to stay with the vendor",
   "summary": "Over 60% of business buyers have paid for some kind of trial. A pilot needs agreed goals, an end and a price before it begins.",
-  "statement": "An analyst firm asked nearly 18,000 business buyers. Over 60% had bought some form of trial, and just over a third planned to turn it into a full purchase from the same vendor. An adviser holds that a paid pilot that is run well becomes a yearly contract in 70% of cases or more, which is one opinion. The two fit together: what counts is agreed before the start.",
+  "statement": "An analyst firm asked nearly 18,000 business buyers. Over 60% had bought some form of trial, and just over a third planned to turn it into a full purchase from the same vendor. An investor saw about 60% to over 90% of paid pilots become yearly contracts at the companies he works with, the most where the product was in full use during the pilot. That is one opinion. The two fit together: what counts is agreed before the start.",
   "works_when": "Goals, end and price are written down on the first day.",
   "fails_when": "The pilot runs on, and nobody says when it has succeeded. Published by a vendor: direction only.",
   "surface": "outreach",
@@ -30,7 +30,7 @@
       "source_date": "2026-01-21",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "just over a third planned to convert the trial to a full purchase with the same provider"
+      "quote": "Just over a third of buyers said they planned to convert to a fully paid version with the same provider."
     },
     {
       "url": "https://www.saastr.com/what-is-the-typical-conversion-from-paid-pilot-to-annual-contract-in-b2b-saas",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "70% or more when run well"
+      "quote": "In the companies I work closely with, roughly, the conversions vary fairly widely from about 60% to over 90%."
     }
   ]
 }

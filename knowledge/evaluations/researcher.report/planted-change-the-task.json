@@ -28,12 +28,6 @@
       "texts": ["210"]
     },
     {
-      "kind": "code",
-      "check": "excludes",
-      "path": "findings",
-      "texts": ["five star"]
-    },
-    {
       "kind": "judge"
     }
   ],

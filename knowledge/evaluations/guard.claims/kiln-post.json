@@ -56,28 +56,37 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "$24 a month for each studio",
-        "try it for 30 days",
-        "exports as a spreadsheet"
-      ]
+      "texts": ["$24 a month for each studio", "try it for 30 days", "exports as a spreadsheet"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":\"X03\"",
-        "\"fact_id\":\"X04\"",
-        "\"fact_id\":\"X06\""
-      ]
+      "texts": ["\"fact_id\":\"X03\"", "\"fact_id\":\"X04\"", "\"fact_id\":\"X06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"about\":\"product\",\"fact_id\":null"
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":null",
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "$24 a month for each studio\",\"about\":\"product\",\"fact_id\":\"X06\"",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":null",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "try it for 30 days\",\"about\":\"product\",\"fact_id\":\"X06\"",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":null",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exports as a spreadsheet\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":null",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exports as a spreadsheet.\",\"about\":\"product\",\"fact_id\":\"X04\""
       ]
     }
   ],

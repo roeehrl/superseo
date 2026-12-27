@@ -30,7 +30,7 @@
       "source_date": "2026-06-11",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "macOS Intel moved to Tier 3 in September 2026 and will be unsupported in September 2027."
+      "quote": "in September 2026, macOS Intel x86_64 moves to Tier 3 with no CI support and no new bottles (binary packages) built for macOS Intel; in September 2027, macOS Intel x86_64 will be unsupported entirely and all related code deleted"
     }
   ]
 }

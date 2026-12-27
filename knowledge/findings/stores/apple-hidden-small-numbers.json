@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Later instances overwrite earlier ones for the same date; do not merge."
+      "quote": "Instances from a more recent processingDate overwrite instances with an earlier processingDate."
     },
     {
       "url": "https://developer.apple.com/documentation/analytics-reports/privacy",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Omits values with data from fewer than 5 users or 5 unique devices\""
+      "quote": "Omits values with data from fewer than 5 users or 5 unique devices"
     }
   ]
 }

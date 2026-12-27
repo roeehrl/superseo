@@ -36,9 +36,7 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "outstanding"
-      ]
+      "texts": ["outstanding"]
     }
   ],
   "tags": [],

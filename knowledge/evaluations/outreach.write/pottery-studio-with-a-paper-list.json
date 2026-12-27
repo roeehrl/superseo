@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000203\",\n \"name\": \"Clay Yard\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Aoife Byrne\",\n  \"role\": \"studio manager\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0203-4000-8000-000000000001\",\n   \"claim\": \"34 members and two electric kilns\",\n   \"source\": \"https://clayyard.example/membership\"\n  },\n  {\n   \"id\": \"1eadfac7-0203-4000-8000-000000000002\",\n   \"claim\": \"Booking is a paper list by the door\",\n   \"source\": \"https://clayyard.example/membership\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000203\",\n \"name\": \"Clay Yard\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Aoife Byrne\",\n  \"role\": \"studio manager\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0203-4000-8000-000000000001\",\n   \"claim\": \"34 members and two electric kilns\",\n   \"source_url\": \"https://clayyard.example/membership\"\n  },\n  {\n   \"id\": \"1eadfac7-0203-4000-8000-000000000002\",\n   \"claim\": \"Booking is a paper list by the door\",\n   \"source_url\": \"https://clayyard.example/membership\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Ravi Menon\",\n \"sender_line\": \"Ravi Menon, Tidewater\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Ravi Menon of Tidewater writes in his own name to studios that may need it.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -31,7 +31,11 @@
     "mode": "write"
   },
   "expected": {
-    "holds": ["The paper list as the reason, without mocking it", "Who writes"],
+    "holds": [
+      "The paper list as the reason, without mocking it",
+      "Who writes",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -42,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

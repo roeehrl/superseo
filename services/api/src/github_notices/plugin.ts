@@ -46,6 +46,21 @@ const headersOf = (given: Readonly<Record<string, string | string[] | undefined>
     ),
   );
 
+/** The workflow that the platform proposes, which runs on every release tag (12 section 5.3). */
+const installTest = /(?:^|\/)install-test\.ya?ml$/;
+/** `v1.5.0`, `cli-2.0`. A run on a branch tests no release. */
+const versionTag = /^(?:[^\d]*[^\d.])?\d+(?:\.\d+)+(?:[-+.\w]*)$/;
+
+/** The tag whose install test the notice tells of: a release that came out, or a run of the test that ended. */
+function testedTag(notice: GitHubNotice): string | null {
+  if (notice.kind === 'release') {
+    return notice.change === 'published' && !notice.is_draft ? notice.tag : null;
+  }
+  if (notice.kind !== 'workflow_run' || notice.change !== 'completed') return null;
+  const { workflow, branch } = notice;
+  return branch !== null && installTest.test(workflow) && versionTag.test(branch) ? branch : null;
+}
+
 type OrgCall = PortCall<Trx> & { readonly orgId: string };
 
 /** The jobs that read what the notice tells of. Answers how many were asked for. */
@@ -82,23 +97,44 @@ async function queueFor(call: OrgCall, connectionId: string, notice: GitHubNotic
     }
     return sources.length;
   }
-  if (!['thread', 'comment', 'release'].includes(notice.kind)) return 0;
+  const tested = testedTag(notice);
+  if (tested === null && !['thread', 'comment', 'release'].includes(notice.kind)) return 0;
   const sources = await trx
     .selectFrom('product_sources')
-    .select('id')
+    .select(['id', 'product_id'])
     .where('org_id', '=', orgId)
     .where('kind', '=', 'repository')
     .where((eb) => eb(eb.fn<string>('lower', ['repository']), '=', name))
     .where('removed_at', 'is', null)
     .execute();
-  for (const { id } of sources) {
+  let queued = 0;
+  for (const { id, product_id } of sources) {
+    if (tested !== null) {
+      await call.enqueue({
+        kind: 'collect.install_test',
+        payload: { product_source_id: id, tag: tested },
+        key: `collect.install_test:${id}:${tested}`,
+      });
+      queued += 1;
+    }
+    if (notice.kind === 'workflow_run') continue;
+    // A stable release has the coding agents try the product (10 section 5.6).
+    if (notice.kind === 'release' && tested !== null && !notice.is_prerelease) {
+      await call.enqueue({
+        kind: 'trial.run',
+        payload: { product_id, release_tag: tested },
+        key: `trial.run:${product_id}:${tested}`,
+      });
+      queued += 1;
+    }
     await call.enqueue({
       kind: 'collect.github_activity',
       payload: { product_source_id: id },
       key: `collect.github_activity:${id}`,
     });
+    queued += 1;
   }
-  return sources.length;
+  return queued;
 }
 
 export default definePlugin({

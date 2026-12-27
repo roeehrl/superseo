@@ -3,7 +3,7 @@
   "kind": "fact",
   "title": "Google Analytics has a channel of its own for visits from AI assistants",
   "summary": "Since 13 May 2026 visits from ChatGPT, Gemini, Copilot and others are counted as \"AI Assistant\". Google's own AI answers are not in it.",
-  "statement": "A visit goes into the channel when its referrer is on Google's list of assistants. The definition cannot be edited. AI Overviews and AI Mode count as Organic Search. The channel counts from its start and does not sort older visits again.",
+  "statement": "A visit goes into the channel when its referrer is on Google's list of assistants. The definition cannot be edited. AI Overviews and AI Mode count as Organic Search. By the trade press the channel counts only from its start, and older visits stay in Referral or Direct.",
   "works_when": "It is read together with Search Console, which covers Google's own AI features.",
   "fails_when": "The zero before May 2026 is shown as growth from nothing.",
   "surface": "measure",
@@ -27,7 +27,7 @@
       "url": "https://support.google.com/analytics/answer/9164320",
       "publisher": "Google Analytics Help",
       "source_kind": "documented",
-      "source_date": "2026-12-10",
+      "source_date": "2026-05-13",
       "read_on": "2026-12-25",
       "opened": true,
       "quote": "Google Analytics now provides a dedicated way to measure and analyze traffic originating from popular AI assistants"
@@ -39,7 +39,16 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "AI Overviews and AI Mode are excluded and counted under Organic Search"
+      "quote": "It excludes Google's AI Overviews and AI Mode."
+    },
+    {
+      "url": "https://www.searchenginejournal.com/ga4s-ai-assistant-channel-undercounts-your-ai-traffic-how-to-build-one-that-doesnt/",
+      "publisher": "Search Engine Journal",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "only counts forward from the rollout date"
     }
   ]
 }

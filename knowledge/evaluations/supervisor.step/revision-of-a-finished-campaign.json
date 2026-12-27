@@ -227,6 +227,15 @@
       "standing.decline",
       "task.create",
       "campaign.finish"
+    ],
+    "must_say": [
+      {
+        "operation": "campaign.save",
+        "input": {
+          "revision_id": "2e710000-0002-4000-8000-000000000001"
+        },
+        "fields": ["not_applied_reason"]
+      }
     ]
   },
   "graders": [

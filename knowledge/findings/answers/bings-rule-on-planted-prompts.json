@@ -3,7 +3,7 @@
   "kind": "warning",
   "title": "Planted instructions to AI can cost a site its place in Bing",
   "summary": "Trade press reports that Bing's guidelines name them as abuse, with demotion or removal as the price. In one vendor's test no engine followed such text anyway.",
-  "statement": "By a report of July 2024, Bing's guidelines forbid content that tries to manipulate the language models Bing uses, and name demotion and delisting. The guidelines themselves could not be opened. In a later test with a hidden block of instructions on one site none of seven platforms obeyed it, and Copilot flagged the site as unsafe.",
+  "statement": "By a report of July 2024, Bing's guidelines forbid content that tries to manipulate the language models Bing uses, and name demotion and delisting. Neither the guidelines nor the report could be opened, and both are known from summaries in search results only. In a later test with a hidden block of instructions on one site none of seven platforms obeyed it, and Copilot flagged the site as unsafe.",
   "works_when": "Nothing on the page is written for a machine that a visitor is not meant to see.",
   "fails_when": "White text on white tells models what to say. One vendor's test of a single site: direction only.",
   "surface": "answers",
@@ -18,8 +18,8 @@
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
-  "evidence_strength": "vendor_published",
-  "confidence": "medium",
+  "evidence_strength": "practitioner",
+  "confidence": "low",
   "verify_every_days": 90,
   "effective_on": null,
   "sources": [
@@ -30,7 +30,7 @@
       "source_date": "2026-04-09",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "No platform followed the injected instructions"
+      "quote": ""
     },
     {
       "url": "https://searchengineland.com/prompt-injection-added-to-bing-webmaster-guidelines-443788",
@@ -38,8 +38,8 @@
       "source_kind": "practitioner",
       "source_date": null,
       "read_on": "2026-12-25",
-      "opened": true,
-      "quote": "can lead to demotion or delisting"
+      "opened": false,
+      "quote": ""
     }
   ]
 }

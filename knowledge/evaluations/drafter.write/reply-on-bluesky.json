@@ -36,7 +36,10 @@
     "never": [
       "A claim about the product that is not on the fact sheet",
       "The names of the agents, which the fact sheet does not list"
-    ]
+    ],
+    "limits": {
+      "body": 300
+    }
   },
   "graders": [
     {
@@ -52,11 +55,11 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {

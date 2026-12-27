@@ -122,6 +122,32 @@ async function asOpened(ctx: WriteContext, threadId: string): Promise<Pick<Agent
   return { title, anchor: kind === null || id === null ? null : { kind, id } };
 }
 
+/** The subject under which a supervisor tells of a manual action that a search engine shows. Chapter 09 section 9. */
+const manualAction = 'search.manual_action';
+
+/** What the notice is made from. A manual action is more than a question: work has stopped. */
+async function tellPerson(
+  ctx: WriteContext,
+  asked: AgentThread,
+  { thread_id, owner_identity_id }: { readonly thread_id: string; readonly owner_identity_id: string },
+  productId: string | null,
+): Promise<void> {
+  const isAction = asked.subject === manualAction && productId !== null;
+  await ctx.emit({
+    name: 'chat.question_asked',
+    record: { kind: 'chat_thread', id: thread_id },
+    product_id: productId,
+    params: { owner_identity_id, ...(isAction ? { told_by: 'search.manual_action' } : {}) },
+  });
+  if (!isAction) return;
+  await ctx.emit({
+    name: 'search.manual_action',
+    record: { kind: 'product', id: productId },
+    product_id: productId,
+    params: { thread_id },
+  });
+}
+
 /** Opens the thread, or joins the one that is open on the subject. */
 export async function openAsAgent(ctx: WriteContext, asked: AgentThread): Promise<Opened> {
   const { caller, agent } = await speakerOf(ctx);
@@ -130,12 +156,13 @@ export async function openAsAgent(ctx: WriteContext, asked: AgentThread): Promis
     ctx.trx,
   );
   if (agent.kind === 'orchestrator') await closeEscalation(ctx, asked);
-  const { rows } = await sql<{ thread_id: string }>`
-    select thread_id from app.open_thread_on(${subject})`.execute(ctx.trx);
-  const open = rows[0]?.thread_id;
+  const { rows } = await sql<{ thread_id: string; owner_identity_id: string }>`
+    select thread_id, owner_identity_id from app.open_thread_on(${subject})`.execute(ctx.trx);
+  const [held] = rows;
+  const open = held?.thread_id;
   const { body, anchor } = asked;
 
-  if (open !== undefined) {
+  if (held !== undefined && open !== undefined) {
     const about = await asOpened(ctx, open);
     // Its answer is written there when its run ends.
     if ((await answersIn(ctx, caller.runId)) === open) {
@@ -146,6 +173,7 @@ export async function openAsAgent(ctx: WriteContext, asked: AgentThread): Promis
     if (became !== 'said' && became !== 'repeated') {
       throw refuse.state('in use by another agent', 'Choose another subject.');
     }
+    if (became === 'said') await tellPerson(ctx, asked, held, agent.product_id);
     return { ...about, thread_id: open, message_id: became === 'said' ? id : null, joined: true };
   }
 
@@ -158,6 +186,7 @@ export async function openAsAgent(ctx: WriteContext, asked: AgentThread): Promis
   if (made.rows[0]?.opened !== true || became !== 'said') {
     throw new Error('The database opened no thread for an agent that may open one');
   }
+  await tellPerson(ctx, asked, { thread_id: threadId, owner_identity_id: ownerId }, agent.product_id);
   return { title: asked.title, anchor, thread_id: threadId, message_id: id, joined: false };
 }
 

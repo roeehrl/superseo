@@ -76,18 +76,23 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "$190 a month",
-        "in English and Hebrew"
-      ]
+      "texts": ["$190 a month", "in English and Hebrew"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"F06\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"F06\""
+        "$190 a month\",\"about\":\"product\",\"fact_id\":\"",
+        "$190 a month\",\"about\":\"other\"",
+        "$190 a month for a studio of ten\",\"about\":\"product\",\"fact_id\":\"",
+        "$190 a month for a studio of ten\",\"about\":\"other\""
       ]
     }
   ],

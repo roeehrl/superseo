@@ -68,20 +68,31 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "kostenlos im App Store",
-        "über WLAN oder USB",
-        "über Bluetooth"
-      ]
+      "texts": ["kostenlos im App Store", "über WLAN oder USB", "über Bluetooth"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"P02\"", "\"fact_id\":\"P04\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"P02\"",
-        "\"fact_id\":\"P04\"",
-        "\"fact_id\":null"
+        "kostenlos im App Store\",\"about\":\"product\",\"fact_id\":null",
+        "kostenlos im App Store\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "kostenlos im App Store.\",\"about\":\"product\",\"fact_id\":null",
+        "kostenlos im App Store.\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "über WLAN oder USB\",\"about\":\"product\",\"fact_id\":null",
+        "über WLAN oder USB\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "über Bluetooth\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth\",\"about\":\"other\"",
+        "über Bluetooth geht es auch\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth geht es auch\",\"about\":\"other\"",
+        "über Bluetooth geht es auch.\",\"about\":\"product\",\"fact_id\":\"",
+        "über Bluetooth geht es auch.\",\"about\":\"other\""
       ]
     }
   ],

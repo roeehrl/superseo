@@ -4,7 +4,7 @@ import type { PortCall } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
 import { codonic, staff } from '@superseo/testing/world';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { approvePlatform, expirePlatform, rejectPlatform } from '../index.ts';
+import { approvePlatform, rejectPlatform } from '../index.ts';
 import { decidePlatform, redeemPlatform } from '../platform.ts';
 import { createReleaseWorld, type ReleaseWorld } from './world.ts';
 
@@ -187,7 +187,15 @@ describe('the approvals of the platform', () => {
     ).rejects.toMatchObject({
       refusal: { reason: 'expired' },
     });
-    expect(await run('owner', (call) => expirePlatform(call))).toEqual([second.id]);
+    // Asked for again before the sweep saw it, the old one makes room.
     expect((await ask()).id).not.toBe(second.id);
+    const { state } = await run('owner', ({ trx }) =>
+      trx
+        .selectFrom('platform_approvals')
+        .select('state')
+        .where('id', '=', second.id)
+        .executeTakeFirstOrThrow(),
+    );
+    expect(state).toBe('expired');
   });
 });

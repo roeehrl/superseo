@@ -30,7 +30,7 @@
       "source_date": "2026-05-13",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"This permission is restricted and is available to approved users only.\""
+      "quote": "This permission is restricted and is available to approved users only."
     },
     {
       "url": "https://learn.microsoft.com/en-us/linkedin/shared/authentication/getting-access",
@@ -39,7 +39,7 @@
       "source_date": "2026-06-03",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Post, comment and like posts on behalf of an authenticated member.\""
+      "quote": "Post, comment and like posts on behalf of an authenticated member."
     }
   ]
 }

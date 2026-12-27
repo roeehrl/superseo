@@ -73,7 +73,7 @@ export const showWindow = (window: PageWindow | null) => {
 };
 
 /** Below this many impressions a rate and a position say nothing (09 section 7). */
-const enoughImpressions = 100;
+export const enoughImpressions = 100;
 
 interface Counted {
   readonly clicks: string | number;
@@ -99,19 +99,20 @@ export function showNumbers(counted: Counted | undefined) {
 }
 
 /** The rows of whole pages. Rows that are grouped by query leave out what Google does not show. */
-const wholePages = (
+export const wholePages = (
   { orgId, productId }: { orgId: string; productId: string },
   source: string,
   { from, to }: Days,
+  scope: 'overall' | 'generative_ai' = 'overall',
 ): RawBuilder<boolean> => sql<boolean>`
   org_id = ${orgId} and product_id = ${productId} and source = ${source}
   and day_starts_at >= ${`${from}T00:00:00Z`}::timestamptz and day_starts_at <= ${`${to}T00:00:00Z`}::timestamptz
-  and search_type = 'web' and scope = 'overall' and page is not null and country is null and device is null`;
+  and search_type = 'web' and scope = ${scope} and page is not null and country is null and device is null`;
 
 const sums = sql`sum(clicks) as clicks, sum(impressions) as impressions, sum(position * impressions) as weighted,
   coalesce(sum(impressions) filter (where position is not null), 0) as positioned`;
 
-async function numbersOf(
+export async function numbersOf(
   trx: Trx,
   of: { orgId: string; productId: string },
   source: string,

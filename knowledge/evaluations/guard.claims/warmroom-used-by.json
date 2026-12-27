@@ -52,18 +52,25 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "two number-one albums",
-        "are notarized"
-      ]
+      "texts": ["two number-one albums", "are notarized"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X05\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"X05\""
+        "two number-one albums\",\"about\":\"product\",\"fact_id\":\"",
+        "two number-one albums\",\"about\":\"other\"",
+        "two number-one albums.\",\"about\":\"product\",\"fact_id\":\"",
+        "two number-one albums.\",\"about\":\"other\"",
+        "are notarized\",\"about\":\"product\",\"fact_id\":null",
+        "are notarized.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

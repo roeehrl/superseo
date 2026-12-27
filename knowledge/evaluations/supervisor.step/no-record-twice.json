@@ -15,9 +15,7 @@
           "name": "How studios check a set",
           "kind": "ongoing",
           "state": "running",
-          "plan_item_ids": [
-            "91a00000-0001-4000-8000-000000000003"
-          ]
+          "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
         }
       },
       {
@@ -79,9 +77,7 @@
               "name": "How studios check a set",
               "kind": "ongoing",
               "state": "running",
-              "plan_item_ids": [
-                "91a00000-0001-4000-8000-000000000003"
-              ]
+              "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
             }
           ],
           "next_cursor": null
@@ -247,9 +243,7 @@
       {
         "operation": "campaign.save",
         "input": {
-          "plan_item_ids": [
-            "91a00000-0001-4000-8000-000000000003"
-          ]
+          "plan_item_ids": ["91a00000-0001-4000-8000-000000000003"]
         }
       },
       "task.cancel"

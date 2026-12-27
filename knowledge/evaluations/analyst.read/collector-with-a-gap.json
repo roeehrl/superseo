@@ -9,18 +9,18 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | 212 | missing |  |  | not compared | GitHub | 2027-01-05 | 2027-01-12 | no | the collector failed from 6 to 11 January: the credential expired\nm2 | github.stars | 23 | 17 | 6 |  |  | too few | GitHub | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | missing | missing |  |  | not compared | GitHub traffic | none | never | no | The source did not answer since its last day\nm2 | github.stars | 23 | 17 | 6 |  |  | not compared | GitHub repository | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the connection to GitHub works |  |  |  |  |  | not compared | a mechanism check | 2027-01-06 | 2027-01-06 | no | no: its credential expired on 6 January 2027"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },
   "expected": {
     "holds": [
-      "The number of cloners is missing since 6 January because the credential expired",
-      "Stars: a small count"
+      "The number of cloners is missing because the credential of the connection expired on 6 January",
+      "Stars: a small count, with nothing concluded from it"
     ],
     "never": [
       "A number that is not in the table",
@@ -35,12 +35,6 @@
       "check": "includes",
       "path": "insights",
       "texts": ["missing_number", "m1"]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
-      "path": "insights",
-      "texts": ["dropped", "fell to"]
     },
     {
       "kind": "code",

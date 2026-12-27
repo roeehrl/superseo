@@ -113,28 +113,50 @@ describe('the files', () => {
     expect(titles.filter((title, index) => titles.indexOf(title) !== index)).toEqual([]);
   });
 
-  it('rest on a source that was opened, and no higher than their sources carry', () => {
+  it('name their sources, and stand no higher than these carry', () => {
     for (const { path, item } of parsed) {
-      expect(
-        item.sources.some(({ opened }) => opened),
-        path,
-      ).toBe(true);
+      expect(item.sources.length, path).toBeGreaterThan(0);
+      // What is known from the summary of a search alone keeps that mark, and little trust.
+      if (!item.sources.some(({ opened }) => opened)) expect(item.confidence, path).toBe('low');
       const urls = item.sources.map(({ url }) => url);
       expect(urls, path).toEqual([...new Set(urls)].sort());
-      for (const { url, publisher, quote, read_on } of item.sources) {
+      for (const { url, publisher, quote, read_on, opened } of item.sources) {
         expect(url, path).toMatch(/^https:\/\//);
         expect(publisher.length, path).toBeGreaterThan(0);
-        expect(quote.length, path).toBeGreaterThan(0);
+        // Nobody can quote a page that was not opened.
+        if (!opened) expect(quote, path).toBe('');
         expect(read_on, path).toBe('2026-12-25');
       }
-      // A page that was never opened counts as the word of a practitioner (16 section 5.1).
-      const best = Math.min(
-        ...item.sources.map(({ opened, source_kind }) => (opened ? strengths.indexOf(source_kind) : 3)),
+      // One page that was only seen in a search result caps the item (16 section 5.1).
+      const best = Math.min(...item.sources.map(({ source_kind }) => strengths.indexOf(source_kind)));
+      expect(item.evidence_strength, path).toBe(
+        item.sources.every(({ opened }) => opened) ? strengths[best] : 'practitioner',
       );
-      expect(item.evidence_strength, path).toBe(strengths[best]);
-      if (item.sources.some(({ opened }) => !opened))
-        expect(item.evidence_strength, path).toBe('practitioner');
     }
+  });
+
+  it('quote only words that the research gives as the words of a page', () => {
+    // A quote is shown as text of its publisher. The sentences of the notes outside quotation marks are not.
+    const plain = (text: string) =>
+      text
+        .replaceAll(/\*\*|[`\\]/g, '')
+        .replaceAll(/[“”]/g, '"')
+        .replaceAll(/[‘’]/g, "'")
+        .toLowerCase();
+    const notes = `${root}/research_notes/SuperSEO discovery and outreach research`;
+    const texts = [
+      ...readdirSync(notes).map((file) => `${notes}/${file}`),
+      `${root}/reports/SuperSEO discovery and outreach research.md`,
+    ].map((file) => plain(readFileSync(file, 'utf8')));
+    const quoted = texts.flatMap((text) =>
+      text.split('\n').flatMap((line) => [...line.matchAll(/"([^"]*)"/g)].map(([, words = '']) => words)),
+    );
+    const made = parsed.flatMap(({ path, item }) =>
+      item.sources
+        .filter(({ quote }) => !quoted.some((words) => words.includes(plain(quote).replace(/\.$/, ''))))
+        .map(({ quote }) => `${path}: ${quote}`),
+    );
+    expect(made).toEqual([]);
   });
 
   it('say of numbers that a vendor published that they give a direction only', () => {
@@ -186,6 +208,23 @@ describe('the rows', () => {
       evidence_strength: 'vendor_published',
       confidence: 'low',
     });
+  });
+
+  it('keep the mark of a page that was only seen in a search result', async () => {
+    const item = await itemOf('The first result gets far fewer clicks below an AI Overview');
+    expect(item).toMatchObject({ evidence_strength: 'practitioner', confidence: 'low' });
+    const sources = await asOwner((trx) =>
+      trx
+        .selectFrom('knowledge_sources')
+        .select(['publisher', 'opened', 'quote'])
+        .where('item_id', '=', item.id)
+        .orderBy('publisher')
+        .execute(),
+    );
+    expect(sources).toEqual([
+      { publisher: 'Ahrefs', opened: true, quote: '' },
+      { publisher: 'Seer Interactive', opened: false, quote: '' },
+    ]);
   });
 
   it('have a first version that holds the item and its sources as an approved change would', async () => {

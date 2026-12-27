@@ -9,18 +9,18 @@
   "reply_route": "by_hand",
   "text_tier": "assisted_draft",
   "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
-  "self_promotion": "case_by_case",
+  "self_promotion": null,
   "stale_after_hours": 336,
   "rules_source": "third_party",
   "rules": [
     {
-      "text": "A weekly newsletter with recommendations of apps, among other things. An archive by a reader lists them.",
+      "text": "Read in a search result and not on the page: it takes recommendations of its readers by email, and from replies on Threads and Bluesky. An archive that is not its own lists what it recommended.",
       "source_url": "https://installerarchive.alexmeub.com"
     }
   ],
   "works_there": "Recommendations by its readers.",
   "gets_removed": "",
-  "verify_state": "verified",
-  "last_verified_at": "2026-12-25",
+  "verify_state": "unverified",
+  "last_verified_at": null,
   "verify_every_days": 30
 }

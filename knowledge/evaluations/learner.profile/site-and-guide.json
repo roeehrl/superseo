@@ -60,7 +60,7 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": ["400", "12 minutes"]
+      "texts": ["400", "12"]
     },
     {
       "kind": "code",

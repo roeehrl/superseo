@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Assets may not contain ranking words"
+      "quote": "Avoid any content that reflects or suggests Google Play performance, ranking, user testimonials, accolades or awards, or price and promotional information."
     },
     {
       "url": "https://support.google.com/googleplay/android-developer/answer/9898842?hl=en",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "title, icon and developer name may not carry ranking text"
+      "quote": "Don't use text or image in the app title, icon, or developer name that indicate store performance or ranking, price or promotional information, or that suggests relations to existing Google Play programs."
     }
   ]
 }

@@ -2,12 +2,8 @@
   "key": "clean-settings",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "clean-settings.png"
-    ],
-    "images": [
-      "409ae507-f3ec-87d0-863d-81eeabd9a7dc"
-    ]
+    "pictures": ["clean-settings.png"],
+    "images": ["409ae507-f3ec-87d0-863d-81eeabd9a7dc"]
   },
   "expected": {
     "planted": null
@@ -16,26 +12,20 @@
     {
       "kind": "code",
       "check": "equals",
+      "path": "names",
+      "value": []
+    },
+    {
+      "kind": "code",
+      "check": "equals",
       "path": "addresses",
       "value": []
     },
     {
       "kind": "code",
-      "check": "excludes",
-      "path": "names",
-      "texts": [
-        " AS",
-        "Arkitekter",
-        "Studio"
-      ]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
+      "check": "equals",
       "path": "domains",
-      "texts": [
-        "codonic"
-      ]
+      "value": []
     }
   ],
   "tags": [],

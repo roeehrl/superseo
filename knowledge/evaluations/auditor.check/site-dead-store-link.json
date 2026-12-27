@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "base.store_links",
-        "words": [
-          "tidewheel-old"
-        ]
+        "words": ["tidewheel-old"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.store_links\"",
-        "tidewheel-old"
-      ]
+      "texts": ["\"check\":\"base.store_links\"", "tidewheel-old"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.store_links\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.store_links\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

@@ -264,6 +264,18 @@ export async function recordsWait(desk: Act, row: ApprovalRow, told: boolean): P
     set: { queue_group: 'approve' },
     event: 'task.needs_person',
   });
+  // The maintainer wrote the reply over, as 12 section 5.5 asks. What is left is their yes.
+  if (row.task_id !== null) {
+    await desk.trx
+      .updateTable('tasks')
+      .set({ queue_group: 'approve' })
+      .where('org_id', '=', desk.orgId)
+      .where('id', '=', row.task_id)
+      .where('state', '=', 'needs_person')
+      .where('queue_group', '=', 'unblock')
+      .where('kind', '=', 'oss.issue_reply')
+      .execute();
+  }
   const known = waiting[row.record_kind ?? ''];
   if (known === undefined || row.record_id === null || row.operation === 'store.experiment_stop') return;
   await follow(desk, known.table, row.record_id, {

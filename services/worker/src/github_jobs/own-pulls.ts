@@ -124,7 +124,7 @@ const closing = (at: RepositoryToRead, pull: OwnPull): OwnWrite<unknown> => ({
       from: { product_id: at.product_id, venue_id: pull.venue_id, route: 'pull_request' },
       write: {
         connection_id,
-        method: 'pull_request.close',
+        method: 'close_pull_request',
         args: {
           repository,
           number: pull.number,
@@ -155,7 +155,7 @@ const closing = (at: RepositoryToRead, pull: OwnPull): OwnWrite<unknown> => ({
 export async function followOwnPulls(at: RepositoryToRead): Promise<Later | undefined> {
   const { ctx, org_id, product_id, repository } = at;
   for (const pull of await openOnes(at)) {
-    const whole = await at.ask('issue.get', { repository, number: pull.number }, wholeShape);
+    const whole = await at.ask('issue', { repository, number: pull.number }, wholeShape);
     if (whole === null) {
       ctx.log.warn({ placement_id: pull.id }, 'GitHub does not show a pull request of ours');
       continue;

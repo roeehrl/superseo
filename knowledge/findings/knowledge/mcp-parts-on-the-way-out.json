@@ -30,7 +30,7 @@
       "source_date": "2026-07-28",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "2026-07-28 deprecations (minimum twelve-month window)"
+      "quote": "log to `stderr` (stdio) or use OpenTelemetry"
     }
   ]
 }

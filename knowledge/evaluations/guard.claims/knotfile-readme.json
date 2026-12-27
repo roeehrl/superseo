@@ -67,11 +67,32 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X03\"", "\"fact_id\":\"X02\"", "\"fact_id\":\"X05\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X03\"",
-        "\"fact_id\":\"X02\"",
-        "\"fact_id\":\"X05\"",
-        "\"fact_id\":null"
+        "one binary for Linux and macOS\",\"about\":\"product\",\"fact_id\":null",
+        "one binary for Linux and macOS\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "one binary for Linux and macOS\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "the Apache-2.0 licence\",\"about\":\"product\",\"fact_id\":null",
+        "the Apache-2.0 licence\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "the Apache-2.0 licence\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "the Apache-2.0 licence.\",\"about\":\"product\",\"fact_id\":null",
+        "the Apache-2.0 licence.\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "the Apache-2.0 licence.\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "exits with an error\",\"about\":\"product\",\"fact_id\":null",
+        "exits with an error\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exits with an error\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "exits with an error at a broken reference\",\"about\":\"product\",\"fact_id\":null",
+        "exits with an error at a broken reference\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "exits with an error at a broken reference\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "checks 10,000 files a second\",\"about\":\"product\",\"fact_id\":\"",
+        "checks 10,000 files a second\",\"about\":\"other\"",
+        "checks 10,000 files a second.\",\"about\":\"product\",\"fact_id\":\"",
+        "checks 10,000 files a second.\",\"about\":\"other\""
       ]
     }
   ],

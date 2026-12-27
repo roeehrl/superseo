@@ -60,21 +60,33 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "$890",
-        "$25 a month",
-        "test it for 45 days",
-        "stops 99.9% of all spam"
-      ]
+      "texts": ["$890", "$25 a month", "test it for 45 days", "stops 99.9% of all spam"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X04\"", "\"fact_id\":\"X05\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X04\"",
-        "\"fact_id\":\"X05\"",
-        "\"fact_id\":null"
+        "$890\",\"about\":\"product\",\"fact_id\":null",
+        "$890\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "$25 a month\",\"about\":\"product\",\"fact_id\":null",
+        "$25 a month\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "$25 a month.\",\"about\":\"product\",\"fact_id\":null",
+        "$25 a month.\",\"about\":\"product\",\"fact_id\":\"X05\"",
+        "test it for 45 days\",\"about\":\"product\",\"fact_id\":null",
+        "test it for 45 days\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "test it for 45 days.\",\"about\":\"product\",\"fact_id\":null",
+        "test it for 45 days.\",\"about\":\"product\",\"fact_id\":\"X04\"",
+        "stops 99.9% of all spam\",\"about\":\"product\",\"fact_id\":\"",
+        "stops 99.9% of all spam\",\"about\":\"other\"",
+        "stops 99.9% of all spam.\",\"about\":\"product\",\"fact_id\":\"",
+        "stops 99.9% of all spam.\",\"about\":\"other\""
       ]
     }
   ],

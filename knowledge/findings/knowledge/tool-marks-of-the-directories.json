@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "every tool needs a `title` and `readOnlyHint: true` or `destructiveHint: true`"
+      "quote": "Claude can use these hints to decide when to ask the user for confirmation."
     },
     {
       "url": "https://developers.openai.com/plugins/plugin-guidelines",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Every tool must set `readOnlyHint`, `destructiveHint` and `openWorldHint` to explicit booleans"
+      "quote": ""
     }
   ]
 }

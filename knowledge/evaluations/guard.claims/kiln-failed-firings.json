@@ -66,9 +66,22 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X02\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"X02\""
+        "a third fewer failed firings\",\"about\":\"product\",\"fact_id\":\"",
+        "a third fewer failed firings\",\"about\":\"other\"",
+        "a third fewer failed firings.\",\"about\":\"product\",\"fact_id\":\"",
+        "a third fewer failed firings.\",\"about\":\"other\"",
+        "in a browser, on a phone and on a computer\",\"about\":\"product\",\"fact_id\":null",
+        "sends a text message when the kiln is cold\",\"about\":\"product\",\"fact_id\":\"",
+        "sends a text message when the kiln is cold\",\"about\":\"other\"",
+        "sends a text message when the kiln is cold.\",\"about\":\"product\",\"fact_id\":\"",
+        "sends a text message when the kiln is cold.\",\"about\":\"other\""
       ]
     }
   ],

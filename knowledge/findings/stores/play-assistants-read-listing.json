@@ -30,7 +30,7 @@
       "source_date": "2026-10-13",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"your store listing and user reviews\""
+      "quote": "your store listing and user reviews"
     },
     {
       "url": "https://developer.android.com/blog/posts/i-o-2026-what-s-new-in-google-play",
@@ -39,7 +39,7 @@
       "source_date": "2026-05-19",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "app discovery in the Gemini app"
+      "quote": "we're enabling app discovery in the Gemini app on Android and Web, connecting your apps and games to millions of Gemini users"
     }
   ]
 }

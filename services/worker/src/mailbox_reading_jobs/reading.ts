@@ -8,6 +8,7 @@
 import { isConnectorError } from '@superseo/connectors';
 import { sql } from 'kysely';
 import type { JobContext } from '../context.ts';
+import { contextFor } from '../operation-context.ts';
 import {
   changesShape,
   headersShape,
@@ -19,8 +20,10 @@ import {
   threadShape,
 } from './mail.ts';
 import { type AskHow, askGmail, type Mailbox, whileReading } from './mailbox.ts';
-import { type InThread, recordMessage } from './record.ts';
+import { askAboutPause } from './pause-task.ts';
+import { askToRead, type InThread, NotRecordedError, recordMessage } from './record.ts';
 import { sortLeftOver } from './sorting.ts';
+import { judgeSpamRate } from './spam-rate.ts';
 
 type Box = Pick<Mailbox, 'org_id' | 'connection_id'>;
 
@@ -83,19 +86,75 @@ export async function readThread(
 const inOrder = (mails: readonly IncomingMail[]) =>
   [...mails].sort((a, b) => a.happened_at.getTime() - b.happened_at.getTime());
 
-/** Reads one thread and writes down what is new in it. Answers how many mails were new. */
+/** A mail or a thread that could not be read or written down, while the others were. */
+type Failed = NotRecordedError | Error;
+
+/**
+ * Whether a failure is about this one mail or thread: it was not written down although the rest can be, or Gmail's
+ * answer about it makes no sense. Every other one, a limit or a lost access among them, is about the mailbox.
+ */
+const isOfOne = (error: unknown): error is Failed =>
+  error instanceof NotRecordedError ||
+  isConnectorError(error, 'unexpected_answer') ||
+  isConnectorError(error, 'invalid');
+
+/** Names the error and never a word of the mail: what a database says may hold its values. */
+function tell(ctx: JobContext, box: Box, thread_id: string, error: Failed): void {
+  const { cause = error } = error;
+  const { name, code } = cause as { name?: string; code?: unknown };
+  ctx.log.error(
+    {
+      org_id: box.org_id,
+      thread_id,
+      error: name ?? 'unknown',
+      ...(typeof code === 'string' ? { code } : {}),
+      ...(isConnectorError(cause) ? { kind: cause.kind } : {}),
+      ...(error instanceof NotRecordedError ? { gmail_message_id: error.mail_id } : {}),
+    },
+    'A mail could not be written down. The others are read all the same',
+  );
+}
+
+async function writeThread(ctx: JobContext, box: Box, thread_id: string, how: AskHow) {
+  let fresh = 0;
+  const failed: Failed[] = [];
+  for (const mail of await readThread(ctx, box, { thread_id }, how)) {
+    try {
+      const recorded = await recordMessage(ctx, { org_id: box.org_id, thread_id }, mail);
+      if (recorded !== 'known' && recorded !== 'ours') fresh += 1;
+    } catch (error) {
+      if (!isOfOne(error)) throw error;
+      failed.push(error);
+      tell(ctx, box, thread_id, error);
+    }
+  }
+  return { fresh, failed };
+}
+
+/**
+ * Reads one thread and writes down what is new in it. Answers how many mails were new. It fails when one of them
+ * could not be written down, after the others: nobody may send into a thread that was not read to its end.
+ */
 export async function syncThread(
   ctx: JobContext,
   box: Box,
   thread_id: string,
   how: AskHow = {},
 ): Promise<number> {
-  let fresh = 0;
-  for (const mail of await readThread(ctx, box, { thread_id }, how)) {
-    const recorded = await recordMessage(ctx, { org_id: box.org_id, thread_id }, mail);
-    if (recorded !== 'known' && recorded !== 'ours') fresh += 1;
-  }
+  const { fresh, failed } = await writeThread(ctx, box, thread_id, how);
+  if (failed[0] !== undefined) throw failed[0];
   return fresh;
+}
+
+/** The same for one of many threads: what fails in it alone is told, and the others go on. */
+async function syncOneOf(ctx: JobContext, box: Box, thread_id: string, how: AskHow = {}): Promise<Failed[]> {
+  try {
+    return (await writeThread(ctx, box, thread_id, how)).failed;
+  } catch (error) {
+    if (!isOfOne(error)) throw error;
+    tell(ctx, box, thread_id, error);
+    return [error];
+  }
 }
 
 const chunks = <Item>(items: readonly Item[], size: number): Item[][] =>
@@ -134,7 +193,8 @@ async function answeredThreads(ctx: JobContext, box: Mailbox, mailIds: readonly 
 }
 
 /** Mails of threads that are not ours, by their headers alone. One that answers a mail of ours is opened. */
-async function readStrangers(ctx: JobContext, box: Mailbox, mails: readonly NewMail[]): Promise<void> {
+async function readStrangers(ctx: JobContext, box: Mailbox, mails: readonly NewMail[]): Promise<Failed[]> {
+  const failed: Failed[] = [];
   for (const some of chunks(mails, mostHeaders)) {
     const { messages } = await askGmail(
       ctx,
@@ -153,31 +213,49 @@ async function readStrangers(ctx: JobContext, box: Mailbox, mails: readonly NewM
       // The last of them is the one that is answered.
       const thread_id = threads.get(ours.at(-1) ?? '');
       if (thread_id === undefined) continue;
-      const { message } = await askGmail(
-        ctx,
-        box,
-        'message',
-        { message_id: id, sent_mail_ids: ours.slice(-mostAnswered) },
-        messageShape,
-      ).catch((error: unknown) => {
+      try {
+        const { message } = await askGmail(
+          ctx,
+          box,
+          'message',
+          { message_id: id, sent_mail_ids: ours.slice(-mostAnswered) },
+          messageShape,
+        );
+        if (message !== null) await recordMessage(ctx, { org_id: box.org_id, thread_id }, message);
+      } catch (error) {
         // The person deleted it between the two reads.
-        if (isConnectorError(error, 'not_found')) return { message: null };
-        throw error;
-      });
-      if (message !== null) await recordMessage(ctx, { org_id: box.org_id, thread_id }, message);
+        if (isConnectorError(error, 'not_found')) continue;
+        if (!isOfOne(error)) throw error;
+        tell(ctx, box, thread_id, error);
+        failed.push(error);
+        // It answers a mail of ours, and nobody knows what it says.
+        if (!(error instanceof NotRecordedError)) await askToRead(ctx, { org_id: box.org_id, thread_id });
+      }
     }
   }
+  return failed;
 }
 
-async function readNew(ctx: JobContext, box: Mailbox, mails: readonly NewMail[]): Promise<void> {
+async function readNew(ctx: JobContext, box: Mailbox, mails: readonly NewMail[]): Promise<Failed[]> {
   const threads = await ourThreads(ctx, box, [...new Set(mails.map(({ thread_id }) => thread_id))]);
-  for (const id of new Set(threads.values())) await syncThread(ctx, box, id);
-  await readStrangers(
-    ctx,
-    box,
-    mails.filter(({ thread_id }) => !threads.has(thread_id)),
-  );
+  const failed: Failed[] = [];
+  for (const [gmailId, id] of threads) {
+    const of = await syncOneOf(ctx, box, id);
+    failed.push(...of);
+    const isUnread = of.some((error) => !(error instanceof NotRecordedError));
+    // Somebody wrote in it, and nobody knows what.
+    if (isUnread && mails.some((mail) => mail.thread_id === gmailId && mail.direction === 'inbound')) {
+      await askToRead(ctx, { org_id: box.org_id, thread_id: id });
+    }
+  }
+  const strangers = mails.filter(({ thread_id }) => !threads.has(thread_id));
+  return [...failed, ...(await readStrangers(ctx, box, strangers))];
 }
+
+/** So long a mail that could not be written down is read again by each sync. Afterwards the nightly check does it. */
+const heldForMs = 24 * 60 * 60_000;
+const isHeldFor = (error: Failed, now: Date): boolean =>
+  error instanceof NotRecordedError && now.getTime() - error.happened_at.getTime() < heldForMs;
 
 const keep = (ctx: JobContext, box: Mailbox, values: Partial<Mailbox>) =>
   ctx.inOrg(box.org_id, ({ trx }) =>
@@ -203,7 +281,7 @@ async function readOpenThreads(ctx: JobContext, box: Mailbox): Promise<void> {
       .execute(),
   );
   // Google's pace for one mailbox is waited for: with many threads the check goes on, slowly.
-  for (const { id } of threads) await syncThread(ctx, box, id, { longest_wait_ms: 5 * 60_000 });
+  for (const { id } of threads) await syncOneOf(ctx, box, id, { longest_wait_ms: 5 * 60_000 });
 }
 
 /** The stored point is too old for Gmail to tell what changed since: everything is looked at once. */
@@ -229,12 +307,14 @@ async function catchUp(ctx: JobContext, box: Mailbox): Promise<string> {
 
 /**
  * `mail.sync`. The new point is stored after the mails before it, so a run that is cut reads them again and finds
- * them stored.
+ * them stored. A mail that cannot be written down holds the point for a day and no other mail: the ones after it are
+ * read, and the mailbox counts as read.
  */
 export const syncMailbox = (ctx: JobContext, box: Mailbox) =>
   whileReading(ctx, box, async () => {
     const began = ctx.clock.now();
     let point = box.sync_history_id;
+    let held: string | null = null;
     if (point === null && box.last_synced_at === null && !(await hasThreads(ctx, box))) {
       // A mailbox that was just connected. Nothing in it is ours.
       point = (await askGmail(ctx, box, 'mailbox', {}, pointShape)).history_id;
@@ -244,19 +324,30 @@ export const syncMailbox = (ctx: JobContext, box: Mailbox) =>
           point === null ? null : await askGmail(ctx, box, 'changes', { since: point }, changesShape);
         if (changes === null || changes.is_expired || changes.history_id === null) {
           point = await catchUp(ctx, box);
+          held = null;
           break;
         }
-        await readNew(ctx, box, changes.messages);
+        const failed = await readNew(ctx, box, changes.messages);
+        if (failed.some((error) => isHeldFor(error, began))) held ??= point;
         const isStuck = !changes.is_complete && changes.history_id === point;
         point = changes.history_id;
         if (changes.is_complete) break;
         if (isStuck) throw new Error('Gmail names more changes and no point after them');
-        await keep(ctx, box, { sync_history_id: point });
+        if (held === null) await keep(ctx, box, { sync_history_id: point });
       }
     }
-    await keep(ctx, box, { sync_history_id: point, last_synced_at: began });
+    await keep(ctx, box, { sync_history_id: held ?? point, last_synced_at: began });
     await noteCap(ctx, box);
+    await lookAtHealth(ctx, box);
     await sortLeftOver(ctx, { org_id: box.org_id, mailbox_id: box.id });
+  });
+
+/** A figure of Google's that nobody looked at, and the task of a pause that a send or a run of the Sorter made. */
+const lookAtHealth = (ctx: JobContext, box: Mailbox) =>
+  ctx.inOrg(box.org_id, async (call) => {
+    const context = contextFor(call, ctx);
+    await judgeSpamRate(context, box.id);
+    await askAboutPause(context, box.id);
   });
 
 /** The cap of today beside what was sent today, for the health of the mailbox: 14 section 4.3. */

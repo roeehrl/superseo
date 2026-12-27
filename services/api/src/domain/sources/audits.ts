@@ -261,6 +261,8 @@ export interface ReturnedFinding {
   /** The template that all these pages are built from. */
   readonly template?: string | null;
   readonly fix: 'pull_request' | 'person' | 'listing_edit' | null;
+  /** The asset of the product that shows a screen as it was before a release (11 section 5.5). */
+  readonly asset_id?: string | undefined;
 }
 
 export interface AuditToRecord {
@@ -525,6 +527,28 @@ export async function recordAudit(
     );
     for (const before of left.values()) if (!unknown.has(before.check)) await carry(before, 'pass', {});
   }
+  for (const { result, asset_id, what } of given.findings) {
+    if (!failed(result) || asset_id === undefined) continue;
+    const asset = await trx
+      .selectFrom('assets')
+      .select('id')
+      .where('org_id', '=', orgId)
+      .where('product_id', '=', given.product_id)
+      .where('id', '=', asset_id)
+      .where('state', '=', 'current')
+      .forUpdate()
+      .executeTakeFirst();
+    // One that is missing, or that needs an update already, says why by itself.
+    if (asset === undefined) continue;
+    await machines.transition(call, {
+      table: 'assets',
+      id: asset.id,
+      from: ['current'],
+      to: 'needs_update',
+      set: { state_reason: what },
+      as,
+    });
+  }
   await trx
     .updateTable('audits')
     .set({
@@ -558,6 +582,7 @@ const returnedSchema = z.object({
         }),
         template: z.string().nullish(),
         fix: findingFixSchema.nullable(),
+        asset_id: z.uuid().optional(),
       }),
     ),
     pages_read: z.int().nonnegative().nullish(),

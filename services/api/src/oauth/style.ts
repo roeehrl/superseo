@@ -39,7 +39,7 @@ main.narrow{max-width:560px}
 .tile{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font:700 24px/1 var(--fd);background:var(--ink);color:var(--paper)}
 .tile.agent{background:var(--sea);color:var(--card)}
 .tile.s{width:28px;height:28px;border-radius:6px;font-size:14px;flex:none}
-h1{font:600 34px/40px var(--fd);letter-spacing:-.02em;max-width:22ch;margin-top:8px;text-wrap:balance}
+h1{font:600 30px/36px var(--fd);letter-spacing:-.02em;max-width:22ch;margin-top:8px;text-wrap:balance}
 h2{font-size:14px;line-height:20px;font-weight:600;flex:1 1 auto}
 .lead{font-size:16px;line-height:24px;color:var(--ink-2);max-width:58ch;text-wrap:pretty}
 .split{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
@@ -83,10 +83,13 @@ form:has(input[name=level]:checked) .at-none{display:none}
 .tl li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
 .tl li.sea::after{border-color:var(--sea);background:var(--sea)}.tl li.danger::after{border-color:var(--danger);background:var(--danger)}
 .when{font:11px/16px var(--fm);color:var(--ink-3)}
+.figure{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-bottom:12px}
+.figure b{font:600 32px/34px var(--fd);letter-spacing:-.02em;white-space:nowrap}
+.radio{width:16px;height:16px;border:5px solid var(--brand);border-radius:50%;flex:none;background:var(--card)}
 .foot{justify-content:center;text-align:center}
 .center{text-align:center}
 header .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@media (max-width:820px){header{padding:8px 16px}header .dim{display:none}main{padding:24px 16px 48px}h1{font-size:26px;line-height:32px}}
+@media (max-width:820px){header{padding:8px 16px}header .dim{display:none}main{padding:24px 16px 48px}h1{font-size:24px;line-height:30px}}
 `.trim();
 
 const cssHash = createHash('sha256').update(css).digest('base64');

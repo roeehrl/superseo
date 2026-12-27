@@ -90,9 +90,25 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"F04\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"F04\""
+        "Forty studios in Denmark\",\"about\":\"product\",\"fact_id\":\"",
+        "Forty studios in Denmark\",\"about\":\"other\"",
+        "Forty studios in Denmark check their sets with MrFix\",\"about\":\"product\",\"fact_id\":\"",
+        "Forty studios in Denmark check their sets with MrFix\",\"about\":\"other\"",
+        "nine in ten submissions pass\",\"about\":\"product\",\"fact_id\":\"",
+        "nine in ten submissions pass\",\"about\":\"other\"",
+        "nine in ten submissions pass the first time\",\"about\":\"product\",\"fact_id\":\"",
+        "nine in ten submissions pass the first time\",\"about\":\"other\"",
+        "nine in ten submissions pass the first time.\",\"about\":\"product\",\"fact_id\":\"",
+        "nine in ten submissions pass the first time.\",\"about\":\"other\"",
+        "tags, cross-references and revision dates\",\"about\":\"product\",\"fact_id\":null",
+        "tags, cross-references and revision dates.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

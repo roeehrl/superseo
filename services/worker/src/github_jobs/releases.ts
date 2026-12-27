@@ -18,21 +18,21 @@ export const releaseShape = z.object({
   assets: z.array(z.object({ name: z.string(), downloads: z.number() })),
 });
 export type Release = z.infer<typeof releaseShape>;
-const pageShape = z.object({ releases: z.array(releaseShape), next: z.string().nullable() });
+const pageShape = z.object({ releases: z.array(releaseShape), next_cursor: z.string().nullable() });
 
 /** Every release, or the newest ones alone. */
 export async function readReleases(asks: Asks, repository: string, which: 'all' | 'newest') {
   const found: Release[] = [];
-  let page: string | null = null;
+  let cursor: string | null = null;
   do {
     const answer: z.infer<typeof pageShape> = await asks.ask(
-      'repository.releases',
-      { repository, page },
+      'repository_releases',
+      { repository, cursor },
       pageShape,
     );
     found.push(...answer.releases);
-    page = which === 'all' ? answer.next : null;
-  } while (page !== null);
+    cursor = which === 'all' ? answer.next_cursor : null;
+  } while (cursor !== null);
   // A release that is published while the pages are read moves the others down, and one is read twice.
   return [...new Map(found.map((release) => [release.tag, release])).values()];
 }
@@ -43,11 +43,11 @@ const isStable = (release: Release): boolean => isPublished(release) && !release
 
 /**
  * The running total of each file, for each release. GitHub gives no count of a day: what it grew by is worked out
- * where it is read. A release with no file has a row of its own, because the gates look for its tag.
+ * where it is read. A product may have more than one repository, and both may have a `v1.0.0`. A release with no file has a row of its own, because the gates look for its tag.
  */
-export const releasePoints = (releases: readonly Release[], day: string): Point[] =>
+export const releasePoints = (repository: string, releases: readonly Release[], day: string): Point[] =>
   releases.filter(isPublished).flatMap(({ tag, is_prerelease, assets }) => {
-    const of = { release: tag, ...(is_prerelease ? { prerelease: 'true' } : {}) };
+    const of = { repository, release: tag, ...(is_prerelease ? { prerelease: 'true' } : {}) };
     const metric = 'github.release_downloads';
     if (assets.length === 0) return [{ metric, day, value: 0, dimensions: of }];
     return assets.map(({ name, downloads }) => ({
@@ -60,13 +60,23 @@ export const releasePoints = (releases: readonly Release[], day: string): Point[
 
 type Call = PortCall<Trx> & { readonly orgId: string };
 
+/** One repository of a product, by its name as the numbers have it. */
+export interface RepositoryOf {
+  readonly product_id: string;
+  readonly repository: string;
+}
+
+/** What a row says of its repository, whose capitals nobody looks at. */
+export const isOfRepository = (repository: string) =>
+  sql<boolean>`lower(dimensions ->> 'repository') = ${repository.toLowerCase()}`;
+
 /**
  * The stable releases that nobody saw before and that came out since the repository is read. Ask before the rows of
  * this reading are written. Of a repository that is read for the first time, no release is new.
  */
 export async function newReleases(
   { trx, orgId }: Call,
-  product_id: string,
+  { product_id, repository }: RepositoryOf,
   releases: readonly Release[],
 ): Promise<string[]> {
   const { rows } = await sql<{ since: Date | null; tags: string[] | null }>`
@@ -75,6 +85,7 @@ export async function newReleases(
         and dimensions ->> 'prerelease' is distinct from 'true') as tags
     from metric_snapshots
     where org_id = ${orgId} and product_id = ${product_id} and source = 'github'
+      and ${isOfRepository(repository)}
       and metric_key in ('github.release_downloads', 'github.stars', 'github.outside_issues')`.execute(trx);
   const since = rows[0]?.since ?? null;
   if (since === null) return [];
@@ -87,16 +98,34 @@ export async function newReleases(
 }
 
 /**
- * What a release sets off in the transaction that stores it: the repository is audited again, and the task of its
- * notes is done, because publishing them was what it waited for.
+ * What a release sets off in the transaction that stores it: the repository is audited again, the result of its
+ * install test is read, the coding agents try it, and the task of its notes is done, because publishing them was what
+ * it waited for. A notice may have asked for the same: each of these jobs finds then that it has nothing left to do.
  */
 export async function followReleases(
   ctx: JobContext,
   call: Call,
-  product_id: string,
+  {
+    product_id,
+    product_source_id,
+  }: { readonly product_id: string; readonly product_source_id: string | null },
   tags: readonly string[],
 ): Promise<void> {
   if (tags.length === 0) return;
+  for (const tag of tags) {
+    if (product_source_id !== null) {
+      await call.enqueue({
+        kind: 'collect.install_test',
+        payload: { product_source_id, tag },
+        key: `collect.install_test:${product_source_id}:${tag}`,
+      });
+    }
+    await call.enqueue({
+      kind: 'trial.run',
+      payload: { product_id, release_tag: tag },
+      key: `trial.run:${product_id}:${tag}`,
+    });
+  }
   await call.enqueue({
     kind: 'run.audit',
     payload: { product_id, engine: 'oss' },

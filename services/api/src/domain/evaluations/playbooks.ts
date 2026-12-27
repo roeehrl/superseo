@@ -13,6 +13,7 @@ import {
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { stepVersion } from '../instructions/step-version.ts';
 import { watchMs } from '../models/routes.ts';
 import { stopShadow } from '../models/shadows.ts';
 import {
@@ -529,20 +530,16 @@ async function putLayerInService(ctx: WriteContext, next: VersionRow): Promise<v
     .forUpdate()
     .executeTakeFirst();
   if (layer === undefined || layer.current_version_id === next.instruction_version_id) return;
-  // The machine of chapter 21 section 25 is that of an organization's own layers, and its rows are for the members
-  // of one. The layer of a playbook has no state of its own to decide: it follows the version of the playbook.
-  await ctx.trx
-    .updateTable('instruction_versions')
-    .set({ state: 'superseded' })
+  // The layer of a playbook has no state of its own to decide: it follows the version of the playbook.
+  const current = await ctx.trx
+    .selectFrom('instruction_versions')
+    .select('id')
     .where('instruction_id', '=', layer.id)
     .where('state', '=', 'current')
     .execute();
+  for (const { id } of current) await stepVersion(ctx, id, ['current'], 'superseded');
   if (next.instruction_version_id !== null) {
-    await ctx.trx
-      .updateTable('instruction_versions')
-      .set({ state: 'current', made_current_at: ctx.now })
-      .where('id', '=', next.instruction_version_id)
-      .execute();
+    await stepVersion(ctx, next.instruction_version_id, ['draft', 'superseded'], 'current');
   }
   await ctx.trx
     .updateTable('instructions')

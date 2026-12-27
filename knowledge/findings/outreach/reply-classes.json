@@ -3,9 +3,9 @@
   "kind": "fact",
   "title": "Every kind of reply needs its own next step",
   "summary": "Two tools sort replies into five kinds. An answer that says stop ends all mail at once, and an absence notice only pauses it.",
-  "statement": "Two makers of outreach tools sort replies in nearly the same way: interested, not interested or not now, wrong person, away, and do not contact. Each has one action. A stop closes the address for good, an absence pauses, a wrong person leads to the right one. Automatic answers carry a header that tells them from a person. For the press, creators and maintainers no published scheme was found.",
+  "statement": "Two makers of outreach tools sort replies in nearly the same way: interested, not interested or not now, wrong person, away, and do not contact. Each has one action. A stop closes the address for good, an absence pauses, a wrong person leads to the right one. For the press, creators and maintainers no published scheme was found.",
   "works_when": "A person looks at replies that cannot be sorted with certainty.",
-  "fails_when": "An unclear \"please no more\" is sorted as a question.",
+  "fails_when": "An unclear \"please no more\" is sorted as a question. Published by a vendor: direction only.",
   "surface": "outreach",
   "product_types": [],
   "also_for": [],
@@ -18,7 +18,7 @@
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
-  "evidence_strength": "documented",
+  "evidence_strength": "vendor_published",
   "confidence": "medium",
   "verify_every_days": 180,
   "effective_on": null,
@@ -30,7 +30,7 @@
       "source_date": "2026-08-03",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "out-of-office replies pause the contact and resume after a set number of days"
+      "quote": "the contact is paused with an Out-of-office status and resumed after a set number of days, because the system cannot read the return date from the email"
     },
     {
       "url": "https://instantly.ai/blog/ai-prompts-for-sales-reply-triage/",
@@ -39,16 +39,7 @@
       "source_date": "2026-11-18",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Unsubscribe (blocklist at once, stop all sends)"
-    },
-    {
-      "url": "https://www.rfc-editor.org/rfc/rfc3834",
-      "publisher": "RFC Editor",
-      "source_kind": "documented",
-      "source_date": null,
-      "read_on": "2026-12-25",
-      "opened": true,
-      "quote": "\"messages sent in direct response to another message by an automatic process\""
+      "quote": "Always honor opt-outs immediately. Add the contact to your blocklist and stop all sends."
     }
   ]
 }

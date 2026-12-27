@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Short vertical videos seldom bring users to a tool, and one that answers a search can",
+  "summary": "One maker had 2,674 views from 15 YouTube Shorts and about five visitors. Another reports three paying customers from a video of 370 views that people had searched for.",
+  "statement": "The maker of a free desktop tool posted 15 Shorts. They had 2,674 views, one new subscriber and about five visitors to the code. 81% of the views came from the Shorts feed, where a link cannot be clicked. A second maker, seen only in a search result, had 12,400 views, 37 visitors, 4 downloads and no sign-up. On the other side stands a tutorial that answered a search: 370 views and three paying customers, by the word of its founder, told by a seller of YouTube marketing. These are single cases. YouTube publishes nothing on how people search it for software.",
+  "works_when": "The video has a normal length, answers one \"how do I\" question that people type, and has the link in its description.",
+  "fails_when": "Many Shorts are made in the hope that the feed brings installs.",
+  "surface": "communities",
+  "product_types": ["browser_extension", "desktop_plugin", "open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Somebody with the problem finds the video and follows its link.",
+  "mechanism_check": "The share of a video's views that came from YouTube search, and the visits with its campaign link, over 28 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dev.to/fxdgif/15-youtube-shorts-2674-views-1-subscriber-promoting-a-dev-tool-without-showing-my-face-2m8j",
+      "publisher": "DEV Community",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "Roughly 3,000 views turned into about five people looking at the code. … 81 % of the views came from the Shorts feed: people scrolling for fun, not people with the problem my app solves. And even someone who likes it can't click a link in a Short."
+    },
+    {
+      "url": "https://sellontube.com/blog/youtube-marketing-case-studies",
+      "publisher": "SellOnTube",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "Bulk Mockup's founder reports a 370-view video that produced three paying customers."
+    },
+    {
+      "url": "https://www.indiehackers.com/post/12-400-views-37-visitors-4-downloads-0-sign-ups-then-i-installed-my-own-app-like-a-stranger-XhSIHoxmY6Stx7C7ZADo",
+      "publisher": "Indie Hackers",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": ""
+    }
+  ]
+}

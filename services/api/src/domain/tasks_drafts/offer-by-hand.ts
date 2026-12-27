@@ -1,4 +1,7 @@
-/** What is posted by hand goes to the person once its text or its brief is ready. Chapter 19 section 7, step 7. */
+/**
+ * What only a person can go on with goes to them once its text or its brief is ready: what is posted by hand (19
+ * section 7, step 7), and a reply on the product's own repository, which the maintainer writes over (12 section 5.5).
+ */
 import { type Act, follow } from '../release/desk.ts';
 
 const mostRounds = 2;
@@ -15,7 +18,7 @@ export async function offerByHand(act: Act, draftId: string): Promise<void> {
       (eb) =>
         eb
           .selectFrom('draft_versions')
-          .select('draft_versions.check_state')
+          .select(['draft_versions.check_state', 'draft_versions.author_kind'])
           .whereRef('draft_versions.org_id', '=', 'drafts.org_id')
           .whereRef('draft_versions.draft_id', '=', 'drafts.id')
           .orderBy('draft_versions.version', 'desc')
@@ -24,11 +27,32 @@ export async function offerByHand(act: Act, draftId: string): Promise<void> {
       (join) => join.onTrue(),
     )
     .select(['drafts.task_id', 'drafts.kind', 'drafts.route', 'drafts.state', 'drafts.review_rounds'])
-    .select('newest.check_state')
+    .leftJoin('tasks', (join) =>
+      join.onRef('tasks.id', '=', 'drafts.task_id').onRef('tasks.org_id', '=', 'drafts.org_id'),
+    )
+    .select(['newest.check_state', 'newest.author_kind', 'tasks.kind as task_kind', 'drafts.product_id'])
     .where('drafts.org_id', '=', act.orgId)
     .where('drafts.id', '=', draftId)
     .executeTakeFirst();
   if (draft === undefined || draft.task_id === null) return;
+  const { task_id } = draft;
+  const isReply = draft.task_kind === 'oss.issue_reply' && draft.author_kind !== 'person';
+  if (isReply && draft.state === 'ready') {
+    const waits = await follow(act, 'tasks', task_id, {
+      from: ['preparing'],
+      to: 'needs_person',
+      set: { queue_group: 'unblock' },
+      event: 'task.needs_person',
+    });
+    if (waits === null) return;
+    await act.call.emit({
+      name: 'issue_reply.prepared',
+      record: { kind: 'task', id: task_id },
+      product_id: draft.product_id,
+      params: { draft_id: draftId },
+    });
+    return;
+  }
   if (draft.route !== 'by_hand' && draft.kind !== 'brief') return;
   // A check that could not run is tried again, and is no round.
   const isGivenUp =

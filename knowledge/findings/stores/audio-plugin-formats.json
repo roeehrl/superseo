@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "commercial Pro Tools loads only signed AAX plugins, while Pro Tools Developer loads unsigned ones"
+      "quote": "While you are still developing your plugin, you can test and debug the unsigned version in Pro Tools Developer. … Before it can run in shipping versions of Pro Tools, the plugin needs to be signed by tools that are provided by PACE, at no cost to you."
     },
     {
       "url": "https://www.antarestech.com/blog/vst3-au-aax-clap-plugin-formats-2026",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "AU is the native format for Logic Pro and GarageBand"
+      "quote": "Logic Pro and GarageBand require AU."
     }
   ]
 }

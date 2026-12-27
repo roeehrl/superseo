@@ -14,6 +14,7 @@ import { actOf } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { countGivenUp } from '../releases/misses.ts';
 import { offerByHand } from '../tasks_drafts/offer-by-hand.ts';
+import { afterChange } from './after.ts';
 import { auditDecision } from './call.ts';
 import { decisionName, waitHoursOf } from './decision-records.ts';
 import { guard, type HardAgents } from './guards.ts';
@@ -197,6 +198,7 @@ async function transition(hard: HardAgents, call: PortCall<Trx>, change: Transit
       { reason: reason === null ? 'Its draft is stale' : `Its draft is stale: ${reason}` },
     );
   }
+  await afterChange(call, { table, from, to, row, params: change.params });
   // By hand the person is asked once the text or the brief is there (19 section 7, step 7).
   if (table === 'drafts' && (to === 'ready' || to === 'flagged')) await offerByHand(actOf(call), id);
   // Its item never comes to the release step, so a scope that would have let it go hears of it here.

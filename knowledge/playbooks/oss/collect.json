@@ -26,6 +26,15 @@
   "effective_on": null,
   "sources": [
     {
+      "url": "https://docs.brew.sh/Analytics",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Homebrew retains analytics events in InfluxDB for 365 days."
+    },
+    {
       "url": "https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps",
       "publisher": "GitHub Docs",
       "source_kind": "documented",
@@ -51,6 +60,15 @@
       "read_on": "2026-12-25",
       "opened": true,
       "quote": "time series kept 180 days"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/rust-lang/crates.io/main/src/controllers/version/downloads.rs",
+      "publisher": "crates.io, the description of its API in the source",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-27",
+      "opened": true,
+      "quote": "This includes the per-day downloads for the last 90 days."
     }
   ]
 }

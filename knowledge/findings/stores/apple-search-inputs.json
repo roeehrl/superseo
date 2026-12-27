@@ -1,9 +1,9 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Apple names four text fields that its search matches",
-  "summary": "App Store search matches the title, the subtitle, the keyword field and the primary category, and weighs downloads, ratings and reviews. Apple publishes no weights.",
-  "statement": "Apple names the app's title, its subtitle, its keywords and its primary category as the text that a search is matched against. Behaviour counts beside them: downloads, ratings and reviews. How much each one weighs is not published, so nobody can promise a place from a change of words.",
+  "title": "Apple names the text that its search matches, and gives no weights",
+  "summary": "App Store search matches the title, the subtitle, the keyword field and both categories, and finds an app by the name of its company. It weighs downloads, ratings and reviews too.",
+  "statement": "Apple names the app's title, its subtitle, its keywords and its primary category as the text that a search is matched against. The second category is optional and is indexed as well, so leaving it empty gives a field away. An app is also found by the name of its company, which therefore needs no place among the keywords. Behaviour counts beside the text: downloads, ratings and reviews. How much each one weighs is not published, so nobody can promise a place from a change of words.",
   "works_when": "The app is on the App Store, and the words people search for are known from its own users.",
   "fails_when": "A plan treats one field as the strongest. That is a claim of tool sellers and not of Apple.",
   "surface": "stores",
@@ -30,7 +30,16 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"text relevance (matches for your app's title, subtitle, keywords, and primary category), as well as user behavior (downloads, ratings and reviews, and more)\""
+      "quote": "text relevance (matches for your app's title, subtitle, keywords, and primary category), as well as user behavior (downloads, ratings and reviews, and more) … Your primary category and optional secondary category are indexed by our search algorithm."
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Your app is searchable by app name and company name, so you shouldn't duplicate these values in the keyword list."
     }
   ]
 }

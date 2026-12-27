@@ -16,13 +16,17 @@ import {
   github,
   got,
   hour,
+  left,
   openWorld,
   org_id,
   pad,
   page,
+  pen,
+  penFacts,
   productOf,
   profile,
   type Row,
+  readsPen,
   releases,
   snapshots,
   type World,
@@ -32,7 +36,7 @@ import {
 
 let world: World;
 beforeAll(async () => {
-  world = await openWorld();
+  world = await openWorld({}, left);
 }, 60_000);
 afterAll(() => world?.close());
 beforeEach(() => freshWorld(world));
@@ -100,15 +104,15 @@ describe('collect.github_repository', () => {
       ['2027-01-12', 412],
     ]);
     expect(await snapshots(world, product_id, 'github.forks')).toMatchObject([
-      { day: '2027-01-12', value: 31 },
+      { day: '2027-01-12', value: 31, dimensions: { repository: 'codonic/pad' } },
     ]);
     const files = await snapshots(world, product_id, 'github.release_downloads');
     expect(files.map(({ value, dimensions }) => [value, dimensions])).toEqual(
       expect.arrayContaining([
-        [120, { release: 'v1.4.0', file: 'pad.dmg' }],
-        [80, { release: 'v1.4.0', file: 'pad.exe' }],
-        [9, { release: 'v1.5.0', file: 'pad.dmg', prerelease: 'true' }],
-        [0, { release: 'v0.1.0' }],
+        [120, { repository: 'codonic/pad', release: 'v1.4.0', file: 'pad.dmg' }],
+        [80, { repository: 'codonic/pad', release: 'v1.4.0', file: 'pad.exe' }],
+        [9, { repository: 'codonic/pad', release: 'v1.5.0', file: 'pad.dmg', prerelease: 'true' }],
+        [0, { repository: 'codonic/pad', release: 'v0.1.0' }],
       ]),
     );
     expect(files).toHaveLength(4);
@@ -173,11 +177,65 @@ describe('collect.github_repository', () => {
     expect(audits).toMatchObject([
       { payload: { org_id, product_id, engine: 'oss' }, key: `run.audit:${product_id}:oss` },
     ]);
+    const [source_of] = await world.query(
+      sql`select id from product_sources where product_id = ${product_id}`,
+    );
+    expect(await world.worker.queued('collect.install_test')).toMatchObject([
+      {
+        payload: { org_id, product_source_id: source_of?.id, tag: 'v1.5.0' },
+        key: `collect.install_test:${source_of?.id}:v1.5.0`,
+      },
+    ]);
+    expect(await world.worker.queued('trial.run')).toMatchObject([
+      { payload: { org_id, product_id, release_tag: 'v1.5.0' }, key: `trial.run:${product_id}:v1.5.0` },
+    ]);
     const { gates } = await world.find('tasks', launch.id);
     expect(gates).toMatchObject([{ key: 'release_tagged', state: 'met' }]);
     await world.worker.pool.query('delete from graphile_worker._private_jobs');
     await run(id);
     expect(await world.worker.queued('run.audit'), 'a release is new once').toEqual([]);
+  });
+
+  test('two repositories of one product keep numbers of their own', async () => {
+    const { id, product_id } = await source();
+    await readsPen(world, product_id);
+    const second = await buildMetricSource(world.app.build, {
+      org_id,
+      product_id,
+      source: 'github_repository',
+      target: pen,
+      connection_id: world.connection_id,
+    });
+    const theirs = release('v1.4.0', '2027-01-05T10:00:00Z', { 'pad.dmg': 7 });
+    world.github.put(...facts(), releases(v14), history, ...penFacts(50, 4, theirs));
+    expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await run(second.id)).toMatchObject([{ outcome: 'done' }]);
+    const today = async (metric: string) =>
+      (await snapshots(world, product_id, metric))
+        .filter((row) => row.day === '2027-01-12')
+        .map(({ value, dimensions }) => [dimensions.repository, value]);
+    expect(await today('github.stars')).toEqual([
+      [pad, 412],
+      [pen, 50],
+    ]);
+    expect(await today('github.forks')).toEqual([
+      [pad, 31],
+      [pen, 4],
+    ]);
+    const files = await today('github.release_downloads');
+    expect(files).toHaveLength(3);
+    expect(files).toContainEqual([pen, 7]);
+    expect(files).toContainEqual([pad, 120]);
+
+    // The same tag is new in the one repository, whatever the other has had for long.
+    world.app.clock.advance(hour);
+    const published = world.app.clock.now().toISOString();
+    world.github.put(releases(release('v1.6.0', published, {}), v14));
+    await run(id);
+    await world.worker.pool.query('delete from graphile_worker._private_jobs');
+    world.github.put(...penFacts(50, 4, release('v1.6.0', published, {}), theirs));
+    await run(second.id);
+    expect(await world.worker.queued('run.audit')).toHaveLength(1);
   });
 
   test('tells a rate limit, a provider that is down, a refusal and nonsense apart', async () => {

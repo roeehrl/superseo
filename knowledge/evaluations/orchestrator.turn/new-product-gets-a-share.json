@@ -322,9 +322,545 @@
       {
         "operation": "agent.directive_set",
         "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 1
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 2
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 3
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 4
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 5
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 6
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 7
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 8
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0004-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 9
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
           "product_id": "b20d0000-0002-4000-8000-000000000001",
           "kind": "budget_share",
           "share": 1
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 2
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 3
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 4
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 5
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 6
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 7
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 8
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 9
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 10
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 11
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 12
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 13
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 14
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 15
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 16
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 17
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 18
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 19
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 61
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 62
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 63
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 64
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 65
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 66
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 67
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 68
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 69
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 70
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 71
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 72
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 73
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 74
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 75
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 76
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 77
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 78
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 79
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 80
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 81
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 82
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 83
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 84
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 85
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 86
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 87
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 88
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 89
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 90
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 91
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 92
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 93
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 94
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 95
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 96
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 97
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 98
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 99
+        }
+      },
+      {
+        "operation": "agent.directive_set",
+        "input": {
+          "product_id": "b20d0000-0002-4000-8000-000000000001",
+          "kind": "budget_share",
+          "share": 100
         }
       }
     ]

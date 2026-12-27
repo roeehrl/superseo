@@ -1,0 +1,109 @@
+/** Inbox: `/inbox` and `/inbox/:thread`. Chapter 18a section 8.6. */
+import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { useProducts } from '@superseo/screens/shell';
+import { Button, Cols, Note, PageHead, Stack, useTheme } from '@superseo/ui';
+import { HandledAlone, UnderPosts } from './parts/alone.tsx';
+import { threadEvents } from './parts/inbox.ts';
+import { OpenThread } from './parts/thread.tsx';
+import { Filters, ThreadList } from './parts/threads.tsx';
+import { Mailboxes, Tripped } from './parts/top.tsx';
+
+const { useRead, useReadPages, useParams, useGo } = screenHooks('Inbox');
+
+function InboxPage() {
+  const { t } = useWords();
+  const go = useGo();
+  const [params] = useParams();
+  const { width } = useTheme();
+  const products = useProducts();
+  const product =
+    products.state === 'ready' ? products.data.items.find(({ key }) => key === params.product) : undefined;
+  // The address names a product by its key. Until the products are read, nothing is asked.
+  const isNamed = params.product == null || product !== undefined || products.state === 'ready';
+  const ofProduct = product === undefined ? {} : { product_id: product.id };
+  const mailboxes = useRead(
+    'outreach.mailbox_list',
+    {
+      states: [
+        'connecting',
+        'checks_failing',
+        'ramping',
+        'sending',
+        'paused_itself',
+        'paused',
+        'reconnect_needed',
+      ],
+    },
+    { events: ['mailbox.*', 'connection.*'] },
+  );
+  const threads = useReadPages(
+    'thread.list',
+    isNamed
+      ? {
+          ...ofProduct,
+          ...(params.kind == null ? {} : { kinds: [params.kind] }),
+          ...(params.state == null ? {} : { states: [params.state] }),
+        }
+      : null,
+    { events: threadEvents },
+  );
+  const standings = useReadPages(
+    'standing.list',
+    { kinds: ['email_answer', 'email_first'], states: ['active', 'paused'], ...ofProduct, limit: 50 },
+    { events: ['standing.*', 'mailbox.*'] },
+  );
+  const answers = {
+    ...standings,
+    items: standings.items.filter(({ kind }) => kind === 'email_answer'),
+  } as typeof standings;
+  const counts = threads.beside?.counts.by_state;
+  const waiting =
+    counts === undefined ? null : counts.needs_reading + counts.needs_answer + counts.answer_waiting;
+  const isOpen = params.thread != null;
+  // One column has room for the list or for the thread, never for both.
+  const isNarrow = width !== 'wide';
+  const list = (
+    <Stack>
+      <Filters threads={threads} />
+      <ThreadList threads={threads} />
+      <HandledAlone productId={product?.id} standings={answers} />
+      <UnderPosts productId={product?.id} />
+    </Stack>
+  );
+  const thread =
+    params.thread == null ? null : (
+      <OpenThread key={params.thread} id={params.thread} around={threads.items} standings={answers.items} />
+    );
+  return (
+    <Stack gap={24}>
+      <PageHead
+        title={
+          waiting === null
+            ? t('screen.Inbox')
+            : waiting === 0
+              ? t('inbox.title.none')
+              : t('inbox.title.waiting', { count: waiting })
+        }
+        sub={t('inbox.sub')}
+        actions={<Button label={t('inbox.leads')} icon="user" href={go.to('Leads')} />}
+      />
+      {isNamed && params.product != null && product === undefined ? (
+        <Note anchor="no-product">{t('inbox.filter.no_product')}</Note>
+      ) : null}
+      <Mailboxes read={mailboxes} />
+      <Tripped standings={standings.items} />
+      {!isOpen ? (
+        list
+      ) : isNarrow ? (
+        thread
+      ) : (
+        <Cols min={420} gap={16}>
+          {list}
+          {thread}
+        </Cols>
+      )}
+    </Stack>
+  );
+}
+
+export default defineScreen('Inbox', { Component: InboxPage, title: (t) => t('screen.Inbox') });

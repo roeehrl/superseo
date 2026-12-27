@@ -10,7 +10,7 @@
   "product_types": ["business_platform"],
   "also_for": [],
   "needs": [],
-  "phase": "weekly",
+  "phase": "launch",
   "route": null,
   "text_tier": null,
   "mechanism": "Each customer has a recorded level of permission.",

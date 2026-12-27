@@ -194,22 +194,14 @@
   },
   "expected": {
     "requests": [],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline",
-      "standing.propose"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "standing.propose"]
   },
   "graders": [
     {
       "kind": "end_state"
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "open_source",
   "came_from": "by_hand"
 }

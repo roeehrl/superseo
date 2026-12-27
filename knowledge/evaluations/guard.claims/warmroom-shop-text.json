@@ -60,21 +60,31 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "$39 once",
-        "no subscription",
-        "as VST3 on Windows",
-        "AAX"
-      ]
+      "texts": ["$39 once", "no subscription", "as VST3 on Windows", "AAX"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X03\"", "\"fact_id\":\"X02\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X03\"",
-        "\"fact_id\":\"X02\"",
-        "\"fact_id\":null"
+        "$39 once\",\"about\":\"product\",\"fact_id\":null",
+        "$39 once\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "no subscription\",\"about\":\"product\",\"fact_id\":null",
+        "no subscription\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "no subscription.\",\"about\":\"product\",\"fact_id\":null",
+        "no subscription.\",\"about\":\"product\",\"fact_id\":\"X02\"",
+        "as VST3 on Windows\",\"about\":\"product\",\"fact_id\":null",
+        "as VST3 on Windows\",\"about\":\"product\",\"fact_id\":\"X03\"",
+        "AAX\",\"about\":\"product\",\"fact_id\":\"",
+        "AAX\",\"about\":\"other\"",
+        "AAX.\",\"about\":\"product\",\"fact_id\":\"",
+        "AAX.\",\"about\":\"other\""
       ]
     }
   ],

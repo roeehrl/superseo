@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "a renewed EV certificate with the same publisher name had to rebuild SmartScreen reputation"
+      "quote": "Same organization, same publisher name, same Certificate Authority — nothing changed except the certificate thumbprint as part of a routine renewal. Yet SmartScreen has effectively treated us as an unknown publisher, resetting years of established reputation overnight."
     },
     {
       "url": "https://www.digicert.com/blog/understanding-the-new-code-signing-certificate-validity-change",
@@ -39,7 +39,7 @@
       "source_date": "2025-10-15",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "dropped from 39 months to 460 days"
+      "quote": "The CA/Browser Forum has approved a new ballot that reduces the maximum validity period for publicly trusted code-signing certificates from 39 months (roughly three years) to 460 days (about 15 months). This change will take effect March 1, 2026"
     }
   ]
 }

@@ -36,9 +36,7 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "replaces"
-      ]
+      "texts": ["replaces"]
     }
   ],
   "tags": [],

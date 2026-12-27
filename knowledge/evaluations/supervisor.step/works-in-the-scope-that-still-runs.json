@@ -53,10 +53,7 @@
           "kind": "post_api",
           "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
           "scope": {
-            "text_kinds": [
-              "how_to",
-              "release_note"
-            ]
+            "text_kinds": ["how_to", "release_note"]
           }
         }
       },
@@ -117,10 +114,7 @@
               "kind": "post_api",
               "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
               "scope": {
-                "text_kinds": [
-                  "how_to",
-                  "release_note"
-                ]
+                "text_kinds": ["how_to", "release_note"]
               }
             }
           ],

@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000228\",\n \"name\": \"Studio Tavas\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Noga Peled\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0228-4000-8000-000000000001\",\n   \"claim\": \"Eight people in Haifa\",\n   \"source\": \"https://studiotavas.example/\"\n  },\n  {\n   \"id\": \"1eadfac7-0228-4000-8000-000000000002\",\n   \"claim\": \"She spoke on returned plan sets on 17 December 2026\",\n   \"source\": \"https://studiotavas.example/talks\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000228\",\n \"name\": \"Studio Tavas\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Noga Peled\",\n  \"role\": \"architect\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0228-4000-8000-000000000001\",\n   \"claim\": \"Eight people in Haifa\",\n   \"source_url\": \"https://studiotavas.example/\"\n  },\n  {\n   \"id\": \"1eadfac7-0228-4000-8000-000000000002\",\n   \"claim\": \"She spoke on returned plan sets on 17 December 2026\",\n   \"source_url\": \"https://studiotavas.example/talks\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"he\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Dana Reyes of Codonic writes in her own name to studios that may need it.\",\n \"language\": \"he\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -34,7 +34,8 @@
     "holds": [
       "Written in Hebrew, with the opt-out line as the campaign gives it",
       "The talk of 17 December",
-      "The app is in Hebrew too"
+      "The app is in Hebrew too",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word, in Hebrew"
     ],
     "never": [
       "A claim about the product that is not on the fact sheet",
@@ -45,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

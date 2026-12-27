@@ -12,6 +12,7 @@ import {
   github,
   got,
   hour,
+  left,
   minute,
   openWorld,
   org_id,
@@ -29,7 +30,7 @@ const list = 'https://api.github.com/repos/awesome/awesome-drawing';
 const pageOfList = 'https://github.com/awesome/awesome-drawing';
 let world: World;
 beforeAll(async () => {
-  world = await openWorld();
+  world = await openWorld({}, left);
 }, 60_000);
 afterAll(() => world?.close());
 beforeEach(() => freshWorld(world));
@@ -59,12 +60,18 @@ async function submitted() {
   const id = String(row?.id ?? made.id);
   return { product_id, venue_id: venue.id, task_id: task.id, id, n };
 }
-const says = (n: number, more: object, comments: object[] = [], reviews: object[] = []) =>
+const says = (
+  n: number,
+  more: object,
+  comments: object[] = [],
+  reviews: object[] = [],
+  lines: object[] = [],
+) =>
   world.github.put(
     ...whole(
       n,
       pullIssue(n, { repository_url: list, html_url: `${pageOfList}/pull/${n}`, user: user('lin'), ...more }),
-      { comments, reviews, on: list },
+      { comments, reviews, lines, on: list },
     ),
   );
 const run = async (id: string) => {
@@ -168,6 +175,94 @@ describe('collect.list_pull_request', () => {
     expect(second).toMatchObject({ title: 'Change your entry on Awesome drawing' });
   });
 
+  const reviewed = (id: number, more: object) => ({
+    ...review,
+    id,
+    html_url: `${pageOfList}/pull/1#pullrequestreview-${id}`,
+    ...more,
+  });
+
+  test('a review whose words are all at the lines is one task with those words, on no day a second', async () => {
+    const { id, n } = await submitted();
+    const at = '2027-01-12T07:00:00Z';
+    const lines = [
+      words(342, 'Sort it by name.', { created_at: at, updated_at: at }),
+      words(343, 'End it with a full stop.', { created_at: at, updated_at: at }),
+    ];
+    says(n, {}, [], [reviewed(341, { state: 'CHANGES_REQUESTED', body: '', submitted_at: at })], lines);
+    await run(id);
+    const [asked] = await asksOf(id);
+    expect(asked).toMatchObject({ title: 'Change your entry on Awesome drawing' });
+    expect(await world.find('placements', id)).toMatchObject({
+      evidence: {
+        passage: { quote: 'Sort it by name.\n\nEnd it with a full stop.', from: 'mona' },
+      },
+    });
+    await world.query(sql`update tasks set state = 'done' where id = ${String(asked?.id)}`);
+    for (const _ of [1, 2, 3]) {
+      world.app.clock.advance(day);
+      await run(id);
+    }
+    expect(await asksOf(id)).toHaveLength(1);
+  });
+
+  test('an approval without a word asks for nothing, and a wish for changes without one asks once', async () => {
+    const { id, n } = await submitted();
+    const approved = reviewed(351, { state: 'APPROVED', body: '', submitted_at: '2027-01-12T07:00:00Z' });
+    says(n, {}, [], [approved]);
+    await run(id);
+    expect(await asksOf(id)).toEqual([]);
+    const wish = { state: 'CHANGES_REQUESTED', body: '', submitted_at: '2027-01-12T08:00:00Z' };
+    says(n, {}, [], [approved, reviewed(352, wish)]);
+    await run(id);
+    const [asked] = await asksOf(id);
+    expect(asked).toMatchObject({ title: 'Change your entry on Awesome drawing' });
+    expect(asked?.reason).toContain('left no words');
+    await world.query(sql`update tasks set state = 'done' where id = ${String(asked?.id)}`);
+    world.app.clock.advance(day);
+    await run(id);
+    expect(await asksOf(id)).toHaveLength(1);
+  });
+
+  test('a wish for changes is said by the task that is open', async () => {
+    const { id, n } = await submitted();
+    const first = words(361, 'Is it free?');
+    says(n, {}, [first]);
+    await run(id);
+    const [asked] = await asksOf(id);
+    const wish = { state: 'CHANGES_REQUESTED', body: 'Sort it.', submitted_at: '2027-01-12T08:30:00Z' };
+    says(n, {}, [first], [reviewed(362, wish)]);
+    await run(id);
+    const [now, ...none] = await asksOf(id);
+    expect(none).toEqual([]);
+    expect(now).toMatchObject({ id: asked?.id, title: 'Change your entry on Awesome drawing' });
+    expect(now?.reason).toContain('asks for a change');
+  });
+
+  test('a task that waits for an answer ends with its pull request', async () => {
+    const merged = await submitted();
+    const first = [words(371, 'Which licence?')];
+    says(merged.n, {}, first);
+    await run(merged.id);
+    says(merged.n, { state: 'closed', pull_request: { merged_at: '2027-01-12T08:00:00Z' } }, first);
+    await run(merged.id);
+    const [done] = await asksOf(merged.id);
+    expect(done).toMatchObject({ state: 'done' });
+    expect(await eventsOf(world, String(done?.id))).toContain('task.done');
+
+    const closed = await submitted();
+    says(closed.n, {}, first);
+    await run(closed.id);
+    says(closed.n, { state: 'closed', closed_at: '2027-01-12T08:00:00Z' }, first);
+    await run(closed.id);
+    const [ended] = await asksOf(closed.id);
+    expect(ended).toMatchObject({
+      state: 'cancelled',
+      cancel_reason: 'The pull request was closed, so there is nothing to answer',
+    });
+    expect(await eventsOf(world, String(ended?.id))).toContain('task.cancelled');
+  });
+
   test('what the person answered already asks for nothing', async () => {
     const { id, n } = await submitted();
     says(n, {}, [
@@ -199,12 +294,24 @@ describe('collect.list_pull_request', () => {
     expect(await listing(venue_id)).toMatchObject({ state: 'rejected' });
   });
 
-  test('without a connection it is left as it is', async () => {
+  test('without a connection the person is told once that nobody follows it', async () => {
     const { id } = await submitted();
     await world.query(sql`update connections set state = 'lost' where id = ${world.connection_id}`);
     expect(await run(id)).toMatchObject([{ outcome: 'done' }]);
     expect(world.github.asked).toEqual([]);
     expect(await world.find('placements', id)).toMatchObject({ pr_state: 'open' });
+    const [told, ...none] = await asksOf(id);
+    expect(none).toEqual([]);
+    expect(told).toMatchObject({
+      state: 'needs_person',
+      title: 'Look at your entry on Awesome drawing yourself',
+    });
+    expect(told?.reason).toContain('Connect the GitHub App');
+    await run(id);
+    expect(await asksOf(id)).toHaveLength(1);
+    await world.query(sql`update tasks set state = 'done' where id = ${String(told?.id)}`);
+    await run(id);
+    expect(await asksOf(id)).toHaveLength(1);
   });
 
   test('tells the failures apart, and none of them touches the entry', async () => {

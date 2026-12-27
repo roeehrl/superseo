@@ -3,7 +3,7 @@
   "kind": "fact",
   "title": "Coding agents ask for Markdown, answer engines mostly do not",
   "summary": "Of seven agents that Cloudflare tried, only Claude Code, OpenCode and Cursor asked for Markdown by default. It pays for documentation and not for a landing page.",
-  "statement": "In February 2026 three of seven agents sent a wish for Markdown with their request: Claude Code, OpenCode and Cursor. Among the 200,000 most visited sites 3.9% answered such a wish. In Cloudflare's own test of one agent, tidy documentation used 31% fewer tokens and gave answers 66% faster.",
+  "statement": "In February 2026 three of seven agents sent a wish for Markdown with their request: Claude Code, OpenCode and Cursor. Among the 200,000 most visited sites 3.9% answered such a wish. The gains in speed that the same post reports are from one agent on documentation with llms.txt files, and prove nothing on Markdown.",
   "works_when": "The product has documentation that developers' agents read.",
   "fails_when": "Copies are made of marketing pages in the hope of citations. The figures are of a company that sells the conversion: direction only.",
   "surface": "answers",
@@ -30,7 +30,7 @@
       "source_date": "2026-04-17",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "only Claude Code, OpenCode and Cursor sent"
+      "quote": "passes on 3.9% of sites"
     }
   ]
 }

@@ -6,6 +6,7 @@ import { sql } from 'kysely';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { type Entry, refOf } from './entry.ts';
+import { expectListing, listingKindOf } from './listing-row.ts';
 import { accountRef, mondayOf } from './pacing.ts';
 
 /** The ties of these places, for the product that is named or for every one that the caller may see. */
@@ -184,6 +185,11 @@ export async function setTie(
       .where('org_id', '=', ctx.orgId)
       .where('id', '=', id)
       .execute();
+  }
+  // A directory, a registry or a list that fits the product has a row of what it shows of it.
+  const listing = listingKindOf(entry);
+  if (listing !== null && (to === 'watching' || to === 'active')) {
+    await expectListing(ctx, { product_id: product.id, venue_id: entry.id, kind: listing });
   }
   if (to === 'closed') {
     await ctx.trx

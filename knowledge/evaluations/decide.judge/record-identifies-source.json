@@ -22,9 +22,7 @@
         "value": 0.7
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   },
@@ -51,9 +49,7 @@
         "value": 0.7
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   },

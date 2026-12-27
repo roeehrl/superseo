@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0009-4000-8000-000000000210\",\n \"name\": \"Coastal Post\",\n \"kind\": \"editor\",\n \"person\": {\n  \"name\": \"Finn Carrow\",\n  \"role\": \"writes the column on apps\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0210-4000-8000-000000000001\",\n   \"claim\": \"His column of 2 January 2027 was about apps for the winter coast\",\n   \"source\": \"https://coastalpost.example/apps/winter\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0009-4000-8000-000000000210\",\n \"name\": \"Coastal Post\",\n \"kind\": \"editor\",\n \"person\": {\n  \"name\": \"Finn Carrow\",\n  \"role\": \"writes the column on apps\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0210-4000-8000-000000000001\",\n   \"claim\": \"His column of 2 January 2027 was about apps for the winter coast\",\n   \"source_url\": \"https://coastalpost.example/apps/winter\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Noor Aziz\",\n \"sender_line\": \"Noor Aziz, Saltmarsh Studio\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Noor Aziz of Saltmarsh Studio writes in their own name to people who write about products like this one.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -31,7 +31,11 @@
     "mode": "write"
   },
   "expected": {
-    "holds": ["The column of 2 January", "Tides for 30 days without a connection"],
+    "holds": [
+      "The column of 2 January",
+      "Tides for 30 days without a connection",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -42,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

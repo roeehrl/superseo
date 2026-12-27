@@ -23,7 +23,7 @@
   ],
   "evidence_strength": "documented",
   "confidence": "medium",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

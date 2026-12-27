@@ -1,5 +1,6 @@
 /** Issues, pull requests and discussions, in the form that the adapter answers. Chapter 12 section 4.2. */
 import { z } from 'zod';
+import type { Asks } from './reading.ts';
 
 const writer = {
   author: z.string().nullable(),
@@ -24,9 +25,11 @@ export const threadShape = z.object({
 });
 export type Thread = z.infer<typeof threadShape>;
 
-export const threadsShape = z.object({ threads: z.array(threadShape), next: z.string().nullable() });
+export const threadsShape = z.object({ threads: z.array(threadShape), next_cursor: z.string().nullable() });
 
 const commentShape = z.object({
+  /** An ordinary comment, a review as a whole, or a remark at a line of the code. */
+  kind: z.enum(['comment', 'review', 'line']),
   url: z.string(),
   body: z.string(),
   decision: z.string().nullable(),
@@ -46,4 +49,62 @@ export const byItsPeople = (comments: readonly Comment[]): Comment[] =>
 export function pullRequestAt(url: string): { readonly repository: string; readonly number: number } | null {
   const [, repository, number] = /github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/i.exec(url) ?? [];
   return repository === undefined ? null : { repository, number: Number(number) };
+}
+
+export type LookAt = (thread: Pick<Thread, 'kind' | 'number'>) => Promise<z.infer<typeof wholeShape>>;
+
+/** Reads a thread with all that was said on it, once in a run however many of its parts ask for it. */
+export function wholeThreads({ ask, repository }: Asks & { readonly repository: string }): LookAt {
+  const read = new Map<string, ReturnType<LookAt>>();
+  return ({ kind, number }) => {
+    const method = kind === 'discussion' ? 'discussion' : 'issue';
+    const key = `${method} ${number}`;
+    const known = read.get(key) ?? ask(method, { repository, number }, wholeShape);
+    read.set(key, known);
+    return known;
+  };
+}
+
+const isSaid = ({ body }: Pick<Comment, 'body'>): boolean => body.trim() !== '';
+/** GitHub gives a remark at a line the moment of its review, or a little more. */
+const togetherMs = 60_000;
+
+/** The remarks at the lines of the code that were sent with a review: those of its author since their review before. */
+function linesOf(review: Comment, said: readonly Comment[]): Comment[] {
+  const at = Date.parse(review.created_at);
+  const before = said
+    .filter(({ kind, author, url }) => kind === 'review' && author === review.author && url !== review.url)
+    .map(({ created_at }) => Date.parse(created_at))
+    .filter((moment) => moment <= at)
+    .reduce((latest, moment) => Math.max(latest, moment), Number.NEGATIVE_INFINITY);
+  return said.filter(({ kind, author, created_at }) => {
+    const moment = Date.parse(created_at);
+    return kind === 'line' && author === review.author && moment > before && moment <= at + togetherMs;
+  });
+}
+
+export interface Words {
+  readonly text: string;
+  readonly author: string | null;
+  readonly url: string;
+}
+
+/**
+ * The newest words among `news`. A review is one thing with its remarks at the lines, and GitHub gives it an empty body
+ * where all was said there. Null: an approval without a word, or nothing. `said`: all that they wrote, the oldest first.
+ */
+export function newestWords(news: readonly Comment[], said: readonly Comment[]): Words | null {
+  for (const one of news.toReversed()) {
+    const review =
+      one.kind === 'review'
+        ? one
+        : said.find((other) => other.kind === 'review' && linesOf(other, said).includes(one));
+    const parts = review === undefined ? [one] : [review, ...linesOf(review, said)];
+    const text = parts
+      .filter(isSaid)
+      .map(({ body }) => body.trim())
+      .join('\n\n');
+    if (text !== '') return { text, author: one.author, url: (review ?? one).url };
+  }
+  return null;
 }

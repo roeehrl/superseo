@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "base.authors",
-        "words": [
-          "Alma"
-        ]
+        "words": ["Alma"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.authors\"",
-        "Alma"
-      ]
+      "texts": ["\"check\":\"base.authors\"", "Alma"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.authors\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.authors\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

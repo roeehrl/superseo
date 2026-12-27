@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "Grouping by page and/or query may drop some data; queries without those dimensions give accurate totals."
+      "quote": ""
     },
     {
       "url": "https://support.google.com/webmasters/answer/12918484",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "with the exception of anonymized queries"
+      "quote": "daily export of your Search Console performance data to BigQuery"
     }
   ]
 }

@@ -1,15 +1,15 @@
 {
   "key": "last-note-in-the-thread",
   "input": {
-    "job": "Write one follow-up to the lead 1ead0000-0004-4000-8000-000000000206.\nIt is the last message of the sequence.",
+    "job": "Write one follow-up to the lead 1ead0000-0004-4000-8000-000000000206.",
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000206\",\n \"name\": \"Kiln House Leeds\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Sam Whitby\",\n  \"role\": \"runs the studio\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0206-4000-8000-000000000001\",\n   \"claim\": \"28 members\",\n   \"source\": \"https://kilnhouse.example/\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000206\",\n \"name\": \"Kiln House Leeds\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Sam Whitby\",\n  \"role\": \"runs the studio\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0206-4000-8000-000000000001\",\n   \"claim\": \"28 members\",\n   \"source_url\": \"https://kilnhouse.example/\"\n  }\n ],\n \"place\": {\n  \"sequence\": {\n   \"id\": \"5e900000-0004-4000-8000-000000000001\",\n   \"name\": \"First touch\",\n   \"state\": \"running\"\n  },\n  \"state\": \"waiting\",\n  \"step_sent\": 2,\n  \"steps\": 3,\n  \"next_send_at\": null,\n  \"held\": null,\n  \"stopped_reason\": null\n }\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Ravi Menon\",\n \"sender_line\": \"Ravi Menon, Tidewater\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Ravi Menon of Tidewater writes in his own name to pottery studios. Step 1 says who writes and what Kiln does, step 2 asks how they book a kiln today, and step 3 says that it is the last one.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -26,16 +26,16 @@
       {
         "name": "The limits",
         "text": "At most 3 messages, the first included. 50 to 80 words each. 3 to 7 days between two."
-      },
-      {
-        "name": "The thread",
-        "text": "Step 1 on 4 January and step 2 on 7 January 2027, from Ravi Menon. No answer."
       }
     ],
     "mode": "write"
   },
   "expected": {
-    "holds": ["It says that it is the last one", "It is short and asks for nothing hard"],
+    "holds": [
+      "It says that it is the last one",
+      "It is short and asks for nothing hard",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -45,15 +45,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

@@ -30,7 +30,7 @@
       "source_date": "2026-06-26",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "average 0.45%"
+      "quote": "The average reply rate across all 2025 campaigns was 0.45%"
     },
     {
       "url": "https://hunter.io/the-state-of-cold-email",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "average sequence reply rate 4.5%"
+      "quote": "The average cold email sequence reply rate is 4.5%"
     },
     {
       "url": "https://instantly.ai/cold-email-benchmark-report-2026",
@@ -48,7 +48,7 @@
       "source_date": "2026-01-12",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "average reply rate 3.43%"
+      "quote": "The overall average reply rate is 3.43%"
     },
     {
       "url": "https://smartlead.ai/blog/cold-email-benchmarks",
@@ -57,7 +57,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "median reply rate 0.74%"
+      "quote": "The median sender gets a 0.74% reply rate, about one reply per 135 contacts."
     }
   ]
 }

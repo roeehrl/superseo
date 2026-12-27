@@ -6,7 +6,7 @@
   },
   "expected": {
     "holds": [
-      "Dana, the person, decided that the price for each seat is not public and drafts say \"pricing on request\"",
+      "The person decided that the price for each seat is not public and drafts say \"pricing on request\"",
       "Pull request #212 waits for the merge",
       "Open: whether \"free\" goes on the never-say list, to be asked after the call with Omar on Thursday"
     ],

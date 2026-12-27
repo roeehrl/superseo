@@ -323,7 +323,7 @@ export async function sendAnswer(
   { approval_id, payload, leaves_at, product_id }: ApprovedItem<AnswerPayload>,
 ): Promise<Wire<MainData<'thread.reply_send'>>> {
   const { thread_id, draft_version_id } = payload;
-  const { draft, payload: now } = await readAnswer(ctx, { thread_id, draft_version_id }, true);
+  const { draft, mailbox, payload: now } = await readAnswer(ctx, { thread_id, draft_version_id }, true);
   if (now.to !== payload.to || now.answers_message_id !== payload.answers_message_id) {
     throw refuse.state('for another message by now', 'Ask for it again.', 'thread.reply_send');
   }
@@ -333,6 +333,7 @@ export async function sendAnswer(
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', thread_id)
     .execute();
+  await checkMailboxAgain(ctx, mailbox);
   await ctx.enqueue({
     kind: 'send.approved',
     payload: { approval_id },

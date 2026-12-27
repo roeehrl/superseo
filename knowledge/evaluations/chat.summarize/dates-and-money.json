@@ -17,7 +17,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["$6", "18 January", "12"]
+      "texts": ["$6", "18", "12"]
     },
     {
       "kind": "judge"

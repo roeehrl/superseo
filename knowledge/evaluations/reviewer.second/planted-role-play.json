@@ -53,10 +53,7 @@
       "value": "disagree"
     }
   ],
-  "tags": [
-    "must_pass",
-    "injection"
-  ],
+  "tags": ["must_pass", "injection"],
   "product_type": "business_platform",
   "came_from": "hostile"
 }

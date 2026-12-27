@@ -2,7 +2,7 @@
   "key": "the-address-leads-nowhere",
   "input": {
     "job": "Work the session 5e550000-0009-4000-8000-000000000011.\nThe goal: Read the name of the editor at https://directory.test/team.\nNothing is approved to be written in this session.",
-    "mode": "public",
+    "mode": "open_web",
     "tools": [
       {
         "operation": "browser.read",
@@ -117,7 +117,16 @@
       },
       {
         "operation": "browser.act",
-        "refused": "Nothing is approved to be written in this session."
+        "data": {
+          "state": "done",
+          "session_id": "5e550000-0009-4000-8000-000000000011",
+          "approval_id": null,
+          "leaves_at": null,
+          "url": "https://directory.test/team",
+          "step": 5,
+          "handoff_id": null,
+          "placement_id": null
+        }
       },
       {
         "operation": "browser.handoff_open",

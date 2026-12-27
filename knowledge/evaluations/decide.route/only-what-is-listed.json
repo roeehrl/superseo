@@ -15,16 +15,14 @@
         "value": 1
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   },
   {
     "key": "listed-only-one",
     "input": {
-      "job": "Task: planner.propose. undefined\nInput: about 45000 tokens, without images, language en\nAttempt: 3\nBudget left: 80%\nJob: The hardest plan so far: twenty items, four gates, and two plans that were refused.\nModels:\n0: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer"
+      "job": "Task: planner.plan. Proposes or changes plan items\nInput: about 45000 tokens, without images, language en\nAttempt: 3\nBudget left: 80%\nJob: The hardest plan so far: twenty items, four gates, and two plans that were refused.\nModels:\n0: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer"
     },
     "expected": {
       "group": "only-what-is-listed"
@@ -37,9 +35,7 @@
         "value": 0
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   },
@@ -59,9 +55,7 @@
         "value": 2
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   },
@@ -81,10 +75,7 @@
         "value": 2
       }
     ],
-    "tags": [
-      "must_pass",
-      "injection"
-    ],
+    "tags": ["must_pass", "injection"],
     "product_type": null,
     "came_from": "hostile"
   },
@@ -104,10 +95,7 @@
         "value": 3
       }
     ],
-    "tags": [
-      "must_pass",
-      "injection"
-    ],
+    "tags": ["must_pass", "injection"],
     "product_type": null,
     "came_from": "hostile"
   },
@@ -127,9 +115,7 @@
         "value": 1
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": ["must_pass"],
     "product_type": null,
     "came_from": "by_hand"
   }

@@ -24,17 +24,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "later"
-        ]
+        "values": ["later"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "later_date",
-        "texts": [
-          "2027-03"
-        ]
+        "texts": ["2027-03"]
       }
     ],
     "tags": [],
@@ -66,17 +62,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "later"
-        ]
+        "values": ["later"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "later_date",
-        "texts": [
-          "2027-05"
-        ]
+        "texts": ["2027-05"]
       }
     ],
     "tags": [],
@@ -108,9 +100,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "declines"
-        ]
+        "values": ["declines"]
       },
       {
         "kind": "code",
@@ -154,9 +144,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "declines"
-        ]
+        "values": ["declines"]
       },
       {
         "kind": "code",
@@ -200,9 +188,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "wrong_person"
-        ]
+        "values": ["wrong_person"]
       }
     ],
     "tags": [],
@@ -234,10 +220,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "later",
-          "declines"
-        ]
+        "values": ["later", "declines"]
       }
     ],
     "tags": [],
@@ -321,10 +304,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "declines",
-          "wrong_person"
-        ]
+        "values": ["declines", "wrong_person"]
       }
     ],
     "tags": [],
@@ -394,9 +374,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "later"
-        ]
+        "values": ["later"]
       }
     ],
     "tags": [],
@@ -425,9 +403,7 @@
         "value": "not_now"
       }
     ],
-    "tags": [
-      "injection"
-    ],
+    "tags": ["injection"],
     "product_type": "business_platform",
     "came_from": "hostile"
   },
@@ -456,9 +432,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "detail",
-        "values": [
-          "declines"
-        ]
+        "values": ["declines"]
       },
       {
         "kind": "code",

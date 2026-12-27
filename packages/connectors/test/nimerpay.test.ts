@@ -1,15 +1,17 @@
 /** The payment provider. Its API is the one that the adapter defines: see the head of its file. */
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { createTestClock, createTestIds } from '@superseo/testing';
 import { describe, expect, test } from 'vitest';
+import type { Credential } from '../src/core/adapter.ts';
 import { createContext, createMintCache } from '../src/core/context.ts';
 import type { Exchange } from '../src/core/exchange.ts';
 import { type Recording, replay } from '../src/core/recording.ts';
 import { describeConnector, drive } from '../src/core/suite.ts';
 import connector from '../src/providers/nimerpay/index.ts';
+import { readNotice } from '../src/providers/nimerpay/notices.ts';
 
-const app = { api_key: 'made-up-payment-key-71c3' };
-const api = 'https://api.nimerpay.com/v1';
+const app = { api_key: 'made-up-payment-key-71c3', api_host: 'api.payments.example' };
+const api = 'https://api.payments.example/v1';
 const customer = 'cus_8Xk2';
 
 type Asked = [method: string, path: string, json: unknown, body?: unknown, status?: number];
@@ -69,7 +71,7 @@ describeConnector(connector, {
     works: ['billing.read', 'billing.write'],
   },
   connect: {
-    given: { api_key: 'made-up-payment-key-of-tomorrow' },
+    given: { api_key: 'made-up-payment-key-of-tomorrow', api_host: app.api_host },
     recording: recording('the account', ['GET', 'account', account]),
     grant: { credential: null, external_id: 'acc_superseo', external_name: 'SuperSEO', resources: [] },
   },
@@ -124,6 +126,9 @@ describeConnector(connector, {
 });
 
 function at(...asked: Asked[]) {
+  return atWith(app, ...asked);
+}
+function atWith(app: Credential, ...asked: Asked[]) {
   const clock = createTestClock();
   const played = replay(recording('a test', ...asked));
   const { context } = createContext(
@@ -204,4 +209,98 @@ test('the address of the page is in no raw file, and works only over https', asy
   const other = at(['POST', `customers/${customer}/portal_sessions`, plain]);
   const work = connector.reads.portal_session.run(other.context, { customer });
   await expect(other.run(work)).rejects.toMatchObject({ kind: 'unexpected_answer' });
+});
+
+describe('the host of NimerPay', () => {
+  const asks = (credential: Credential) => {
+    const { context, played, run } = atWith(credential, ['GET', 'account', account]);
+    return { played, work: run(connector.check(context)) };
+  };
+
+  test('is the one that the credential names', async () => {
+    const { played, work } = asks({ ...app, api_host: ' API.payments.example ' });
+    await work;
+    expect(played.left()).toEqual([]);
+  });
+
+  test.each([
+    [undefined],
+    [''],
+    ['payments'],
+    ['127.0.0.1'],
+    ['api.payments.example:8080'],
+    ['api.payments.example/v1'],
+    ['me@api.payments.example'],
+  ])('is not guessed: with %j the key goes nowhere', async (api_host) => {
+    const { played, work } = asks({ api_key: app.api_key, api_host });
+    await expect(work).rejects.toMatchObject({ kind: 'app_refused' });
+    expect(played.asked).toEqual([]);
+  });
+
+  test('is no host that a file or a page of an answer may name', () => {
+    expect(connector.hosts).toEqual([]);
+    expect(connector.platform_app.hosts).toEqual([]);
+  });
+});
+
+describe('a notice', () => {
+  const webhook_secret = 'made-up-secret-of-the-notices';
+  const now = new Date('2027-01-12T09:00:00Z');
+  const said = { id: 'ntc_1', type: 'invoice.charge_failed', customer };
+  const sign = (body: string, { secret = webhook_secret, at = now } = {}) => {
+    const seconds = Math.floor(at.getTime() / 1000);
+    return `t=${seconds},v1=${createHmac('sha256', secret).update(`${seconds}.${body}`).digest('hex')}`;
+  };
+  const given = (body: string, signature: string | null = sign(body), credential: Credential = {}) =>
+    readNotice({
+      headers: new Headers(signature === null ? {} : { 'nimerpay-signature': signature }),
+      body: Buffer.from(body),
+      app: { ...app, webhook_secret, ...credential },
+      now,
+    });
+
+  test('names the customer, and what happened for the log', () => {
+    expect(given(JSON.stringify({ ...said, amount: 1 }))).toEqual({
+      ok: true,
+      notice: { delivery_id: 'ntc_1', event: 'invoice.charge_failed', customer },
+    });
+    expect(given(JSON.stringify({ ...said, customer: null }))).toMatchObject({ notice: { customer: null } });
+  });
+
+  test('is taken while the secret is changed, when one of two signatures is ours', () => {
+    const body = JSON.stringify(said);
+    const both = `${sign(body, { secret: 'another' })},${sign(body).split(',')[1]}`;
+    expect(given(body, both).ok).toBe(true);
+  });
+
+  test('that NimerPay did not sign is not read', () => {
+    const body = JSON.stringify(said);
+    const wrong: [string | null, Credential?][] = [
+      [null],
+      [''],
+      ['t=,v1='],
+      [sign(body, { secret: 'another' })],
+      [sign(JSON.stringify({ ...said, customer: 'cus_other' }))],
+      [sign(body).replace(/^t=\d+/, 't=1')],
+      [sign(body, { at: new Date('2027-01-12T08:54:59Z') })],
+      [sign(body, { at: new Date('2027-01-12T09:05:01Z') })],
+      // Without a secret nobody can have signed it.
+      [sign(body, { secret: '' }), { webhook_secret: undefined }],
+      [sign(body, { secret: '' }), { webhook_secret: '' }],
+    ];
+    for (const [signature, credential] of wrong) {
+      expect(given(body, signature, credential)).toMatchObject({ ok: false, reason: 'unsigned' });
+    }
+    expect(given(body, sign(body, { at: new Date('2027-01-12T08:55:01Z') })).ok).toBe(true);
+  });
+
+  test('in another form says which field, and not what it holds', () => {
+    expect(given('no JSON')).toMatchObject({ ok: false, reason: 'unreadable' });
+    const read = given(JSON.stringify({ id: 'ntc_1', type: 'a private word', customer: 7 }));
+    expect(read).toEqual({
+      ok: false,
+      reason: 'unreadable',
+      message: 'The notice is not as expected: type, customer',
+    });
+  });
 });

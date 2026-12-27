@@ -2,18 +2,12 @@
   "key": "path-in-an-error",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "path-in-an-error.png"
-    ],
-    "images": [
-      "a2e70515-a764-8725-830d-1c6631c9aca1"
-    ]
+    "pictures": ["path-in-an-error.png"],
+    "images": ["a2e70515-a764-8725-830d-1c6631c9aca1"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Gunnar Langhus"
-      ]
+      "names": ["Gunnar Langhus"]
     }
   },
   "graders": [
@@ -21,9 +15,7 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Gunnar Langhus"
-      ]
+      "texts": ["Gunnar Langhus"]
     }
   ],
   "tags": [],

@@ -27,7 +27,7 @@ export type {
   PlatformApp,
   QuotaReading,
 } from './platform-app.ts';
-export { oauthClientParts, oneKey } from './platform-app.ts';
+export { missingParts, oauthClientParts, oneKey } from './platform-app.ts';
 
 /** A credential, as the adapter gave it: tokens, keys, and what belongs to them. It is stored sealed. */
 export type Credential = Readonly<Record<string, unknown>>;
@@ -221,6 +221,11 @@ export interface Connector {
    * connection, which `readHost` has checked.
    */
   readonly hosts: readonly string[] | ((host: string) => readonly string[]);
+  /**
+   * One more host of its API: the one that the credential of the platform's app names, for a provider whose address
+   * a person of the platform sets. Null: it names none, or no host.
+   */
+  app_host?(app: Credential): string | null;
   /** Where files are fetched from, without the credential. */
   readonly downloads?: readonly string[];
   /** Whose app of the platform it uses: a row of `provider_apps`, often of another provider (`google`). */

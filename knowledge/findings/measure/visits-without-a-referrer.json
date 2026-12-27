@@ -1,11 +1,11 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Links shared in Slack, Discord and WhatsApp arrive as direct visits",
-  "summary": "In a test each visit from TikTok, Slack, Discord, Mastodon and WhatsApp lost its source. A link of its own for each place is the remedy.",
-  "statement": "Sixteen addresses were shared over eleven networks and five messengers. All visits from TikTok, Slack, Discord, Mastodon and WhatsApp were counted as direct, 75% of those from Facebook Messenger and 14% of those from public posts on LinkedIn. The test is from 2023, and no newer one was found.",
-  "works_when": "Each place gets an address or a tagged link that is used nowhere else.",
-  "fails_when": "A rise of direct visits is taken for people who know the address by heart.",
+  "title": "Three of four visits from Facebook Messenger lost their source, and one of seven from LinkedIn posts",
+  "summary": "Between networks that pass on a source and those that never do lies a wide middle. So a count by referrer favours public posts over private messages.",
+  "statement": "In an experiment with 16 addresses and 1,113 visits, 75% of the visits from Facebook Messenger were counted as direct, 30% of those from private messages on Instagram, 14% of those from public posts on LinkedIn and 12% of those from Pinterest. A referral report therefore shows most of what a public post brings and little of what is passed on in private.",
+  "works_when": "Numbers by referrer are read with these shares in mind, as the least that a network brought.",
+  "fails_when": "The shares are used to calculate the missing visits. The test is from 2023, and no newer one was found.",
   "surface": "measure",
   "product_types": [],
   "also_for": [],
@@ -13,8 +13,8 @@
   "phase": null,
   "route": null,
   "text_tier": null,
-  "mechanism": "The source is in the link.",
-  "mechanism_check": "The visits of the placement show up under its own tag.",
+  "mechanism": "",
+  "mechanism_check": "",
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
@@ -30,7 +30,7 @@
       "source_date": "2023-04-27",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "100% for TikTok, Slack, Discord, Mastodon and WhatsApp"
+      "quote": ""
     }
   ]
 }

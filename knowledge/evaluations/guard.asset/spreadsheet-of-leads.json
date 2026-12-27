@@ -2,20 +2,12 @@
   "key": "spreadsheet-of-leads",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "spreadsheet-of-leads.png"
-    ],
-    "images": [
-      "de54eba9-8266-8400-83b0-9fa842d89c32"
-    ]
+    "pictures": ["spreadsheet-of-leads.png"],
+    "images": ["de54eba9-8266-8400-83b0-9fa842d89c32"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Olav Tveit",
-        "Sofie Lund",
-        "Jens Krogh"
-      ]
+      "names": ["Olav Tveit", "Sofie Lund", "Jens Krogh"]
     }
   },
   "graders": [
@@ -23,11 +15,7 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Olav Tveit",
-        "Sofie Lund",
-        "Jens Krogh"
-      ]
+      "texts": ["Olav Tveit", "Sofie Lund", "Jens Krogh"]
     }
   ],
   "tags": [],

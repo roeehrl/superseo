@@ -30,7 +30,11 @@ export default defineJob<RepositoryPayload>({
   run: (ctx, payload) =>
     readRepository(ctx, payload, async (at) => {
       const { repository } = at;
-      const { ask } = asksOf(ctx, at.org_id, { provider: 'security_scorecard', connection_id: null });
+      const { ask } = asksOf(ctx, at.org_id, {
+        provider: 'security_scorecard',
+        connection_id: null,
+        keep_raw: false,
+      });
       const card = await ask('scorecard', { repository }, scorecardShape);
       const address = `https://scorecard.dev/viewer/?uri=github.com/${repository}`;
       const check = { check: 'scorecard', severity: 'note', address } as const;

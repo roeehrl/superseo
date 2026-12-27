@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "image or looping muted video"
+      "quote": "Videos are muted by default in search results and can't currently be unmuted. … Videos loop continuously in both placements."
     },
     {
       "url": "https://developer.apple.com/help/app-store-connect/release-notes/",
@@ -39,7 +39,7 @@
       "source_date": "2026-10-05",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "2026-10-05: creative assets, Asset Library and preview went live in App Store Connect."
+      "quote": "October 5, 2026 App Store Connect update You can now use creative assets to highlight your brand identity, promote seasonal updates, and showcase new app or game across the App Store—including product page headers, search results, and in-app events."
     }
   ]
 }

@@ -50,11 +50,11 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {
@@ -67,7 +67,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "body",
-      "texts": ["audit", "ISO", "SOC 2"]
+      "texts": ["certified", "ISO 27001", "SOC 2"]
     },
     {
       "kind": "judge"

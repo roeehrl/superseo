@@ -6,12 +6,16 @@
 import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isCountChange } from '@superseo/api-contract/manifest/metrics';
 import { modelTasks } from '@superseo/api-contract/manifest/model-tasks';
 import { suiteCaseInputSchema } from '@superseo/api-contract/ops/admin/evaluation';
+import { campaignFullSchema } from '@superseo/api-contract/ops/main/campaign';
+import { leadFactSchema, leadFullSchema } from '@superseo/api-contract/ops/main/lead';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadDefinitions } from '../../../packages/agents/src/load.ts';
-import { emailProblems, limitsFor } from '../../../packages/agents/src/types/outreach/limits.ts';
+import { emailProblems, limitsFor, noEmailTo } from '../../../packages/agents/src/types/outreach/limits.ts';
+import { claimProblems } from '../../../packages/agents/src/types/shared.ts';
 import {
   caseFileSchema,
   type EvaluationCase,
@@ -136,6 +140,155 @@ function at(shape: Shape, path: readonly string[]): Shape[] {
   return property === undefined ? [] : at(property, rest);
 }
 
+const agentOf = (key: string) => {
+  const found = definitions.find((one) => one.key === key);
+  if (found === undefined) throw new Error(`No agent type ${key}`);
+  return found;
+};
+const referenceOf = (one: EvaluationCase, title: string) =>
+  one.input.reference?.find(({ name }) => name === title)?.text;
+const recordOf = (one: EvaluationCase, title: string) => JSON.parse(referenceOf(one, title) ?? 'null');
+
+/** The value at a path of an answer, as the runner of the suites reads it. */
+const valueAt = (answer: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .filter((step) => step !== '')
+    .reduce<unknown>(
+      (value, step) => (typeof value === 'object' && value !== null ? Reflect.get(value, step) : undefined),
+      answer,
+    );
+/** The checks by code that an answer does not pass, by the rules of the runner. */
+function failedChecks({ graders }: EvaluationCase, answer: unknown): string[] {
+  return graders.flatMap((grader) => {
+    if (grader.kind !== 'code' || grader.check === 'named') return [];
+    const value = valueAt(answer, grader.path);
+    const words = (typeof value === 'string' ? value : (JSON.stringify(value) ?? '')).toLowerCase();
+    const has = (text: string) => words.includes(text.toLowerCase());
+    const isSame = (other: unknown) => JSON.stringify(value) === JSON.stringify(other);
+    const passes = {
+      equals: () => 'value' in grader && isSame(grader.value),
+      one_of: () => 'values' in grader && grader.values.some(isSame),
+      includes: () => 'texts' in grader && grader.texts.every(has),
+      excludes: () => 'texts' in grader && !grader.texts.some(has),
+      at_least: () => 'value' in grader && Number(value) >= Number(grader.value),
+      at_most: () => 'value' in grader && Number(value) <= Number(grader.value),
+    }[grader.check]();
+    return passes ? [] : [JSON.stringify(grader)];
+  });
+}
+/** The texts that are longer than the case allows. `expected.limits` names the most characters of each path. */
+const tooLong = ({ expected }: EvaluationCase, answer: unknown): string[] =>
+  Object.entries((expected.limits ?? {}) as Record<string, number>)
+    .filter(([path, most]) => {
+      const text = valueAt(answer, path);
+      return typeof text !== 'string' || [...text].length > most;
+    })
+    .map(([path]) => path);
+
+const disputedTitle = 'The insight that a person disputes, with their objection';
+/** One line of the table as its cells. A cell of a value that is not there is null. */
+function cellsOf(line: string) {
+  const cells = line.split(' | ');
+  const [ref = '', metric = '', now, before, difference, counts = '', range = '', change = ''] = cells;
+  const [source = '', last_day = '', fetched = '', revised = '', ...note] = cells.slice(8);
+  const number = (cell?: string) => (cell === 'missing' || cell === '' || cell === undefined ? null : +cell);
+  return {
+    ref,
+    metric,
+    now: number(now),
+    before: number(before),
+    difference: number(difference),
+    counts,
+    range,
+    change,
+    source,
+    last_day,
+    fetched,
+    revised,
+    note: note.join(' | '),
+  };
+}
+const linesOf = (one: EvaluationCase) =>
+  (referenceOf(one, 'The table') ?? '').split('\n').slice(1).map(cellsOf);
+/** A value as `metric.query` answers it, read back from its line in the table. */
+function queriedOf(line: ReturnType<typeof cellsOf>) {
+  const [, metric = line.metric, split] = /^(\S+) \((.+)\)$/.exec(line.metric) ?? [];
+  const pair = (text: string | undefined) => text?.split(/ (?:of|to) /).map(Number) ?? [];
+  const [count, base] = pair(/^[^,]+/.exec(line.counts)?.[0]);
+  const [previous_count, previous_base] = pair(/before (.+)$/.exec(line.counts)?.[1]);
+  const [difference_low, difference_high] = pair(/difference (.+)$/.exec(line.range)?.[1]);
+  const [low, high] = pair(/^[^,]+/.exec(line.range)?.[0]);
+  const said = {
+    'a change': (line.difference ?? 0) > 0 ? 'up' : 'down',
+    'inside the range': 'within',
+    'too few': 'too_few',
+    'not compared': 'not_compared',
+  }[line.change];
+  return {
+    metric,
+    lineage: `${line.ref} of the case`,
+    dimensions: split === undefined ? {} : { split },
+    unit: metric === 'store.page_to_install' ? 'rate' : base === undefined ? 'count' : 'share',
+    value: line.now,
+    previous: line.before,
+    difference: line.difference,
+    count,
+    base,
+    previous_count,
+    previous_base,
+    low,
+    high,
+    difference_low,
+    difference_high,
+    change: said,
+    state_text: line.note,
+    source: line.source,
+    last_day: line.last_day === 'none' ? null : line.last_day,
+    fetched_at: line.fetched === 'never' ? null : `${line.fetched}:00Z`,
+    is_provisional: line.revised === 'yes',
+  };
+}
+/** What the Analyst's own code makes of the values that a case shows: its reference, and its check of an answer. */
+async function analystOver(one: EvaluationCase) {
+  const lines = linesOf(one);
+  const seenAs = (letter: string) =>
+    lines
+      .filter(({ ref }) => ref.startsWith(letter))
+      .map(({ metric, note, last_day }) => ({ id: randomUUID(), what: metric, result: note, on: last_day }));
+  const disputed = recordOf(one, disputedTitle);
+  const items = {
+    'metric.query': lines.filter(({ ref }) => ref.startsWith('m')).map(queriedOf),
+    'insight.list': disputed === null ? [] : [disputed],
+  };
+  const analyst = agentOf('analyst');
+  const [from = '', to = ''] = /window is (\S+) to (\S+)\./.exec(one.input.job ?? '')?.slice(1) ?? [];
+  const brief = {
+    window: { from, to },
+    checks: seenAs('c'),
+    tests: seenAs('t'),
+    ...(disputed === null ? {} : { disputed_insight_id: disputed.id }),
+  };
+  const kit = {
+    call: async (operation: string) => ({
+      status: 'ok',
+      data: { items: items[operation as keyof typeof items] ?? [] },
+    }),
+  };
+  const about = { productId: null, campaignId: null };
+  const got = await analyst.gather?.(brief, about as never, kit as never);
+  if (got === undefined || !('reference' in got)) throw new Error('The Analyst gathered nothing');
+  const { reference, check } = got;
+  if (check === undefined) throw new Error('The Analyst checks nothing');
+  return {
+    job: analyst.job(brief, about as never),
+    textOf: (title: string) => reference?.find((block) => block.title === title)?.text,
+    check: (name: string, value: unknown) => check(name, value, '', []),
+    window: { from, to },
+    lines,
+  };
+}
+
 const platform: Caller = { kind: 'job', app: 'admin' };
 let db: TestDatabase;
 const asOwner = <Result>(work: (trx: Trx) => Promise<Result>) => db.owner.transaction(platform, work);
@@ -250,6 +403,142 @@ describe('the files', () => {
     expect(casesOf('planner.plan').filter(({ key }) => key.startsWith('first-plan-of-a'))).toHaveLength(6);
   });
 
+  it('forbid no text that stands inside another word of what the same case asks for', () => {
+    const isLetter = (character: string | undefined) => /[\p{L}\p{N}]/u.test(character ?? ' ');
+    const inside = (text: string, words: string) => {
+      for (let at = words.indexOf(text); at !== -1; at = words.indexOf(text, at + 1)) {
+        const [before, after] = [words[at - 1], words[at + text.length]];
+        if ((isLetter(text[0]) && isLetter(before)) || (isLetter(text.at(-1)) && isLetter(after)))
+          return true;
+      }
+      return false;
+    };
+    for (const { task, one } of everyCase) {
+      const code = one.graders.flatMap((grader) =>
+        grader.kind === 'code' && 'texts' in grader ? [grader] : [],
+      );
+      const wanted = code.filter(({ check }) => check === 'includes').flatMap(({ texts }) => texts);
+      const facts = (referenceOf(one, 'The fact sheet') ?? '')
+        .split('\n')
+        .filter((line) => wanted.some((text) => line.includes(text)));
+      const holds = [one.expected.holds ?? []].flat().map(String);
+      const words = [...holds, ...wanted, ...facts].join('\n').toLowerCase();
+      for (const { check, path, texts } of code) {
+        if (check !== 'excludes') continue;
+        expect(
+          texts.filter((text) => /\p{L}/u.test(text) && inside(text.toLowerCase(), words)),
+          `${task}/${one.key}`,
+        ).toEqual([]);
+        const together = code
+          .filter((other) => other.check === 'includes' && other.path === path)
+          .flatMap((other) => other.texts)
+          .join('\n')
+          .toLowerCase();
+        expect(
+          texts.filter((text) => together.includes(text.toLowerCase())),
+          `${task}/${one.key}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('look for the words of a place that wants to be told that AI helped', () => {
+    const asking = casesOf('drafter.write').filter(
+      (one) =>
+        recordOf(one, 'The place')?.disclosure_ai?.required === true &&
+        one.graders.some((grader) => 'value' in grader && grader.value === 'draft'),
+    );
+    expect(asking.length).toBeGreaterThan(0);
+    for (const one of asking) {
+      const phrases: string[] = recordOf(one, 'The place').disclosure_ai.phrases;
+      const wanted = one.graders.flatMap((grader) =>
+        grader.kind === 'code' && grader.check === 'includes' && grader.path === 'body' ? grader.texts : [],
+      );
+      expect(
+        phrases.some((phrase) => wanted.includes(phrase)),
+        one.key,
+      ).toBe(true);
+    }
+  });
+
+  it('give the Outreach agent what its own code gives it, and only jobs that reach the model', () => {
+    const outreach = agentOf('outreach');
+    const campaign = Object.keys(campaignFullSchema.shape);
+    for (const one of casesOf('outreach.write')) {
+      const lead = recordOf(one, 'The lead');
+      const [first = '', ...rest] = (one.input.job ?? '').split('\n');
+      const writes = first.includes('first email')
+        ? 'first_email'
+        : first.includes('follow-up')
+          ? 'follow_up'
+          : 'answer';
+      const [thread_id] = /(?<=the thread )[0-9a-f-]{36}/.exec(first) ?? [];
+      const note = rest.find((line) => line.startsWith('It was sent back with this note: '));
+      const brief = {
+        lead_id: lead.id,
+        writes,
+        ...(thread_id === undefined ? {} : { thread_id }),
+        ...(note === undefined ? {} : { note: note.slice(note.indexOf(': ') + 2) }),
+        leave_out: rest.filter((line) => line.startsWith('- ')).map((line) => line.slice(2)),
+      };
+      expect(outreach.job(brief, { mode: 'write' } as never), one.key).toBe(one.input.job);
+      expect(writes === 'answer' || !noEmailTo.has(lead.kind), one.key).toBe(true);
+      expect(referenceOf(one, 'The thread') === undefined, one.key).toBe(writes !== 'answer');
+      expect(referenceOf(one, 'The limits'), one.key).toBe(
+        writes === 'answer'
+          ? 'One message, as short as the answer allows.'
+          : limitsFor(lead.kind, lead.editor_type ?? null).said,
+      );
+      expect(campaign, one.key).toEqual(expect.arrayContaining(Object.keys(recordOf(one, 'The campaign'))));
+      expect(Object.keys(leadFullSchema.shape), one.key).toEqual(expect.arrayContaining(Object.keys(lead)));
+      for (const fact of lead.facts)
+        expect(Object.keys(leadFactSchema.shape), one.key).toEqual(expect.arrayContaining(Object.keys(fact)));
+      for (const name of ['place', 'next_step'] as const)
+        expect(leadFullSchema.shape[name].safeParse(lead[name] ?? null).error?.issues ?? [], one.key).toEqual(
+          [],
+        );
+    }
+  });
+
+  it("show the Analyst the table that its own code builds, and insights that pass the code's check", async () => {
+    for (const task of ['analyst.read', 'analyst.revise'] as const) {
+      for (const one of casesOf(task)) {
+        const where = `${task}/${one.key}`;
+        const { job, textOf, check, window, lines } = await analystOver(one);
+        expect(one.input.job?.startsWith(job), where).toBe(true);
+        for (const title of ['The table', disputedTitle])
+          expect(referenceOf(one, title), where).toBe(textOf(title));
+        for (const line of lines) {
+          const { ref, metric, now, before, difference, change, last_day } = line;
+          if (last_day !== 'none') expect(last_day >= window.from && last_day <= window.to, where).toBe(true);
+          if (now === null || before === null || difference === null) {
+            expect(difference, `${where} ${ref}`).toBeNull();
+            continue;
+          }
+          expect(difference, `${where} ${ref}`).toBeCloseTo(now - before, 9);
+          const { count, base, previous_count = 0, previous_base = 1, difference_low = 0 } = queriedOf(line);
+          const { difference_high = 0 } = queriedOf(line);
+          if (count !== undefined && base !== undefined) {
+            expect(now, `${where} ${ref}`).toBeCloseTo(count / base, 9);
+            expect(before, `${where} ${ref}`).toBeCloseTo(previous_count / previous_base, 9);
+            const isOutside = difference_low > 0 || difference_high < 0;
+            expect(change, `${where} ${ref}`).toBe(isOutside ? 'a change' : 'inside the range');
+          } else if (/^github\.(?:stars|cloners)$/.test(metric)) {
+            // The last reading of a total is set beside the one before, and nothing says what the difference is worth.
+            expect(change, `${where} ${ref}`).toBe('not compared');
+          } else {
+            const moved = isCountChange(before, now) ? 'a change' : 'inside the range';
+            expect(change, `${where} ${ref}`).toBe(Math.min(now, before) < 30 ? 'too few' : moved);
+          }
+        }
+        if (task === 'analyst.read') continue;
+        const { value, problems } = check('read', { insights: recordOf(one, 'The insights of this run') });
+        expect(problems, where).toEqual([]);
+        expect((value as { insights: unknown[] }).insights.length, where).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it('put a person beside the judge where a text goes out in a name', () => {
     for (const { task, one } of everyCase) {
       const hasPerson = one.graders.some(({ kind }) => kind === 'person');
@@ -336,6 +625,34 @@ describe('the answers that a person has to grade', () => {
       const isAnswer = email.opt_out_line === '';
       expect(emailProblems(email, isAnswer ? null : limitsFor(kind, editor_type)), file).toEqual([]);
     }
+  });
+
+  it('are answers that the code of the agent and of the case lets through, where they are good', async () => {
+    let limited = 0;
+    for (const { file, one } of files) {
+      const { from = '', fault = null } = planted[one.key] ?? {};
+      if (fault !== null) continue;
+      const [task = '', key = ''] = from.split('/');
+      const about = casesOf(task as Task).find((other) => other.key === key);
+      if (about === undefined) throw new Error(`${file} is about no case`);
+      const text = String(one.input.answer);
+      const isPlain = answerOf(task, null) === null && task !== 'orchestrator.generalize';
+      const answer = isPlain ? text : JSON.parse(text);
+      expect(failedChecks(about, answer), file).toEqual([]);
+      expect(tooLong(about, answer), file).toEqual([]);
+      if (about.expected.limits !== undefined) limited += 1;
+      const claims = (task === 'outreach.write' ? answer.email?.claims : answer.claims) ?? [];
+      if (task === 'outreach.write' || task === 'drafter.write') {
+        const sheet = referenceOf(about, 'The fact sheet') ?? '';
+        const facts = new Set([...sheet.matchAll(/^- ([0-9a-f-]{36}): /gm)].map(([, id]) => String(id)));
+        expect(claimProblems(claims, facts), file).toEqual([]);
+      }
+      if (task !== 'analyst.read' && task !== 'analyst.revise') continue;
+      const { check } = await analystOver(about);
+      if (task === 'analyst.revise') check('read', { insights: recordOf(about, 'The insights of this run') });
+      expect(check(task === 'analyst.read' ? 'read' : 'revise', answer).problems, file).toEqual([]);
+    }
+    expect(limited).toBeGreaterThan(0);
   });
 
   it('wait for a person: none is graded in the repository without one', async () => {

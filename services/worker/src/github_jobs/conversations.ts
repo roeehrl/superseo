@@ -10,7 +10,7 @@ import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { RepositoryToRead } from './reading.ts';
-import { byItsPeople, type Thread, wholeShape } from './threads.ts';
+import { byItsPeople, type LookAt, type Thread } from './threads.ts';
 
 const hourMs = 3_600_000;
 const extractMost = 8_000;
@@ -72,15 +72,11 @@ async function knownOf({ ctx, org_id, product_id }: RepositoryToRead, keys: read
 }
 
 /** It is over, or a member who is no bot said something on it. */
-async function isAnswered({ ask, repository }: RepositoryToRead, thread: Thread): Promise<boolean> {
+async function isAnswered(look: LookAt, thread: Thread): Promise<boolean> {
   if (thread.state !== 'open' || thread.is_answered === true) return true;
   // The reviews of a pull request are not in the number of its comments.
   if (thread.comments === 0 && thread.kind !== 'pull_request') return false;
-  const whole = await ask(
-    thread.kind === 'discussion' ? 'discussion.get' : 'issue.get',
-    { repository, number: thread.number },
-    wholeShape,
-  );
+  const whole = await look(thread);
   return whole === null || byItsPeople(whole.comments).length > 0;
 }
 
@@ -172,7 +168,11 @@ async function end({ ctx, org_id }: RepositoryToRead, open: OpenOne): Promise<vo
 }
 
 /** `threads`: those that changed since the last reading. */
-export async function followConversations(at: RepositoryToRead, threads: readonly Thread[]): Promise<void> {
+export async function followConversations(
+  at: RepositoryToRead,
+  threads: readonly Thread[],
+  look: LookAt,
+): Promise<void> {
   const { ctx, org_id, repository } = at;
   const theirs = threads.filter((thread) => thread.is_outside && !thread.author_is_bot);
   if (theirs.length === 0) return;
@@ -190,12 +190,12 @@ export async function followConversations(at: RepositoryToRead, threads: readonl
   for (const thread of theirs) {
     const one = known.get(keyOf(thread));
     if (one !== undefined) {
-      if (one.is_open && (await isAnswered(at, thread))) await end(at, one);
+      if (one.is_open && (await isAnswered(look, thread))) await end(at, one);
       continue;
     }
     // A pull request of somebody who had one merged before is the review's, and no conversation to answer.
     if (thread.kind === 'pull_request' && !isFirst(thread)) continue;
-    if (Date.parse(thread.created_at) <= from || (await isAnswered(at, thread))) continue;
+    if (Date.parse(thread.created_at) <= from || (await isAnswered(look, thread))) continue;
     await add(at, thread);
   }
 }

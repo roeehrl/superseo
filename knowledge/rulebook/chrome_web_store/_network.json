@@ -4,7 +4,7 @@
   "name": "Chrome Web Store",
   "url": "https://chromewebstore.google.com",
   "hosts": ["chromewebstore.google.com"],
-  "listen_route": "none",
+  "listen_route": "api",
   "post_route": "by_hand",
   "reply_route": "by_hand",
   "text_tier": "draft_ok",

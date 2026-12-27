@@ -519,7 +519,13 @@ describe('through the host', () => {
   afterAll(() => setting.database.drop());
   const ask = (method: string, args: unknown) =>
     setting.drive(
-      setting.host.read(codonic.id, { provider: 'store_rank_vendor', connection_id: null, method, args }),
+      setting.host.read(codonic.id, {
+        provider: 'store_rank_vendor',
+        connection_id: null,
+        method,
+        args,
+        onRaw: () => {},
+      }),
     );
 
   test('nothing of what others ordered is kept in the files of the one who asks', async () => {

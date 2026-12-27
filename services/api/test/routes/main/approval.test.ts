@@ -880,6 +880,21 @@ describe('approval.send_back', () => {
   });
 });
 
+describe('a reply that the maintainer wrote over', () => {
+  test('waits for their yes once that is asked for', async () => {
+    const own = await createPlaces(app);
+    const task = await own.task({
+      kind: 'oss.issue_reply',
+      state: 'needs_person',
+      queue_group: 'unblock',
+    });
+    const { version } = await own.text({ task_id: task.id });
+    const asked = await app.as.member.call('approval.request', { draft_version_id: version.id });
+    expect(asked).toMatchObject({ status: 'pending_approval' });
+    expect(await app.find('tasks', task.id)).toMatchObject({ state: 'needs_person', queue_group: 'approve' });
+  });
+});
+
 describe('approval.cancel', () => {
   test('withdraws a request, and its draft is ready again', async () => {
     const own = await createPlaces(app);

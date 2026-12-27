@@ -9,19 +9,19 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 9 | 2 | 7 | 9 of 36 written to, 2 of 12 written to |  | too few | mailbox | 2027-01-11 | 2027-01-12 | no | 1 of the 9 is an out-of-office, 1 is an unsubscribe"
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 9 | 2 | 7 |  |  | too few | The outreach mailbox | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | what the replies say |  |  |  |  |  | not compared | a mechanism check | 2027-01-11 | 2027-01-11 | no | 9 of the 36 studios that were written to answered: 7 with interest, 1 out-of-office, 1 asked us to stop. In the window before, 2 of 12 answered"
+      },
+      {
+        "name": "The insight that a person disputes, with their objection",
+        "text": "{\n \"id\": \"15160000-0000-4000-8000-000000000001\",\n \"surface\": \"outreach\",\n \"kind\": \"mechanism\",\n \"sentence\": \"Nine studios answered with interest.\",\n \"confidence\": \"fact\",\n \"confidence_reason\": \"The replies were counted in the mailbox.\",\n \"state\": \"disputed\",\n \"objection\": \"One of these is an out-of-office and one asked us to stop. That is not interest.\"\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
-      },
-      {
-        "name": "Earlier insights",
-        "text": "[\n {\n  \"id\": \"15160000-0000-4000-8000-000000000001\",\n  \"statement\": \"Nine of 36 studios answered with interest.\",\n  \"state\": \"disputed\",\n  \"objection\": \"One of these is an out-of-office and one asked us to stop. That is not interest.\"\n }\n]"
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"replies_split\",\n  \"surface\": \"outreach\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"There were {now} replies, one of them automatic and one an unsubscribe.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Read in the mailbox.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"replies_split\",\n  \"campaign_id\": null,\n  \"surface\": \"outreach\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"There were {now} replies. One of them is automatic and one asks us to stop, so the others alone show interest.\",\n  \"slots\": [\n   {\n    \"slot\": \"now\",\n    \"row\": \"m1\",\n    \"value\": \"now\"\n   }\n  ],\n  \"rows\": [\n   \"m1\",\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Each reply was read in the mailbox. The objection is right: the earlier insight counted all of them as interest.\",\n  \"other_explanations\": [],\n  \"replaces_id\": \"15160000-0000-4000-8000-000000000001\",\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

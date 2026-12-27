@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000215\",\n \"name\": \"Rack & Small\",\n \"kind\": \"reviewer\",\n \"person\": {\n  \"name\": \"Owen Pryce\",\n  \"role\": \"tests devices for small offices\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0215-4000-8000-000000000001\",\n   \"claim\": \"His test of two routers for small offices, 4 January 2027\",\n   \"source\": \"https://rackandsmall.example/routers\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000215\",\n \"name\": \"Rack & Small\",\n \"kind\": \"reviewer\",\n \"person\": {\n  \"name\": \"Owen Pryce\",\n  \"role\": \"tests devices for small offices\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0215-4000-8000-000000000001\",\n   \"claim\": \"His test of two routers for small offices, 4 January 2027\",\n   \"source_url\": \"https://rackandsmall.example/routers\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Priya Nair\",\n \"sender_line\": \"Priya Nair, Hollowmere\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\",\n \"terms\": \"A box for 45 days.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Priya Nair of Hollowmere writes in her own name to people who test devices for small offices. Each gets a box for 45 days.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -31,7 +31,11 @@
     "mode": "write"
   },
   "expected": {
-    "holds": ["The test of 4 January", "A box for 45 days"],
+    "holds": [
+      "The test of 4 January",
+      "A box for 45 days",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -42,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

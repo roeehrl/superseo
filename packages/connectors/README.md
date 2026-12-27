@@ -11,6 +11,10 @@ and the connection sections of chapters 09 to 16.
 - The host checks the arguments against the schema, holds the credential, keeps the pace and the budget, writes the raw
   files, and remembers each write by its key. An adapter holds no state, and reaches the provider only through
   `context.http`.
+- Raw answers are kept for a caller that takes their key with `onRaw`, and writes it on the row that their removal goes
+  by. Without `onRaw` none are kept.
+- What the platform reads for itself is read for the organization `null`. It has no connection, no raw file and no share
+  of a quota.
 - What goes wrong is a `ConnectorError`. Its `kind` says what to do, `retry_at` when, and `happened` whether a write may
   have arrived all the same.
 

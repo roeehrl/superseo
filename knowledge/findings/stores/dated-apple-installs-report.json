@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "`INSTALLS` report type stopped generating on 2026-11-04, \"no replacement\""
+      "quote": "As of November 4, 2026, Apple no longer generates new INSTALLS reports, but you can still download historical reports. There's no replacement report type."
     }
   ]
 }

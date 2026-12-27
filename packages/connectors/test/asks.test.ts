@@ -5,12 +5,15 @@
  */
 import type { ApiCaller } from '@superseo/api-contract/ports';
 import { type Build, createBuild } from '@superseo/testing/builders/build';
+import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { codonic, tidewater } from '@superseo/testing/world';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { z } from 'zod';
 import type { Connector } from '../src/core/adapter.ts';
 import { ConnectorError } from '../src/core/errors.ts';
+import { formerNamesOf, withFormerNames } from '../src/core/former-names.ts';
 import { loadConnectors } from '../src/core/load.ts';
 import { createConnectorPort } from '../src/core/port.ts';
 import { consentConnector, keyConnector } from './sample.ts';
@@ -32,11 +35,18 @@ const sites: Connector = {
 let setting: Setting;
 let build: Build;
 beforeAll(async () => {
-  setting = await createSetting([sites, consentConnector, real('indexnow'), real('nimerpay')]);
+  setting = await createSetting([
+    sites,
+    consentConnector,
+    real('indexnow'),
+    real('nimerpay'),
+    real('web_search'),
+  ]);
   build = createBuild(setting.database.owner, setting.clock);
 });
 afterAll(() => setting.database.drop());
 
+const owner = (text: string) => setting.database.pool('superseo_owner').query(text);
 const caught = (work: Promise<unknown>): Promise<ConnectorError> =>
   setting.drive(work).then(
     () => Promise.reject(new Error('It did not fail')),
@@ -150,6 +160,73 @@ describe('which operations are about what a person chose', () => {
       expect(silent).toEqual([]);
     },
   );
+
+  test('an operation is held to the choice under its former name as under its present one', async () => {
+    const connector = real('github');
+    const { reads, writes } = formerNamesOf('github');
+    const none = connector.resources?.none ?? [];
+    const ran: string[] = [];
+    const all = <One extends { args: unknown }>(kind: Readonly<Record<string, One>>) =>
+      Object.fromEntries(
+        Object.entries(kind).map(([name, one]) => [
+          name,
+          { ...one, args: z.any(), answer: z.any(), repeat: 'safe', run: async () => void ran.push(name) },
+        ]),
+      );
+    const github = withFormerNames({
+      ...connector,
+      connect: { kind: 'key' },
+      reads: all(connector.reads),
+      writes: all(connector.writes),
+    } as unknown as Connector);
+    const own = await createSetting([github, sites]);
+    try {
+      const { external_id } = await buildConnection(createBuild(own.database.owner, own.clock), {
+        org_id: orgId,
+        provider: 'github',
+        state: 'healthy',
+        credential_kind: 'app_installation',
+        credential_place: 'provider_apps',
+        external_id: 'installation-1',
+        can_write: true,
+        selected_resources: ['codonic/pad'],
+        granted_resources: JSON.stringify([
+          { ref: 'codonic/pad', name: 'pad' },
+          { ref: 'codonic/books', name: 'books' },
+        ]),
+      });
+      const { id: connection_id } = await own.inOrg(({ trx }) =>
+        trx
+          .selectFrom('connections')
+          .select('id')
+          .where('external_id', '=', external_id)
+          .executeTakeFirstOrThrow(),
+      );
+      own.apps.set('github@', app('{}'));
+      const outcome = (work: Promise<unknown>) =>
+        own.drive(work).then(
+          () => 'ran',
+          (error: ConnectorError) => error.kind,
+        );
+      const args = { repository: 'codonic/books', thread: { repository: 'codonic/books' } };
+      expect(Object.keys(reads)).toContain('search.issues');
+      for (const [before, now] of Object.entries(reads)) {
+        const ask = (method: string) =>
+          outcome(own.host.read(orgId, { provider: 'github', connection_id, method, args }));
+        expect([before, await ask(before)]).toEqual([before, await ask(now)]);
+        if (none.includes(now)) expect([before, await ask(before)]).toEqual([before, 'ran']);
+      }
+      for (const [before, now] of Object.entries(writes)) {
+        const ask = (method: string) =>
+          outcome(own.host.write(orgId, { connection_id, method, args, key: `a-${method}` }));
+        expect([before, await ask(before)]).toEqual([before, await ask(now)]);
+      }
+      expect(ran).toContain('search_discussions');
+      expect(ran).not.toContain('repository');
+    } finally {
+      await own.database.drop();
+    }
+  });
 
   test('a public repository that was never granted is read, and one that was granted and not chosen is not', async () => {
     const id = await connect();
@@ -284,6 +361,134 @@ describe('whether an access has ended', () => {
   });
 });
 
+describe('what the platform reads for itself', () => {
+  const nobody = '00000000-0000-0000-0000-000000000000';
+  const request = {
+    provider: 'web_search',
+    connection_id: null,
+    method: 'search',
+    args: { query: 'collaborative code pads', limit: 5 },
+  };
+  const results = () => ({
+    type: 'search',
+    query: { original: 'collaborative code pads', more_results_available: false },
+    web: {
+      type: 'search',
+      results: [{ title: 'Pads', url: 'https://forum.example/a', description: 'Of code' }],
+    },
+  });
+  const used = async () =>
+    (
+      await owner(`select org_id, answer from idempotency_keys
+        where caller = 'connector-use' and key like 'web_search@%'`)
+    ).rows;
+
+  test('is answered, and is the use of no organization', async () => {
+    setting.apps.set('web_search@', app('marker-search-key'));
+    setting.provider(results);
+    // By the number that some callers still give, and by none.
+    for (const reader of [null, nobody]) {
+      const { answer } = await setting.drive(setting.host.read(reader, request));
+      expect(answer).toMatchObject({ results: [{ url: 'https://forum.example/a' }] });
+    }
+    expect(setting.asked).toHaveLength(2);
+    expect(await used()).toEqual([]);
+    await setting.drive(setting.host.read(orgId, request));
+    expect(await used()).toEqual([{ org_id: orgId, answer: { used: 1 } }]);
+    // The refusal is that of the provider, and no fault of ours in its place.
+    setting.provider(() => status(500));
+    expect((await caught(setting.host.read(null, request))).kind).toBe('unavailable');
+    expect(setting.faults).toEqual([]);
+  });
+
+  test('leaves no raw file, which nothing would remove', async () => {
+    const keys: string[] = [];
+    const onRaw = ({ key }: { key: string }) => void keys.push(key);
+    setting.provider(results);
+    await setting.drive(setting.host.read(null, { ...request, keep_raw: true, onRaw }));
+    expect(keys).toEqual([]);
+  });
+
+  test('goes over no connection', async () => {
+    const id = await connect();
+    setting.asked.length = 0;
+    const over = { provider: 'x', connection_id: id, method: 'search', args: { words: 'seo' } };
+    expect((await caught(setting.host.read(null, over))).kind).toBe('invalid');
+    expect(setting.asked).toEqual([]);
+  });
+});
+
+test('raw answers are kept for who takes their key, and for nobody else', async () => {
+  const id = await connect();
+  setting.provider(() => ({ posts: [], next: null }));
+  const put = vi.spyOn(setting.files, 'put');
+  expect(await search(id, 'seo')).toMatchObject({ raw: null });
+  expect(await search(id, 'seo', { keep_raw: true })).toMatchObject({ raw: null });
+  const keys: string[] = [];
+  const onRaw = ({ key }: { key: string }) => void keys.push(key);
+  await search(id, 'seo', { onRaw, keep_raw: false });
+  expect(put).not.toHaveBeenCalled();
+  const { raw } = (await search(id, 'seo', { onRaw })) as { raw: { key: string } };
+  expect(keys).toEqual([raw.key]);
+  put.mockRestore();
+});
+
+describe('what cannot be written down after an answer', () => {
+  /** The table takes nothing of this caller, as when the organization is deleted meanwhile. */
+  const blocked = async (work: () => Promise<void>) => {
+    await owner(`alter table idempotency_keys
+      add constraint no_use check (caller <> 'connector-use') not valid`);
+    await owner(`alter table connections add constraint no_last_use
+      check (last_used_at is null or last_used_at < '2027-01-01') not valid`);
+    setting.faults.length = 0;
+    try {
+      await work();
+    } finally {
+      await owner('alter table idempotency_keys drop constraint no_use');
+      await owner('alter table connections drop constraint no_last_use');
+    }
+  };
+
+  test('fails no read, and is told to the log', async () => {
+    setting.apps.set('web_search@', app('marker-search-key'));
+    const id = await connect();
+    await blocked(async () => {
+      setting.provider(() => ({
+        type: 'search',
+        query: { original: 'pads', more_results_available: false },
+      }));
+      const request = {
+        provider: 'web_search',
+        connection_id: null,
+        method: 'search',
+        args: { query: 'pads', limit: 5 },
+      };
+      const { answer } = await setting.drive(setting.host.read(orgId, request));
+      expect(answer).toMatchObject({ results: [] });
+      setting.provider(() => ({ posts: [], next: null }));
+      expect((await search(id, 'seo')).answer).toEqual([]);
+      expect(setting.faults).toEqual([
+        'The use of a quota could not be written down',
+        'The last use of a connection could not be written down',
+      ]);
+    });
+  });
+
+  test('makes no write one of which nobody knows the outcome', async () => {
+    const id = await connect();
+    setting.provider(() => ({ id: 'made' }));
+    const post = { connection_id: id, method: 'post', args: { text: 'Hello' }, key: 'a-post-that-went-out' };
+    await blocked(async () => {
+      expect(await setting.host.write(orgId, post)).toMatchObject({
+        answer: { id: 'made' },
+        repeated: false,
+      });
+    });
+    expect(await setting.host.write(orgId, post)).toMatchObject({ answer: { id: 'made' }, repeated: true });
+    expect(setting.asked).toHaveLength(1);
+  });
+});
+
 describe('a write with no connection', () => {
   test('goes to a public source once for its key', async () => {
     const { host, asked } = setting;
@@ -315,7 +520,10 @@ describe('a write with no connection', () => {
       needs_card: false,
     };
     expect((await caught(host.write(orgId, request))).kind).toBe('not_connected');
-    apps.set('nimerpay@', app('marker-payment-key'));
+    apps.set(
+      'nimerpay@',
+      app(JSON.stringify({ api_key: 'marker-payment-key', api_host: 'api.payments.example' })),
+    );
     setting.provider(() => status(500));
     expect(await caught(host.write(orgId, request))).toMatchObject({ kind: 'unavailable' });
     setting.provider(() => over);
@@ -323,7 +531,7 @@ describe('a write with no connection', () => {
     expect(asked).toMatchObject([
       {
         method: 'DELETE',
-        url: 'https://api.nimerpay.com/v1/customers/cus_1/subscription',
+        url: 'https://api.payments.example/v1/customers/cus_1/subscription',
         token: 'marker-payment-key',
       },
     ]);

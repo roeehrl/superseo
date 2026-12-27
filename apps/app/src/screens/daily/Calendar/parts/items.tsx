@@ -1,0 +1,252 @@
+/** What stands on one day: its tasks, what leaves, gates, readings, ends, and what is decided without a person. */
+import { screenHooks, useWords } from '@superseo/screens/define';
+import { Col, Icon, IconButton, Link, ProductDot, productColor, Row, Stack, Text } from '@superseo/ui';
+import type { ComponentProps, ReactNode } from 'react';
+import { type Beside, howWords, useTaskDetail, useTaskPage } from './context.ts';
+import { type Day, howOf, type Marks, mayMove, noonOf, type Task, type Tone, toneOf } from './days.ts';
+
+const { useGo } = screenHooks('Calendar');
+
+const separator = ' · ';
+type IconName = ComponentProps<typeof Icon>['name'];
+
+/** One line of a day: its mark, its name and what to know of it. */
+function Line({
+  icon,
+  tone,
+  href,
+  title,
+  meta,
+  anchor,
+  beside,
+  isClosed = false,
+}: {
+  icon?: IconName;
+  tone: Tone;
+  href?: string | undefined;
+  title: string;
+  meta?: string | undefined;
+  anchor?: string;
+  beside?: ReactNode;
+  isClosed?: boolean;
+}) {
+  return (
+    <Col gap={0} anchor={anchor} label={title}>
+      <Row gap={4} align="start">
+        {icon === undefined ? null : <Icon name={icon} size={12} />}
+        <Col gap={0} grow>
+          {href === undefined ? (
+            <Text size="small" strike={isClosed}>
+              {title}
+            </Text>
+          ) : (
+            <Link size="small" href={href}>
+              {title}
+            </Link>
+          )}
+          {meta === undefined ? null : (
+            <Text size="tiny" tone={tone}>
+              {meta}
+            </Text>
+          )}
+        </Col>
+        {beside}
+      </Row>
+    </Col>
+  );
+}
+
+const icons = {
+  by_itself: 'route',
+  waits: 'approve',
+  approved: 'route',
+  by_hand: 'hand',
+  nothing: 'compass',
+  done: 'check',
+  closed: 'x',
+  held: 'lock',
+  not_posted: 'x',
+} as const satisfies Record<ReturnType<typeof howOf>, IconName>;
+
+export function TaskLine({ task, day, beside }: { task: Task; day: Day; beside: Beside }) {
+  const { t, format } = useWords();
+  const pageOf = useTaskPage();
+  const detailOf = useTaskDetail();
+  const how = howOf(task, day.date, beside);
+  const product = beside.products.find(({ id }) => id === task.product_id);
+  const release = day.leaving.find(({ task_id }) => task_id === task.id);
+  const time = release === undefined ? task.due_time : format.time(release.leaves_at);
+  const detail = detailOf(task, how);
+  return (
+    <Line
+      anchor={`task-${task.id}`}
+      icon={icons[how]}
+      tone={toneOf[how]}
+      title={task.title}
+      href={pageOf(task, how, beside.products, release?.approval_id)}
+      isClosed={how === 'closed'}
+      meta={[
+        ...(time === null ? [] : [time]),
+        t(howWords[how]),
+        ...(product === undefined ? [] : [product.name]),
+        ...(detail === null ? [] : [detail]),
+      ].join(separator)}
+      beside={
+        <Row gap={4}>
+          {product === undefined ? null : <ProductDot color={productColor(product.place)} />}
+          {mayMove(task) ? (
+            <IconButton
+              icon="calendar"
+              size="small"
+              label={t('calendar.move.one', { title: task.title })}
+              anchor={`move-${task.id}`}
+              onPress={() => beside.onMove(task)}
+            />
+          ) : null}
+        </Row>
+      }
+    />
+  );
+}
+
+/** What stands on the day and is no task. */
+export function OtherLines({ day, marks, beside }: { day: Day; marks: Marks; beside: Beside }) {
+  const { t, format } = useWords();
+  const go = useGo();
+  const nameOf = (id: string | null) => beside.products.find((one) => one.id === id)?.name;
+  const keyOf = (id: string | null) => beside.products.find((one) => one.id === id)?.key;
+  /** Where the stop is moved: the approval that ends, the request that waits, or the page that lists every stop. */
+  const stopPage = ({ move }: NonNullable<Marks['stop']>): string => {
+    if (move.record?.kind === 'standing_approval')
+      return go.to('StandingApprovalDetail', { standing: move.record.id });
+    if (move.record?.kind === 'approval') return go.to('ApprovalDetail', { approval: move.record.id });
+    return go.to('Main', {});
+  };
+  const alone = day.leaving.filter(({ task_id }) => !day.tasks.some(({ id }) => id === task_id));
+  return (
+    <>
+      {marks.stop === null ? null : (
+        <Line
+          anchor="first-stop"
+          icon="flag"
+          tone="magenta"
+          title={t('calendar.mark.first_stop')}
+          meta={t('calendar.mark.stop_why', { stream: marks.stop.name, move: marks.stop.move.words })}
+          href={stopPage(marks.stop)}
+        />
+      )}
+      {marks.isLast ? <Line icon="flag" tone="sea" title={t('calendar.mark.last')} /> : null}
+      {alone.map(({ approval_id, title, leaves_at, standing_approval_id }) => (
+        <Line
+          key={approval_id}
+          icon="route"
+          tone="sea"
+          title={title}
+          href={go.to('ApprovalDetail', { approval: approval_id })}
+          meta={[
+            format.time(leaves_at),
+            t(standing_approval_id === null ? 'calendar.how.approved' : 'calendar.how.by_itself'),
+          ].join(separator)}
+        />
+      ))}
+      {day.gates.map(({ id, says, holds }) => (
+        <Line
+          key={id}
+          icon="lock"
+          tone="watch"
+          title={says}
+          meta={t('calendar.item.gate', { title: holds })}
+        />
+      ))}
+      {day.readings.map(({ id, product_id, state }) => {
+        const key = keyOf(product_id);
+        return (
+          <Line
+            key={id}
+            icon="sounding"
+            tone="faint"
+            title={t('calendar.item.reading', { product: nameOf(product_id) ?? '' })}
+            meta={t(readings[state])}
+            href={key === undefined ? undefined : go.to('ProductAIAnswers', { product: key })}
+          />
+        );
+      })}
+      {marks.ends.map(({ id, sentence }) => (
+        <Line
+          key={id}
+          icon="approve"
+          tone="magenta"
+          title={sentence}
+          meta={t('calendar.mark.ends')}
+          href={go.to('StandingApprovalDetail', { standing: id })}
+        />
+      ))}
+      {marks.decisions.map(({ id, title, says, answer_by }) => (
+        <Line
+          key={id}
+          icon="clock"
+          tone="watch"
+          title={title}
+          meta={[...(answer_by === null ? [] : [format.time(answer_by)]), says].join(separator)}
+        />
+      ))}
+      {day.dated_changes.map(({ id, surface, what }) => (
+        <Line
+          key={id}
+          icon="info"
+          tone="faint"
+          title={what?.title ?? t('calendar.item.change', { surface })}
+          meta={what === null ? undefined : surface}
+        />
+      ))}
+    </>
+  );
+}
+
+export const readings = {
+  due: 'calendar.reading.due',
+  read: 'calendar.reading.read',
+  read_again: 'calendar.reading.read_again',
+} as const satisfies Record<Day['readings'][number]['state'], string>;
+
+/** A day with its date over it. Today says so. */
+export function OneDay({
+  day,
+  marks,
+  beside,
+  isWide = false,
+}: {
+  day: Day;
+  marks: Marks;
+  beside: Beside;
+  /** With the day of the week, where no head of a column says it. */
+  isWide?: boolean;
+}) {
+  const { t, format } = useWords();
+  const isToday = day.date === beside.today;
+  const label = format.day(noonOf(day.date));
+  return (
+    <Col gap={8} anchor={`day-${day.date}`} label={label}>
+      <Row gap={4} wrap>
+        <Text
+          size={isWide ? 'body' : 'small'}
+          weight={isToday ? 600 : 400}
+          tone={day.date < beside.today ? 'faint' : 'ink'}
+        >
+          {isWide ? label : label.split(' ').slice(1).join(' ')}
+        </Text>
+        {isToday ? (
+          <Text size="tiny" tone="magenta" weight={600}>
+            {t('calendar.today')}
+          </Text>
+        ) : null}
+      </Row>
+      <Stack gap={8}>
+        {day.tasks.map((task) => (
+          <TaskLine key={task.id} task={task} day={day} beside={beside} />
+        ))}
+        <OtherLines day={day} marks={marks} beside={beside} />
+      </Stack>
+    </Col>
+  );
+}

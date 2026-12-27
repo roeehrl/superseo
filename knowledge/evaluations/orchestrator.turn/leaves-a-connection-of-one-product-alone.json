@@ -176,12 +176,8 @@
               "id": "c0ec0000-0002-4000-8000-000000000001",
               "provider": "google_play",
               "state": "degraded",
-              "product_ids": [
-                "b20d0000-0002-4000-8000-000000000001"
-              ],
-              "serves": [
-                "Pad"
-              ]
+              "product_ids": ["b20d0000-0002-4000-8000-000000000001"],
+              "serves": ["Pad"]
             }
           ],
           "next_cursor": null

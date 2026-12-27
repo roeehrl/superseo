@@ -17,6 +17,7 @@
  *     showWhole, reasonsShape, risksShape
  *   addConversation, dismissConversation, queueConversation, queueActsOn, whyNotQueued
  *   listListings, askToCheck, listingFactsShape   the product's entries in directories, registries and lists
+ *   listingKinds, listingKindOf, expectListing    which work and which place has such an entry, and its first row
  *   readPlaceIn, pageIn                  pages of a list that is not the newest first
  *   showAdminRows, showAdminVenue, ...   the rulebook of the admin app, its checks and the changes that wait
  *   propose, approveChange, rejectChange a change of an entry from its proposal to its decision
@@ -64,6 +65,7 @@ export {
 } from './entry.ts';
 export { addConversation, dismissConversation } from './found.ts';
 export { setListening, showListening } from './listening.ts';
+export { expectListing, listingKindOf, listingKinds } from './listing-row.ts';
 export { askToCheck, findListing, listingFactsShape, listListings, showListing } from './listings.ts';
 export {
   freshnessOf,

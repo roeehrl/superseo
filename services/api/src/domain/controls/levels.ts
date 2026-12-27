@@ -15,7 +15,7 @@ export const sendingLevelsKey = 'abuse.levels';
 const { source: _chapter, ...counts } = pauseCounts;
 export const firstLevels: SendingLevels = { ...counts, self_pauses: { count: 3, days: 28 } };
 
-async function readSetting(ctx: ReadContext) {
+async function readSetting(ctx: Pick<ReadContext, 'trx'>) {
   const row = await ctx.trx
     .selectFrom('platform_settings')
     .select(['value', 'changed_by', 'changed_at'])
@@ -30,7 +30,7 @@ async function readSetting(ctx: ReadContext) {
   };
 }
 
-export const readSendingLevels = async (ctx: ReadContext): Promise<SendingLevels> =>
+export const readSendingLevels = async (ctx: Pick<ReadContext, 'trx'>): Promise<SendingLevels> =>
   (await readSetting(ctx)).levels;
 
 async function showSendingLevels(ctx: ReadContext) {

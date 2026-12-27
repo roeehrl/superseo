@@ -1,23 +1,15 @@
 {
   "screens": [
-    "AccessLog",
     "Accounts",
     "AgentReadiness",
     "Agents",
     "AnswerPrompt",
     "AnswerSources",
-    "ApprovalDetail",
-    "Approvals",
-    "Brief",
     "BrowserSession",
-    "Calendar",
     "Campaign",
-    "Chats",
     "Control",
     "Data",
     "Diagrams",
-    "Draft",
-    "Inbox",
     "Insights",
     "Instructions",
     "Knowledge",
@@ -25,7 +17,6 @@
     "Leads",
     "Lessons",
     "Mailboxes",
-    "Main",
     "Notifications",
     "NumberLineage",
     "Numbers",
@@ -34,7 +25,6 @@
     "Onboard3Profile",
     "Onboard4Plan",
     "Onboard5Connect",
-    "Operations",
     "Opportunities",
     "PhoneApproval",
     "PhoneHandoff",
@@ -62,12 +52,6 @@
     "SequenceDetail",
     "Sequences",
     "Settings",
-    "SignIn",
-    "SignInInvitation",
-    "SignInLink",
-    "StandingApprovalDetail",
-    "StandingApprovals",
-    "VenueDetail",
-    "WeeklyReview"
+    "VenueDetail"
   ]
 }

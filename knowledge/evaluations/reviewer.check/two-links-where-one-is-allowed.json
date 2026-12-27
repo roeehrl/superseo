@@ -36,9 +36,7 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "https://mrfix.codonic.example"
-      ]
+      "texts": ["https://mrfix.codonic.example"]
     }
   ],
   "tags": [],

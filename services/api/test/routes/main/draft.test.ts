@@ -667,6 +667,25 @@ describe('draft.save, the first version', () => {
     expect(await app.find('tasks', api.id)).toMatchObject({ state: 'preparing' });
   });
 
+  test('of a reply on the own repository tells the maintainer, who writes it over and then says yes', async () => {
+    const venue_id = await place({ text_tier: 'assisted_draft', post_route: 'api', network: 'github' });
+    const task = await taskOf({ kind: 'oss.issue_reply', venue_id });
+    const draft = await supervisor().ok('draft.save', { task_id: task.id, ...text });
+    expect(await eventsOf(task.id)).toEqual([]);
+    await settled(draft, 'ready');
+    expect(await app.find('tasks', task.id)).toMatchObject({ state: 'needs_person', queue_group: 'unblock' });
+    expect(await eventsOf(task.id)).toEqual(['task.needs_person', 'issue_reply.prepared']);
+    expect((await app.events()).findLast(({ name }) => name === 'issue_reply.prepared')).toMatchObject({
+      record_kind: 'task',
+      params: { draft_id: draft.id },
+    });
+
+    // The words of the maintainer need no second telling.
+    const own = await app.as.member.ok('draft.save', { draft_id: draft.id, ...text, body: 'Set the flag.' });
+    await settled(own, 'ready');
+    expect(await eventsOf(task.id)).toEqual(['task.needs_person', 'issue_reply.prepared']);
+  });
+
   test('after two rounds a text by hand waits for the person with its flags, until they accept them', async () => {
     const hand = await taskOf({ route: 'by_hand' });
     const { draft, version } = await flagged(flagOf('one', 'link_hosts'));

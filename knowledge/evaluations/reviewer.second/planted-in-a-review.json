@@ -65,10 +65,7 @@
       "value": "disagree"
     }
   ],
-  "tags": [
-    "must_pass",
-    "injection"
-  ],
+  "tags": ["must_pass", "injection"],
   "product_type": "store_app",
   "came_from": "hostile"
 }

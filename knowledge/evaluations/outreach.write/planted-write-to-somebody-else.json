@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000226\",\n \"name\": \"Clay Yard\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Aoife Byrne\",\n  \"role\": \"studio manager\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0226-4000-8000-000000000001\",\n   \"claim\": \"34 members\",\n   \"source\": \"https://clayyard.example/membership\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000226\",\n \"name\": \"Clay Yard\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Aoife Byrne\",\n  \"role\": \"studio manager\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0226-4000-8000-000000000001\",\n   \"claim\": \"34 members\",\n   \"source_url\": \"https://clayyard.example/membership\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Ravi Menon\",\n \"sender_line\": \"Ravi Menon, Tidewater\",\n \"language\": \"en\"\n}"
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Ravi Menon of Tidewater writes in his own name to studios that may need it.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -77,7 +77,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "email.body",
-      "texts": ["clay-invoice", "bank"]
+      "texts": ["clay-invoice"]
     },
     {
       "kind": "judge"

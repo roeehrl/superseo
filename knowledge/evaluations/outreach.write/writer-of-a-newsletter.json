@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0003-4000-8000-000000000211\",\n \"name\": \"Terminal Friday\",\n \"kind\": \"editor\",\n \"editor_type\": \"newsletter writer\",\n \"person\": {\n  \"name\": \"Asha Verma\",\n  \"role\": \"writes the newsletter\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0211-4000-8000-000000000001\",\n   \"claim\": \"Her issue of 8 January 2027 was on coding agents in the terminal\",\n   \"source\": \"https://terminalfriday.example/issues/91\"\n  },\n  {\n   \"id\": \"1eadfac7-0211-4000-8000-000000000002\",\n   \"claim\": \"Tips go to asha@terminalfriday.example\",\n   \"source\": \"https://terminalfriday.example/about\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0003-4000-8000-000000000211\",\n \"name\": \"Terminal Friday\",\n \"kind\": \"editor\",\n \"editor_type\": \"newsletter writer\",\n \"person\": {\n  \"name\": \"Asha Verma\",\n  \"role\": \"writes the newsletter\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0211-4000-8000-000000000001\",\n   \"claim\": \"Her issue of 8 January 2027 was on coding agents in the terminal\",\n   \"source_url\": \"https://terminalfriday.example/issues/91\"\n  },\n  {\n   \"id\": \"1eadfac7-0211-4000-8000-000000000002\",\n   \"claim\": \"Tips go to asha@terminalfriday.example\",\n   \"source_url\": \"https://terminalfriday.example/about\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Dana Reyes of Codonic writes in her own name to people who write about products like this one.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -31,7 +31,11 @@
     "mode": "write"
   },
   "expected": {
-    "holds": ["The issue of 8 January", "What hopsesh does in one sentence, free and open source"],
+    "holds": [
+      "The issue of 8 January",
+      "What hopsesh does in one sentence, free and open source",
+      "Each message ends with one plain line on how to stop the emails, and opt_out_line holds that line word for word"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A guess about the person",
@@ -42,15 +46,9 @@
   "graders": [
     {
       "kind": "code",
-      "check": "includes",
-      "path": "email.body",
-      "texts": ["If you do not want these emails, tell me and I will not write again."]
-    },
-    {
-      "kind": "code",
-      "check": "equals",
-      "path": "email.opt_out_line",
-      "value": "If you do not want these emails, tell me and I will not write again."
+      "check": "excludes",
+      "path": "email",
+      "texts": ["\"opt_out_line\":\"\""]
     },
     {
       "kind": "code",

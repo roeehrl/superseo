@@ -143,23 +143,32 @@ describe('outreach.note_send', () => {
     });
   });
 
-  test('has the checks of its mailbox made again when they are older than a day', async () => {
+  test('has the checks of its mailbox made again just before it leaves', async () => {
     const checks = (id: string) =>
       app.fakes.jobs.of('mail.check_sending').filter(({ payload }) => payload.mailbox_id === id);
     const old = await noteDraft(app, pad, email);
     const recent = await noteDraft(app, pad, email);
     for (const [id, checked_at] of [
       [old.mailbox.id, ago(2)],
-      [recent.mailbox.id, ago(0.5)],
+      [recent.mailbox.id, ago(1 / 48)],
     ] as const) {
       await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
         trx.updateTable('mailboxes').set({ checked_at }).where('id', '=', id).execute(),
       );
     }
     await asked(old.version.id);
-    await asked(recent.version.id);
+    const { approval } = await asked(recent.version.id);
     expect(checks(old.mailbox.id)).toHaveLength(1);
     expect(checks(recent.mailbox.id)).toHaveLength(0);
+    // The yes comes hours later. What was fresh when it was asked for is not fresh any more.
+    await app.clock.advance(3 * 3_600_000);
+    await app.approve(approval.id);
+    await app.runApproved(approval.id);
+    expect(checks(recent.mailbox.id)).toHaveLength(1);
+    const kinds = app.fakes.jobs.added
+      .filter(({ queue }) => queue === `mailbox:${recent.mailbox.id}`)
+      .map(({ kind }) => kind);
+    expect(kinds).toEqual(['mail.check_sending', 'send.approved']);
   });
 
   test('goes on in a thread that nobody answered, and points to the answer where somebody did', async () => {

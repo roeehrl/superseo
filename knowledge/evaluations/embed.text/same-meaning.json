@@ -72,10 +72,7 @@
     "key": "meaning-spanish-and-english",
     "input": {
       "job": "Compare the first two texts with the third.",
-      "near": [
-        "No hace falta crear una cuenta.",
-        "You do not need to sign up."
-      ],
+      "near": ["No hace falta crear una cuenta.", "You do not need to sign up."],
       "far": "No hace falta reiniciar el ordenador."
     },
     "expected": {
@@ -187,10 +184,7 @@
     "key": "meaning-crawler-access",
     "input": {
       "job": "Compare the first two texts with the third.",
-      "near": [
-        "The robots file keeps search engines out.",
-        "Crawlers are not allowed to read the site."
-      ],
+      "near": ["The robots file keeps search engines out.", "Crawlers are not allowed to read the site."],
       "far": "The garden robot stops when it reaches the fence."
     },
     "expected": {
@@ -210,10 +204,7 @@
     "key": "meaning-stop-writing",
     "input": {
       "job": "Compare the first two texts with the third.",
-      "near": [
-        "Please take me off your list.",
-        "Do not send me any more of these emails."
-      ],
+      "near": ["Please take me off your list.", "Do not send me any more of these emails."],
       "far": "Please send me the list of files."
     },
     "expected": {

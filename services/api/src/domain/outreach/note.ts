@@ -157,10 +157,11 @@ export async function sendNote(
   ctx: WriteContext,
   { approval_id, payload, leaves_at, product_id }: ApprovedItem<NotePayload>,
 ): Promise<Wire<MainData<'outreach.note_send'>>> {
-  const { draft, payload: now } = await readNote(ctx, payload.draft_version_id);
+  const { draft, mailbox, payload: now } = await readNote(ctx, payload.draft_version_id);
   if (now.to !== payload.to || now.mailbox.id !== payload.mailbox.id) {
     throw refuse.state('for another address by now', 'Ask for it again.', 'outreach.note_send');
   }
+  await checkMailboxAgain(ctx, mailbox);
   await ctx.enqueue({
     kind: 'send.approved',
     payload: { approval_id },

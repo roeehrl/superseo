@@ -333,6 +333,22 @@ describe('an opt-out', () => {
     const { answer: second } = await sorted('unsubscribe', { detail: 'complaint' });
     expect(second.did.mailbox_paused).toBe(true);
     expect((await app.find('mailboxes', world.from.id))?.state).toBe('paused_itself');
+    // The platform is asked to look, with counts alone.
+    const flags = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('abuse_flags')
+        .select(['kind', 'counts', 'level_passed', 'state'])
+        .where('mailbox_id', '=', world.from.id)
+        .execute(),
+    );
+    expect(flags).toEqual([
+      {
+        kind: 'complaints',
+        counts: { complaints_days: 2 },
+        level_passed: { complaints_days: 2 },
+        state: 'open',
+      },
+    ]);
   });
 
   test('anger without an opt-out waits for a reading', async () => {
@@ -417,6 +433,14 @@ describe('a bounce', () => {
 
   test('a policy block pauses the mailbox, and the address is not to blame', async () => {
     const { one, answer } = await bounced('policy_block');
+    const told = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('provider_notices')
+        .select(['provider', 'kind', 'org_id', 'state'])
+        .where('mailbox_id', '=', world.from.id)
+        .execute(),
+    );
+    expect(told).toEqual([{ provider: 'gmail', kind: 'policy_block', org_id, state: 'new' }]);
     expect(answer.did).toMatchObject({ mailbox_paused: true, do_not_contact: [] });
     expect(await app.find('lead_people', one.person.id)).toMatchObject({ email_check: 'unchecked' });
     expect(await health()).toMatchObject([{ policy_blocks: 1 }]);

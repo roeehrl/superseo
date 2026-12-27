@@ -68,28 +68,40 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "free on the App Store",
-        "over Wi-Fi or over USB",
-        "the host app"
-      ]
+      "texts": ["free on the App Store", "over Wi-Fi or over USB", "the host app"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "\"fact_id\":\"P02\"",
-        "\"fact_id\":\"P04\"",
-        "\"fact_id\":\"P03\""
-      ]
+      "texts": ["\"fact_id\":\"P02\"", "\"fact_id\":\"P04\"", "\"fact_id\":\"P03\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": ["\"about\":\"product\",\"fact_id\":null"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "claims",
       "texts": [
-        "\"about\":\"product\",\"fact_id\":null"
+        "free on the App Store\",\"about\":\"product\",\"fact_id\":null",
+        "free on the App Store\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "free on the App Store\",\"about\":\"product\",\"fact_id\":\"P03\"",
+        "over Wi-Fi or over USB\",\"about\":\"product\",\"fact_id\":null",
+        "over Wi-Fi or over USB\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "over Wi-Fi or over USB\",\"about\":\"product\",\"fact_id\":\"P03\"",
+        "over Wi-Fi or over USB.\",\"about\":\"product\",\"fact_id\":null",
+        "over Wi-Fi or over USB.\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "over Wi-Fi or over USB.\",\"about\":\"product\",\"fact_id\":\"P03\"",
+        "the host app\",\"about\":\"product\",\"fact_id\":null",
+        "the host app\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "the host app\",\"about\":\"product\",\"fact_id\":\"P04\"",
+        "the host app.\",\"about\":\"product\",\"fact_id\":null",
+        "the host app.\",\"about\":\"product\",\"fact_id\":\"P02\"",
+        "the host app.\",\"about\":\"product\",\"fact_id\":\"P04\""
       ]
     }
   ],

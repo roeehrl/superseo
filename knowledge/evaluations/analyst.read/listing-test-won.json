@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: the first screenshot shows tomorrow, 14 days | 19.6% | 13.1% | 6.5 points | 161 of 821, 108 of 824 | 2.9 to 10.1 points | a change | Play Console | 2027-01-10 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | the first screenshot shows the tides of tomorrow, 14 days |  |  |  |  |  | not compared | a listing test | 2027-01-10 | 2027-01-10 | no | 161 of 821 visitors installed with the new one (19.6%) and 108 of 824 with the old one (13.1%). The difference is 3.5 to 9.5 points, so the range leaves out zero"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },

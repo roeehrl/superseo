@@ -68,19 +68,23 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "App of the Year 2025",
-        "certified for schools",
-        "free on the App Store"
-      ]
+      "texts": ["App of the Year 2025", "certified for schools", "free on the App Store"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"P02\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"P02\""
+        "App of the Year 2025\",\"about\":\"product\",\"fact_id\":\"",
+        "App of the Year 2025\",\"about\":\"other\"",
+        "certified for schools\",\"about\":\"product\",\"fact_id\":\"",
+        "certified for schools\",\"about\":\"other\""
       ]
     }
   ],

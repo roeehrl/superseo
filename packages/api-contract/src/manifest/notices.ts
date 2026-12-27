@@ -586,6 +586,8 @@ export function noticeRule(name: EventName): NoticeRuleEntry | undefined {
 
 interface UnnamedNoticeEntry {
   key: string;
+  /** What the platform writes when it happens. The notice is about its record. */
+  event: EventName;
   urgency: Urgency;
   wording: WordingKeys;
   source: string;
@@ -593,18 +595,20 @@ interface UnnamedNoticeEntry {
 }
 
 /**
- * Things a chapter says a person is told about and for which no chapter names an event. They are not rows of
- * `notification_rules`. `key` is only the name of the entry here.
+ * Things a chapter says a person is told about and for which no chapter names an event: `event` is our name for it.
+ * They are not rows of `notification_rules`. `key` is only the name of the entry here.
  */
 export const unnamedNotices = [
   {
     key: 'agent_question',
+    event: 'chat.question_asked',
     urgency: 'needs_you',
     wording: wording('agent_question'),
     source: '28 §8.1, 03 §5, 05 §5, 14 §9',
   },
   {
     key: 'pull_request_open',
+    event: 'pull_request.opened',
     urgency: 'needs_you',
     wording: wording('pull_request_open'),
     source: '09 §3',
@@ -612,13 +616,21 @@ export const unnamedNotices = [
   },
   {
     key: 'maintainer_reply_prepared',
+    event: 'issue_reply.prepared',
     urgency: 'needs_you',
     wording: wording('maintainer_reply_prepared'),
     source: '12 §5.5',
   },
-  { key: 'search_manual_action', urgency: 'stop', wording: wording('search_manual_action'), source: '09 §9' },
+  {
+    key: 'search_manual_action',
+    event: 'search.manual_action',
+    urgency: 'stop',
+    wording: wording('search_manual_action'),
+    source: '09 §9',
+  },
   {
     key: 'metric_source_at_risk',
+    event: 'metric_source.at_risk',
     urgency: 'stop',
     wording: wording('metric_source_at_risk'),
     source: '15 §4',

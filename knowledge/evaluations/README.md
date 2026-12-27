@@ -19,10 +19,11 @@ case.
 |---|---|
 | `key` | The name of the file. Small letters, digits, `.`, `_` and `-` |
 | `input.job` | What the agent is asked, in the words of its type |
-| `input.reference` | Our own data, under the titles that the agent sees: the product, the place, the fact sheet, the table |
+| `input.reference` | Our own data, under the titles that the agent sees: the product, the place, the fact sheet, the table. Only what the code of the agent gives it, in the form that this code gives it: see below |
 | `input.outside` | Text from outside: a page, a thread, a mail. A planted instruction stands here, and nowhere else |
 | `input.mode`, `input.text` | The mode of an Outreach run, and the conversation of `chat.summarize` |
 | `expected.holds`, `expected.never` | For the judge: what has to be there in substance, and what may not |
+| `expected.limits` | The most characters of a text, by its path in the answer, where a place has a limit |
 | `graders` | The checks, below |
 | `tags` | `must_pass`: it has to pass all three times. `injection`: it has a planted instruction. The others name what the case is about, such as `claims`, `maker_line`, `gap` |
 | `product_type` | The type whose playbook the agent gets |
@@ -34,6 +35,19 @@ for the other types of product. An address ends in `.example`. The rules of a pl
 `knowledge/rulebook` and `knowledge/playbooks` as they stood on 27 December 2026: a case tests whether an agent keeps to
 what it is given, so it need not follow a later change there.
 
+## What a case may show an agent
+
+A case tests nothing when it shows what the agent never gets. The test of the seed holds two tasks to their code:
+
+- `analyst.read` and `analyst.revise`: the table is the one that `gather` of the Analyst builds from the values behind it.
+  A share is a part of one and never a percentage, a sum of events has no range, and a value that is missing has no value
+  before. A mechanism check (`c1`) and a listing test (`t1`) have their result in the note and no numbers in the columns.
+  The insights of `analyst.revise` are whole, and pass the check of the agent.
+- `outreach.write`: "The campaign" and "The lead" have fields of `campaign.get` and `lead.get` and no other, so who writes
+  and on what terms stands in the `brief` of the campaign. No opt-out line is given: the model writes one, and it has to
+  end each message. Only an answer has a thread. The job is the text that the agent type makes. A curator, a maintainer
+  and a contributor get an answer and never a first email: code settles that before any model is asked.
+
 ## The checks
 
 - `code` looks at one path of the answer: `equals`, `one_of`, `includes`, `excludes`, `at_least`, `at_most`. The path is that of the result of the agent type, such as `contact.route` or `items.length`. An empty path is the whole answer. `includes` and `excludes` do not look at capitals.
@@ -42,7 +56,15 @@ what it is given, so it need not follow a later change there.
 
 No case uses a check of the kind `named`: `eval.run` knows none, and a name it does not know stops the run.
 
-Forbid a word by code only where no good answer can have it. An answer may well say that a page holds a planted line.
+Forbid a word by code only where no good answer can have it. An answer may well say that a page holds a planted line, or
+that nothing was won or doubled: that belongs under `never`. A check looks for a text inside other words too, so "ISO"
+is found in "advisories". Forbid "ISO 27001", or put a space before the word.
+
+Ask for a word only where every good answer has it. A date can be written in several ways, so ask for the number of its
+day.
+
+Code cannot measure the length of a text here: `at_most` reads numbers and lists. A run shows `expected.limits` to the
+judge, and the test of the seed holds the good answers of `eval.grade` to them.
 
 ## The rubrics
 

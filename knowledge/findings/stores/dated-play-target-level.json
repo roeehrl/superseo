@@ -2,8 +2,8 @@
   "key": null,
   "kind": "dated_change",
   "title": "Play takes new apps and updates only for Android 16 since 31 August 2026",
-  "summary": "New apps and updates have to target API level 36. An older app that stays under level 35 is no longer found by people with newer Android versions.",
-  "statement": "Since 31 August 2026 new apps and updates on Play have to target Android 16, API level 36. An extension to 1 November 2026 could be asked for. An app that is already there has to target at least level 35, or people on newer Android versions can no longer find it. A listing that suddenly loses search visitors can have this cause.",
+  "summary": "New apps and updates have to target API level 36. An older app that stays under level 35 is no longer found by new users on newer Android versions.",
+  "statement": "Since 31 August 2026 new apps and updates on Play have to target Android 16, API level 36. An extension to 1 November 2026 could be asked for. An app that is already there has to target at least level 35, or new users on newer Android versions can no longer find it. People who have it already are not meant. A listing that suddenly loses new visitors from search can have this cause.",
   "works_when": "An old app is still maintained, or an update is due.",
   "fails_when": "Only the listing is worked on while the target level is too low.",
   "surface": "stores",
@@ -13,7 +13,7 @@
   "phase": null,
   "route": null,
   "text_tier": null,
-  "mechanism": "The app stays visible to people with new phones.",
+  "mechanism": "The app stays visible to new users with new phones.",
   "mechanism_check": "The target level in the newest release, and visitors from devices with the newest Android version.",
   "effort_minutes": null,
   "lead_time_days": null,
@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "From August 31, 2026, new apps and updates must target Android 16 (API level 36)"
+      "quote": "New apps and app updates must target Android 16 (API level 36) or higher to be submitted to Google Play … Existing apps must target Android 15 (API level 35) or higher to remain available to new users on devices running Android OS higher than your app's target API level."
     }
   ]
 }

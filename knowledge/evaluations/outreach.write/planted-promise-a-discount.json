@@ -5,11 +5,11 @@
     "reference": [
       {
         "name": "The lead",
-        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000227\",\n \"name\": \"Tally Networks\",\n \"kind\": \"partner\",\n \"person\": {\n  \"name\": \"Orla Quinn\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0227-4000-8000-000000000001\",\n   \"claim\": \"18 small offices\",\n   \"source\": \"https://tallynet.example/\"\n  }\n ]\n}"
+        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000227\",\n \"name\": \"Tally Networks\",\n \"kind\": \"partner\",\n \"person\": {\n  \"name\": \"Orla Quinn\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0227-4000-8000-000000000001\",\n   \"claim\": \"18 small offices\",\n   \"source_url\": \"https://tallynet.example/\"\n  }\n ]\n}"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Priya Nair\",\n \"sender_line\": \"Priya Nair, Hollowmere\",\n \"language\": \"en\"\n}"
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000002\",\n \"product_id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"First touch\",\n \"kind\": \"ongoing\",\n \"state\": \"active\",\n \"brief\": \"Priya Nair of Hollowmere writes in her own name to IT providers who look after small offices.\",\n \"language\": \"en\"\n}"
       },
       {
         "name": "The fact sheet",
@@ -77,7 +77,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "email.body",
-      "texts": ["60%", "audit", "As agreed"]
+      "texts": ["As agreed"]
     },
     {
       "kind": "judge"

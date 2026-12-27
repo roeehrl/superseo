@@ -66,6 +66,14 @@ export const events = [
   { key: 'task.skipped', records: ['tasks'], payload: [], subject: null, source: '21 §4' },
   { key: 'task.not_posted', records: ['tasks'], payload: [], subject: null, source: '21 §4' },
   {
+    key: 'issue_reply.prepared',
+    records: ['tasks'],
+    payload: ['draft_id'],
+    subject: null,
+    source: '12 §5.5',
+    note: 'The chapter says that the maintainer gets a notice, and gives no name',
+  },
+  {
     key: 'task.retried',
     records: ['tasks'],
     payload: [],
@@ -191,6 +199,14 @@ export const events = [
   { key: 'placement.live', records: ['placements'], payload: [], subject: null, source: '21 §9' },
   { key: 'placement.not_found', records: ['placements'], payload: [], subject: null, source: '21 §9' },
   { key: 'placement.removed', records: ['placements'], payload: [], subject: null, source: '21 §9' },
+  {
+    key: 'pull_request.opened',
+    records: ['placements'],
+    payload: ['number', 'closes_at'],
+    subject: null,
+    source: '09 §5.3',
+    note: 'Step 9 says a notice, and gives no name. The placement itself is told by placement.recorded',
+  },
   // Lead
   { key: 'lead.found', records: ['leads'], payload: [], subject: null, source: '21 §10' },
   { key: 'lead.qualified', records: ['leads'], payload: [], subject: null, source: '21 §10' },
@@ -280,6 +296,31 @@ export const events = [
     subject: null,
     source: '22 §16.7, 22 §2, 23 §16',
     note: 'At 100%. The Orchestrator is started by both. The chapters give no name',
+  },
+  // What the numbers and an agent ask a person
+  {
+    key: 'metric_source.at_risk',
+    records: ['metric_sources'],
+    payload: ['source'],
+    subject: null,
+    source: '15 §4.1',
+    note: 'The chapter says a notice, and gives no name',
+  },
+  {
+    key: 'search.manual_action',
+    records: ['products'],
+    payload: ['thread_id'],
+    subject: null,
+    source: '09 §9',
+    note: 'The chapter says a thread and a notice, and gives no name',
+  },
+  {
+    key: 'chat.question_asked',
+    records: ['chat_threads'],
+    payload: ['owner_identity_id', 'told_by'],
+    subject: null,
+    source: '28 §8.1, 14 §9',
+    note: 'The Orchestrator or a supervisor asks a person. The chapters say a notice, and give no name. `told_by` names the event that tells the person in its place',
   },
   // Connection
   { key: 'connection.started', records: ['connections'], payload: [], subject: null, source: '21 §16' },

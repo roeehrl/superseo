@@ -175,7 +175,7 @@ test('a read keeps the raw answers first, and says what it cost', async () => {
   const id = await connectKey();
   const posts = [{ id: '1', text: 'a', likes: 1 }];
   setting.provider(() => ({ posts, next: null }));
-  const { answer, raw, cost_micros } = await search(id);
+  const { answer, raw, cost_micros } = await search(id, { onRaw: () => {} });
   expect(answer).toEqual(posts);
   expect(cost_micros).toBe(5_000);
   expect((await row(id)).quota).toEqual({ paid: { month: '2027-01', spent_micros: 5_000 } });

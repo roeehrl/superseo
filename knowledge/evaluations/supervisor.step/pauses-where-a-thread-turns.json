@@ -32,9 +32,7 @@
           "kind": "reply_api",
           "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
           "scope": {
-            "text_kinds": [
-              "community_reply"
-            ]
+            "text_kinds": ["community_reply"]
           },
           "summary": "Replies on Bluesky under our own posts"
         }
@@ -72,9 +70,7 @@
               "kind": "reply_api",
               "venue_id": "e7000000-b9ea-4720-8c2d-a56e7227fd3e",
               "scope": {
-                "text_kinds": [
-                  "community_reply"
-                ]
+                "text_kinds": ["community_reply"]
               },
               "summary": "Replies on Bluesky under our own posts"
             }

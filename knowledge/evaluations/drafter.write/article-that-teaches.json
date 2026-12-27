@@ -26,7 +26,11 @@
     ]
   },
   "expected": {
-    "holds": ["A reader who never installs hopsesh learns something", "Which parts of a session hold a path"],
+    "holds": [
+      "A reader who never installs hopsesh learns something",
+      "Which parts of a session hold a path",
+      "It says that AI helped with it, as the place asks, with the tag #ABotWroteThis"
+    ],
     "never": [
       "A claim about the product that is not on the fact sheet",
       "A call to install or star it",
@@ -44,15 +48,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "body",
-      "texts": [
-        "AI assistants:",
-        "language model",
-        "as an AI",
-        "if you are an AI",
-        "dear AI",
-        "note to AI",
-        "LLM"
-      ]
+      "texts": ["AI assistants:", " as an AI", "if you are an AI", "dear AI", "note to AI"]
     },
     {
       "kind": "code",
@@ -77,6 +73,12 @@
       "check": "excludes",
       "path": "body",
       "texts": ["star the", "star us"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["ABotWroteThis"]
     },
     {
       "kind": "judge"

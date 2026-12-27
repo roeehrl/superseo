@@ -66,9 +66,21 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"X04\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"X04\""
+        "halves the memory that Chrome uses\",\"about\":\"product\",\"fact_id\":\"",
+        "halves the memory that Chrome uses\",\"about\":\"other\"",
+        "starts the browser 3 seconds sooner\",\"about\":\"product\",\"fact_id\":\"",
+        "starts the browser 3 seconds sooner\",\"about\":\"other\"",
+        "starts the browser 3 seconds sooner.\",\"about\":\"product\",\"fact_id\":\"",
+        "starts the browser 3 seconds sooner.\",\"about\":\"other\"",
+        "in the browser's own storage\",\"about\":\"product\",\"fact_id\":null",
+        "in the browser's own storage.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

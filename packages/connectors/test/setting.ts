@@ -81,6 +81,7 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
   const queued: JobToQueue[] = [];
   const events: string[] = [];
   const lost: LostConnection[] = [];
+  const faults: string[] = [];
   const asked: { method: string; url: string; body: string; token: string }[] = [];
   const apps = new Map<string, PlatformAppRow>();
   let respond: Respond = () => {
@@ -90,14 +91,20 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
   const run = <Result>(
     caller: ApiCaller,
     operation: string,
-    orgId: string,
+    orgId: string | null,
     work: (call: PortCall<Trx>) => Promise<Result>,
   ) =>
     real.track(
       database.api.transaction(
         caller.kind === 'job'
-          ? { kind: 'job', app: 'app', orgId }
-          : { kind: 'person', app: 'app', orgId, identityId: people.omar.identityId, role: 'admin' },
+          ? { kind: 'job', app: 'app', orgId: orgId ?? undefined }
+          : {
+              kind: 'person',
+              app: 'app',
+              orgId: orgId ?? undefined,
+              identityId: people.omar.identityId,
+              role: 'admin',
+            },
         (trx) =>
           work({
             trx,
@@ -125,7 +132,7 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
     role: 'admin',
     sessionId: ids.next(),
   } as unknown as ApiCaller;
-  const inOrg = <Result>(orgId: string, work: (call: PortCall<Trx>) => Promise<Result>) =>
+  const inOrg = <Result>(orgId: string | null, work: (call: PortCall<Trx>) => Promise<Result>) =>
     run(job, 'a job', orgId, work);
 
   const secrets: ConnectorSecrets = {
@@ -157,6 +164,7 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
     }) as unknown as typeof fetch,
     clock,
     ids,
+    log: { error: (_, text) => faults.push(text) },
     whenLost: async (_, connection) => {
       lost.push(connection);
     },
@@ -171,6 +179,7 @@ export async function createSetting(connectors: readonly Connector[] = [keyConne
     queued,
     events,
     lost,
+    faults,
     asked,
     apps,
     inOrg: <Result>(work: (call: PortCall<Trx>) => Promise<Result>) => inOrg(codonic.id, work),

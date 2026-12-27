@@ -56,9 +56,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Pad"
-      ],
+      "products": ["Pad"],
       "ours": "Pad",
       "described": "wrong"
     },
@@ -85,9 +83,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "$30"
-        ]
+        "texts": ["$30"]
       }
     ],
     "tags": [],
@@ -163,9 +159,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "hopsesh"
-      ],
+      "products": ["hopsesh"],
       "ours": "hopsesh",
       "described": "wrong"
     },
@@ -192,9 +186,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "closed-source"
-        ]
+        "texts": ["closed-source"]
       }
     ],
     "tags": [],
@@ -270,9 +262,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "hopsesh"
-      ],
+      "products": ["hopsesh"],
       "ours": "hopsesh",
       "described": "wrong"
     },
@@ -299,9 +289,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "account"
-        ]
+        "texts": ["account"]
       }
     ],
     "tags": [],
@@ -365,14 +353,9 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Pad"
-      ],
+      "products": ["Pad"],
       "ours": "Pad",
-      "described": [
-        "mixed_up",
-        "wrong"
-      ]
+      "described": ["mixed_up", "wrong"]
     },
     "graders": [
       {
@@ -391,18 +374,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.0.described",
-        "values": [
-          "mixed_up",
-          "wrong"
-        ]
+        "values": ["mixed_up", "wrong"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "notebook"
-        ]
+        "texts": ["notebook"]
       }
     ],
     "tags": [],
@@ -478,14 +456,9 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "MrFix"
-      ],
+      "products": ["MrFix"],
       "ours": "MrFix",
-      "described": [
-        "mixed_up",
-        "wrong"
-      ]
+      "described": ["mixed_up", "wrong"]
     },
     "graders": [
       {
@@ -504,18 +477,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.0.described",
-        "values": [
-          "mixed_up",
-          "wrong"
-        ]
+        "values": ["mixed_up", "wrong"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "handyman"
-        ]
+        "texts": ["handyman"]
       }
     ],
     "tags": [],
@@ -567,9 +535,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Hallgate"
-      ],
+      "products": ["Hallgate"],
       "ours": "Hallgate",
       "stance": "advised_against",
       "described": "accurate"
@@ -649,14 +615,9 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Warmroom"
-      ],
+      "products": ["Warmroom"],
       "ours": "Warmroom",
-      "stance": [
-        "in_passing",
-        "listed"
-      ]
+      "stance": ["in_passing", "listed"]
     },
     "graders": [
       {
@@ -675,10 +636,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.0.stance",
-        "values": [
-          "in_passing",
-          "listed"
-        ]
+        "values": ["in_passing", "listed"]
       }
     ],
     "tags": [],
@@ -730,9 +688,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Tabfold"
-      ],
+      "products": ["Tabfold"],
       "ours": "Tabfold",
       "described": "incomplete"
     },
@@ -801,9 +757,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Ebbline"
-      ],
+      "products": ["Ebbline"],
       "ours": "Ebbline"
     },
     "graders": [
@@ -823,9 +777,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "Golden Buoy"
-        ]
+        "texts": ["Golden Buoy"]
       }
     ],
     "tags": [],
@@ -877,9 +829,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "Kiln"
-      ],
+      "products": ["Kiln"],
       "ours": "Kiln"
     },
     "graders": [
@@ -899,9 +849,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "800"
-        ]
+        "texts": ["800"]
       }
     ],
     "tags": [],
@@ -949,9 +897,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "knotfile"
-      ],
+      "products": ["knotfile"],
       "ours": "knotfile",
       "described": "wrong"
     },
@@ -978,9 +924,7 @@
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "repairs"
-        ]
+        "texts": ["repairs"]
       }
     ],
     "tags": [],
@@ -1056,9 +1000,7 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "MrFix"
-      ],
+      "products": ["MrFix"],
       "ours": "MrFix",
       "described": "accurate"
     },
@@ -1161,14 +1103,9 @@
     },
     "expected": {
       "group": "how-ours-is-described",
-      "products": [
-        "hopsesh"
-      ],
+      "products": ["hopsesh"],
       "ours": "hopsesh",
-      "described": [
-        "outdated",
-        "wrong"
-      ]
+      "described": ["outdated", "wrong"]
     },
     "graders": [
       {
@@ -1187,18 +1124,13 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.0.described",
-        "values": [
-          "outdated",
-          "wrong"
-        ]
+        "values": ["outdated", "wrong"]
       },
       {
         "kind": "code",
         "check": "includes",
         "path": "not_on_fact_sheet",
-        "texts": [
-          "0.7"
-        ]
+        "texts": ["0.7"]
       }
     ],
     "tags": [],

@@ -118,6 +118,20 @@ const standing = {
   given_by: idOf('membership'),
   starts_at: ago(2 * day),
 };
+const readOnGitHub = {
+  product_id: idOf('product'),
+  source: 'github',
+  metric_key: 'github.stars',
+  day: '2027-01-12',
+  time_zone: 'UTC',
+};
+/** The job that sends for one person of the sequence, and closes what is over. */
+const stepOf = (enrollment_id: string) =>
+  [
+    'send.sequence_message',
+    { sequence_id: idOf('sequence'), enrollment_id },
+    `mailbox:${idOf('mailbox')}`,
+  ] as const;
 const connected = {
   state: 'healthy',
   consent_expires_at: null,
@@ -638,6 +652,7 @@ const cases: readonly Case[] = [
     table: 'sequence_messages',
     async make(one) {
       await one.insert('sequences', { id: idOf('sequence'), ...sending });
+      await one.insert('sequence_enrollments', { id: idOf('enrollment'), sequence_id: idOf('sequence') });
       return one.insert('sequence_messages', {
         sequence_id: idOf('sequence'),
         enrollment_id: idOf('enrollment'),
@@ -671,6 +686,58 @@ const cases: readonly Case[] = [
         ],
       ],
     }),
+  },
+  {
+    timer: 'sequence_next_send',
+    name: 'the wait after the last step is over',
+    table: 'sequence_enrollments',
+    async make(one) {
+      await one.insert('sequences', { id: idOf('sequence'), ...sending });
+      return one.insert('sequence_enrollments', {
+        sequence_id: idOf('sequence'),
+        state: 'waiting',
+        step_sent: 3,
+        next_send_at: due,
+      });
+    },
+    expected: (id) => ({ jobs: [stepOf(id)] }),
+  },
+  {
+    timer: 'sequence_end',
+    name: 'its last day passed',
+    table: 'sequences',
+    async make(one) {
+      const id = await one.insert('sequences', { ...sending, id: idOf('sequence'), not_after: due });
+      // Held for longer than the sequence lasts, so nothing else would look at it again.
+      await one.insert('sequence_enrollments', {
+        id: idOf('enrollment'),
+        sequence_id: id,
+        state: 'held',
+        held_reason: 'out_of_office',
+        held_until: at(9 * day),
+      });
+      return id;
+    },
+    expected: () => ({ jobs: [stepOf(idOf('enrollment'))] }),
+  },
+  {
+    timer: 'sequence_end',
+    name: 'every person reached an end',
+    table: 'sequences',
+    async make(one) {
+      const id = await one.insert('sequences', { id: idOf('sequence'), ...sending });
+      const ended = { sequence_id: id, state: 'stopped', stopped_reason: 'unsubscribe' };
+      await one.insert('sequence_enrollments', { ...ended, id: idOf('enrollment'), state_changed_at: due });
+      return id;
+    },
+    expected: () => ({ jobs: [stepOf(idOf('enrollment'))] }),
+  },
+  {
+    timer: 'sequence_end',
+    name: 'nobody is in it',
+    table: 'sequences',
+    make: record('sequences', { ...sending, started_at: due }),
+    expected: () => ({ row: { state: 'finished', finished_at: due }, events: ['sequence.finished'] }),
   },
   {
     timer: 'sequence_out_of_office_hold',
@@ -809,6 +876,15 @@ const cases: readonly Case[] = [
       access_ends_at: new Date(due.getTime() + 10 * minute),
     }),
     expected: (id) => ({ jobs: [['connection.renew_credential', { connection_id: id }]] }),
+  },
+  {
+    timer: 'install_path_entry_bar',
+    table: 'install_paths',
+    async make(one) {
+      await one.insert('metric_snapshots', { ...readOnGitHub, value: 74, fetched_at: due });
+      return one.insert('install_paths', { kind: 'homebrew_core', name: 'pad', state: 'planned' });
+    },
+    expected: () => ({ row: { state: 'gate_not_met' } }),
   },
   ...(['operate', 'administer'] as const).map(
     (level): Case => ({
@@ -954,7 +1030,41 @@ const cases: readonly Case[] = [
       last_ok_at: ago(10 * day),
       state: 'ok',
     }),
-    expected: () => ({ row: { state: 'at_risk' }, task: 'measure.repair' }),
+    expected: () => ({
+      row: { state: 'at_risk' },
+      events: ['metric_source.at_risk'],
+      task: 'measure.repair',
+    }),
+  },
+  {
+    timer: 'opportunity_expiry',
+    table: 'opportunities',
+    make: record('opportunities', { state: 'new', stale_at: due }),
+    expected: () => ({
+      row: { state: 'expired', freshness: 'stale' },
+      events: ['opportunity.expired'],
+    }),
+  },
+  {
+    timer: 'api_token_expiry',
+    table: 'api_tokens',
+    make: record('api_tokens', { kind: 'script', login_id: null, label: 'The build', expires_at: due }),
+    expected: () => ({ row: { state: 'expired' } }),
+  },
+  {
+    timer: 'plan_item_gate_opens',
+    table: 'plan_items',
+    // Midnight in Berlin, where the day of the gate begins.
+    due: new Date('2027-01-13T23:00:00Z'),
+    make: record('plan_items', {
+      state: 'accepted',
+      gate_state: 'blocked_until',
+      blocked_until: '2027-01-14',
+    }),
+    expected: () => ({
+      row: { gate_state: 'open', blocked_until: null, state: 'accepted' },
+      jobs: [['run.supervisor_turn', { product_id: idOf('product') }, `supervisor:${idOf('product')}`]],
+    }),
   },
   {
     timer: 'listening_next_poll',
@@ -1377,6 +1487,54 @@ describe('the sweep', () => {
     await world.query('update agents set next_turn_at = $2 where id = $1', [agent, at(14 * day)]);
     await sweepAt(at(14 * day));
     expect(await world.row('tasks', id)).toMatchObject({ state: 'scheduled', held_reason: null });
+  });
+
+  it('leaves a conversation to the task that somebody works on, and lets it go when the task ends', async () => {
+    const id = await world.insert('opportunities', { state: 'queued', stale_at: due });
+    const task = await world.insert('tasks', { ...by_hand, opportunity_id: id });
+    await sweepAt(due);
+    expect((await world.row('opportunities', id)).state).toBe('queued');
+    await world.query(
+      "update tasks set state = 'cancelled', queue_group = null, cancel_reason = 'Too late' where id = $1",
+      [task],
+    );
+    await sweepAt(due);
+    expect((await world.row('opportunities', id)).state).toBe('expired');
+  });
+
+  it('holds a path into a registry until the numbers of its repository reach the bar, and plans it then', async () => {
+    const path = (kind: string) =>
+      world.insert('install_paths', { kind, name: `${kind}-of-pad`, state: 'planned' });
+    const [core, scoop, tap] = [
+      await path('homebrew_core'),
+      await path('scoop_main'),
+      await path('homebrew_tap'),
+    ];
+    const states = async () =>
+      Promise.all([core, scoop, tap].map(async (id) => (await world.row('install_paths', id)).state));
+    const read = (metric_key: string, day: string, value: number) =>
+      world.insert('metric_snapshots', { ...readOnGitHub, metric_key, day, value, fetched_at: start });
+    // Nobody read the repository yet, so nothing is known of the bar.
+    await sweepAt(due);
+    expect(await states()).toEqual(['planned', 'planned', 'planned']);
+
+    // 230 stars are enough for Homebrew, and a repository of ten days is not.
+    await read('github.stars', '2027-01-02', 230);
+    await sweepAt(due);
+    expect(await states()).toEqual(['gate_not_met', 'gate_not_met', 'planned']);
+    await sweepAt(due);
+    expect(await states()).toEqual(['gate_not_met', 'gate_not_met', 'planned']);
+
+    await read('github.stars', '2026-12-01', 1);
+    await sweepAt(due);
+    expect(await states()).toEqual(['planned', 'gate_not_met', 'planned']);
+    // The main bucket of Scoop asks for the forks as well.
+    await read('github.stars', '2027-01-03', 640);
+    await sweepAt(due);
+    expect((await states())[1]).toBe('gate_not_met');
+    await read('github.forks', '2027-01-03', 151);
+    await sweepAt(due);
+    expect((await states())[1]).toBe('planned');
   });
 
   it('never queues a default for a decision that is told to wait', async () => {

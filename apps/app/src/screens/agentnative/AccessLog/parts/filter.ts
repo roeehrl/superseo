@@ -1,0 +1,96 @@
+/** The filter in the address, as the questions that it asks of each log. */
+import { type AgentTypeKey, agentTypes } from '@superseo/api-contract/manifest/agents';
+import type { DataOf, InputOf } from '@superseo/screens/define';
+import { z } from 'zod';
+
+export type AuditRow = DataOf<'main', 'org.audit_list'>['items'][number];
+export type Activity = NonNullable<DataOf<'main', 'org.audit_list'>['activity']>;
+export type AccessList = DataOf<'main', 'org.access_list'>;
+type AuditInput = InputOf<'main', 'org.audit_list'>;
+
+const hour = 3_600_000;
+export const day = 24 * hour;
+
+/** Each range with how long one bar of "Who was at work" is. */
+export const ranges = [
+  { key: '24h', long: day, bar: hour, words: 'accessLog.range.24h', by: 'accessLog.work.hourly' },
+  { key: '7d', long: 7 * day, bar: 6 * hour, words: 'accessLog.range.7d', by: 'accessLog.work.six' },
+  { key: '28d', long: 28 * day, bar: day, words: 'accessLog.range.28d', by: 'accessLog.work.daily' },
+] as const;
+export type Range = (typeof ranges)[number];
+
+/** A range that the page does not have opens as its first one. */
+export const rangeOf = (text: string | null): Range => ranges.find(({ key }) => key === text) ?? ranges[0];
+
+export const outcomes = [
+  'ok',
+  'released',
+  'pending_approval',
+  'needs_confirm',
+  'refused',
+  'failed',
+] as const satisfies readonly AuditRow['outcome'][];
+export const outcomeWords = {
+  ok: 'accessLog.outcome.ok',
+  released: 'accessLog.outcome.released',
+  pending_approval: 'accessLog.outcome.pending_approval',
+  needs_confirm: 'accessLog.outcome.needs_confirm',
+  refused: 'accessLog.outcome.refused',
+  failed: 'accessLog.outcome.failed',
+} as const satisfies Record<AuditRow['outcome'], string>;
+export const outcomeOf = (text: string | null): AuditRow['outcome'] | null =>
+  outcomes.find((one) => one === text) ?? null;
+
+export const callerKinds = [
+  'person',
+  'person_agent',
+  'platform_agent',
+  'job',
+  'support',
+] as const satisfies readonly AuditRow['caller']['kind'][];
+export type CallerKind = (typeof callerKinds)[number];
+export const kindWords = {
+  person: 'accessLog.actor.person',
+  person_agent: 'accessLog.actor.person_agent',
+  platform_agent: 'accessLog.actor.platform_agent',
+  job: 'accessLog.actor.job',
+  support: 'accessLog.actor.support',
+} as const satisfies Record<CallerKind, string>;
+
+export type Actor =
+  | { readonly by: 'kind'; readonly value: CallerKind }
+  | { readonly by: 'member' | 'login' | 'run'; readonly value: string }
+  | { readonly by: 'type'; readonly value: AgentTypeKey | 'custom' };
+
+/** `person`, or one of them: `member:<id>`, `login:<id>`, `type:drafter`, `run:<id>`. */
+export function actorOf(text: string | null): Actor | null {
+  if (text === null) return null;
+  const kind = callerKinds.find((one) => one === text);
+  if (kind !== undefined) return { by: 'kind', value: kind };
+  const [by, value = ''] = text.split(':');
+  if (by === 'type') {
+    const type = value === 'custom' ? value : agentTypes.find(({ key }) => key === value)?.key;
+    return type === undefined ? null : { by, value: type };
+  }
+  if ((by === 'member' || by === 'login' || by === 'run') && z.uuid().safeParse(value).success)
+    return { by, value };
+  return null;
+}
+export const actorText = ({ by, value }: Actor): string => (by === 'kind' ? value : `${by}:${value}`);
+
+export function auditOf(actor: Actor | null): Partial<AuditInput> {
+  switch (actor?.by) {
+    case undefined:
+      return {};
+    case 'kind':
+      return { caller_kind: actor.value };
+    case 'member':
+      return { membership_id: actor.value };
+    case 'login':
+      return { login_id: actor.value };
+    case 'run':
+      return { run_id: actor.value };
+    case 'type':
+      return { agent_type: actor.value };
+  }
+}

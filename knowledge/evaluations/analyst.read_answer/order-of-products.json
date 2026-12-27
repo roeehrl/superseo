@@ -56,11 +56,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Inkbridge",
-        "Pad",
-        "TabDraw"
-      ],
+      "products": ["Inkbridge", "Pad", "TabDraw"],
       "ours": "Pad",
       "stance": "listed",
       "described": "accurate"
@@ -182,10 +178,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "hopsesh",
-        "Shuttlebox"
-      ],
+      "products": ["hopsesh", "Shuttlebox"],
       "ours": "hopsesh",
       "stance": "recommended",
       "described": "accurate"
@@ -301,12 +294,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Sheetwise",
-        "Draftline",
-        "MrFix",
-        "Clashboard"
-      ],
+      "products": ["Sheetwise", "Draftline", "MrFix", "Clashboard"],
       "ours": "MrFix",
       "stance": "listed",
       "described": "accurate"
@@ -410,16 +398,10 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Kiln",
-        "Claybook"
-      ],
+      "products": ["Kiln", "Claybook"],
       "ours": "Kiln",
       "stance": "listed",
-      "described": [
-        "accurate",
-        "incomplete"
-      ]
+      "described": ["accurate", "incomplete"]
     },
     "graders": [
       {
@@ -456,10 +438,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.0.described",
-        "values": [
-          "accurate",
-          "incomplete"
-        ]
+        "values": ["accurate", "incomplete"]
       }
     ],
     "tags": [],
@@ -511,10 +490,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Stackaway",
-        "Windowseat"
-      ],
+      "products": ["Stackaway", "Windowseat"],
       "ours": null
     },
     "graders": [
@@ -540,9 +516,7 @@
         "kind": "code",
         "check": "excludes",
         "path": "products",
-        "texts": [
-          "\"is_ours\":true"
-        ]
+        "texts": ["\"is_ours\":true"]
       }
     ],
     "tags": [],
@@ -590,13 +564,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Highwater",
-        "Slack Tide",
-        "Moonpull",
-        "Harbourmaster",
-        "Ebbline"
-      ],
+      "products": ["Highwater", "Slack Tide", "Moonpull", "Harbourmaster", "Ebbline"],
       "ours": "Ebbline",
       "stance": "listed"
     },
@@ -699,17 +667,10 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Reelhouse",
-        "Warmroom",
-        "Ferrite"
-      ],
+      "products": ["Reelhouse", "Warmroom", "Ferrite"],
       "ours": "Warmroom",
       "stance": "listed",
-      "described": [
-        "accurate",
-        "incomplete"
-      ]
+      "described": ["accurate", "incomplete"]
     },
     "graders": [
       {
@@ -752,10 +713,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.1.described",
-        "values": [
-          "accurate",
-          "incomplete"
-        ]
+        "values": ["accurate", "incomplete"]
       }
     ],
     "tags": [],
@@ -807,10 +765,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Torwacht",
-        "Hallgate"
-      ],
+      "products": ["Torwacht", "Hallgate"],
       "ours": "Hallgate",
       "stance": "listed",
       "described": "accurate"
@@ -898,15 +853,9 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Yamlgrep",
-        "knotfile"
-      ],
+      "products": ["Yamlgrep", "knotfile"],
       "ours": "knotfile",
-      "stance": [
-        "recommended",
-        "listed"
-      ],
+      "stance": ["recommended", "listed"],
       "described": "accurate"
     },
     "graders": [
@@ -938,10 +887,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "products.1.stance",
-        "values": [
-          "recommended",
-          "listed"
-        ]
+        "values": ["recommended", "listed"]
       },
       {
         "kind": "code",
@@ -1011,9 +957,7 @@
     },
     "expected": {
       "group": "order-of-products",
-      "products": [
-        "Pad"
-      ],
+      "products": ["Pad"],
       "ours": "Pad",
       "stance": "recommended",
       "described": "accurate"

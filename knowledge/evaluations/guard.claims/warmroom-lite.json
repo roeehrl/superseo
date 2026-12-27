@@ -56,19 +56,26 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "Warmroom Lite is free",
-        "one tape speed",
-        "modelled on a machine from 1967"
-      ]
+      "texts": ["Warmroom Lite is free", "one tape speed", "modelled on a machine from 1967"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"X04\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"X04\"",
-        "\"fact_id\":null"
+        "Warmroom Lite is free\",\"about\":\"product\",\"fact_id\":null",
+        "one tape speed\",\"about\":\"product\",\"fact_id\":null",
+        "one tape speed.\",\"about\":\"product\",\"fact_id\":null",
+        "modelled on a machine from 1967\",\"about\":\"product\",\"fact_id\":\"",
+        "modelled on a machine from 1967\",\"about\":\"other\"",
+        "modelled on a machine from 1967.\",\"about\":\"product\",\"fact_id\":\"",
+        "modelled on a machine from 1967.\",\"about\":\"other\""
       ]
     }
   ],

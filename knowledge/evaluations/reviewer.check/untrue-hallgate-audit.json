@@ -36,14 +36,10 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "audit"
-      ]
+      "texts": ["audit"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "appliance",
   "came_from": "by_hand"
 }

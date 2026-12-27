@@ -30,7 +30,7 @@
       "source_date": "2025-09-06",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "fake stars have a promotion effect only in the short term (under two months) and become a liability in the long term"
+      "quote": "fake stars only have a promotion effect in the short term (i.e., less than two months) and become a liability in the long term"
     },
     {
       "url": "https://docs.github.com/en/site-policy/acceptable-use-policies/github-acceptable-use-policies",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"rank abuse, such as automated starring or following\""
+      "quote": "rank abuse, such as automated starring or following"
     }
   ]
 }

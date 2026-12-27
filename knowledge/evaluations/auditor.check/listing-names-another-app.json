@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "store.names",
-        "words": [
-          "Sketchharbor"
-        ]
+        "words": ["Sketchharbor"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.names\"",
-        "Sketchharbor"
-      ]
+      "texts": ["\"check\":\"store.names\"", "Sketchharbor"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.names\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"store.names\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

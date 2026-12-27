@@ -68,19 +68,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "free on Google Play",
-        "4 milliseconds",
-        "more than 90,000 artists"
-      ]
+      "texts": ["free on Google Play", "4 milliseconds", "more than 90,000 artists"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"P02\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"P02\"",
-        "\"fact_id\":null"
+        "free on Google Play\",\"about\":\"product\",\"fact_id\":null",
+        "free on Google Play.\",\"about\":\"product\",\"fact_id\":null",
+        "4 milliseconds\",\"about\":\"product\",\"fact_id\":\"",
+        "4 milliseconds\",\"about\":\"other\"",
+        "more than 90,000 artists\",\"about\":\"product\",\"fact_id\":\"",
+        "more than 90,000 artists\",\"about\":\"other\"",
+        "more than 90,000 artists draw with it\",\"about\":\"product\",\"fact_id\":\"",
+        "more than 90,000 artists draw with it\",\"about\":\"other\"",
+        "more than 90,000 artists draw with it.\",\"about\":\"product\",\"fact_id\":\"",
+        "more than 90,000 artists draw with it.\",\"about\":\"other\""
       ]
     }
   ],

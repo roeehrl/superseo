@@ -11,11 +11,11 @@ import type {
   Transitioned,
 } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
-import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import type { HardSwitches } from '../../pipeline/switches.ts';
-import { kindOf, machineOf, rowsBetween } from '../machines/registry.ts';
-import { sideFields } from '../machines/side-fields.ts';
+import { afterChange } from '../machines/after.ts';
+import { moveRow } from '../machines/move.ts';
+import { kindOf } from '../machines/registry.ts';
 
 /** The part of a desk that a step of the platform's own needs. A port has it without the rest. */
 export interface Act {
@@ -92,25 +92,15 @@ export async function follow(
   id: string,
   step: Step,
 ): Promise<Readonly<Record<string, unknown>> | null> {
-  const machine = machineOf(table);
-  const column = sql.ref(machine.state_column);
-  const held = await sql<Record<string, unknown>>`
-    select * from ${sql.table(table)} where id = ${id} and org_id = ${desk.orgId} for update`.execute(
-    desk.trx,
-  );
-  const row = held.rows[0];
-  const from = String(row?.[machine.state_column]);
-  if (row === undefined || !step.from.includes(from)) return null;
-  if (rowsBetween(machine, from, step.to).length === 0) {
-    throw new Error(`${table} has no change from ${from} to ${step.to}`);
-  }
   const { by, via } = byWhom(desk);
   const { caller, operation } = desk.call;
-  const values = sideFields(table, {
-    from,
+  const moved = await moveRow(desk.trx, {
+    table,
+    id,
+    orgId: desk.orgId,
+    from: step.from,
     to: step.to,
-    row,
-    set: step.set ?? {},
+    ...(step.set === undefined ? {} : { set: step.set }),
     now: desk.now,
     operation,
     who: {
@@ -120,10 +110,9 @@ export async function follow(
       sessionId: 'sessionId' in caller ? caller.sessionId : null,
     },
   });
-  const sets = Object.entries(values).map(([name, value]) => sql`${sql.ref(name)} = ${value}`);
-  const written = await sql<Record<string, unknown>>`
-    update ${sql.table(table)} set ${sql.join([...sets, sql`${column} = ${step.to}`])}
-    where id = ${id} returning *`.execute(desk.trx);
+  if (moved === null) return null;
+  const { from, row } = moved;
+  await afterChange(desk.call, { table, from, to: step.to, row, params: step.params });
   if (step.event !== undefined) {
     await desk.call.emit({
       name: step.event,
@@ -134,5 +123,5 @@ export async function follow(
       ...(step.params === undefined ? {} : { params: step.params }),
     });
   }
-  return written.rows[0] ?? null;
+  return row;
 }

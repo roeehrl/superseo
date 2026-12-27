@@ -20,7 +20,7 @@
   "gates": ["A person claims the profile with an address of the company."],
   "evidence_strength": "documented",
   "confidence": "high",
-  "verify_every_days": 90,
+  "verify_every_days": 60,
   "effective_on": null,
   "sources": [
     {

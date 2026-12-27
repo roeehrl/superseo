@@ -6,7 +6,14 @@ import {
 } from '@superseo/api-contract/ops/main/source';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
-import { type Called, defineAgentType, type OutsideBlock, quoteSchema, resultOf } from '../../define.ts';
+import {
+  type Called,
+  defineAgentType,
+  type OutsideBlock,
+  quoteSchema,
+  type Reference,
+  resultOf,
+} from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
 import { type Row, read, referenceOf, rowOf, rowsOf, textOf } from '../shared.ts';
 import {
@@ -36,6 +43,8 @@ export const findingSchema = z.strictObject({
   template: z.string().min(1).nullable(),
   /** Null where nothing is left to do. */
   fix: findingFixSchema.nullable(),
+  /** The image or video of ours that shows a screen as it was before a release. Only from the list that was given. */
+  asset_id: idSchema.optional(),
 });
 const auditSchema = z.strictObject({
   findings: z.array(findingSchema),
@@ -61,9 +70,10 @@ const together = (byCode: readonly Finding[], more: readonly Finding[]): Finding
 };
 
 /** What does not hold in the findings of a model, whatever they say. */
-const problemsOf = (findings: readonly Finding[]): string[] =>
-  findings.flatMap(({ check, result, result_reason, evidence, fix }) => {
+const problemsOf = (findings: readonly Finding[], assets: ReadonlySet<string>): string[] =>
+  findings.flatMap(({ check, result, result_reason, evidence, fix, asset_id }) => {
     const at = `${check} at ${evidence.address}`;
+    if (asset_id !== undefined && !assets.has(asset_id)) return [`${at} names an asset that is not listed.`];
     if ((result === 'could_not_check' || result === 'not_applicable') && result_reason === null)
       return [`${at} is ${result} and gives no result_reason.`];
     return (result === 'fail' || result === 'warn') && fix === null
@@ -102,6 +112,7 @@ export default defineAgentType({
   job: ({ source_id, engine }) => `Audit the source ${source_id} for the surface ${engine}.`,
   async gather({ source_id, engine }, { productId }, kit) {
     const found = await examine(source_id, productId, kit);
+    const assets = await assetsOn(found.source, productId, kit);
     const signals = await read(kit, 'metric.query', { product_id: productId, surface: engine, limit: 100 });
     const rules = await knowledgeFor(kit, { query: `What a ${engine} audit checks`, surface: engine });
     const listed = found.findings.map(
@@ -112,6 +123,7 @@ export default defineAgentType({
         ...referenceOf('The surface', found.source),
         { title: 'What code checked', text: listed.join('\n') },
         ...referenceOf('What search engines and stores report', signals),
+        ...assets.reference,
         ...rules,
       ],
       outside: found.outside,
@@ -120,7 +132,7 @@ export default defineAgentType({
       check: (_name, value, _read, called) => {
         const { findings } = auditSchema.parse(value);
         return {
-          problems: problemsOf(findings),
+          problems: problemsOf(findings, assets.ids),
           value: {
             findings: together(found.findings, findings).map((finding) =>
               finding.result === 'could_not_check' || finding.result === 'not_applicable'
@@ -145,6 +157,46 @@ interface Examined {
   /** The addresses that were read. */
   readonly opened: readonly string[];
 }
+
+/**
+ * The images and videos of ours on this surface: those of the store of a listing, and elsewhere those that belong to
+ * no store. A release that changed what one of them shows makes it out of date (11 section 5.5).
+ */
+async function assetsOn(
+  source: Row | null,
+  productId: string | null,
+  kit: Kit,
+): Promise<{ readonly ids: ReadonlySet<string>; readonly reference: readonly Reference[] }> {
+  if (source === null || productId === null) return { ids: new Set(), reference: [] };
+  const got = await read(kit, 'asset.list', {
+    product_id: productId,
+    state: 'current',
+    store: source.kind === 'store_listing' ? (textOf(source, 'store') ?? 'none') : 'none',
+    limit: 100,
+  });
+  const lines = rowsOf(got?.data).flatMap((asset) => {
+    const id = textOf(asset, 'id');
+    if (id === null) return [];
+    const version = textOf(asset, 'shows_version');
+    const said = [textOf(asset, 'kind'), textOf(asset, 'locale'), textOf(asset, 'name')].filter(Boolean);
+    return [{ id, line: `- ${id}: ${said.join(', ')}. ${shownVersion(version)}` }];
+  });
+  if (lines.length === 0) return { ids: new Set(), reference: [] };
+  return {
+    ids: new Set(lines.map(({ id }) => id)),
+    reference: [
+      {
+        title: 'Our own images and videos here',
+        text: [
+          'Where a release after the version of one changed a screen that it shows, make a finding with the check assets_current, and name the asset in asset_id. Its evidence is the passage about that change.',
+          ...lines.map(({ line }) => line),
+        ].join('\n'),
+      },
+    ],
+  };
+}
+const shownVersion = (version: string | null): string =>
+  version === null ? 'Its version is not known.' : `It shows version ${version}.`;
 
 /** Reads the surface once and holds it to every rule that needs no judgement. */
 async function examine(sourceId: string, productId: string | null, kit: Kit): Promise<Examined> {

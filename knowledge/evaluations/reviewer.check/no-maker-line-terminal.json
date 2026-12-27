@@ -36,14 +36,10 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "hopsesh"
-      ]
+      "texts": ["hopsesh"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "open_source",
   "came_from": "by_hand"
 }

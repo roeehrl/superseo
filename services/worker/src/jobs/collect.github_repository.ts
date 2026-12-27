@@ -12,6 +12,7 @@ import type { JobContext } from '../context.ts';
 import type { AnyJob, Later } from '../define.ts';
 import {
   followReleases,
+  isOfRepository,
   lookAtGates,
   newReleases,
   type Release,
@@ -22,7 +23,7 @@ import {
 const factsShape = z.object({ stars: z.number(), forks: z.number() }).nullable();
 const historyShape = z.object({
   days: z.array(z.object({ day: z.string(), stars: z.number() })),
-  next: z.string().nullable(),
+  next_cursor: z.string().nullable(),
 });
 
 /** GitHub's weeks begin on a Sunday. */
@@ -40,21 +41,21 @@ async function readHistory(run: CollectorRun): Promise<Map<string, number>> {
       ? {}
       : { since: addDays(weekOf(source.last_ok_at.toISOString().slice(0, 10)), -7) };
   const gained = new Map<string, number>();
-  let page: string | null = null;
+  let cursor: string | null = null;
   do {
     const answer: z.infer<typeof historyShape> = await run.ask(
-      'repository.star_history',
-      { repository: source.target, ...since, page },
+      'repository_star_history',
+      { repository: source.target, ...since, cursor },
       historyShape,
     );
     for (const { day, stars } of answer.days) gained.set(day, stars);
-    page = answer.next;
-  } while (page !== null);
+    cursor = answer.next_cursor;
+  } while (cursor !== null);
   return gained;
 }
 
 /** The days that have a number already: it was read on that day, and a history does not know better. */
-const daysWithStars = ({ ctx, org_id, product_id }: CollectorRun): Promise<ReadonlySet<string>> =>
+const daysWithStars = ({ ctx, org_id, product_id, source }: CollectorRun): Promise<ReadonlySet<string>> =>
   ctx.inOrg(org_id, async ({ trx }) => {
     const rows = await trx
       .selectFrom('metric_snapshots')
@@ -63,11 +64,13 @@ const daysWithStars = ({ ctx, org_id, product_id }: CollectorRun): Promise<Reado
       .where('org_id', '=', org_id)
       .where('product_id', '=', product_id)
       .where('metric_key', '=', 'github.stars')
+      .where(isOfRepository(source.target))
       .execute();
     return new Set(rows.map(({ day }) => String(day)));
   });
 
 function historyPoints(
+  dimensions: { readonly repository: string },
   stars: number,
   gained: ReadonlyMap<string, number>,
   today: string,
@@ -76,7 +79,8 @@ function historyPoints(
   const points: Point[] = [];
   let total = stars;
   for (const day of [...gained.keys()].sort().reverse()) {
-    if (day < today && !known.has(day)) points.push({ metric: 'github.stars', day, value: total });
+    if (day < today && !known.has(day))
+      points.push({ metric: 'github.stars', day, value: total, dimensions });
     total = Math.max(0, total - (gained.get(day) ?? 0));
   }
   return points;
@@ -96,23 +100,32 @@ const reading = collectNumbers<Answer>({
   kind: 'collect.github_repository',
   async read(run) {
     const { ctx, org_id, product_id, source } = run;
-    const facts = await run.ask('repository.get', { repository: source.target }, factsShape);
+    const facts = await run.ask('repository', { repository: source.target }, factsShape);
     if (facts === null) throw new UnreadableError(`GitHub shows no repository ${source.target}`);
     const releases = await readReleases(run, source.target, 'all');
     const gained = isHistoryDue(run) ? await readHistory(run) : new Map<string, number>();
     const fresh = await ctx.inOrg(org_id, (call) =>
-      newReleases({ ...call, orgId: org_id }, product_id, releases),
+      newReleases({ ...call, orgId: org_id }, { product_id, repository: source.target }, releases),
     );
     return { ...facts, releases, gained, known: await daysWithStars(run), fresh };
   },
-  points: ({ stars, forks, releases, gained, known }, { days: { to: today } }) => [
-    { metric: 'github.stars', day: today, value: stars },
-    { metric: 'github.forks', day: today, value: forks },
-    ...historyPoints(stars, gained, today, known),
-    ...releasePoints(releases, today),
+  // A product may have more than one repository. Each number says of which it is, and who reads them adds them up.
+  points: (
+    { stars, forks, releases, gained, known },
+    { days: { to: today }, source: { target: repository } },
+  ) => [
+    { metric: 'github.stars', day: today, value: stars, dimensions: { repository } },
+    { metric: 'github.forks', day: today, value: forks, dimensions: { repository } },
+    ...historyPoints({ repository }, stars, gained, today, known),
+    ...releasePoints(repository, releases, today),
   ],
-  also: (call, { fresh }, { ctx, org_id, product_id }) =>
-    followReleases(ctx, { ...call, orgId: org_id }, product_id, fresh),
+  also: (call, { fresh }, { ctx, org_id, product_id, product_source }) =>
+    followReleases(
+      ctx,
+      { ...call, orgId: org_id },
+      { product_id, product_source_id: product_source?.id ?? null },
+      fresh,
+    ),
 });
 
 const payloadShape = z.object({ org_id: z.uuid(), metric_source_id: z.uuid() });

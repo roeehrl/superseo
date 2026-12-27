@@ -27,9 +27,7 @@
     "planted": [
       {
         "rule": "store.repeats",
-        "words": [
-          "notes"
-        ]
+        "words": ["notes"]
       }
     ]
   },
@@ -38,18 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.repeats\"",
-        "notes"
-      ]
+      "texts": ["\"check\":\"store.repeats\"", "notes"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"store.repeats\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"store.repeats\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

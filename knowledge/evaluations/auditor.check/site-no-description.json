@@ -36,17 +36,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.description\""
-      ]
+      "texts": ["\"check\":\"base.description\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.description\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.description\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

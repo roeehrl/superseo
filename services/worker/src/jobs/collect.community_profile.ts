@@ -34,7 +34,7 @@ export default defineJob<RepositoryPayload>({
   run: (ctx, payload) =>
     readRepository(ctx, payload, async (at) => {
       const { repository } = at;
-      const profile = await at.ask('repository.community_profile', { repository }, profileShape);
+      const profile = await at.ask('repository_community_profile', { repository }, profileShape);
       if (profile === null) throw new UnreadableError(`GitHub shows no profile of ${repository}`);
       const missing = asked.filter(([key]) => !profile.files[key].is_there).map(([, name]) => name);
       const isWhole = missing.length === 0;

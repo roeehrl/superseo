@@ -544,6 +544,13 @@ export async function recordPullRequest(
     .where('id', '=', draft.id)
     .execute();
   await waitForCustomer(call, machines, draft.task_id);
+  // From here on it waits for a merge, which nobody but the customer makes (09 section 5.3, step 9).
+  await call.emit({
+    name: 'pull_request.opened',
+    record: { kind: 'placement', id },
+    product_id: draft.product_id,
+    params: { number: opened.number, closes_at: closesAt.toISOString() },
+  });
   return id;
 }
 

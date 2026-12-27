@@ -153,11 +153,12 @@ describe('the files', () => {
       ).toBe(true);
       const urls = item.sources.map(({ url }) => url);
       expect(urls, path).toEqual([...new Set(urls)].sort());
-      for (const { url, publisher, quote, read_on, source_date } of item.sources) {
+      for (const { url, publisher, opened, read_on, source_date } of item.sources) {
         expect(url, path).toMatch(/^https:\/\//);
         expect(publisher.length, path).toBeGreaterThan(0);
-        expect(quote.length, path).toBeGreaterThan(0);
-        expect(read_on, path).toBe('2026-12-25');
+        // The research knew these from a search result. They were opened when their item was written.
+        const isLate = opened && /^(communities\/short-video-|outreach\/small-creators-)/.test(path);
+        expect(read_on, path).toBe(isLate ? '2026-12-27' : '2026-12-25');
         if (source_date !== null) expect(source_date <= read_on, path).toBe(true);
       }
       // A page that was never opened counts as the word of a practitioner (16 section 5.1).
@@ -166,6 +167,30 @@ describe('the files', () => {
       );
       expect(item.evidence_strength, path).toBe(strengths[best]);
     }
+  });
+
+  it('quote a page in its own words, or not at all', () => {
+    const without: string[] = [];
+    for (const { path, item } of parsed)
+      for (const { url, quote } of item.sources) {
+        if (quote === '') without.push(`${path} ${new URL(url).hostname}`);
+        // The field is the quote, so marks around the whole of it are none of the page. Passages of a page that do
+        // not follow each other are joined by an ellipsis.
+        expect(quote, path).not.toMatch(/^"[^"]*"$|\.\.\. (?=[A-Z])/);
+        expect(quote, path).toBe(quote.trim());
+        // A day in figures is how the research notes write it, and no page.
+        expect(quote, path).not.toMatch(/\b20\d\d-\d\d-\d\d\b/);
+      }
+    // Two are descriptions of an API that say something by what they leave out. The others do not open here, and the
+    // research kept none of their words.
+    expect(without.sort()).toEqual([
+      'communities/dated-reddit-api-end.json ppc.land',
+      'communities/dated-reddit-new-access.json ppc.land',
+      'communities/dated-reddit-unregistered-apps.json ppc.land',
+      'communities/short-video-seldom-brings-users.json www.indiehackers.com',
+      'stores/play-click-metrics-on-screen-only.json playdeveloperreporting.googleapis.com',
+      'stores/play-experiments.json developers.google.com',
+    ]);
   });
 
   it('say of numbers that a vendor published that they give a direction only', () => {
@@ -223,6 +248,18 @@ describe('the rows', () => {
       kind: 'fact',
       surface: 'outreach',
       evidence_strength: 'vendor_published',
+      confidence: 'medium',
+    });
+    expect(await itemOf('Every kind of reply needs its own next step')).toMatchObject({
+      // The standard on automatic replies proves its header alone, which is an item of its own.
+      evidence_strength: 'vendor_published',
+    });
+    expect(await itemOf('A header tells an automatic reply from the answer of a person')).toMatchObject({
+      evidence_strength: 'documented',
+      surface: 'outreach',
+    });
+    expect(await itemOf("No API returns Play's click and reach numbers yet")).toMatchObject({
+      // Google's page says two things about the exports.
       confidence: 'medium',
     });
     expect(await itemOf('Play may count memory use against visibility from 15 February 2027')).toMatchObject({

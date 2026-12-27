@@ -1,11 +1,11 @@
 {
   "key": null,
   "kind": "fact",
-  "title": "Apple shows a campaign only after five people have downloaded",
-  "summary": "A link for one post in a small community may never show a number. One campaign token for a whole channel is more likely to.",
-  "statement": "A campaign appears after first downloads by at least five different users, and at least 24 hours after its start. Each metric needs a minimum of five in the chosen days. A download counts for the link when it happens within 24 hours, and the last link gets the credit.",
-  "works_when": "There is one token for each channel, and it stays the same for months.",
-  "fails_when": "Each post gets a token of its own and the empty report is read as a failure.",
+  "title": "Apple credits a download to the last campaign link used within 24 hours",
+  "summary": "A person who follows a link today and installs the app next week is not counted for the link. Of several links, the most recent one gets the credit.",
+  "statement": "A first-time download counts for a campaign when it happens within 24 hours of using the link. If a person used several campaign links, the most recent one gets the credit. So App Analytics shows the downloads that follow a link at once, and never those of people who were made curious and came back later.",
+  "works_when": "The number is read as the least that a channel brought, beside the total of first-time downloads in the same days.",
+  "fails_when": "Two channels that reach the same people are compared by it. The one that comes last takes the credit for both.",
   "surface": "measure",
   "product_types": ["store_app"],
   "also_for": [],
@@ -13,8 +13,8 @@
   "phase": null,
   "route": null,
   "text_tier": null,
-  "mechanism": "The campaign shows.",
-  "mechanism_check": "App Analytics lists the token with a number of downloads.",
+  "mechanism": "",
+  "mechanism_check": "",
   "effort_minutes": null,
   "lead_time_days": null,
   "gates": [],
@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "at least five individual users"
+      "quote": ""
     }
   ]
 }

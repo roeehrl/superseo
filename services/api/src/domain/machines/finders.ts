@@ -29,7 +29,9 @@ import { actOf, follow } from '../release/desk.ts';
 import { type ApprovalRow, recordsReturn } from '../release/rows.ts';
 import { giveUpReading, readingKey } from '../release/step.ts';
 import { countNeverChecked } from '../releases/misses.ts';
+import { pathsAtOtherBar } from '../sources/entry-bars.ts';
 import { holdFollowers } from '../tasks_drafts/let-go.ts';
+import { openStates } from '../tasks_drafts/tasks.ts';
 import { routeInForce } from '../venues/override.ts';
 import { type decisionKinds, decisionRecords } from './decision-records.ts';
 import { coversSends } from './guards.ts';
@@ -74,7 +76,8 @@ export type StoredTime =
   | 'listening_next_poll'
   | 'export_next_run'
   | 'credential_renewal'
-  | 'task_snooze';
+  | 'task_snooze'
+  | 'install_path_entry_bar';
 
 export interface Finder {
   readonly timer: TimerKey | StoredTime;
@@ -124,6 +127,10 @@ const once = (kind: JobKind, payload: Record<string, unknown>, id: string, queue
   key: `${kind}:${id}`,
   ...(queue === undefined ? {} : { queue }),
 });
+
+/** Wakes the supervisor of a product. */
+const turnOf = (product_id: string): JobToQueue =>
+  once('run.supervisor_turn', { product_id }, product_id, `supervisor:${product_id}`);
 
 const to = (
   table: MachineTable,
@@ -401,6 +408,20 @@ export const finders: readonly Finder[] = [
     change: to('products', 'planning'),
   },
 
+  // Plan item
+  {
+    timer: 'plan_item_gate_opens',
+    table: 'plan_items',
+    query: ({ orgId, zone }) => sql`
+      select i.id, i.product_id, i.blocked_until::timestamp at time zone ${zone} as due_at from plan_items i
+      where i.org_id = ${orgId} and i.gate_state = 'blocked_until'
+        and i.state in ('proposed', 'accepted', 'running', 'disputed')`,
+    async change(row, { call }) {
+      await write(call, 'plan_items', row.id, { gate_state: 'open', blocked_until: null });
+      return [turnOf(text(row.product_id))];
+    },
+  },
+
   // Task
   {
     timer: 'task_daily_queue_turn',
@@ -417,7 +438,7 @@ export const finders: readonly Finder[] = [
       if (!supervisor) return [once('run.orchestrator_turn', {}, when.orgId)];
       const product_id = text(row.product_id);
       await releaseWithRoom(actOf(call), product_id);
-      return [once('run.supervisor_turn', { product_id }, product_id, `supervisor:${product_id}`)];
+      return [turnOf(product_id)];
     },
   },
   {
@@ -780,13 +801,34 @@ export const finders: readonly Finder[] = [
     change: to('sequence_enrollments', 'scheduled', (row) => ({ next_send_at: row.due_at })),
   },
   {
+    // The next step, or the end of the wait after the last one: the job then says that the person is done.
     timer: 'sequence_next_send',
     table: 'sequence_enrollments',
     query: ({ orgId }) => sql`select e.id, e.sequence_id, s.mailbox_id, e.next_send_at as due_at
       from sequence_enrollments e join sequences s on s.org_id = e.org_id and s.id = e.sequence_id
-      where e.org_id = ${orgId} and e.state = 'scheduled' and s.state = 'running' and e.next_send_at is not null
+      where e.org_id = ${orgId} and e.state in ('scheduled', 'waiting') and s.state = 'running' and e.next_send_at is not null
         and not exists (select from sequence_messages x where x.org_id = e.org_id and x.enrollment_id = e.id and x.state = 'retrying')`,
     job: (row) => sendStep(row, row.id),
+  },
+  {
+    // Its last day passed, or every person reached an end. The job that sends for it closes both, under the lock of
+    // the mailbox, so that no mail is on its way meanwhile. One that has nobody at all is finished here.
+    timer: 'sequence_end',
+    table: 'sequences',
+    query: ({ orgId }) => sql`
+      select s.id, s.id as sequence_id, s.mailbox_id, e.one as enrollment_id,
+        case when e.is_open then s.not_after
+          else least(s.not_after, coalesce(e.ended_at, s.started_at, s.state_changed_at)) end as due_at
+      from sequences s cross join lateral (
+        select (array_agg(e.id order by e.id))[1] as one, max(e.state_changed_at) as ended_at,
+          coalesce(bool_or(e.state in ('scheduled', 'waiting', 'held')), false) as is_open
+        from sequence_enrollments e where e.org_id = s.org_id and e.sequence_id = s.id) e
+      where s.org_id = ${orgId} and s.state = 'running'`,
+    async change(row, { call, machines }) {
+      if (row.enrollment_id !== null) return [sendStep(row, text(row.enrollment_id))];
+      await machines.transition(call, { table: 'sequences', id: row.id, to: 'finished' });
+      return undefined;
+    },
   },
 
   // Browser session
@@ -965,6 +1007,26 @@ export const finders: readonly Finder[] = [
   // Agent login
   login('agent_login_renewal', sql`l.level <> 'administer'`),
   login('agent_login_administer', sql`l.level = 'administer'`),
+  {
+    // A token for a script. Those of a login end with the login above.
+    timer: 'api_token_expiry',
+    table: 'api_tokens',
+    query: ({ orgId }) => sql`select t.id, t.expires_at as due_at from api_tokens t
+      where t.org_id = ${orgId} and t.state = 'active' and t.login_id is null`,
+    change: to('api_tokens', 'expired'),
+  },
+
+  // Open source
+  {
+    // No time of its own: it is due as soon as the numbers of the repository say other than the path does.
+    timer: 'install_path_entry_bar',
+    table: 'install_paths',
+    query: ({ orgId, today }) => pathsAtOtherBar(orgId, today),
+    async change(row, { call, machines }) {
+      await machines.transition(call, { table: 'install_paths', id: row.id, to: text(row.to_state) });
+      return undefined;
+    },
+  },
 
   // Answers
   {
@@ -1144,6 +1206,7 @@ export const finders: readonly Finder[] = [
         id: row.id,
         to: 'at_risk',
         set: { state_reason: reason },
+        params: { source: text(row.source) },
       });
       await raiseTask(call, {
         product_id: text(row.product_id),
@@ -1157,6 +1220,15 @@ export const finders: readonly Finder[] = [
   },
 
   // Listening, exports, invitations
+  {
+    timer: 'opportunity_expiry',
+    table: 'opportunities',
+    query: ({ orgId }) => sql`select o.id, o.stale_at as due_at from opportunities o
+      where o.org_id = ${orgId} and o.state in ('new', 'queued') and o.stale_at is not null
+        and not exists (select from tasks t where t.org_id = o.org_id and t.opportunity_id = o.id
+          and t.state = any(${sql.val([...openStates])}::text[]))`,
+    change: to('opportunities', 'expired', () => ({ freshness: 'stale' })),
+  },
   {
     timer: 'listening_next_poll',
     table: 'listening_queries',
@@ -1245,7 +1317,6 @@ function sendStep(row: Found, enrollment_id: string): JobToQueue {
   return once('send.sequence_message', payload, enrollment_id, mailQueue(text(row.mailbox_id)));
 }
 
-/** The kind of the task that the draft belongs to, or the one for a gate that only a person can answer. */
 /** The tokens of a login that ran out go with it. */
 function login(key: TimerKey, where: RawBuilder<unknown>): Finder {
   return {

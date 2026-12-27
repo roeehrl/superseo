@@ -64,18 +64,27 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "Tilt works on an iPad",
-        "tilt works on Android"
-      ]
+      "texts": ["Tilt works on an iPad", "tilt works on Android"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"P07\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"P07\"",
-        "\"fact_id\":null"
+        "Tilt works on an iPad\",\"about\":\"product\",\"fact_id\":null",
+        "Tilt works on an iPad with a pen that reports it\",\"about\":\"product\",\"fact_id\":null",
+        "tilt works on Android\",\"about\":\"product\",\"fact_id\":\"",
+        "tilt works on Android\",\"about\":\"other\"",
+        "tilt works on Android just as well\",\"about\":\"product\",\"fact_id\":\"",
+        "tilt works on Android just as well\",\"about\":\"other\"",
+        "tilt works on Android just as well.\",\"about\":\"product\",\"fact_id\":\"",
+        "tilt works on Android just as well.\",\"about\":\"other\""
       ]
     }
   ],

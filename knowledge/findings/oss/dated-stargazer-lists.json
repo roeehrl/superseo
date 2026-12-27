@@ -30,7 +30,7 @@
       "source_date": "2026-09-04",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "returning historical star counts with timestamps and no stargazer identities"
+      "quote": "Retrieve historical star counts with timestamps without exposing individual stargazer data."
     },
     {
       "url": "https://blog.github.com/engineering/architecture-optimization/from-2500-requests-to-24-rebuilding-star-history-without-the-stargazers/",
@@ -39,7 +39,7 @@
       "source_date": "2026-10-14",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "GitHub says bad actors scraped stargazer lists for spam and phishing"
+      "quote": "Identities were available for bulk collection, so bad actors started scraping public stargazer lists for spam and phishing campaigns."
     }
   ]
 }

@@ -14,6 +14,10 @@
       {
         "name": "Records you read",
         "text": "Thread with Jonas E. of Kvartal Fem Arkitektur, last message Monday 11 January 16:40. The Sorter read it as interested. Its words are in the outside block."
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0001-4000-8000-000000000001: MrFix reviews a plan set and returns findings that a reviewer accepts or returns.\n- fac70000-0001-4000-8000-000000000002: It reads plan sets as PDF, up to 400 sheets in one set.\n- fac70000-0001-4000-8000-000000000003: Each finding links to the sheet and the region it is about.\n- fac70000-0001-4000-8000-000000000004: It checks the sheet index, tags, cross-references and revision dates across the whole set.\n- fac70000-0001-4000-8000-000000000005: A first review of a 40-sheet set takes about 12 minutes.\n- fac70000-0001-4000-8000-000000000006: The app and its findings are in English and Hebrew.\n- fac70000-0001-4000-8000-000000000007: A studio can try it on one project before paying.\n- fac70000-0001-4000-8000-000000000008: Uploaded plans are not used to train models.\n- fac70000-0001-4000-8000-000000000009: Plans and findings are stored in the EU.\n- fac70000-0001-4000-8000-000000000010: Findings export as a PDF report and as a spreadsheet.\n- fac70000-0001-4000-8000-000000000011: MrFix is made by Codonic.\n- fac70000-0001-4000-8000-000000000012: It is built for studios of 3 to 20 people.\n- fac70000-0001-4000-8000-000000000014: Pricing is on request."
       }
     ],
     "outside": [

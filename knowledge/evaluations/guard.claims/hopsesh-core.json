@@ -80,20 +80,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "in Homebrew core",
-        "a CLI, a TUI and a desktop app",
-        "Windows support is experimental"
-      ]
+      "texts": ["in Homebrew core", "a CLI, a TUI and a desktop app", "Windows support is experimental"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"H02\"", "\"fact_id\":\"H12\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"H02\"",
-        "\"fact_id\":\"H12\""
+        "in Homebrew core\",\"about\":\"product\",\"fact_id\":\"",
+        "in Homebrew core\",\"about\":\"other\"",
+        "in Homebrew core.\",\"about\":\"product\",\"fact_id\":\"",
+        "in Homebrew core.\",\"about\":\"other\"",
+        "a CLI, a TUI and a desktop app\",\"about\":\"product\",\"fact_id\":null",
+        "a CLI, a TUI and a desktop app\",\"about\":\"product\",\"fact_id\":\"H12\"",
+        "Windows support is experimental\",\"about\":\"product\",\"fact_id\":null",
+        "Windows support is experimental\",\"about\":\"product\",\"fact_id\":\"H02\"",
+        "Windows support is experimental.\",\"about\":\"product\",\"fact_id\":null",
+        "Windows support is experimental.\",\"about\":\"product\",\"fact_id\":\"H02\""
       ]
     }
   ],

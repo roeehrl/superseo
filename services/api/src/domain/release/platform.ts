@@ -2,6 +2,7 @@
  * The `person` lines of the admin registry: a request in `platform_approvals`, which the platform owner
  * approves. Nothing here is ever released under a standing approval. Chapter 24 section 7, chapter 20.
  */
+import type { PlatformApprovalState } from '@superseo/api-contract/manifest/machines/platform_approval';
 import { refuse } from '@superseo/api-contract/ops';
 import type {
   PortCall,
@@ -14,6 +15,7 @@ import { type JsonObject, json, type PlatformApprovals, type Trx } from '@supers
 import type { Selectable } from 'kysely';
 import { hashOf } from '../../pipeline/canonical.ts';
 import { ChangedApprovalError } from '../../pipeline/release.ts';
+import { moveRow } from '../machines/move.ts';
 import { shownHash } from './payload.ts';
 import { showsHash } from './requests.ts';
 
@@ -34,6 +36,28 @@ const answerOf = (row: PlatformApprovalRow, appOrigin: string): ReleaseDecision 
     link: `${appOrigin}/customers${row.org_id === null ? '' : `/${row.org_id}`}#request-${row.id}`,
   },
 });
+
+/** The request is locked by whoever calls, in a state that they looked at. */
+async function step(
+  call: PortCall<Trx>,
+  id: string,
+  from: readonly PlatformApprovalState[],
+  to: PlatformApprovalState,
+  set: Partial<PlatformApprovalRow> = {},
+): Promise<PlatformApprovalRow> {
+  const { trx, clock, operation } = call;
+  const moved = await moveRow(trx, {
+    table: 'platform_approvals',
+    id,
+    from,
+    to,
+    set,
+    now: clock.now(),
+    operation,
+  });
+  if (moved === null) throw new Error(`The request ${id} is not ${from.join(' or ')}`);
+  return moved.row as unknown as PlatformApprovalRow;
+}
 
 export async function decidePlatform(
   call: PortCall<Trx>,
@@ -59,13 +83,14 @@ export async function decidePlatform(
   const open = same.find(({ input }) => hashOf(input as ReleasePayload).equals(hash));
   if (open !== undefined) return answerOf(open, appOrigin);
   // One whose time passed before the sweep saw it makes room for the new request, and so does a changed one.
-  await trx
-    .updateTable('platform_approvals')
-    .set({ state: 'expired' })
+  const waiting = await trx
+    .selectFrom('platform_approvals')
+    .select('id')
     .where('operation', '=', operation)
     .where('input_hash', '=', hash)
     .where('state', '=', 'pending')
     .execute();
+  for (const { id } of waiting) await step(call, id, ['pending'], 'expired');
   const org =
     orgId === null
       ? undefined
@@ -139,12 +164,7 @@ export async function approvePlatform(
       'What is stored is not what was asked for, so nobody can approve it. Ask for it again.',
     );
   }
-  return call.trx
-    .updateTable('platform_approvals')
-    .set({ state: 'approved', decided_by: owner, decided_at: now })
-    .where('id', '=', row.id)
-    .returningAll()
-    .executeTakeFirstOrThrow();
+  return step(call, row.id, ['pending'], 'approved', { decided_by: owner, decided_at: now });
 }
 
 export async function rejectPlatform(
@@ -157,12 +177,11 @@ export async function rejectPlatform(
   if (reason === '') throw refuse.invalid('reason', 'Say why.');
   const row = await lock(call, no.approval_id);
   mustWait(row, now);
-  return call.trx
-    .updateTable('platform_approvals')
-    .set({ state: 'rejected', decided_by: owner, decided_at: now, decided_reason: reason })
-    .where('id', '=', row.id)
-    .returningAll()
-    .executeTakeFirstOrThrow();
+  return step(call, row.id, ['pending'], 'rejected', {
+    decided_by: owner,
+    decided_at: now,
+    decided_reason: reason,
+  });
 }
 
 export async function redeemPlatform(call: PortCall<Trx>, id: string): Promise<Redeemed> {
@@ -177,11 +196,7 @@ export async function redeemPlatform(call: PortCall<Trx>, id: string): Promise<R
       'What is stored is not what was approved, so nothing runs. Ask for it again.',
     );
   }
-  await call.trx
-    .updateTable('platform_approvals')
-    .set({ state: 'used', used_at: now })
-    .where('id', '=', id)
-    .execute();
+  await step(call, id, ['approved'], 'used', { used_at: now });
   return {
     operation: row.operation,
     payload_is: 'item',
@@ -215,16 +230,4 @@ export async function changedPlatform(call: PortCall<Trx>, id: string): Promise<
       record_id: id,
     })
     .execute();
-}
-
-/** For the sweep of the platform. An approved request that nobody used expires as well. */
-export async function expirePlatform(call: PortCall<Trx>): Promise<string[]> {
-  const rows = await call.trx
-    .updateTable('platform_approvals')
-    .set({ state: 'expired' })
-    .where('state', 'in', ['pending', 'approved'])
-    .where('expires_at', '<=', call.clock.now())
-    .returning('id')
-    .execute();
-  return rows.map((row) => row.id);
 }

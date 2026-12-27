@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: the first two screenshots, 14 days | 11.9% | 11.2% | 0.7 points | 54 of 454, 51 of 455 | -3.4 to 4.8 points | inside the range | Play Console | 2027-01-15 | 2027-01-15 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | the first two screenshots on Google Play, 14 days |  |  |  |  |  | not compared | a listing test | 2027-01-11 | 2027-01-11 | no | 54 of 454 visitors installed with the new ones (11.9%) and 51 of 455 with the old ones (11.2%). The difference is -2.8 to 4.2 points, so the range holds zero"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Pad\"\n}"
+        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"test_level\",\n  \"surface\": \"stores\",\n  \"kind\": \"test\",\n  \"sentence\": \"The new screenshots brought {now}, the old {before}: no difference was found.\",\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"Read on its last day, and the range holds zero.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"test_level\",\n  \"campaign_id\": null,\n  \"surface\": \"stores\",\n  \"kind\": \"test\",\n  \"sentence\": \"The test of the first two screenshots found no difference between the new ones and the old ones.\",\n  \"slots\": [],\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"The test was read on its last day, and its range holds zero.\",\n  \"other_explanations\": [\n   \"With so few visitors only a large difference would have shown.\"\n  ],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

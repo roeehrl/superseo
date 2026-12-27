@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "referring sites (excluding search engines and GitHub itself)"
+      "quote": "You can navigate to referring sites, excluding search engines and GitHub itself, from the links the specific paths were referred from."
     },
     {
       "url": "https://docs.github.com/en/rest/metrics/traffic",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"top 10 … over the last 14 days\""
+      "quote": "top 10 … over the last 14 days"
     }
   ]
 }

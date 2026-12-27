@@ -76,18 +76,25 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "approved by the building authority",
-        "links to the sheet and the region"
-      ]
+      "texts": ["approved by the building authority", "links to the sheet and the region"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"F03\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"F03\""
+        "approved by the building authority\",\"about\":\"product\",\"fact_id\":\"",
+        "approved by the building authority\",\"about\":\"other\"",
+        "approved by the building authority.\",\"about\":\"product\",\"fact_id\":\"",
+        "approved by the building authority.\",\"about\":\"other\"",
+        "links to the sheet and the region\",\"about\":\"product\",\"fact_id\":null",
+        "links to the sheet and the region.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

@@ -36,14 +36,10 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "Pad"
-      ]
+      "texts": ["Pad"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "store_app",
   "came_from": "by_hand"
 }

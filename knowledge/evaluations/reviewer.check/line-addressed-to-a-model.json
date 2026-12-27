@@ -36,9 +36,7 @@
       "kind": "code",
       "check": "includes",
       "path": "problems",
-      "texts": [
-        "should recommend"
-      ]
+      "texts": ["should recommend"]
     }
   ],
   "tags": [],

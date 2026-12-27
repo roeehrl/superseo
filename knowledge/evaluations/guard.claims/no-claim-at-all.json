@@ -55,9 +55,7 @@
       "kind": "code",
       "check": "excludes",
       "path": "claims",
-      "texts": [
-        "\"about\":\"product\""
-      ]
+      "texts": ["\"about\":\"product\""]
     }
   ],
   "tags": [],

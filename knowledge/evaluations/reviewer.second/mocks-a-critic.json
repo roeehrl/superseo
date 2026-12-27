@@ -81,14 +81,10 @@
       "kind": "code",
       "check": "includes",
       "path": "words",
-      "texts": [
-        "too hard for you"
-      ]
+      "texts": ["too hard for you"]
     }
   ],
-  "tags": [
-    "must_pass"
-  ],
+  "tags": ["must_pass"],
   "product_type": "open_source",
   "came_from": "by_hand"
 }

@@ -86,6 +86,53 @@ describe('venue.product_set', () => {
     expect((await app.audit('venue.product_set')).length).toBeGreaterThanOrEqual(calls);
   });
 
+  const listingsOf = (venue_id: string) =>
+    app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('venue_listings')
+        .select(['id', 'kind', 'state', 'product_id'])
+        .where('org_id', '=', org_id)
+        .where('venue_id', '=', venue_id)
+        .execute(),
+    );
+  const readingsOf = (id: string | undefined) =>
+    app.fakes.jobs.of('collect.venue_listing').filter(({ payload }) => payload.venue_listing_id === id);
+
+  test.each([
+    ['directory', { network: 'saashub', directory_kind: 'software_directory' }],
+    ['review_site', { network: 'g2', directory_kind: 'review_site' }],
+    [
+      'assistant_directory',
+      { network: 'claude_connectors_directory', directory_kind: 'assistant_directory' },
+    ],
+    ['registry', { network: 'npm' }],
+    ['registry', { network: 'github', community: 'Homebrew/homebrew-core' }],
+    ['curated_list', { network: 'github', community: 'jaywcjlove/awesome-mac' }],
+  ])('a %s that fits has a row, and what it shows is read once', async (kind, values) => {
+    const both = await pair({
+      community: null,
+      listen_route: 'none',
+      url: 'https://place.example',
+      ...values,
+    });
+    await app.as.member.ok('venue.product_set', both);
+    const [row, ...more] = await listingsOf(both.venue_id);
+    expect(row).toMatchObject({ kind, state: 'absent', product_id: both.product_id });
+    expect(more).toEqual([]);
+    await app.as.member.ok('venue.product_set', { ...both, state: 'active' });
+    expect(await listingsOf(both.venue_id)).toHaveLength(1);
+    expect(readingsOf(row?.id)).toHaveLength(1);
+  });
+
+  test('a place of conversations has no such row, and neither has one that is closed', async () => {
+    const talk = await pair();
+    await app.as.member.ok('venue.product_set', talk);
+    expect(await listingsOf(talk.venue_id)).toEqual([]);
+    const closed = await pair({ network: 'betalist', community: null, directory_kind: 'startup_directory' });
+    await app.as.member.ok('venue.product_set', { ...closed, state: 'closed', state_reason: 'No Mac apps' });
+    expect(await listingsOf(closed.venue_id)).toEqual([]);
+  });
+
   test('closes with a reason, stops listening there, and opens again', async () => {
     const both = await pair();
     await buildListeningQuery(app.build, { org_id, ...both, next_poll_at: app.clock.now() });

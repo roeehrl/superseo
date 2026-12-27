@@ -4,7 +4,8 @@
  */
 import { systemClock } from '@superseo/api-contract/primitives';
 import { createDatabase } from '@superseo/db';
-import { people, seedWorld, sessionOf, staff, tokenOf } from '@superseo/testing/world';
+import { codonic, people, seedWorld, sessionOf, staff, tokenOf } from '@superseo/testing/world';
+import { sampleIds, seedSample } from '@superseo/testing/world/sample';
 import { sessionCookie } from '../src/server/security.ts';
 
 const connectionString = process.argv.slice(2).find((word) => word !== '--');
@@ -18,8 +19,14 @@ if (!name.startsWith('scratch_')) {
   process.exit(2);
 }
 const database = createDatabase({ connectionString, role: 'superseo_owner', clock: systemClock });
+const hasWorld = async () =>
+  (await database.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx.selectFrom('organizations').select('id').where('id', '=', codonic.id).executeTakeFirst(),
+  )) !== undefined;
 try {
-  await seedWorld(database, systemClock);
+  // The people are written once. A second run finds them, and `seedSample` finds its own work.
+  if (!(await hasWorld())) await seedWorld(database, systemClock);
+  await seedSample(database, systemClock);
 } finally {
   await database.close();
 }
@@ -27,6 +34,10 @@ const page = (server: 'main' | 'admin', identityId: string, origin: string) =>
   `-H 'origin: ${origin}' -H 'x-superseo-app: 1' -H 'cookie: ${sessionCookie(server)}=${sessionOf(identityId)}'`;
 process.stdout.write(`The owner of Codonic, main server:
   curl ${page('main', people.dana.identityId, 'https://app.superseo.example')} localhost:8080/v1/settings/get
+Its products, each with a profile, at /p/<key> of the app:
+${Object.entries(sampleIds.products)
+  .map(([key, id]) => `  ${key.padEnd(10)} ${id}`)
+  .join('\n')}
 The owner of the platform, admin server:
   curl ${page('admin', staff.owner.identityId, 'https://admin.superseo.example')} localhost:8080/v1/switch/list
 Dana's coding agent, at /mcp:

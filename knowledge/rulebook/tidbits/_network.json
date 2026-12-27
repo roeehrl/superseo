@@ -10,10 +10,6 @@
   "text_tier": "assisted_draft",
   "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
   "self_promotion": "case_by_case",
-  "disclosure_ai": {
-    "required": true,
-    "how": "Say in the pitch how AI was used in making the app."
-  },
   "stale_after_hours": 336,
   "rules_source": "own_page",
   "rules": [
@@ -30,7 +26,7 @@
       "source_url": "https://tidbits.com/2026/07/23/how-to-pitch-apps-to-tidbits-in-the-ai-era/"
     },
     {
-      "text": "Say how AI was used in making the app.",
+      "text": "The editor is curious how much of the coding was left to an AI, and is not bothered by it unless the app looks like a copy of another. AI may help to write the pitch, as long as it says what its maker would have said.",
       "source_url": "https://tidbits.com/2026/07/23/how-to-pitch-apps-to-tidbits-in-the-ai-era/"
     },
     {
@@ -38,7 +34,7 @@
       "source_url": "https://tidbits.com/2026/07/23/how-to-pitch-apps-to-tidbits-in-the-ai-era/"
     }
   ],
-  "works_there": "A plain description, one picture, and an honest line on AI in the making.",
+  "works_there": "A plain description, one picture, and an honest line on how much of the code an AI wrote.",
   "gets_removed": "Copies of known apps, and praise.",
   "title_form": "PITCH: ",
   "verify_state": "verified",

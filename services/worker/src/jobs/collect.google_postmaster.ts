@@ -92,10 +92,10 @@ export default defineJob({
         throw error;
       }
     }
-    if (days.length === 0) return undefined;
     await ctx.inOrg(org_id, async (call) => {
       const context = contextFor(call, ctx);
-      await judgeSpamRate(context, mailbox_id, await writeSpamRates(context, mailbox_id, days));
+      await writeSpamRates(context, mailbox_id, days);
+      await judgeSpamRate(context, mailbox_id);
     });
     return undefined;
   },

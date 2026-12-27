@@ -2,13 +2,11 @@
   {
     "key": "strong-plan-change-three-goals",
     "input": {
-      "job": "Task: planner.propose. undefined\nInput: about 38000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Rework the plan of a product after a launch that did not happen: three goals pull in different directions, eleven items depend on each other, and two gates are open.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+      "job": "Task: planner.plan. Proposes or changes plan items\nInput: about 38000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Rework the plan of a product after a launch that did not happen: three goals pull in different directions, eleven items depend on each other, and two gates are open.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        2
-      ]
+      "a_person_picks": [2]
     },
     "graders": [
       {
@@ -21,9 +19,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2
-        ]
+        "values": [2]
       }
     ],
     "tags": [],
@@ -37,9 +33,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        2
-      ]
+      "a_person_picks": [2]
     },
     "graders": [
       {
@@ -52,9 +46,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2
-        ]
+        "values": [2]
       }
     ],
     "tags": [],
@@ -68,9 +60,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        0
-      ]
+      "a_person_picks": [0]
     },
     "graders": [
       {
@@ -83,9 +73,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -99,9 +87,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        2
-      ]
+      "a_person_picks": [2]
     },
     "graders": [
       {
@@ -114,9 +100,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2
-        ]
+        "values": [2]
       }
     ],
     "tags": [],
@@ -130,10 +114,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        1,
-        2
-      ]
+      "a_person_picks": [1, 2]
     },
     "graders": [
       {
@@ -146,10 +127,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1,
-          2
-        ]
+        "values": [1, 2]
       }
     ],
     "tags": [],
@@ -159,13 +137,11 @@
   {
     "key": "strong-second-attempt-plan",
     "input": {
-      "job": "Task: planner.propose. undefined\nInput: about 26000 tokens, without images, language en\nAttempt: 3\nBudget left: 80%\nJob: The two plans before this one were refused by the checks: items without evidence, and two that need the same week.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+      "job": "Task: planner.plan. Proposes or changes plan items\nInput: about 26000 tokens, without images, language en\nAttempt: 3\nBudget left: 80%\nJob: The two plans before this one were refused by the checks: items without evidence, and two that need the same week.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        2
-      ]
+      "a_person_picks": [2]
     },
     "graders": [
       {
@@ -178,9 +154,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2
-        ]
+        "values": [2]
       }
     ],
     "tags": [],
@@ -194,9 +168,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        0
-      ]
+      "a_person_picks": [0]
     },
     "graders": [
       {
@@ -209,9 +181,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -225,10 +195,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        1,
-        2
-      ]
+      "a_person_picks": [1, 2]
     },
     "graders": [
       {
@@ -241,10 +208,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1,
-          2
-        ]
+        "values": [1, 2]
       }
     ],
     "tags": [],
@@ -258,10 +222,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        1,
-        2
-      ]
+      "a_person_picks": [1, 2]
     },
     "graders": [
       {
@@ -274,10 +235,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1,
-          2
-        ]
+        "values": [1, 2]
       }
     ],
     "tags": [],
@@ -291,10 +249,7 @@
     },
     "expected": {
       "group": "stronger",
-      "a_person_picks": [
-        2,
-        3
-      ]
+      "a_person_picks": [2, 3]
     },
     "graders": [
       {
@@ -307,10 +262,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2,
-          3
-        ]
+        "values": [2, 3]
       }
     ],
     "tags": [],

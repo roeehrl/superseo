@@ -5,7 +5,7 @@
   "summary": "Across 10,000 brands mentions on Reddit went with AI mentions at 0.75 and mentions on web pages at 0.70. Among brands of the same size the link is much weaker.",
   "statement": "A vendor compared 10,000 US brands over 260 million prompts. Mentions on Reddit correlated with AI mentions at 0.75, on web pages at 0.70, on YouTube at 0.64. Among brands with a similar number of searches the figure for web pages falls to between 0.34 and 0.54. The authors say that they cannot call it a cause.",
   "works_when": "Honest coverage, reviews and answers in communities are sought for the people who read them.",
-  "fails_when": "Mentions are bought or planted. Google says that inauthentic mentions help less than it seems. A vendor's numbers: direction only.",
+  "fails_when": "Mentions are bought or planted. A vendor's numbers: direction only.",
   "surface": "answers",
   "product_types": [],
   "also_for": [],

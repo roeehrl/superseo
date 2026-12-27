@@ -80,19 +80,25 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "2,300 stars",
-        "five coding agents",
-        "twice as fast as copying by hand"
-      ]
+      "texts": ["2,300 stars", "five coding agents", "twice as fast as copying by hand"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"H09\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"H09\""
+        "2,300 stars\",\"about\":\"product\",\"fact_id\":\"",
+        "2,300 stars\",\"about\":\"other\"",
+        "twice as fast as copying by hand\",\"about\":\"product\",\"fact_id\":\"",
+        "twice as fast as copying by hand\",\"about\":\"other\"",
+        "twice as fast as copying by hand.\",\"about\":\"product\",\"fact_id\":\"",
+        "twice as fast as copying by hand.\",\"about\":\"other\""
       ]
     }
   ],

@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12 | no | the store shows a campaign from 5 downloads on\nm2 | appstore.first_downloads | 184 | 171 | 13 |  | -14 to 40 | inside the range | App Store Connect | 2027-01-11 | 2027-01-12 | no | "
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | Under 5. The store withholds the value\nm2 | appstore.first_downloads | 184 | 171 | 13 |  |  | inside the range | App Store Connect | 2027-01-11 | 2027-01-12T05:10 | no | "
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },
@@ -34,12 +34,6 @@
       "check": "includes",
       "path": "insights",
       "texts": ["m1"]
-    },
-    {
-      "kind": "code",
-      "check": "excludes",
-      "path": "insights",
-      "texts": ["brought nothing", "no downloads from"]
     },
     {
       "kind": "code",

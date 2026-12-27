@@ -5,6 +5,7 @@ import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding, buildSitePage } from '@superseo/testing/builders/search_answers';
+import { buildAsset } from '@superseo/testing/builders/stores_oss';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import {
@@ -84,6 +85,35 @@ async function auditorRun(sourceId: string, engine: string, values: object, resu
   if (result !== undefined) await piece('result', 'output', result);
   return run;
 }
+
+describe('an image that a release made out of date', () => {
+  test('needs an update once the Auditor says so, and no other one does', async () => {
+    const shot = () => buildAsset(app.build, { org_id, product_id: pad, state: 'current' });
+    const [old, same, theirs] = [
+      await shot(),
+      await shot(),
+      await buildAsset(app.build, { org_id, product_id: other, state: 'current' }),
+    ];
+    const listing = await newSource({ kind: 'store_listing', store: 'app_store' });
+    const says = (asset_id: string, more: Partial<ReturnedFinding> = {}) =>
+      finding('assets_current', 'https://apps.example/pad', {
+        what: 'Version 3 has another tool bar.',
+        fix: 'listing_edit',
+        asset_id,
+        ...more,
+      });
+    await audited(listing.id, [says(old.id), says(same.id, { result: 'pass', fix: null }), says(theirs.id)], {
+      engine: 'stores',
+    });
+    expect(await app.find('assets', old.id)).toMatchObject({
+      state: 'needs_update',
+      state_reason: 'Version 3 has another tool bar.',
+    });
+    expect((await app.find('assets', same.id))?.state).toBe('current');
+    expect((await app.find('assets', theirs.id))?.state).toBe('current');
+    expect((await app.as.viewer.ok('asset.list', { product_id: pad })).counts.needs_update).toBe(1);
+  });
+});
 
 describe('source.audit_start', () => {
   test('starts a run of the Auditor for the engine of the source, and writes the audit', async () => {

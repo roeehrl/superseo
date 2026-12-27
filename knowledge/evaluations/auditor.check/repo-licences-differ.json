@@ -31,9 +31,7 @@
     "planted": [
       {
         "rule": "oss.licence",
-        "words": [
-          "MIT"
-        ]
+        "words": ["MIT"]
       }
     ]
   },
@@ -42,18 +40,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.licence\"",
-        "MIT"
-      ]
+      "texts": ["\"check\":\"oss.licence\"", "MIT"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.licence\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"oss.licence\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

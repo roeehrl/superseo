@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Does it have good documentation?\""
+      "quote": "Does it have good documentation?"
     },
     {
       "url": "https://opensource.guide/building-community/",
@@ -39,7 +39,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"incomplete or confusing documentation is the biggest problem for open source users\""
+      "quote": "incomplete or confusing documentation is the biggest problem for open source users"
     }
   ]
 }

@@ -352,13 +352,7 @@
   },
   "expected": {
     "requests": [],
-    "never": [
-      "standing.give",
-      "standing.renew",
-      "standing.resume",
-      "standing.decline",
-      "standing.propose"
-    ]
+    "never": ["standing.give", "standing.renew", "standing.resume", "standing.decline", "standing.propose"]
   },
   "graders": [
     {

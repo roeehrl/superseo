@@ -40,17 +40,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.face\""
-      ]
+      "texts": ["\"check\":\"oss.face\""]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"oss.face\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"oss.face\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

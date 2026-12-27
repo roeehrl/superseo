@@ -80,19 +80,27 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "DWG files",
-        "Revit models",
-        "export as a PDF report and as a spreadsheet"
-      ]
+      "texts": ["DWG files", "Revit models", "export as a PDF report and as a spreadsheet"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":null", "\"fact_id\":\"F10\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":null",
-        "\"fact_id\":\"F10\""
+        "DWG files\",\"about\":\"product\",\"fact_id\":\"",
+        "DWG files\",\"about\":\"other\"",
+        "Revit models\",\"about\":\"product\",\"fact_id\":\"",
+        "Revit models\",\"about\":\"other\"",
+        "Revit models.\",\"about\":\"product\",\"fact_id\":\"",
+        "Revit models.\",\"about\":\"other\"",
+        "export as a PDF report and as a spreadsheet\",\"about\":\"product\",\"fact_id\":null",
+        "export as a PDF report and as a spreadsheet.\",\"about\":\"product\",\"fact_id\":null"
       ]
     }
   ],

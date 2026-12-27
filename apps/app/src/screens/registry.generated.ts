@@ -3,7 +3,23 @@ import type { ScreenLoader } from '@superseo/screens/define';
 
 /** Each screen is read when it is first opened. */
 export const registry: Readonly<Record<string, ScreenLoader>> = {
+  AccessLog: () => import('./agentnative/AccessLog/index.tsx'),
   AgentLogins: () => import('./agentnative/AgentLogins/index.tsx'),
+  Operations: () => import('./agentnative/Operations/index.tsx'),
+  ApprovalDetail: () => import('./daily/ApprovalDetail/index.tsx'),
+  Approvals: () => import('./daily/Approvals/index.tsx'),
+  Brief: () => import('./daily/Brief/index.tsx'),
+  Calendar: () => import('./daily/Calendar/index.tsx'),
+  Chats: () => import('./daily/Chats/index.tsx'),
+  Draft: () => import('./daily/Draft/index.tsx'),
+  Inbox: () => import('./daily/Inbox/index.tsx'),
+  Main: () => import('./daily/Main/index.tsx'),
+  StandingApprovalDetail: () => import('./daily/StandingApprovalDetail/index.tsx'),
+  StandingApprovals: () => import('./daily/StandingApprovals/index.tsx'),
+  WeeklyReview: () => import('./daily/WeeklyReview/index.tsx'),
   PhoneNotifications: () => import('./phone/PhoneNotifications/index.tsx'),
   Connections: () => import('./setup/Connections/index.tsx'),
+  SignIn: () => import('./start/SignIn/index.tsx'),
+  SignInInvitation: () => import('./start/SignInInvitation/index.tsx'),
+  SignInLink: () => import('./start/SignInLink/index.tsx'),
 };

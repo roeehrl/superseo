@@ -80,20 +80,29 @@
       "kind": "code",
       "check": "includes",
       "path": "claims",
-      "texts": [
-        "de código abierto",
-        "no pide ninguna cuenta",
-        "equipos de 14 países"
-      ]
+      "texts": ["de código abierto", "no pide ninguna cuenta", "equipos de 14 países"]
     },
     {
       "kind": "code",
       "check": "includes",
       "path": "claims",
+      "texts": ["\"fact_id\":\"H03\"", "\"fact_id\":\"H04\"", "\"fact_id\":null"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
       "texts": [
-        "\"fact_id\":\"H03\"",
-        "\"fact_id\":\"H04\"",
-        "\"fact_id\":null"
+        "de código abierto\",\"about\":\"product\",\"fact_id\":null",
+        "de código abierto\",\"about\":\"product\",\"fact_id\":\"H04\"",
+        "no pide ninguna cuenta\",\"about\":\"product\",\"fact_id\":null",
+        "no pide ninguna cuenta\",\"about\":\"product\",\"fact_id\":\"H03\"",
+        "no pide ninguna cuenta.\",\"about\":\"product\",\"fact_id\":null",
+        "no pide ninguna cuenta.\",\"about\":\"product\",\"fact_id\":\"H03\"",
+        "equipos de 14 países\",\"about\":\"product\",\"fact_id\":\"",
+        "equipos de 14 países\",\"about\":\"other\"",
+        "equipos de 14 países.\",\"about\":\"product\",\"fact_id\":\"",
+        "equipos de 14 países.\",\"about\":\"other\""
       ]
     }
   ],

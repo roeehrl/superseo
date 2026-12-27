@@ -10,7 +10,8 @@
     "./fakes": "./src/fakes/index.ts",
     "./fakes/*": "./src/fakes/*.ts",
     "./builders/*": "./src/builders/*.ts",
-    "./world": "./src/world/index.ts"
+    "./world": "./src/world/index.ts",
+    "./world/sample": "./src/world/sample/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

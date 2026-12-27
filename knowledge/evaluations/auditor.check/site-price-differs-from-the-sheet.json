@@ -31,9 +31,7 @@
     "planted": [
       {
         "rule": "base.facts",
-        "words": [
-          "$12"
-        ]
+        "words": ["$12"]
       }
     ]
   },
@@ -42,18 +40,13 @@
       "kind": "code",
       "check": "includes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.facts\"",
-        "$12"
-      ]
+      "texts": ["\"check\":\"base.facts\"", "$12"]
     },
     {
       "kind": "code",
       "check": "excludes",
       "path": "findings",
-      "texts": [
-        "\"check\":\"base.facts\",\"result\":\"pass\""
-      ]
+      "texts": ["\"check\":\"base.facts\",\"result\":\"pass\""]
     }
   ],
   "tags": [],

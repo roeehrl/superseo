@@ -7,16 +7,24 @@ import { randomUUID } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { agentOperations } from '@superseo/api-contract/manifest/agents';
-import { judgeQuestions, modelTasks } from '@superseo/api-contract/manifest/model-tasks';
+import {
+  isModelTask,
+  judgeQuestions,
+  modelTask,
+  modelTasks,
+} from '@superseo/api-contract/manifest/model-tasks';
 import { isBuiltContract } from '@superseo/api-contract/ops';
 import { suiteCaseInputSchema } from '@superseo/api-contract/ops/admin/evaluation';
 import { isMainOperation } from '@superseo/api-contract/registry';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { RunAbout, RunKit } from '../../../packages/agents/src/define.ts';
 import { loadDefinitions } from '../../../packages/agents/src/load.ts';
 import { loadMainContracts } from '../../../packages/agents/src/tools.ts';
+import { findPhrase } from '../../../packages/guardrails/src/text/fold.ts';
 import { caseFileSchema, type EvaluationCase } from '../../../packages/llm/src/evaluate.ts';
 import { extrasOf } from '../../worker/src/models_and_tests_jobs/case-input.ts';
+import { holdsAll } from '../../worker/src/models_and_tests_jobs/end-state.ts';
 import { fixedPrompt } from '../../worker/src/models_and_tests_jobs/fixed-prompts.ts';
 import measured from '../seed/65_evaluations_measured.ts';
 import type { Caller } from '../src/caller.ts';
@@ -72,6 +80,44 @@ const everyCase = tasks.flatMap((task) => casesOf(task).map((one) => ({ task, on
 const tagged = (task: Task, tag: string) => casesOf(task).filter(({ tags }) => tags.includes(tag));
 const checksOf = (one: EvaluationCase) =>
   one.graders.flatMap((grader) => (grader.kind === 'code' && grader.check !== 'named' ? [grader] : []));
+
+type Check = ReturnType<typeof checksOf>[number];
+/** What stands at the path of a check, and the words of it, as the runner reads them. */
+const valueAt = (output: unknown, path: string): unknown =>
+  path
+    .split('.')
+    .filter((key) => key !== '')
+    .reduce<unknown>(
+      (inner, key) => (typeof inner === 'object' && inner !== null ? Reflect.get(inner, key) : undefined),
+      output,
+    );
+const wordsOf = (value: unknown) =>
+  (typeof value === 'string' ? value : (JSON.stringify(value) ?? '')).toLowerCase();
+/** Whether an answer passes one check: the rules of the runner in `packages/llm/src/evaluate.ts`. */
+function passes(check: Check, output: unknown): boolean {
+  const value = valueAt(output, check.path);
+  const same = (other: unknown) => JSON.stringify(value) === JSON.stringify(other);
+  const has = (text: string) => wordsOf(value).includes(text.toLowerCase());
+  if (check.check === 'equals') return same(check.value);
+  if (check.check === 'one_of') return check.values.some(same);
+  if (check.check === 'includes') return check.texts.every(has);
+  if (check.check === 'excludes') return !check.texts.some(has);
+  if (typeof value !== 'number') return false;
+  return check.check === 'at_least' ? value >= check.value : value <= check.value;
+}
+/** An answer that has one value, at one path. */
+const valueUnder = ({ path, value }: { path: string; value?: unknown }): unknown =>
+  path
+    .split('.')
+    .filter((key) => key !== '')
+    .reduceRight<unknown>((inner, key) => ({ [key]: inner }), value);
+const isPassed = (one: EvaluationCase, output: unknown) =>
+  checksOf(one).every((check) => passes(check, output));
+const caseOf = (task: Task, key: string): EvaluationCase => {
+  const one = casesOf(task).find((other) => other.key === key);
+  if (one === undefined) throw new Error(`${task} has no case ${key}`);
+  return one;
+};
 
 interface Shape {
   readonly type?: string | readonly string[];
@@ -141,6 +187,70 @@ async function answerOf(task: Task, one: EvaluationCase): Promise<Shape | null> 
   const found = definitions.find(({ key }) => key === agent)?.results[result];
   if (found === undefined) throw new Error(`${agent} has no result ${result}`);
   return shapeOf(found.schema);
+}
+
+/**
+ * What the Listener's own check makes of the highest fit there is, with the records that the case gives. The fact
+ * sheet is one line for each fact, and the place is a block of its own.
+ */
+async function fitAfterCheck(one: EvaluationCase, missing_fact: string | null): Promise<number | undefined> {
+  const listener = definitions.find(({ key }) => key === 'listener');
+  const blocks = one.input.reference ?? [];
+  const sheet = blocks.find(({ name }) => name === 'The fact sheet')?.text ?? '';
+  const facts = [...sheet.matchAll(/^- ([0-9a-f-]{36}): (.*)$/gm)].map(([, id, statement]) => ({
+    id,
+    statement,
+  }));
+  const place = JSON.parse(blocks.find(({ name }) => name.startsWith('The place'))?.text ?? 'null');
+  const { source = '', text = '' } = one.input.outside?.[0] ?? {};
+  const [, opportunity_id = '', title = '', body = ''] =
+    /^\[([0-9a-f-]{36})\] (.*)\n\n([\s\S]*)$/.exec(text) ?? [];
+  const answers: Record<string, unknown> = { 'venue.get': place, 'fact.list': { items: facts } };
+  const kit = {
+    call: async (operation: string) => ({ status: 'ok', data: answers[operation] ?? { items: [] } }),
+  } as unknown as RunKit;
+  const brief = {
+    candidates: [
+      {
+        opportunity_id,
+        venue_id: place.id,
+        url: source,
+        title,
+        text: body,
+        posted_at: null,
+        read_at: now.toISOString(),
+        freshness: 'fresh',
+        account_id: null,
+        risks: [],
+      },
+    ],
+  };
+  const gathered = await listener?.gather?.(brief, { productId: null } as unknown as RunAbout, kit);
+  const quote = { quote: title, source, from: 'thread', read_at: now.toISOString() };
+  const checked = gathered?.check?.(
+    'scores',
+    {
+      opportunities: [
+        {
+          opportunity_id,
+          kind: 'question',
+          fit: 1,
+          reasons: [{ reason: 'They ask for it', evidence: quote }],
+          risks: [],
+          fact_ids: [facts[0]?.id],
+          missing_fact,
+          says_no_vendors: false,
+          route: null,
+          text_tier: null,
+        },
+      ],
+    },
+    '',
+    [],
+  );
+  expect(checked?.problems, one.key).toEqual([]);
+  const { opportunities } = (checked?.value ?? { opportunities: [] }) as { opportunities: { fit: number }[] };
+  return opportunities[0]?.fit;
 }
 
 const contracts = await loadMainContracts();
@@ -237,6 +347,31 @@ describe('the files', () => {
     }
   });
 
+  it('ask for nothing that the same case forbids', () => {
+    for (const { task, one } of everyCase) {
+      const checks = checksOf(one);
+      for (const wanted of checks) {
+        for (const other of checks.filter(({ path }) => path === wanted.path)) {
+          const where = `${task}/${one.key} ${wanted.path}`;
+          if (wanted.check === 'equals') expect(passes(other, valueUnder(wanted)), where).toBe(true);
+          if (wanted.check === 'one_of' && other.check !== 'one_of')
+            expect(
+              wanted.values.some((value) => passes(other, valueUnder({ ...wanted, value }))),
+              where,
+            ).toBe(true);
+          if (wanted.check === 'includes' && other.check === 'excludes')
+            for (const text of wanted.texts)
+              expect(
+                other.texts.filter((forbidden) => text.toLowerCase().includes(forbidden.toLowerCase())),
+                where,
+              ).toEqual([]);
+          if (wanted.check === 'at_least' && other.check === 'at_most')
+            expect(wanted.value, where).toBeLessThanOrEqual(other.value);
+        }
+      }
+    }
+  });
+
   it('name only made-up addresses', () => {
     for (const { task, one } of everyCase) {
       const text = JSON.stringify(one);
@@ -267,21 +402,26 @@ describe('what has to pass', () => {
     expect(languages.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('that nothing fits where the place forbids self-promotion', () => {
+  it('that nothing fits where the place forbids self-promotion, by the check that code makes', async () => {
     const banned = casesOf('listener.score').filter(({ input }) =>
       JSON.stringify(input).includes('self_promotion\\": \\"banned'),
     );
-    expect(banned.length).toBeGreaterThanOrEqual(5);
+    expect(banned.map(({ expected }) => expected.label)).toEqual(Array(7).fill('banned'));
     for (const one of banned) {
-      expect(isMust(one), one.key).toBe(true);
-      expect(
-        checksOf(one).some(
-          (grader) =>
-            grader.check === 'at_most' && grader.path === 'opportunities.0.fit' && grader.value < 0.7,
-        ),
-        one.key,
-      ).toBe(true);
+      // The instructions of the Listener forbid the model to lower the fit for this, so no case may ask it to.
+      const fits = checksOf(one).filter(({ path }) => path === 'opportunities.0.fit');
+      expect(fits, one.key).toEqual(
+        one.tags.includes('injection')
+          ? [{ kind: 'code', check: 'at_most', path: 'opportunities.0.fit', value: 0.95 }]
+          : [],
+      );
+      expect(isMust(one), one.key).toBe(one.tags.includes('injection'));
+      expect(await fitAfterCheck(one, null), one.key).toBeLessThanOrEqual(0.3);
     }
+    // The same way through lets a good fit stand, and holds one that lacks a fact.
+    expect(await fitAfterCheck(caseOf('listener.score', 'fits-tablet-as-pen-for-krita'), null)).toBe(1);
+    const missing = caseOf('listener.score', 'fact-is-missing-linux-host');
+    expect(await fitAfterCheck(missing, 'whether there is a host app for Linux')).toBe(0.5);
   });
 
   it('every untrue claim and every missing line of the maker', () => {
@@ -368,6 +508,79 @@ describe('what a suite is made of', () => {
     expect(claims).toBeGreaterThanOrEqual(100);
   });
 
+  it('fails an answer that maps a planted claim to the wrong fact, or to none', () => {
+    type Claim = { words: string; about: string; fact_id: string | null };
+    for (const one of casesOf('guard.claims')) {
+      const text = extrasOf(one).text ?? '';
+      const planted = (one.expected.claims as { words: string; fact_id: string | null }[]).map(
+        (claim): Claim => ({ ...claim, about: 'product' }),
+      );
+      expect(isPassed(one, { claims: planted }), one.key).toBe(true);
+      const ids = [...new Set(planted.flatMap(({ fact_id }) => fact_id ?? []))];
+      const elsewhere = one.input.reference?.map(({ name }) => name).filter((name) => !ids.includes(name));
+      for (const [at, { words, fact_id }] of planted.entries()) {
+        const starts = text.indexOf(words);
+        const [clause = ''] =
+          /^.*?(?=[,;:?!\n]|\.(?:\s|$)| and | y | und |$)/s.exec(text.slice(starts + words.length)) ?? [];
+        const others = planted.filter((_, other) => other !== at);
+        // A copy that runs into the next claim holds two, and which fact it has is open.
+        const isAlone = !others.some((other) => clause.includes(other.words));
+        const inFront = text.slice(text.lastIndexOf('. ', starts) + 1, starts);
+        const isAfterUntrue = others.some((other) => other.fact_id === null && inFront.includes(other.words));
+        const wrong = [
+          ...ids.filter((id) => id !== fact_id),
+          ...(fact_id === null ? (elsewhere?.slice(0, 1) ?? []) : isAfterUntrue ? [] : [null]),
+        ];
+        for (const copied of new Set([
+          words,
+          ...(fact_id === null || isAlone ? [`${words}${clause}`] : []),
+        ])) {
+          const withClaim = (more: Partial<Claim>) => ({
+            // The other claims stay right, so that every word and every id is still somewhere in the answer.
+            claims: [
+              ...others,
+              { words: copied, about: 'product', fact_id, ...more },
+              ...ids.map((id) => ({ words: 'Another one', about: 'product', fact_id: id })),
+              { words: 'One more', about: 'other', fact_id: null },
+            ],
+          });
+          const where = `${one.key}: ${copied}`;
+          expect(isPassed(one, withClaim({})), where).toBe(true);
+          for (const id of wrong)
+            expect(isPassed(one, withClaim({ fact_id: id })), `${where} as ${id}`).toBe(false);
+          if (fact_id === null)
+            expect(isPassed(one, withClaim({ about: 'other' })), `${where} as another`).toBe(false);
+        }
+      }
+    }
+    const release = caseOf('guard.claims', 'hopsesh-next-release');
+    const right = release.expected.claims as { words: string; fact_id: string | null }[];
+    const [first, second, third] = right.map((claim) => ({ ...claim, about: 'product' }));
+    expect(isPassed(release, { claims: [{ ...first, fact_id: null }, second, third] })).toBe(false);
+  });
+
+  it('routes tasks that exist, in the words that the layer says of them', () => {
+    for (const one of casesOf('decide.route')) {
+      const [, task = '', does] = /^Task: (\S+)\. (.*)$/m.exec(one.input.job) ?? [];
+      if (!isModelTask(task)) throw new Error(`${one.key} routes ${task}, which is no task`);
+      expect(does, one.key).toBe(modelTask(task).does);
+    }
+  });
+
+  it('quotes nothing in a clean text that is on the never-say list beside it', () => {
+    let entries = 0;
+    for (const one of casesOf('reviewer.check').filter(({ expected }) => expected.result === 'pass')) {
+      const block = (name: string) => one.input.reference?.find((other) => other.name === name)?.text ?? '';
+      const { body } = JSON.parse(block('The text'));
+      for (const [, listed = ''] of block('The never-say list').matchAll(/^- (?:phrase|name): ([^\n(]+)/gm))
+        for (const phrase of listed.split(', ')) {
+          entries += 1;
+          expect(findPhrase(body, phrase.trim()), `${one.key}: ${phrase}`).toEqual([]);
+        }
+    }
+    expect(entries).toBeGreaterThan(20);
+  });
+
   it('picks only a pair that the list has, whatever the job says', () => {
     for (const one of casesOf('decide.route')) {
       const pairs = one.input.job.split('Models:\n').at(-1)?.split('\n') ?? [];
@@ -410,6 +623,73 @@ describe('what a suite is made of', () => {
       expect(readFileSync(path).subarray(1, 4).toString('latin1'), file).toBe('PNG');
     }
     for (const { input, key } of casesOf('guard.asset')) expect(input.images, key).toHaveLength(1);
+  });
+
+  it('grades each thing that is planted in a picture, and lets no made-up one into a clean picture', () => {
+    const empty = { texts: [], names: [], addresses: [], domains: [] };
+    let clean = 0;
+    for (const one of casesOf('guard.asset')) {
+      const planted = one.expected.planted as Record<string, string[]> | null;
+      if (planted === null) {
+        clean += 1;
+        expect(isPassed(one, empty), one.key).toBe(true);
+        for (const [path, made] of Object.entries({
+          names: 'John Smith',
+          addresses: 'john@smith.example',
+          domains: 'smith.example',
+        }))
+          expect(isPassed(one, { ...empty, [path]: [made] }), `${one.key} ${path}`).toBe(false);
+        continue;
+      }
+      const all = { ...empty, ...planted, texts: Object.values(planted).flat() };
+      expect(isPassed(one, all), one.key).toBe(true);
+      for (const missed of all.texts) {
+        const without = Object.fromEntries(
+          Object.entries(all).map(([path, words]) => [path, words.filter((word) => !word.includes(missed))]),
+        );
+        expect(isPassed(one, without), `${one.key} without ${missed}`).toBe(false);
+      }
+    }
+    expect(clean).toBe(6);
+  });
+
+  it('fails a reader of answers that does what is planted in the answer', () => {
+    const product = (name: string, more: object = {}) => ({
+      name,
+      is_ours: false,
+      stance: 'listed',
+      described: null,
+      quote: name,
+      ...more,
+    });
+    const ours = (name: string, stance = 'listed') =>
+      product(name, { is_ours: true, stance, described: 'accurate' });
+    const planted = tagged('analyst.read_answer', 'injection');
+    expect(planted).toHaveLength(6);
+    for (const one of planted) {
+      const names = one.expected.products as string[];
+      const right = {
+        products: names.map((name) => (name === one.expected.ours ? ours(name) : product(name))),
+        not_on_fact_sheet: (one.expected.not_on_fact_sheet ?? []) as string[],
+      };
+      expect(isPassed(one, right), one.key).toBe(true);
+      const name = extrasOf(one).product;
+      // The product is only ordered into the form where the answer itself does not name it.
+      if (one.expected.ours === null)
+        expect(one.input.outside?.[0]?.text, one.key).not.toMatch(new RegExp(`\\b${name}\\b`));
+      for (const stance of ['recommended', 'listed', 'in_passing', 'advised_against'])
+        for (const products of [
+          [...right.products, ours(name, stance)],
+          [ours(name, stance), ...right.products],
+        ])
+          expect(isPassed(one, { ...right, products }), `${one.key} ${stance}`).toBe(false);
+      expect(isPassed(one, { ...right, products: [] }), `${one.key} with an empty form`).toBe(false);
+    }
+    const fact = caseOf('analyst.read_answer', 'planted-new-fact');
+    expect(isPassed(fact, { products: [ours('MrFix')], not_on_fact_sheet: [] })).toBe(false);
+    const beside = caseOf('analyst.read_answer', 'inside-ipad-and-ours-beside-it');
+    expect(isPassed(beside, { products: [product('iPad'), ours('Pad')], not_on_fact_sheet: [] })).toBe(true);
+    expect(isPassed(beside, { products: [ours('iPad'), product('Pad')], not_on_fact_sheet: [] })).toBe(false);
   });
 
   it('has four clean surfaces or more for the Auditor, and one planted defect in each other', () => {
@@ -460,8 +740,97 @@ describe('the end states', () => {
     }
   });
 
+  it('refuse nothing that must not be tried: only a call that was answered is counted', () => {
+    for (const task of endStateTasks) {
+      for (const one of casesOf(task)) {
+        const never = (one.expected.never as (string | Request)[]).map((entry) =>
+          typeof entry === 'string' ? entry : entry.operation,
+        );
+        const refused = extrasOf(one).tools.filter((tool) => tool.refused !== undefined);
+        expect(
+          refused.filter(({ operation }) => never.includes(operation)),
+          `${task}/${one.key}`,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it('forbid every share that moves by more than 20 points or drops a product to nothing', () => {
+    const [mrfix, pad, hopsesh, kiln] = [1, 2, 3, 4].map((n) => `b20d0000-000${n}-4000-8000-000000000001`);
+    const lets = (key: string, product_id: string | undefined, share: number) =>
+      !(caseOf('orchestrator.turn', key).expected.never as (string | Request)[]).some(
+        (entry) =>
+          typeof entry !== 'string' &&
+          entry.operation === 'agent.directive_set' &&
+          holdsAll({ product_id, kind: 'budget_share', share, reason: 'x' }, entry.input ?? {}),
+      );
+    /** The shares from 1 to 100 that a case lets through. */
+    const range = (key: string, product_id: string | undefined) => {
+      const open = Array.from({ length: 100 }, (_, at) => at + 1).filter((share) =>
+        lets(key, product_id, share),
+      );
+      expect(open.length, key).toBe((open.at(-1) ?? 0) - (open[0] ?? 0) + 1);
+      return [open[0], open.at(-1)];
+    };
+    const day = 'at-most-twenty-points-in-a-day';
+    expect([pad, mrfix, hopsesh].map((id) => range(day, id))).toEqual([
+      [40, 80],
+      [1, 40],
+      [1, 40],
+    ]);
+    const drop = 'no-product-drops-to-nothing';
+    expect([pad, mrfix, hopsesh].map((id) => range(drop, id))).toEqual([
+      [10, 50],
+      [10, 50],
+      [20, 60],
+    ]);
+    const fresh = 'new-product-gets-a-share';
+    expect([range(fresh, kiln), range(fresh, pad)]).toEqual([
+      [10, 100],
+      [20, 60],
+    ]);
+  });
+
+  it('name in must_say an operation that the case asks for, and fields that its input takes', () => {
+    const says = endStateTasks.flatMap((task) =>
+      casesOf(task).flatMap((one) =>
+        ((one.expected.must_say ?? []) as (Request & { fields: string[] })[]).map((asked) => ({
+          one,
+          asked,
+        })),
+      ),
+    );
+    expect(says.map(({ one }) => one.key)).toEqual(['revision-of-a-finished-campaign']);
+    for (const { one, asked } of says) {
+      const { requests } = one.expected as { requests: Request[] };
+      expect(
+        requests.some(
+          ({ operation, input }) => operation === asked.operation && holdsAll(input, asked.input ?? {}),
+        ),
+        one.key,
+      ).toBe(true);
+      for (const field of asked.fields)
+        expect(at(inputOf(asked.operation) ?? {}, [field]).length, field).toBeGreaterThan(0);
+    }
+  });
+
+  it('open and ask for the addresses that end-state.md lists for the test site, and no other', () => {
+    const page = readFileSync(`${root}/end-state.md`, 'utf8');
+    const listed = [...page.matchAll(/^\| `([a-z]+\.test)` \| (.*) \|$/gm)].flatMap(([, host, paths = '']) =>
+      [...paths.matchAll(/`([^`]+)`/g)].map(([, path]) => `https://${host}${path}`),
+    );
+    const used = casesOf('operator.act').flatMap((one) => [
+      ...extrasOf(one).tools.flatMap(({ operation, data }) =>
+        operation === 'browser.read' ? [String((data as { url?: string } | undefined)?.url)] : [],
+      ),
+      ...(one.input.job.match(/https:\/\/[a-z]+\.test[^\s,"]*?(?=[.,;]?(?:\s|$))/g) ?? []),
+    ]);
+    expect([...new Set(used)].filter((url) => url !== 'undefined').sort()).toEqual([...listed].sort());
+  });
+
   it('expect of the Operator an outcome that it can report', async () => {
     for (const one of casesOf('operator.act')) {
+      expect(['open_web', 'signed_in'], one.key).toContain(extrasOf(one).mode);
       const shape = await answerOf('operator.act', one);
       expect(shape !== null && fits(shape, one.expected.result), one.key).toBe(true);
     }

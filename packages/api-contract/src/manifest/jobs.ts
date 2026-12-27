@@ -915,7 +915,7 @@ export const jobs = [
     models: [],
     retry: collectorRetry,
     queue: null,
-    operations: ['venue.listing_check'],
+    operations: ['venue.listing_check', 'venue.product_set', 'task.create'],
     source: '10 §5.4',
   },
   {

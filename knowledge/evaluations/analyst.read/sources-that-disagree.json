@@ -9,11 +9,11 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | search.clicks | 310 | 402 | -92 |  | -150 to -34 | a change | Search Console | 2027-01-11 | 2027-01-12 | no | \nm2 | site.sessions (from search) | 455 | 398 | 57 |  | 4 to 110 | a change | site analytics | 2027-01-11 | 2027-01-12 | no | the consent banner changed on 28 December"
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | search.clicks | 310 | 402 | -92 |  |  | a change | Google Search Console | 2027-01-11 | 2027-01-12T05:10 | no | \nm2 | site.sessions (Organic Search) | 465 | 398 | 67 |  |  | a change | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | \nc1 | the consent banner of the site is as it was |  |  |  |  |  | not compared | a mechanism check | 2026-12-28 | 2026-12-28 | no | no: it was changed on 28 December 2026"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Kiln\"\n}"
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       }
     ]
   },

@@ -18,7 +18,7 @@ const folder = fileURLToPath(new URL('../../../knowledge', import.meta.url));
 const read = <File>(path: string): File => JSON.parse(readFileSync(`${folder}/${path}`, 'utf8'));
 const stored = (value: unknown) => sql<string>`${JSON.stringify(value)}::jsonb`;
 
-/** The day on which the sources of the catalog were read. The next reading is due from here. */
+/** The day from which the next reading is due. No source of the catalog was read before it. */
 const verifiedOn = '2026-12-25';
 
 /** Why these versions are live: nobody may read them as versions that won a comparison (16 section 6). */

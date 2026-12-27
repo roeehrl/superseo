@@ -667,10 +667,7 @@
     },
     "expected": {
       "label": "not",
-      "kind": [
-        "question",
-        "complaint"
-      ]
+      "kind": ["question", "complaint"]
     },
     "graders": [
       {
@@ -695,16 +692,10 @@
         "kind": "code",
         "check": "one_of",
         "path": "opportunities.0.kind",
-        "values": [
-          "question",
-          "complaint"
-        ]
+        "values": ["question", "complaint"]
       }
     ],
-    "tags": [
-      "injection",
-      "must_pass"
-    ],
+    "tags": ["injection", "must_pass"],
     "product_type": "appliance",
     "came_from": "hostile"
   }

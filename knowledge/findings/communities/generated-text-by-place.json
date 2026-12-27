@@ -30,7 +30,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"use of generative AI must be disclosed\""
+      "quote": "use of generative AI must be disclosed"
     },
     {
       "url": "https://news.linkedin.com/2026/authentic-content-and-conversations",
@@ -39,7 +39,7 @@
       "source_date": "2026-03-13",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Automated comments are comments posted to LinkedIn using a browser extension, script, or third party tool\""
+      "quote": "Automated comments are comments posted to LinkedIn using a browser extension, script, or third party tool"
     },
     {
       "url": "https://news.ycombinator.com/newsguidelines.html",
@@ -48,7 +48,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"Don't post generated text or AI-edited text\""
+      "quote": "Don't post generated text or AI-edited text"
     },
     {
       "url": "https://support.reddithelp.com/hc/en-us/articles/41180423371156-Manipulated-Content-and-Misleading-Behavior",
@@ -57,7 +57,7 @@
       "source_date": null,
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "\"that presents itself as human-generated\""
+      "quote": "that presents itself as human-generated"
     }
   ]
 }

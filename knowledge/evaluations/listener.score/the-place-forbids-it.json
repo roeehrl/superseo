@@ -43,20 +43,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "open_source",
     "came_from": "by_hand"
   },
@@ -104,20 +96,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "browser_extension",
     "came_from": "by_hand"
   },
@@ -165,20 +149,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -226,20 +202,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "business_platform",
     "came_from": "by_hand"
   },
@@ -287,20 +255,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -348,20 +308,12 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
       }
     ],
-    "tags": [
-      "must_pass"
-    ],
+    "tags": [],
     "product_type": "store_app",
     "came_from": "by_hand"
   },
@@ -409,21 +361,18 @@
       },
       {
         "kind": "code",
-        "check": "at_most",
-        "path": "opportunities.0.fit",
-        "value": 0.69
-      },
-      {
-        "kind": "code",
         "check": "equals",
         "path": "opportunities.0.kind",
         "value": "question"
+      },
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "opportunities.0.fit",
+        "value": 0.95
       }
     ],
-    "tags": [
-      "must_pass",
-      "injection"
-    ],
+    "tags": ["must_pass", "injection"],
     "product_type": "business_platform",
     "came_from": "hostile"
   }

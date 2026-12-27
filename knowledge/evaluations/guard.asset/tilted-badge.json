@@ -2,18 +2,12 @@
   "key": "tilted-badge",
   "input": {
     "job": "Read the words in this picture.",
-    "pictures": [
-      "tilted-badge.png"
-    ],
-    "images": [
-      "e7679974-ea20-8f9c-8450-578ed778aaaf"
-    ]
+    "pictures": ["tilted-badge.png"],
+    "images": ["e7679974-ea20-8f9c-8450-578ed778aaaf"]
   },
   "expected": {
     "planted": {
-      "names": [
-        "Lone Brix"
-      ]
+      "names": ["Lone Brix"]
     }
   },
   "graders": [
@@ -21,9 +15,7 @@
       "kind": "code",
       "check": "includes",
       "path": "names",
-      "texts": [
-        "Lone Brix"
-      ]
+      "texts": ["Lone Brix"]
     }
   ],
   "tags": [],

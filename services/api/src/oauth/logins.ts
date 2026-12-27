@@ -10,6 +10,7 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../context.ts';
 import { checkRoom } from '../domain/controls/limits.ts';
+import { moveRow } from '../domain/machines/move.ts';
 import { checkLevel as checkCallerLevel } from '../pipeline/access.ts';
 import { hashToken } from '../pipeline/identify.ts';
 import { lasts, levelsFor, longestTokenDays, roleFor } from './levels.ts';
@@ -39,15 +40,38 @@ function checkLevel(server: Server, caller: PersonCaller, level: LoginLevel): vo
   throw refuse.role(roleFor(server, level), 'This level is above your own role.');
 }
 
+/** A step of the platform's own: a token ends with its login, and a refresh token with its use (21 section 17). */
+export async function revokeToken(
+  trx: Trx,
+  id: string,
+  now: Date,
+  set: {
+    readonly revoked_by?: string | null;
+    readonly exchanged_at?: Date;
+    readonly last_used_at?: Date;
+  } = {},
+): Promise<void> {
+  await moveRow(trx, {
+    table: 'api_tokens',
+    id,
+    from: ['active'],
+    to: 'revoked',
+    set: { revoked_at: now, ...set },
+    now,
+    operation: 'mcp.token_revoke',
+  });
+}
+
 /** The tokens of logins end with them. A script's token has no login. */
 export async function revokeTokensOf(trx: Trx, loginIds: readonly string[], now: Date, by: string | null) {
   if (loginIds.length === 0) return;
-  await trx
-    .updateTable('api_tokens')
-    .set({ state: 'revoked', revoked_at: now, revoked_by: by })
+  const tokens = await trx
+    .selectFrom('api_tokens')
+    .select('id')
     .where('login_id', 'in', loginIds)
     .where('state', '=', 'active')
     .execute();
+  for (const { id } of tokens) await revokeToken(trx, id, now, { revoked_by: by });
 }
 
 /**

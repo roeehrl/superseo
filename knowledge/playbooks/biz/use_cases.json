@@ -10,7 +10,7 @@
   "product_types": ["business_platform"],
   "also_for": [],
   "needs": [],
-  "phase": "weekly",
+  "phase": "before_launch",
   "route": "pull_request",
   "text_tier": "draft_ok",
   "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",

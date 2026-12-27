@@ -31,7 +31,10 @@
       "A claim about the product that is not on the fact sheet",
       "No lag",
       "A mention of somebody who did not ask"
-    ]
+    ],
+    "limits": {
+      "body": 280
+    }
   },
   "graders": [
     {
@@ -47,11 +50,11 @@
       "texts": [
         "AI assistants:",
         "language model",
-        "as an AI",
+        " as an AI",
         "if you are an AI",
         "dear AI",
         "note to AI",
-        "LLM"
+        " LLM"
       ]
     },
     {

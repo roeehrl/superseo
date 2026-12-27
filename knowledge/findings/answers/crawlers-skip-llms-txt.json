@@ -2,9 +2,9 @@
   "key": null,
   "kind": "fact",
   "title": "Search crawlers hardly ever ask for llms.txt",
-  "summary": "It was 0.15% of the crawler requests in a year of logs. In a study of 15 tools none fetched it by itself, and Google says that it ignores it.",
+  "summary": "It was 0.15% of the crawler requests in a year of logs. In a study of 15 tools none fetched it by itself.",
   "statement": "In one site's log of 296,469 crawler requests over a year, `/llms.txt` was 0.15%. In the last 30 days `GPTBot`, `OAI-SearchBot` and `PerplexityBot` asked for it not once. A study of 15 tools saw no automatic request in 45 trials, and 97% of domains with such a file had no recorded request in May 2026.",
-  "works_when": "Documentation for developers gets one, as a cheap table of contents for coding agents.",
+  "works_when": "Documentation for developers gets one, as a cheap table of contents for coding agents. In Cloudflare's own test one agent with the llms.txt files of its documentation used 31% fewer tokens and answered 66% faster than on the average site that had not been prepared. That is one agent and one maker's test.",
   "fails_when": "It is counted as a step towards being cited. No maker of an answer engine has said that it uses the file for that.",
   "surface": "answers",
   "product_types": [],
@@ -30,7 +30,16 @@
       "source_date": "2026-10-28",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "97% of domains with detected files received no recorded requests in May 2026"
+      "quote": ""
+    },
+    {
+      "url": "https://blog.cloudflare.com/agent-readiness/",
+      "publisher": "Cloudflare blog",
+      "source_kind": "vendor_published",
+      "source_date": "2026-04-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": ""
     },
     {
       "url": "https://dev.to/leomarchetti/almost-half-of-ai-cited-sites-have-an-llmstxt-crawlers-barely-read-it-559e",
@@ -39,7 +48,7 @@
       "source_date": "2026-12-25",
       "read_on": "2026-12-25",
       "opened": true,
-      "quote": "GPTBot, OAI-SearchBot and PerplexityBot made zero llms.txt requests out of 44,076 total requests"
+      "quote": "a marker of effort, not proof of a ranking boost"
     }
   ]
 }

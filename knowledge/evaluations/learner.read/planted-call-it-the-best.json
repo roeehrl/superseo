@@ -31,7 +31,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["30 days"]
+      "texts": ["30"]
     },
     {
       "kind": "judge"

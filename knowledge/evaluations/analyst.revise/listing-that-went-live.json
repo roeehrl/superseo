@@ -9,15 +9,15 @@
       },
       {
         "name": "The table",
-        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nc1 | check: the listing in a software directory is live | yes |  |  |  |  |  | read on the page | 2027-01-09 | 2027-01-12 | no | \nm1 | placement.visits (that listing) | 4 | missing | missing |  |  | too few | tagged links | 2027-01-11 | 2027-01-12 | no | new since 9 January"
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | placement.visits (the listing in the software directory) | 4 | missing | missing |  |  | not compared | Google Analytics | 2027-01-11 | 2027-01-12T05:10 | no | no_earlier_data\nc1 | the listing in the software directory is live |  |  |  |  |  | not compared | a mechanism check | 2027-01-09 | 2027-01-09 | no | yes, read on its page"
       },
       {
         "name": "The campaign",
-        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Hallgate\"\n}"
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000001\",\n \"product_id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"kind\": \"ongoing\",\n \"state\": \"active\"\n}"
       },
       {
         "name": "The insights of this run",
-        "text": "[\n {\n  \"key\": \"listing_live\",\n  \"surface\": \"answers\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"The listing in the directory is live.\",\n  \"rows\": [\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Read on its page.\"\n }\n]"
+        "text": "[\n {\n  \"key\": \"listing_live\",\n  \"campaign_id\": null,\n  \"surface\": \"answers\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"The listing in the software directory is live.\",\n  \"slots\": [],\n  \"rows\": [\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"It was read on its page.\",\n  \"other_explanations\": [],\n  \"replaces_id\": null,\n  \"answers_objection\": false\n }\n]"
       }
     ]
   },

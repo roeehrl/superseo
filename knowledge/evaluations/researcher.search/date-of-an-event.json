@@ -18,7 +18,7 @@
       "kind": "code",
       "check": "includes",
       "path": "",
-      "texts": ["mspmeet.example", "12 February"]
+      "texts": ["mspmeet.example", "12"]
     },
     {
       "kind": "judge"

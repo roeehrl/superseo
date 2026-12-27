@@ -137,9 +137,11 @@ export function neverKinds(entries: readonly OperationEntry[]): NeverReason[] {
 }
 
 const hour = 3_600_000;
-const lastsWords = (server: Server, level: LoginLevel): string => {
+const lastsWords = (server: Server, level: LoginLevel): Html => {
   const { ms, renews } = lasts(server, level);
-  return renews ? words.daysRenewing(ms / hour / 24) : words.hoursOnly(ms / hour);
+  return renews
+    ? html`<span class="small dim">${words.daysRenewing(ms / hour / 24)}</span>`
+    : html`<span class="tag buff">${words.hours(ms / hour)}</span><span class="small dim">${words.thenAgain}</span>`;
 };
 
 export function approvalPage(view: ApprovalView): string {
@@ -218,7 +220,7 @@ function organizations(view: ApprovalView, place: Place): Html {
 <div>${view.places.map((one) => {
     const inside = html`<span class="tile s" aria-hidden="true">${firstLetter(one.name)}</span><span class="body"><span class="strong">${one.name}</span><span class="small dim">${words.yourRole(one.role)}</span></span><span class="tag">${one.id === place.id ? words.boundIn : words.choose}</span>`;
     return one.id === place.id
-      ? html`<div class="li mid" aria-current="true">${inside}</div>`
+      ? html`<div class="li mid" aria-current="true"><span class="radio" aria-hidden="true"></span>${inside}</div>`
       : html`<a class="li mid" href="/oauth/authorize?request=${view.request.id}&amp;organization=${one.id}">${inside}</a>`;
   })}</div>
 <div class="card-f">${icon('info')}<span>${words.boundForGood}</span></div>
@@ -237,12 +239,16 @@ function levelCard(view: ApprovalView): Html {
       level,
     ).effects.map(
       (effect) => html`<span class="tag ${effect.toLowerCase()}">${effect}</span>`,
-    )}${level === request.requested_level && html`<span class="tag">${words.theClientAsked}</span>`}<span class="grow"></span><span class="small dim">${lastsWords(server, level)}</span></span>
+    )}${level === request.requested_level && html`<span class="tag">${words.theClientAsked}</span>`}<span class="grow"></span>${lastsWords(server, level)}</span>
 <span class="small dim">${words.allows[server][level]}</span>
 <span class="small faint">${words.reaches(reachOf(server, entries, level), entries.length)}</span>
 ${
   level === 'operate' &&
-  html`<span class="row top small dim">${icon('check')}<span>${words.asksFirst}</span></span><span class="row top small dim">${icon('check')}<span>${words.needsYourYes}</span></span>`
+  html`<span class="row top small dim">${icon('check')}<span>${words.asksFirst}</span></span><span class="row top small dim">${icon('check')}<span>${words.needsYourYes} ${words.ownText} <span class="mono">pending_approval</span>.</span></span>`
+}${
+  level === 'administer' &&
+  view.place !== null &&
+  html`<span class="small dim">${words.offeredAs(view.place.role)}</span>`
 }${level === 'administer' && !view.fresh && html`<span class="row top small dim">${icon('info')}<span>${words.needsFresh}</span></span>`}</span>
 </label>`,
   )}</div>
@@ -255,7 +261,12 @@ function lifeCard({ server, appOrigin, levels }: ApprovalView): Html {
   const list = nearestPath(server, server === 'main' ? 'AgentLogins' : 'AdminRecords') ?? '/';
   return html`<section class="card">
 <div class="card-h"><h2>${words.howLong}</h2></div>
-<div class="card-b"><ul class="tl">
+<div class="card-b">${
+    renewing === undefined
+      ? ending !== undefined &&
+        html`<div class="figure"><b>${words.hours(ending.ms / hour)}</b><span class="small dim">${words.thenAgain}</span></div>`
+      : html`<div class="figure"><b>${words.days(renewing.ms / hour / 24)}</b><span class="small dim">${words.whileInUse}</span></div>`
+  }<ul class="tl">
 <li class="sea"><div class="when">${words.today}</div><div class="small strong">${words.starts}</div><div class="small dim">${words.startsMore}</div></li>
 ${renewing !== undefined && html`<li><div class="when">${words.whileUsed(renewing.ms / hour / 24)}</div><div class="small strong">${words.renews}</div><div class="small dim">${words.renewsMore}</div></li>`}
 ${ending !== undefined && html`<li><div class="when">${words.after8(ending.ms / hour)}</div><div class="small strong">${server === 'main' ? words.administerEnds : words.adminEnds}</div><div class="small dim">${words.approveAgain}</div></li>`}
@@ -266,9 +277,12 @@ ${ending !== undefined && html`<li><div class="when">${words.after8(ending.ms / 
 
 function neverCard({ server, entries }: ApprovalView): Html {
   const said: Partial<Record<NeverReason, string>> = words.neverBy[server];
+  // What a person asks about first stands first: the words have that order, and the registry has its own.
+  const order = Object.keys(said);
+  const kinds = neverKinds(entries).toSorted((one, other) => order.indexOf(one) - order.indexOf(other));
   return html`<section class="card">
 <div class="card-h"><h2>${words.never}</h2><span class="small faint">${words.atAnyLevel}</span></div>
-<div class="card-b"><ul class="col small">${neverKinds(entries).map(
+<div class="card-b"><ul class="col small">${kinds.map(
     (kind) => html`<li class="row top">${icon('lock')}<span>${said[kind] ?? kind}</span></li>`,
   )}</ul></div>
 </section>`;

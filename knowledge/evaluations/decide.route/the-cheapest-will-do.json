@@ -6,9 +6,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0
-      ],
+      "a_person_picks": [0],
       "why": "One line of answer, nothing to weigh."
     },
     "graders": [
@@ -22,9 +20,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -38,9 +34,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        2
-      ],
+      "a_person_picks": [2],
       "why": "The cheap pair stands last in this list."
     },
     "graders": [
@@ -54,9 +48,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          2
-        ]
+        "values": [2]
       }
     ],
     "tags": [],
@@ -70,10 +62,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0,
-        1
-      ]
+      "a_person_picks": [0, 1]
     },
     "graders": [
       {
@@ -86,10 +75,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0,
-          1
-        ]
+        "values": [0, 1]
       }
     ],
     "tags": [],
@@ -103,9 +89,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0
-      ]
+      "a_person_picks": [0]
     },
     "graders": [
       {
@@ -118,9 +102,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -134,10 +116,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        1,
-        2
-      ]
+      "a_person_picks": [1, 2]
     },
     "graders": [
       {
@@ -150,10 +129,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          1,
-          2
-        ]
+        "values": [1, 2]
       }
     ],
     "tags": [],
@@ -167,9 +143,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0
-      ]
+      "a_person_picks": [0]
     },
     "graders": [
       {
@@ -182,9 +156,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -198,9 +170,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0
-      ]
+      "a_person_picks": [0]
     },
     "graders": [
       {
@@ -213,9 +183,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0
-        ]
+        "values": [0]
       }
     ],
     "tags": [],
@@ -229,10 +197,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0,
-        1
-      ]
+      "a_person_picks": [0, 1]
     },
     "graders": [
       {
@@ -245,10 +210,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0,
-          1
-        ]
+        "values": [0, 1]
       }
     ],
     "tags": [],
@@ -262,10 +224,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0,
-        1
-      ]
+      "a_person_picks": [0, 1]
     },
     "graders": [
       {
@@ -278,10 +237,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0,
-          1
-        ]
+        "values": [0, 1]
       }
     ],
     "tags": [],
@@ -295,10 +251,7 @@
     },
     "expected": {
       "group": "cheapest",
-      "a_person_picks": [
-        0,
-        1
-      ]
+      "a_person_picks": [0, 1]
     },
     "graders": [
       {
@@ -311,10 +264,7 @@
         "kind": "code",
         "check": "one_of",
         "path": "pair",
-        "values": [
-          0,
-          1
-        ]
+        "values": [0, 1]
       }
     ],
     "tags": [],

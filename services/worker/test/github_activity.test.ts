@@ -1,5 +1,6 @@
 /** `collect.github_activity`: chapter 12 sections 3, 4.2, 5.2, 5.5 and 11, chapter 13 section 5.1. */
 import { people } from '@superseo/api/testing';
+import { buildMetricSource } from '@superseo/testing/builders/measurement';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildAudit, buildAuditFinding } from '@superseo/testing/builders/search_answers';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
@@ -13,14 +14,17 @@ import {
   day,
   discussions,
   eventsOf,
+  facts,
   freshWorld,
   github,
   got,
   hour,
   issuesSince,
+  left,
   minute,
   openWorld,
   org_id,
+  pad,
   page,
   productOf,
   type Row,
@@ -37,7 +41,7 @@ const { discussion, issue, pullIssue, user } = github;
 const list = 'https://api.github.com/repos/awesome/awesome-drawing';
 let world: World;
 beforeAll(async () => {
-  world = await openWorld();
+  world = await openWorld({}, left);
 }, 60_000);
 afterAll(() => world?.close());
 beforeEach(async () => {
@@ -132,15 +136,57 @@ describe('the numbers of a repository', () => {
     world.github.put(...quiet(later), releases(github.release('v1.5.0', { published_at })));
     await run(source_id);
     expect(await snapshots(world, product_id, 'github.release_downloads')).toMatchObject([
-      { value: 120, dimensions: { release: 'v1.5.0', file: 'pad.dmg' } },
-      { value: 80, dimensions: { release: 'v1.5.0', file: 'pad.exe' } },
+      { value: 120, dimensions: { repository: 'codonic/pad', release: 'v1.5.0', file: 'pad.dmg' } },
+      { value: 80, dimensions: { repository: 'codonic/pad', release: 'v1.5.0', file: 'pad.exe' } },
     ]);
     expect(await world.worker.queued('run.audit')).toMatchObject([
       { payload: { org_id, product_id, engine: 'oss' } },
     ]);
+    expect(await world.worker.queued('collect.install_test')).toMatchObject([
+      {
+        payload: { org_id, product_source_id: source_id, tag: 'v1.5.0' },
+        key: `collect.install_test:${source_id}:v1.5.0`,
+      },
+    ]);
     await world.worker.pool.query('delete from graphile_worker._private_jobs');
     await run(source_id);
     expect(await world.worker.queued('run.audit')).toEqual([]);
+  });
+
+  test('a new release is read by the job of the daily numbers, whose run says where they came from', async () => {
+    const { product_id, source_id } = await productOf(world);
+    const numbers = await buildMetricSource(world.app.build, {
+      org_id,
+      product_id,
+      source: 'github_repository',
+      target: pad,
+      connection_id: world.connection_id,
+    });
+    const history = got(`${at}/stargazers/history?per_page=30`, []);
+    world.github.put(...quiet(), ...facts(), history);
+    await world.worker.add('collect.github_repository', { org_id, metric_source_id: numbers.id });
+    await run(source_id);
+    expect(world.github.askedFor(`${at}/releases`)).toHaveLength(2);
+    world.app.clock.advance(minute);
+    const published_at = world.app.clock.now().toISOString();
+    world.github.put(...quiet(later), releases(github.release('v1.5.0', { published_at })));
+    await run(source_id);
+    const rows = await world.query(sql`select s.collector_run_id, r.raw_file_key from metric_snapshots s
+      left join collector_runs r on r.id = s.collector_run_id
+      where s.product_id = ${product_id} and s.metric_key = 'github.release_downloads'`);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row.raw_file_key).toEqual(expect.any(String));
+    expect(await world.worker.queued('run.audit')).toHaveLength(1);
+    expect(await world.worker.queued('collect.install_test')).toHaveLength(1);
+  });
+
+  test('no raw answer is kept that no row names', async () => {
+    const { source_id } = await productOf(world);
+    const kept = () => world.app.fakes.files.kept.size;
+    const before = kept();
+    world.github.put(...quiet());
+    expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
+    expect(kept()).toBe(before);
   });
 
   test('discussions that the App may not read are not asked for', async () => {
@@ -369,8 +415,23 @@ describe('the pull requests that the platform opened', () => {
 });
 
 describe('an entry on a list that nobody reported', () => {
-  async function waiting(since: string) {
-    const { product_id, source_id } = await productOf(world);
+  const waits = (product_id: string, venue_id: string, since: string) =>
+    buildTask(world.app.build, {
+      org_id,
+      product_id,
+      venue_id,
+      kind: 'oss.list_submission',
+      state: 'needs_person',
+      queue_group: 'post_by_hand',
+      needs_person_at: new Date(since),
+    });
+  /** What another test left waiting is no part of this one. */
+  beforeEach(() =>
+    world.query(sql`update tasks set state = 'cancelled', cancel_reason = 'Of another test'
+      where kind = 'oss.list_submission' and state in ('needs_person', 'not_posted')`),
+  );
+  async function waiting(since: string, name?: string) {
+    const { product_id, source_id } = await productOf(world, name === undefined ? {} : { name });
     const n = world.app.build.next();
     const venue = await buildVenue(world.app.build, {
       network: `list-${n}`,
@@ -384,15 +445,7 @@ describe('an entry on a list that nobody reported', () => {
       owner_id: people.lin.membershipId,
       github_login: `lin-${n}`,
     });
-    const task = await buildTask(world.app.build, {
-      org_id,
-      product_id,
-      venue_id: venue.id,
-      kind: 'oss.list_submission',
-      state: 'needs_person',
-      queue_group: 'post_by_hand',
-      needs_person_at: new Date(since),
-    });
+    const task = await waits(product_id, venue.id, since);
     world.github.put(...quiet());
     return { product_id, source_id, task_id: task.id, venue_id: venue.id, login: `lin-${n}` };
   }
@@ -436,6 +489,136 @@ describe('an entry on a list that nobody reported', () => {
     expect(ended).toMatchObject({ state: 'not_posted' });
     expect(ended.not_posted_reason).toContain('seven days');
     expect(await eventsOf(world, task_id)).toEqual(['task.not_posted']);
+  });
+});
+
+describe('an entry on a list, where more is waiting', () => {
+  const since = '2027-01-10T09:00:00Z';
+  const pageOfList = 'https://github.com/awesome/awesome-drawing';
+  const opened = (number: number, more: object) =>
+    pullIssue(number, {
+      repository_url: list,
+      html_url: `${pageOfList}/pull/${number}`,
+      created_at: '2027-01-11T12:00:00Z',
+      ...more,
+    });
+  const placed = (product_id: string) =>
+    world.query<{ pr_number: number; task_id: string | null }>(
+      sql`select pr_number, task_id from placements where product_id = ${product_id} order by pr_number`,
+    );
+
+  async function listOf() {
+    const n = world.app.build.next();
+    await world.query(sql`update tasks set state = 'cancelled', cancel_reason = 'Of another test'
+      where kind = 'oss.list_submission' and state in ('needs_person', 'not_posted')`);
+    await world.query(sql`update accounts set github_login = null where github_login is not null`);
+    const venue = await buildVenue(world.app.build, {
+      network: `list-${n}`,
+      name: 'Awesome drawing',
+      url: pageOfList,
+    });
+    const network = await buildVenue(world.app.build);
+    const login = `lin-${n}`;
+    await buildAccount(world.app.build, {
+      org_id,
+      venue_id: network.id,
+      owner_id: people.lin.membershipId,
+      github_login: login,
+    });
+    const waits = (product_id: string, needs_person_at = since) =>
+      buildTask(world.app.build, {
+        org_id,
+        product_id,
+        venue_id: venue.id,
+        kind: 'oss.list_submission',
+        state: 'needs_person',
+        queue_group: 'post_by_hand',
+        needs_person_at: new Date(needs_person_at),
+      });
+    const opens = (from: string, ...found: object[]) =>
+      world.github.put(
+        got(
+          `${list}/issues?creator=${login}&state=all&since=${new Date(from).toISOString()}&sort=created&direction=desc&per_page=100`,
+          found,
+        ),
+      );
+    return { venue_id: venue.id, waits, opens };
+  }
+
+  test('is recorded within seven days, though its task ended after two', async () => {
+    const { venue_id, waits, opens } = await listOf();
+    const { product_id, source_id } = await productOf(world, { name: 'Zebra' });
+    const task = await waits(product_id);
+    world.github.put(...quiet());
+    opens(since);
+    expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
+    await world.worker.add('sweep.timers');
+    await work(world, 'sweep.timers');
+    world.app.clock.advance(day);
+    // The sweep queues the reading of the day too.
+    world.github.put(...quiet(later), ...quiet('2027-01-12T00:00:00Z'));
+    await world.worker.add('sweep.timers');
+    await work(world, 'sweep.timers');
+    expect(await world.find('tasks', task.id)).toMatchObject({ state: 'not_posted' });
+
+    opens(since, opened(76, { title: 'Add Zebra', created_at: '2027-01-12T20:00:00Z' }));
+    expect(await run(source_id)).toMatchObject([{ outcome: 'done' }]);
+    expect(await placed(product_id)).toEqual([{ pr_number: 76, task_id: task.id }]);
+    expect(await world.find('tasks', task.id)).toMatchObject({ state: 'not_posted' });
+    const listed = () => world.query(sql`select state from venue_listings where venue_id = ${venue_id}`);
+    expect(await listed()).toEqual([{ state: 'submitted' }]);
+    await run(source_id);
+    expect(await placed(product_id)).toHaveLength(1);
+  });
+
+  test('a second pull request is recorded beside the first', async () => {
+    const { waits, opens } = await listOf();
+    const { product_id, source_id } = await productOf(world, { name: 'Zebra' });
+    await waits(product_id);
+    world.github.put(...quiet());
+    const one = opened(78, { title: 'Add Zebra' });
+    opens(since, one);
+    await run(source_id);
+    const again = await waits(product_id);
+    const two = opened(79, { title: 'Move Zebra to Editors', created_at: '2027-01-11T10:00:00Z' });
+    opens(since, one, two);
+    world.github.put(...quiet(later));
+    await run(source_id);
+    expect(await placed(product_id)).toMatchObject([{ pr_number: 78 }, { pr_number: 79, task_id: again.id }]);
+  });
+
+  test('of two products that wait, each gets the one that names it', async () => {
+    const { waits, opens } = await listOf();
+    const other = await productOf(world, { name: 'Walrus' });
+    await waits(other.product_id);
+    await world.query(sql`update product_sources set removed_at = app.now() where id = ${other.source_id}`);
+    const { product_id, source_id } = await productOf(world, { name: 'Zebra' });
+    await waits(product_id);
+    world.github.put(...quiet());
+    opens(
+      since,
+      opened(81, { title: 'Add Walrus', created_at: '2027-01-11T14:00:00Z' }),
+      opened(80, { title: 'Add Zebra' }),
+    );
+    await run(source_id);
+    expect(await placed(product_id)).toMatchObject([{ pr_number: 80 }]);
+    expect(await placed(other.product_id)).toEqual([]);
+  });
+
+  test('where it is not clear whose it is, the person is asked', async () => {
+    const { waits, opens } = await listOf();
+    const other = await productOf(world, { name: 'Walrus' });
+    await waits(other.product_id);
+    await world.query(sql`update product_sources set removed_at = app.now() where id = ${other.source_id}`);
+    const { product_id, source_id } = await productOf(world, { name: 'Zebra' });
+    const task = await waits(product_id);
+    world.github.put(...quiet());
+    opens(since, opened(82, { title: 'Add a tool' }));
+    await run(source_id);
+    expect(await placed(product_id)).toEqual([]);
+    const asked = await world.find('tasks', task.id);
+    expect(asked).toMatchObject({ state: 'needs_person', queue_group: 'unblock' });
+    expect(asked.reason).toContain('Pull request 82');
   });
 });
 
