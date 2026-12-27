@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.sx{
+  --paper:#F1F4F0; --chart:#F8FAF7; --card:#FFFFFF; --wash:#E8EDE7; --wash-2:#DCE3DB;
+  --line:#D3DAD2; --line-2:#B4BEB5;
+  --ink:#0C1A1D; --ink-2:#38494B; --ink-3:#586869;
+  --brand:#A51F78; --brand-ink:#7A1458; --brand-wash:#F5E1EE; --on-brand:#FFFFFF;
+  --sea:#1F47C7; --sea-ink:#18379B; --sea-wash:#E2E8FB;
+  --ok:#14734A; --ok-wash:#DBF0E5;
+  --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
+  --danger:#B0221A; --danger-wash:#FAE3E0;
+  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --r1:3px; --r2:6px; --r3:10px;
+  --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-family:var(--ft); font-size:14px; line-height:20px; color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.sx.theme-night{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --brand-ink:#F6A6D8; --brand-wash:#3A1630; --on-brand:#22061A;
+  --sea:#86A6FF; --sea-ink:#AFC4FF; --sea-wash:#16234A;
+  --ok:#55CF92; --ok-wash:#0F2E20;
+  --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
+  --danger:#FF8073; --danger-wash:#3B1512;
+  --buff:#2B2713; --shallow:#132833;
+}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
+.sx ul,.sx ol{list-style:none}
+.sx a{color:inherit;text-decoration:none}
+.sx button,.sx input,.sx select,.sx textarea{font:inherit;color:inherit}
+.sx table{font:inherit}
+.sx .display{font-family:var(--fd);font-weight:600;letter-spacing:-0.015em}
+.sx h1{font-family:var(--fd);font-weight:600;font-size:30px;line-height:36px;letter-spacing:-0.02em}
+.sx h2{font-family:var(--fd);font-weight:600;font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.sx h3{font-size:14px;line-height:20px;font-weight:600}
+.sx h4{font-size:13px;line-height:18px;font-weight:600}
+.sx .eyebrow{font-family:var(--fm);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.sx .small{font-size:12px;line-height:17px}
+.sx .xs{font-size:11px;line-height:16px}
+.sx .lg{font-size:16px;line-height:24px}
+.sx .dim{color:var(--ink-2)}
+.sx .faint{color:var(--ink-3)}
+.sx .strong{font-weight:600}
+.sx .ital{font-style:italic}
+.sx .right{text-align:right}
+.sx .center{text-align:center}
+.sx .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sx .pretty{text-wrap:pretty}
+.sx .c-brand{color:var(--brand-ink)} .sx .c-sea{color:var(--sea-ink)} .sx .c-ok{color:var(--ok)}
+.sx .c-wait{color:var(--wait)} .sx .c-danger{color:var(--danger)}
+.sx .link{color:var(--sea-ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.sx .row{display:flex;align-items:center;gap:8px}
+.sx .row.top{align-items:flex-start} .sx .row.base{align-items:baseline} .sx .row.stretch{align-items:stretch}
+.sx .col{display:flex;flex-direction:column;gap:8px}
+.sx .wrap{flex-wrap:wrap}
+.sx .spread{justify-content:space-between}
+.sx .end{justify-content:flex-end}
+.sx .grow{flex:1 1 0;min-width:0}
+.sx .noshrink{flex-shrink:0}
+.sx .g0{gap:0}.sx .g2{gap:2px}.sx .g4{gap:4px}.sx .g6{gap:6px}.sx .g8{gap:8px}.sx .g12{gap:12px}.sx .g16{gap:16px}.sx .g20{gap:20px}.sx .g24{gap:24px}.sx .g32{gap:32px}
+.sx .mt4{margin-top:4px}.sx .mt8{margin-top:8px}.sx .mt12{margin-top:12px}.sx .mt16{margin-top:16px}.sx .mt24{margin-top:24px}.sx .mt32{margin-top:32px}
+.sx .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.sx .cols.c160{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.sx .cols.c200{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sx .cols.c240{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sx .cols.c340{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.sx .cols.c420{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.sx .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sx .split>.primary{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside.wide{flex-basis:400px}
+.sx .split>.aside.narrow{flex-basis:264px}
+.sx .stack{display:flex;flex-direction:column;gap:16px}
+.sx .hr{height:1px;background:var(--line);border:0;margin:0}
+.sx .scrollx{overflow-x:auto}
+.sx .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx .ic.s12{width:12px;height:12px}.sx .ic.s14{width:14px;height:14px}.sx .ic.s20{width:20px;height:20px}.sx .ic.s24{width:24px;height:24px}.sx .ic.s32{width:32px;height:32px;stroke-width:1.3}
+.sx.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh}
+.sx .side{flex:1 0 244px;background:var(--chart);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;padding:0 0 12px}
+.sx .brandbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sx .logo{width:26px;height:26px;flex:none}
+.sx .wordmark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-0.02em}
+.sx .wordmark b{font-weight:700;color:var(--brand)}
+.sx .orgsw{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.sx .orgsw .orgmark{width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:12px}
+.sx .navgroup{display:flex;flex-direction:column;gap:1px;padding:8px 8px 0}
+.sx .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px;font-family:var(--fm);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sx .nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r2);color:var(--ink-2);font-size:13.5px;position:relative}
+.sx .nav .ic{color:var(--ink-3)}
+.sx .nav.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sx .nav.on .ic{color:var(--ink)}
+.sx .nav.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+.sx .nav .count{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .nav .count.hot{color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 6px;line-height:16px;font-weight:500}
+.sx .pdot{width:8px;height:8px;border-radius:2px;flex:none;margin:0 4px}
+.sx .pdot.mrfix{background:#C7641A}.sx .pdot.pad{background:#1F47C7}.sx .pdot.hopsesh{background:#14734A}
+.sx .sidefoot{margin-top:auto;padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.sx .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.sx .topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .crumbs{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);min-width:0}
+.sx .crumbs b{color:var(--ink);font-weight:500}
+.sx .crumbs .sep{color:var(--line-2)}
+.sx .omni{display:flex;align-items:center;gap:8px;height:32px;min-width:0;flex:0 1 320px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink-3);font-size:13px}
+.sx .kbd{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;color:var(--ink-2);background:var(--card)}
+.sx .ruler{height:9px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 8px) 24px 100%/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 80px) 24px 100%/100% 7px no-repeat,
+  var(--chart)}
+.sx .content{padding:24px 24px 48px;display:flex;flex-direction:column;gap:20px;flex:1}
+.sx .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.sx .pagehead .sub{color:var(--ink-2);margin-top:6px;max-width:72ch}
+.sx .pagehead .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
+.sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
+.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .tabs.flat{padding:0;background:transparent}
+.sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.sx .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.sx .tab .count{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);min-width:0}
+.sx .card.flat{background:transparent}
+.sx .card.chart{background:var(--chart)}
+.sx .card-h{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.sx .card-h h3{flex:1 1 auto;min-width:0}
+.sx .card-b{padding:16px}
+.sx .card-b.tight{padding:12px 16px}
+.sx .card-b.flush{padding:0}
+.sx .card-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.sx .panel{background:var(--wash);border-radius:var(--r2);padding:12px 14px}
+.sx .well{background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.sx .contours{background-color:var(--card);background-image:linear-gradient(100deg,var(--card) 42%,transparent 92%),repeating-radial-gradient(circle at 96% -40%,transparent 0 31px,var(--line) 31px 32px)}
+.sx .sechead{display:flex;align-items:baseline;gap:10px}
+.sx .sechead .idx{font-family:var(--fm);font-size:11px;color:var(--brand-ink);letter-spacing:.06em}
+.sx .sechead .rule{flex:1;height:1px;background:var(--line);align-self:center}
+.sx .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r2);border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.sx .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sx .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.sx .btn.danger{color:var(--danger);border-color:var(--danger)}
+.sx .btn.sea{background:var(--sea);border-color:var(--sea);color:#fff}
+.sx.theme-night .btn.sea{color:#08122E}
+.sx .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.sx .btn.lg{height:40px;padding:0 16px;font-size:14px}
+.sx .btn.icon{width:32px;padding:0}.sx .btn.icon.sm{width:26px}
+.sx .btn.block{width:100%}
+.sx .field{display:flex;flex-direction:column;gap:6px}
+.sx .field>label,.sx .label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.sx .field .hint{font-size:12px;color:var(--ink-3)}
+.sx .input,.sx .select,.sx .textarea{width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--card);font-size:13px}
+.sx .textarea{min-height:88px;line-height:20px}
+.sx .input.mono{font-family:var(--fm);font-size:12.5px}
+.sx .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;background:var(--card)}
+.sx .seg>*{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);border:0;background:transparent;border-right:1px solid var(--line)}
+.sx .seg>*:last-child{border-right:0}
+.sx .seg>.on{background:var(--ink);color:var(--paper);font-weight:500}
+.sx .switch{width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;flex:none;border:0;padding:0}
+.sx .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sx .switch.on{background:var(--ok)}
+.sx .switch.on::after{left:16px}
+.sx .check{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;background:var(--card);padding:0}
+.sx .check.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .radio{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:50%;flex:none;background:var(--card);padding:0}
+.sx .radio.on{border:5px solid var(--brand)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;background:var(--wash);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sx .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.sx .chip.plain::before{display:none}
+.sx .chip.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .chip.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .chip.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .chip.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .chip.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .chip.line{background:transparent;border:1px solid var(--line-2)}
+.sx .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.sx .tag.buff{background:var(--buff);border-color:transparent;color:var(--ink)}
+.sx .tag.shallow{background:var(--shallow);border-color:transparent;color:var(--ink)}
+.sx .tag.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .route{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px 0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;color:var(--ink);white-space:nowrap;background:var(--card)}
+.sx .route::before{content:"";width:16px;height:0;border-top:2px solid var(--ink)}
+.sx .route.browser::before{border-top-style:dashed}
+.sx .route.hand::before{border-top-style:dotted;border-top-color:var(--brand)}
+.sx .route.pr::before{border-top-style:double;border-top-width:4px}
+.sx .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.sx .dot.ok{background:var(--ok)}.sx .dot.wait{background:var(--wait-fill)}.sx .dot.danger{background:var(--danger)}.sx .dot.sea{background:var(--sea)}.sx .dot.brand{background:var(--brand)}
+.sx .dot.ring{background:transparent;border:2px solid var(--ink-3)}
+.sx .badge{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--wash-2);color:var(--ink-2)}
+.sx .src{display:flex;align-items:flex-start;gap:6px;font-family:var(--fm);font-size:10.5px;line-height:16px;color:var(--ink-3);min-width:0}
+.sx .src::before{content:"";width:5px;height:5px;flex:none;margin-top:5px;border:1px solid var(--ink-3);transform:rotate(45deg)}
+.sx .delta{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.sx .delta.up{color:var(--ok)}.sx .delta.down{color:var(--danger)}.sx .delta.flat{color:var(--ink-3)}
+.sx .av{width:24px;height:24px;border-radius:50%;background:var(--wash-2);color:var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.sx .av.lg{width:36px;height:36px;font-size:13px}
+.sx .ag{width:24px;height:24px;border-radius:6px;background:var(--sea-wash);color:var(--sea-ink);display:grid;place-items:center;flex:none;font-family:var(--fm);font-size:10.5px;font-weight:600}
+.sx .ag.lg{width:36px;height:36px;font-size:13px;border-radius:9px}
+.sx .ag.live{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--sea)}
+.sx .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.sx .t th{font-family:var(--fm);font-size:10.5px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--chart)}
+.sx .t td,.sx .t tbody th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.sx .t tbody th{font-family:var(--ft);font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:transparent;white-space:normal}
+.sx .t tbody tr:last-child td,.sx .t tbody tr:last-child th{border-bottom:0}
+.sx .t tfoot td{padding:10px 12px;border-top:1px solid var(--line-2);font-weight:600}
+.sx .t .num{font-family:var(--fm);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sx .t.dense td,.sx .t.dense tbody th{padding:7px 12px}
+.sx .t tr.sel td,.sx .t tr.sel th{background:var(--brand-wash)}
+.sx .cell{display:flex;align-items:center;gap:8px;min-width:0}
+.sx .cell2{display:flex;flex-direction:column;min-width:0}
+.sx .kpi{display:flex;flex-direction:column;gap:6px;padding:14px 16px;min-width:0}
+.sx .kpi .v{font-family:var(--fd);font-weight:600;font-size:32px;line-height:36px;letter-spacing:-0.02em}
+.sx .kpi .v small{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+.sx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r2)}
+.sx .kpis>.kpi{border-right:1px solid var(--line)}
+.sx .kpis>.kpi:last-child{border-right:0}
+.sx .snd{display:flex;align-items:center;gap:10px;min-width:0}
+.sx .snd-track{position:relative;flex:1 1 80px;min-width:60px;height:14px;background:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 50%/100% 6px no-repeat}
+.sx .snd-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.sx .snd-range{position:absolute;top:4px;height:6px;background:var(--brand-wash);border-left:1.5px solid var(--brand);border-right:1.5px solid var(--brand)}
+.sx .snd-dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--card)}
+.sx .snd.sea .snd-range{background:var(--sea-wash);border-color:var(--sea)} .sx .snd.sea .snd-dot{background:var(--sea)}
+.sx .snd.mute .snd-range{background:var(--wash-2);border-color:var(--ink-3)} .sx .snd.mute .snd-dot{background:var(--ink-3)}
+.sx .snd-v{font-family:var(--fm);font-size:12.5px;white-space:nowrap;min-width:74px;text-align:right}
+.sx .snd-v small{color:var(--ink-3);font-size:11px}
+.sx .hbar{display:grid;grid-template-columns:minmax(90px,180px) 1fr auto;align-items:center;gap:10px;padding:5px 0}
+.sx .hbar .track{height:8px;background:var(--wash);border-radius:2px;overflow:hidden}
+.sx .hbar .fill{height:100%;background:var(--ink)}
+.sx .hbar .fill.brand{background:var(--brand)}.sx .hbar .fill.sea{background:var(--sea)}.sx .hbar .fill.ok{background:var(--ok)}.sx .hbar .fill.mute{background:var(--line-2)}
+.sx .prog{height:6px;border-radius:3px;background:var(--wash-2);overflow:hidden}
+.sx .prog>i{display:block;height:100%;background:var(--ink)}
+.sx .prog.ok>i{background:var(--ok)}.sx .prog.brand>i{background:var(--brand)}.sx .prog.sea>i{background:var(--sea)}.sx .prog.wait>i{background:var(--wait-fill)}
+.sx .plot{display:block;width:100%;height:auto;overflow:visible}
+.sx .plot .grid{stroke:var(--line);stroke-width:1;fill:none}
+.sx .plot .axis{stroke:var(--line-2);stroke-width:1;fill:none}
+.sx .plot .ln{stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sx .plot .ln.brand{stroke:var(--brand)}.sx .plot .ln.sea{stroke:var(--sea)}.sx .plot .ln.ok{stroke:var(--ok)}.sx .plot .ln.mute{stroke:var(--line-2)}
+.sx .plot .ln.dash{stroke-dasharray:4 4}
+.sx .plot .area{fill:var(--shallow);stroke:none}
+.sx .plot .area.brand{fill:var(--brand-wash)}.sx .plot .area.buff{fill:var(--buff)}
+.sx .plot .pt{fill:var(--card);stroke:var(--ink);stroke-width:1.75}
+.sx .plot .pt.brand{stroke:var(--brand)}.sx .plot .pt.fill{fill:var(--brand)}
+.sx .plot .bar{fill:var(--ink)}.sx .plot .bar.mute{fill:var(--line-2)}.sx .plot .bar.brand{fill:var(--brand)}.sx .plot .bar.sea{fill:var(--sea)}
+.sx .plot text{font-family:var(--fm);font-size:10px;fill:var(--ink-3)}
+.sx .spark{width:72px;height:22px;flex:none;overflow:visible}
+.sx .spark path{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sx .spark circle{fill:var(--brand)}
+.sx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.sx .legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.sx .legend i.brand{border-color:var(--brand)}.sx .legend i.sea{border-color:var(--sea)}.sx .legend i.dash{border-top-style:dashed}.sx .legend i.mute{border-color:var(--line-2)}
+.sx .list{display:flex;flex-direction:column}
+.sx .li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.sx .li:last-child{border-bottom:0}
+.sx .li.top{align-items:flex-start}
+.sx .li.sel{background:var(--brand-wash)}
+.sx .li .body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx .li .title{font-weight:600}
+.sx .li .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink-2);font-size:12.5px}
+.sx .dl{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:6px 16px;font-size:13px}
+.sx .dl dt{color:var(--ink-3)} .sx .dl dd{margin:0;min-width:0}
+.sx .way{display:flex;gap:0;align-items:flex-start}
+.sx .way>li{flex:1 1 0;min-width:0;position:relative;padding-top:20px;font-size:12px;color:var(--ink-2)}
+.sx .way>li::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line-2)}
+.sx .way>li::after{content:"";position:absolute;left:0;top:1px;width:11px;height:11px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}
+.sx .way>li.done::after{background:var(--ink);border-color:var(--ink)}
+.sx .way>li.done::before{background:var(--ink)}
+.sx .way>li.now::after{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.sx .way>li b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.sx .way>li:last-child::before{display:none}
+.sx .tl{display:flex;flex-direction:column}
+.sx .tl>li{position:relative;padding:0 0 16px 22px}
+.sx .tl>li::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;width:1px;background:var(--line-2)}
+.sx .tl>li:last-child::before{display:none}
+.sx .tl>li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
+.sx .tl>li.sea::after{border-color:var(--sea);background:var(--sea)}
+.sx .tl>li.brand::after{border-color:var(--brand);background:var(--brand)}
+.sx .tl>li.ok::after{border-color:var(--ok);background:var(--ok)}
+.sx .tl>li.wait::after{border-color:var(--wait-fill);background:var(--wait-fill)}
+.sx .tl>li.danger::after{border-color:var(--danger);background:var(--danger)}
+.sx .tl .when{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .tree{display:flex;flex-direction:column;font-size:13px}
+.sx .tree .n{display:flex;align-items:center;gap:8px;height:32px;padding-right:12px;border-bottom:1px solid var(--line);min-width:0}
+.sx .tree .n.sel{background:var(--sea-wash)}
+.sx .tree .n .lead{font-family:var(--fm);color:var(--line-2);white-space:pre;flex:none}
+.sx .tree .n .dur{margin-left:auto;font-family:var(--fm);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sx .tree .n .gantt{flex:0 0 28%;height:6px;background:var(--wash);border-radius:2px;position:relative;overflow:hidden}
+.sx .tree .n .gantt i{position:absolute;top:0;bottom:0;background:var(--sea);border-radius:2px}
+.sx .tree .n .gantt i.brand{background:var(--brand)}.sx .tree .n .gantt i.ink{background:var(--ink)}.sx .tree .n .gantt i.wait{background:var(--wait-fill)}
+.sx .code{font-family:var(--fm);font-size:12px;line-height:19px;background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.sx .code.dark{background:#0C1A1D;border-color:#0C1A1D;color:#DDE7E5}
+.sx .code .k{color:var(--brand-ink)} .sx .code .s{color:var(--ok)} .sx .code .c{color:var(--ink-3)} .sx .code .a{color:var(--sea-ink)}
+.sx .code.dark .k{color:#F6A6D8} .sx .code.dark .s{color:#7EE0AE} .sx .code.dark .c{color:#8A9DA2} .sx .code.dark .a{color:#AFC4FF} .sx .code.dark .w{color:#F0C150}
+.sx .prose{font-size:15px;line-height:25px;color:var(--ink);text-wrap:pretty}
+.sx .prose p+p{margin-top:12px}
+.sx mark.ins,.sx .ins{background:var(--ok-wash);color:inherit;text-decoration:none;border-radius:2px;padding:0 1px}
+.sx .del{background:var(--danger-wash);text-decoration:line-through;text-decoration-color:var(--danger);border-radius:2px;padding:0 1px}
+.sx .flagged{background:var(--wait-wash);box-shadow:inset 0 -2px 0 var(--wait-fill);border-radius:2px;padding:0 1px}
+.sx .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:13px}
+.sx .note .ic{margin-top:2px}
+.sx .note.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .note.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .note.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .note.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .note.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .note b{color:inherit}
+.sx .untrusted{border:1px dashed var(--line-2);border-radius:var(--r2);background:var(--chart);padding:10px 12px}
+.sx .untrusted>.cap{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sx .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;color:var(--ink-3);text-align:center}
+.sx .placeholder{border:1px dashed var(--line-2);border-radius:var(--r2);background:repeating-linear-gradient(135deg,var(--chart) 0 8px,var(--wash) 8px 9px);display:grid;place-items:center;color:var(--ink-3);font-family:var(--fm);font-size:11px;min-height:64px;text-align:center;padding:8px}
+.sx .org,.sx .org ul{display:flex;flex-direction:column;gap:8px}
+.sx .org ul{margin-left:17px;padding-left:20px;border-left:1px solid var(--line-2);margin-top:8px}
+.sx .org li{position:relative}
+.sx .org ul>li::before{content:"";position:absolute;left:-20px;top:22px;width:16px;height:1px;background:var(--line-2)}
+.sx .agentcard{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);min-width:0}
+.sx .agentcard.live{border-color:var(--sea)}
+.sx .agentcard.needs{border-color:var(--brand)}
+.sx .agentbar{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:36px;padding:6px 16px;background:var(--sea);color:#fff;font-size:13px}
+.sx.theme-night .agentbar{color:#08122E}
+.sx .agentbar .btn{height:24px;font-size:12px;background:transparent;border-color:currentColor;color:inherit}
+.sx .agentbar .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.sx .mark-outline{outline:2px solid var(--sea);outline-offset:3px;border-radius:var(--r2);position:relative}
+.sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
+.sx.theme-night .mark-note{color:#08122E}
+.sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
+.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
+.sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
+.sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}
+.sx.bare{min-height:100vh;display:flex;flex-direction:column}
+.sx .barehead{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--chart)}
+.sx .barebody{flex:1;display:flex;flex-direction:column;align-items:center;padding:48px 24px 64px;gap:24px}
+.sx .narrow{width:100%;max-width:560px}
+.sx .medium{width:100%;max-width:880px}
+.sx.phone{width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+.sx.phone .ph-head{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx.phone .ph-body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sx.phone .ph-tabs{display:flex;border-top:1px solid var(--line);background:var(--chart)}
+.sx.phone .ph-tabs>a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.sx.phone .ph-tabs>a.on{color:var(--ink);font-weight:600}
+.sx.phone .ph-tabs>a.on .ic{color:var(--brand)}
+.sx.phone .btn{height:44px;font-size:15px;padding:0 16px}
+.sx.phone .btn.sm{height:44px;font-size:13px;padding:0 12px}
+.sx.phone h1{font-size:24px;line-height:30px}
+.sx.phone .li{padding:12px 14px}
+@media (max-width:820px){
+  .sx .side .navgroup,.sx .side .orgsw,.sx .side .sidefoot{display:none}
+  .sx .side{padding:0;border-right:0}
+  .sx .topbar{padding:0 16px;height:auto;min-height:56px;flex-wrap:wrap}
+  .sx .content{padding:16px 16px 32px}
+  .sx .omni{display:none}
+  .sx .prodhead{padding:16px 16px 0}
+  .sx .kpis>.kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .sx h1{font-size:24px;line-height:30px}
+}
+.sx{--fv:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.sx .voice{font-family:var(--fv);font-style:italic;font-size:16px;line-height:24px;color:var(--ink);text-wrap:pretty}
+.sx .voice.sm{font-size:14.5px;line-height:21px}
+.sx .voice.lg{font-size:19px;line-height:28px}
+.sx .voice b,.sx .voice strong{font-weight:500;font-style:italic;background:var(--brand-wash);border-radius:2px;padding:0 2px}
+.sx .voice .them{background:var(--wash-2);border-radius:2px;padding:0 2px}
+.sx.sheet{padding:56px;display:flex;flex-direction:column;gap:32px}
+.sx .swatch{height:72px;border-radius:var(--r2);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--fm);font-size:11px}
+.sx.admin .brandbar .tag{margin-left:auto}
+.sx .sample{font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .logo-box{display:inline-flex;flex:none}
+.sx .logo-box>.logo{width:100%;height:100%}
+</style>
+</helmet>
+<div class="sx app"><nav class="side" aria-label="Main"><a class="brandbar" href="Main.dc.html"><svg class="logo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" style="fill: var(--brand)"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg><span class="wordmark">Super<b>SEO</b></span></a><button type="button" class="orgsw"><span class="orgmark">C</span><span class="col g0 grow" style="text-align:left"><span class="strong small trunc">Codonic</span><span class="xs faint">3 products</span></span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="navgroup"><div class="navlabel">Work</div><a class="nav" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="trunc">Today</span></a><a class="nav" href="Approvals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span class="trunc">Approvals</span><span class="count hot">4</span></a><a class="nav" href="Inbox.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.5l1.5 3h6l1.5-3H21"></path><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"></path></svg><span class="trunc">Inbox</span><span class="count">7</span></a><a class="nav" href="Calendar.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg><span class="trunc">Calendar</span></a><a class="nav" href="Chats.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg><span class="trunc">Chats</span></a><a class="nav" href="WeeklyReview.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span class="trunc">Weekly review</span></a></div><div class="navgroup"><div class="navlabel">Products</div><a class="nav on" href="ProductOverview.dc.html" aria-current="page"><span class="pdot mrfix"></span><span class="trunc">MrFix</span></a><a class="nav" href="ProductStores.dc.html"><span class="pdot pad"></span><span class="trunc">Pad</span></a><a class="nav" href="ProductOpenSource.dc.html"><span class="pdot hopsesh"></span><span class="trunc">hopsesh</span></a><a class="nav" href="Products.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5z"></path><path d="m3 8 9 5 9-5M12 13v8"></path></svg><span class="trunc">All products</span></a></div><div class="navgroup"><div class="navlabel">Reach</div><a class="nav" href="Opportunities.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg><span class="trunc">Opportunities</span><span class="count">12</span></a><a class="nav" href="Placements.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.2a7 7 0 1 0-14 0C5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.5"></circle></svg><span class="trunc">Placements</span></a><a class="nav" href="Leads.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><circle cx="8.5" cy="11" r="2"></circle><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"></path></svg><span class="trunc">Leads</span></a><a class="nav" href="Sequences.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-6.5 18-4.5-7-7-4.5z"></path></svg><span class="trunc">Sequences</span></a><a class="nav" href="Rulebook.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M5 17a3 3 0 0 1 3-3h11"></path></svg><span class="trunc">Rulebook</span></a></div><div class="navgroup"><div class="navlabel">Measure</div><a class="nav" href="Numbers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"></path><path d="M8 16v-4M12 16V8M16 16v-6"></path></svg><span class="trunc">Numbers</span></a><a class="nav" href="Insights.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span class="trunc">Insights</span><span class="count">3</span></a></div><div class="navgroup"><div class="navlabel">Setup</div><a class="nav" href="Connections.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"></path></svg><span class="trunc">Connections</span></a><a class="nav" href="Accounts.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.5"></rect><path d="M8 21h8M12 17v4"></path></svg><span class="trunc">Accounts and browser</span></a><a class="nav" href="Settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg><span class="trunc">Settings</span></a></div><div class="sidefoot"><div class="row g8"><span class="av">DR</span><span class="col g0 grow"><span class="small strong trunc">Dana Reyes</span><span class="xs faint">Owner</span></span></div><span class="sample">Sample data for design review</span></div></nav><div class="main"><header class="topbar"><div class="crumbs"><span>Codonic</span><span class="sep">/</span><span>MrFix</span><span class="sep">/</span><b>Plan</b></div><div class="grow"></div><button type="button" class="omni"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="grow trunc" style="text-align:left">Search, or run any operation</span><span class="kbd">⌘K</span></button><div class="seg" role="group" aria-label="Mode"><button type="button" class="on">Simple</button><button type="button" class="">Power</button></div><a class="btn" href="Agents.dc.html"><span class="dot sea"></span>3 agents working</a><button type="button" class="btn icon ghost" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button><span class="av" title="Signed in">DR</span></header><div class="ruler"></div><div class="prodhead"><div class="prodmark mrfix">M</div><div class="col g2 grow"><div class="row g8 wrap"><h1 style="font-size: 22px; line-height: 28px">MrFix</h1><span class="tag buff">Business platform</span><span class="chip ok">Plan running</span></div><div class="small dim">Plan reviews for architecture and engineering studios</div></div><div class="row g8 wrap"><a class="btn" href="Chats.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg>Ask the supervisor</a><button type="button" class="btn ink"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New campaign</button></div></div><nav class="tabs" aria-label="Product sections"><a class="tab" href="ProductOverview.dc.html">Overview</a><a class="tab" href="ProductProfile.dc.html">Profile and facts</a><a class="tab on" href="ProductPlan.dc.html">Plan</a><a class="tab" href="Campaign.dc.html">Campaigns</a><a class="tab" href="ProductSearch.dc.html">Search</a><a class="tab" href="ProductAIAnswers.dc.html">AI answers</a><a class="tab" href="ProductCommunities.dc.html">Communities</a><a class="tab" href="ProductAssets.dc.html">Assets</a><a class="tab" href="ProductNumbers.dc.html">Numbers</a></nav><div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">Plan v4 · proposed by the Planner on Tue 12 Jan, 06:10 UTC · kept by the MrFix supervisor</div>
+      <h1 class="mt4">Three items wait for your decision.</h1>
+      <p class="sub">Every item carries a record of why it is here. Accept it, revise it, or dispute it and the supervisor answers in a chat. An item nobody answers in 24 hours is accepted, if it can be undone, is inside the budget and needs no new connection.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Versions</button>
+      <a class="btn" href="Diagrams.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"></rect><rect x="3" y="16" width="6" height="5" rx="1"></rect><rect x="15" y="16" width="6" height="5" rx="1"></rect><path d="M12 8v4M6 16v-4h12v4"></path></svg>Strategy map</a>
+      <a class="btn" href="Chats.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg>Discuss the plan</a>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi" style="background: var(--brand-wash)">
+      <span class="eyebrow c-brand">Proposed</span>
+      <span class="v">3</span>
+      <span class="small dim">Yours to decide until Wed 13 Jan, 06:10 UTC. Then each is accepted, and can be undone.</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Accepted</span>
+      <span class="v">5</span>
+      <span class="small dim">Scheduled behind a gate or a date.</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Running</span>
+      <span class="v">6</span>
+      <span class="small dim">Tasks are in the queue or already out.</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Done</span>
+      <span class="v">8</span>
+      <span class="small dim">Out and verified. 5 are past their first reading.</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Disputed</span>
+      <span class="v">1</span>
+      <span class="small dim">On hold until the chat with the supervisor settles it.</span>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h"><h3>Gates and lead times, the next eight weeks</h3>
+      <div class="row g12 wrap small dim" style="gap: 4px 14px">
+        <span class="row g6"><svg viewBox="0 0 14 14" style="width: 12px; height: 12px; flex: none" aria-hidden="true"><path d="M7 1 13 7 7 13 1 7Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1.5"></path></svg>Gate that needs you</span>
+        <span class="row g6"><svg viewBox="0 0 14 14" style="width: 12px; height: 12px; flex: none" aria-hidden="true"><path d="M7 1 13 7 7 13 1 7Z" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5"></path></svg>Gate by a date or a reading</span>
+        <span class="row g6"><svg viewBox="0 0 22 8" style="width: 22px; height: 8px; flex: none" aria-hidden="true"><rect x="0" y="0.5" width="22" height="7" rx="1.5" style="fill: var(--ink)"></rect></svg>Work</span>
+        <span class="row g6"><svg viewBox="0 0 22 8" style="width: 22px; height: 8px; flex: none" aria-hidden="true"><rect x="0.5" y="1" width="21" height="6" style="fill: var(--wash-2); stroke: var(--ink-3); stroke-width: 1"></rect></svg>Lead time</span>
+        <span class="row g6"><svg viewBox="0 0 12 12" style="width: 11px; height: 11px; flex: none" aria-hidden="true"><circle cx="6" cy="6" r="4.5" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5"></circle><circle cx="6" cy="6" r="1.4" style="fill: var(--ink)"></circle></svg>First fair reading</span>
+      </div>
+    </div>
+    <div class="card-b" style="padding: 14px 16px 10px">
+<svg class="plot" viewBox="0 0 1112 364" role="img" aria-label="Gates and lead times for eight plan items over the eight weeks from 11 January to 8 March 2027. Three gates need a person now: three facts for the comparison page, the answer on the price, and permissions from customers. Two gates are dates: a call for talks that closes on 29 January and the reading of wave one on 1 February.">
+<rect x="445.5" y="32" width="93.5" height="310" style="fill: var(--chart)"></rect>
+<rect x="632.5" y="32" width="93.5" height="310" style="fill: var(--chart)"></rect>
+<rect x="819.5" y="32" width="93.5" height="310" style="fill: var(--chart)"></rect>
+<rect x="1006.5" y="32" width="93.5" height="310" style="fill: var(--chart)"></rect>
+<text x="357" y="11" style="font-size: 10px; fill: var(--ink-2)">11 Jan</text>
+<text x="357" y="23" style="font-size: 9px">week 2</text>
+<text x="450.5" y="11" style="font-size: 10px; fill: var(--ink-2)">18 Jan</text>
+<text x="450.5" y="23" style="font-size: 9px">week 3</text>
+<text x="544" y="11" style="font-size: 10px; fill: var(--ink-2)">25 Jan</text>
+<text x="544" y="23" style="font-size: 9px">week 4</text>
+<text x="637.5" y="11" style="font-size: 10px; fill: var(--ink-2)">1 Feb</text>
+<text x="637.5" y="23" style="font-size: 9px">week 5</text>
+<text x="731" y="11" style="font-size: 10px; fill: var(--ink-2)">8 Feb</text>
+<text x="731" y="23" style="font-size: 9px">week 6</text>
+<text x="824.5" y="11" style="font-size: 10px; fill: var(--ink-2)">15 Feb</text>
+<text x="824.5" y="23" style="font-size: 9px">week 7</text>
+<text x="918" y="11" style="font-size: 10px; fill: var(--ink-2)">22 Feb</text>
+<text x="918" y="23" style="font-size: 9px">week 8</text>
+<text x="1011.5" y="11" style="font-size: 10px; fill: var(--ink-2)">1 Mar</text>
+<text x="1011.5" y="23" style="font-size: 9px">week 9</text>
+<path class="grid" d="M352 2V342M445.5 2V342M539 2V342M632.5 2V342M726 2V342M819.5 2V342M913 2V342M1006.5 2V342M1100 2V342"></path>
+<path d="M365.4 32v4M378.7 32v4M392.1 32v4M405.4 32v4M418.8 32v4M432.1 32v4M458.9 32v4M472.2 32v4M485.6 32v4M498.9 32v4M512.3 32v4M525.6 32v4M552.4 32v4M565.7 32v4M579.1 32v4M592.4 32v4M605.8 32v4M619.1 32v4M645.9 32v4M659.2 32v4M672.6 32v4M685.9 32v4M699.3 32v4M712.6 32v4M739.4 32v4M752.7 32v4M766.1 32v4M779.4 32v4M792.8 32v4M806.1 32v4M832.9 32v4M846.2 32v4M859.6 32v4M872.9 32v4M886.3 32v4M899.6 32v4M926.4 32v4M939.7 32v4M953.1 32v4M966.4 32v4M979.8 32v4M993.1 32v4M1019.9 32v4M1033.2 32v4M1046.6 32v4M1059.9 32v4M1073.3 32v4M1086.6 32v4" style="fill: none; stroke: var(--line-2); stroke-width: 1"></path>
+<path class="axis" d="M0 32H1112"></path>
+<path class="grid" d="M0 70H1112"></path>
+<text x="2" y="53" style="font-size: 10.5px; fill: var(--brand-ink)">07</text>
+<text x="26" y="53" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Honest comparison with Sheetwise</text>
+<text x="26" y="66" style="font-family: var(--ft); font-size: 11px; fill: var(--brand-ink)">Gate: 3 facts to confirm</text>
+<text x="338" y="53" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--brand-ink)">PROPOSED</text>
+<rect x="392.1" y="50.5" width="80.1" height="7" rx="1.5" style="fill: var(--ink)"></rect>
+<rect x="473.2" y="51" width="132.6" height="6" style="fill: var(--wash-2); stroke: var(--ink-3); stroke-width: 1"></rect>
+<circle cx="819.5" cy="54" r="4.5" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5"></circle><circle cx="819.5" cy="54" r="1.4" style="fill: var(--ink)"></circle>
+<path d="M365.4 47L372.4 54L365.4 61L358.4 54Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1.5; stroke-linejoin: round"></path>
+<path class="grid" d="M0 108H1112"></path>
+<text x="2" y="91" style="font-size: 10.5px; fill: var(--brand-ink)">05</text>
+<text x="26" y="91" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Use-case page: QA before submission</text>
+<text x="26" y="104" style="font-family: var(--ft); font-size: 11px; fill: var(--ink-3)">Gate met: the guide is live</text>
+<text x="338" y="91" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--sea-ink)">RUNNING</text>
+<rect x="352" y="88.5" width="53.4" height="7" rx="1.5" style="fill: var(--ink)"></rect>
+<rect x="406.4" y="89" width="132.6" height="6" style="fill: var(--wash-2); stroke: var(--ink-3); stroke-width: 1"></rect>
+<circle cx="819.5" cy="92" r="4.5" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5"></circle><circle cx="819.5" cy="92" r="1.4" style="fill: var(--ink)"></circle>
+<path class="grid" d="M0 146H1112"></path>
+<text x="2" y="129" style="font-size: 10.5px; fill: var(--brand-ink)">04</text>
+<text x="26" y="129" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Pricing page</text>
+<text x="26" y="142" style="font-family: var(--ft); font-size: 11px; fill: var(--brand-ink)">Gate: your answer on the price</text>
+<text x="338" y="129" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--brand-ink)">PROPOSED</text>
+<rect x="375.4" y="127" width="83.5" height="6" rx="1.5" style="fill: var(--brand-wash); stroke: var(--brand); stroke-width: 1; stroke-dasharray: 2 2"></rect>
+<text x="468.9" y="133.5" style="font-size: 9.5px">one week of work once you answer</text>
+<path d="M365.4 123L372.4 130L365.4 137L358.4 130Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1.5; stroke-linejoin: round"></path>
+<path class="grid" d="M0 184H1112"></path>
+<text x="2" y="167" style="font-size: 10.5px; fill: var(--brand-ink)">14</text>
+<text x="26" y="167" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Answers in a community thread</text>
+<text x="26" y="180" style="font-family: var(--ft); font-size: 11px; fill: var(--ink-3)">Pacing: one answer a week there</text>
+<text x="338" y="167" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--ink-3)">ACCEPTED</text>
+<circle cx="378.7" cy="168" r="3.5" style="fill: var(--ink)"></circle>
+<circle cx="472.2" cy="168" r="3.5" style="fill: var(--ink)"></circle>
+<text x="482.2" y="171.5" style="font-size: 9.5px">Wed 13 and Wed 20 Jan, by hand</text>
+<path class="grid" d="M0 222H1112"></path>
+<text x="2" y="205" style="font-size: 10.5px; fill: var(--brand-ink)">19</text>
+<text x="26" y="205" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Listing in a software review directory</text>
+<text x="26" y="218" style="font-family: var(--ft); font-size: 11px; fill: var(--ink-3)">Gate met: you approved the text</text>
+<text x="338" y="205" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--ink-3)">ACCEPTED</text>
+<rect x="392.1" y="202.5" width="13.4" height="7" rx="1.5" style="fill: var(--ink)"></rect>
+<rect x="406.4" y="203" width="172.6" height="6" style="fill: var(--wash-2); stroke: var(--ink-3); stroke-width: 1"></rect>
+<rect x="579.1" y="203" width="187" height="6" style="fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 2"></rect>
+<circle cx="819.5" cy="206" r="4.5" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5"></circle><circle cx="819.5" cy="206" r="1.4" style="fill: var(--ink)"></circle>
+<path class="grid" d="M0 260H1112"></path>
+<text x="2" y="243" style="font-size: 10.5px; fill: var(--brand-ink)">16</text>
+<text x="26" y="243" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Talk proposal, architects’ association</text>
+<text x="26" y="256" style="font-family: var(--ft); font-size: 11px; fill: var(--ink-3)">Gate: the call closes Fri 29 Jan</text>
+<text x="338" y="243" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--brand-ink)">PROPOSED</text>
+<rect x="445.5" y="240.5" width="146.9" height="7" rx="1.5" style="fill: var(--ink)"></rect>
+<path d="M603.4 244H627.4m-5 -3.5 5 3.5 -5 3.5" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></path>
+<text x="633.4" y="247.5" style="font-size: 9.5px">the event is in week 12</text>
+<path d="M592.4 237L599.4 244L592.4 251L585.4 244Z" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round"></path>
+<path class="grid" d="M0 298H1112"></path>
+<text x="2" y="281" style="font-size: 10.5px; fill: var(--brand-ink)">23</text>
+<text x="26" y="281" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Engineering consultancies, first touch</text>
+<text x="26" y="294" style="font-family: var(--ft); font-size: 11px; fill: var(--ink-3)">Gate: reading of wave one</text>
+<text x="338" y="281" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--ink-3)">ACCEPTED</text>
+<rect x="645.9" y="278.5" width="120.2" height="7" rx="1.5" style="fill: var(--ink)"></rect>
+<path d="M777.1 282H801.1m-5 -3.5 5 3.5 -5 3.5" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></path>
+<text x="807.1" y="285.5" style="font-size: 9.5px">read 28 days later</text>
+<path d="M632.5 275L639.5 282L632.5 289L625.5 282Z" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round"></path>
+<path class="grid" d="M0 336H1112"></path>
+<text x="2" y="319" style="font-size: 10.5px; fill: var(--brand-ink)">20</text>
+<text x="26" y="319" style="font-family: var(--ft); font-size: 12.5px; fill: var(--ink); font-weight: 500">Reviews from 5 customers</text>
+<text x="26" y="332" style="font-family: var(--ft); font-size: 11px; fill: var(--brand-ink)">Gate: 0 of 5 permissions on file</text>
+<text x="338" y="319" text-anchor="end" style="font-size: 9px; letter-spacing: .08em; fill: var(--ink-3)">ACCEPTED</text>
+<rect x="375.4" y="317" width="270.5" height="6" rx="1.5" style="fill: var(--brand-wash); stroke: var(--brand); stroke-width: 1; stroke-dasharray: 2 2"></rect>
+<text x="655.9" y="323.5" style="font-size: 9.5px">three weeks once the permissions are in</text>
+<path d="M365.4 313L372.4 320L365.4 327L358.4 320Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1.5; stroke-linejoin: round"></path>
+<path d="M365.4 32V342" style="fill: none; stroke: var(--brand); stroke-width: 1.25"></path>
+<text x="359.4" y="357" text-anchor="end" style="font-size: 9.5px; fill: var(--brand-ink)">today, Tue 12 Jan</text>
+<path d="M445.5 32V342" style="fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4"></path>
+<text x="450.5" y="357" style="font-size: 9.5px">28-day reading, Mon 18 Jan</text>
+<path d="M819.5 32V342" style="fill: none; stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 4"></path>
+<text x="824.5" y="357" style="font-size: 9.5px">28-day reading, Mon 15 Feb</text>
+</svg>
+    </div>
+    <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>A lead time is the wait the outside world imposes: indexing, a directory’s own review, a 28-day window. The Planner also tracks dated changes. The nearest is Reddit’s public API closing in March 2027, and nothing in this plan depends on it.</span></div>
+  </section>
+
+  <div class="row wrap spread g12">
+    <div class="seg" role="group" aria-label="Filter the plan">
+      <button type="button" class="on">All 23</button><button type="button">Proposed 3</button><button type="button">Accepted 5</button><button type="button">Running 6</button><button type="button">Done 8</button><button type="button">Disputed 1</button>
+    </div>
+    <div class="row g8 wrap">
+      <span class="small faint">Grouped by surface</span>
+      <div class="seg" role="group" aria-label="Group the plan"><button type="button" class="on">Surface</button><button type="button">State</button><button type="button">Gate</button></div>
+    </div>
+  </div>
+
+  <div class="row wrap small dim" style="gap: 6px 24px">
+    <span class="row g8"><span class="chip sea">Accepted without you</span><span>marks an item taken after 24 hours with no answer. Decided without you: none this week.</span></span>
+    <span class="row g8"><span class="route hand">By hand</span><span>is optional. An item nobody does ends as not posted, and blocks nothing.</span></span>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Search</h3><span class="small faint">0 of 4 done · 2 running</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">05</span></th><td><div class="cell2"><span class="strong">Use-case page: QA before submission for a studio of five</span><span class="xs faint">Pull request · Draft ok · 10 min for you</span></div></td><td><span class="chip sea">Running</span></td><td class="small"><div class="cell"><span class="dot ok"></span><span>Met: the guide is live</span></div></td><td class="small">2 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">06</span></th><td><div class="cell2"><span class="strong">Refresh the plan set QA guide in each window</span><span class="xs faint">Pull request · Draft ok · 10 min for you</span></div></td><td><span class="chip sea">Running</span></td><td class="small"><div class="cell"><span class="dot ring"></span><span>One change to a page in a window</span></div></td><td class="small">28 days</td></tr>
+              <tr class="sel"><th scope="row"><span class="mono small c-brand">07</span></th><td><div class="cell2"><span class="strong">Publish an honest comparison with Sheetwise</span><span class="xs faint">Pull request · Draft ok · 25 min for you</span></div></td><td><span class="chip brand">Proposed</span></td><td class="small"><div class="cell"><span class="dot brand"></span><span>3 facts to confirm</span></div></td><td class="small">3 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">08</span></th><td><div class="cell2"><span class="strong">Use-case page: clashes between structural and MEP sheets</span><span class="xs faint">Pull request · Draft ok · 15 min for you</span></div></td><td><span class="chip wait">Disputed</span></td><td class="small"><div class="cell"><span class="dot brand"></span><span>Fact F13 waits for you</span></div></td><td class="small">2 weeks</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>AI answers</h3><span class="small faint">2 of 4 done · 1 running</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">09</span></th><td><div class="cell2"><span class="strong">Baseline sample: 56 prompts, 8 runs each, 4 engines</span><span class="xs faint">No post · nothing for you</span></div></td><td><span class="chip ok">Done 16 Nov</span></td><td class="small faint">None</td><td class="small">1 day</td></tr>
+              <tr><th scope="row"><span class="mono small faint">10</span></th><td><div class="cell2"><span class="strong">Questions and answers on the guide, as people ask them</span><span class="xs faint">Pull request · Draft ok · merged by you</span></div></td><td><span class="chip ok">Done 15 Dec</span></td><td class="small"><div class="cell"><span class="dot ok"></span><span>Met: the guide is live</span></div></td><td class="small">2 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">11</span></th><td><div class="cell2"><span class="strong">Be listed on the 2 review pages every engine cites</span><span class="xs faint">Browser · form with no sign-in · 10 min for you</span></div></td><td><span class="chip sea">Running</span></td><td class="small"><div class="cell"><span class="dot ring"></span><span>1 of 2 forms sent</span></div></td><td class="small">2 to 4 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">12</span></th><td><div class="cell2"><span class="strong">Agent readiness: documents readable without scripts</span><span class="xs faint">Pull request · 5 min for you</span></div></td><td><span class="chip line">Accepted</span></td><td class="small faint">None</td><td class="small">1 week</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Communities</h3><span class="small faint">0 of 4 done · 2 running</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">13</span></th><td><div class="cell2"><span class="strong">Listen in 6 architecture communities</span><span class="xs faint">No post · the Listener reads, you decide</span></div></td><td><span class="chip sea">Running</span></td><td class="small faint">None</td><td class="small">Ongoing</td></tr>
+              <tr><th scope="row"><span class="mono small faint">14</span></th><td><div class="cell2"><span class="strong">Answer 2 open questions in an architecture community thread</span><span class="xs faint">By hand · optional · Assisted draft · 15 min for you</span></div></td><td><span class="chip line">Accepted</span></td><td class="small"><div class="cell"><span class="dot ring"></span><span>Pacing: one answer a week</span></div></td><td class="small">1 day</td></tr>
+              <tr><th scope="row"><span class="mono small faint">15</span></th><td><div class="cell2"><span class="strong">LinkedIn series: four posts on plan set QA</span><span class="xs faint">API · Draft ok · 3 of 4 posted · 2 min each</span></div></td><td><span class="chip sea">Running</span></td><td class="small"><div class="cell"><span class="dot brand"></span><span>Post 4 waits for approval</span></div></td><td class="small">4 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">16</span></th><td><div class="cell2"><span class="strong">Talk proposal for a regional architects’ association</span><span class="xs faint">By hand · optional · Brief only · about 2 hours for you</span></div></td><td><span class="chip brand">Proposed</span></td><td class="small"><div class="cell"><span class="dot ring"></span><span>Call closes Fri 29 Jan</span></div></td><td class="small">10 weeks</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Directories and reviews</h3><span class="small faint">2 of 4 done</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">17</span></th><td><div class="cell2"><span class="strong">Listing in an architecture tools directory</span><span class="xs faint">Browser · seen live 10 Dec</span></div></td><td><span class="chip ok">Done 10 Dec</span></td><td class="small faint">None</td><td class="small">2 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">18</span></th><td><div class="cell2"><span class="strong">Listing in a startup directory</span><span class="xs faint">Browser · seen live 22 Dec</span></div></td><td><span class="chip ok">Done 22 Dec</span></td><td class="small faint">None</td><td class="small">1 week</td></tr>
+              <tr><th scope="row"><span class="mono small faint">19</span></th><td><div class="cell2"><span class="strong">Ask a software review directory for a listing</span><span class="xs faint">Browser · form with no sign-in · the Operator sends it Thu 14 Jan</span></div></td><td><span class="chip line">Accepted</span></td><td class="small"><div class="cell"><span class="dot ok"></span><span>Met: you approved the text</span></div></td><td class="small">2 to 4 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">20</span></th><td><div class="cell2"><span class="strong">Ask 5 customers for a review. No incentive</span><span class="xs faint">By hand · optional · Assisted draft · 30 min for you</span></div></td><td><span class="chip line">Accepted</span></td><td class="small"><div class="cell"><span class="dot brand"></span><span>0 of 5 permissions on file</span></div></td><td class="small">3 weeks</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Email outreach</h3><span class="small faint">1 of 3 done · 1 running</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">21</span></th><td><div class="cell2"><span class="strong">Sending domain checks and the mailbox’s slow ramp</span><span class="xs faint">No post · 10 min for you</span></div></td><td><span class="chip ok">Done 21 Dec</span></td><td class="small faint">None</td><td class="small">2 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">22</span></th><td><div class="cell2"><span class="strong">Sequence: Nordic studios, first touch</span><span class="xs faint">Gmail API · 38 studios · released by you on 4 Jan</span></div></td><td><span class="chip sea">Running</span></td><td class="small"><div class="cell"><span class="dot ok"></span><span>Met: warm-up finished</span></div></td><td class="small">9 days</td></tr>
+              <tr><th scope="row"><span class="mono small faint">23</span></th><td><div class="cell2"><span class="strong">Sequence: Engineering consultancies, first touch</span><span class="xs faint">Gmail API · 24 people from 31 leads · 6 min for you</span></div></td><td><span class="chip line">Accepted</span></td><td class="small"><div class="cell"><span class="dot ring"></span><span>Reading of wave one, Mon 1 Feb</span></div></td><td class="small">9 days</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Its own site</h3><span class="small faint">3 of 4 done</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 6%">No.</th><th scope="col" style="width: 41%">Item</th><th scope="col" style="width: 15%">State</th><th scope="col" style="width: 24%">Gate</th><th scope="col" style="width: 14%">Lead time</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small faint">01</span></th><td><div class="cell2"><span class="strong">Crawl basics: sitemap, canonical addresses, robots rules</span><span class="xs faint">Pull request · merged by you</span></div></td><td><span class="chip ok">Done 2 Dec</span></td><td class="small faint">None</td><td class="small">1 week</td></tr>
+              <tr><th scope="row"><span class="mono small faint">02</span></th><td><div class="cell2"><span class="strong">Demo request form that records how the visitor arrived</span><span class="xs faint">Pull request · merged by you</span></div></td><td><span class="chip ok">Done 9 Dec</span></td><td class="small faint">None</td><td class="small">1 week</td></tr>
+              <tr><th scope="row"><span class="mono small faint">03</span></th><td><div class="cell2"><span class="strong">Publish the plan set QA guide</span><span class="xs faint">Pull request · Draft ok · merged by you</span></div></td><td><span class="chip ok">Done 14 Oct</span></td><td class="small faint">None</td><td class="small">2 weeks</td></tr>
+              <tr><th scope="row"><span class="mono small faint">04</span></th><td><div class="cell2"><span class="strong">Pricing page</span><span class="xs faint">Pull request · Draft ok · 15 min for you</span></div></td><td><span class="chip brand">Proposed</span></td><td class="small"><div class="cell"><span class="dot brand"></span><span>Your answer on the price</span></div></td><td class="small">1 week</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card" style="border-color: var(--brand)">
+        <div class="card-h" style="background: var(--brand-wash); border-radius: 5px 5px 0 0"><span class="mono c-brand">07</span><h3>Decision record</h3><span class="chip brand">Proposed</span><button type="button" class="btn sm icon ghost" aria-label="Close the record"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path></svg></button></div>
+        <div class="card-b col g16">
+          <div class="col g8">
+            <h2>Publish an honest comparison with Sheetwise</h2>
+            <div class="row g6 wrap"><span class="tag">Search</span><span class="tag">AI answers</span><span class="route pr">Pull request</span><span class="tag shallow">Draft ok</span></div>
+            <div class="row g8 small dim"><span class="ag">Pl</span><span>Planner · 12 Jan 06:10 · confidence medium</span><span class="grow"></span><a class="link" href="RunDetail.dc.html" style="white-space: nowrap">Show work</a></div>
+          </div>
+
+          <div class="col g6">
+            <span class="eyebrow">What</span>
+            <p class="small pretty">One page on mrfix.codonic.dev that compares the two for a studio of five: what each checks, what each leaves to a person, and when Sheetwise is the better choice. It opens as a pull request. Merging stays with you.</p>
+          </div>
+
+          <div class="col g8">
+            <span class="eyebrow">Why, with the evidence</span>
+            <div class="well col g6">
+              <span class="voice sm">Sheetwise alternatives for a five person office</span>
+              <div class="snd"><div class="snd-track"><span class="snd-range" style="left: 4%; width: 15%"></span><span class="snd-dot" style="left: 9%"></span></div><span class="snd-v">9% <small>4–19</small></span></div>
+              <span class="src">MrFix named · 32 answers · 4 engines · 9 Jan</span>
+            </div>
+            <ul class="col g8 small">
+              <li class="col g2"><span>212 impressions for searches with “Sheetwise alternative”, 3 clicks. No page of ours answers them.</span><span class="src">Search Console · 28 days to 9 Jan</span></li>
+              <li class="col g2"><span>4 of the 9 studios that replied to the Nordic sequence asked how MrFix differs from Sheetwise.</span><span class="src">Gmail · sorted replies · to 11 Jan</span></li>
+            </ul>
+          </div>
+
+          <div class="col g8">
+            <span class="eyebrow">What else was considered</span>
+            <ul class="col g8 small">
+              <li class="row top g8"><span class="dot danger" style="margin-top: 5px"></span><span><span class="strong">A “best plan review tools” list on our own site.</span> <span class="dim">Rejected. A list that ranks its own author first breaks a mechanical rule.</span></span></li>
+              <li class="row top g8"><span class="dot wait" style="margin-top: 5px"></span><span><span class="strong">Ask an industry blog to update its comparison.</span> <span class="dim">Kept for later. Slower, 6 to 10 weeks, and not ours to control.</span></span></li>
+              <li class="row top g8"><span class="dot danger" style="margin-top: 5px"></span><span><span class="strong">Wait for the review directory listing.</span> <span class="dim">Rejected. A listing answers “best of” questions, not “alternative” ones.</span></span></li>
+            </ul>
+          </div>
+
+          <div class="col g8">
+            <span class="eyebrow">The gate</span>
+            <div class="note brand" style="flex-direction: column; gap: 8px">
+              <span><b>3 facts about Sheetwise must be confirmed</b>, each with a source and a date, before the Drafter writes a word.</span>
+              <ul class="col g4 small" style="align-self: stretch">
+                <li class="row g8"><span class="check"></span><span class="grow">What Sheetwise checks</span><a class="link" href="ProductProfile.dc.html">source found</a></li>
+                <li class="row g8"><span class="check"></span><span class="grow">Which file formats it reads</span><a class="link" href="ProductProfile.dc.html">source found</a></li>
+                <li class="row g8"><span class="check"></span><span class="grow">Its smallest plan</span><span>no source yet</span></li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="dl small" style="gap: 10px 14px">
+            <dt>Lead time</dt><dd>About 3 weeks. Two days to draft and check after the gate. Indexed 3 to 10 days after merging. The first fair reading is the sample of Mon 15 Feb.</dd>
+            <dt>Relies on</dt><dd>Search and AI engines answer “alternatives” questions from pages that compare two products by name with facts a reader can check. <a class="link" href="Knowledge.dc.html">Tactic, last verified 4 Jan</a></dd>
+            <dt>Effort for you</dt><dd>About 25 minutes: confirm 3 facts, read the draft, merge the pull request.</dd>
+            <dt>Cost</dt><dd>About <span class="mono">$0.90</span> in model calls, inside today’s budget.</dd>
+          </div>
+
+          <div class="col g8">
+            <span class="eyebrow">How we will know it worked</span>
+            <ul class="tl">
+              <li><div class="small strong">The pull request is merged</div><div class="xs faint">Yes or no, on the day</div></li>
+              <li><div class="small strong">The page is indexed</div><div class="xs faint">Search Console, within 10 days of merging</div></li>
+              <li><div class="small strong">It is shown for “alternative” searches</div><div class="xs faint">Impressions in the first full week</div></li>
+              <li class="brand"><div class="small strong">Named above 19% for the “alternatives” prompt</div><div class="xs faint">Outside today’s range of 4 to 19, on 15 Feb and again 28 days later</div></li>
+            </ul>
+          </div>
+        </div>
+        <div class="card-f" style="flex-wrap: wrap">
+          <button type="button" class="btn primary"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Accept</button>
+          <a class="btn" href="Chats.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg>Dispute</a>
+          <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4L16 5l3 3L8 19zM14 7l3 3"></path></svg>Revise</button>
+          <span class="grow"></span>
+          <span class="xs faint">Dispute opens a chat with this record loaded</span>
+          <span class="xs faint" style="flex-basis: 100%">If nobody answers by Wed 13 Jan, 06:10 UTC, it is accepted. It can be undone until the Drafter starts, which waits for the 3 facts.</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>In dispute</h3><span class="chip wait">1 on hold</span></div>
+        <div class="card-b col g12">
+          <div class="col g2"><span class="strong small"><span class="mono faint">08</span> Use-case page: clashes between structural and MEP sheets</span><span class="xs faint">Disputed by you on 7 Jan</span></div>
+          <div class="row top g8"><span class="av">DR</span><div class="panel small grow">The changelog calls it a beta. I don’t want a page that promises it before it is finished.</div></div>
+          <div class="row top g8"><span class="ag" style="background: #F6E3D3; color: #8A4311">Mf</span><div class="panel small grow" style="background: var(--sea-wash); color: var(--sea-ink)">Agreed, it is on hold. I moved its gate to fact F13: the page cannot be drafted until you confirm that fact and its wording.</div></div>
+        </div>
+        <div class="card-f"><a class="btn sm" href="Chats.dc.html">Open the chat</a><span class="grow"></span><a class="link" href="ProductProfile.dc.html">See fact F13</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>What the plan rests on</h3><a class="btn sm ghost" href="Knowledge.dc.html">Knowledge<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="list">
+          <div class="li top"><span class="dot ok" style="margin-top: 6px"></span><div class="body"><span class="small strong">Engines answer from pages that state checkable facts</span><span class="xs faint">Used by items 07, 10 and 11 · verified 4 Jan</span></div><span class="tag">6 items</span></div>
+          <div class="li top"><span class="dot ok" style="margin-top: 6px"></span><div class="body"><span class="small strong">A page is changed once in a 28-day window</span><span class="xs faint">So one change can be read · verified 15 Dec</span></div><span class="tag">4 items</span></div>
+          <div class="li top"><span class="dot ok" style="margin-top: 6px"></span><div class="body"><span class="small strong">Community answers are written by a person</span><span class="xs faint">Forum and subreddit rules · read again 9 Jan</span></div><span class="tag">3 items</span></div>
+          <div class="li top"><span class="dot wait" style="margin-top: 6px"></span><div class="body"><span class="small strong">Review directories are cited in “best of” answers</span><span class="xs c-wait">Verified 2 Nov, older than 60 days. On the Learner’s list for this week</span></div><span class="tag">2 items</span></div>
+          <div class="li top"><span class="dot ok" style="margin-top: 6px"></span><div class="body"><span class="small strong">First emails stay under 12 a day for a new sender</span><span class="xs faint">Sending limits of the mailbox · verified 21 Dec</span></div><span class="tag">2 items</span></div>
+        </div>
+        <div class="card-f"><span>When an entry changes, every item that rests on it is looked at again.</span></div>
+      </section>
+    </div>
+  </div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3416}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

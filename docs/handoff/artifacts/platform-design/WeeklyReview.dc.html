@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weekly review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.sx{
+  --paper:#F1F4F0; --chart:#F8FAF7; --card:#FFFFFF; --wash:#E8EDE7; --wash-2:#DCE3DB;
+  --line:#D3DAD2; --line-2:#B4BEB5;
+  --ink:#0C1A1D; --ink-2:#38494B; --ink-3:#586869;
+  --brand:#A51F78; --brand-ink:#7A1458; --brand-wash:#F5E1EE; --on-brand:#FFFFFF;
+  --sea:#1F47C7; --sea-ink:#18379B; --sea-wash:#E2E8FB;
+  --ok:#14734A; --ok-wash:#DBF0E5;
+  --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
+  --danger:#B0221A; --danger-wash:#FAE3E0;
+  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --r1:3px; --r2:6px; --r3:10px;
+  --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-family:var(--ft); font-size:14px; line-height:20px; color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.sx.theme-night{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --brand-ink:#F6A6D8; --brand-wash:#3A1630; --on-brand:#22061A;
+  --sea:#86A6FF; --sea-ink:#AFC4FF; --sea-wash:#16234A;
+  --ok:#55CF92; --ok-wash:#0F2E20;
+  --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
+  --danger:#FF8073; --danger-wash:#3B1512;
+  --buff:#2B2713; --shallow:#132833;
+}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
+.sx ul,.sx ol{list-style:none}
+.sx a{color:inherit;text-decoration:none}
+.sx button,.sx input,.sx select,.sx textarea{font:inherit;color:inherit}
+.sx table{font:inherit}
+.sx .display{font-family:var(--fd);font-weight:600;letter-spacing:-0.015em}
+.sx h1{font-family:var(--fd);font-weight:600;font-size:30px;line-height:36px;letter-spacing:-0.02em}
+.sx h2{font-family:var(--fd);font-weight:600;font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.sx h3{font-size:14px;line-height:20px;font-weight:600}
+.sx h4{font-size:13px;line-height:18px;font-weight:600}
+.sx .eyebrow{font-family:var(--fm);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.sx .small{font-size:12px;line-height:17px}
+.sx .xs{font-size:11px;line-height:16px}
+.sx .lg{font-size:16px;line-height:24px}
+.sx .dim{color:var(--ink-2)}
+.sx .faint{color:var(--ink-3)}
+.sx .strong{font-weight:600}
+.sx .ital{font-style:italic}
+.sx .right{text-align:right}
+.sx .center{text-align:center}
+.sx .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sx .pretty{text-wrap:pretty}
+.sx .c-brand{color:var(--brand-ink)} .sx .c-sea{color:var(--sea-ink)} .sx .c-ok{color:var(--ok)}
+.sx .c-wait{color:var(--wait)} .sx .c-danger{color:var(--danger)}
+.sx .link{color:var(--sea-ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.sx .row{display:flex;align-items:center;gap:8px}
+.sx .row.top{align-items:flex-start} .sx .row.base{align-items:baseline} .sx .row.stretch{align-items:stretch}
+.sx .col{display:flex;flex-direction:column;gap:8px}
+.sx .wrap{flex-wrap:wrap}
+.sx .spread{justify-content:space-between}
+.sx .end{justify-content:flex-end}
+.sx .grow{flex:1 1 0;min-width:0}
+.sx .noshrink{flex-shrink:0}
+.sx .g0{gap:0}.sx .g2{gap:2px}.sx .g4{gap:4px}.sx .g6{gap:6px}.sx .g8{gap:8px}.sx .g12{gap:12px}.sx .g16{gap:16px}.sx .g20{gap:20px}.sx .g24{gap:24px}.sx .g32{gap:32px}
+.sx .mt4{margin-top:4px}.sx .mt8{margin-top:8px}.sx .mt12{margin-top:12px}.sx .mt16{margin-top:16px}.sx .mt24{margin-top:24px}.sx .mt32{margin-top:32px}
+.sx .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.sx .cols.c160{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.sx .cols.c200{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sx .cols.c240{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sx .cols.c340{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.sx .cols.c420{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.sx .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sx .split>.primary{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside.wide{flex-basis:400px}
+.sx .split>.aside.narrow{flex-basis:264px}
+.sx .stack{display:flex;flex-direction:column;gap:16px}
+.sx .hr{height:1px;background:var(--line);border:0;margin:0}
+.sx .scrollx{overflow-x:auto}
+.sx .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx .ic.s12{width:12px;height:12px}.sx .ic.s14{width:14px;height:14px}.sx .ic.s20{width:20px;height:20px}.sx .ic.s24{width:24px;height:24px}.sx .ic.s32{width:32px;height:32px;stroke-width:1.3}
+.sx.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh}
+.sx .side{flex:1 0 244px;background:var(--chart);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;padding:0 0 12px}
+.sx .brandbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sx .logo{width:26px;height:26px;flex:none}
+.sx .wordmark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-0.02em}
+.sx .wordmark b{font-weight:700;color:var(--brand)}
+.sx .orgsw{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.sx .orgsw .orgmark{width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:12px}
+.sx .navgroup{display:flex;flex-direction:column;gap:1px;padding:8px 8px 0}
+.sx .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px;font-family:var(--fm);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sx .nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r2);color:var(--ink-2);font-size:13.5px;position:relative}
+.sx .nav .ic{color:var(--ink-3)}
+.sx .nav.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sx .nav.on .ic{color:var(--ink)}
+.sx .nav.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+.sx .nav .count{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .nav .count.hot{color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 6px;line-height:16px;font-weight:500}
+.sx .pdot{width:8px;height:8px;border-radius:2px;flex:none;margin:0 4px}
+.sx .pdot.mrfix{background:#C7641A}.sx .pdot.pad{background:#1F47C7}.sx .pdot.hopsesh{background:#14734A}
+.sx .sidefoot{margin-top:auto;padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.sx .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.sx .topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .crumbs{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);min-width:0}
+.sx .crumbs b{color:var(--ink);font-weight:500}
+.sx .crumbs .sep{color:var(--line-2)}
+.sx .omni{display:flex;align-items:center;gap:8px;height:32px;min-width:0;flex:0 1 320px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink-3);font-size:13px}
+.sx .kbd{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;color:var(--ink-2);background:var(--card)}
+.sx .ruler{height:9px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 8px) 24px 100%/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 80px) 24px 100%/100% 7px no-repeat,
+  var(--chart)}
+.sx .content{padding:24px 24px 48px;display:flex;flex-direction:column;gap:20px;flex:1}
+.sx .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.sx .pagehead .sub{color:var(--ink-2);margin-top:6px;max-width:72ch}
+.sx .pagehead .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
+.sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
+.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .tabs.flat{padding:0;background:transparent}
+.sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.sx .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.sx .tab .count{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);min-width:0}
+.sx .card.flat{background:transparent}
+.sx .card.chart{background:var(--chart)}
+.sx .card-h{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.sx .card-h h3{flex:1 1 auto;min-width:0}
+.sx .card-b{padding:16px}
+.sx .card-b.tight{padding:12px 16px}
+.sx .card-b.flush{padding:0}
+.sx .card-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.sx .panel{background:var(--wash);border-radius:var(--r2);padding:12px 14px}
+.sx .well{background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.sx .contours{background-color:var(--card);background-image:linear-gradient(100deg,var(--card) 42%,transparent 92%),repeating-radial-gradient(circle at 96% -40%,transparent 0 31px,var(--line) 31px 32px)}
+.sx .sechead{display:flex;align-items:baseline;gap:10px}
+.sx .sechead .idx{font-family:var(--fm);font-size:11px;color:var(--brand-ink);letter-spacing:.06em}
+.sx .sechead .rule{flex:1;height:1px;background:var(--line);align-self:center}
+.sx .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r2);border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.sx .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sx .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.sx .btn.danger{color:var(--danger);border-color:var(--danger)}
+.sx .btn.sea{background:var(--sea);border-color:var(--sea);color:#fff}
+.sx.theme-night .btn.sea{color:#08122E}
+.sx .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.sx .btn.lg{height:40px;padding:0 16px;font-size:14px}
+.sx .btn.icon{width:32px;padding:0}.sx .btn.icon.sm{width:26px}
+.sx .btn.block{width:100%}
+.sx .field{display:flex;flex-direction:column;gap:6px}
+.sx .field>label,.sx .label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.sx .field .hint{font-size:12px;color:var(--ink-3)}
+.sx .input,.sx .select,.sx .textarea{width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--card);font-size:13px}
+.sx .textarea{min-height:88px;line-height:20px}
+.sx .input.mono{font-family:var(--fm);font-size:12.5px}
+.sx .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;background:var(--card)}
+.sx .seg>*{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);border:0;background:transparent;border-right:1px solid var(--line)}
+.sx .seg>*:last-child{border-right:0}
+.sx .seg>.on{background:var(--ink);color:var(--paper);font-weight:500}
+.sx .switch{width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;flex:none;border:0;padding:0}
+.sx .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sx .switch.on{background:var(--ok)}
+.sx .switch.on::after{left:16px}
+.sx .check{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;background:var(--card);padding:0}
+.sx .check.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .radio{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:50%;flex:none;background:var(--card);padding:0}
+.sx .radio.on{border:5px solid var(--brand)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;background:var(--wash);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sx .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.sx .chip.plain::before{display:none}
+.sx .chip.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .chip.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .chip.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .chip.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .chip.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .chip.line{background:transparent;border:1px solid var(--line-2)}
+.sx .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.sx .tag.buff{background:var(--buff);border-color:transparent;color:var(--ink)}
+.sx .tag.shallow{background:var(--shallow);border-color:transparent;color:var(--ink)}
+.sx .tag.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .route{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px 0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;color:var(--ink);white-space:nowrap;background:var(--card)}
+.sx .route::before{content:"";width:16px;height:0;border-top:2px solid var(--ink)}
+.sx .route.browser::before{border-top-style:dashed}
+.sx .route.hand::before{border-top-style:dotted;border-top-color:var(--brand)}
+.sx .route.pr::before{border-top-style:double;border-top-width:4px}
+.sx .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.sx .dot.ok{background:var(--ok)}.sx .dot.wait{background:var(--wait-fill)}.sx .dot.danger{background:var(--danger)}.sx .dot.sea{background:var(--sea)}.sx .dot.brand{background:var(--brand)}
+.sx .dot.ring{background:transparent;border:2px solid var(--ink-3)}
+.sx .badge{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--wash-2);color:var(--ink-2)}
+.sx .src{display:flex;align-items:flex-start;gap:6px;font-family:var(--fm);font-size:10.5px;line-height:16px;color:var(--ink-3);min-width:0}
+.sx .src::before{content:"";width:5px;height:5px;flex:none;margin-top:5px;border:1px solid var(--ink-3);transform:rotate(45deg)}
+.sx .delta{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.sx .delta.up{color:var(--ok)}.sx .delta.down{color:var(--danger)}.sx .delta.flat{color:var(--ink-3)}
+.sx .av{width:24px;height:24px;border-radius:50%;background:var(--wash-2);color:var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.sx .av.lg{width:36px;height:36px;font-size:13px}
+.sx .ag{width:24px;height:24px;border-radius:6px;background:var(--sea-wash);color:var(--sea-ink);display:grid;place-items:center;flex:none;font-family:var(--fm);font-size:10.5px;font-weight:600}
+.sx .ag.lg{width:36px;height:36px;font-size:13px;border-radius:9px}
+.sx .ag.live{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--sea)}
+.sx .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.sx .t th{font-family:var(--fm);font-size:10.5px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--chart)}
+.sx .t td,.sx .t tbody th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.sx .t tbody th{font-family:var(--ft);font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:transparent;white-space:normal}
+.sx .t tbody tr:last-child td,.sx .t tbody tr:last-child th{border-bottom:0}
+.sx .t tfoot td{padding:10px 12px;border-top:1px solid var(--line-2);font-weight:600}
+.sx .t .num{font-family:var(--fm);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sx .t.dense td,.sx .t.dense tbody th{padding:7px 12px}
+.sx .t tr.sel td,.sx .t tr.sel th{background:var(--brand-wash)}
+.sx .cell{display:flex;align-items:center;gap:8px;min-width:0}
+.sx .cell2{display:flex;flex-direction:column;min-width:0}
+.sx .kpi{display:flex;flex-direction:column;gap:6px;padding:14px 16px;min-width:0}
+.sx .kpi .v{font-family:var(--fd);font-weight:600;font-size:32px;line-height:36px;letter-spacing:-0.02em}
+.sx .kpi .v small{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+.sx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r2)}
+.sx .kpis>.kpi{border-right:1px solid var(--line)}
+.sx .kpis>.kpi:last-child{border-right:0}
+.sx .snd{display:flex;align-items:center;gap:10px;min-width:0}
+.sx .snd-track{position:relative;flex:1 1 80px;min-width:60px;height:14px;background:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 50%/100% 6px no-repeat}
+.sx .snd-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.sx .snd-range{position:absolute;top:4px;height:6px;background:var(--brand-wash);border-left:1.5px solid var(--brand);border-right:1.5px solid var(--brand)}
+.sx .snd-dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--card)}
+.sx .snd.sea .snd-range{background:var(--sea-wash);border-color:var(--sea)} .sx .snd.sea .snd-dot{background:var(--sea)}
+.sx .snd.mute .snd-range{background:var(--wash-2);border-color:var(--ink-3)} .sx .snd.mute .snd-dot{background:var(--ink-3)}
+.sx .snd-v{font-family:var(--fm);font-size:12.5px;white-space:nowrap;min-width:74px;text-align:right}
+.sx .snd-v small{color:var(--ink-3);font-size:11px}
+.sx .hbar{display:grid;grid-template-columns:minmax(90px,180px) 1fr auto;align-items:center;gap:10px;padding:5px 0}
+.sx .hbar .track{height:8px;background:var(--wash);border-radius:2px;overflow:hidden}
+.sx .hbar .fill{height:100%;background:var(--ink)}
+.sx .hbar .fill.brand{background:var(--brand)}.sx .hbar .fill.sea{background:var(--sea)}.sx .hbar .fill.ok{background:var(--ok)}.sx .hbar .fill.mute{background:var(--line-2)}
+.sx .prog{height:6px;border-radius:3px;background:var(--wash-2);overflow:hidden}
+.sx .prog>i{display:block;height:100%;background:var(--ink)}
+.sx .prog.ok>i{background:var(--ok)}.sx .prog.brand>i{background:var(--brand)}.sx .prog.sea>i{background:var(--sea)}.sx .prog.wait>i{background:var(--wait-fill)}
+.sx .plot{display:block;width:100%;height:auto;overflow:visible}
+.sx .plot .grid{stroke:var(--line);stroke-width:1;fill:none}
+.sx .plot .axis{stroke:var(--line-2);stroke-width:1;fill:none}
+.sx .plot .ln{stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sx .plot .ln.brand{stroke:var(--brand)}.sx .plot .ln.sea{stroke:var(--sea)}.sx .plot .ln.ok{stroke:var(--ok)}.sx .plot .ln.mute{stroke:var(--line-2)}
+.sx .plot .ln.dash{stroke-dasharray:4 4}
+.sx .plot .area{fill:var(--shallow);stroke:none}
+.sx .plot .area.brand{fill:var(--brand-wash)}.sx .plot .area.buff{fill:var(--buff)}
+.sx .plot .pt{fill:var(--card);stroke:var(--ink);stroke-width:1.75}
+.sx .plot .pt.brand{stroke:var(--brand)}.sx .plot .pt.fill{fill:var(--brand)}
+.sx .plot .bar{fill:var(--ink)}.sx .plot .bar.mute{fill:var(--line-2)}.sx .plot .bar.brand{fill:var(--brand)}.sx .plot .bar.sea{fill:var(--sea)}
+.sx .plot text{font-family:var(--fm);font-size:10px;fill:var(--ink-3)}
+.sx .spark{width:72px;height:22px;flex:none;overflow:visible}
+.sx .spark path{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sx .spark circle{fill:var(--brand)}
+.sx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.sx .legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.sx .legend i.brand{border-color:var(--brand)}.sx .legend i.sea{border-color:var(--sea)}.sx .legend i.dash{border-top-style:dashed}.sx .legend i.mute{border-color:var(--line-2)}
+.sx .list{display:flex;flex-direction:column}
+.sx .li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.sx .li:last-child{border-bottom:0}
+.sx .li.top{align-items:flex-start}
+.sx .li.sel{background:var(--brand-wash)}
+.sx .li .body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx .li .title{font-weight:600}
+.sx .li .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink-2);font-size:12.5px}
+.sx .dl{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:6px 16px;font-size:13px}
+.sx .dl dt{color:var(--ink-3)} .sx .dl dd{margin:0;min-width:0}
+.sx .way{display:flex;gap:0;align-items:flex-start}
+.sx .way>li{flex:1 1 0;min-width:0;position:relative;padding-top:20px;font-size:12px;color:var(--ink-2)}
+.sx .way>li::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line-2)}
+.sx .way>li::after{content:"";position:absolute;left:0;top:1px;width:11px;height:11px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}
+.sx .way>li.done::after{background:var(--ink);border-color:var(--ink)}
+.sx .way>li.done::before{background:var(--ink)}
+.sx .way>li.now::after{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.sx .way>li b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.sx .way>li:last-child::before{display:none}
+.sx .tl{display:flex;flex-direction:column}
+.sx .tl>li{position:relative;padding:0 0 16px 22px}
+.sx .tl>li::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;width:1px;background:var(--line-2)}
+.sx .tl>li:last-child::before{display:none}
+.sx .tl>li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
+.sx .tl>li.sea::after{border-color:var(--sea);background:var(--sea)}
+.sx .tl>li.brand::after{border-color:var(--brand);background:var(--brand)}
+.sx .tl>li.ok::after{border-color:var(--ok);background:var(--ok)}
+.sx .tl>li.wait::after{border-color:var(--wait-fill);background:var(--wait-fill)}
+.sx .tl>li.danger::after{border-color:var(--danger);background:var(--danger)}
+.sx .tl .when{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .tree{display:flex;flex-direction:column;font-size:13px}
+.sx .tree .n{display:flex;align-items:center;gap:8px;height:32px;padding-right:12px;border-bottom:1px solid var(--line);min-width:0}
+.sx .tree .n.sel{background:var(--sea-wash)}
+.sx .tree .n .lead{font-family:var(--fm);color:var(--line-2);white-space:pre;flex:none}
+.sx .tree .n .dur{margin-left:auto;font-family:var(--fm);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sx .tree .n .gantt{flex:0 0 28%;height:6px;background:var(--wash);border-radius:2px;position:relative;overflow:hidden}
+.sx .tree .n .gantt i{position:absolute;top:0;bottom:0;background:var(--sea);border-radius:2px}
+.sx .tree .n .gantt i.brand{background:var(--brand)}.sx .tree .n .gantt i.ink{background:var(--ink)}.sx .tree .n .gantt i.wait{background:var(--wait-fill)}
+.sx .code{font-family:var(--fm);font-size:12px;line-height:19px;background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.sx .code.dark{background:#0C1A1D;border-color:#0C1A1D;color:#DDE7E5}
+.sx .code .k{color:var(--brand-ink)} .sx .code .s{color:var(--ok)} .sx .code .c{color:var(--ink-3)} .sx .code .a{color:var(--sea-ink)}
+.sx .code.dark .k{color:#F6A6D8} .sx .code.dark .s{color:#7EE0AE} .sx .code.dark .c{color:#8A9DA2} .sx .code.dark .a{color:#AFC4FF} .sx .code.dark .w{color:#F0C150}
+.sx .prose{font-size:15px;line-height:25px;color:var(--ink);text-wrap:pretty}
+.sx .prose p+p{margin-top:12px}
+.sx mark.ins,.sx .ins{background:var(--ok-wash);color:inherit;text-decoration:none;border-radius:2px;padding:0 1px}
+.sx .del{background:var(--danger-wash);text-decoration:line-through;text-decoration-color:var(--danger);border-radius:2px;padding:0 1px}
+.sx .flagged{background:var(--wait-wash);box-shadow:inset 0 -2px 0 var(--wait-fill);border-radius:2px;padding:0 1px}
+.sx .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:13px}
+.sx .note .ic{margin-top:2px}
+.sx .note.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .note.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .note.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .note.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .note.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .note b{color:inherit}
+.sx .untrusted{border:1px dashed var(--line-2);border-radius:var(--r2);background:var(--chart);padding:10px 12px}
+.sx .untrusted>.cap{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sx .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;color:var(--ink-3);text-align:center}
+.sx .placeholder{border:1px dashed var(--line-2);border-radius:var(--r2);background:repeating-linear-gradient(135deg,var(--chart) 0 8px,var(--wash) 8px 9px);display:grid;place-items:center;color:var(--ink-3);font-family:var(--fm);font-size:11px;min-height:64px;text-align:center;padding:8px}
+.sx .org,.sx .org ul{display:flex;flex-direction:column;gap:8px}
+.sx .org ul{margin-left:17px;padding-left:20px;border-left:1px solid var(--line-2);margin-top:8px}
+.sx .org li{position:relative}
+.sx .org ul>li::before{content:"";position:absolute;left:-20px;top:22px;width:16px;height:1px;background:var(--line-2)}
+.sx .agentcard{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);min-width:0}
+.sx .agentcard.live{border-color:var(--sea)}
+.sx .agentcard.needs{border-color:var(--brand)}
+.sx .agentbar{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:36px;padding:6px 16px;background:var(--sea);color:#fff;font-size:13px}
+.sx.theme-night .agentbar{color:#08122E}
+.sx .agentbar .btn{height:24px;font-size:12px;background:transparent;border-color:currentColor;color:inherit}
+.sx .agentbar .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.sx .mark-outline{outline:2px solid var(--sea);outline-offset:3px;border-radius:var(--r2);position:relative}
+.sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
+.sx.theme-night .mark-note{color:#08122E}
+.sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
+.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
+.sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
+.sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}
+.sx.bare{min-height:100vh;display:flex;flex-direction:column}
+.sx .barehead{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--chart)}
+.sx .barebody{flex:1;display:flex;flex-direction:column;align-items:center;padding:48px 24px 64px;gap:24px}
+.sx .narrow{width:100%;max-width:560px}
+.sx .medium{width:100%;max-width:880px}
+.sx.phone{width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+.sx.phone .ph-head{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx.phone .ph-body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sx.phone .ph-tabs{display:flex;border-top:1px solid var(--line);background:var(--chart)}
+.sx.phone .ph-tabs>a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.sx.phone .ph-tabs>a.on{color:var(--ink);font-weight:600}
+.sx.phone .ph-tabs>a.on .ic{color:var(--brand)}
+.sx.phone .btn{height:44px;font-size:15px;padding:0 16px}
+.sx.phone .btn.sm{height:44px;font-size:13px;padding:0 12px}
+.sx.phone h1{font-size:24px;line-height:30px}
+.sx.phone .li{padding:12px 14px}
+@media (max-width:820px){
+  .sx .side .navgroup,.sx .side .orgsw,.sx .side .sidefoot{display:none}
+  .sx .side{padding:0;border-right:0}
+  .sx .topbar{padding:0 16px;height:auto;min-height:56px;flex-wrap:wrap}
+  .sx .content{padding:16px 16px 32px}
+  .sx .omni{display:none}
+  .sx .prodhead{padding:16px 16px 0}
+  .sx .kpis>.kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .sx h1{font-size:24px;line-height:30px}
+}
+.sx{--fv:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.sx .voice{font-family:var(--fv);font-style:italic;font-size:16px;line-height:24px;color:var(--ink);text-wrap:pretty}
+.sx .voice.sm{font-size:14.5px;line-height:21px}
+.sx .voice.lg{font-size:19px;line-height:28px}
+.sx .voice b,.sx .voice strong{font-weight:500;font-style:italic;background:var(--brand-wash);border-radius:2px;padding:0 2px}
+.sx .voice .them{background:var(--wash-2);border-radius:2px;padding:0 2px}
+.sx.sheet{padding:56px;display:flex;flex-direction:column;gap:32px}
+.sx .swatch{height:72px;border-radius:var(--r2);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--fm);font-size:11px}
+.sx.admin .brandbar .tag{margin-left:auto}
+.sx .sample{font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .logo-box{display:inline-flex;flex:none}
+.sx .logo-box>.logo{width:100%;height:100%}
+</style>
+</helmet>
+<div class="sx app"><nav class="side" aria-label="Main"><a class="brandbar" href="Main.dc.html"><svg class="logo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" style="fill: var(--brand)"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg><span class="wordmark">Super<b>SEO</b></span></a><button type="button" class="orgsw"><span class="orgmark">C</span><span class="col g0 grow" style="text-align:left"><span class="strong small trunc">Codonic</span><span class="xs faint">3 products</span></span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="navgroup"><div class="navlabel">Work</div><a class="nav" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="trunc">Today</span></a><a class="nav" href="Approvals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span class="trunc">Approvals</span><span class="count hot">4</span></a><a class="nav" href="Inbox.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.5l1.5 3h6l1.5-3H21"></path><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"></path></svg><span class="trunc">Inbox</span><span class="count">7</span></a><a class="nav" href="Calendar.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg><span class="trunc">Calendar</span></a><a class="nav" href="Chats.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg><span class="trunc">Chats</span></a><a class="nav on" href="WeeklyReview.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span class="trunc">Weekly review</span></a></div><div class="navgroup"><div class="navlabel">Products</div><a class="nav" href="ProductOverview.dc.html"><span class="pdot mrfix"></span><span class="trunc">MrFix</span></a><a class="nav" href="ProductStores.dc.html"><span class="pdot pad"></span><span class="trunc">Pad</span></a><a class="nav" href="ProductOpenSource.dc.html"><span class="pdot hopsesh"></span><span class="trunc">hopsesh</span></a><a class="nav" href="Products.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5z"></path><path d="m3 8 9 5 9-5M12 13v8"></path></svg><span class="trunc">All products</span></a></div><div class="navgroup"><div class="navlabel">Reach</div><a class="nav" href="Opportunities.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg><span class="trunc">Opportunities</span><span class="count">12</span></a><a class="nav" href="Placements.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.2a7 7 0 1 0-14 0C5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.5"></circle></svg><span class="trunc">Placements</span></a><a class="nav" href="Leads.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><circle cx="8.5" cy="11" r="2"></circle><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"></path></svg><span class="trunc">Leads</span></a><a class="nav" href="Sequences.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-6.5 18-4.5-7-7-4.5z"></path></svg><span class="trunc">Sequences</span></a><a class="nav" href="Rulebook.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M5 17a3 3 0 0 1 3-3h11"></path></svg><span class="trunc">Rulebook</span></a></div><div class="navgroup"><div class="navlabel">Measure</div><a class="nav" href="Numbers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"></path><path d="M8 16v-4M12 16V8M16 16v-6"></path></svg><span class="trunc">Numbers</span></a><a class="nav" href="Insights.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span class="trunc">Insights</span><span class="count">3</span></a></div><div class="navgroup"><div class="navlabel">Setup</div><a class="nav" href="Connections.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"></path></svg><span class="trunc">Connections</span></a><a class="nav" href="Accounts.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.5"></rect><path d="M8 21h8M12 17v4"></path></svg><span class="trunc">Accounts and browser</span></a><a class="nav" href="Settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg><span class="trunc">Settings</span></a></div><div class="sidefoot"><div class="row g8"><span class="av">DR</span><span class="col g0 grow"><span class="small strong trunc">Dana Reyes</span><span class="xs faint">Owner</span></span></div><span class="sample">Sample data for design review</span></div></nav><div class="main"><header class="topbar"><div class="crumbs"><span>Codonic</span><span class="sep">/</span><b>Weekly review</b></div><div class="grow"></div><button type="button" class="omni"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="grow trunc" style="text-align:left">Search, or run any operation</span><span class="kbd">⌘K</span></button><div class="seg" role="group" aria-label="Mode"><button type="button" class="on">Simple</button><button type="button" class="">Power</button></div><a class="btn" href="Agents.dc.html"><span class="dot sea"></span>3 agents working</a><button type="button" class="btn icon ghost" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button><span class="av" title="Signed in">DR</span></header><div class="ruler"></div><div class="content">
+  <div class="pagehead">
+    <div class="grow" style="flex-basis: 560px">
+      <div class="eyebrow">Weekly review · the week of Mon 4 to Sun 10 Jan · opened Mon 11 Jan 2027, 08:16 UTC</div>
+      <h1 class="mt4">16 things went out by themselves.<br>Four decisions were made without you.</h1>
+      <p class="sub">The one sitting of the week, about 15 minutes. Nothing waited for it: Codonic ran alone for seven days and stopped itself where it should. Read what left, undo what you would have decided differently, then let it run again.</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="EmailDigest.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg>The email that opened it</a>
+      <a class="btn" href="Settings.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg>Mondays · change the day</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-b col g16" style="padding: 20px 24px 22px">
+      <div class="row spread wrap"><span class="eyebrow">The sitting, in order</span><span class="xs faint mono">step 2 of 6 is open</span></div>
+      <ol class="way">
+        <li class="done" style="padding-right: 12px"><b>1 · Went out by itself</b>16 items, three opened</li>
+        <li class="now" style="padding-right: 12px"><b>2 · How it did</b>Open now</li>
+        <li style="padding-right: 12px"><b>3 · Decided without you</b>4, each with Undo</li>
+        <li style="padding-right: 12px"><b>4 · Standing approvals</b>1 stopped itself</li>
+        <li style="padding-right: 12px"><b>5 · Open questions</b>2, left open</li>
+        <li style="padding-right: 12px"><b>6 · Only you can do these</b>3, all optional</li>
+        <li><b>Then it runs alone</b>until Mon 1 Feb</li>
+      </ol>
+    </div>
+    <div class="card-f">
+      <svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span>Codonic has run alone since Mon 4 Jan. After this review it <span class="strong" style="color: var(--ink)">runs alone until Mon 1 Feb</span>. First stop: Thu 14 Jan, MrFix email outreach.</span>
+      <span class="grow"></span>
+      <span>Close it at any step. It holds nothing back.</span>
+      <span class="mono xs">weekly.get</span>
+    </div>
+  </section>
+
+  <div class="sechead mt8"><span class="idx">01</span><h2>What went out by itself</h2><span class="rule"></span><span class="small faint">16 items under four standing approvals · every one 8 of 8, and the second reader agreed</span><span class="chip ok" style="align-self: center">Read</span></div>
+
+  <section class="card">
+    <div class="card-h">
+      <h3>The week on the chart</h3>
+      <div class="legend">
+        <span class="row g6"><span class="dot sea"></span>Went out by itself</span>
+        <span class="row g6"><span class="dot ring" style="border-color: var(--brand)"></span>Held for a person</span>
+        <span class="row g6"><span class="dot ring" style="border-color: var(--danger)"></span>Removed by the place</span>
+        <span class="row g6"><span style="width: 8px; height: 8px; background: var(--brand)"></span>Stopped itself</span>
+        <span class="row g6"><span style="width: 7px; height: 7px; background: var(--sea); transform: rotate(45deg)"></span>Decided without you</span>
+      </div>
+    </div>
+    <div class="card-b" style="padding-bottom: 10px">
+      <svg class="plot" viewBox="0 0 1100 214" role="img" aria-label="The week from Monday 4 to Sunday 10 January, one lane for each standing approval. hopsesh on Bluesky: 3 went out, 2 were held for a person. hopsesh on Mastodon: 3 went out, the third was removed by the place on Saturday and the standing approval stopped itself at 16:40. Pad on Google Play: 8 went out, 2 were held. Pad on X, given on Thursday: 2 went out, 1 was held. Four decisions were taken without a person, two on Saturday and two on Sunday.">
+        <rect x="835.7" y="22" width="254.3" height="184" style="fill: var(--chart)"></rect>
+        <path class="grid" d="M200 22V206M327.1 22V206M454.3 22V206M581.4 22V206M708.6 22V206M835.7 22V206M962.9 22V206M1090 22V206"></path>
+        <text x="263.6" y="14" text-anchor="middle">Mon 4</text><text x="390.7" y="14" text-anchor="middle">Tue 5</text><text x="517.9" y="14" text-anchor="middle">Wed 6</text><text x="645" y="14" text-anchor="middle">Thu 7</text><text x="772.1" y="14" text-anchor="middle">Fri 8</text><text x="899.3" y="14" text-anchor="middle">Sat 9</text><text x="1026.4" y="14" text-anchor="middle">Sun 10</text>
+
+        <rect x="0" y="38" width="8" height="8" rx="2" style="fill: #14734A"></rect>
+        <text x="16" y="46" style="font: 600 12px var(--ft); fill: var(--ink)">hopsesh · Bluesky</text>
+        <text x="16" y="59">3 out · 2 held</text>
+        <path class="axis" d="M238 46H1090"></path>
+        <path class="ln" d="M238 41V51"></path>
+
+        <rect x="0" y="72" width="8" height="8" rx="2" style="fill: #14734A"></rect>
+        <text x="16" y="80" style="font: 600 12px var(--ft); fill: var(--ink)">hopsesh · Mastodon</text>
+        <text x="16" y="93">3 out · 1 removed</text>
+        <path class="axis" d="M238 80H924"></path>
+        <path class="axis" d="M924 80H1090" style="stroke-dasharray: 2 5"></path>
+        <path class="ln" d="M238 75V85"></path>
+
+        <rect x="0" y="106" width="8" height="8" rx="2" style="fill: #1F47C7"></rect>
+        <text x="16" y="114" style="font: 600 12px var(--ft); fill: var(--ink)">Pad · Google Play</text>
+        <text x="16" y="127">8 out · 2 held</text>
+        <path class="axis" d="M238 114H1090"></path>
+        <path class="ln" d="M238 109V119"></path>
+
+        <rect x="0" y="140" width="8" height="8" rx="2" style="fill: #1F47C7"></rect>
+        <text x="16" y="148" style="font: 600 12px var(--ft); fill: var(--ink)">Pad · X</text>
+        <text x="16" y="161">2 out · 1 held</text>
+        <path class="axis" d="M652.1 148H1090"></path>
+        <path class="ln" d="M652.1 143V153"></path>
+        <rect x="496" y="141" width="152" height="14" style="fill: var(--card)"></rect>
+        <text x="645" y="151.5" text-anchor="end">given Thu 7 Jan by Omar</text>
+        <text x="244" y="36">given Mon 4 Jan by Dana</text>
+
+        <path class="grid" d="M0 172H1090" style="stroke: var(--line-2)"></path>
+        <text x="16" y="190" style="font: 600 12px var(--ft); fill: var(--ink)">Decided without you</text>
+        <text x="16" y="203">4, each can be undone</text>
+        <rect x="0.5" y="182.5" width="7" height="7" transform="rotate(45 4 186)" style="fill: var(--sea)"></rect>
+
+        <g style="fill: var(--sea); stroke: var(--card); stroke-width: 2">
+          <circle cx="403" cy="46" r="6"></circle><circle cx="756.6" cy="46" r="6"></circle><circle cx="896.8" cy="46" r="6"></circle>
+          <circle cx="426" cy="80" r="6"></circle><circle cx="635.7" cy="80" r="6"></circle><circle cx="905" cy="80" r="6"></circle>
+          <circle cx="280.4" cy="114" r="6"></circle><circle cx="373" cy="114" r="6"></circle><circle cx="429.6" cy="114" r="6"></circle><circle cx="518.3" cy="114" r="6"></circle><circle cx="631.7" cy="114" r="6"></circle><circle cx="750.1" cy="114" r="6"></circle><circle cx="797.3" cy="114" r="6"></circle><circle cx="1017.6" cy="114" r="6"></circle>
+          <circle cx="674.1" cy="148" r="6"></circle><circle cx="1027.3" cy="148" r="6"></circle>
+        </g>
+        <g style="fill: var(--card); stroke: var(--brand); stroke-width: 2">
+          <circle cx="665.1" cy="46" r="4.5"></circle><circle cx="780.1" cy="46" r="4.5"></circle>
+          <circle cx="547.9" cy="114" r="4.5"></circle><circle cx="1041.9" cy="114" r="4.5"></circle>
+          <circle cx="886.9" cy="148" r="4.5"></circle>
+        </g>
+        <circle cx="905" cy="80" r="9" style="fill: none; stroke: var(--danger); stroke-width: 1.75"></circle>
+        <rect x="919" y="75" width="10" height="10" style="fill: var(--brand)"></rect>
+        <text x="919" y="68" style="fill: var(--brand-ink)">stopped itself, Sat 16:40</text>
+        <g style="fill: var(--sea)">
+          <rect x="867" y="186" width="8" height="8" transform="rotate(45 871 190)"></rect>
+          <rect x="927.4" y="186" width="8" height="8" transform="rotate(45 931.4 190)"></rect>
+          <rect x="1015.3" y="186" width="8" height="8" transform="rotate(45 1019.3 190)"></rect>
+          <rect x="1066.1" y="186" width="8" height="8" transform="rotate(45 1070.1 190)"></rect>
+        </g>
+        <text x="901.2" y="208" text-anchor="middle">2 plan items</text>
+        <text x="1040" y="208" text-anchor="end">a revision</text>
+        <text x="1050" y="208">a lesson</text>
+      </svg>
+    </div>
+    <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>Item by item, each of these 16 would have waited for its own yes. They waited for nothing. The five the platform was not sure of waited for a person.</span><span class="grow"></span><span class="mono xs">standing.release_list</span></div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>All 16, in the order they left</h3><span class="small faint">Open any one to read it</span><a class="btn sm ghost" href="Placements.dc.html">Placements<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 620px">
+            <thead><tr>
+              <th scope="col" style="width: 21%">Left</th><th scope="col" style="width: 53%">What went out</th><th scope="col" style="width: 26%">Since</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono small">Mon 4 Jan, 15:10</span></th><td><div class="cell2"><span class="strong">5 stars: pressure on a 10-inch tablet</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 15:11</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Tue 5 Jan, 08:40</span></th><td><div class="cell2"><span class="strong">4 stars: asks for a left-handed layout</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 08:41</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Tue 5 Jan, 14:20</span></th><td><div class="cell2"><span class="strong">Does the working directory move with the session?</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Bluesky API · reply in a thread</span></div></td><td><div class="cell2"><span class="small dim">Seen live 14:21</span><span class="xs faint">2 people answered</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Tue 5 Jan, 18:40</span></th><td><div class="cell2"><span class="strong">Where the session files are kept</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Mastodon API · reply in a thread</span></div></td><td><span class="small dim">Seen live 18:41</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Tue 5 Jan, 19:20</span></th><td><div class="cell2"><span class="strong">5 stars: drawing in Krita over USB</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 19:21</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Wed 6 Jan, 12:05</span></th><td><div class="cell2"><span class="strong">4 stars: wants more shortcut buttons</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><div class="cell2"><span class="small dim">Seen live 12:06</span><span class="xs faint">The reviewer answered</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Thu 7 Jan, 09:30</span></th><td><div class="cell2"><span class="strong">5 stars: a student’s first tablet</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 09:31</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Thu 7 Jan, 10:15</span></th><td><div class="cell2"><span class="strong">Does it work between two different agents?</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Mastodon API · reply in a thread</span></div></td><td><div class="cell2"><span class="small dim">Seen live 10:16</span><span class="xs faint">1 person answered</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Thu 7 Jan, 17:30</span></th><td><div class="cell2"><span class="strong">The pressure curve editor, the curve first</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · X API · post · the first under Omar’s standing approval</span></div></td><td><span class="small dim">Seen live 17:31</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Fri 8 Jan, 07:50</span></th><td><div class="cell2"><span class="strong">5 stars: works on an older tablet</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 07:51</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Fri 8 Jan, 09:05</span></th><td><div class="cell2"><span class="strong">What is in 0.9, and when</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Bluesky API · weekly note</span></div></td><td><div class="cell2"><span class="small dim">Seen live 09:06</span><span class="xs faint">5 people answered</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Fri 8 Jan, 16:45</span></th><td><div class="cell2"><span class="strong">4 stars: lag on a shared Wi-Fi</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><div class="cell2"><span class="small dim">Seen live 16:46</span><span class="xs faint">The rating went from 4 to 5</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Sat 9 Jan, 11:32</span></th><td><div class="cell2"><span class="strong">Will there be a Windows build?</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Bluesky API · reply in a thread</span></div></td><td><div class="cell2"><span class="small dim">Seen live 11:33</span><span class="xs faint">1 person answered</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Sat 9 Jan, 13:05</span></th><td><div class="cell2"><span class="strong">What is in 0.9, and when</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>hopsesh · Mastodon API · weekly note</span></div></td><td><div class="cell2"><span class="chip danger" style="align-self: flex-start">Removed 16:31</span><span class="xs faint">by the moderators</span></div></td></tr>
+              <tr><th scope="row"><span class="mono small">Sun 10 Jan, 10:20</span></th><td><div class="cell2"><span class="strong">5 stars: tilt in a painting app</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · Google Play API · reply to a review</span></div></td><td><span class="small dim">Seen live 10:21</span></td></tr>
+              <tr><th scope="row"><span class="mono small">Sun 10 Jan, 12:10</span></th><td><div class="cell2"><span class="strong">Where three painting apps keep their pressure setting</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>Pad · X API · a plain post, no product in it</span></div></td><td><span class="small dim">Seen live 12:11</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>Each one has its own approval row, marked standing, with its own fingerprint.</span><span class="grow"></span><a class="link" href="StandingApprovals.dc.html" style="white-space: nowrap">Standing approvals</a></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <div class="row g8" style="min-height: 20px"><span class="eyebrow">Three opened for a closer look</span><span class="rule" style="flex: 1; height: 1px; background: var(--line)"></span></div>
+
+      <section class="card">
+        <div class="card-h"><h3>A weekly note on Bluesky</h3><span class="tag ink">Most answered</span></div>
+        <div class="card-b col g8">
+          <p class="small pretty">This week in hopsesh: 0.9 is planned for Thu 14 Jan. It adds a desktop app and a Scoop bucket for Windows. Sessions still move the same way, between machines or between agents. I make hopsesh and it is open source. What should the 0.9 notes not leave out?</p>
+          <div class="row spread xs faint mono"><span>@hopsesh.codonic.dev · Fri 8 Jan, 09:05</span><span>255 of 300</span></div>
+        </div>
+        <div class="card-f wrap">
+          <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
+          <span class="strong c-ok">8 of 8</span><span class="chip sea">Second reader agreed</span>
+          <span class="grow"></span><span class="xs">5 people answered</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>A weekly note on Mastodon</h3><span class="tag" style="color: var(--danger); border-color: var(--danger)">Removed</span></div>
+        <div class="card-b col g10">
+          <div class="col g8">
+            <p class="small pretty">Weekly note from hopsesh. Release 0.9 is planned for Thu 14 Jan, with a desktop app and a Scoop bucket, so Windows gets a one-line install. If you run coding agents on two machines, hopsesh carries a session from one to the other. I am the maker. Install notes are in the README. This note was drafted with AI help.</p>
+            <div class="row spread xs faint mono"><span>@hopsesh@mastodon.example · Sat 9 Jan, 13:05</span><span>315 of 500</span></div>
+          </div>
+          <div class="untrusted">
+            <div class="cap"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c0-5.5 1.5-8.5 5-10M13 17c0-5.5 1.5-8.5 5-10"></path></svg>From the instance’s moderators · 16:31</div>
+            <p class="voice sm">Removed as advertising. Release announcements are welcome here. A weekly note that tells people what to install is not.</p>
+          </div>
+        </div>
+        <div class="card-f wrap">
+          <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
+          <span class="strong c-ok">8 of 8</span><span class="chip sea">Second reader agreed</span>
+          <span style="flex-basis: 100%">Both readers passed it. The place did not. That is what the stop in step 4 is for.</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>A reply on Google Play</h3><span class="tag">Drawn at random</span></div>
+        <div class="card-b col g10">
+          <div class="untrusted">
+            <div class="cap"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17c0-5.5 1.5-8.5 5-10M13 17c0-5.5 1.5-8.5 5-10"></path></svg>The review · 4 of 5 · Pad 2.4</div>
+            <p class="voice sm">Love drawing on my tab with this. It lags a bit on the dorm wifi though, so four stars for now.</p>
+          </div>
+          <div class="col g8">
+            <p class="small pretty">Thank you. Lag over Wi-Fi comes from the network, and a busy shared network is a hard case. Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection, and USB is the steady path when you can plug in. If it still lags, write to us from Help in the app and we will look at your log.</p>
+            <div class="row spread xs faint mono"><span>Codonic, as the developer · Fri 8 Jan, 16:45</span><span>295 of 350</span></div>
+          </div>
+        </div>
+        <div class="card-f wrap">
+          <span class="row g2" role="img" aria-label="8 of 8 checks passed"><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i><i style="width: 9px; height: 9px; border-radius: 2px; background: var(--ok)"></i></span>
+          <span class="strong c-ok">8 of 8</span><span class="chip sea">Second reader agreed</span>
+          <span class="grow"></span><span class="xs">rating 4 to 5</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">02</span><h2>How it did</h2><span class="rule"></span><span class="small faint">counts for Mon 4 to Sun 10 Jan · read on Mon 11 Jan, 06:00 UTC</span><span class="chip brand" style="align-self: center">You are here</span></div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">Went out by itself</span>
+      <span class="v">16</span>
+      <span class="small dim">15 are still up · 1 was removed by the place</span>
+      <span class="src">Live checks · to Sun 10 Jan</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Held for a person</span>
+      <span class="v">5</span>
+      <span class="small dim">3 by a check · 2 by the second reader</span>
+      <span class="src">Release step · 21 texts tried</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">People answered</span>
+      <span class="v">10</span>
+      <span class="small dim">9 in threads · 1 reviewer</span>
+      <span class="src">Listener · store reviews · to Sun 10 Jan</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Complaints and warnings</span>
+      <span class="v">0</span>
+      <span class="small dim">No complaint, no hostile reply, no account warning</span>
+      <span class="src">Sorter · account standing · to Sun 10 Jan</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Spent on it</span>
+      <span class="v">$1.61</span>
+      <span class="small dim">of $13.00 in the four budgets</span>
+      <span class="src">model_calls · 4 to 10 Jan</span>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>By standing approval</h3><span class="small faint">Counts, not rates: nothing here is above 30</span></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 640px">
+            <thead><tr>
+              <th scope="col" style="width: 29%">Standing approval</th><th scope="col" style="width: 10%">Went out</th><th scope="col" style="width: 10%">Still up</th><th scope="col" style="width: 11%">Answered</th><th scope="col" style="width: 40%">What the week showed</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="cell2"><span class="strong">hopsesh on Bluesky</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>replies and weekly notes</span></div></th><td class="num">3</td><td class="num">3</td><td class="num">8</td><td class="small">The weekly note drew 5 of the 8 answers. One of them is a question in step 5.</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">hopsesh on Mastodon</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>replies and weekly notes</span></div></th><td class="num">3</td><td class="num">2</td><td class="num">1</td><td class="small">The weekly note was removed as advertising. The two replies were left alone.</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Pad on Google Play</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>replies to reviews of 4 and 5 stars</span></div></th><td class="num">8</td><td class="num">8</td><td class="num">1</td><td class="small">One reviewer raised a rating from 4 to 5. No reply asked for it.</td></tr>
+              <tr><th scope="row"><div class="cell2"><span class="strong">Pad on X</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>posts from @codonic</span></div></th><td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="small">23 of the account’s last 50 posts promote a product. The cap is 20, so Pacing holds the promotional ones and lets plain posts go.</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><td>All four</td><td class="num">16</td><td class="num">15</td><td class="num">10</td><td class="small" style="font-weight: 400">Two things stopped themselves this week and told a person at once: this one on Mastodon, and Omar’s mailbox on Fri 8 Jan.</td></tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14"></path><path d="m5 7-2.5 6a2.7 2.7 0 0 0 5 0zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0z"></path></svg><span>One week is too few to say whether it works. The first reading against the weeks before is at 28 days, on Mon 1 Feb.</span><span class="grow"></span><a class="link" href="Numbers.dc.html">Numbers</a></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>Held for a person: 5</h3><span class="small faint">None is still waiting</span></div>
+        <div class="list">
+          <div class="li top"><span class="mono xs faint" style="width: 38px; margin-top: 2px">Wed 6</span><div class="body"><span class="small strong">A reply on Google Play</span><span class="small dim">It said tilt on Android “is coming”. No fact says so.</span></div><span class="tag">2 · Fact sheet</span></div>
+          <div class="li top"><span class="mono xs faint" style="width: 38px; margin-top: 2px">Thu 7</span><div class="body"><span class="small strong">A reply on Bluesky</span><span class="small dim">Three sentences were Tuesday’s reply again.</span></div><span class="tag">7 · Near duplicate</span></div>
+          <div class="li top"><span class="mono xs faint" style="width: 38px; margin-top: 2px">Fri 8</span><div class="body"><span class="small strong">A reply on Bluesky</span><span class="small dim">It read as promotion in another maker’s launch thread.</span></div><span class="chip sea">Second reader</span></div>
+          <div class="li top"><span class="mono xs faint" style="width: 38px; margin-top: 2px">Sat 9</span><div class="body"><span class="small strong">A post on X</span><span class="small dim">Promotion was over the account’s cap.</span></div><span class="tag">6 · Pacing</span></div>
+          <div class="li top"><span class="mono xs faint" style="width: 38px; margin-top: 2px">Sun 10</span><div class="body"><span class="small strong">A reply on Google Play</span><span class="small dim">The review describes a crash. The reply did not answer it.</span></div><span class="chip sea">Second reader</span></div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>Each became an ordinary request and said why. The second reader read 18 texts and agreed with 16.</span></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">03</span><h2>Decided without you</h2><span class="rule"></span><span class="small faint">4 decisions · each waited 24 hours for an answer · each can still be undone</span><span class="chip" style="align-self: center">To come</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="list">
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">Pl</span>
+            <div class="body" style="gap: 6px">
+              <span class="title">A comparison page for tablet-as-pen-display apps</span>
+              <div class="meta"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span class="tag">Plan item</span><span>Accepted Sat 9 Jan, 06:40, after 24 hours</span></div>
+              <span class="small dim pretty">Proposed by the Planner. Inside Pad’s budget, and it needs no new connection. The Drafter has started the page. It reaches you as a pull request, and merging stays with you.</span>
+            </div>
+            <div class="col g4 noshrink" style="align-items: flex-end"><button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Undo</button><span class="xs faint">until the page is merged</span></div>
+          </div>
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">Pl</span>
+            <div class="body" style="gap: 6px">
+              <span class="title">Listen in two more drawing forums</span>
+              <div class="meta"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span class="tag">Plan item</span><span>Accepted Sat 9 Jan, 18:05, after 24 hours</span></div>
+              <span class="small dim pretty">Proposed by the Planner. Listening only, inside the read budget. Since then the Listener has scored 9 threads there and queued none.</span>
+            </div>
+            <div class="col g4 noshrink" style="align-items: flex-end"><button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Undo</button><span class="xs faint">at any time</span></div>
+          </div>
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">An</span>
+            <div class="body" style="gap: 6px">
+              <span class="title">0.9 launch: the dev.to article moves from launch day to Mon 18 Jan</span>
+              <div class="meta"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="tag">Revision</span><span>Accepted Sun 10 Jan, 10:40, after 24 hours</span></div>
+              <span class="small dim pretty">Proposed by the Analyst. Two tasks move, none is taken out, the budget stays. A revision that discards a campaign would have kept waiting.</span>
+            </div>
+            <div class="col g4 noshrink" style="align-items: flex-end"><button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Undo</button><span class="xs faint">until Thu 14 Jan, launch day</span></div>
+          </div>
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">An</span>
+            <div class="body" style="gap: 6px">
+              <span class="title">A weekly note goes out on a weekday morning</span>
+              <div class="meta"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="tag">Lesson</span><span>Applied Sun 10 Jan, 20:15, after 24 hours</span></div>
+              <span class="small dim pretty">Proposed by the Analyst from Codonic’s own counts: 7 answers to 2 notes on a weekday morning, 1 answer to 3 at a weekend. No text from outside is in it, so it could be applied.</span>
+            </div>
+            <div class="col g4 noshrink" style="align-items: flex-end"><button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Undo</button><span class="xs faint">at any time · judged again Sun 7 Feb</span></div>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>Nothing here left the platform. Each took the option the agent had recommended, and is marked as decided without a person.</span><span class="grow"></span><span class="mono xs">decision.undo</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>How it decides without you</h3><a class="btn sm ghost" href="Control.dc.html">Control<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="card-b col g12">
+          <div class="row g12">
+            <span class="display noshrink" style="font-size: 26px; line-height: 30px; white-space: nowrap">24 hours</span>
+            <span class="small dim">is how long a decision waits for you. An admin sets it, from 0 to 168.</span>
+          </div>
+          <div class="col g6 small">
+            <div class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>Then it takes its own recommended option, and only where that can be undone.</span></div>
+            <div class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>It stays inside the budget and uses no new connection.</span></div>
+            <div class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span>You hear of it in the digest, never by a push.</span></div>
+          </div>
+          <ol class="way" style="padding: 4px 0 2px">
+            <li class="done" style="padding-right: 8px"><b>Asked</b>it recommends</li>
+            <li class="done" style="padding-right: 8px"><b>24 hours</b>no answer</li>
+            <li class="done" style="padding-right: 8px"><b>Decided</b>and marked</li>
+            <li class="now"><b>Undo</b>stays open</li>
+          </ol>
+          <div class="col g6">
+            <span class="eyebrow">It never decides</span>
+            <div class="row g6 wrap"><span class="tag">a fact</span><span class="tag">an approval</span><span class="tag">a renewal</span><span class="tag">a resume</span><span class="tag">a discard</span><span class="tag">money above the budget</span><span class="tag">a lesson from outside text</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="sechead mt8"><span class="idx">04</span><h2>Standing approvals</h2><span class="rule"></span><span class="small faint">3 are working · 1 stopped itself · none ends before the next review</span><span class="chip" style="align-self: center">To come</span></div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>Three are working</h3><span class="small faint">What each used of its cap, Mon 4 to Sun 10 Jan</span><a class="btn sm ghost" href="StandingApprovals.dc.html">Standing approvals<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 660px">
+            <thead><tr>
+              <th scope="col" style="width: 33%">Scope</th><th scope="col" style="width: 22%">Account and route</th><th scope="col" style="width: 22%">Used of its cap</th><th scope="col" style="width: 9%">Out</th><th scope="col" style="width: 14%">Ends</th>
+            </tr></thead>
+            <tbody>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="strong">hopsesh on Bluesky</span><span class="xs faint"><span class="pdot hopsesh" style="display: inline-block; margin: 0 6px 0 0"></span>replies and weekly notes</span></div></th>
+                <td><div class="cell2" style="gap: 3px"><span class="mono small">@hopsesh.codonic.dev</span><span class="route" style="align-self: flex-start">API</span></div></td>
+                <td><div class="cell2" style="gap: 5px"><span class="small"><span class="mono strong">3 of 4</span> <span class="dim">a week</span></span><div class="prog sea"><i style="width: 75%"></i></div></div></td>
+                <td class="num">3</td>
+                <td><div class="cell2"><span class="small">Mon 1 Feb</span><span class="xs faint">in 21 days</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="strong">Pad on Google Play</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>replies to reviews of 4 and 5 stars</span></div></th>
+                <td><div class="cell2" style="gap: 3px"><span class="small">Codonic, as the developer</span><span class="route" style="align-self: flex-start">API</span></div></td>
+                <td><div class="cell2" style="gap: 5px"><span class="small"><span class="mono strong">2 of 5</span> <span class="dim">on its fullest day</span></span><div class="prog sea"><i style="width: 40%"></i></div></div></td>
+                <td class="num">8</td>
+                <td><div class="cell2"><span class="small">Mon 1 Feb</span><span class="xs faint">in 21 days</span></div></td>
+              </tr>
+              <tr>
+                <th scope="row"><div class="cell2"><span class="strong">Pad on X</span><span class="xs faint"><span class="pdot pad" style="display: inline-block; margin: 0 6px 0 0"></span>posts · given by Omar Haddad</span></div></th>
+                <td><div class="cell2" style="gap: 3px"><span class="mono small">@codonic</span><span class="route" style="align-self: flex-start">API</span></div></td>
+                <td><div class="cell2" style="gap: 5px"><span class="small"><span class="mono strong">2 of 3</span> <span class="dim">a week</span></span><div class="prog sea"><i style="width: 67%"></i></div></div></td>
+                <td class="num">2</td>
+                <td><div class="cell2"><span class="small">Thu 4 Feb</span><span class="xs faint">in 24 days</span></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>A full cap makes an item wait for the next day or week. It never makes it wait for you.</span></div>
+      </section>
+
+      <section class="card" style="border-color: var(--brand)">
+        <div class="row g8" style="padding: 8px 16px; background: var(--brand-wash); color: var(--brand-ink); border-radius: 5px 5px 0 0; font-size: 12.5px">
+          <svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg><span><b>It stopped itself</b> on Sat 9 Jan at 16:40 UTC, on the trip <span class="mono">removed</span>. Only a person resumes it. No agent can.</span>
+        </div>
+        <div class="card-b col g12">
+          <div class="row top g12">
+            <div class="col g6 grow">
+              <h2 style="font-size: 18px; line-height: 24px">hopsesh on Mastodon: replies and weekly notes</h2>
+              <div class="row g8 wrap small dim"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="mono">@hopsesh@mastodon.example</span><span class="route">Mastodon API</span><span>at most 4 a week</span></div>
+            </div>
+            <div class="col g2 noshrink" style="align-items: flex-end"><span class="chip brand">Waits for you</span><span class="xs faint mono">paused for 39 hours</span></div>
+          </div>
+          <div class="cols c240" style="gap: 12px">
+            <div class="well col g6">
+              <span class="eyebrow">What happened</span>
+              <p class="small dim pretty">At 13:05 it released that day’s weekly note. At 16:31 the instance’s moderators removed it as advertising. Nine minutes later it stopped itself. The two replies from earlier in the week are still up.</p>
+            </div>
+            <div class="well col g6">
+              <span class="eyebrow">While it is paused</span>
+              <p class="small dim pretty">Nothing goes to Mastodon for hopsesh by itself. Replies that people ask for are drafted and wait. Bluesky goes on. Nothing else stopped.</p>
+            </div>
+          </div>
+          <div class="col g8">
+            <div class="row spread"><span class="eyebrow">How it reached you</span><a class="link small" href="EmailStop.dc.html">The email it sent</a></div>
+            <ol class="way">
+              <li class="done" style="padding-right: 10px"><b>Sat 16:40</b>email and push, at once</li>
+              <li class="done" style="padding-right: 10px"><b>Sat 17:40</b>a nudge, after 1 hour</li>
+              <li class="done" style="padding-right: 10px"><b>Sat 20:40</b>a nudge, and Omar as backup</li>
+              <li class="done" style="padding-right: 10px"><b>Sun 16:40</b>a nudge, once a day</li>
+              <li class="now"><b>Mon 16:40</b>the next, unless you answer</li>
+            </ol>
+          </div>
+          <div class="hr"></div>
+          <div class="row g8 wrap">
+            <a class="btn" href="StandingApprovals.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4M9 13h6M9 17h6"></path></svg>Read why</a>
+            <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 5 12 7-12 7z"></path></svg>Resume</button>
+            <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>End it</button>
+            <span class="grow"></span>
+            <span class="small strong">Leave it until</span>
+            <div class="seg" role="group" aria-label="Leave it until">
+              <button type="button">Tue 12 Jan</button><button type="button">Thu 14 Jan</button><button type="button">Mon 18 Jan</button>
+            </div>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg><span>Leave it until a day, and the nudges stop until then. It stays paused, and every screen that shows it says who left it and until when.</span><span class="grow"></span><span class="mono xs">notification.snooze</span></div>
+      </section>
+    </div>
+
+    <div class="aside">
+      <section class="card">
+        <div class="card-h"><h3>Ending soon: none</h3></div>
+        <div class="card-b">
+          <ul class="tl">
+            <li><div class="when">Mon 18 Jan</div><div class="small strong">The next review</div><div class="small dim">Nothing ends before it.</div></li>
+            <li class="brand"><div class="when">Fri 29 Jan</div><div class="small strong">You are told that three end</div><div class="small dim">Three days before, with Renew on each.</div></li>
+            <li><div class="when">Mon 1 Feb</div><div class="small strong">Bluesky, Mastodon and Google Play end</div><div class="small dim">Never renewed by themselves.</div></li>
+            <li style="padding-bottom: 0"><div class="when">Thu 4 Feb</div><div class="small strong">Pad on X ends</div><div class="small dim">Omar gave it, so Omar is told first.</div></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>New ones proposed</h3></div>
+        <div class="empty" style="padding: 22px 16px">
+          <svg class="ic s24" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          <span class="strong" style="color: var(--ink)">No new proposals</span>
+          <span class="small pretty" style="max-width: 34ch">A supervisor proposes one when you have approved the same kind of item, as written, several times.</span>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="cols c420">
+    <div class="col g12">
+      <div class="sechead mt8"><span class="idx">05</span><h2>Open questions</h2><span class="rule"></span><span class="chip" style="align-self: center">To come</span></div>
+      <section class="card" style="flex: 1; display: flex; flex-direction: column">
+        <div class="list" style="flex: 1">
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">Mf</span>
+            <div class="body" style="gap: 8px">
+              <div class="col g4">
+                <span class="title">Does MrFix find clashes between structural and MEP sheets?</span>
+                <div class="meta"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span class="tag">Fact F13</span><span>proposed by the Learner · waits for you</span></div>
+              </div>
+              <span class="small dim pretty">Until you say, drafts leave the claim out. A fact is never confirmed for you.</span>
+              <div class="row g8 wrap"><button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>It does</button><button type="button" class="btn">It does not</button><a class="btn ghost" href="ProductProfile.dc.html">See the fact sheet</a></div>
+            </div>
+          </div>
+          <div class="li top">
+            <span class="ag" style="margin-top: 2px">hs</span>
+            <div class="body" style="gap: 8px">
+              <div class="col g4">
+                <span class="title">Is Windows on ARM supported in 0.9?</span>
+                <div class="meta"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="tag">Question</span><span>asked by the hopsesh supervisor · Fri 8 Jan, 11:20</span></div>
+              </div>
+              <span class="small dim pretty">Someone asked under the weekly note. Both notes went out without it, and so will the release post.</span>
+              <div class="row g8">
+                <div class="field grow"><label for="q2" style="position: absolute; width: 1px; height: 1px; overflow: hidden">Your answer</label><input id="q2" class="input" type="text" placeholder="Answer in a sentence"></div>
+                <button type="button" class="btn">Answer</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v6M12 7.5h.01"></path></svg><span>No question is answered for you. The work goes on without the claim, and the question stays open.</span></div>
+      </section>
+    </div>
+
+    <div class="col g12">
+      <div class="sechead mt8"><span class="idx">06</span><h2>Only you can do these</h2><span class="rule"></span><span class="chip" style="align-self: center">To come</span></div>
+      <section class="card" style="flex: 1; display: flex; flex-direction: column">
+        <div class="list" style="flex: 1">
+          <div class="li">
+            <span class="pdot hopsesh"></span>
+            <div class="body">
+              <span class="title">Show HN for hopsesh 0.9</span>
+              <div class="meta"><span class="route hand">By hand</span><span class="tag ink">Brief only</span><span>Hacker News · Thu 14 Jan, 15:00 to 17:00 UTC</span></div>
+            </div>
+            <span class="small faint">10 min</span>
+            <a class="btn" href="Brief.dc.html">Read the brief</a>
+          </div>
+          <div class="li">
+            <span class="pdot pad"></span>
+            <div class="body">
+              <span class="title">Answer a question in a drawing forum</span>
+              <div class="meta"><span class="route hand">By hand</span><span class="tag buff">Assisted draft</span><span>A drawing forum · today or tomorrow</span></div>
+            </div>
+            <span class="small faint">5 min</span>
+            <a class="btn" href="Brief.dc.html">Read the brief</a>
+          </div>
+          <div class="li">
+            <span class="pdot pad"></span>
+            <div class="body">
+              <span class="title">Reply to a maker’s comment on Product Hunt</span>
+              <div class="meta"><span class="route hand">By hand</span><span class="tag buff">Assisted draft</span><span>Product Hunt · Pad launch page · this week</span></div>
+            </div>
+            <span class="small faint">3 min</span>
+            <a class="btn" href="Brief.dc.html">Read the brief</a>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-6a1.5 1.5 0 0 1 3 0V11M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.3 13.5a1.5 1.5 0 0 1 2.5-1.7L8 13.5"></path></svg><span>All three are optional. One you leave ends as <span class="mono">not_posted</span> on its day, and the supervisor plans around it. Last week you posted 2 of 4, and nothing waited for the other 2.</span></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="card mt8" style="border-color: var(--brand)">
+    <div class="card-b col g16" style="padding: 20px 22px">
+      <div class="row top g12 wrap">
+        <span class="c-brand" style="margin-top: 2px"><svg class="ic s24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></span>
+        <div class="col g4 grow" style="flex-basis: 420px">
+          <h2>After this review Codonic runs alone until Mon 1 Feb.</h2>
+          <p class="dim pretty" style="max-width: 84ch"><span class="strong" style="color: var(--ink)">First stop: Thu 14 Jan, MrFix email outreach.</span> Wave one’s last emails go that day. The Outreach agent is preparing a second wave and will ask for your yes when it is ready. Everything else goes on.</p>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); border: 1px solid var(--line); border-radius: var(--r2); margin-left: 36px">
+        <div class="col g2" style="padding: 12px 14px; border-right: 1px solid var(--line)">
+          <span class="row g6 small"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span class="faint">runs alone until</span></span>
+          <span class="display" style="font-size: 22px; line-height: 28px">Thu 14 Jan</span>
+          <span class="xs faint">Email outreach, under your yes of Mon 4 Jan. The first stop.</span>
+        </div>
+        <div class="col g2" style="padding: 12px 14px; border-right: 1px solid var(--line)">
+          <span class="row g6 small"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span class="faint">runs alone until</span></span>
+          <span class="display" style="font-size: 22px; line-height: 28px">Mon 1 Feb</span>
+          <span class="xs faint">Review replies on Google Play. Posts on X go on to Thu 4 Feb.</span>
+        </div>
+        <div class="col g2" style="padding: 12px 14px">
+          <span class="row g6 small"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="faint">runs alone until</span></span>
+          <span class="display" style="font-size: 22px; line-height: 28px">Mon 1 Feb</span>
+          <span class="xs faint">On Bluesky. Mastodon stays paused until you say. The Show HN is your own and blocks nothing.</span>
+        </div>
+      </div>
+      <div class="row g12 wrap" style="padding-left: 36px">
+        <span class="small dim grow pretty" style="flex-basis: 380px">The next review is on Mon 18 Jan. Until then you are reached at once only when something stops: by email and push, then Omar Haddad as backup after 4 hours.</span>
+        <span class="mono xs faint">weekly.close</span>
+        <button type="button" class="btn primary lg"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>Close the review</button>
+      </div>
+    </div>
+  </section>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":4864}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

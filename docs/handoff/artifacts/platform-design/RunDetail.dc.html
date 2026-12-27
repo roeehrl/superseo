@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One run, step by step</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.sx{
+  --paper:#F1F4F0; --chart:#F8FAF7; --card:#FFFFFF; --wash:#E8EDE7; --wash-2:#DCE3DB;
+  --line:#D3DAD2; --line-2:#B4BEB5;
+  --ink:#0C1A1D; --ink-2:#38494B; --ink-3:#586869;
+  --brand:#A51F78; --brand-ink:#7A1458; --brand-wash:#F5E1EE; --on-brand:#FFFFFF;
+  --sea:#1F47C7; --sea-ink:#18379B; --sea-wash:#E2E8FB;
+  --ok:#14734A; --ok-wash:#DBF0E5;
+  --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
+  --danger:#B0221A; --danger-wash:#FAE3E0;
+  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --r1:3px; --r2:6px; --r3:10px;
+  --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-family:var(--ft); font-size:14px; line-height:20px; color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.sx.theme-night{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --brand-ink:#F6A6D8; --brand-wash:#3A1630; --on-brand:#22061A;
+  --sea:#86A6FF; --sea-ink:#AFC4FF; --sea-wash:#16234A;
+  --ok:#55CF92; --ok-wash:#0F2E20;
+  --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
+  --danger:#FF8073; --danger-wash:#3B1512;
+  --buff:#2B2713; --shallow:#132833;
+}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
+.sx ul,.sx ol{list-style:none}
+.sx a{color:inherit;text-decoration:none}
+.sx button,.sx input,.sx select,.sx textarea{font:inherit;color:inherit}
+.sx table{font:inherit}
+.sx .display{font-family:var(--fd);font-weight:600;letter-spacing:-0.015em}
+.sx h1{font-family:var(--fd);font-weight:600;font-size:30px;line-height:36px;letter-spacing:-0.02em}
+.sx h2{font-family:var(--fd);font-weight:600;font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.sx h3{font-size:14px;line-height:20px;font-weight:600}
+.sx h4{font-size:13px;line-height:18px;font-weight:600}
+.sx .eyebrow{font-family:var(--fm);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.sx .small{font-size:12px;line-height:17px}
+.sx .xs{font-size:11px;line-height:16px}
+.sx .lg{font-size:16px;line-height:24px}
+.sx .dim{color:var(--ink-2)}
+.sx .faint{color:var(--ink-3)}
+.sx .strong{font-weight:600}
+.sx .ital{font-style:italic}
+.sx .right{text-align:right}
+.sx .center{text-align:center}
+.sx .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sx .pretty{text-wrap:pretty}
+.sx .c-brand{color:var(--brand-ink)} .sx .c-sea{color:var(--sea-ink)} .sx .c-ok{color:var(--ok)}
+.sx .c-wait{color:var(--wait)} .sx .c-danger{color:var(--danger)}
+.sx .link{color:var(--sea-ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.sx .row{display:flex;align-items:center;gap:8px}
+.sx .row.top{align-items:flex-start} .sx .row.base{align-items:baseline} .sx .row.stretch{align-items:stretch}
+.sx .col{display:flex;flex-direction:column;gap:8px}
+.sx .wrap{flex-wrap:wrap}
+.sx .spread{justify-content:space-between}
+.sx .end{justify-content:flex-end}
+.sx .grow{flex:1 1 0;min-width:0}
+.sx .noshrink{flex-shrink:0}
+.sx .g0{gap:0}.sx .g2{gap:2px}.sx .g4{gap:4px}.sx .g6{gap:6px}.sx .g8{gap:8px}.sx .g12{gap:12px}.sx .g16{gap:16px}.sx .g20{gap:20px}.sx .g24{gap:24px}.sx .g32{gap:32px}
+.sx .mt4{margin-top:4px}.sx .mt8{margin-top:8px}.sx .mt12{margin-top:12px}.sx .mt16{margin-top:16px}.sx .mt24{margin-top:24px}.sx .mt32{margin-top:32px}
+.sx .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.sx .cols.c160{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.sx .cols.c200{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sx .cols.c240{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sx .cols.c340{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.sx .cols.c420{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.sx .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sx .split>.primary{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside.wide{flex-basis:400px}
+.sx .split>.aside.narrow{flex-basis:264px}
+.sx .stack{display:flex;flex-direction:column;gap:16px}
+.sx .hr{height:1px;background:var(--line);border:0;margin:0}
+.sx .scrollx{overflow-x:auto}
+.sx .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx .ic.s12{width:12px;height:12px}.sx .ic.s14{width:14px;height:14px}.sx .ic.s20{width:20px;height:20px}.sx .ic.s24{width:24px;height:24px}.sx .ic.s32{width:32px;height:32px;stroke-width:1.3}
+.sx.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh}
+.sx .side{flex:1 0 244px;background:var(--chart);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;padding:0 0 12px}
+.sx .brandbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sx .logo{width:26px;height:26px;flex:none}
+.sx .wordmark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-0.02em}
+.sx .wordmark b{font-weight:700;color:var(--brand)}
+.sx .orgsw{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.sx .orgsw .orgmark{width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:12px}
+.sx .navgroup{display:flex;flex-direction:column;gap:1px;padding:8px 8px 0}
+.sx .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px;font-family:var(--fm);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sx .nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r2);color:var(--ink-2);font-size:13.5px;position:relative}
+.sx .nav .ic{color:var(--ink-3)}
+.sx .nav.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sx .nav.on .ic{color:var(--ink)}
+.sx .nav.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+.sx .nav .count{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .nav .count.hot{color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 6px;line-height:16px;font-weight:500}
+.sx .pdot{width:8px;height:8px;border-radius:2px;flex:none;margin:0 4px}
+.sx .pdot.mrfix{background:#C7641A}.sx .pdot.pad{background:#1F47C7}.sx .pdot.hopsesh{background:#14734A}
+.sx .sidefoot{margin-top:auto;padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.sx .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.sx .topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .crumbs{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);min-width:0}
+.sx .crumbs b{color:var(--ink);font-weight:500}
+.sx .crumbs .sep{color:var(--line-2)}
+.sx .omni{display:flex;align-items:center;gap:8px;height:32px;min-width:0;flex:0 1 320px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink-3);font-size:13px}
+.sx .kbd{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;color:var(--ink-2);background:var(--card)}
+.sx .ruler{height:9px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 8px) 24px 100%/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 80px) 24px 100%/100% 7px no-repeat,
+  var(--chart)}
+.sx .content{padding:24px 24px 48px;display:flex;flex-direction:column;gap:20px;flex:1}
+.sx .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.sx .pagehead .sub{color:var(--ink-2);margin-top:6px;max-width:72ch}
+.sx .pagehead .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
+.sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
+.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .tabs.flat{padding:0;background:transparent}
+.sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.sx .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.sx .tab .count{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);min-width:0}
+.sx .card.flat{background:transparent}
+.sx .card.chart{background:var(--chart)}
+.sx .card-h{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.sx .card-h h3{flex:1 1 auto;min-width:0}
+.sx .card-b{padding:16px}
+.sx .card-b.tight{padding:12px 16px}
+.sx .card-b.flush{padding:0}
+.sx .card-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.sx .panel{background:var(--wash);border-radius:var(--r2);padding:12px 14px}
+.sx .well{background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.sx .contours{background-color:var(--card);background-image:linear-gradient(100deg,var(--card) 42%,transparent 92%),repeating-radial-gradient(circle at 96% -40%,transparent 0 31px,var(--line) 31px 32px)}
+.sx .sechead{display:flex;align-items:baseline;gap:10px}
+.sx .sechead .idx{font-family:var(--fm);font-size:11px;color:var(--brand-ink);letter-spacing:.06em}
+.sx .sechead .rule{flex:1;height:1px;background:var(--line);align-self:center}
+.sx .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r2);border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.sx .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sx .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.sx .btn.danger{color:var(--danger);border-color:var(--danger)}
+.sx .btn.sea{background:var(--sea);border-color:var(--sea);color:#fff}
+.sx.theme-night .btn.sea{color:#08122E}
+.sx .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.sx .btn.lg{height:40px;padding:0 16px;font-size:14px}
+.sx .btn.icon{width:32px;padding:0}.sx .btn.icon.sm{width:26px}
+.sx .btn.block{width:100%}
+.sx .field{display:flex;flex-direction:column;gap:6px}
+.sx .field>label,.sx .label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.sx .field .hint{font-size:12px;color:var(--ink-3)}
+.sx .input,.sx .select,.sx .textarea{width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--card);font-size:13px}
+.sx .textarea{min-height:88px;line-height:20px}
+.sx .input.mono{font-family:var(--fm);font-size:12.5px}
+.sx .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;background:var(--card)}
+.sx .seg>*{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);border:0;background:transparent;border-right:1px solid var(--line)}
+.sx .seg>*:last-child{border-right:0}
+.sx .seg>.on{background:var(--ink);color:var(--paper);font-weight:500}
+.sx .switch{width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;flex:none;border:0;padding:0}
+.sx .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sx .switch.on{background:var(--ok)}
+.sx .switch.on::after{left:16px}
+.sx .check{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;background:var(--card);padding:0}
+.sx .check.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .radio{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:50%;flex:none;background:var(--card);padding:0}
+.sx .radio.on{border:5px solid var(--brand)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;background:var(--wash);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sx .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.sx .chip.plain::before{display:none}
+.sx .chip.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .chip.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .chip.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .chip.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .chip.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .chip.line{background:transparent;border:1px solid var(--line-2)}
+.sx .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.sx .tag.buff{background:var(--buff);border-color:transparent;color:var(--ink)}
+.sx .tag.shallow{background:var(--shallow);border-color:transparent;color:var(--ink)}
+.sx .tag.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .route{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px 0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;color:var(--ink);white-space:nowrap;background:var(--card)}
+.sx .route::before{content:"";width:16px;height:0;border-top:2px solid var(--ink)}
+.sx .route.browser::before{border-top-style:dashed}
+.sx .route.hand::before{border-top-style:dotted;border-top-color:var(--brand)}
+.sx .route.pr::before{border-top-style:double;border-top-width:4px}
+.sx .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.sx .dot.ok{background:var(--ok)}.sx .dot.wait{background:var(--wait-fill)}.sx .dot.danger{background:var(--danger)}.sx .dot.sea{background:var(--sea)}.sx .dot.brand{background:var(--brand)}
+.sx .dot.ring{background:transparent;border:2px solid var(--ink-3)}
+.sx .badge{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--wash-2);color:var(--ink-2)}
+.sx .src{display:flex;align-items:flex-start;gap:6px;font-family:var(--fm);font-size:10.5px;line-height:16px;color:var(--ink-3);min-width:0}
+.sx .src::before{content:"";width:5px;height:5px;flex:none;margin-top:5px;border:1px solid var(--ink-3);transform:rotate(45deg)}
+.sx .delta{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.sx .delta.up{color:var(--ok)}.sx .delta.down{color:var(--danger)}.sx .delta.flat{color:var(--ink-3)}
+.sx .av{width:24px;height:24px;border-radius:50%;background:var(--wash-2);color:var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.sx .av.lg{width:36px;height:36px;font-size:13px}
+.sx .ag{width:24px;height:24px;border-radius:6px;background:var(--sea-wash);color:var(--sea-ink);display:grid;place-items:center;flex:none;font-family:var(--fm);font-size:10.5px;font-weight:600}
+.sx .ag.lg{width:36px;height:36px;font-size:13px;border-radius:9px}
+.sx .ag.live{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--sea)}
+.sx .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.sx .t th{font-family:var(--fm);font-size:10.5px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--chart)}
+.sx .t td,.sx .t tbody th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.sx .t tbody th{font-family:var(--ft);font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:transparent;white-space:normal}
+.sx .t tbody tr:last-child td,.sx .t tbody tr:last-child th{border-bottom:0}
+.sx .t tfoot td{padding:10px 12px;border-top:1px solid var(--line-2);font-weight:600}
+.sx .t .num{font-family:var(--fm);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sx .t.dense td,.sx .t.dense tbody th{padding:7px 12px}
+.sx .t tr.sel td,.sx .t tr.sel th{background:var(--brand-wash)}
+.sx .cell{display:flex;align-items:center;gap:8px;min-width:0}
+.sx .cell2{display:flex;flex-direction:column;min-width:0}
+.sx .kpi{display:flex;flex-direction:column;gap:6px;padding:14px 16px;min-width:0}
+.sx .kpi .v{font-family:var(--fd);font-weight:600;font-size:32px;line-height:36px;letter-spacing:-0.02em}
+.sx .kpi .v small{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+.sx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r2)}
+.sx .kpis>.kpi{border-right:1px solid var(--line)}
+.sx .kpis>.kpi:last-child{border-right:0}
+.sx .snd{display:flex;align-items:center;gap:10px;min-width:0}
+.sx .snd-track{position:relative;flex:1 1 80px;min-width:60px;height:14px;background:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 50%/100% 6px no-repeat}
+.sx .snd-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.sx .snd-range{position:absolute;top:4px;height:6px;background:var(--brand-wash);border-left:1.5px solid var(--brand);border-right:1.5px solid var(--brand)}
+.sx .snd-dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--card)}
+.sx .snd.sea .snd-range{background:var(--sea-wash);border-color:var(--sea)} .sx .snd.sea .snd-dot{background:var(--sea)}
+.sx .snd.mute .snd-range{background:var(--wash-2);border-color:var(--ink-3)} .sx .snd.mute .snd-dot{background:var(--ink-3)}
+.sx .snd-v{font-family:var(--fm);font-size:12.5px;white-space:nowrap;min-width:74px;text-align:right}
+.sx .snd-v small{color:var(--ink-3);font-size:11px}
+.sx .hbar{display:grid;grid-template-columns:minmax(90px,180px) 1fr auto;align-items:center;gap:10px;padding:5px 0}
+.sx .hbar .track{height:8px;background:var(--wash);border-radius:2px;overflow:hidden}
+.sx .hbar .fill{height:100%;background:var(--ink)}
+.sx .hbar .fill.brand{background:var(--brand)}.sx .hbar .fill.sea{background:var(--sea)}.sx .hbar .fill.ok{background:var(--ok)}.sx .hbar .fill.mute{background:var(--line-2)}
+.sx .prog{height:6px;border-radius:3px;background:var(--wash-2);overflow:hidden}
+.sx .prog>i{display:block;height:100%;background:var(--ink)}
+.sx .prog.ok>i{background:var(--ok)}.sx .prog.brand>i{background:var(--brand)}.sx .prog.sea>i{background:var(--sea)}.sx .prog.wait>i{background:var(--wait-fill)}
+.sx .plot{display:block;width:100%;height:auto;overflow:visible}
+.sx .plot .grid{stroke:var(--line);stroke-width:1;fill:none}
+.sx .plot .axis{stroke:var(--line-2);stroke-width:1;fill:none}
+.sx .plot .ln{stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sx .plot .ln.brand{stroke:var(--brand)}.sx .plot .ln.sea{stroke:var(--sea)}.sx .plot .ln.ok{stroke:var(--ok)}.sx .plot .ln.mute{stroke:var(--line-2)}
+.sx .plot .ln.dash{stroke-dasharray:4 4}
+.sx .plot .area{fill:var(--shallow);stroke:none}
+.sx .plot .area.brand{fill:var(--brand-wash)}.sx .plot .area.buff{fill:var(--buff)}
+.sx .plot .pt{fill:var(--card);stroke:var(--ink);stroke-width:1.75}
+.sx .plot .pt.brand{stroke:var(--brand)}.sx .plot .pt.fill{fill:var(--brand)}
+.sx .plot .bar{fill:var(--ink)}.sx .plot .bar.mute{fill:var(--line-2)}.sx .plot .bar.brand{fill:var(--brand)}.sx .plot .bar.sea{fill:var(--sea)}
+.sx .plot text{font-family:var(--fm);font-size:10px;fill:var(--ink-3)}
+.sx .spark{width:72px;height:22px;flex:none;overflow:visible}
+.sx .spark path{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sx .spark circle{fill:var(--brand)}
+.sx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.sx .legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.sx .legend i.brand{border-color:var(--brand)}.sx .legend i.sea{border-color:var(--sea)}.sx .legend i.dash{border-top-style:dashed}.sx .legend i.mute{border-color:var(--line-2)}
+.sx .list{display:flex;flex-direction:column}
+.sx .li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.sx .li:last-child{border-bottom:0}
+.sx .li.top{align-items:flex-start}
+.sx .li.sel{background:var(--brand-wash)}
+.sx .li .body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx .li .title{font-weight:600}
+.sx .li .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink-2);font-size:12.5px}
+.sx .dl{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:6px 16px;font-size:13px}
+.sx .dl dt{color:var(--ink-3)} .sx .dl dd{margin:0;min-width:0}
+.sx .way{display:flex;gap:0;align-items:flex-start}
+.sx .way>li{flex:1 1 0;min-width:0;position:relative;padding-top:20px;font-size:12px;color:var(--ink-2)}
+.sx .way>li::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line-2)}
+.sx .way>li::after{content:"";position:absolute;left:0;top:1px;width:11px;height:11px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}
+.sx .way>li.done::after{background:var(--ink);border-color:var(--ink)}
+.sx .way>li.done::before{background:var(--ink)}
+.sx .way>li.now::after{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.sx .way>li b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.sx .way>li:last-child::before{display:none}
+.sx .tl{display:flex;flex-direction:column}
+.sx .tl>li{position:relative;padding:0 0 16px 22px}
+.sx .tl>li::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;width:1px;background:var(--line-2)}
+.sx .tl>li:last-child::before{display:none}
+.sx .tl>li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
+.sx .tl>li.sea::after{border-color:var(--sea);background:var(--sea)}
+.sx .tl>li.brand::after{border-color:var(--brand);background:var(--brand)}
+.sx .tl>li.ok::after{border-color:var(--ok);background:var(--ok)}
+.sx .tl>li.wait::after{border-color:var(--wait-fill);background:var(--wait-fill)}
+.sx .tl>li.danger::after{border-color:var(--danger);background:var(--danger)}
+.sx .tl .when{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .tree{display:flex;flex-direction:column;font-size:13px}
+.sx .tree .n{display:flex;align-items:center;gap:8px;height:32px;padding-right:12px;border-bottom:1px solid var(--line);min-width:0}
+.sx .tree .n.sel{background:var(--sea-wash)}
+.sx .tree .n .lead{font-family:var(--fm);color:var(--line-2);white-space:pre;flex:none}
+.sx .tree .n .dur{margin-left:auto;font-family:var(--fm);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sx .tree .n .gantt{flex:0 0 28%;height:6px;background:var(--wash);border-radius:2px;position:relative;overflow:hidden}
+.sx .tree .n .gantt i{position:absolute;top:0;bottom:0;background:var(--sea);border-radius:2px}
+.sx .tree .n .gantt i.brand{background:var(--brand)}.sx .tree .n .gantt i.ink{background:var(--ink)}.sx .tree .n .gantt i.wait{background:var(--wait-fill)}
+.sx .code{font-family:var(--fm);font-size:12px;line-height:19px;background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.sx .code.dark{background:#0C1A1D;border-color:#0C1A1D;color:#DDE7E5}
+.sx .code .k{color:var(--brand-ink)} .sx .code .s{color:var(--ok)} .sx .code .c{color:var(--ink-3)} .sx .code .a{color:var(--sea-ink)}
+.sx .code.dark .k{color:#F6A6D8} .sx .code.dark .s{color:#7EE0AE} .sx .code.dark .c{color:#8A9DA2} .sx .code.dark .a{color:#AFC4FF} .sx .code.dark .w{color:#F0C150}
+.sx .prose{font-size:15px;line-height:25px;color:var(--ink);text-wrap:pretty}
+.sx .prose p+p{margin-top:12px}
+.sx mark.ins,.sx .ins{background:var(--ok-wash);color:inherit;text-decoration:none;border-radius:2px;padding:0 1px}
+.sx .del{background:var(--danger-wash);text-decoration:line-through;text-decoration-color:var(--danger);border-radius:2px;padding:0 1px}
+.sx .flagged{background:var(--wait-wash);box-shadow:inset 0 -2px 0 var(--wait-fill);border-radius:2px;padding:0 1px}
+.sx .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:13px}
+.sx .note .ic{margin-top:2px}
+.sx .note.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .note.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .note.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .note.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .note.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .note b{color:inherit}
+.sx .untrusted{border:1px dashed var(--line-2);border-radius:var(--r2);background:var(--chart);padding:10px 12px}
+.sx .untrusted>.cap{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sx .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;color:var(--ink-3);text-align:center}
+.sx .placeholder{border:1px dashed var(--line-2);border-radius:var(--r2);background:repeating-linear-gradient(135deg,var(--chart) 0 8px,var(--wash) 8px 9px);display:grid;place-items:center;color:var(--ink-3);font-family:var(--fm);font-size:11px;min-height:64px;text-align:center;padding:8px}
+.sx .org,.sx .org ul{display:flex;flex-direction:column;gap:8px}
+.sx .org ul{margin-left:17px;padding-left:20px;border-left:1px solid var(--line-2);margin-top:8px}
+.sx .org li{position:relative}
+.sx .org ul>li::before{content:"";position:absolute;left:-20px;top:22px;width:16px;height:1px;background:var(--line-2)}
+.sx .agentcard{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);min-width:0}
+.sx .agentcard.live{border-color:var(--sea)}
+.sx .agentcard.needs{border-color:var(--brand)}
+.sx .agentbar{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:36px;padding:6px 16px;background:var(--sea);color:#fff;font-size:13px}
+.sx.theme-night .agentbar{color:#08122E}
+.sx .agentbar .btn{height:24px;font-size:12px;background:transparent;border-color:currentColor;color:inherit}
+.sx .agentbar .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.sx .mark-outline{outline:2px solid var(--sea);outline-offset:3px;border-radius:var(--r2);position:relative}
+.sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
+.sx.theme-night .mark-note{color:#08122E}
+.sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
+.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
+.sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
+.sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}
+.sx.bare{min-height:100vh;display:flex;flex-direction:column}
+.sx .barehead{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--chart)}
+.sx .barebody{flex:1;display:flex;flex-direction:column;align-items:center;padding:48px 24px 64px;gap:24px}
+.sx .narrow{width:100%;max-width:560px}
+.sx .medium{width:100%;max-width:880px}
+.sx.phone{width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+.sx.phone .ph-head{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx.phone .ph-body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sx.phone .ph-tabs{display:flex;border-top:1px solid var(--line);background:var(--chart)}
+.sx.phone .ph-tabs>a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.sx.phone .ph-tabs>a.on{color:var(--ink);font-weight:600}
+.sx.phone .ph-tabs>a.on .ic{color:var(--brand)}
+.sx.phone .btn{height:44px;font-size:15px;padding:0 16px}
+.sx.phone .btn.sm{height:44px;font-size:13px;padding:0 12px}
+.sx.phone h1{font-size:24px;line-height:30px}
+.sx.phone .li{padding:12px 14px}
+@media (max-width:820px){
+  .sx .side .navgroup,.sx .side .orgsw,.sx .side .sidefoot{display:none}
+  .sx .side{padding:0;border-right:0}
+  .sx .topbar{padding:0 16px;height:auto;min-height:56px;flex-wrap:wrap}
+  .sx .content{padding:16px 16px 32px}
+  .sx .omni{display:none}
+  .sx .prodhead{padding:16px 16px 0}
+  .sx .kpis>.kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .sx h1{font-size:24px;line-height:30px}
+}
+.sx{--fv:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.sx .voice{font-family:var(--fv);font-style:italic;font-size:16px;line-height:24px;color:var(--ink);text-wrap:pretty}
+.sx .voice.sm{font-size:14.5px;line-height:21px}
+.sx .voice.lg{font-size:19px;line-height:28px}
+.sx .voice b,.sx .voice strong{font-weight:500;font-style:italic;background:var(--brand-wash);border-radius:2px;padding:0 2px}
+.sx .voice .them{background:var(--wash-2);border-radius:2px;padding:0 2px}
+.sx.sheet{padding:56px;display:flex;flex-direction:column;gap:32px}
+.sx .swatch{height:72px;border-radius:var(--r2);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--fm);font-size:11px}
+.sx.admin .brandbar .tag{margin-left:auto}
+.sx .sample{font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .logo-box{display:inline-flex;flex:none}
+.sx .logo-box>.logo{width:100%;height:100%}
+</style>
+</helmet>
+<div class="sx app"><nav class="side" aria-label="Main"><a class="brandbar" href="Main.dc.html"><svg class="logo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" style="fill: var(--brand)"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg><span class="wordmark">Super<b>SEO</b></span></a><button type="button" class="orgsw"><span class="orgmark">C</span><span class="col g0 grow" style="text-align:left"><span class="strong small trunc">Codonic</span><span class="xs faint">3 products</span></span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="navgroup"><div class="navlabel">Work</div><a class="nav" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="trunc">Today</span></a><a class="nav" href="Approvals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span class="trunc">Approvals</span><span class="count hot">4</span></a><a class="nav" href="Inbox.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.5l1.5 3h6l1.5-3H21"></path><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"></path></svg><span class="trunc">Inbox</span><span class="count">7</span></a><a class="nav" href="Calendar.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg><span class="trunc">Calendar</span></a><a class="nav" href="Chats.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg><span class="trunc">Chats</span></a><a class="nav" href="WeeklyReview.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span class="trunc">Weekly review</span></a></div><div class="navgroup"><div class="navlabel">Products</div><a class="nav" href="ProductOverview.dc.html"><span class="pdot mrfix"></span><span class="trunc">MrFix</span></a><a class="nav" href="ProductStores.dc.html"><span class="pdot pad"></span><span class="trunc">Pad</span></a><a class="nav" href="ProductOpenSource.dc.html"><span class="pdot hopsesh"></span><span class="trunc">hopsesh</span></a><a class="nav" href="Products.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5z"></path><path d="m3 8 9 5 9-5M12 13v8"></path></svg><span class="trunc">All products</span></a></div><div class="navgroup"><div class="navlabel">Reach</div><a class="nav" href="Opportunities.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg><span class="trunc">Opportunities</span><span class="count">12</span></a><a class="nav" href="Placements.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.2a7 7 0 1 0-14 0C5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.5"></circle></svg><span class="trunc">Placements</span></a><a class="nav" href="Leads.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><circle cx="8.5" cy="11" r="2"></circle><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"></path></svg><span class="trunc">Leads</span></a><a class="nav" href="Sequences.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-6.5 18-4.5-7-7-4.5z"></path></svg><span class="trunc">Sequences</span></a><a class="nav" href="Rulebook.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M5 17a3 3 0 0 1 3-3h11"></path></svg><span class="trunc">Rulebook</span></a></div><div class="navgroup"><div class="navlabel">Measure</div><a class="nav" href="Numbers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"></path><path d="M8 16v-4M12 16V8M16 16v-6"></path></svg><span class="trunc">Numbers</span></a><a class="nav" href="Insights.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span class="trunc">Insights</span><span class="count">3</span></a></div><div class="navgroup"><div class="navlabel">Agents</div><a class="nav" href="Agents.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="8.5" width="14" height="11" rx="2"></rect><path d="M12 8.5V5M9.5 13.5v1M14.5 13.5v1M2.5 13v3M21.5 13v3"></path><circle cx="12" cy="4" r="1"></circle></svg><span class="trunc">Agents</span></a><a class="nav on" href="Runs.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><span class="trunc">Runs</span></a><a class="nav" href="Knowledge.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2z"></path><path d="M12 6.5v13"></path></svg><span class="trunc">Knowledge</span></a></div><div class="navgroup"><div class="navlabel">Setup</div><a class="nav" href="Connections.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"></path></svg><span class="trunc">Connections</span></a><a class="nav" href="Accounts.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.5"></rect><path d="M8 21h8M12 17v4"></path></svg><span class="trunc">Accounts and browser</span></a><a class="nav" href="Settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg><span class="trunc">Settings</span></a></div><div class="sidefoot"><div class="row g8"><span class="av">DR</span><span class="col g0 grow"><span class="small strong trunc">Dana Reyes</span><span class="xs faint">Owner</span></span></div><span class="sample">Sample data for design review</span></div></nav><div class="main"><header class="topbar"><div class="crumbs"><span>Codonic</span><span class="sep">/</span><span>Runs</span><span class="sep">/</span><b>7f3a</b></div><div class="grow"></div><button type="button" class="omni"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="grow trunc" style="text-align:left">Search, or run any operation</span><span class="kbd">⌘K</span></button><div class="seg" role="group" aria-label="Mode"><button type="button" class="">Simple</button><button type="button" class="on">Power</button></div><a class="btn" href="Agents.dc.html"><span class="dot sea"></span>3 agents working</a><button type="button" class="btn icon ghost" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button><span class="av" title="Signed in">DR</span></header><div class="ruler"></div><div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="row g8 wrap"><a class="btn sm ghost" href="Runs.dc.html"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg>Runs</a><span class="eyebrow">Run 7f3a · started Mon 11 Jan, 22:03:59 UTC</span></div>
+      <h1 class="mt4">Ten minutes of work, then a wait for your yes.</h1>
+      <p class="sub">The MrFix supervisor prepared the sequence “Nordic studios, second wave”: 38 more studios, 3 emails over 9 days. With the request it proposed a standing approval for waves like this one. Every step is stored with what went in and what came out.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>Export trace<span class="tag">Admin</span></button>
+      <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg>Show the call</button>
+      <button type="button" class="btn"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>Stop the run</button>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <span class="eyebrow">State</span>
+      <span class="v c-brand" style="font-size: 26px">Waiting</span>
+      <span class="small dim">For an approval, for 11h 38m</span>
+      <span class="src">approvals · asked Mon 11 Jan, 22:14:08</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Agent</span>
+      <div class="row g8" style="min-height: 36px"><span class="ag lg">Mf</span><div class="col g0"><span class="strong">MrFix supervisor</span><span class="xs faint">2 subagents: Ou, Rv</span></div></div>
+      <span class="small dim row g6"><span class="pdot mrfix" style="margin: 0"></span>MrFix · started by the plan</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Active time</span>
+      <span class="v" style="font-size: 26px">10m 09s</span>
+      <span class="small dim">Mon, 22:03:59 to 22:14:08 UTC</span>
+      <span class="src">run_steps</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Steps</span>
+      <span class="v" style="font-size: 26px">28<small>stored</small></span>
+      <span class="small dim">26 done · 1 waiting · 1 to come</span>
+      <span class="src">7 are inside collapsed handoffs</span>
+    </div>
+    <div class="kpi">
+      <span class="eyebrow">Cost</span>
+      <span class="v" style="font-size: 26px">$0.374<small>of $1.00</small></span>
+      <div class="prog sea" style="margin: 6px 0 5px"><i style="width: 37%"></i></div>
+      <span class="src">71 model calls · 163,400 tokens in · 9,180 out</span>
+    </div>
+  </div>
+
+  <div class="card" style="border-color: var(--brand)">
+    <div class="row top g12 wrap" style="padding: 14px 16px">
+      <span class="c-brand" style="margin-top: 2px"><svg class="ic s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+      <div class="col g4 grow" style="flex-basis: 420px">
+        <span class="strong">Step 14 waits for an approval of the exact payload <span class="mono">4c1e…9a02</span>.</span>
+        <span class="small dim pretty">A wait holds no process. The run is saved as waiting, and the approval itself queues step 15. It can stay like this for days: this request expires on Mon 18 Jan. If a draft changes, the hash changes and a new approval is needed. In step 13 the supervisor also proposed a standing approval for new Nordic studios: Dana can approve only this wave, or give that.</span>
+      </div>
+      <div class="row g8">
+        <span class="xs faint mono">approval.request · release person</span>
+        <a class="btn" href="StandingApprovalDetail.dc.html">The proposed standing approval</a>
+        <a class="btn primary" href="ApprovalDetail.dc.html">Read the payload<svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-h">
+      <h3>Steps</h3>
+      <div class="legend"><span><i class="sea"></i>Model call</span><span><i></i>Tool call, a route call as that agent</span><span><i style="border-color: var(--sea); border-top-style: double; border-top-width: 4px"></i>Handoff to a subagent</span><span><i class="brand"></i>Wait</span></div>
+      <div class="seg" role="group" aria-label="Steps shown"><button type="button" class="on">Tree</button><button type="button">Flat</button><button type="button">Model calls</button></div>
+    </div>
+    <div class="tree">
+      <div class="n" style="background: var(--chart); height: 30px"><span class="eyebrow" style="flex: none; width: 44px; padding-left: 16px">#</span><span class="eyebrow grow">Step</span><span class="row spread mono xs faint" style="flex: 0 0 30%"><span>22:03:59</span><span>+2m 30s</span><span>+5m</span><span>+7m 30s</span><span>22:14:08</span></span><span class="eyebrow right" style="flex: none; width: 58px">Time</span><span class="eyebrow right" style="flex: none; width: 52px">Cost</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">01</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg><span class="mono small strong" style="flex: none">supervisor.step</span><span class="xs faint" style="flex: none">Anthropic · balanced</span><span class="small dim trunc grow">Plan the run for the sequence “Nordic studios, second wave”</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 0%; width: 1.0%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">6.1s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.024</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">02</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">lead.list</span><span class="tag">READ</span><span class="small dim trunc grow">61 leads in the segment</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 1.0%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.3s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">03</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">suppression.check</span><span class="tag">READ</span><span class="small dim trunc grow">None of the 61 is on the do-not-contact list</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 1.1%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.2s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">04</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Ou</span><span class="small strong" style="flex: none">Handoff to Outreach</span><span class="small dim trunc grow">Qualify 61 leads from public information</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 1.2%; width: 59.4%; background: var(--sea-wash); outline: 1px solid var(--sea); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">6m 02s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.121</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">04.1</span><span class="lead">├─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">fetch × 61</span><span class="tag">READ</span><span class="small dim trunc grow">Public pages, in an open-web session with no sign-in</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 1.2%; width: 37.4%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">3m 48s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">04.2</span><span class="lead">├─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg><span class="mono small strong" style="flex: none">outreach.qualify × 61</span><span class="xs faint" style="flex: none">Google Gemini · fast</span><span class="small dim trunc grow">One call for each lead</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 38.6%; width: 19.4%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">1m 58s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.097</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">04.3</span><span class="lead">└─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg><span class="mono small strong" style="flex: none">decide.judge</span><span class="xs faint" style="flex: none">Anthropic · fast</span><span class="small dim trunc grow">Keep or drop, from a closed list: 38 kept, 23 dropped</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 58.0%; width: 2.0%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">12.0s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.024</span></div>
+        <div class="n sel"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">05</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Ou</span><span class="small strong" style="flex: none">Handoff to Outreach</span><span class="chip sea" style="flex: none; height: 18px; font-size: 11px">Chosen</span><span class="small dim trunc grow">Write the 3 emails of the sequence</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 60.8%; width: 21.0%; background: var(--sea-wash); outline: 1px solid var(--sea); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">2m 08s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.148</span></div>
+        <div class="n" style="background: var(--chart)"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">05.1</span><span class="lead">├─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">fact.list</span><span class="tag">READ</span><span class="small dim trunc grow">13 facts and 7 never-say phrases</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 60.8%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.2s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n" style="background: var(--chart)"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">05.2</span><span class="lead">├─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">venue.get</span><span class="tag">READ</span><span class="small dim trunc grow">Email through the Gmail API: Draft ok, at most 12 new people a day</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 60.9%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.2s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n" style="background: var(--chart)"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">05.3</span><span class="lead">├─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg><span class="mono small strong" style="flex: none">outreach.write</span><span class="xs faint" style="flex: none">Anthropic · most capable</span><span class="small dim trunc grow">Email 1 of 3, the first one</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 61.0%; width: 6.9%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">41.8s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.058</span></div>
+        <div class="n" style="background: var(--chart)"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">05.4</span><span class="lead">└─</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"></rect><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"></path></svg><span class="mono small strong" style="flex: none">outreach.write × 2</span><span class="xs faint" style="flex: none">Anthropic · most capable</span><span class="small dim trunc grow">Emails 2 and 3, the follow-ups</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 67.9%; width: 13.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">1m 22s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.090</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">06</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">draft.save</span><span class="tag">WRITE</span><span class="small dim trunc grow">3 drafts saved as version 1</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 81.8%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.6s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">07</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg><span class="small strong" style="flex: none">Checks</span><span class="small dim trunc grow">7 of 7 passed on each email, in order, before the Reviewer</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 82.0%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">1.4s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">08</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Rv</span><span class="small strong" style="flex: none">Handoff to the Reviewer</span><span class="xs faint row g4" style="flex: none"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>3 steps</span><span class="small dim trunc grow">Clean context. Sent email 2 back: one claim is not on the fact sheet</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 82.3%; width: 7.9%; background: var(--sea-wash); outline: 1px solid var(--sea); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">48.0s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.041</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">09</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Ou</span><span class="small strong" style="flex: none">Handoff to Outreach</span><span class="xs faint row g4" style="flex: none"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>2 steps</span><span class="small dim trunc grow">Rewrite one sentence in email 2</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 90.1%; width: 5.9%; background: var(--sea-wash); outline: 1px solid var(--sea); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">36.0s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.022</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">10</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">draft.save</span><span class="tag">WRITE</span><span class="small dim trunc grow">Email 2 saved as version 2, and 7 of 7 checks passed again</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 96.0%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.4s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">11</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Rv</span><span class="small strong" style="flex: none">Handoff to the Reviewer</span><span class="xs faint row g4" style="flex: none"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>2 steps</span><span class="small dim trunc grow">All 3 emails passed</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 96.2%; width: 3.6%; background: var(--sea-wash); outline: 1px solid var(--sea); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">22.0s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">$0.018</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">12</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">approval.request</span><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span><span class="small dim trunc grow">Release is person, so it answered pending_approval · payload 4c1e…9a02</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 99.5%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.5s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">13</span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg><span class="mono small strong" style="flex: none">standing.propose</span><span class="tag">WRITE</span><span class="small dim trunc grow">For first emails to new Nordic studios, to Mon 8 Feb. Only a person gives it</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i class="ink" style="left: 99.5%; width: 0.5%"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">0.3s</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n" style="background: var(--brand-wash)"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">14</span><span class="c-brand row"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span><span class="small strong c-brand" style="flex: none">Wait</span><span class="chip brand" style="flex: none; height: 18px; font-size: 11px">Waiting</span><span class="small dim trunc grow">Waits for a person’s approval. Holds no process</span><span class="gantt" style="flex: 0 0 30%; height: 10px"><i style="left: 0%; width: 100%; background: var(--brand-wash); outline: 1px solid var(--brand); outline-offset: -1px"></i></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">11h 38m</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)">–</span></div>
+        <div class="n"><span class="mono xs faint" style="flex: none; width: 44px; padding-left: 16px">15</span><span class="faint row"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5"></rect><path d="m7 10 3 2-3 2M12 15h5"></path></svg></span><span class="mono small faint" style="flex: none">outreach.sequence_start</span><span class="tag" style="color: var(--danger); border-color: var(--danger)">DANGER</span><span class="small dim trunc grow">Starts on approval, from Wed 13 Jan. At most 12 new people a day</span><span class="gantt" style="flex: 0 0 30%; height: 10px"></span><span class="dur" style="margin-left: 0; flex: none; width: 58px; text-align: right">to come</span><span class="dur" style="margin-left: 0; flex: none; width: 52px; text-align: right; color: var(--ink)"></span></div>
+    </div>
+    <div class="card-f"><span class="src">run_steps and model_calls · the bars show the 10m 09s of active time, and the wait is not to scale</span><span class="grow"></span><button type="button" class="btn sm ghost"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"></path></svg>Open all handoffs</button></div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h">
+          <span class="ag live">Ou</span>
+          <h3>Step 05 · Handoff to Outreach</h3>
+          <span class="mono xs faint">22:10:09 → 22:12:17</span>
+          <div class="seg" role="group" aria-label="How content is shown"><button type="button" class="on">Text</button><button type="button">JSON</button></div>
+        </div>
+        <div class="card-b">
+          <div class="cols c240" style="gap: 14px">
+            <div class="col g6">
+              <div class="row spread"><span class="eyebrow">Input · the supervisor’s brief</span><button type="button" class="btn icon sm ghost" aria-label="Copy the input"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M5 15H4V4h11v1"></path></svg></button></div>
+              <div class="code" style="flex: 1"><span class="c">handoff to: outreach</span>
+{
+  <span class="k">"task"</span>: <span class="s">"outreach.write"</span>,
+  <span class="k">"place"</span>: <span class="s">"email"</span>,
+  <span class="k">"route"</span>: <span class="s">"Gmail API"</span>,
+  <span class="k">"text_tier"</span>: <span class="s">"Draft ok"</span>,
+  <span class="k">"sequence"</span>: <span class="s">"seq_nordic_second_wave"</span>,
+  <span class="k">"emails"</span>: <span class="a">3</span>,
+  <span class="k">"days"</span>: [<span class="a">0</span>, <span class="a">4</span>, <span class="a">9</span>],
+  <span class="k">"lead_kind"</span>: <span class="s">"buyer"</span>,
+  <span class="k">"leads"</span>: <span class="a">38</span>,
+  <span class="k">"variables"</span>: [<span class="s">"first_name"</span>, <span class="s">"opener"</span>],
+  <span class="k">"limits"</span>: {
+    <span class="k">"words"</span>: <span class="a">110</span>,
+    <span class="k">"questions"</span>: <span class="a">1</span>,
+    <span class="k">"opt_out_line"</span>: <span class="a">true</span>
+  },
+  <span class="k">"language"</span>: <span class="s">"en"</span>
+}
+<span class="c">the Outreach agent then read, by itself:
+fact.list   13 facts, 7 never-say phrases
+venue.get   email through the Gmail API</span></div>
+            </div>
+            <div class="col g6">
+              <div class="row spread"><span class="eyebrow">Output · email 1 of 3</span><div class="row g4"><button type="button" class="btn sm ghost"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button><span class="mono xs">1 / 3</span><button type="button" class="btn sm ghost"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button></div></div>
+              <div class="code"><span class="k">subject</span>  Checking a plan set before it goes to the municipality
+
+Hi {first_name},
+
+{opener}
+
+I make MrFix. It reviews a plan set before submission and returns findings, such as a door tag that differs between plan and schedule. A reviewer accepts or returns each one.
+
+How do you check a set today, before it goes out?
+
+Dana Reyes
+MrFix, by Codonic
+
+If this is not for you, answer “no thanks” and I will not write again.</div>
+              <div class="code" style="padding: 8px 14px"><span class="k">facts_used</span>  F01  F04  F11
+<span class="k">unsure</span>      nothing
+<span class="k">words</span>       71 of 110, for lead 1</div>
+            </div>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg><span>You see your own material in full. The platform’s part of the Outreach agent’s instructions shows at your level, Read, and its locked safety layers show in full at every level.</span><span class="grow"></span><a class="link" href="Instructions.dc.html">Instructions</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The checks on these three emails</h3><span class="small faint">Each result is stored with the version it ran on</span></div>
+        <div class="scrollx">
+          <table class="t dense" style="min-width: 640px">
+            <thead><tr>
+              <th scope="col" style="width: 5%">#</th><th scope="col" style="width: 21%">Check</th><th scope="col" style="width: 11%">Email 1</th><th scope="col" style="width: 15%">Email 2</th><th scope="col" style="width: 11%">Email 3</th><th scope="col" style="width: 37%">What it found</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="mono xs faint">1</span></th><td><span class="strong">Text tier</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">Email is Draft ok, so prose is allowed</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">2</span></th><td><span class="strong">Fact sheet</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">9 claims, all on the 12 confirmed facts</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">3</span></th><td><span class="strong">Never say</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">None of the 7 phrases, no other product’s trademark</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">4</span></th><td><span class="strong">Mechanical rules</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">No invented count, rating or testimonial</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">5</span></th><td><span class="strong">Rulebook</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">Opt-out line in each. No tracking pixel, no rewritten links</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">6</span></th><td><span class="strong">Pacing</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">12 new people a day at most. 3 emails in 9 days for a buyer</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">7</span></th><td><span class="strong">Near duplicate</span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">Nothing close to text already used elsewhere</td></tr>
+              <tr><th scope="row"><span class="mono xs faint">8</span></th><td><div class="cell"><span class="strong">Reviewer</span><span class="ag" style="width: 20px; height: 20px; font-size: 9.5px; border-radius: 5px">Rv</span></div></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td><div class="cell2"><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg><span class="xs">on version 2</span></span><span class="xs c-wait">sent back once</span></div></td><td><span class="c-ok row g4"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></span></td><td class="small dim">Version 1 of email 2 said <span class="flagged">most Nordic studios</span>. That is not on the fact sheet</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M7 20h10M5 7h14"></path><path d="m5 7-2.5 6a2.7 2.7 0 0 0 5 0zM19 7l-2.5 6a2.7 2.7 0 0 0 5 0z"></path></svg><span>The Reviewer ran on Google Gemini · most capable, a different provider from the one that wrote the text. A second reader joins only when a text would leave under a standing approval.</span></div>
+      </section>
+    </div>
+
+    <div class="aside wide">
+      <section class="card">
+        <div class="card-h"><h3>What this step used</h3><span class="tag">run_steps 05</span></div>
+        <div class="card-b">
+          <div class="dl">
+            <dt>Kind</dt><dd>Handoff to a subagent</dd>
+            <dt>From, to</dt><dd><div class="row g6 wrap"><span class="ag">Mf</span><span class="faint">→</span><span class="ag">Ou</span><span>Outreach, writing mode: no search, no browser</span></div></dd>
+            <dt>Operations</dt><dd><div class="col g4"><div class="row g6 wrap"><span class="mono small">fact.list</span><span class="tag">READ</span><span class="xs faint">release none</span></div><div class="row g6 wrap"><span class="mono small">venue.get</span><span class="tag">READ</span><span class="xs faint">release none</span></div></div></dd>
+            <dt>Model</dt><dd><div class="col g2"><span class="strong">Anthropic · most capable</span><span class="xs faint">Task <span class="mono">outreach.write</span> · fixed route, first pair of 2 · 3 calls</span></div></dd>
+            <dt>Fallback</dt><dd>Google Gemini · most capable <span class="faint">· not needed</span></dd>
+            <dt>Limits</dt><dd>Deadline 90s a call · 2 retries</dd>
+            <dt>Tokens</dt><dd><span class="mono small">12,940 in · 6,120 from cache · 1,012 out</span></dd>
+            <dt>Cost</dt><dd><span class="mono strong">$0.148</span> <span class="faint">· 40% of this run</span></dd>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"></path><path d="m3 12.5 9 5 9-5M3 17l9 5 9-5"></path></svg><a class="link" href="Instructions.dc.html">The Outreach agent’s instructions, by layer</a><span class="grow"></span><span class="mono xs">4,310 tokens</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Try it differently</h3><span class="small faint">The original run stays as it is</span></div>
+        <div class="card-b col g12">
+          <div class="field">
+            <label for="rd-words">limits.words</label>
+            <div class="row g8"><input class="input mono" id="rd-words" value="90" style="flex: 0 1 88px"><span class="small faint">was <span class="mono del">110</span></span></div>
+          </div>
+          <div class="field">
+            <label for="rd-pair">Model for outreach.write</label>
+            <select class="select" id="rd-pair"><option>Anthropic · most capable (the route’s first pair)</option><option>Google Gemini · most capable</option></select>
+          </div>
+          <div class="col g8">
+            <button type="button" class="btn ink block"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg>Replay from here with changed inputs</button>
+            <button type="button" class="btn block"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="18" cy="5" r="2"></circle><circle cx="12" cy="19" r="2"></circle><path d="M6 7v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7M12 12v5"></path></svg>Fork</button>
+          </div>
+          <ul class="col g6 small dim">
+            <li class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg><span><b>Replay</b> makes run <span class="mono">7f3a·r1</span>. Steps 01 to 04 come from the store, so it costs about $0.23.</span></li>
+            <li class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="18" cy="5" r="2"></circle><circle cx="12" cy="19" r="2"></circle><path d="M6 7v2a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7M12 12v5"></path></svg><span><b>Fork</b> copies the run up to step 04 into a new one that you steer step by step.</span></li>
+            <li class="row top g8"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="1.5"></rect><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg><span>Neither can send. A new run stops at <span class="mono">approval.request</span> again.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Around this run</h3></div>
+        <div class="list">
+          <div class="li" style="padding: 9px 16px"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg><div class="body"><span class="small strong">Sequence: Nordic studios, second wave</span><span class="xs faint">MrFix · email · 38 more studios</span></div><a class="btn sm ghost" href="SequenceDetail.dc.html" aria-label="Open the sequence"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <div class="li" style="padding: 9px 16px"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg><div class="body"><span class="small strong">Running now for wave one</span><span class="xs faint">9c21 · answers to 2 studios that replied · running</span></div><a class="btn sm ghost" href="Runs.dc.html" aria-label="Open runs"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <div class="li" style="padding: 9px 16px"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><div class="body"><span class="small strong">Started by a plan item</span><span class="xs faint">“Write to Nordic studios that match the profile”</span></div><a class="btn sm ghost" href="ProductPlan.dc.html" aria-label="Open the plan"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <div class="li" style="padding: 9px 16px"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5"></path><path d="M4.5 13.5A8 8 0 1 0 6 7.5L4 10"></path><path d="M12 8v4.5l3 1.5"></path></svg><div class="body"><span class="small strong">Audit rows written</span><span class="xs faint">4, each as “supervisor of MrFix, run 7f3a”</span></div><a class="btn sm ghost" href="AccessLog.dc.html" aria-label="Open the log"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+          <div class="li" style="padding: 9px 16px"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"></path></svg><div class="body"><span class="small strong">Trace id</span><span class="xs faint mono">7f3a91c2e04b4d17 · one trace, 28 spans</span></div><button type="button" class="btn icon sm ghost" aria-label="Copy the trace id"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="1.5"></rect><path d="M5 15H4V4h11v1"></path></svg></button></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2684}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
