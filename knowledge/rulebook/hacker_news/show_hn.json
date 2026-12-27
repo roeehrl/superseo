@@ -1,0 +1,73 @@
+{
+  "network": "hacker_news",
+  "community": "show_hn",
+  "name": "Show HN",
+  "url": "https://news.ycombinator.com/show",
+  "hosts": [],
+  "listen_route": "api",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”",
+  "self_promotion": "case_by_case",
+  "disclosure_maker": {
+    "required": true,
+    "how": "It is your own work, and you say so and why you made it."
+  },
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: generated text and text edited by AI are not wanted at all."
+  },
+  "account_gates": {
+    "age_days": "unknown",
+    "karma": "unknown",
+    "note": "New accounts have been restricted from Show HN since March 2026, and the thresholds are not published. The person looks at the page that the moderators name."
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Show HN is for something you've made that other people can play with.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "Off topic: “blog posts, sign-up pages, newsletters, lists, and other reading material”.",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“The project should be non-trivial. Don't post quickly-generated one-offs; anybody can do that now.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“The project must be something you've worked on personally and which you're around to discuss.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“Please make it easy for users to try your thing out, ideally without barriers such as signups or emails.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“New features and upgrades (\"Foo 1.3.1 is out\") generally aren't substantive enough to be Show HNs.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“Please don't ask friends to upvote or comment. That's not ok on HN.”",
+      "source_url": "https://news.ycombinator.com/showhn.html"
+    },
+    {
+      "text": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    }
+  ],
+  "works_there": "Something people can run now, a plain title that starts with “Show HN”, and the maker in the thread to answer.",
+  "gets_removed": "Landing pages, waiting lists, small updates, generated text and comments from friends.",
+  "automation_rule": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.” “For the same reason, please don't automate posting.”",
+  "automation_rule_read_on": "2026-12-27",
+  "account_risk": "Submissions, accounts and sites that break the rules on voting and promotion are penalized or banned. A post can be flagged off the page, and the site itself can lose its standing.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "title_form": "Show HN:",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

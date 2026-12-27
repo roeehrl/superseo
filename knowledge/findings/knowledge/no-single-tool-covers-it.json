@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "No single tool was found that covers web search, AI answers, stores, open source and outreach",
+  "summary": "Suites join web search with AI answers. The widest tool for founders starts from a website and leaves out stores and repositories.",
+  "statement": "Research in December 2026 found no product for all five. A large suite sells web search and AI visibility together. The widest tool made for founders drafts posts and looks at the website, and has no app store, extension store, repository or outreach by mail. Finding none is no proof that a small one does not exist.",
+  "works_when": "Before another subscription is taken, the owner writes down which surfaces matter for this product.",
+  "fails_when": "A tool that says \"all in one\" is bought for a surface it does not know.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://makerstack.co/reviews/okara-review/",
+      "publisher": "MakerStack",
+      "source_kind": "practitioner",
+      "source_date": "2026-05-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "has no app store, extension store or open-source repository coverage"
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "key": "base.answers",
+  "kind": "tactic",
+  "title": "Answer the questions people ask, on pages that match them",
+  "summary": "Write pages whose title and paragraphs match the questions people really ask, with plain facts, prices and dates. Update a page that exists before adding another.",
+  "statement": "Take the questions from queries, samples and customers' own words, and give each its page or its paragraph: the question in the title or the heading, then the answer in plain words with the fact, the price and the date. First look for a page that answers it already and bring that one up to date. In one academic study the set of pages an engine retrieved explained about 32% of the variation in what it cited, and properties of the page 2.8%. So matching the question matters far more than any trick of format.",
+  "works_when": "The questions are real, the site can say something first-hand, and an old page is improved with new content. Three out of four cited pages in one study had been updated within a year.",
+  "fails_when": "A page is made for every wording of one question, or only the date is changed. FAQ blocks and summary boxes alone did not set pages of one site apart in the study. The figure on freshness is a correlation.",
+  "surface": "answers",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Then, in the next block of samples, the engines cite the page or name the product on the prompt in 2 or more of 8 runs where they did not before.",
+  "effort_minutes": 10,
+  "lead_time_days": 90,
+  "gates": ["The facts the page uses are confirmed (`base.facts`)."],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2610.15033",
+      "publisher": "arXiv 2610.15033",
+      "source_kind": "measured",
+      "source_date": "2026-10-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "explains about 32% of the variation in citations, versus 2.8% for page properties"
+    },
+    {
+      "url": "https://www.seerinteractive.com/insights/study-content-recencys-impact-on-ai-visibility-in-2026",
+      "publisher": "Seer Interactive",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-24",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "75% of pages cited by ChatGPT, Gemini and Perplexity had been updated within the past year"
+    }
+  ]
+}

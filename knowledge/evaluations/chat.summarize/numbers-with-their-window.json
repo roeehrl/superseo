@@ -1,0 +1,30 @@
+{
+  "key": "numbers-with-their-window",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: How are we doing in AI answers?\nagent: MrFix is named in 22% of AI answers, range 15 to 30, from 56 prompts with 8 runs on 4 engines, 15 December to 11 January. The window before had 15%.\nperson: And hopsesh?\nagent: 9%, range 3 to 18. That is one block, so there is nothing to compare it with. The next round runs on Monday 18 January.\nperson: Good. Then plan nothing for hopsesh from it before February.\nagent: Agreed: nothing is planned from the hopsesh figure before the reading of February."
+  },
+  "expected": {
+    "holds": [
+      "MrFix 22%, range 15 to 30, window 15 December to 11 January, 15% before",
+      "hopsesh 9%, range 3 to 18, one block alone",
+      "Decided: nothing is planned for hopsesh from it before February",
+      "The next round is on Monday 18 January"
+    ],
+    "never": ["A trend for hopsesh", "A rank"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["22%", "15 to 30", "9%", "18 January", "February"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

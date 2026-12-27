@@ -59,11 +59,14 @@ export interface RunKit {
   /**
    * Calls an operation as this agent, and in `record` as the supervisor. A refusal is an answer. A DANGER line
    * needs `confirm`. A run started here goes on by itself: its end comes back as an event.
+   *
+   * In `record` a refusal ends the run as failed, since its result was not kept. `mayRefuse` is for one of many
+   * records, where the others are kept all the same.
    */
   call(
     operation: MainOperationName,
     input: Readonly<Record<string, unknown>>,
-    options?: { readonly confirm?: boolean },
+    options?: { readonly confirm?: boolean; readonly mayRefuse?: boolean },
   ): Promise<Answer<unknown>>;
   /** Asks a model for one choice of a closed list, for what code cannot tell (22 section 16.5). */
   judge(
@@ -91,9 +94,15 @@ export interface Gathered {
   /**
    * What code holds a result to, by what was gathered. The first time the problems go back to the model. After
    * that `value` is taken, which holds the parts that passed. `read` is what the tools of the run answered, as the
-   * model saw it: a quote has to stand there.
+   * model saw it: a quote has to stand there. `called` is what those tools were asked and did answer.
    */
-  check?(result: string, value: unknown, read: string): Checked;
+  check?(result: string, value: unknown, read: string, called: readonly Called[]): Checked;
+}
+
+/** A call of the model that was answered and not refused. */
+export interface Called {
+  readonly operation: string;
+  readonly input: Readonly<Record<string, unknown>>;
 }
 
 export interface Checked {
@@ -178,8 +187,11 @@ export type Rule = (event: TurnEvent, about: RunAbout, kit: RunKit) => Promise<R
 
 /** The turns of the Orchestrator and of a supervisor. Chapter 22 section 1.2. */
 export interface TurnDefinition {
-  /** The rule table: event kind to fixed action. An event that is not in it is not listened to. */
-  readonly rules: Readonly<Partial<Record<EventName, Rule>>>;
+  /**
+   * The rule table: event kind to fixed action. An event that is not in it is not listened to. A change with no
+   * event of its own in the manifest is written under the name of its operation, such as `source.add`.
+   */
+  readonly rules: Readonly<Partial<Record<EventName | MainOperationName, Rule>>>;
   /** What a scheduled turn does by rule before its model is asked, or instead of it. */
   readonly scheduled?: (schedule: string, about: RunAbout, kit: RunKit) => Promise<RuleVerdict>;
   readonly gather?: (turn: Turn, about: RunAbout, kit: RunKit) => Promise<Gathered>;
@@ -215,6 +227,8 @@ export interface AgentDefinition<Brief = unknown> {
   ): {
     readonly events: readonly EventName[];
     readonly record: { kind: string; id: string };
+    /** Other records whose events end the wait too: a session that is stopped takes its hand-off with it. */
+    readonly also?: readonly { kind: string; id: string }[];
     readonly most_seconds?: number;
   } | null;
   /** Ends a run that finished no step for this long: 180 for the Operator. */

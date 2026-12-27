@@ -1,0 +1,42 @@
+{
+  "network": "github",
+  "community": "iCHAIT/awesome-macOS",
+  "name": "Awesome macOS",
+  "url": "https://github.com/iCHAIT/awesome-macOS",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "One pull request for each suggestion, after a search for an earlier one, in the order of the alphabet.",
+      "source_url": "https://raw.githubusercontent.com/iCHAIT/awesome-macOS/master/.github/contributing.md"
+    },
+    {
+      "text": "A commercial app offers a free trial, so that the maintainers can check it.",
+      "source_url": "https://raw.githubusercontent.com/iCHAIT/awesome-macOS/master/.github/contributing.md"
+    },
+    {
+      "text": "No Electron apps.",
+      "source_url": "https://raw.githubusercontent.com/iCHAIT/awesome-macOS/master/.github/contributing.md"
+    },
+    {
+      "text": "“No AI prompt wrappers or software whose main purpose is interfacing with generative tools like LLMs, chatbots, code generation APIs and similar, including agents.”",
+      "source_url": "https://raw.githubusercontent.com/iCHAIT/awesome-macOS/master/.github/contributing.md"
+    },
+    {
+      "text": "No referrer or tracking in the address.",
+      "source_url": "https://raw.githubusercontent.com/iCHAIT/awesome-macOS/master/.github/contributing.md"
+    }
+  ],
+  "works_there": "A native app with a trial, and a description that says what it does.",
+  "gets_removed": "Electron apps, wrappers around a model, and descriptions such as “It's a useful app”.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

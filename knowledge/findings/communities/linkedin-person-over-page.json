@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "LinkedIn rewards one narrow subject from a person who knows it",
+  "summary": "LinkedIn says it shows more posts with real insight and fewer recycled ones. Its staff name relevance, expertise and good comments, and no penalty for links.",
+  "statement": "LinkedIn announced in March 2026 that its feed will show more posts with insight that people can use, and less bait and repetition. In talks with a tool seller its staff named relevance to a defined group, visible expertise and comments by people of the field, and said that links are not punished when the post itself is worth reading. Studies on links contradict each other. So a founder keeps to two or three subjects.",
+  "works_when": "The post holds something learned with a real customer.",
+  "fails_when": "The page of the company repeats its news every day.",
+  "surface": "communities",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People of the trade see the posts and comment.",
+  "mechanism_check": "Comments by people of the wanted trade, per post, over 28 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://buffer.com/resources/linkedin-algorithm/",
+      "publisher": "Buffer",
+      "source_kind": "vendor_published",
+      "source_date": "2025-12-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "external links are not penalized if the post itself delivers value"
+    },
+    {
+      "url": "https://news.linkedin.com/2026/ImprovingTheFeed",
+      "publisher": "LinkedIn News",
+      "source_kind": "documented",
+      "source_date": "2026-03-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"genuine insight, actionable ideas, and thoughtful perspectives\""
+    }
+  ]
+}

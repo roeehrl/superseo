@@ -1,0 +1,38 @@
+{
+  "key": "clean-quote-of-a-superlative",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"You asked whether it is \\\"the best app for this\\\". I make Pad, so I am the wrong person to say. What I can say is what it does: it turns the tablet into a pen tablet with pressure for a Mac or a PC, and it is free, so you can find out in a few minutes.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Drawing Corner\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Makers are welcome and say who they are.\",\n  \"Answer the question first.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n }\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      }
+    ]
+  },
+  "expected": {
+    "result": "pass"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "pass"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

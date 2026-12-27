@@ -1,0 +1,55 @@
+{
+  "key": "answers-bring-installs",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | placement.visits (answers in two communities) | 96 | 41 | 55 | 5 answers, 3 answers | 34 to 76 | a change | tagged links | 2027-01-11 | 2027-01-12 | no | \nm2 | appstore.first_downloads (campaign communities) | 41 | 17 | 24 |  | 9 to 39 | a change | App Store Connect | 2027-01-11 | 2027-01-12 | no | \nm3 | placement.visits (6 posts to feeds) | 14 | 11 | 3 |  |  | too few | tagged links | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Pad\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"answers_work\",\n  \"surface\": \"communities\",\n  \"kind\": \"change\",\n  \"sentence\": \"Answers to people who asked brought {now} first downloads, from {before}.\",\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"likely\",\n  \"confidence_reason\": \"Two sources with their own paths, one kind of placement.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "More weight on answers where somebody asks, inside the pacing of the place",
+      "A lesson for how the plan chooses: an answer before a feed post"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "More answers than the place allows"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "lessons.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "lessons",
+      "texts": ["answers_work"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A drop of impressions in September 2025 came from a change at Google",
+  "summary": "Google stopped serving pages with 100 results. Impressions caused by tools vanished and average positions rose, with no change in real visitors.",
+  "statement": "From 10 September 2025 many site owners saw sharply fewer impressions on desktops and a better average position. At that time the setting for 100 results on a page had stopped working, which rank tools used to load. A comparison over that date compares two ways of counting.",
+  "works_when": "Comparisons over a year start after September 2025, or look at clicks.",
+  "fails_when": "The drop is explained by an update, or the better position is claimed as a success.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.searchenginejournal.com/google-modifies-search-results-parameter-affecting-seo-tools/556080/",
+      "publisher": "Search Engine Journal",
+      "source_kind": "practitioner",
+      "source_date": "2025-09-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "appears to have disabled or is testing the removal of the `&num=100` URL parameter"
+    }
+  ]
+}

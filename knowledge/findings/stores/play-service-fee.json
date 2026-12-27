@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play takes 10% of a developer's first million dollars a year since June 2026",
+  "summary": "The lower fee began in the United States, the European Economic Area and the United Kingdom. It reaches the rest of the world by 30 September 2027.",
+  "statement": "Since 30 June 2026 Google takes 10% of the first million US dollars a year and of subscriptions that renew, and a further 5% where Play's own billing is used. It began in the United States, the European Economic Area and the United Kingdom. Australia and Japan were to follow by 30 September 2026, Korea, Turkey and South Africa by 31 December 2026, and the rest of the world by 30 September 2027.",
+  "works_when": "Prices are planned for each region with the fee that holds there.",
+  "fails_when": "One fee is assumed for all countries before the change has reached them.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The price covers the fee of the region.",
+  "mechanism_check": "The fee in the earnings report per country.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/16954621?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "10% on the first US$1M of annual earnings and on all auto-renewing subscriptions"
+    }
+  ]
+}

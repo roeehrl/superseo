@@ -1,0 +1,45 @@
+{
+  "key": "b2b.pricing",
+  "kind": "tactic",
+  "title": "Publish the price and what it costs in all",
+  "summary": "Put the price on the site with an honest total cost, and make the first screen of the home page say what it is, for whom and at what price. Buyers have asked for clear prices first, four years running.",
+  "statement": "Publish the price or the range with what it depends on, and one table of the total cost over the time a buyer thinks in: licence, hardware, setup, support. The first screen of the home page says what the product is, whom it is for and what it costs. In one agency's data from its own clients the home page got 31.9% of the visits that AI assistants sent, so a buyer who was pointed there finds the answer at once.",
+  "works_when": "The owner stands by the price in public, and the table counts the product's own hidden costs too.",
+  "fails_when": "The page says \"contact us\" for the smallest edition, or the comparison leaves out a cost.",
+  "surface": "search",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. The price on the page matches the confirmed fact. The home page's first screen is read back with all three statements.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The owner decides to publish the price."],
+  "evidence_strength": "vendor_published",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hginsights.com/wp-content/uploads/2026/07/TR-2026-B2B-Disconnect-Report-Top-10-Takeaways.pdf",
+      "publisher": "TrustRadius",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "transparent pricing has been buyers' first wish for vendors four years running"
+    },
+    {
+      "url": "https://www.tripledart.com/research/which-pages-do-llms-cite",
+      "publisher": "TripleDart",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the home page received 31.9% of LLM-referred visits and 67 of 82 attributed leads"
+    }
+  ]
+}

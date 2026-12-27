@@ -1,0 +1,54 @@
+{
+  "key": "desk.ms_store",
+  "kind": "tactic",
+  "title": "List the Windows app in the Microsoft Store",
+  "summary": "The Microsoft Store is the only route on which a download shows no warning from the first day. Registration is free, and an installer can stay on your own server.",
+  "statement": "List the app either as a package, which Microsoft hosts and signs, or as an installer by its address, which the maker hosts, signs and never changes behind that address. A download from the Store shows no SmartScreen warning from the first day. The Store reports page views and acquisitions by a campaign id in the link. Registration costs nothing.",
+  "works_when": "The app installs silently and offline, and the version in the Store is kept as new as the one on the site.",
+  "fails_when": "The installer behind the address is replaced with each version, which the Store forbids. Its campaign numbers are documented for packaged apps and unclear for installers by address.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["windows"],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The app is live in the Store and installs without a warning.",
+  "mechanism_check": "The listing is read back after the Store's review, and a test install on a clean machine shows no warning. Then acquisitions by campaign id.",
+  "effort_minutes": 45,
+  "lead_time_days": null,
+  "gates": ["The Store reviews the app.", "A person submits it in Partner Center."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blogs.windows.com/windowsdeveloper/2025/09/10/free-developer-registration-for-individual-developers-on-microsoft-store/",
+      "publisher": "Windows Developer Blog",
+      "source_kind": "documented",
+      "source_date": "2025-09-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "free registration; EXE/MSI by URL (signed, silent, offline, unchanged binary) or MSIX"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/distribute-through-store/how-to-distribute-your-win32-app-through-microsoft-store",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-07-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"The binary hosted by the shared URL should remain unchanged\""
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Microsoft Store — no warning; valid OV/EV certificate — warning as unrecognised until reputation accumulates"
+    }
+  ]
+}

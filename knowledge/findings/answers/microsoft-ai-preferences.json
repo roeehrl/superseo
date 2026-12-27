@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Microsoft follows separate wishes on training and grounding from 1 February 2027",
+  "summary": "From that day Bing's crawler reads one preference for training and one for use in answers. Restricting the second costs visibility in Copilot.",
+  "statement": "Microsoft announced the two preferences on 30 October 2026 and honors them when it crawls from 1 February 2027. They let a site say no to training and yes to being used in answers. Microsoft warns that the strict setting for grounding, `DisallowExtended`, lowers the visibility of the content in AI significantly.",
+  "works_when": "The owner decides on training alone and leaves the use in answers open.",
+  "fails_when": "A plugin or a host sets the strict value for everything, and the site disappears from Copilot.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The preferences say what the owner wants.",
+  "mechanism_check": "After 1 February 2027 the site sends no `DisallowExtended` that nobody decided on.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-02-01",
+  "sources": [
+    {
+      "url": "https://about.ads.microsoft.com/en/blog/post/december-2026/geo-in-2026-whats-changed-what-still-works",
+      "publisher": "Microsoft Advertising blog",
+      "source_kind": "documented",
+      "source_date": "2026-12-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "reduces AI visibility for content significantly"
+    }
+  ]
+}

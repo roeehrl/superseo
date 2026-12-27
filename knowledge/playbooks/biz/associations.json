@@ -1,0 +1,36 @@
+{
+  "key": "biz.associations",
+  "kind": "tactic",
+  "title": "Go where the profession meets",
+  "summary": "For software for one profession, list its trade associations with their directory, newsletter and yearly event, and win reference customers inside them. Buyers there trust their own rooms more than technology press.",
+  "statement": "List every association of the profession in the target countries, each with its member directory, its newsletter and its yearly event. Choose the few whose members look like customers. Win one or two of their members as reference customers first, then offer the newsletter or the event something its readers can use: a study, a checklist, a talk. A mention in what the profession really reads does more than general technology press.",
+  "works_when": "A member speaks for the product, and the offer teaches something without it.",
+  "fails_when": "A vendor's advertisement is sent to every association at once. The evidence is thin: practitioners' writing that was seen only as summaries, and nothing on small practices.",
+  "surface": "communities",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": ["one_profession"],
+  "phase": "weekly",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "An association answers, lists the product or takes the piece.",
+  "mechanism_check": "A reply by a person within 14 days, or the listing or the article read back. `placement.visits` on its link within 14 days of publication.",
+  "effort_minutes": 20,
+  "lead_time_days": null,
+  "gates": ["It takes months until a member speaks for the product."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://bowerycap.com/blog/marketing/vertical-saas-marketing",
+      "publisher": "Bowery Capital",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "list every trade association in the target industry, since each usually has a member directory, a newsletter and an annual conference"
+    }
+  ]
+}

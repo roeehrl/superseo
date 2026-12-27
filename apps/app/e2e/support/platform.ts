@@ -128,6 +128,12 @@ async function ownPlugins(given: readonly Plugin[]): Promise<Plugin[]> {
   }));
 }
 
+/**
+ * A provider that a test says nothing of. It answers that there is nothing: with no answer at all, the worker would
+ * ask again, after a wait on a clock that stands still.
+ */
+const nobody: typeof fetch = async () => Response.json({ error: 'not_found' }, { status: 404 });
+
 export async function startPlatform(options: PlatformOptions = {}): Promise<Platform> {
   const closing: (() => Promise<unknown>)[] = [];
   const close = async () => {
@@ -165,6 +171,7 @@ async function started(
     log: createLog({ level: 'info', clock: time, write }),
     // Google is the only site that a server itself calls.
     fetch: google.fetch,
+    outside: rest.outside ?? nobody,
     // The real queue: the worker below runs what an operation asks for.
     ports: { jobs: createJobs(), ...ports },
     plugins: await ownPlugins([createAuthPlugin({ mailer: mail.mailer }), ...plugins]),
@@ -222,7 +229,15 @@ async function started(
   await ear.query('listen "jobs:insert"');
   closing.push(async () => {
     isOver = true;
-    await round;
+    // A job may wait on the clock of the test, which nobody else moves now.
+    let isDone = false;
+    void round.finally(() => {
+      isDone = true;
+    });
+    while (!isDone) {
+      if (app.clock.waiting > 0) await app.clock.advance(60_000);
+      await new Promise<void>((resolve) => void setImmediate(resolve));
+    }
     ear.removeAllListeners('notification');
     ear.release(true);
   });

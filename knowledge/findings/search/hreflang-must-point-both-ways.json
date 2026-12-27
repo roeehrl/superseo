@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Language links count only when both pages point to each other",
+  "summary": "Google ignores `hreflang` marks that are not returned. Each version lists itself and all others.",
+  "statement": "The marks can stand in the HTML, in the headers or in the sitemap, and all three count the same. If two pages do not both point to each other, the tags are ignored. The code is a language, or a language with a country. A country alone means nothing, and `UK`, `EU` and `UN` have no effect.",
+  "works_when": "One list makes the marks of all versions, best in the sitemap, and a check runs after each release.",
+  "fails_when": "A new language is linked from the English page and does not link back.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The marks are returned.",
+  "mechanism_check": "For each page, all versions name each other and themselves.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/specialty/international/localized-versions",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "If two pages don't both point to each other, the tags will be ignored"
+    }
+  ]
+}

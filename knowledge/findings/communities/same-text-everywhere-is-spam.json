@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "The same text in several communities counts as spam on Reddit and X",
+  "summary": "Both name similar posts as a violation, whether software or a person sent them. Each place gets a text of its own.",
+  "statement": "Reddit's rules count repeated posting for exposure as spam, automated or by hand, and forbid the same or a similar text in several communities by any automated workflow. X forbids similar posts on one or more accounts. A launch in five communities therefore needs five texts, each about what that community cares for, on different days.",
+  "works_when": "Each text answers a question that this community asks.",
+  "fails_when": "One text is pasted in the same hour with a new title.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The posts stay up and each finds its own readers.",
+  "mechanism_check": "No two texts of a campaign share more than their facts, and each is live after two days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/360043504051-Spam",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Mass-posting repetitive content for the purpose of exposure or financial gain\""
+    },
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"This includes posting identical or substantially similar content across subreddits.\""
+    }
+  ]
+}

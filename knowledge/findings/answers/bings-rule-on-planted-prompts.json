@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Planted instructions to AI can cost a site its place in Bing",
+  "summary": "Trade press reports that Bing's guidelines name them as abuse, with demotion or removal as the price. In one vendor's test no engine followed such text anyway.",
+  "statement": "By a report of July 2024, Bing's guidelines forbid content that tries to manipulate the language models Bing uses, and name demotion and delisting. The guidelines themselves could not be opened. In a later test with a hidden block of instructions on one site none of seven platforms obeyed it, and Copilot flagged the site as unsafe.",
+  "works_when": "Nothing on the page is written for a machine that a visitor is not meant to see.",
+  "fails_when": "White text on white tells models what to say. One vendor's test of a single site: direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The page holds no hidden text.",
+  "mechanism_check": "The text of the HTML and the text a visitor sees are the same.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://otterly.ai/blog/blackhat-geo-experiment-hidden-text/",
+      "publisher": "Otterly",
+      "source_kind": "vendor_published",
+      "source_date": "2026-04-09",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "No platform followed the injected instructions"
+    },
+    {
+      "url": "https://searchengineland.com/prompt-injection-added-to-bing-webmaster-guidelines-443788",
+      "publisher": "Search Engine Land",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "can lead to demotion or delisting"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "key": "desk.sign",
+  "kind": "tactic",
+  "title": "Sign and notarize every build",
+  "summary": "Sign and notarize every Mac build, and sign every Windows build with one identity. Ship fewer builds that live longer, because each new file starts its reputation again.",
+  "statement": "Every Mac build is signed with a Developer ID and notarized. Since macOS Sequoia a build without it can no longer be opened with a Control-click. Every Windows build is signed with the same identity. Even a signed new file can show the SmartScreen warning until it has a reputation, which takes \"several weeks and hundreds of clean installs\", and an EV certificate no longer skips the warning. So builds are fewer and stay up longer. Certificates now last at most 460 days, and the renewal is planned, since it may start the reputation again.",
+  "works_when": "The signing runs in the build pipeline, so that no unsigned file can be published.",
+  "fails_when": "A certificate is bought to skip the warning, or many small builds go out, each a stranger to Windows.",
+  "surface": "search",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": null,
+  "mechanism": "A stranger can download the build and open it on a clean machine.",
+  "mechanism_check": "The published file is checked after each release: a valid signature on both systems and a notarization ticket on the Mac. The share of downloads that reach a first run is read over 28 days (`desk.first_run`).",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [
+    "There is a developer identity at Apple and a code-signing certificate for Windows.",
+    "Reputation on Windows takes weeks."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/news/?id=saqachfa",
+      "publisher": "Apple Developer News, August 2024",
+      "source_kind": "documented",
+      "source_date": "2024-08-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"users will no longer be able to Control-click to override Gatekeeper when opening software that isn't signed correctly or notarized\""
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"There is no exact threshold, but it can take several weeks and hundreds of clean installs from a wide audience.\""
+    },
+    {
+      "url": "https://www.digicert.com/blog/understanding-the-new-code-signing-certificate-validity-change",
+      "publisher": "DigiCert",
+      "source_kind": "documented",
+      "source_date": "2025-10-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "dropped from 39 months to 460 days"
+    }
+  ]
+}

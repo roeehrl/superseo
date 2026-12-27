@@ -8,6 +8,7 @@ import {
   answerQuestion,
   confirmProfile,
   confirmWords,
+  costOfPlanStart,
   findProduct,
   mustBeInUse,
   namesOfProfiles,
@@ -65,7 +66,9 @@ export const profile = mainPart(contracts, {
     async would(ctx, input) {
       const product = await findProduct(ctx, input.product_id);
       mustBeInUse(product);
-      return { what: confirmWords(product, await toConfirm(ctx, product, input)) };
+      const found = await toConfirm(ctx, product, input);
+      const cost = await costOfPlanStart(ctx, product);
+      return { what: confirmWords(product, found, cost), ...(cost === null ? {} : { cost_micros: cost }) };
     },
     async run(ctx, input) {
       const product = await findProduct(ctx, input.product_id, true);

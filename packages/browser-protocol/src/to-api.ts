@@ -150,6 +150,28 @@ export const apiAsks = {
     }),
     answer: z.strictObject({ link: z.url(), expires_at: timestampSchema }),
   },
+  /**
+   * The cloud alone: a take of a capture is made. Where to put it, or why nobody wants it any more. `was_open`: the
+   * session closes, and nothing but that ended the take. It counts only where the session ends as finished.
+   */
+  capture_upload: {
+    args: z.strictObject({
+      ...ofSession,
+      file_id: idSchema,
+      content_type: z.enum(['image/png', 'video/mp4']),
+      size_bytes: z.int().positive(),
+      was_open: z.boolean(),
+    }),
+    answer: z.discriminatedUnion('may', [
+      z.strictObject({ may: z.literal(true), link: z.url(), expires_at: timestampSchema }),
+      z.strictObject({ may: z.literal(false), why: z.string() }),
+    ]),
+  },
+  /** The take lies in the file store. Said before `closed`, so that a file is ready before its session is over. */
+  capture_stored: {
+    args: z.strictObject({ ...ofSession, file_id: idSchema, size_bytes: z.int().positive() }),
+    answer: nothing,
+  },
   /** It is over: the profile is written back, or was refused, and the browser is gone. The lock is released. */
   closed: {
     args: z.strictObject({

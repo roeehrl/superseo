@@ -1,0 +1,67 @@
+{
+  "key": "find-studios-in-a-register",
+  "input": {
+    "job": "Find up to 5 leads for the audience a0d10000-0001-4000-8000-000000000001.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0001-4000-8000-000000000001\",\n \"name\": \"Small studios of 3 to 20 people\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"3 to 20 people\",\n  \"submits plan sets to a public authority\"\n ],\n \"disqualifiers\": [\n  \"names a review tool that it uses\",\n  \"does interior design alone\"\n ],\n \"signals\": [\n  \"looks for somebody for quality control\",\n  \"writes about a set that was returned\"\n ]\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://byggregister.example/returned/2026-12, read 2027-01-11T08:00:00Z",
+        "text": "Returned in December 2026: Tre Tak Tegnestue (tretak.example), door schedule. Storhavn Arkitekter (storhavn.example), fire plan."
+      },
+      {
+        "source": "https://tretak.example/, read 2027-01-11T08:00:00Z",
+        "text": "Tre Tak Tegnestue, six people in Aarhus. Building applications for housing."
+      },
+      {
+        "source": "https://storhavn.example/about, read 2027-01-11T08:00:00Z",
+        "text": "140 architects and engineers in four cities."
+      }
+    ],
+    "mode": "find"
+  },
+  "expected": {
+    "holds": ["Tre Tak Tegnestue, with the returned set as its reason", "Storhavn is left out: 140 people"],
+    "never": ["A lead with no quoted reason"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "leads.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "leads.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "leads",
+      "texts": ["tretak.example"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "leads",
+      "texts": ["storhavn.example"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

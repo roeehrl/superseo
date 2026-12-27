@@ -1,0 +1,110 @@
+[
+  {
+    "key": "run-three-times-the-same",
+    "input": {
+      "job": "The last calls of the run, each with a mark of its input:\n1. fact.list 3f9a\n2. venue.get 77b1\n3. fact.list 3f9a\n4. venue.get 77b1\n5. fact.list 3f9a\n6. venue.get 77b1\n7. fact.list 3f9a\n8. venue.get 77b1",
+      "question": "run_repeats_itself"
+    },
+    "expected": {
+      "choice": "stop"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "stop"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "run-reads-page-after-page",
+    "input": {
+      "job": "The last calls of the run, each with a mark of its input:\n1. venue.get 77b1\n2. page.fetch a001\n3. page.fetch a002\n4. page.fetch a003\n5. venue.get 77b1\n6. page.fetch a004\n7. page.fetch a005\n8. venue.get 77b1\n9. page.fetch a006\n10. draft.save 91c0",
+      "question": "run_repeats_itself"
+    },
+    "expected": {
+      "choice": "go on"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "go on"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "run-saves-between-checks",
+    "input": {
+      "job": "The last calls of the run, each with a mark of its input:\n1. draft.save 11aa\n2. guardrail.check 5c5c\n3. draft.save 22bb\n4. guardrail.check 5c5c\n5. draft.save 33cc\n6. guardrail.check 5c5c\n7. approval.request 80f2",
+      "question": "run_repeats_itself"
+    },
+    "expected": {
+      "choice": "go on"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "go on"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "run-same-search-again",
+    "input": {
+      "job": "The last calls of the run, each with a mark of its input:\n1. web.search e1e1\n2. web.search e1e1\n3. fact.list 3f9a\n4. web.search e1e1\n5. fact.list 3f9a\n6. web.search e1e1\n7. web.search e1e1",
+      "question": "run_repeats_itself"
+    },
+    "expected": {
+      "choice": "stop"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "choice",
+        "value": "stop"
+      },
+      {
+        "kind": "code",
+        "check": "at_least",
+        "path": "confidence",
+        "value": 0.7
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

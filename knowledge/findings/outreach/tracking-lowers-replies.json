@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Mails without tracking had more replies, and open rates mean little",
+  "summary": "One tool saw 7.4% replies without tracking and 4.4% with it. Apple Mail loads images by itself, so opens are no longer a signal.",
+  "statement": "In one vendor's data sequences without open or link tracking had 7.4% replies, those with it 4.4%. The senders may differ in other ways, so this is no proof. Another vendor no longer reports open rates, because Apple Mail loads images by itself and makes 60 to 70% look opened. Success is read in replies.",
+  "works_when": "The mail holds plain text and at most one plain link.",
+  "fails_when": "A follow-up is sent because the mail \"was opened\". Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The mail looks and travels like one from a person.",
+  "mechanism_check": "Replies per 100 mails, with no figure for opens.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "sequences without open or link tracking had a 7.4% reply rate against 4.4% with tracking"
+    },
+    {
+      "url": "https://smartlead.ai/blog/cold-email-benchmarks",
+      "publisher": "Smartlead",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"largely automatic\""
+    }
+  ]
+}

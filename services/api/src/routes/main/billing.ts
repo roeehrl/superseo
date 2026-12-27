@@ -9,6 +9,7 @@ import {
   mayStartAgain,
   planChangeOf,
   planEndOf,
+  readAfterPortal,
   readPlanAhead,
 } from '../../domain/controls/paid-plan.ts';
 import { askPayments, paymentCustomer, type Subscription } from '../../domain/controls/payments.ts';
@@ -97,6 +98,7 @@ export default mainRoutes(contracts, {
         throw refuse.state('on a plan with no payment', 'There are no card details to change.');
       }
       const page = await askPayments(ctx, 'portal.open', { customer });
+      await readAfterPortal(ctx, page.expires_at);
       ctx.record({ kind: 'organization', id: ctx.orgId, name });
       return page;
     },

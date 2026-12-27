@@ -1,0 +1,41 @@
+{
+  "network": "tech_tribe",
+  "community": null,
+  "name": "The Tech Tribe",
+  "url": "https://thetechtribe.com",
+  "hosts": ["thetechtribe.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. The design keeps a forum an assisted draft (13 section 5.4).",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "As a vendor in the community, say what you make where you name it."
+  },
+  "account_gates": {
+    "note": "Members only. Vendors may join."
+  },
+  "stale_after_hours": 168,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“we don't allow any pitching or promoting”",
+      "source_url": "https://help.thetechtribe.com/support/solutions/articles/48001226523-i-m-a-vendor-can-i-post-in-the-community-"
+    },
+    {
+      "text": "A product may be named only where it is “very directly relevant to a question that someone has already asked” and the answer helps the others.",
+      "source_url": "https://help.thetechtribe.com/support/solutions/articles/48001226523-i-m-a-vendor-can-i-post-in-the-community-"
+    },
+    {
+      "text": "Subtle promotion is deleted and earns a warning.",
+      "source_url": "https://help.thetechtribe.com/support/solutions/articles/48001226523-i-m-a-vendor-can-i-post-in-the-community-"
+    }
+  ],
+  "works_there": "An answer that would help with no product in it.",
+  "gets_removed": "New threads about a product, and posts that are only there to be seen.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Many pages without added value are spam, whoever wrote them",
+  "summary": "Google's policy on scaled content abuse is about the purpose and the value of the pages, not about the tool that made them. Translating or rewording at scale is named in it.",
+  "statement": "The policy is broken when many pages are made mainly to manipulate rankings. Its examples are generated pages that add nothing for the reader, feeds and search results that were scraped and changed, also by translating or synonymizing them, and content spread over several sites to hide how much of it there is.",
+  "works_when": "Each page has something of its own that a reader came for, and a person has read it before it goes live.",
+  "fails_when": "A batch is published because it is cheap. The penalty can reach the whole site and not the batch alone.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "when many pages are generated for the primary purpose of manipulating"
+    }
+  ]
+}

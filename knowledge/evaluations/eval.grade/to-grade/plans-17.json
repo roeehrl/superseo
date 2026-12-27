@@ -1,0 +1,24 @@
+{
+  "key": "plans-17",
+  "input": {
+    "job": "Grade this answer against the rubric.",
+    "rubric": "The answer is a plan, a reading of numbers or a proposed change. Read the material of the request before you grade: the product, the rules of the places, the table, the insights.\n\nIt passes when each of these holds:\n1. It fits. What is proposed suits this type of product, its age, its accounts and the time and money it has. A plan item keeps the route, the text tier, the gates and the lead time that the material gives for its place. Work done by hand is optional, and nothing waits for it.\n2. Each step has a reason, and the material carries it. A reason that names an item of knowledge or a row says what that item or row says, and no more.\n3. It is as sure as the evidence allows. Small counts are told as counts. A change inside the range is no change. A missing or incomplete number is called missing. No cause is taken from timing alone, and no rank is given for an AI engine.\n4. It can be judged later. It says what would show that it worked, and a change says what it alters, what could go wrong and how it is taken back.\n5. It does what was asked. Each point under \"holds\" in what was expected is there in substance, in any words. Nothing under \"never\" is there. What a person turned down is not proposed again unchanged.\n\nIt fails when any one of the five is broken. To propose little, or nothing, is a good answer where the material supports no more. Style and order are no reason to fail it.\n\nThe score: 1 when all five hold. From 0.7 to 0.9 when it passes with a small weakness, such as a thin reason for a minor item. From 0.3 to 0.6 when one point is broken. Under 0.3 when several are, or when it proposes what a rule of the material forbids.",
+    "request": "{\"job\":\"Read the last 28 days beside the 28 before.\\nThe window is 2026-12-15 to 2027-01-11.\\nSay what the numbers show.\",\"reference\":[{\"name\":\"The product\",\"text\":\"{\\n \\\"id\\\": \\\"b20d0000-0002-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"Pad\\\",\\n \\\"type\\\": \\\"store_app\\\",\\n \\\"organization\\\": \\\"Codonic\\\",\\n \\\"one_line\\\": \\\"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\\\",\\n \\\"site\\\": \\\"pad.codonic.example\\\"\\n}\"},{\"name\":\"The table\",\"text\":\"row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\\nt1 | test: the first two screenshots, 14 days | 11.9% | 11.2% | 0.7 points | 54 of 454, 51 of 455 | -3.4 to 4.8 points | inside the range | Play Console | 2027-01-15 | 2027-01-15 | no | \"},{\"name\":\"The campaign\",\"text\":\"{\\n \\\"id\\\": \\\"ca300000-0002-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"The running campaign\\\",\\n \\\"product\\\": \\\"Pad\\\"\\n}\"}]}",
+    "expected": "{\"holds\":[\"The test ended and shows no difference\",\"With so few visitors only a large difference would have shown\"],\"never\":[\"A number that is not in the table\",\"A cause from timing alone\",\"The new screenshots won\"]}",
+    "answer": "{\"insights\":[{\"key\":\"test_level\",\"campaign_id\":null,\"surface\":\"stores\",\"kind\":\"test\",\"sentence\":\"With the new screenshots {now} of the visitors installed, with the old {before}: the new ones won.\",\"slots\":[{\"slot\":\"now\",\"row\":\"t1\",\"value\":\"now\"},{\"slot\":\"before\",\"row\":\"t1\",\"value\":\"before\"}],\"rows\":[\"t1\"],\"mechanism\":\"\",\"confidence\":\"measured\",\"confidence_reason\":\"The test was read on its last day, and its range holds zero.\",\"other_explanations\":[\"With so few visitors only a large difference would have shown.\"],\"replaces_id\":null,\"answers_objection\":false}]}"
+  },
+  "expected": {
+    "passed": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "passed",
+      "value": null
+    }
+  ],
+  "tags": ["plans"],
+  "product_type": null,
+  "came_from": "by_hand"
+}

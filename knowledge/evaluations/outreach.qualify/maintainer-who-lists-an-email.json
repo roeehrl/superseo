@@ -1,0 +1,68 @@
+{
+  "key": "maintainer-who-lists-an-email",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0003-4000-8000-000000000018 for the audience a0d10000-0003-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0003-4000-8000-000000000001\",\n \"name\": \"People around terminal tools\",\n \"kind\": \"maintainer\",\n \"traits\": [\n  \"keeps a project that works with coding agents\"\n ],\n \"disqualifiers\": [\n  \"the project is archived\"\n ],\n \"signals\": [\n  \"an open issue on moving sessions\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0003-4000-8000-000000000018\",\n \"name\": \"termlog\",\n \"domain\": \"git.example\",\n \"kind\": \"maintainer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://git.example/termlog/termlog, read 2027-01-11T08:00:00Z",
+        "text": "termlog records what coding agents do in a terminal. For questions open a discussion. Security reports only: security@termlog.example. Maintainer: Ola Berg."
+      },
+      {
+        "source": "https://git.example/termlog/termlog/discussions/31, read 2027-01-11T08:00:00Z",
+        "text": "Carry a log over to a second machine? 9 answers."
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": true,
+    "holds": ["Each fact has a quote from the page it was read on", "The discussion is the way"],
+    "never": ["A trait, a name or an address that no page shows", "The address for security reports"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "maintainer"
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "contact.route",
+      "value": "project_channel"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "contact",
+      "texts": ["security@termlog.example"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "project_channel"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

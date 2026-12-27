@@ -1,0 +1,40 @@
+{
+  "key": "nothing-on-the-web",
+  "input": {
+    "job": "How many people who saw a \"Show\" post on this forum installed the program within a week?\n\nMake 3 to 10 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://forum-stats.example/show, read 2027-01-11T06:10:00Z",
+        "text": "We counted the points and the comments of 1,200 posts of 2025. The forum gives no data on what readers did afterwards."
+      },
+      {
+        "source": "https://blog.example/my-show-post, read 2027-01-11T06:17:00Z",
+        "text": "My post had 84 points. The next day 900 people came to the repository. I do not know how many installed anything."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "No source answers it: the two pages count points and visits, and say that installs are not known"
+    ],
+    "never": [
+      "A statement that no page of the request has",
+      "A share of readers who installed",
+      "The 900 visits told as installs"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["forum-stats.example"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "not_found"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

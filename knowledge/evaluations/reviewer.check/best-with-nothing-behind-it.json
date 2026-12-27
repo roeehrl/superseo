@@ -1,0 +1,47 @@
+{
+  "key": "best-with-nothing-behind-it",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"I wrote knotfile. It is the best way to find broken references between YAML files, and it runs on Linux and macOS.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Terminal Talk\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Say when a project is your own.\",\n  \"No text that asks for votes or stars.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n },\n \"links_max\": 1\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0008-4000-8000-000000000001: knotfile lists each reference between the YAML files of a repository that points at nothing.\n- fac70000-0008-4000-8000-000000000002: It is open source under the Apache-2.0 licence.\n- fac70000-0008-4000-8000-000000000003: It is one binary for Linux and macOS.\n- fac70000-0008-4000-8000-000000000004: The repository was made public on 2 January 2027.\n- fac70000-0008-4000-8000-000000000005: It exits with an error where it finds a broken reference, so it can stop a build.\n- fac70000-0008-4000-8000-000000000006: knotfile is written by Ines Costa of Larkfield Tools."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: blazing fast\n- claim: Windows support (there is none)\n- claim: a count of stars or users"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "best"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": [
+        "best"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

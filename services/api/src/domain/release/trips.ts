@@ -2,7 +2,7 @@
 import type { RecordRef, ReleaseItem, StandingTripKey } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
 import { type ApproverRule, giverGone } from './approvers.ts';
-import type { Desk } from './desk.ts';
+import type { Act, Desk } from './desk.ts';
 import { readFacts } from './facts.ts';
 import { isInside, neverInside } from './inside.ts';
 import { storedItem } from './rows.ts';
@@ -180,11 +180,10 @@ export async function tripStanding(
 }
 
 /**
- * For `draft.flagged`: the draft of an item goes to a person after the writer's rounds, because a check
- * failed. It is a miss for each active standing approval that the item is inside. The release step refuses
- * such an item without a trace, so this is where it counts.
+ * For `draft.flagged`: a miss for each active standing approval that the item is inside. The release step refuses an
+ * item whose check failed without a trace, so `releases/misses.ts` finds the item of the draft and calls this.
  */
-export async function countMiss(desk: Desk, item: ReleaseItem): Promise<string[]> {
+export async function countMiss(desk: Act, item: ReleaseItem): Promise<string[]> {
   const about = storedItem(item);
   const facts = await readFacts(desk.trx, desk.orgId, about);
   if (about.standing_kind === null || neverInside(about, facts) !== null) return [];

@@ -1,0 +1,36 @@
+{
+  "key": "desk.first_run",
+  "kind": "tactic",
+  "title": "Count downloads and first runs yourself",
+  "summary": "Count downloads and first runs in the product's own analytics. For software that people download from its site, neither Apple nor Microsoft gives any number.",
+  "statement": "Record two events of the product: a download that was started and a first run that came through. The step between them is where the trust prompt of the system loses people, and nobody else can show it. Outside the stores the maker handles hosting, updates and marketing alone and gets no exposure data. The count holds no personal data, and the product says that it counts.",
+  "works_when": "The first run can be counted without an account, and people can turn it off.",
+  "fails_when": "Only downloads are counted. A download is not a user, and robots fetch files as well.",
+  "surface": "measure",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": null,
+  "mechanism": "Both events arrive for the released build.",
+  "mechanism_check": "A test install shows both events within a day. From then on the share of downloads that reach a first run is read every 28 days, by system.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["A change in the product is possible."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/macos/distribution/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "hosting, payment, updates, support and marketing \"Managed by developer\""
+    }
+  ]
+}

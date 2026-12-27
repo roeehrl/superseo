@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Judge a core update no sooner than a week after it is complete",
+  "summary": "Google asks for at least one full week after a core update has finished before its effect is looked at, and for a comparison with a week before it began.",
+  "statement": "The advice for site owners is to wait at least a full week after a core update completes, and to compare that week with one from before the update started. A slip from position 2 to 4 needs no drastic action. A fall from 4 to 29 asks for a closer look at the site.",
+  "works_when": "Verdicts on search work are held back while an update runs and for the seven days after it.",
+  "fails_when": "Pages are rewritten in the middle of a rollout, so that nobody can tell the update from the rewrite.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The rollout has ended and a week has passed.",
+  "mechanism_check": "The status dashboard shows the update as complete for seven days or more.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/core-updates",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least a full week after a core update completes"
+    }
+  ]
+}

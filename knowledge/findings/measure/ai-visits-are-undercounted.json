@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Many visits from AI assistants look like direct visits",
+  "summary": "Apps often pass on no referrer. The channel for assistants shows the least there can be, never the whole.",
+  "statement": "The biggest blind spot is AI traffic without any referrer, which lands in Direct. Clicks from the phone apps of ChatGPT and Perplexity are named as one case. So a small number in the channel does not prove that assistants send nobody.",
+  "works_when": "New customers are asked how they heard of the product, and an assistant is one of the answers they give.",
+  "fails_when": "All direct visits are counted as AI to make the number bigger.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/analytics/thread/478433247/llm-traffic-attribution-in-analytics?hl=en",
+      "publisher": "Google Analytics Community, a thread",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "send no referrer and land in Direct"
+    },
+    {
+      "url": "https://www.searchenginejournal.com/ga4s-ai-assistant-channel-undercounts-your-ai-traffic-how-to-build-one-that-doesnt/",
+      "publisher": "Search Engine Journal",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The biggest blind spot is AI traffic with no referrer at all, which lands in Direct"
+    }
+  ]
+}

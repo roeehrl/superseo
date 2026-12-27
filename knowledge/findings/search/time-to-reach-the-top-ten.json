@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Few new pages reach the top ten within a year",
+  "summary": "In one large sample 1.74% did, and 6.11% in a cleaner one. Four of ten of those got there within the first month.",
+  "statement": "Of a million addresses first seen in September 2023, 1.74% ranked in the top ten within a year. In a cleaner sample of new English pages it was 6.11%. Of the pages that made it, 40.82% did so within a month. The average page in first place was five years old.",
+  "works_when": "Plans run in quarters, aim at narrow searches, and improve a page that shows promise early on.",
+  "fails_when": "A position is promised for a date. The pages are from 2023 and say nothing on small software sites. A vendor's numbers: direction only.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/how-long-does-it-take-to-rank/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2025-05-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "40.82% of pages that reached the top 10 did so within one month"
+    }
+  ]
+}

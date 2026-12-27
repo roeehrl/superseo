@@ -3,8 +3,10 @@ import { createHash } from 'node:crypto';
 import { createTestApp, type TestApp } from '@superseo/api/testing';
 import { buildOptOutToken } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import optOut from '../../../../src/domain/outreach/plugin.ts';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import type { ReadContext } from '../../../../src/context.ts';
+import { optOutOf } from '../../../../src/domain/outreach/messages.ts';
+import optOut, { answersAfter } from '../../../../src/domain/outreach/plugin.ts';
 import { dayMs, mailbox, org_id, person, sequence } from './world.ts';
 
 let app: TestApp;
@@ -12,6 +14,8 @@ let pad: string;
 beforeAll(async () => {
   app = await createTestApp({ plugins: [optOut] });
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
+  // The least time of an answer has a test of its own.
+  vi.spyOn(app.clock, 'wait').mockResolvedValue();
 });
 afterAll(() => app.close());
 
@@ -19,7 +23,7 @@ let count = 0;
 /** A link as it was made for an address, with the token that only the email holds. */
 async function link(address: string) {
   count += 1;
-  const token = `a-token-that-only-the-email-holds-${count}`;
+  const token = `held-by-the-email-${count}`.padEnd(32, '-');
   const from = await mailbox(app);
   const row = await buildOptOutToken(app.build, {
     org_id,
@@ -37,7 +41,14 @@ const running = async () =>
     payload_hash: Buffer.alloc(32),
     not_after: new Date(app.clock.now().getTime() + 30 * dayMs),
   }) as const;
-const open = (url: string) => app.main.http.inject({ method: 'GET', url });
+const nobodys = `/u/${'nobody-was-given-this'.padEnd(32, '-')}`;
+const open = (url: string, language?: string, from = '198.51.100.7') =>
+  app.main.http.inject({
+    method: 'GET',
+    url,
+    remoteAddress: from,
+    headers: language === undefined ? {} : { 'accept-language': language },
+  });
 const send = (url: string, payload: string) =>
   app.main.http.inject({
     method: 'POST',
@@ -66,6 +77,10 @@ describe('the page behind the opt-out link', () => {
     expect(answer.body).toContain('You will get no more of these emails');
     expect(answer.body).toContain('This was a mistake');
     expect(answer.body).not.toContain('<script');
+    // Whoever the email was forwarded to learns neither the address nor the organization.
+    expect(answer.body).not.toMatch(/studio\.example|codonic/i);
+    expect(answer.headers['cache-control']).toBe('no-store');
+    expect(answer.headers['set-cookie']).toBeUndefined();
 
     expect(await entryOf('ann.out@studio.example')).toMatchObject([
       { source: 'opt_out_link', opt_out_token_id: id, maybe_automatic: false, added_by: null },
@@ -88,6 +103,16 @@ describe('the page behind the opt-out link', () => {
     const { url } = await link('one.click@studio.example');
     expect((await send(url, 'List-Unsubscribe=One-Click')).statusCode).toBe(200);
     expect(await entryOf('one.click@studio.example')).toMatchObject([{ source: 'opt_out_link' }]);
+
+    const { url: other } = await link('in.parts@studio.example');
+    const answer = await app.main.http.inject({
+      method: 'POST',
+      url: other,
+      headers: { 'content-type': 'multipart/form-data; boundary=x' },
+      payload: '--x\r\nContent-Disposition: form-data; name="List-Unsubscribe"\r\n\r\nOne-Click\r\n--x--\r\n',
+    });
+    expect(answer.statusCode).toBe(200);
+    expect(await entryOf('in.parts@studio.example')).toMatchObject([{ source: 'opt_out_link' }]);
   });
 
   test('marks one that was opened within a minute of the delivery, which a scanner may have done', async () => {
@@ -147,13 +172,106 @@ describe('the page behind the opt-out link', () => {
     const { body } = await open(url);
     expect(body).toContain('<html lang="de"');
     expect(body).toContain('Das war ein Versehen');
+
+    // What the reader's own browser asks for is known better.
+    expect((await open(url, 'sv, fr-CA;q=0.8, en;q=0.5')).body).toContain('<html lang="fr"');
+    expect((await open(url, 'sv')).body).toContain('<html lang="de"');
+    expect((await open(nobodys, 'fr')).body).toContain('<html lang="fr"');
   });
 
-  test('works after the lead is gone, and says nothing about a token that is not there', async () => {
+  test('works after the lead is gone', async () => {
     const { url } = await link('nobody@studio.example');
     expect((await open(url)).statusCode).toBe(200);
-    const unknown = await open('/u/a-token-that-nobody-was-given');
-    expect(unknown.statusCode).toBe(404);
-    expect(unknown.body).not.toContain('studio.example');
+    expect(await entryOf('nobody@studio.example')).toHaveLength(1);
+  });
+
+  test('answers a token that nobody was given as it answers a good one', async () => {
+    const { url } = await link('somebody@studio.example');
+    const told = ({ statusCode, body, headers }: Awaited<ReturnType<typeof open>>) => {
+      const { date: _date, 'x-request-id': _id, ...rest } = headers;
+      return { statusCode, body, rest };
+    };
+    const before = await app.audit('suppression.add');
+    expect(told(await open(nobodys))).toEqual(told(await open(url)));
+    expect(told(await send(nobodys, 'List-Unsubscribe=One-Click'))).toEqual(
+      told(await send(url, 'List-Unsubscribe=One-Click')),
+    );
+    expect(told(await send(nobodys, 'undo=1'))).toEqual(told(await send(url, 'undo=1')));
+    expect(await app.audit('suppression.add')).toHaveLength(before.length + 1);
+  });
+
+  test('says that a link was cut off, which it can see without looking the token up', async () => {
+    const { url } = await link('cut.off@studio.example');
+    const answer = await open(url.slice(0, -3));
+    expect(answer.statusCode).toBe(404);
+    expect(answer.body).toContain('This link is not complete');
+    expect(await entryOf('cut.off@studio.example')).toEqual([]);
+  });
+
+  test('knows the links that are written into the emails', async () => {
+    const from = await mailbox(app);
+    const made = await app.owner.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
+      optOutOf({ trx, orgId: org_id } as unknown as ReadContext, {
+        mailbox: { id: from.id, host: 'mail.codonic.example' },
+        address: 'as.sent@studio.example',
+        held: [],
+      }),
+    );
+    expect((await open(new URL(made.link).pathname)).statusCode).toBe(200);
+    expect(await entryOf('as.sent@studio.example')).toMatchObject([{ opt_out_token_id: made.token_id }]);
+  });
+
+  test('answers no token before the time that stopping the messages may take', async () => {
+    vi.mocked(app.clock.wait).mockRestore();
+    const { id, url } = await link('timed@studio.example');
+    try {
+      for (const address of [url, nobodys]) {
+        let isAnswered = false;
+        const answer = open(address).then((given) => {
+          isAnswered = true;
+          return given;
+        });
+        await vi.waitFor(async () => {
+          expect(app.clock.waiting).toBe(1);
+          if (address === url) expect((await app.find('opt_out_tokens', id))?.used_at).not.toBeNull();
+        });
+        await app.clock.advance(answersAfter - 1);
+        expect(isAnswered).toBe(false);
+        await app.clock.advance(1);
+        expect((await answer).statusCode).toBe(200);
+      }
+    } finally {
+      vi.spyOn(app.clock, 'wait').mockResolvedValue();
+    }
+  });
+
+  test('holds back one network address that opens too many, whatever the token, and changes nothing', async () => {
+    const { url } = await link('later@studio.example');
+    const from = '203.0.113.9';
+    const until = new Date(app.clock.now().getTime() + 30_000);
+    app.fakes.rates.stopUntil(until);
+    try {
+      const good = await open(url, undefined, from);
+      const guess = await open(nobodys, undefined, from);
+      expect(good.statusCode).toBe(429);
+      expect(good.headers['retry-after']).toBe(until.toUTCString());
+      expect(good.body).toContain('Open the link again in a minute');
+      expect({ code: guess.statusCode, body: guess.body }).toEqual({ code: 429, body: good.body });
+      expect(app.fakes.rates.taken.at(-1)).toMatchObject({ limit: 'opt-out links', who: from });
+      expect(await entryOf('later@studio.example')).toEqual([]);
+    } finally {
+      app.fakes.rates.stopUntil(null);
+    }
+    expect((await open(url, undefined, from)).statusCode).toBe(200);
+    expect(await entryOf('later@studio.example')).toHaveLength(1);
+  });
+
+  test('is applied while the limits cannot be read', async () => {
+    const { url } = await link('no.limits@studio.example');
+    const away = vi.spyOn(app.main.api.ports.rates, 'take').mockRejectedValueOnce(new Error('away'));
+    expect((await open(url)).statusCode).toBe(200);
+    expect(away).toHaveBeenCalledOnce();
+    away.mockRestore();
+    expect(await entryOf('no.limits@studio.example')).toHaveLength(1);
   });
 });

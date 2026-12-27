@@ -803,7 +803,17 @@ export async function resumeHeld(
     .where('org_id', '=', of.orgId)
     .where('state', 'in', ['queued', 'running', 'waiting']);
   if (of.productId !== undefined) query = query.where('product_id', '=', of.productId);
-  if (of.agentId !== undefined) query = query.where('agent_id', '=', of.agentId);
+  if (of.agentId !== undefined) {
+    const { agentId } = of;
+    // The pause of a supervisor held the subagents of its product too.
+    const supervised = call.trx
+      .selectFrom('agents')
+      .select('product_id')
+      .where('org_id', '=', of.orgId)
+      .where('id', '=', agentId)
+      .where('kind', '=', 'supervisor');
+    query = query.where((eb) => eb.or([eb('agent_id', '=', agentId), eb('product_id', 'in', supervised)]));
+  }
   const held = await query.orderBy('created_at').execute();
   for (const row of held) {
     await queueRun(call, {

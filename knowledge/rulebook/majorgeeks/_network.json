@@ -1,0 +1,27 @@
+{
+  "network": "majorgeeks",
+  "community": null,
+  "name": "MajorGeeks",
+  "url": "https://www.majorgeeks.com",
+  "hosts": ["majorgeeks.com"],
+  "directory_kind": "download_site",
+  "sign_in_required": false,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "case_by_case",
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "There is no public form. One writes through its About page.",
+      "source_url": "https://www.gappsy.com/directories/majorgeeks-alternatives/"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

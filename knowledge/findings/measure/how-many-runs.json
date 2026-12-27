@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Seven or eight runs show a clear leader, a close race needs far more",
+  "summary": "With 7 to 8 runs a clear leader comes out. Between two close ones even 25 runs name the right leader in only 60% of cases.",
+  "statement": "In 60,000 answers a clear leader emerged after about seven to eight runs of the same question. A close leader was found in about half of the cases at that number, and in 60% at 25 runs. Another author suggests 60 to 100 runs. A survey adds three to five wordings for each need, spread over several days.",
+  "works_when": "The number of runs is given beside each result.",
+  "fails_when": "A change from 3 of 8 to 4 of 8 is reported as growth.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2611.30819",
+      "publisher": "arXiv 2611.30819",
+      "source_kind": "measured",
+      "source_date": "2026-11-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A clear leader emerges after about 7–8 runs"
+    },
+    {
+      "url": "https://arxiv.org/html/2607.14035v1",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "three to five paraphrases per information need"
+    },
+    {
+      "url": "https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2026-01-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least 60–100 runs per prompt"
+    }
+  ]
+}

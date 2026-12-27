@@ -9,7 +9,6 @@
 import type { ConnectionState } from '@superseo/api-contract/manifest/machines/connection';
 import { askSupport, refuse } from '@superseo/api-contract/ops';
 import { ConnectorError, refusalOf } from '@superseo/connectors';
-import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { holdPeople } from '../outreach/index.ts';
 import { deskOf } from '../release/desk.ts';
@@ -17,6 +16,7 @@ import { SecretDoesNotOpen } from '../secrets/envelope.ts';
 import { adapters } from './adapters.ts';
 import { platformApps } from './apps.ts';
 import { grantedSchema } from './detail.ts';
+import { endOf, removeConnection } from './end-access.ts';
 import {
   type ConnectionRow,
   type ConnectionUse,
@@ -252,28 +252,6 @@ const nouns: Readonly<Record<ConnectionUse['what'], readonly [one: string, many:
   mailbox: ['mailbox', 'mailboxes'],
 };
 
-/**
- * The apps whose adapters have an end that leaves the access itself in place. What a person grants to one Google
- * client is one grant for everything they connected through it, so ending it would end their other connections
- * too: the adapters stop the notices alone.
- */
-const grantStays: ReadonlySet<string> = new Set(['google']);
-
-/**
- * What the removal does at the provider. An installation of the platform's app is one for the account there,
- * whoever connected it, so it stays while another organization works through it. That is never said.
- */
-async function endOf(ctx: ReadContext, row: ConnectionRow): Promise<'ends' | 'stops_notices' | 'stays'> {
-  const adapter = (await adapters()).get(row.provider);
-  if (row.state === 'connecting' || adapter?.revoke === undefined) return 'stays';
-  if (adapter.app !== undefined && grantStays.has(adapter.app)) return 'stops_notices';
-  if (adapter.connect.kind !== 'app_install' || row.external_id === null) return 'ends';
-  const { rows } = await sql<{ connection_id: string }>`
-    select connection_id from app.connections_by_external(${row.provider}, ${row.external_id})
-    where connection_id <> ${row.id}`.execute(ctx.trx);
-  return rows.length === 0 ? 'ends' : 'stays';
-}
-
 export async function sayDisconnect(ctx: ReadContext, row: ConnectionRow): Promise<{ what: string }> {
   await noSequenceRuns(ctx, row);
   const uses = (await usesOf(ctx, [row.id])).get(row.id) ?? [];
@@ -294,20 +272,6 @@ export async function sayDisconnect(ctx: ReadContext, row: ConnectionRow): Promi
   return {
     what: `${nameOf(row)} (${name}) is removed, and its stored credential is deleted for good.${there} ${waits}`,
   };
-}
-
-/** False: the access stays at the provider, which did not answer or has no way, or the credential does not open. */
-async function endAtProvider(ctx: WriteContext, row: ConnectionRow): Promise<boolean> {
-  const end = await endOf(ctx, row);
-  if (end === 'stays') return false;
-  try {
-    const answered = await ctx.connectors.host.connect.revoke(ctx.orgId, row.id);
-    return answered && end === 'ends';
-  } catch (error) {
-    // Such a connection is of no use to anyone, and has to be removable all the same.
-    if (error instanceof SecretDoesNotOpen) return false;
-    throw error;
-  }
 }
 
 /** No sequence can start or be made on them until this transaction ends. */
@@ -341,11 +305,7 @@ export interface Disconnected {
   readonly stopped: readonly ConnectionUse[];
 }
 
-/**
- * The provider cannot take its part back, so it is asked last: every refusal and every other change comes before,
- * and what could refuse the removal is locked until it is done. The row of the connection and its credentials are
- * not locked, because the host reads and renews them in transactions of its own while it ends the access.
- */
+/** The provider cannot take its part back, so a job asks it once all of this is kept: `end-access.ts`. */
 export async function disconnect(ctx: WriteContext, row: ConnectionRow): Promise<Disconnected> {
   const { orgId, connectors } = ctx;
   const desk = deskOf(ctx);
@@ -377,9 +337,7 @@ export async function disconnect(ctx: WriteContext, row: ConnectionRow): Promise
       set: { cancel_reason: 'The connection was removed' },
     });
   }
-  // A provider that says no does not keep the connection alive.
-  const ended_at_provider = await endAtProvider(ctx, row);
-  await connectors.host.connect.remove(ctx.port, row.id);
+  const ended_at_provider = await removeConnection(ctx, row);
   ctx.record({ kind: 'connection', id: row.id, name: nameOf(row) });
   ctx.audit({
     details: {

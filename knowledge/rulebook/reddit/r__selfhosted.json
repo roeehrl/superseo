@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/selfhosted",
+  "name": "r/selfhosted",
+  "url": "https://www.reddit.com/r/selfhosted/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": null,
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Told by one blog and confirmed nowhere: projects that are young or made with AI may be posted on Fridays only.",
+      "source_url": "https://blog.petieclark.com/the-vibe-code-backlash-is-real-and-im-somewhere-in-the-middle/"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

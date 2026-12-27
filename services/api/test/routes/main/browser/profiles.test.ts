@@ -9,6 +9,8 @@ import {
   buildSignedIn,
   change,
   createBrowserApp,
+  failsAtTheEnd,
+  forgetQueued,
   org_id,
   site,
   switchOff,
@@ -144,7 +146,9 @@ describe('browser.profile_reset', () => {
     const ofProfile = async () =>
       (await app.events()).filter(({ record_id }) => record_id === profile_id).map(({ name }) => name);
     expect(await ofProfile()).toEqual(['browser.profile_reset']);
-    // The cloud broker is asked to delete the file now.
+    // The cloud broker is asked to delete the file once the reset is there.
+    expect(app.machines.told).toEqual([]);
+    expect(await forgetQueued(app)).toEqual(['removed']);
     expect(app.machines.told.at(-1)).toEqual({
       runner_id: null,
       message: { kind: 'profile_reset', profile_id },
@@ -214,11 +218,46 @@ describe('browser.profile_reset', () => {
       ended_at: app.clock.now(),
     });
     expect(await app.as.admin.ok('browser.profile_reset', { profile_id })).toMatchObject({
-      on_runner: 'removed',
+      on_runner: 'being_removed',
     });
+    expect(app.machines.told.filter(({ runner_id }) => runner_id !== null)).toEqual([]);
+    expect(await forgetQueued(app)).toContain('removed');
     expect(app.machines.told.filter(({ runner_id }) => runner_id !== null)).toEqual([
       { runner_id: runner.id, message: { kind: 'profile_reset', profile_id } },
     ]);
+  });
+
+  it('leaves the sign-in where it is when the reset fails at its end', async () => {
+    const { account } = await buildSignedIn(app);
+    const { id: profile_id } = await buildCloudProfile(app, account.id);
+    await forgetQueued(app);
+    const told = app.machines.told.length;
+    await failsAtTheEnd(app, 'browser.profile_reset', () =>
+      app.as.admin.call('browser.profile_reset', { profile_id }, { confirm: true }),
+    );
+    expect(await forgetQueued(app)).toEqual(['stays']);
+    expect(app.machines.told).toHaveLength(told);
+    expect(await app.find('browser_profiles', profile_id)).toMatchObject({ state: 'ready' });
+  });
+
+  it('keeps a sign-in that a person makes anew before the machine was told', async () => {
+    const { account } = await buildSignedIn(app);
+    const runner = await buildRunnerNow(app);
+    const { id: profile_id } = await buildBrowserProfile(app.build, {
+      org_id,
+      account_id: account.id,
+      runner_id: runner.id,
+      state: 'ready',
+      revision: 1,
+    });
+    await forgetQueued(app);
+    await app.as.admin.ok('browser.profile_reset', { profile_id });
+    const { id } = await app.as.member.ok('browser.session_open', {
+      account_id: account.id,
+      sign_in_at: { place: 'runner', runner_id: runner.id },
+    });
+    await change(app, 'browser_sessions', id, { state: 'handoff' });
+    expect(await forgetQueued(app)).toEqual(['stays']);
   });
 
   it('says that a revoked runner is out of reach', async () => {
@@ -257,8 +296,9 @@ describe('browser.profile_reset', () => {
     expect(await forget([profile.id, account.id])).toEqual([account.id]);
     app.machines.isOn = false;
     expect(await app.as.admin.ok('browser.profile_reset', { profile_id: profile.id })).toMatchObject({
-      on_runner: 'when_back',
+      on_runner: 'being_removed',
     });
+    expect(await forgetQueued(app)).toContain('when_back');
     app.machines.isOn = true;
     const { id } = await app.as.member.ok('browser.session_open', {
       account_id: account.id,

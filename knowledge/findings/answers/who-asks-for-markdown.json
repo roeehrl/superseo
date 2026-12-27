@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Coding agents ask for Markdown, answer engines mostly do not",
+  "summary": "Of seven agents that Cloudflare tried, only Claude Code, OpenCode and Cursor asked for Markdown by default. It pays for documentation and not for a landing page.",
+  "statement": "In February 2026 three of seven agents sent a wish for Markdown with their request: Claude Code, OpenCode and Cursor. Among the 200,000 most visited sites 3.9% answered such a wish. In Cloudflare's own test of one agent, tidy documentation used 31% fewer tokens and gave answers 66% faster.",
+  "works_when": "The product has documentation that developers' agents read.",
+  "fails_when": "Copies are made of marketing pages in the hope of citations. The figures are of a company that sells the conversion: direction only.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blog.cloudflare.com/agent-readiness/",
+      "publisher": "Cloudflare blog",
+      "source_kind": "vendor_published",
+      "source_date": "2026-04-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "only Claude Code, OpenCode and Cursor sent"
+    }
+  ]
+}

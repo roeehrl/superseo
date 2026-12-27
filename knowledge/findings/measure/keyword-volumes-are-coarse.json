@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search volumes come from Google Ads, once a month",
+  "summary": "The number in most tools is an estimate for advertisers. For narrow software terms it is often missing, which does not mean that nobody searches.",
+  "statement": "One large supplier of keyword data says that its volumes come from Google Ads and are renewed around the middle of the month, and that restricted categories have none. Tools that buy from it show the same numbers. Once a page is shown for a search, its impressions in Search Console are the better figure.",
+  "works_when": "Volumes are used to compare two terms with each other.",
+  "fails_when": "A term with \"0\" is dropped although customers use it in their mails.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dataforseo.com/pricing/keywords-data/google-ads",
+      "publisher": "DataForSEO",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "data comes from the Google Ads API and updates around mid-month"
+    }
+  ]
+}

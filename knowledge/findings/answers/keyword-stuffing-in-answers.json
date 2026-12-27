@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Repeating keywords does not help in AI answers and can hurt",
+  "summary": "Keyword stuffing came out as useless or harmful in several tests, the first paper on the subject among them.",
+  "statement": "A survey of the research lists keyword stuffing as without effect or negative in several benchmarks. In the first paper it lowered visibility by about 8%, while quotations and figures raised it under the same conditions.",
+  "works_when": "A term is used where it is meant, and once in the title.",
+  "fails_when": "A tool gives a target for how often a phrase must occur, and the text is bent to it.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/html/2607.14035v1",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "lists keyword stuffing as null or negative across multiple benchmarks"
+    }
+  ]
+}

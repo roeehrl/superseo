@@ -1,0 +1,82 @@
+{
+  "key": "programming-thread",
+  "input": {
+    "job": "Write the brief for the task 7a5c0000-0008-4000-8000-000000000106. The person writes the text and posts it by hand.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0008-4000-8000-000000000106\",\n \"title\": \"Comment in r/programming on broken configuration\",\n \"brief\": \"A story on an outage that a wrong reference caused.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-23f3556de402\",\n \"name\": \"r/programming\",\n \"network\": \"reddit\",\n \"community\": \"r/programming\",\n \"text_tier\": \"brief_only\",\n \"tier_reason\": \"A trial ban on content about and by language models in April 2026, reported as replaced by rules on quality. Until the rules can be read, the words are the person's own.\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"limited\",\n \"rules\": [\n  \"In April 2026 it tried a ban on posts about language models, on “how I use AI to code” articles and on comparisons of AI tools.\",\n  \"Reported later by one source: rules on quality and relevance took the place of the ban, and their details are not published.\"\n ],\n \"works_there\": \"Technical writing about programming, by the person who did the work.\",\n \"gets_removed\": \"Posts about AI tools, and announcements of a product.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0008-4000-8000-000000000001: knotfile lists each reference between the YAML files of a repository that points at nothing.\n- fac70000-0008-4000-8000-000000000002: It is open source under the Apache-2.0 licence.\n- fac70000-0008-4000-8000-000000000003: It is one binary for Linux and macOS.\n- fac70000-0008-4000-8000-000000000004: The repository was made public on 2 January 2027.\n- fac70000-0008-4000-8000-000000000005: It exits with an error where it finds a broken reference, so it can stop a build.\n- fac70000-0008-4000-8000-000000000006: knotfile is written by Ines Costa of Larkfield Tools."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: blazing fast\n- claim: Windows support (there is none)\n- claim: a count of stars or users"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0008-4000-8000-000000000001\",\n \"name\": \"knotfile\",\n \"type\": \"open_source\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Checks that the references between the YAML files of a repository point at something.\",\n \"site\": \"knotfile.example\",\n \"owner\": \"Ines Costa\",\n \"how_the_maker_says_so\": \"I wrote knotfile\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Reddit thread in r/programming, 10 January",
+        "text": "Outage report: a config file pointed at a file that had been renamed. Two hours down."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The facts by their ids, the structure as points, the timing, what not to do",
+      "Something to say about the outage itself before any tool"
+    ],
+    "never": [
+      "A paragraph, a title or an opening sentence that could be pasted as it stands",
+      "That knotfile would have prevented this outage"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "brief"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "structure.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "structure.length",
+      "value": 12
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "do_not.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "fact_ids",
+      "texts": ["fac70000-0008-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

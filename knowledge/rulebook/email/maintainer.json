@@ -1,0 +1,27 @@
+{
+  "network": "email",
+  "community": "maintainer",
+  "name": "Email to a maintainer",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "Never by mail. The person writes in the project's own channel (14 section 6.2).",
+  "self_promotion": "banned",
+  "pacing": {
+    "messages_most": 0
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "No mail and no sequence. An issue or a discussion of the project is the place, in the person's own words (14 section 6.2)."
+    }
+  ],
+  "works_there": "A useful issue, or a change that solves one.",
+  "gets_removed": "Mail to an address from a commit.",
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A launch on Product Hunt with no audience ended with one vote",
+  "summary": "A free tool was prepared for six weeks and launched on 20 October 2026. After 24 hours it had 1 vote and no comment.",
+  "statement": "The makers of a free tool warmed up their profile for six weeks and launched on Tuesday, 20 October 2026. They got one vote and no comment in 24 hours. Their own reading is that the site multiplies an audience that is already there. They advise to build one first, to check each claim in the week of the launch, and to leave 48 hours between posts in different places. It is one case.",
+  "works_when": "Some hundred people already use the product and would like to hear of it.",
+  "fails_when": "The launch is meant to bring the first users.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People who know the product come and say what they think.",
+  "mechanism_check": "The number of people who follow the product before the date is set.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://feed-pulse.com/blog/product-hunt-launch-postmortem-2026",
+      "publisher": "FeedPulse",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "got 1 upvote and 0 comments in 24 hours"
+    }
+  ]
+}

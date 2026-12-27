@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "160 directories sent 171 visits and two sign-ups",
+  "summary": "89 entries went live, and one site sent more than half of the visits. A short list chosen by product type is enough.",
+  "statement": "A business product was entered in about 160 directories in 2026. 89 entries went live and together sent 171 of about 3,300 visits. One of them sent 94. Two sign-ups could be traced. Another founder found over 60 dead or fake sites among 200. The author also runs a directory. Directories are chosen for their readers or for being quoted, and not for their number.",
+  "works_when": "Ten to twenty places that fit the product, each with a tagged link.",
+  "fails_when": "A service enters the product in hundreds of lists.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The few that matter are done well.",
+  "mechanism_check": "Visits and sign-ups per directory after 90 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dev.to/avinash201199/which-startup-directories-are-worth-submitting-to-in-2026-bmm",
+      "publisher": "dev.to",
+      "source_kind": "practitioner",
+      "source_date": "2026-12-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "together they sent 171 of roughly 3,300 site visits"
+    }
+  ]
+}

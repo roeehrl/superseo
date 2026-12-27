@@ -1,0 +1,58 @@
+{
+  "key": "listing-names-another-app",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000015 for the surface stores.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000015\",\n \"kind\": \"store_listing\",\n \"url\": \"https://store.example/inkwell-board\",\n \"locale\": \"en-US\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- listing_fields: pass. No field is empty.\n- keyword_repeats: pass. No word is repeated too often."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## No other maker in the listing\nKey: store.names\nA listing does not name the app of another maker.\n\n## No word is piled up\nKey: store.repeats\nA description does not repeat a search word more often than the text needs. Five times is the most.\n\n## The description says what the app does\nKey: store.description\nThe first two sentences say what the app does and what it needs."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://store.example/inkwell-board",
+        "text": "Title: Inkwell Board\nSubtitle: A drawing board for tablets\nDescription: Inkwell Board turns a tablet into a drawing board. It is the better choice if you come from Sketchharbor. It needs a tablet with a pen.\nPrivacy: https://inkwell-board.example/privacy"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "store.names",
+        "words": [
+          "Sketchharbor"
+        ]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"store.names\"",
+        "Sketchharbor"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"store.names\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

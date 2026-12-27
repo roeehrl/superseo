@@ -40,7 +40,11 @@ const contactSchema = z.strictObject({
   source_url: z.string().nullable(),
   /** Where the address stands on that page. One from commits is harvested, and is never used. */
   shown_as: z.enum(['contact_page', 'profile', 'byline', 'commit', 'guessed']).nullable(),
+  /** Whose address it is and what they do there, as the page says. Without a name nobody is written to. */
+  name: z.string().trim().min(1).max(200).nullable(),
+  role: z.string().trim().max(200).nullable(),
 });
+const listed = 'They are on the do-not-contact list.';
 const factSchema = z.strictObject({
   claim: z.string().min(1),
   evidence: quoteSchema,
@@ -93,7 +97,11 @@ function contactOf(
   kind: z.infer<typeof leadKindSchema>,
 ): { contact: Contact; problem: string | null } {
   if (contact.route !== 'email') return { contact, problem: null };
-  const channel = { route: 'project_channel', address: null, source_url: null, shown_as: null } as const;
+  const { name, role } = contact;
+  const channel = {
+    ...({ route: 'project_channel', address: null, source_url: null, shown_as: null } as const),
+    ...{ name, role },
+  } as const;
   if (kind === 'maintainer' || kind === 'contributor') {
     return {
       contact: channel,
@@ -105,7 +113,15 @@ function contactOf(
     contact.source_url !== null &&
     contact.shown_as !== 'commit' &&
     contact.shown_as !== 'guessed';
-  if (isPublic && contact.shown_as !== null) return { contact, problem: null };
+  if (isPublic && contact.shown_as !== null) {
+    return {
+      contact,
+      problem:
+        name === null || role === null
+          ? 'Name the person whose address it is and their role, as the page gives them. Leave empty only what no page says.'
+          : null,
+    };
+  }
   return {
     contact: { ...channel, route: 'none' },
     problem:
@@ -119,7 +135,7 @@ export default defineAgentType({
     items: [
       'Find: look for people who fit the audience on public pages, and give the page where each was found with a quoted fact. A list of names without a reason is no result.',
       'Qualify: hold one lead to the traits and the disqualifiers of the audience, each with a quoted fact. No public reason to write to them means that they do not fit. Never fill the gap with a general reason.',
-      'Contact: use an address only where the person shows it on a page for being written to. Never one from commits, a list or a guess. A maintainer or a contributor is reached in the channel of the project.',
+      'Contact: use an address only where the person shows it on a page for being written to. Never one from commits, a list or a guess. Give the name and the role of the person it belongs to, as the page says them: an address of nobody in particular is not written to. A maintainer or a contributor is reached in the channel of the project.',
       'Write: rest the personal sentence on one fact of the lead that anybody can open at its source. Never guess anything about a person.',
       'Write plain text: no image, no tracking, at most one link to our own site, and the opt-out line as the sequence gives it. Keep to the number of messages and the length that the job names.',
       'State only what the fact sheet holds, and name the fact of each claim. Where a fact is missing leave the claim out and say so. Do not ask and do not wait.',
@@ -132,7 +148,8 @@ export default defineAgentType({
   brief: jobSchema,
   job({ audience_id, lead_id, most, writes, thread_id, note, leave_out }, { mode }) {
     if (mode === 'find') return `Find up to ${most} leads for the audience ${audience_id}.`;
-    if (mode === 'qualify') return `Qualify the lead ${lead_id} for the audience ${audience_id}.`;
+    if (mode === 'qualify')
+      return `Qualify the lead ${lead_id} for the audience ${audience_id}. Say who to write to: the name, the role, and the page that shows the address.`;
     return [
       writes === 'answer'
         ? `Write the answer to the last message of the thread ${thread_id}, to the lead ${lead_id}.`
@@ -160,14 +177,20 @@ export default defineAgentType({
       tokens: 16_000,
       async record({ leads }, { productId, campaignId, runId }, kit) {
         for (const { found_on, ...lead } of leads) {
-          await kit.call('lead.add', {
-            product_id: productId,
-            campaign_id: campaignId,
-            run_id: runId,
-            source: 'found',
-            source_url: found_on,
-            ...lead,
-          });
+          if (await isSuppressed(lead.domain, kit)) continue;
+          // The audience is the one that the run was started for. One that is refused is no reason to lose the others.
+          await kit.call(
+            'lead.add',
+            {
+              product_id: productId,
+              campaign_id: campaignId,
+              run_id: runId,
+              source: 'found',
+              source_url: found_on,
+              ...lead,
+            },
+            { mayRefuse: true },
+          );
         }
       },
     }),
@@ -177,15 +200,26 @@ export default defineAgentType({
       async record({ fits, kind, reason, facts, contact }, { runId, brief }, kit) {
         const { lead_id } = jobSchema.parse(brief);
         if (fits) {
+          // What the page shows is not used where the person has asked to be left alone.
+          const isOut = await isSuppressed(contact.address, kit);
           await kit.call('lead.qualify', {
             lead_id,
             run_id: runId,
             kind,
             fit_summary: reason,
             facts,
-            contact,
+            contact: isOut
+              ? { ...contact, route: 'none', address: null, source_url: null, shown_as: null }
+              : contact,
           });
-        } else await kit.call('lead.close', { lead_id, reason: 'does_not_fit', note: reason });
+          return;
+        }
+        // What was read is kept first, so that a lead that was read again shows what is different now. Of one on the
+        // list nothing was read.
+        if (reason !== listed) {
+          await kit.call('lead.qualify', { lead_id, run_id: runId, facts }, { mayRefuse: true });
+        }
+        await kit.call('lead.close', { lead_id, reason: 'does_not_fit', note: reason });
       },
     }),
     written: resultOf({
@@ -247,30 +281,46 @@ export default defineAgentType({
   },
 });
 
+const isSuppressed = async (address: string | null, kit: RunKit): Promise<boolean> =>
+  address !== null && (await read(kit, 'suppression.check', { address }))?.data.is_suppressed === true;
+
 async function gatherToFind({ audience_id, lead_id }: Brief, { productId, mode }: RunAbout, kit: RunKit) {
   const audiences = await read(kit, 'audience.list', { product_id: productId });
   const audience = rowsOf(audiences?.data).find(({ id }) => id === audience_id);
   const lead = mode === 'qualify' ? await read(kit, 'lead.get', { lead_id }) : null;
-  const isSuppressed = async (address: string | null) =>
-    address !== null && (await read(kit, 'suppression.check', { address }))?.data.is_suppressed === true;
-  // An address on the do-not-contact list is dropped before anything is read of the person.
-  const addresses = rowsOf(lead?.data, 'people').map((person) => textOf(person, 'email'));
-  for (const address of [...addresses, textOf(lead?.data, 'domain')]) {
-    if (!(await isSuppressed(address))) continue;
+  // Whoever is on the do-not-contact list is dropped before anything is read of them. The lead stays while one
+  // person of it may be written to.
+  const people = rowsOf(lead?.data, 'people');
+  const out: string[] = [];
+  for (const person of people) {
+    const email = textOf(person, 'email');
+    if (email !== null && (await isSuppressed(email, kit))) out.push(textOf(person, 'name') ?? email);
+  }
+  const isWholeLeadOut = people.length > 0 && out.length === people.length;
+  if (isWholeLeadOut || (await isSuppressed(textOf(lead?.data, 'domain'), kit))) {
     return {
       settled: {
         qualification: {
           fits: false,
           kind: leadKindSchema.catch('buyer').parse(lead?.data.kind),
-          reason: 'They are on the do-not-contact list.',
+          reason: listed,
           facts: [],
-          contact: { route: 'none', address: null, source_url: null, shown_as: null } as const,
+          contact: {
+            ...{ route: 'none', address: null, source_url: null, shown_as: null },
+            ...{ name: null, role: null },
+          } as const,
         },
       },
     };
   }
   return {
-    reference: [...referenceOf('The audience', audience ?? null), ...referenceOf('The lead', lead)],
+    reference: [
+      ...referenceOf('The audience', audience ?? null),
+      ...referenceOf('The lead', lead),
+      ...(out.length === 0
+        ? []
+        : [{ title: 'On the do-not-contact list', text: `Never write to: ${out.join(', ')}.` }]),
+    ],
     check(name: string, value: unknown) {
       if (name === 'candidates') return { problems: [], value };
       const found = qualificationSchema.parse(value);

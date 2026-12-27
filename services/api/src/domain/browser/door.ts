@@ -75,14 +75,3 @@ export async function isOutOfReach(ctx: ReadContext, runnerId: string | null): P
     .executeTakeFirst();
   return runner === undefined || runner.state === 'revoked';
 }
-
-/** Has a removal done on the machine too. One that is off does it when it is back, so nothing is refused. */
-export async function removeOnRunner(
-  ctx: WriteContext,
-  runnerId: string | null,
-  message: RunnerMessage,
-): Promise<'removed' | 'when_back' | 'out_of_reach' | null> {
-  if (runnerId === null) return null;
-  if (await isOutOfReach(ctx, runnerId)) return 'out_of_reach';
-  return (await tellRunner(ctx, runnerId, message)) ? 'removed' : 'when_back';
-}

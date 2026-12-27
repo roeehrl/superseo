@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "OpenSSF Scorecard rates a million repositories, and nobody has shown that it wins users",
+  "summary": "Scores from 0 to 10 are public for more than 1.3 million repositories. No study was found that a better score brings users or contributors.",
+  "statement": "OpenSSF Scorecard rates checks such as branch protection, signed releases and token rights from 0 to 10, weighs them by risk and rescans more than 1.3 million repositories each week. Anyone can read the result, so buyers and their tools do too. No study shows that a score or a badge changes who adopts a project. The cheap checks are worth fixing for the security itself.",
+  "works_when": "The buyers of the project ask about security, as companies do.",
+  "fails_when": "A high score is sold as a reason to choose the project.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Somebody who checks the project finds no open fault.",
+  "mechanism_check": "The public score after the next weekly scan.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/ossf/scorecard/main/README.md",
+      "publisher": "OpenSSF",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "weekly scan of more than 1.3 million repositories"
+    }
+  ]
+}

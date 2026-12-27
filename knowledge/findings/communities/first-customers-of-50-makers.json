@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Launch platforms were the main source of first customers for 30% of 50 makers",
+  "summary": "Building in public on X followed with 16%, writing to people directly with 12% and communities with 10%. Paid ads were 4%.",
+  "statement": "A directory site read how 50 indie makers say they got their first customers. Launch platforms led for 30%, building in public on X for 16%, direct messages for 12%, communities for 10%, marketplaces and lifetime deals for 10%, search and content for 8%. One maker needed about 100 personal mails for five to seven customers. These are the makers' own stories, and the winners tell them more often.",
+  "works_when": "Two sources are worked at the same time, one of them direct contact.",
+  "fails_when": "One post is expected to bring the first hundred.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The first customers come from people who were spoken to.",
+  "mechanism_check": "The source of each of the first 50 customers, asked and written down.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://indiemakerlist.com/guides/how-indie-makers-got-their-first-100-customers/",
+      "publisher": "IndieMakerList",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-08",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "launch platforms 30%, building in public on X 16%, direct outreach 12%"
+    }
+  ]
+}

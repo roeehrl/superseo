@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Being found for the engine's own searches counts ten times more than how the page is built",
+  "summary": "In a study of ChatGPT, what its searches retrieved explained about 32% of the differences in citations, and properties of the page 2.8%.",
+  "statement": "ChatGPT rewrites a question into searches of its own. Which pages those searches bring up explains about 32% of the variation in citations. Properties of the page explain 2.8%. Within one site the pages are cited more whose titles and paragraphs match the questions that people ask. The result held in a market of small vendors to businesses.",
+  "works_when": "Titles and first sentences use the words of the need, and the page covers the related questions.",
+  "fails_when": "Summary boxes, FAQ blocks and speed are bought as a lever. They seemed to work only between different sites, not between pages of the same one.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The page answers in the words that are asked.",
+  "mechanism_check": "The title and the headings of the page contain the need as people word it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2610.15033",
+      "publisher": "arXiv 2610.15033",
+      "source_kind": "measured",
+      "source_date": "2026-10-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "appear effective only across websites, not between pages of the same site"
+    }
+  ]
+}

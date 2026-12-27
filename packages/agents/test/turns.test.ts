@@ -166,6 +166,34 @@ describe('a turn', () => {
   });
 });
 
+describe('the pause of a supervisor', () => {
+  it('holds its subagents too, and lets them go on when it is lifted', async () => {
+    const pause = (paused: boolean) =>
+      world.query((trx) =>
+        trx
+          .updateTable('agents')
+          .set({ paused, paused_at: paused ? world.clock.now() : null })
+          .where('org_id', '=', world.orgId)
+          .where('id', '=', world.supervisorId)
+          .execute(),
+      );
+    const resume = (agentId: string) =>
+      world.asJob({ orgId: world.orgId, jobKind: 'run.trigger' }, (call) =>
+        resumeHeld(call, { orgId: world.orgId, agentId }),
+      );
+    world.script('drafter.write', { output: { text: 'x' } });
+    const run = await world.draft();
+    await pause(true);
+    expect(await world.work(run)).toEqual({ state: 'held' });
+    await expect(world.draft()).rejects.toMatchObject({ refusal: { reason: 'switch' } });
+    // Another agent's pause was lifted: nothing of this product is queued by it.
+    expect(await resume(world.orchestratorId)).toBe(0);
+    await pause(false);
+    expect(await resume(world.supervisorId)).toBe(1);
+    expect(await world.work(run)).toEqual({ state: 'done' });
+  });
+});
+
 describe('a start by rule', () => {
   it('makes one run for an event, however often it is handed on', async () => {
     world.script('sorter.classify', { output: { kind: 'question' } });

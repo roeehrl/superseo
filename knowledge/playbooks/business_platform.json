@@ -1,0 +1,19 @@
+{
+  "product_type": "business_platform",
+  "summary": "Buyers of a business platform type a use, a category or a competitor's name, and many begin with an AI assistant. Pages that answer these come first. A field's own directories, associations and rooms follow. Trials need criteria and an end date.",
+  "rules": [
+    "Begin with pages for what buyers type: a use in their own words, a category, the name of a competitor. Then see that the answer engines can read them.",
+    "Read the panel of AI answers for category and competitor prompts, and look at the pages those answers cite. In some categories a single page supplies most of the brands that are recommended.",
+    "A comparison says plainly whom each product suits. Never rank the product first in a \"best\" list of its own.",
+    "Never build a forecast on an agency's conversion claim.",
+    "Find out whether the category has its own analysts, directory and awards. Propose one directory, one award a year and one ranked list, not all of them.",
+    "Software for one profession is found in that profession's associations, events and publications more than in technology channels. The evidence for this is thin, so say so.",
+    "Win a reference customer inside an association before offering it anything.",
+    "For buyers in HR, plan LinkedIn first and email second. The person sends the LinkedIn messages by hand.",
+    "Plan lists of 20 to 50 people who share one public reason, with one or two people in a company and up to three short messages.",
+    "Every trial has written criteria, a person who decides and an end date from its first day.",
+    "Name a customer in no text beyond the permission that is recorded for them. Ask for that permission from the start.",
+    "Record a reason for every closed deal, and \"no decision\" as a reason of its own.",
+    "Free and trial tiers convert slowly here. In a survey of 200 products a median of 8% of free sign-ups paid within six months. Do not judge one after a few weeks."
+  ]
+}

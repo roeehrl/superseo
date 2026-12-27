@@ -18,10 +18,13 @@ import { buildProduct, buildProductSource } from '@superseo/testing/builders/pro
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { sessionOf } from '@superseo/testing/world';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { endAccess, gaveUpEnding } from '../../../src/domain/connections/end-access.ts';
 import { connectionWaits } from '../../../src/domain/connections/index.ts';
 import returns from '../../../src/domain/connections/plugin.ts';
+import { asJob } from '../../../src/domain/machines/call.ts';
 import { sessionCookie } from '../../../src/server/security.ts';
 import { conforms } from '../../conforms.ts';
+import { failsAtTheEnd } from './browser/world.ts';
 import { sampleOutside } from './connection/providers.ts';
 
 vi.mock('@superseo/connectors', async (original) => {
@@ -95,6 +98,36 @@ const connected = async (state: 'healthy' | 'degraded' | 'lost' | 'paused' = 'he
   await buildConnectionSecret(app.build, { org_id, connection_id: row.id });
   return row;
 };
+/** The jobs of `connection.end_access` for a connection, and what the worker does with one. */
+const endsOf = (connection_id: string) =>
+  app.fakes.jobs.of('connection.end_access').filter(({ payload }) => payload.connection_id === connection_id);
+const asEnding = <Result>(work: Parameters<typeof asJob<Result>>[2]) => {
+  const { api } = app.main;
+  return asJob<Result>(
+    { database: api.database, clock: app.clock, ids: api.ids, jobs: api.ports.jobs },
+    { server: 'main', orgId: org_id, jobKind: 'connection.end_access' },
+    work,
+  );
+};
+const endNow = async (connection_id: string) => {
+  expect(endsOf(connection_id)).toMatchObject([{ payload: { org_id, connection_id } }]);
+  await endAccess({ inOrg: asEnding, ports: app.main.api.ports }, { org_id, connection_id });
+};
+const endedAt = async (connection_id: string) =>
+  (await app.audit('connection.disconnect'))
+    .filter(({ record_id }) => record_id === connection_id)
+    .map(({ details }) => details as { credential_deleted?: boolean; ended_at_provider?: boolean } | null)
+    .filter((details) => details?.credential_deleted === true)
+    .map((details) => details?.ended_at_provider);
+const askedToEnd = (connection_id: string) =>
+  app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    trx
+      .selectFrom('tasks')
+      .select(['title', 'state', 'queue_group'])
+      .where('record_id', '=', connection_id)
+      .where('state', '=', 'needs_person')
+      .execute(),
+  );
 /** The account that the made-up API answers for its key. */
 const isAccount = (id: string) => next.set('/me', { status: 200, json: { id } });
 
@@ -1405,10 +1438,22 @@ describe('connection.disconnect', () => {
       ended_at_provider: true,
       stopped: [{ what: 'numbers', product_id: pad }],
     });
+    // A provider cannot take it back, so nothing is asked before the removal is kept. No other credential is left.
+    expect(asked).toEqual([]);
+    expect(await secretsOf(connection.id)).toBe(1);
+    expect(await app.main.api.ports.connectors.host.check(org_id, connection.id)).toBe('removed');
+    asked.length = 0;
+    await endNow(connection.id);
     expect(asked).toEqual([
       { url: 'https://api.sample.example/revoke', authorization: `Bearer ${password}` },
     ]);
     expect(await secretsOf(connection.id)).toBe(0);
+    expect(await endedAt(connection.id)).toEqual([true]);
+    expect(await askedToEnd(connection.id)).toEqual([]);
+    // A second run finds its work done.
+    await endNow(connection.id);
+    expect(asked).toHaveLength(1);
+    expect(await endedAt(connection.id)).toEqual([true]);
     expect(await app.find('connections', connection.id)).toMatchObject({
       state: 'removed',
       removed_by: people.omar.membershipId,
@@ -1453,6 +1498,20 @@ describe('connection.disconnect', () => {
     const states = await tasksThrough(row.id);
     await app.as.admin.ok('connection.disconnect', { connection_id: row.id });
     expect(await states()).toEqual([['held', connectionWaits.removed], ...untouched]);
+  });
+
+  test('ends nothing at the provider when the removal fails at its end', async () => {
+    const connection_id = await connectedForReal();
+    asked.length = 0;
+    await failsAtTheEnd(app, 'connection.disconnect', () =>
+      app.as.admin.call('connection.disconnect', { connection_id }, { confirm: true }),
+    );
+    expect(asked).toEqual([]);
+    // The fake queue keeps a job whose transaction was undone: it finds a connection that is in use.
+    await endNow(connection_id);
+    expect(asked).toEqual([]);
+    expect(await secretsOf(connection_id)).toBe(1);
+    expect(await app.find('connections', connection_id)).toMatchObject({ state: 'healthy' });
   });
 
   test('asks the provider last: what fails before it ends nothing there', async () => {
@@ -1505,6 +1564,8 @@ describe('connection.disconnect', () => {
     asked.length = 0;
     expect(await app.as.admin.ok('connection.disconnect', input)).toMatchObject({ ended_at_provider: false });
     expect(asked).toEqual([]);
+    expect(endsOf(connection.id)).toEqual([]);
+    expect(await secretsOf(connection.id)).toBe(0);
 
     const again = await app.as.owner.ok('connection.connect', { provider: 'github' });
     expect((await comeBack('github', again.consent)).status).toBe(303);
@@ -1513,6 +1574,7 @@ describe('connection.disconnect', () => {
     input.connection_id = again.connection.id;
     expect(await says()).toContain("SuperSEO's app is uninstalled there.");
     expect(await app.as.admin.ok('connection.disconnect', input)).toMatchObject({ ended_at_provider: true });
+    await endNow(again.connection.id);
     expect(asked.map(({ url }) => url)).toContain('https://api.sample.example/uninstall');
   });
 
@@ -1528,17 +1590,59 @@ describe('connection.disconnect', () => {
     });
     asked.length = 0;
     expect(await app.as.admin.ok('connection.disconnect', input)).toMatchObject({ ended_at_provider: false });
+    await endNow(connection.id);
     expect(asked.map(({ url }) => url)).toEqual(['https://api.sample.example/stop-notices']);
+    expect(await secretsOf(connection.id)).toBe(0);
+    // The person was told before they confirmed it, so nobody is asked again.
+    expect(await askedToEnd(connection.id)).toEqual([]);
+  });
+
+  test('leaves an installation alone that somebody else came to work through before the job', async () => {
+    await setApp('github', { has_key: true });
+    next.set('/installation', { status: 200, json: { id: 'shared-10' } });
+    const { connection, consent } = await app.as.owner.ok('connection.connect', { provider: 'github' });
+    expect((await comeBack('github', consent)).status).toBe(303);
+    await app.main.api.ports.connectors.host.check(org_id, connection.id);
+    const connection_id = connection.id;
+    expect(await app.as.admin.ok('connection.disconnect', { connection_id })).toMatchObject({
+      ended_at_provider: true,
+    });
+    await buildConnection(app.build, {
+      org_id: tidewater.id,
+      provider: 'github',
+      kind: 'source',
+      state: 'healthy',
+      external_id: 'shared-10',
+    });
+    asked.length = 0;
+    await endNow(connection_id);
+    expect(asked).toEqual([]);
+    expect(await secretsOf(connection_id)).toBe(0);
+    expect(await askedToEnd(connection_id)).toEqual([]);
+  });
+
+  test('deletes the credential after the last try, and asks a person to end the access', async () => {
+    const connection_id = await connectedForReal();
+    await app.as.admin.ok('connection.disconnect', { connection_id });
+    await asEnding((call) => gaveUpEnding(call, connection_id));
+    expect(await secretsOf(connection_id)).toBe(0);
+    expect(await endedAt(connection_id)).toEqual([false]);
+    expect(await askedToEnd(connection_id)).toHaveLength(1);
   });
 
   test('removes it also when the provider does not end the access', async () => {
     const connection_id = await connectedForReal();
     next.set('/revoke', { status: 500, json: {} });
     expect(await app.as.admin.ok('connection.disconnect', { connection_id })).toMatchObject({
-      ended_at_provider: false,
+      ended_at_provider: true,
       credentials_deleted: 1,
       stopped: [],
     });
+    await endNow(connection_id);
+    expect(await endedAt(connection_id)).toEqual([false]);
+    expect(await askedToEnd(connection_id)).toEqual([
+      { title: 'End the access at Bluesky', state: 'needs_person', queue_group: 'unblock' },
+    ]);
     expect(await secretsOf(connection_id)).toBe(0);
   });
 
@@ -1548,9 +1652,12 @@ describe('connection.disconnect', () => {
     async (state) => {
       const row = await connected(state);
       expect(await app.as.admin.ok('connection.disconnect', { connection_id: row.id })).toMatchObject({
-        ended_at_provider: false,
+        ended_at_provider: true,
         credentials_deleted: 1,
       });
+      await endNow(row.id);
+      expect(await secretsOf(row.id)).toBe(0);
+      expect(await askedToEnd(row.id)).toHaveLength(1);
       expect(await app.find('connections', row.id)).toMatchObject({ state: 'removed' });
     },
   );
@@ -1658,7 +1765,7 @@ describe('connection.disconnect', () => {
   });
 });
 
-test('no sequence starts on a mailbox while the provider ends its access', async () => {
+test('no sequence starts on a mailbox while its connection is removed, nor when the provider ends its access', async () => {
   await setApp('google', { has_key: true });
   next.set('/whoami', { status: 200, json: { id: 'racing@codonic.dev' } });
   const { connection, consent } = await app.as.owner.ok('connection.connect', { provider: 'gmail' });
@@ -1668,7 +1775,7 @@ test('no sequence starts on a mailbox while the provider ends its access', async
   const { rows } = await pool.query('select id from mailboxes where connection_id = $1', [connection.id]);
   const sequence = await buildSequence(app.build, { org_id, product_id: pad, mailbox_id: rows[0].id });
   const tried: unknown[] = [];
-  during.set('/stop-notices', async () => {
+  const attempt = async () => {
     const client = await pool.connect();
     try {
       await client.query('begin');
@@ -1681,10 +1788,26 @@ test('no sequence starts on a mailbox while the provider ends its access', async
       await client.query('rollback');
       client.release();
     }
+  };
+  const { machines } = app.main.api.ports;
+  const usual = machines.transition.bind(machines);
+  const spy = vi.spyOn(machines, 'transition').mockImplementation(async (call, change) => {
+    if (change.table === 'connections') await attempt();
+    return usual(call, change);
   });
   await app.as.admin.ok('connection.disconnect', { connection_id: connection.id });
-  // lock_not_available
+  spy.mockRestore();
+  // lock_not_available, until the whole removal is there
   expect(tried).toEqual(['55P03']);
+  const mailboxes: unknown[] = [];
+  during.set('/stop-notices', async () => {
+    await attempt();
+    mailboxes.push((await app.find('mailboxes', rows[0].id))?.state);
+  });
+  await endNow(connection.id);
+  // While the provider answers nothing is locked, and there is no mailbox left to start on.
+  expect(tried).toEqual(['55P03', 'it could']);
+  expect(mailboxes).toEqual(['removed']);
 });
 
 test('a server that is switched off is shown on its own connections alone', async () => {

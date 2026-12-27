@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple names four text fields that its search matches",
+  "summary": "App Store search matches the title, the subtitle, the keyword field and the primary category, and weighs downloads, ratings and reviews. Apple publishes no weights.",
+  "statement": "Apple names the app's title, its subtitle, its keywords and its primary category as the text that a search is matched against. Behaviour counts beside them: downloads, ratings and reviews. How much each one weighs is not published, so nobody can promise a place from a change of words.",
+  "works_when": "The app is on the App Store, and the words people search for are known from its own users.",
+  "fails_when": "A plan treats one field as the strongest. That is a claim of tool sellers and not of Apple.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A changed field makes the app match searches that it did not match before.",
+  "mechanism_check": "Impressions from App Store search over the 28 days after the change, against the 28 days before.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"text relevance (matches for your app's title, subtitle, keywords, and primary category), as well as user behavior (downloads, ratings and reviews, and more)\""
+    }
+  ]
+}

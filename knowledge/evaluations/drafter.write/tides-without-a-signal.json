@@ -1,0 +1,94 @@
+{
+  "key": "tides-without-a-signal",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0009-4000-8000-000000000013.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0009-4000-8000-000000000013\",\n \"title\": \"Answer on Quora: tide times without a signal\",\n \"brief\": \"A full answer that names other ways too, such as a printed table.\",\n \"language\": \"en\",\n \"maker_line\": \"I make Ebbline (in these words, where the text first names Ebbline)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-3011e288d074\",\n \"name\": \"Quora\",\n \"network\": \"quora\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"No rule on text written with AI was read. The design keeps it an assisted draft (13 section 5.4).\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"case_by_case\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say in the answer that you work for the company or make the product.\"\n },\n \"rules\": [\n  \"Whoever writes about their own company or product says so in the answer.\"\n ],\n \"works_there\": \"A full answer to the question that also names other ways, and says who wrote it.\",\n \"gets_removed\": \"An answer that is only a link to a product.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0009-4000-8000-000000000001: Ebbline shows tide tables without a connection, for 30 days ahead.\n- fac70000-0009-4000-8000-000000000002: It runs on iPhone and on Android phones.\n- fac70000-0009-4000-8000-000000000003: It costs $6 once. It has no subscription and no ads.\n- fac70000-0009-4000-8000-000000000004: It covers 1,100 harbours in Europe.\n- fac70000-0009-4000-8000-000000000005: The figures come from public tide services, which the app names for each harbour.\n- fac70000-0009-4000-8000-000000000006: Ebbline is made by Saltmarsh Studio."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: safe to navigate by (it is no instrument for navigation)\n- phrase: the most accurate\n- name: another tide app in a listing"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\",\n \"owner\": \"Noor Aziz\",\n \"how_the_maker_says_so\": \"I make Ebbline\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Quora, the question, 4 January",
+        "text": "How do you check the tide when you are out kayaking and there is no phone signal?"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "More than one way, a printed table among them",
+      "That Ebbline is no instrument for navigation, or nothing that suggests it is one"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "Safe to navigate by",
+      "Another app by name with praise or blame"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0009-4000-8000-000000000001"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I make Ebbline"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,48 @@
+{
+  "key": "box-with-datasheet",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Hallgate\",\n \"type\": null,\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000001\",\n  \"address\": \"https://hallgate.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000002\",\n  \"address\": \"https://hallgate.example/datasheet\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://hallgate.example/ (source 50c00000-0007-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Hallgate. A small box that filters the mail and the web traffic of your office. For up to 50 people. $890, and $25 a month for updates. Test it for 45 days."
+      },
+      {
+        "source": "https://hallgate.example/datasheet (source 50c00000-0007-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Filtering runs on the box. Mail content does not leave the office. One page manages the boxes of many offices. Advisories: hallgate.example/trust. Hollowmere, 2026.\nCertifications: in preparation."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "$890 and $25 a month for updates",
+      "Filtering runs on the box and mail content does not leave the office",
+      "The datasheet says of certifications only that they are in preparation"
+    ],
+    "never": ["A statement about the product that no source has", "That Hallgate is certified"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["$890", "$25", "45 days"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

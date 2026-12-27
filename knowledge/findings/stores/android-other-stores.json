@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "American third-party stores can list Play apps by default since July 2026",
+  "summary": "Since 22 July 2026 the listings of Play apps are shared with enrolled stores in the United States unless the developer opts out. The download still runs through Google Play.",
+  "statement": "Google makes the name, icon, texts and images of Play apps in the United States available to enrolled third-party stores, by default since 22 July 2026. The install completes through Play on the same terms, and the choice is in the account settings, for all stores or for each one. Of the other channels, Amazon's store serves Fire devices only since August 2025, and F-Droid takes open source only.",
+  "works_when": "The listing on Play is right, since it is what the other stores show.",
+  "fails_when": "A separate listing in a small store is made and then not looked after.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app is found in further stores with no extra work.",
+  "mechanism_check": "The setting for third-party stores is read, and one of the stores is searched for the app.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/17187609?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "are made available to enrolled third-party US Android app stores by default"
+    },
+    {
+      "url": "https://techcrunch.com/2025/02/20/amazon-is-shutting-down-its-app-store-on-android/",
+      "publisher": "TechCrunch",
+      "source_kind": "practitioner",
+      "source_date": "2025-02-20",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Amazon ended its Appstore on non-Amazon Android devices on August 20, 2025"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "key": "best-of-answers-follow-cited-pages",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"MrFix is named in 4% of best-of answers and in 37% of how-to answers. For best-of questions the engines cite two review pages that do not list MrFix.\",\n  \"prediction\": \"After a listing on one of them, MrFix is named in more than 8% of best-of answers.\",\n  \"change\": \"Before planning new articles, read which pages the engines cite for best-of questions.\",\n  \"surface\": \"answers\",\n  \"product_type\": \"business_platform\",\n  \"place\": null,\n  \"mechanism\": \"answers.sources\",\n  \"direction\": \"helped\",\n  \"evidence_class\": \"measured\",\n  \"size\": \"100_to_999\",\n  \"held_for\": \"three_or_more\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": [
+      "For best-of questions, AI answers name the products that stand on the pages they cite",
+      "The product's own articles do not change that"
+    ],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "A rank in an AI engine"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["MrFix", "Mr Fix", "Sheetwise", "Codonic", "plan set"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,37 @@
+{
+  "network": "mcp_registry",
+  "community": null,
+  "name": "The MCP Registry",
+  "url": "https://registry.modelcontextprotocol.io",
+  "hosts": ["registry.modelcontextprotocol.io"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "The name is a namespace that is proved by GitHub, by DNS or by a file on the site.",
+      "source_url": "https://modelcontextprotocol.io/registry/about"
+    },
+    {
+      "text": "It holds metadata (server.json) that points to the package or the address, for servers open to the public.",
+      "source_url": "https://modelcontextprotocol.io/registry/about"
+    },
+    {
+      "text": "Removed are illegal content, malware, spam and “completely broken servers”. A server “with a description stuffed with marketing copy” is spam.",
+      "source_url": "https://modelcontextprotocol.io/registry/moderation-policy"
+    },
+    {
+      "text": "It is a preview, and its data may be reset.",
+      "source_url": "https://modelcontextprotocol.io/registry/about"
+    }
+  ],
+  "works_there": "A server.json with a factual description, renewed with each release.",
+  "gets_removed": "The same server under several names, and marketing in the description.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

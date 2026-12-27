@@ -107,6 +107,7 @@ async function newestVersion(ctx: Reading, draftId: string | null) {
       'd.title',
       'd.mailbox_id',
       'd.campaign_id',
+      'd.review_rounds',
       'v.id',
       'v.version',
       'v.body',
@@ -221,6 +222,10 @@ async function saveText(ctx: Keeping, row: Row): Promise<void> {
     await follow(actOf(ctx.port), 'drafts', draftId, {
       from: ['flagged', 'ready', 'sent_back', 'stale'],
       to: 'drafting',
+      // An agent that writes over a text that failed has used one of its two rounds (21 section 6).
+      ...(held?.state === 'flagged' && ctx.port.caller.kind === 'platform_agent'
+        ? { set: { review_rounds: Math.min(2, held.review_rounds + 1) } }
+        : {}),
     });
     await ctx.trx
       .updateTable('drafts')

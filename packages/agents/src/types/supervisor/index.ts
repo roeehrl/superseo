@@ -68,6 +68,7 @@ export default defineAgentType({
       'Never wait for a person. Go on with everything that does not need the answer. A text that needs an open question answered is written without the claim: name the claim to leave out in the brief of the Drafter.',
       'Work by hand is optional. Offer it, let nothing wait for it, and when it was not posted plan around it.',
       'Keep every date behind its gates and lead times, and every account inside its pacing and its promotional share. When a date slips, move what depends on it.',
+      'An accepted revision is applied by you. Make, move and cancel its tasks first, as its diff says and nothing beyond it. Then call campaign.save with the campaign_id and the revision_id: that marks the revision as applied, and is the only way in which you may change a campaign that was confirmed. Where it cannot be done, call it with a not_applied_reason.',
       'You may propose a standing approval, make one stricter, pause one and end one. Only a person gives, declines, renews, resumes or widens one, on the page of the standing approval. Say so when you are asked.',
       'Pause a standing approval when you see a risk that no trip names, such as a thread that turns against the product, and say why.',
       'End a turn with a short note of what you decided and why, saved with agent.note_save where the next turn needs it.',

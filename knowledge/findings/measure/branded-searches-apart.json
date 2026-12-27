@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search Console can tell searches for the brand from all others",
+  "summary": "Data exists from 21 February 2026 for sites with enough volume. A rise in searches for the name is the nearest number for word of mouth.",
+  "statement": "A filter splits searches into branded and not branded. It works for a whole domain with sufficient volume and cannot be joined with a filter on a query. What cannot be tagged, such as a talk, a post without a link or a recommendation by an assistant, shows up as more people who type the name.",
+  "works_when": "The name of the product is distinct.",
+  "fails_when": "The name is an ordinary word, or the site is too small and gets no split.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "cannot be combined with a `query` filter"
+    }
+  ]
+}

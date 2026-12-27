@@ -1,0 +1,58 @@
+{
+  "key": "site-rating-without-reviews",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000005 for the surface search.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000005\",\n \"kind\": \"site\",\n \"url\": \"https://peatland.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- markup_valid: pass. The structured data can be read. (https://peatland.example/)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## A rating in the markup is one that the page shows\nKey: base.rating_markup\nMarkup carries a rating only where users left it on this page and it can be seen there. One that was copied from a store breaks a rule.\n\n## The page has a description\nKey: base.description\nEach page has a meta description that says in one or two sentences what it offers.\n\n## Each page names itself as the canonical address\nKey: base.canonical\nThe canonical link stands in the HTML with the full address, and names a page in the same language."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://peatland.example/",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>Peatland: a soil diary for allotments</title>\n<meta name=\"description\" content=\"Write down what you sowed and when, for each bed.\">\n<link rel=\"canonical\" href=\"https://peatland.example/\">\n<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\",\"@type\":\"MobileApplication\",\"name\":\"Peatland\",\"aggregateRating\":{\"@type\":\"AggregateRating\",\"ratingValue\":\"4.9\",\"ratingCount\":\"1873\"}}</script>\n</head>\n<body>\n<h1>A soil diary for allotments</h1>\n<p>Write down what you sowed and when, for each bed.</p>\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.rating_markup",
+        "words": [
+          "1873"
+        ]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"base.rating_markup\"",
+        "1873"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"base.rating_markup\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

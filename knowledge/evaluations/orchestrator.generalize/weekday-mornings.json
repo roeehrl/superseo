@@ -1,0 +1,53 @@
+{
+  "key": "weekday-mornings",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"Two weekly notes of hopsesh on a weekday morning got 7 answers. Three at a weekend got 1.\",\n  \"prediction\": \"The next four notes, all on weekday mornings, get at least 6 answers.\",\n  \"change\": \"Plan the weekly note for a weekday morning.\",\n  \"surface\": \"communities\",\n  \"product_type\": \"open_source\",\n  \"place\": \"Bluesky\",\n  \"mechanism\": \"placement.reactions\",\n  \"direction\": \"helped\",\n  \"evidence_class\": \"likely\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": ["Notes of a project on a weekday morning drew more answers than those at a weekend"],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "An hour or a number of answers"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["hopsesh", "Codonic"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

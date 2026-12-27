@@ -1,0 +1,39 @@
+{
+  "network": "linkedin",
+  "community": null,
+  "name": "LinkedIn",
+  "url": "https://www.linkedin.com",
+  "hosts": ["linkedin.com", "lnkd.in"],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "draft_ok",
+  "tier_reason": "“Using approved third-party software, including official APIs and authorized agentic tools, is permitted as long as the usage adheres to LinkedIn's terms and policies.”",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 72,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“we don't permit the use of unauthorized third party software, including \"crawlers\", bots, browser plug-ins/extensions, or AI agents that copy data, modify the appearance of, or automate activity on LinkedIn's website”",
+      "source_url": "https://www.linkedin.com/help/linkedin/answer/a1341387"
+    },
+    {
+      "text": "“Using approved third-party software, including official APIs and authorized agentic tools, is permitted as long as the usage adheres to LinkedIn's terms and policies.”",
+      "source_url": "https://www.linkedin.com/help/linkedin/answer/a1341387"
+    },
+    {
+      "text": "Fake engagement is not permitted, nor are tools that try to manipulate the feed.",
+      "source_url": "https://www.linkedin.com/help/linkedin/answer/a1341387"
+    },
+    {
+      "text": "Comments that are written automatically are not allowed, nor are groups that agree to comment on each other.",
+      "source_url": "https://news.linkedin.com/2026/authentic-content-and-conversations"
+    }
+  ],
+  "works_there": "A post under a person's own name about work they did.",
+  "gets_removed": "Automated comments, engagement groups, and tools that work the website in the member's place.",
+  "account_risk": "Restricted functions or a restricted account.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

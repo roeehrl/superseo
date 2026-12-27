@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Apple's listing test seldom gives a small app a clear answer",
+  "summary": "One test runs at a time, with up to three variants and for at most 90 days, and Apple calls a winner only at 90% confidence. A small app should test one large change.",
+  "statement": "Product page optimization compares up to three variants of icon, screenshots and previews with the original, one test at a time and for up to 90 days. A test shows numbers only from five first-time downloads on, and a verdict needs 90% confidence. A page with few visitors will often reach the end without one, so the change under test has to be large.",
+  "works_when": "The test runs on the busiest language and changes the icon or the first screenshots as a whole.",
+  "fails_when": "Several small details are tested, or a result under the confidence line is read as a win.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Enough people see each variant for a difference to show.",
+  "mechanism_check": "The confidence that App Analytics shows. Under 90% the result is recorded as open.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/product-page-optimization/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "one test at a time, up to 90 days"
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect-analytics/acquisition/product-page-optimization",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"once at least five first-time downloads are attributed to the test\""
+    }
+  ]
+}

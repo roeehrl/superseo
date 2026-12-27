@@ -165,6 +165,7 @@ describe('the DANGER settings', () => {
       });
       expect(await app.find('standing_approvals', ofOmar.id)).toMatchObject({ state: 'active' });
       expect(app.fakes.jobs.of('runway.compute')).toHaveLength(computed + 1);
+      await app.as.admin.ok('settings.approver_rule_set', { approver_rule: 'any_member' });
     },
   );
 

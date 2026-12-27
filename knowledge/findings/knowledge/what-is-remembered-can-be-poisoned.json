@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A memory that an agent writes can be poisoned by what it reads",
+  "summary": "Text from outside can end up as a remembered \"fact\" and act weeks later. What an agent keeps needs a source, a version and a way back.",
+  "statement": "A survey says that memory an agent writes for later conversations brings a different kind of threat. It recommends to keep where each entry came from, to keep its versions, and to defend at reading as well as at writing. A mail or a page that an assistant reads for a team is such a way in.",
+  "works_when": "What an assistant has remembered about the product is read by a person now and then, and wrong entries are removed.",
+  "fails_when": "A shared assistant reads the support inbox and may write to its own memory unseen.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each remembered entry has a source.",
+  "mechanism_check": "The list of what the assistant remembers can be opened, and no entry comes from a stranger's message.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2604.16548",
+      "publisher": "arXiv 2604.16548",
+      "source_kind": "measured",
+      "source_date": "2026-04-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "provenance, versioning, and policy-aware retention with retrieval and execution defenses"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Short Show HN titles without AI words reach 100 points more often",
+  "summary": "Titles under 30 characters did so in 2.6% of cases against 1.7% on average, and titles with an AI word in 1.0% against 2.0% without.",
+  "statement": "In the same year of data, 2.6% of posts with a title under 30 characters reached 100 points, against 1.7% of all and 1.2% of those over 70 characters. A title with an AI word reached it in 1.0% of cases, one without in 2.0%. \"Open source\" stood at 2.1%. These are patterns and no proof of cause: a third of all titles held an AI word.",
+  "works_when": "The title says plainly what the thing does.",
+  "fails_when": "The product is about AI, and the title hides it, which readers notice.",
+  "surface": "communities",
+  "product_types": ["open_source", "desktop_plugin", "browser_extension", "appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "More readers open the post.",
+  "mechanism_check": "The title is under 60 characters and has no word of praise.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://codetrendy.com/blog/show-hn-data-study",
+      "publisher": "CodeTrendy",
+      "source_kind": "measured",
+      "source_date": "2026-10-31",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "under 30 characters 2.6%; says open source 2.1%"
+    }
+  ]
+}

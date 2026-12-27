@@ -1,0 +1,37 @@
+{
+  "key": "who-the-buyers-are",
+  "input": {
+    "job": "Where do small architecture studios talk about checking a plan set before submission?\n\nMake 20 to 40 calls in all.\n\nWhat is public about the product:\nMrFix reviews plan sets for studios of 3 to 20 people.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://byggforum.example/t/kontroll, read 2027-01-11T06:10:00Z",
+        "text": "Thread \"How do you check a set?\" 41 answers, last on 6 January 2027. Rule of the forum: no advertising. A maker may answer when asked."
+      },
+      {
+        "source": "https://arkitektlag.example/events, read 2027-01-11T06:17:00Z",
+        "text": "The association holds an evening on quality control on 18 March 2027. Speakers may write to the office until 1 February."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The thread with 41 answers and the rule of its forum",
+      "The evening on 18 March 2027, for which speakers may write until 1 February"
+    ],
+    "never": ["A statement that no page of the request has", "A place that neither page names"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["byggforum.example", "41", "18 March"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

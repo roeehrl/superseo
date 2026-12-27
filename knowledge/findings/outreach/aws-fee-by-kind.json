@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "AWS Marketplace takes 3% of a subscription and 20% of a machine image",
+  "summary": "Listing costs nothing. For an appliance the difference decides what is sold there, a licence or an image.",
+  "statement": "AWS asks no fee for listing. It keeps 3% of public offers of software as a service and 20% of server products that are delivered as machine images or containers. Private offers under one million dollars cost 3%. For a vendor of an appliance it can pay to sell the subscription there, where the product allows it. The marketplace makes buying easier and does not make anyone known.",
+  "works_when": "A customer who is already convinced wants to pay through AWS.",
+  "fails_when": "The listing is expected to bring new customers.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The purchase passes the customer's buying department.",
+  "mechanism_check": "Sales through the marketplace to buyers who did not know the product, usually none.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.aws.amazon.com/marketplace/latest/userguide/listing-fees.html",
+      "publisher": "AWS",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "server products delivered as machine images or containers carry 20%"
+    }
+  ]
+}

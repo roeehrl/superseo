@@ -1,0 +1,54 @@
+{
+  "key": "store.play_text",
+  "kind": "tactic",
+  "title": "Write the Play title and descriptions as plain use cases",
+  "summary": "Say in plain sentences what the app is used for, inside Play's three length limits. Keyword lists risk a suspension, and Play's own assistants read the text too.",
+  "statement": "Write the title (30 characters), the short description (80) and the full description (4,000) as plain copy that names the uses of the app. The title, the icon and the images hold no ranking word, no price or promotion word and no call to action. Play has no keyword field: it reads these texts. Ask Play and Gemini also summarise the listing and its reviews, so a sentence that states a use serves a search and a summary alike.",
+  "works_when": "Each use the app really has gets a sentence in the words of its users, and the short description says something the full one does not repeat.",
+  "fails_when": "Words are repeated or listed for the search. Google names repeated and irrelevant keywords as a reason for suspension.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": "before_launch",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The store shows the new text or image to a visitor.",
+  "mechanism_check": "The listing is read back and holds the approved fields, within 3 days of the change going live. Then visitors and installs from Play search over 28 days, against the 28 days before.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": ["The service account may edit the listing."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/blog/posts/google-play-discovery-engagement-growth",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2026-10-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"your store listing and user reviews\""
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9859152?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "App name 30 characters, short description 80, full description 4,000"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/9898842?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "no word blocks or keyword lists"
+    }
+  ]
+}

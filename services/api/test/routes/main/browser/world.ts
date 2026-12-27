@@ -13,9 +13,12 @@ import { buildApproval, buildDraft } from '@superseo/testing/builders/draft';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
+import { expect } from 'vitest';
 import type { FetchedPage } from '../../../../src/domain/browser/fetcher.ts';
 import { type RunnerMessage, runnerMessageSchema } from '../../../../src/domain/browser/protocol.ts';
+import { asJob } from '../../../../src/domain/machines/call.ts';
 import { payloadHash } from '../../../../src/domain/release/payload.ts';
+import { forgetStored, type ToForget } from '../../../../src/domain/removals/forget.ts';
 import { readSealingKey, type SealedFor, sealTo } from '../../../../src/domain/secrets/broker/index.ts';
 
 export const site = 'forum.example';
@@ -72,6 +75,39 @@ export async function createBrowserApp(options: TestAppOptions = {}): Promise<Br
   };
   made = await createTestApp({ ...options, ports: { ...options.ports, browser } });
   return Object.assign(made, { web, machines });
+}
+
+const done = new WeakMap<TestApp, number>();
+/**
+ * What the worker does with the `browser.forget` jobs that were queued since the last time. The fake queue keeps a job
+ * whose transaction was undone, and `stays` is then its answer.
+ */
+export async function forgetQueued(app: TestApp): Promise<string[]> {
+  const queued = app.fakes.jobs.of('browser.forget');
+  const { api } = app.main;
+  const parts = { database: api.database, clock: app.clock, ids: api.ids, jobs: api.ports.jobs };
+  const answers: string[] = [];
+  for (const { payload } of queued.slice(done.get(app) ?? 0)) {
+    const { org_id: orgId, ...gone } = payload as unknown as { org_id: string } & ToForget;
+    const where = { server: 'main', orgId, jobKind: 'browser.forget' } as const;
+    answers.push(await forgetStored({ inOrg: (work) => asJob(parts, where, work), ports: api.ports }, gone));
+  }
+  done.set(app, queued.length);
+  return answers;
+}
+
+/** A change whose audit row cannot be written: everything that it did in its transaction is undone. */
+export async function failsAtTheEnd(app: TestApp, operation: string, work: () => Promise<unknown>) {
+  const pool = app.database.pool('superseo_owner');
+  await pool.query(`create function public.fail_late() returns trigger language plpgsql as $$
+    begin raise exception 'The audit row cannot be written'; end $$`);
+  await pool.query(`create trigger fail_late before insert on audit_log for each row
+    when (new.operation = '${operation}' and new.outcome = 'ok') execute function public.fail_late()`);
+  try {
+    await expect(work()).rejects.toThrow();
+  } finally {
+    await pool.query('drop function public.fail_late() cascade');
+  }
 }
 
 /** Puts the switch on, for Codonic alone or for everybody. */

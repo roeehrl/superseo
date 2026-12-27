@@ -4,13 +4,13 @@ import { refuse } from '@superseo/api-contract/ops';
 import type { RecordRef, ReleasePayload, StandingTripKey } from '@superseo/api-contract/ports';
 import type { StandingApprovals } from '@superseo/db';
 import type { Selectable } from 'kysely';
-import { type Desk, follow } from './desk.ts';
+import { type Act, follow } from './desk.ts';
 import { timesOf } from './payload.ts';
 import { type ApprovalRow, cancelRow } from './rows.ts';
 
 export type StandingRow = Selectable<StandingApprovals>;
 
-export async function lockStanding(desk: Desk, id: string): Promise<StandingRow> {
+export async function lockStanding(desk: Act, id: string): Promise<StandingRow> {
   const row = await desk.trx
     .selectFrom('standing_approvals')
     .selectAll()
@@ -27,7 +27,7 @@ export async function lockStanding(desk: Desk, id: string): Promise<StandingRow>
  * Answers how many. A sequence that already wrote to somebody goes on: that yes is part of the history.
  */
 export async function stopUnsent(
-  desk: Desk,
+  desk: Act,
   standingId: string,
   reason: string,
   which: (row: ApprovalRow) => boolean = () => true,
@@ -48,7 +48,7 @@ export async function stopUnsent(
 }
 
 /** After an earlier end was set: what would leave, or go on, past it is outside the scope now. */
-export const stopPastEnd = (desk: Desk, standingId: string, endsAt: Date): Promise<number> =>
+export const stopPastEnd = (desk: Act, standingId: string, endsAt: Date): Promise<number> =>
   stopUnsent(desk, standingId, 'Its standing approval now ends before it', ({ leaves_at, payload }) => {
     const last = timesOf(payload as ReleasePayload).ends_at;
     return (leaves_at !== null && leaves_at >= endsAt) || (last !== null && last > endsAt);
@@ -62,7 +62,7 @@ export interface PauseCause {
 }
 
 /** Pauses it, and cancels its unsent items. False when it was not active. */
-export async function pauseItself(desk: Desk, id: string, cause: PauseCause): Promise<boolean> {
+export async function pauseItself(desk: Act, id: string, cause: PauseCause): Promise<boolean> {
   const paused = await follow(desk, 'standing_approvals', id, {
     from: ['active'],
     to: 'paused',
@@ -84,14 +84,14 @@ export async function pauseItself(desk: Desk, id: string, cause: PauseCause): Pr
   return true;
 }
 
-export const tripIt = (desk: Desk, id: string, trip: StandingTripKey, record: RecordRef): Promise<boolean> =>
+export const tripIt = (desk: Act, id: string, trip: StandingTripKey, record: RecordRef): Promise<boolean> =>
   pauseItself(desk, id, { trip, record, reason: standingTripRule(trip).what });
 
 /**
  * The rule of its place was tightened while it was paused already. It stays paused, and from now on a person
  * has to read this change before it is resumed, whatever paused it and whatever they read before.
  */
-export async function noteRuleChange(desk: Desk, id: string, record: RecordRef): Promise<void> {
+export async function noteRuleChange(desk: Act, id: string, record: RecordRef): Promise<void> {
   const row = await lockStanding(desk, id);
   if (row.state !== 'paused') return;
   const { what } = standingTripRule('rule_changed');
@@ -113,7 +113,7 @@ export async function noteRuleChange(desk: Desk, id: string, record: RecordRef):
 
 /** Ends it. `replaced_by_id` is the newer one that takes its scope. */
 export async function endItself(
-  desk: Desk,
+  desk: Act,
   id: string,
   why: { reason: string; replaced_by_id?: string },
 ): Promise<boolean> {
@@ -130,7 +130,7 @@ export async function endItself(
 }
 
 /** A model call and a paid source under a standing approval count against its budget. 1 cent is 10,000 micros. */
-export async function spend(desk: Desk, id: string, micros: number): Promise<{ spent: boolean }> {
+export async function spend(desk: Act, id: string, micros: number): Promise<{ spent: boolean }> {
   if (!Number.isSafeInteger(micros) || micros < 0) throw new Error(`Not a cost: ${micros}`);
   const row = await lockStanding(desk, id);
   const part = Number(row.spent_part_micros) + micros;
@@ -149,7 +149,7 @@ export async function spend(desk: Desk, id: string, micros: number): Promise<{ s
 export const budgetSpent = (row: StandingRow): boolean => Number(row.spent_cents) >= Number(row.budget_cents);
 
 /** One more item in a row that failed a check or that the second reader refused. The third pauses it. */
-export async function countOneMiss(desk: Desk, id: string, record: RecordRef): Promise<number> {
+export async function countOneMiss(desk: Act, id: string, record: RecordRef): Promise<number> {
   const row = await desk.trx
     .updateTable('standing_approvals')
     .set((eb) => ({ miss_streak: eb('miss_streak', '+', 1) }))

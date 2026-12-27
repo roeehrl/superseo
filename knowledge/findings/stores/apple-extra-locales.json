@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Each App Store country also searches the keyword fields of further languages",
+  "summary": "The United States store reads nine languages beside American English. A listing in one of them adds a keyword field there too.",
+  "statement": "Apple lists for each storefront the languages that it supports. For the United States these are English and nine others, among them Mexican Spanish, French and Korean. A listing added in a language can be found by its keywords in every country where that language is supported. One tool seller tested that words are not combined across languages, and Apple has not confirmed it.",
+  "works_when": "The added listing is real text in that language, and its field holds words the main one had no room for.",
+  "fails_when": "A phrase is split over two languages in the hope that both halves are combined.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app matches searches by the words of the added keyword field.",
+  "mechanism_check": "App Store search impressions in that storefront over 28 days after the added language went live.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/manage-app-information/localize-app-information",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Users can search for your app using localized keywords in all countries or regions where the App Store supports French.\""
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/app-store-localizations",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "English (US) plus Arabic, Chinese (Simplified), Chinese (Traditional), French, Korean, Portuguese (Brazil), Russian, Spanish (Mexico) and Vietnamese"
+    },
+    {
+      "url": "https://www.apptweak.com/en/aso-blog/how-to-benefit-from-cross-localization-on-the-app-store",
+      "publisher": "AppTweak",
+      "source_kind": "vendor_published",
+      "source_date": "2023-03-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "words are not combined across locales"
+    }
+  ]
+}

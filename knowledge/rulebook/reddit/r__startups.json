@@ -1,0 +1,29 @@
+{
+  "network": "reddit",
+  "community": "r/startups",
+  "name": "r/startups",
+  "url": "https://www.reddit.com/r/startups/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Promotion goes into the pinned thread.",
+      "source_url": "https://citenzo.com/tools/reddit-self-promotion-rules/"
+    }
+  ],
+  "works_there": "The pinned thread for it.",
+  "gets_removed": "A post of its own that promotes.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

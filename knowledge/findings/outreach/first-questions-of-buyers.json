@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Buyers first ask an assistant for a category or for an alternative to a rival",
+  "summary": "33% of first prompts name a category, 31% a competitor and 22% a need. A new category name is something nobody asks for.",
+  "statement": "In G2's survey the first question to an assistant is about a category in 33% of cases, a competitor in 31%, a need in 22%, a system it has to fit in 9% and a budget in 6%. A product that does several jobs is therefore described with the category names that buyers use, one page for each job. An invented category is found by nobody.",
+  "works_when": "The pages use the words of the buyers' own questions.",
+  "fails_when": "The site explains a new word for what the product does. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The product is found under a name that people know.",
+  "mechanism_check": "The panel's questions by category and by rival, and whether the product is named.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.g2.com/g2-2026-ai-search-insight-report",
+      "publisher": "G2",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "first prompts are category-based (33%), competitor-based (31%), requirements-based (22%)"
+    }
+  ]
+}

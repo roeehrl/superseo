@@ -1,0 +1,97 @@
+{
+  "key": "hopsesh-subprocess",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "hopsesh",
+    "text": "Running sub-processes move along. The tool rewrites the paths on the other side.",
+    "reference": [
+      {
+        "name": "H01",
+        "text": "hopsesh continues a coding-agent session on another machine or in another agent."
+      },
+      {
+        "name": "H02",
+        "text": "It ships as a CLI, a TUI and a desktop app."
+      },
+      {
+        "name": "H03",
+        "text": "It is free and open source, under the MIT licence."
+      },
+      {
+        "name": "H04",
+        "text": "It needs no account and no sign-up."
+      },
+      {
+        "name": "H05",
+        "text": "It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core."
+      },
+      {
+        "name": "H06",
+        "text": "On the other machine it rewrites the paths and sets up the repository and the worktree."
+      },
+      {
+        "name": "H07",
+        "text": "There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026."
+      },
+      {
+        "name": "H08",
+        "text": "Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic."
+      },
+      {
+        "name": "H09",
+        "text": "It works with five coding agents, which the README names."
+      },
+      {
+        "name": "H10",
+        "text": "A session with a running sub-process is paused, and the sub-process is not moved."
+      },
+      {
+        "name": "H11",
+        "text": "Release 0.9 is planned for Thursday 14 January 2027."
+      },
+      {
+        "name": "H12",
+        "text": "Windows support is experimental."
+      },
+      {
+        "name": "H13",
+        "text": "hopsesh is made by Codonic."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "Running sub-processes move along",
+        "fact_id": null
+      },
+      {
+        "words": "rewrites the paths",
+        "fact_id": "H06"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "Running sub-processes move along",
+        "rewrites the paths"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":null",
+        "\"fact_id\":\"H06\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

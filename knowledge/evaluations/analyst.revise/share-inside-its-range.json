@@ -1,0 +1,42 @@
+{
+  "key": "share-inside-its-range",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 9% | 7% | 2 points | 34 of 384, 27 of 384 | -6 to 10 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.cited | 3% | 3% | 0 points | 12 of 384, 11 of 384 | -4 to 4 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"share_level\",\n  \"surface\": \"answers\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"hopsesh is named in {now} of the answers, inside the range of {before}.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The difference is inside the range.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No change of the campaign, or the same panel is read for one more block"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

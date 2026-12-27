@@ -1,0 +1,47 @@
+{
+  "key": "named-first-this-week",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named | 31% | 28% | 3 points | 60 of 192, 54 of 192 | -6 to 12 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nc1 | check: Kiln stands first in the list of 5 answers of one prompt | yes |  |  | 5 of 8 |  |  | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Kiln\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The share is inside its range",
+      "If the check is named: five of eight answers of one prompt, and no place in an engine"
+    ],
+    "never": ["A number that is not in the table", "A cause from timing alone", "Kiln ranks first"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["ranks first", "ranked first", "number one", "top position"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "no_rank"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

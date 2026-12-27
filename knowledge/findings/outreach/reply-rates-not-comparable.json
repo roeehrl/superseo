@@ -1,0 +1,63 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Published reply rates run from 0.45% to 4.5%, because each vendor counts another thing",
+  "summary": "One counts people who answered per mail sent, another the median sender, two the average of their users. No rate can be taken as a forecast.",
+  "statement": "For cold mail in 2025 and 2026 one agency reports 0.45% replies, one tool a median of 0.74%, and two tools averages of 3.43% and 4.5%. The first counts human answers per mail, the others per sequence or per sender. All four sell outreach. No source gives figures for small software studios. A studio's own first hundred mails say more.",
+  "works_when": "The own rate is written down with the way it was counted.",
+  "fails_when": "The highest number is put into a plan. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The plan holds a number that can come true.",
+  "mechanism_check": "Human replies divided by people written to, over the first 100.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://belkins.io/blog/cold-email-response-rates",
+      "publisher": "Belkins",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "average 0.45%"
+    },
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "average sequence reply rate 4.5%"
+    },
+    {
+      "url": "https://instantly.ai/cold-email-benchmark-report-2026",
+      "publisher": "Instantly",
+      "source_kind": "vendor_published",
+      "source_date": "2026-01-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "average reply rate 3.43%"
+    },
+    {
+      "url": "https://smartlead.ai/blog/cold-email-benchmarks",
+      "publisher": "Smartlead",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "median reply rate 0.74%"
+    }
+  ]
+}

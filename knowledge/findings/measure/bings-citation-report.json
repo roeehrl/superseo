@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Bing tells site owners for which phrases its AI cited them",
+  "summary": "The report on AI performance shows citations, cited pages and the phrases with which the AI looked. It shows no clicks or places, and no way for programs to read it was found.",
+  "statement": "Since February 2026 Bing's webmaster tools show how often Copilot and Bing's summaries cited a site, which pages, and a sample of the \"grounding queries\". Since June a share of the citations for each such query is given. Microsoft calls it an observation and no ranking. The posts name no interface and no export.",
+  "works_when": "The phrases are read once a month and compared with the titles of the pages.",
+  "fails_when": "They are taken for what people typed. They are the words of the AI, and only a part of them.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Copilot cites the site.",
+  "mechanism_check": "The report shows citations for at least one page.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blogs.bing.com/search/June-2026/New-AI-Visibility-Insights-in-Bing-Webmaster-Tools-Intents-Topics-Citation-Share-Compare",
+      "publisher": "Bing Search Blog",
+      "source_kind": "documented",
+      "source_date": "2026-06-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "an observational metric – not a ranking system or a competitive scoreboard"
+    },
+    {
+      "url": "https://blogs.bing.com/webmaster/February-2026/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview",
+      "publisher": "Bing Webmaster Blog",
+      "source_kind": "documented",
+      "source_date": "2026-02-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Grounding Queries"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "network": "chrome_web_store",
+  "community": null,
+  "name": "Chrome Web Store",
+  "url": "https://chromewebstore.google.com",
+  "hosts": ["chromewebstore.google.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Name of 75 characters and summary of 132, both from the manifest of the package.",
+      "source_url": "https://developer.chrome.com/docs/extensions/reference/manifest"
+    },
+    {
+      "text": "Keyword spam is not allowed, such as “Lists of sites/brands/keywords without substantial added value” and “Unnatural repetition of the same keyword more than 5 times”.",
+      "source_url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements"
+    },
+    {
+      "text": "No testimonials without a name in the description.",
+      "source_url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements"
+    },
+    {
+      "text": "A missing description, icon or screenshot is a reason to reject the item.",
+      "source_url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements"
+    },
+    {
+      "text": "From 1 to 5 screenshots. No claims such as “Editor's Choice” or “Number One”.",
+      "source_url": "https://developer.chrome.com/docs/webstore/best-listing"
+    },
+    {
+      "text": "The privacy section of the dashboard changes in January 2027. After a time of transition every new item and every update needs the address of a privacy policy.",
+      "source_url": "https://developer.chrome.com/blog/cws-updates-dec-2026"
+    }
+  ],
+  "works_there": "One clear purpose in the first sentence of the summary, and screenshots of the extension at work.",
+  "gets_removed": "Repeated keywords, lists of sites, anonymous praise, and claims of a rank.",
+  "fields": {
+    "name": {
+      "characters_most": 75
+    },
+    "summary": {
+      "characters_most": 132
+    },
+    "description": {
+      "rules": [
+        "No keyword more than 5 times without need, no lists of sites, brands or places, no praise without a name"
+      ]
+    },
+    "screenshots": {
+      "count_most": 5
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

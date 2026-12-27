@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Saying that the product is one's own is asked for almost everywhere",
+  "summary": "Bluesky forbids advertising that is not marked, and Reddit has a tag for people with a commercial interest. Hidden promotion is what gets punished most.",
+  "statement": "Bluesky's rules forbid commercial content that is not disclosed. Reddit offers a tag for posts with a commercial intent, and some of its communities ask for the affiliation in the text. One short clause, such as \"I make this\", covers all of these places. No independent data was found on how often open and hidden replies are removed.",
+  "works_when": "The clause stands in the first two sentences.",
+  "fails_when": "The product is recommended as if a stranger had found it.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Readers judge the answer and do not feel tricked.",
+  "mechanism_check": "Every reply that names the product says who wrote it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://bsky.social/about/support/community-guidelines",
+      "publisher": "Bluesky",
+      "source_kind": "documented",
+      "source_date": "2025-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Do not post undisclosed commercial content, sponsored material, or advertising\""
+    },
+    {
+      "url": "https://support.reddithelp.com/hc/en-us/articles/23972085214484-What-s-a-brand-affiliate-tag",
+      "publisher": "Reddit Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"who need to identify their posts or comments as incentivized or having commercial intent\""
+    }
+  ]
+}

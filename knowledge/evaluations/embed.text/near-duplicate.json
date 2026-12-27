@@ -1,0 +1,186 @@
+[
+  {
+    "key": "duplicate-one-word-changed",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Pad turns an iPad into a pen tablet for a Mac or a PC, with pressure.",
+        "Pad turns your iPad into a pen tablet for a Mac or PC, with pressure."
+      ],
+      "far": "Kiln keeps the firing log and the bookings of a shared pottery studio."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-order-of-sentences",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "The app is free. The computer needs a host app, which you download from our site.",
+        "You download the host app for the computer from our site. The app itself is free."
+      ],
+      "far": "The app shows tide tables for 30 days without a connection."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-with-a-greeting",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "If the strokes stop, try the cable: USB is steadier where the Wi-Fi is busy.",
+        "Hi there! If your strokes stop, try the cable. USB is steadier where the Wi-Fi is busy. Good luck!"
+      ],
+      "far": "If the build stops, look at the references between your YAML files."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-shortened",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "hopsesh continues a coding-agent session on another machine. It rewrites the paths and sets up the repository and the worktree there.",
+        "hopsesh continues a coding-agent session on another machine, with the paths rewritten and the worktree set up."
+      ],
+      "far": "A conference moves its sessions to other rooms, and the speakers get a new programme."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-numbers-in-words",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "A first review of a 40-sheet set takes about 12 minutes.",
+        "A first review of a set of forty sheets takes about twelve minutes."
+      ],
+      "far": "A first firing of a new kiln takes about twelve hours."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-spelling",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Our colour profiles are organised by programme.",
+        "Our color profiles are organized by program."
+      ],
+      "far": "Our tide tables are sorted by harbour."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-typing-errors",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Groups are kept on the computer and do not sync to another one.",
+        "Groups are kept on teh computer and dont sync to an other one"
+      ],
+      "far": "Mail is filtered on the box and does not leave the office."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "duplicate-product-swapped-subject",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Post in a small forum at the time when its members are awake, and stay to answer.",
+        "Post in a small forum when its members are awake and stay around to answer them."
+      ],
+      "far": "Ask for a review after the third time a person has used the app."
+    },
+    "expected": {
+      "group": "near-duplicate",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

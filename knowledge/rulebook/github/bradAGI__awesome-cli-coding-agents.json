@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "bradAGI/awesome-cli-coding-agents",
+  "name": "Awesome CLI Coding Agents",
+  "url": "https://github.com/bradAGI/awesome-cli-coding-agents",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It has an interface for the terminal, and can read and write code or run commands by itself.",
+      "source_url": "https://github.com/bradAGI/awesome-cli-coding-agents"
+    },
+    {
+      "text": "The link leads to a project that is alive.",
+      "source_url": "https://github.com/bradAGI/awesome-cli-coding-agents"
+    },
+    {
+      "text": "Name, link, number of stars, and one or two lines on what it does and for whom, in the order of the stars.",
+      "source_url": "https://github.com/bradAGI/awesome-cli-coding-agents"
+    }
+  ],
+  "works_there": "A coding agent for the terminal, in its place by stars.",
+  "gets_removed": "Tools that only work inside an editor.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

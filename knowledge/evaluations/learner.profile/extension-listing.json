@@ -1,0 +1,58 @@
+{
+  "key": "extension-listing",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Tabfold\",\n \"type\": null,\n \"site\": \"tabfold.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0005-4000-8000-000000000001\",\n  \"address\": \"https://webstore.example/detail/tabfold\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://webstore.example/detail/tabfold (source 50c00000-0005-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Tabfold. Fold your open tabs into named groups.\nOffered by Larkfield Tools. Version 1.6.2. Size 214 KB.\nFree. No account. Runs in Chrome and in Edge.\nGroups stay in the storage of this browser on this computer. They do not sync.\nPermissions: tabs, storage.\nPrivacy: the developer says that no data is collected."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "browser_extension",
+    "holds": ["Each claim has its source and the place there", "That groups do not sync"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "browser_extension"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["sync", "storage"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["free"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0005-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

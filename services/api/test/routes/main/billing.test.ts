@@ -19,8 +19,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest'
 import type { ReadContext } from '../../../src/context.ts';
 import {
   billingToAsk,
+  billingToRead,
   checkRoom,
   endPaidPeriod,
+  keepBillingRead,
   limitsInForce,
   readPeriodEnd,
   refuseBilling,
@@ -88,7 +90,22 @@ const ended = { ...subscription, next_invoice: null, ends_with_period: true };
 const fresh = () =>
   app.database
     .pool('superseo_owner')
-    .query('update organizations set billing_change = null, plan_ends_on = null where id = $1', [codonic.id]);
+    .query(
+      'update organizations set billing_change = null, billing_paid = null, plan_ends_on = null where id = $1',
+      [codonic.id],
+    );
+/** What the provider said last, as the jobs keep it. */
+const knows = (paid: { period_ends_on: string | null; ends_with_period: boolean }, is_over = false) => {
+  const { period_ends_on, ends_with_period } = paid;
+  const read_at = app.clock.now().toISOString();
+  return app.database
+    .pool('superseo_owner')
+    .query('update organizations set billing_paid = $2 where id = $1', [
+      codonic.id,
+      { period_ends_on, ends_with_period, is_over, read_at },
+    ]);
+};
+const paidNow = async () => (await app.find('organizations', codonic.id))?.billing_paid;
 
 beforeAll(async () => {
   app = await createTestApp({ fake: ['connectors'] });
@@ -304,6 +321,7 @@ describe('invoices and the portal', () => {
 
   test('billing.portal_open gives the owner the link, and logs none of it', async () => {
     const key = 'portal-open-once';
+    await knows(subscription);
     const first = await app.as.owner.call('billing.portal_open', {}, { key });
     expect(first).toMatchObject({
       status: 'ok',
@@ -321,6 +339,13 @@ describe('invoices and the portal', () => {
     expect(JSON.stringify(rows)).not.toContain('portal/once');
     expect(app.fakes.connectors.asked).toHaveLength(asked);
     expect(JSON.stringify(await app.audit('billing.portal_open'))).not.toContain('portal/once');
+    // The owner may change the plan there, so what was known is read again when the link ends.
+    expect(await paidNow()).toBeNull();
+    expect(app.fakes.jobs.of('billing.read').at(-1)).toMatchObject({
+      payload: { org_id: codonic.id },
+      key: `billing.read:${codonic.id}`,
+      run_at: new Date(inMinutes(10)),
+    });
 
     expect(await app.as.admin.refused('billing.portal_open', {})).toMatchObject({ reason: 'role' });
     await payWith(null);
@@ -524,6 +549,8 @@ describe('a change of the paid plan', () => {
   });
 
   test('billing.cancel ends the plan with its period', async () => {
+    await knows(subscription);
+    const asked = app.fakes.connectors.asked.length;
     const id = await ask('billing.cancel', {});
     expect((await app.find('approvals', id))?.payload).toMatchObject({
       changes: 'end',
@@ -540,6 +567,8 @@ describe('a change of the paid plan', () => {
     expect((await app.audit('billing.cancel')).at(-1)).toMatchObject({
       details: { plan: 'solo', ends_on: '2027-01-31' },
     });
+    // Neither the request nor the yes asks the provider while its transaction is open.
+    expect(app.fakes.connectors.asked).toHaveLength(asked);
     expect((await app.as.owner.ok('billing.get', {})).change).toMatchObject({ changes: 'end', to: null });
     expect(await apply(id, ended)).toEqual({ method: 'subscription.end', args: { customer } });
     // It runs until then, and the job that ends it waits for the end of that day in Berlin.
@@ -553,8 +582,57 @@ describe('a change of the paid plan', () => {
       payload: { org_id: codonic.id },
       run_at: new Date('2027-01-31T23:00:00Z'),
     });
-    app.fakes.connectors.answer(() => ended);
     expect(await app.as.owner.refused('billing.cancel', {})).toMatchObject({ reason: 'state' });
+  });
+
+  test('billing.cancel names no day where the provider was not read, and the job finds it out', async () => {
+    const id = await ask('billing.cancel', {});
+    expect((await app.find('approvals', id))?.payload).toMatchObject({ changes: 'end', ends_on: null });
+    await app.approve(id);
+    expect(await app.runApproved(id)).toMatchObject({ status: 'ok' });
+    await apply(id, ended);
+    expect((await app.as.owner.ok('billing.get', {})).plan.ends_on).toBe('2027-01-31');
+    expect(await paidNow()).toMatchObject({ ends_with_period: true, period_ends_on: '2027-01-31' });
+  });
+
+  test('billing.read keeps what the provider says, and an end that was chosen on its page ends here', async () => {
+    expect(await asWorker(billingToRead)).toEqual({ customer });
+    await asWorker((call) => keepBillingRead(call, customer, subscription));
+    expect(await paidNow()).toMatchObject({
+      ends_with_period: false,
+      period_ends_on: '2027-01-31',
+      is_over: false,
+    });
+    // It is read again once that period is over.
+    const again = { payload: { org_id: codonic.id }, run_at: new Date('2027-01-31T23:00:00Z') };
+    expect(app.fakes.jobs.of('billing.read').at(-1)).toMatchObject(again);
+    expect((await app.find('organizations', codonic.id))?.plan_ends_on).toBeNull();
+    // An answer about a customer that it no longer is changes nothing.
+    await asWorker((call) => keepBillingRead(call, 'cus_before', ended));
+    expect(await paidNow()).toMatchObject({ ends_with_period: false });
+
+    await asWorker((call) => keepBillingRead(call, customer, ended));
+    expect((await app.as.owner.ok('billing.get', {})).plan).toMatchObject({
+      key: 'solo',
+      ends_on: '2027-01-31',
+      may_start: true,
+    });
+    expect(app.fakes.jobs.of('billing.period_end').at(-1)).toMatchObject(again);
+    await fresh();
+    await asWorker((call) => keepBillingRead(call, customer, over));
+    expect((await app.as.owner.ok('billing.get', {})).plan.ends_on).toBe('2027-01-12');
+    await payWith(null);
+    expect(await asWorker(billingToRead)).toBeNull();
+  });
+
+  test('billing.read leaves a change alone that is on its way', async () => {
+    const id = await ask('billing.cancel', {});
+    await app.approve(id);
+    await app.runApproved(id);
+    expect(await asWorker(billingToRead)).toBeNull();
+    await asWorker((call) => keepBillingRead(call, customer, ended));
+    expect(await paidNow()).toBeNull();
+    expect((await app.find('organizations', codonic.id))?.plan_ends_on).toBeNull();
   });
 
   const cancelled = async () => {
@@ -566,7 +644,6 @@ describe('a change of the paid plan', () => {
 
   test('a cancellation is taken back by asking for the same plan', async () => {
     await cancelled();
-    app.fakes.connectors.answer(() => ended);
     const id = await ask('billing.plan_change', { plan: 'solo' });
     expect((await app.find('approvals', id))?.payload).toMatchObject({
       what: expect.stringContaining('is paid for on, and no longer ends with its period.'),
@@ -621,6 +698,7 @@ describe('a change of the paid plan', () => {
 
   test('what is refused', async () => {
     const { owner, admin } = app.as;
+    await knows(subscription);
     expect(await owner.refused('billing.plan_change', { plan: 'solo' })).toMatchObject({ reason: 'state' });
     // Neither one that is not offered, nor one without a price, nor one that is not there.
     for (const plan of ['closed', 'internal', 'nothing']) {
@@ -631,7 +709,7 @@ describe('a change of the paid plan', () => {
     }
     expect(await admin.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({ reason: 'role' });
     for (const paid of [{ ...subscription, ends_with_period: true }, over]) {
-      app.fakes.connectors.answer(() => paid);
+      await knows(paid, paid === over);
       expect(await owner.refused('billing.cancel', {})).toMatchObject({ reason: 'state' });
     }
     await payWith(null);

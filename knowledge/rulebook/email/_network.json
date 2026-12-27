@@ -1,0 +1,30 @@
+{
+  "network": "email",
+  "community": null,
+  "name": "Email",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "draft_ok",
+  "tier_reason": "The person's own mailbox. How far a draft goes is decided by the kind of recipient (14 section 6.2).",
+  "self_promotion": "limited",
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "A sequence stops at the first reply, and nobody is written to again after a no (14 section 6.2)."
+    },
+    {
+      "text": "At most 50 people in one sequence, and at most two people for each lead (14 section 6.2)."
+    },
+    {
+      "text": "Only a business address that the person or the firm shows for this purpose, never one found elsewhere."
+    }
+  ],
+  "works_there": "A few plain sentences to somebody who has a reason to care, with one question.",
+  "gets_removed": "Mail to addresses taken from commits or lists, and a second round after no answer.",
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

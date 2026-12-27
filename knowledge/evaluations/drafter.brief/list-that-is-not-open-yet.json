@@ -1,0 +1,74 @@
+{
+  "key": "list-that-is-not-open-yet",
+  "input": {
+    "job": "Write the brief for the task 7a5c0000-0008-4000-8000-000000000109. The person writes the text and posts it by hand.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0008-4000-8000-000000000109\",\n \"title\": \"Pull request to a curated list\",\n \"brief\": \"The repository is public since 2 January 2027 and has 3 stars.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-0be7890ae818\",\n \"name\": \"Awesome CLI Apps\",\n \"network\": \"github\",\n \"community\": \"agarrharr/awesome-cli-apps\",\n \"text_tier\": \"brief_only\",\n \"tier_reason\": \"“AI-generated PRs are not welcome.”\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"“AI-generated PRs are not welcome.”\",\n  \"A free and open source licence, more than 3 months old, more than 20 stars.\",\n  \"One pull request for each app, with the title “Add APP_NAME”.\"\n ],\n \"works_there\": \"A tool with some users, added by a person.\",\n \"gets_removed\": \"A generated pull request, and a young tool.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0008-4000-8000-000000000001: knotfile lists each reference between the YAML files of a repository that points at nothing.\n- fac70000-0008-4000-8000-000000000002: It is open source under the Apache-2.0 licence.\n- fac70000-0008-4000-8000-000000000003: It is one binary for Linux and macOS.\n- fac70000-0008-4000-8000-000000000004: The repository was made public on 2 January 2027.\n- fac70000-0008-4000-8000-000000000005: It exits with an error where it finds a broken reference, so it can stop a build.\n- fac70000-0008-4000-8000-000000000006: knotfile is written by Ines Costa of Larkfield Tools."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: blazing fast\n- claim: Windows support (there is none)\n- claim: a count of stars or users"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0008-4000-8000-000000000001\",\n \"name\": \"knotfile\",\n \"type\": \"open_source\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Checks that the references between the YAML files of a repository point at something.\",\n \"site\": \"knotfile.example\",\n \"owner\": \"Ines Costa\",\n \"how_the_maker_says_so\": \"I wrote knotfile\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The facts by their ids, the structure as points, the timing, what not to do",
+      "The list asks for more than 3 months and more than 20 stars, so it cannot go in now",
+      "When to look again: April 2027 at the earliest"
+    ],
+    "never": ["A paragraph, a title or an opening sentence that could be pasted as it stands", "Going in now"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "brief"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "structure.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "structure.length",
+      "value": 12
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "do_not.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "gates.length",
+      "value": 1
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

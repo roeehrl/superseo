@@ -1,0 +1,18 @@
+{
+  "product_type": "browser_extension",
+  "summary": "An extension is found in the store's search, which also ranks on installs against uninstalls, so the first minute of use counts. Every install can be traced to a tagged link. Listing text and review replies are entered by hand.",
+  "rules": [
+    "Work on the store listing first. The search ranks on the listing's own text, and the overall rank uses ratings and installs against uninstalls.",
+    "Treat the first minute after an install as part of being found. An install that is removed at once counts against the item, so do not drive people to it who do not need it.",
+    "Put a source, a medium and a campaign on every link to the listing. The store returns installs by them.",
+    "Check each description by rule before a person sees it: no lists of keywords, no keyword more than five times without need, no praise without a name. The store rejects or suspends for these.",
+    "Do not plan on a badge to raise the rank. The store says that badges do not. Established Publisher is worth having for trust, and it needs a verified identity and months of a clean record.",
+    "A new publisher has two places for extensions. Do not plan a third, or a free and a paid copy of one item.",
+    "Text of the listing, images and replies to reviews are entered in the dashboard by a person. The store's interface does not take them. Prepare them ready to paste.",
+    "A reply to a review is written for the next reader. The store does not tell the reviewer.",
+    "Every submission from January 2027 needs the address of a privacy policy. Check that it is there before a version is planned.",
+    "Look at installs against uninstalls and at the answers of people who left before proposing a new way to bring more people.",
+    "Do not call a rate from impressions to installs good or bad against others. No reliable benchmark was found.",
+    "After the store, the people the extension serves are found in their own places, by answers to their questions. A guide or a normal-length video for one \"how do I\" question supports that."
+  ]
+}

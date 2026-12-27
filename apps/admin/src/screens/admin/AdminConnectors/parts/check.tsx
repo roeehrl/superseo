@@ -3,7 +3,7 @@ import { ActAnswer } from '@superseo/screens/answer';
 import { type ReadPages, useJobEnd } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Announce, Text } from '@superseo/ui';
-import { type ConnectorList, refresh } from './connector.ts';
+import { type ConnectorList, type Detail, refresh } from './connector.ts';
 
 const { useAct } = screenHooks('AdminConnectors');
 
@@ -19,6 +19,21 @@ export function useCheck(list: ReadPages<ConnectorList>) {
   return { act, ...useJobEnd({ since: asked?.asked_at ?? null, isOpen, records, refresh }) };
 }
 export type Check = ReturnType<typeof useCheck>;
+
+/** A new key, and an app that is on again, have a check run by themselves: what it finds is read when it is there. */
+export function useOwedCheck({ id, is_enabled, key, switched, last_checked_at }: Detail): void {
+  const since = [key.set_at, switched?.at].reduce<string | null>(
+    (latest, at) => (at == null || (latest !== null && latest >= at) ? latest : at),
+    null,
+  );
+  useJobEnd({
+    since,
+    isOpen:
+      is_enabled && key.is_set && since !== null && (last_checked_at === null || last_checked_at < since),
+    records: [{ kind: 'connector', id }],
+    refresh,
+  });
+}
 
 export function CheckNote({ check, label }: { check: Check; label: string }) {
   const { t } = useWords();

@@ -5251,10 +5251,7 @@
                                 "type": "object",
                                 "properties": {
                                   "runner_id": { "type": "string", "format": "uuid" },
-                                  "result": {
-                                    "type": "string",
-                                    "enum": ["removed", "when_back", "out_of_reach"]
-                                  }
+                                  "result": { "type": "string", "enum": ["being_removed", "out_of_reach"] }
                                 },
                                 "required": ["runner_id", "result"],
                                 "additionalProperties": false

@@ -1,0 +1,36 @@
+{
+  "network": "email",
+  "community": "partner",
+  "name": "Email to a partner",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "draft_ok",
+  "tier_reason": "Approved as written, or let go by a standing approval (14 section 6.2).",
+  "self_promotion": "limited",
+  "pacing": {
+    "messages_most": 3,
+    "days_between_messages": {
+      "least": 3,
+      "most": 7
+    }
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "Up to 3 messages of 50 to 80 words, 3 to 7 days apart, all inside about two weeks (14 section 6.2)."
+    }
+  ],
+  "works_there": "What their customers gain, and what the first step is.",
+  "gets_removed": "Terms and prices in the first message.",
+  "fields": {
+    "body": {
+      "words_most": 80
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

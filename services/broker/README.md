@@ -37,6 +37,22 @@ vouches for the new key with the old one, and a runner that dials in keeps the n
 it starts again, so give it the new list too. Take the old key out when every runner has been online since. A runner
 that missed the change says that it knows no key for passes, and is enrolled again.
 
+## A scene of a capture plan
+
+`asset.capture_start` opens a session that records (chapter 11 section 5.5). The API gives the broker the address of
+the scene and one file for each size and language. The Operator works the scene once for each of them, in that order:
+
+- A take begins when the address of the scene is opened. Opening it again ends the take and begins the next one, in a
+  browser that remembers nothing, with the size, the scale and the language of that file.
+- A picture is the page at the end of its take. Where the script takes its last still in the middle of the scene, it is
+  the last page that was looked at with the step `look`.
+- A video holds the steps and a second after each, and none of the time in which the Operator thinks. Where the plan
+  says how long the scene is, the video is as long.
+- The last take ends when the session is closed as finished. One that was stopped or that failed gives no half take, and
+  the files that did not come are marked as failed.
+
+This is in the cloud alone, and needs `ffmpeg`, which is in the image.
+
 ## The images
 
 Built from the root of the repository. `RELEASE` is part of the image.

@@ -23,11 +23,17 @@ export async function runSeeds(options: {
   connectionString: string;
   clock: Pick<Clock, 'now'>;
   directory?: string;
+  /**
+   * Skips the files whose number is this or higher. The tests of the API pass it to leave out the day-one
+   * data (60 and up), whose rows would stand beside their own. A deploy never passes it.
+   */
+  before?: number;
 }): Promise<string[]> {
   const directory = options.directory ?? seedDirectory;
+  const before = options.before ?? Number.POSITIVE_INFINITY;
   const names = existsSync(directory)
     ? readdirSync(directory)
-        .filter((file) => /^\d+_.+\.ts$/.test(file))
+        .filter((file) => /^\d+_.+\.ts$/.test(file) && Number.parseInt(file, 10) < before)
         .sort()
     : [];
   const seeds: Seed[] = [];

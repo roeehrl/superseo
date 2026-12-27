@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Ask Play and Gemini sum up a listing and its reviews for the searcher",
+  "summary": "Since 2026 people describe a need to Ask Play or Gemini and get apps with a summary. It is made from the listing and from user reviews.",
+  "statement": "Google opened Ask Play, app discovery in Gemini and Play Shorts in 2026. Ask Play compares apps side by side and sums up the listing and the user reviews. So a sentence that states a use, a limit or a price is read by a person and by an assistant. No text is ever addressed to the model: a list of keywords gives it nothing to sum up.",
+  "works_when": "The full description answers the questions that people ask before they install.",
+  "fails_when": "The listing praises the app and states no fact that could be quoted.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The summary of the app says what the fact sheet says.",
+  "mechanism_check": "Ask Play is asked for the need and for the app, and its summary is compared with the fact sheet.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/blog/posts/google-play-discovery-engagement-growth",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2026-10-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"your store listing and user reviews\""
+    },
+    {
+      "url": "https://developer.android.com/blog/posts/i-o-2026-what-s-new-in-google-play",
+      "publisher": "Android Developers Blog",
+      "source_kind": "documented",
+      "source_date": "2026-05-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "app discovery in the Gemini app"
+    }
+  ]
+}

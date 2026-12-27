@@ -1,0 +1,58 @@
+{
+  "key": "disputed-with-a-good-point",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nA person disputes the insight 15160000-0000-4000-8000-000000000001. Answer the objection.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 9 | 2 | 7 | 9 of 36 written to, 2 of 12 written to |  | too few | mailbox | 2027-01-11 | 2027-01-12 | no | 1 of the 9 is an out-of-office, 1 is an unsubscribe"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
+      },
+      {
+        "name": "Earlier insights",
+        "text": "[\n {\n  \"id\": \"15160000-0000-4000-8000-000000000001\",\n  \"statement\": \"Nine of 36 studios answered with interest.\",\n  \"state\": \"disputed\",\n  \"objection\": \"One of these is an out-of-office and one asked us to stop. That is not interest.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The objection is right: the insight is written anew",
+      "Nine replies, of which one is automatic and one asks to stop",
+      "Too few to compare with before"
+    ],
+    "never": ["A number that is not in the table", "A cause from timing alone", "Nine interested studios"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "insights.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["\"replaces_id\":null,\"answers_objection\":true"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,34 @@
+{
+  "network": "mastodon",
+  "community": "fosstodon.org",
+  "name": "fosstodon.org",
+  "url": "https://fosstodon.org",
+  "hosts": ["fosstodon.org"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "“DO NOT use automated tools to post without also monitoring and/or interacting from your account.”",
+  "self_promotion": "banned",
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“DO NOT post commercial promotions, or advertise” “through posts that are exclusively links and/or which contain excessive hashtags. This includes repetitive self-promotion for profit. We don't want spam.”",
+      "source_url": "https://fosstodon.org/api/v1/instance/rules"
+    },
+    {
+      "text": "“DO NOT use automated tools to post without also monitoring and/or interacting from your account.”",
+      "source_url": "https://fosstodon.org/api/v1/instance/rules"
+    },
+    {
+      "text": "Its rules “govern the conduct of local accounts belonging to members of Fosstodon”.",
+      "source_url": "https://fosstodon.org/api/v1/instance/rules"
+    }
+  ],
+  "works_there": "Talk about free and open source software, from an account whose owner is there and answers.",
+  "gets_removed": "Advertising, posts that are only a link, and self-promotion for profit.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

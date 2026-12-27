@@ -285,12 +285,12 @@ export const vaultEntrySchema = z.strictObject({
 });
 
 /**
- * What became of something that is on a runner's machine. `removed`: the machine was told and has done it.
- * `when_back`: it is off, and does it when it connects again. `out_of_reach`: the runner was revoked and is let
- * in no more, so what is left on that machine has to be deleted there by hand. Null: nothing of it was on a
- * runner's machine.
+ * What becomes of something that is on a runner's machine. `being_removed`: the machine is told once this change is
+ * kept, and one that is off does it when it connects again. `out_of_reach`: the runner was revoked and is let in no
+ * more, so what is left on that machine has to be deleted there by hand. Null: nothing of it was on a runner's
+ * machine.
  */
-const onRunnerSchema = z.enum(['removed', 'when_back', 'out_of_reach']).nullable();
+export const onRunnerSchema = z.enum(['being_removed', 'out_of_reach']);
 
 /** An account's sign-in in one place. It is never copied or moved to another. */
 export const browserProfileSchema = z.strictObject({
@@ -554,7 +554,7 @@ export default mainContracts('browser', {
   }),
   'browser.recording_delete': operation({
     input: z.strictObject({ recording_id: idSchema }),
-    output: recordingRowSchema.extend({ on_runner: onRunnerSchema }),
+    output: recordingRowSchema.extend({ on_runner: onRunnerSchema.nullable() }),
   }),
   'browser.vault_list': operation({
     input: z.strictObject({
@@ -589,7 +589,7 @@ export default mainContracts('browser', {
       vault_entry_id: idSchema,
       account_id: idSchema,
       label: z.string(),
-      on_runner: onRunnerSchema,
+      on_runner: onRunnerSchema.nullable(),
     }),
   }),
   'browser.profile_list': operation({
@@ -605,7 +605,7 @@ export default mainContracts('browser', {
   'browser.profile_reset': operation({
     input: z.strictObject({ profile_id: idSchema }),
     output: browserProfileSchema.extend({
-      on_runner: onRunnerSchema,
+      on_runner: onRunnerSchema.nullable(),
       /** The task under which a person signs in again. Null while no product could hold it. */
       task_id: idSchema.nullable(),
     }),

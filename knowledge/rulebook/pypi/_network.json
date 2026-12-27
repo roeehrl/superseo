@@ -1,0 +1,25 @@
+{
+  "network": "pypi",
+  "community": null,
+  "name": "PyPI",
+  "url": "https://pypi.org",
+  "hosts": ["pypi.org"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "No bulk promotion, and no package whose main purpose is advertising.",
+      "source_url": "https://policies.python.org/pypi.org/Acceptable-Use-Policy/"
+    }
+  ],
+  "works_there": "A description that shows the install line and a first example.",
+  "gets_removed": "A package that is there to advertise.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

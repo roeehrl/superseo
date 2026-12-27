@@ -3,26 +3,29 @@
  *
  * The link is on a host of the organization that points at the platform, and the edge hands `/<tag>` of such a host
  * over as `/l/<tag>`. The day is counted and nothing about the visitor is kept.
+ *
+ * A link that was retired and one that never was are answered in the same words after the same one question.
  */
+import type { RateTaken } from '@superseo/api-contract/ports';
 import { sql } from 'kysely';
 import { type Api, definePlugin } from '../../wiring/define.ts';
-import { dayOf } from '../machines/side-fields.ts';
+
+/** Of one network address, which a whole office can share. */
+const limit = { name: 'short links', amount: 240, per_ms: 60_000 };
 
 /** What fetches an address without a reader: previews of a chat, crawlers, and programs. */
 const programs =
   /bot|crawl|spider|slurp|preview|fetch|scan|monitor|facebookexternalhit|embedly|whatsapp|telegram|skype|curl|wget|python|java\/|go-http|node|axios|okhttp|headless|lighthouse/i;
 
 interface Visit {
-  readonly method: string;
   readonly headers: Readonly<Record<string, string | string[] | undefined>>;
 }
 
 /** Judged by what the visit says of itself. A program that calls itself a browser counts as a reader. */
-export function isAutomatic({ method, headers }: Visit): boolean {
+export function isAutomatic({ headers }: Visit): boolean {
   const agent = headers['user-agent'];
   const purpose = [headers.purpose, headers['sec-purpose'], headers['x-moz']].flat().join(' ');
   return (
-    method === 'HEAD' ||
     typeof agent !== 'string' ||
     agent.trim() === '' ||
     programs.test(agent) ||
@@ -30,20 +33,26 @@ export function isAutomatic({ method, headers }: Visit): boolean {
   );
 }
 
-/** Answers where the visitor goes. Null: there is no such link, or it was retired. */
-async function follow(api: Api, host: string, code: string, isByProgram: boolean): Promise<string | null> {
+/**
+ * Answers where the visitor goes. Null: there is no such link, or it was retired. `visit` is null for whoever only
+ * asks where a link leads, which is no click.
+ */
+async function follow(api: Api, host: string, code: string, visit: Visit | null): Promise<string | null> {
   const { rows } = await api.database.transaction({ kind: 'job', app: 'app' }, (trx) =>
     sql<{ org_id: string; link_id: string; redirect_to: string; retired_at: Date | null }>`
       select * from app.short_link(${host}, ${code})`.execute(trx),
   );
   const [link] = rows;
   if (link === undefined || link.retired_at !== null) return null;
+  if (visit === null) return link.redirect_to;
   const { org_id, link_id } = link;
   try {
     await api.database.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
       sql`insert into link_clicks (org_id, product_id, link_id, day, clicks, clicks_automatic)
-        select l.org_id, l.product_id, l.id, ${dayOf(api.clock.now())}::date, 1, ${isByProgram ? 1 : 0}
-        from links l where l.org_id = ${org_id} and l.id = ${link_id} and l.product_id is not null
+        select l.org_id, l.product_id, l.id,
+          (${api.clock.now()}::timestamptz at time zone o.time_zone)::date, 1, ${isAutomatic(visit) ? 1 : 0}
+        from links l join organizations o on o.id = l.org_id
+        where l.org_id = ${org_id} and l.id = ${link_id} and l.product_id is not null
         on conflict (org_id, link_id, day) do update set clicks = link_clicks.clicks + 1,
           clicks_automatic = link_clicks.clicks_automatic + excluded.clicks_automatic`.execute(trx),
     );
@@ -57,11 +66,27 @@ async function follow(api: Api, host: string, code: string, isByProgram: boolean
 export default definePlugin({
   routes: ['short_link'],
   async register(app, api) {
+    /** The visitor gets where they were going while Redis is away. */
+    const take = (who: string): Promise<RateTaken> =>
+      api.ports.rates.take(limit, who).catch((error: unknown) => {
+        api.log.error({ error }, 'The limit of the short links could not be read');
+        return { ok: true };
+      });
+
     app.route<{ Params: { code: string } }>({
       method: ['GET', 'HEAD'],
       url: '/l/:code',
       async handler(request, reply) {
-        const to = await follow(api, request.hostname, request.params.code, isAutomatic(request));
+        const taken = await take(request.ip);
+        if (!taken.ok) {
+          return reply
+            .code(429)
+            .header('retry-after', taken.retry_at.toUTCString())
+            .type('text/plain; charset=utf-8')
+            .send('Too many links were opened at once. Open it again in a minute.');
+        }
+        const visit = request.method === 'HEAD' ? null : request;
+        const to = await follow(api, request.hostname, request.params.code, visit);
         if (to === null) {
           return reply.code(404).type('text/plain; charset=utf-8').send('This link leads nowhere any more.');
         }

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "G2 now owns four review sites that give 65% of the review pages AI answers cite",
+  "summary": "It announced the purchase of Capterra, Software Advice and GetApp in January 2026. Gartner Peer Insights had 18% and TrustRadius 6%.",
+  "statement": "G2 announced on 29 January 2026 that it would buy Capterra, Software Advice and GetApp from Gartner. In December 2026 an agency put 113 questions on business software to five AI services: of the review pages they cited, 65% belonged to these four sites, 18% to Gartner Peer Insights and 6% to TrustRadius. Review sites stood in 84% of the answers on \"best reviews\" and in 18% of those on \"which is best\".",
+  "works_when": "The free profiles on G2 and Capterra are complete and alike.",
+  "fails_when": "Money goes into five review sites before there are ten reviews.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "An assistant that looks for reviews finds the product.",
+  "mechanism_check": "Review pages of the product that are cited in the answer panel.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://company.g2.com/news/g2-acquires-capterra-software-advice-getapp",
+      "publisher": "G2",
+      "source_kind": "documented",
+      "source_date": "2026-01-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "would acquire Capterra, Software Advice and GetApp from Gartner"
+    },
+    {
+      "url": "https://www.marketscale.com/industries/marketing-tech/study-g2s-sites-take-65-of-the-b2b-review-site-pages-ai-apps-cite",
+      "publisher": "MarketScale",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "took 65% of those, Gartner Peer Insights 18%, TrustRadius 6%"
+    }
+  ]
+}

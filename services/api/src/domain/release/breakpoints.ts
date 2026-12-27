@@ -153,8 +153,8 @@ async function isNewVenue(trx: Trx, orgId: string, act: Act): Promise<boolean> {
   return placed === undefined;
 }
 
-/** Beside a release, what uses an account. To pause it, rename it or approve its scope is no use of it. */
-const accountActs = new Set(['browser.session_open', 'browser.act']);
+/** Beside a release, what uses an account or plans its use. To pause it, rename it or approve its scope is neither. */
+const accountActs = new Set([...placeActs, 'browser.session_open', 'browser.act']);
 
 async function isNewAccount(trx: Trx, orgId: string, act: Act): Promise<boolean> {
   if (act.item === null && !accountActs.has(act.operation)) return false;

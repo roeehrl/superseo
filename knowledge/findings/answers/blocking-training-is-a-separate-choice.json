@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Keeping a site out of training does not take it out of ChatGPT's search",
+  "summary": "`GPTBot` and `OAI-SearchBot` follow separate rules. Whoever wants to be cited and not trained on blocks the first and allows the second.",
+  "statement": "OpenAI handles its training crawler by a name of its own, independent of the one for search. A site that shuts out the search crawler is not shown in ChatGPT's search answers, apart from plain links to it. Where both are allowed, OpenAI may use one visit for both purposes.",
+  "works_when": "The owner has decided on training as a question of its own, and wrote down why.",
+  "fails_when": "It is expected that a training block works backwards. It counts for later visits, and nothing in the document promises more.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The two names have different rules.",
+  "mechanism_check": "robots.txt names `OAI-SearchBot` as allowed, whatever it says of `GPTBot`.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "may use the results of one crawl for both purposes"
+    }
+  ]
+}

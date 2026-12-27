@@ -1,0 +1,63 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "AI companies send three kinds of visitors to a site, and each is allowed apart",
+  "summary": "One crawler collects for training, one builds the search index, and one fetches a page because a user asked. Only the search crawler decides whether a site can be found in the answers.",
+  "statement": "OpenAI, Anthropic, Perplexity and Meta name separate agents. For search these are `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot` and `Meta-WebIndexer`. For training they are `GPTBot`, `ClaudeBot` and `Meta-ExternalAgent`. Perplexity says that it does not crawl for training. Each name is a line of its own in robots.txt.",
+  "works_when": "The site decides on each role by itself: found in answers, used for training, opened for a user.",
+  "fails_when": "One rule blocks \"all AI bots\", which takes the site out of the answers as well.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The search crawlers may read the site.",
+  "mechanism_check": "robots.txt allows each of the search agents, and the server's log shows their visits answered with 200.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers",
+      "publisher": "Meta for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "allowing Meta-WebIndexer in your robots.txt file helps us cite and link to your content in Meta's AI products"
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is used to surface websites in search results in ChatGPT's search features"
+    },
+    {
+      "url": "https://docs.perplexity.ai/guides/bots",
+      "publisher": "Perplexity",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is designed to surface and link websites in search results on Perplexity"
+    },
+    {
+      "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+      "publisher": "Anthropic Help Center",
+      "source_kind": "documented",
+      "source_date": "2026-11-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "prevents indexing your content for search, which may reduce visibility and accuracy in user search results"
+    }
+  ]
+}

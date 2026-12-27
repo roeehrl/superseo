@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Buyers of learning software also use directories, ranked lists and awards of their trade",
+  "summary": "A trade publisher names search, assistants, directories, reviews and peers. An award entry of one group cost 795 dollars in 2026.",
+  "statement": "A publisher for the learning trade, which sells directory places itself, lists how HR and training buyers find vendors: search, AI assistants, directories, ranked lists, reviews, journals and peers. There are analysts and awards of the trade besides. One group took 795 dollars for each entry in 2026. No survey says how much these places weigh against advice from peers.",
+  "works_when": "The free profiles are complete, and one award that buyers know is tried.",
+  "fails_when": "Every award with a fee is entered.",
+  "surface": "outreach",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The product stands on the lists that a buyer goes through.",
+  "mechanism_check": "Talks in which the buyer names a list or an award.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brandonhall.com/brandon-hall-group-opens-entries-for-2026-excellence-in-technology-and-education-technology-awards/",
+      "publisher": "Brandon Hall Group",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "cost 795 USD per entry"
+    },
+    {
+      "url": "https://elearningindustry.com/vendor-discovery-how-are-ld-hr-buyers-actually-discovering-and-shortlisting-vendors-now",
+      "publisher": "eLearning Industry",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "88% of buyers ranked vendors before contacting sellers"
+    }
+  ]
+}

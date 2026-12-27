@@ -576,7 +576,8 @@ wrote the text, so with one alone nothing leaves under a standing approval.
 
 **The applications of 1.5 to 1.7.** In the admin app open Connectors. Open each application, "Set the key", and paste its parts by the names of
 part 1. Only you can, after a fresh sign-in, and no page shows a key again. "Save the key and check" saves it. You see "Answering" at each after the check.
-Set a second time, all parts of an application are given again and not only the one that changed.
+A part that the page
+refuses by its name is a fault of that release: leave the part out, save the rest, and report it. Without `webhook_secret` everything of GitHub works but its notices. Set a second time, all parts of an application are given again and not only the one that changed.
 
 **Where the prices of an answer engine's API are needed**, before one is sampled by API: it is the row `sample.api_call_prices` of
 `platform_settings`, in millionths of a dollar for one call, from the engine's own price page. No screen sets it. Without it the estimate

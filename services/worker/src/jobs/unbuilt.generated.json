@@ -1,1 +1,1 @@
-["send.sequence_message", "mail.check_sending"]
+["connection.end_access", "browser.forget", "billing.read"]

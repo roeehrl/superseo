@@ -1,0 +1,26 @@
+{
+  "network": "facebook_groups",
+  "community": null,
+  "name": "Facebook groups",
+  "url": "https://www.facebook.com/groups",
+  "hosts": ["facebook.com", "fb.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Each group writes its own rules, so nothing general was read. The design keeps it an assisted draft (13 section 5.4).",
+  "self_promotion": null,
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "The API for groups was removed on 22 April 2024, so everything there is done by hand.",
+      "source_url": "https://developers.facebook.com/docs/graph-api/changelog/version19.0"
+    }
+  ],
+  "works_there": "A group one takes part in, by the rules its administrators wrote.",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

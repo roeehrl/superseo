@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Three in four developers look at the stars before they use a project",
+  "summary": "In a survey of 791 developers about three quarters said that they consider the star count. It is a first look and says little about use.",
+  "statement": "A study of 2018 asked 791 developers, and about three in four consider the number of stars before they use or contribute to a project. It also found that popular repositories grow in four different patterns. Stars thus work on people as a first sign. They do not count users, and the study is years old.",
+  "works_when": "Stars are read beside downloads, issues from strangers and clones.",
+  "fails_when": "The star count becomes the aim of a campaign.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A visitor who sees some stars reads on.",
+  "mechanism_check": "Clones and downloads over 28 days, read beside the stars.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/1811.07643",
+      "publisher": "Journal of Systems and Software",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "three in four consider the number of stars before using or contributing to a project"
+    }
+  ]
+}

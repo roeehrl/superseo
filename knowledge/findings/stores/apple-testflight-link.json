@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A public TestFlight link takes up to 10,000 testers",
+  "summary": "Anyone with the link can join the test, builds run for 90 days, and the first build needs a review.",
+  "statement": "TestFlight allows up to 10,000 external testers for an app. A public link can be open to anyone or limited by device and system. A build can be tested for 90 days, and the first one is reviewed by Apple before it goes out. Apple also accepts such a link as supporting material of a featuring nomination.",
+  "works_when": "The app runs well enough to be judged, and somebody reads what testers send.",
+  "fails_when": "The test ends without a word on how to get the released app.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People from outside use the app before it is in the store.",
+  "mechanism_check": "Testers who installed and sessions per build in App Store Connect.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "up to 10,000 external testers per app"
+    }
+  ]
+}

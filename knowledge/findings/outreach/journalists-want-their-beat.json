@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "88% of journalists drop a pitch at once when it is outside their subject",
+  "summary": "They prefer a personal mail of under 200 words, before noon, and one follow-up after 3 to 7 days.",
+  "statement": "A survey of 1,044 journalists in early 2026 found that 88% disregard pitches outside their field at once and 50% those that look like mass mail. In the same publisher's summary of eight years, 69% want under 200 words, 78% want it before noon, and half call one follow-up ideal, most of them after three to seven days. 54% seldom or never answer. The publisher sells software for press work.",
+  "works_when": "The mail names an article of this journalist and what is new for its readers.",
+  "fails_when": "One text goes to every address of a press list. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The journalist sees at once why it came to them.",
+  "mechanism_check": "Each pitch names the journalist's subject and a recent piece.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://media.muckrack.com/documents/State_of_Journalism_2026_1.pdf",
+      "publisher": "Muck Rack",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "88% immediately disregard pitches outside their coverage area ... 69% prefer pitches under 200 words"
+    }
+  ]
+}

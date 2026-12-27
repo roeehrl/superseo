@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The official MCP registry is a source for directories and still a preview",
+  "summary": "No user looks for tools there. Directories and marketplaces take their entries from it, and its data may still be reset.",
+  "statement": "The registry holds a description of each public server and is not meant to be read by assistants directly. It is marked as a preview, and says that changes or a reset of its data may come before it is final. Names are proven through GitHub, a DNS entry or a file on the site.",
+  "works_when": "One entry is kept current there, and the entries of the directories are checked against it.",
+  "fails_when": "It is counted as a channel that brings users by itself.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The entry is there and other directories show it.",
+  "mechanism_check": "A search for the server's name in the registry finds the current version.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://modelcontextprotocol.io/registry/about",
+      "publisher": "MCP Registry documentation",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is not intended to be directly consumed by host applications"
+    }
+  ]
+}

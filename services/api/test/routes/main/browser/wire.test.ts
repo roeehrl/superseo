@@ -15,7 +15,7 @@ import {
   signedInAt,
   signInAgain,
 } from '../../../../src/browser/test/world.ts';
-import { buildSignedIn, change, switchOff, switchOn } from './world.ts';
+import { buildSignedIn, change, forgetQueued, switchOff, switchOn } from './world.ts';
 
 const org_id = codonic.id;
 let live: LiveApp;
@@ -31,7 +31,9 @@ afterEach(async () => {
 
 const reset = async (profile_id: string) => {
   await signInAgain(live);
-  return live.app.as.admin.ok('browser.profile_reset', { profile_id });
+  const answer = await live.app.as.admin.ok('browser.profile_reset', { profile_id });
+  await forgetQueued(live.app);
+  return answer;
 };
 
 async function signIn(account_id: string, runner_id: string | null) {
@@ -94,7 +96,7 @@ describe('a profile that was reset', () => {
       ended_at: live.app.clock.now(),
       end_reason: 'place_lost',
     });
-    expect(await reset(profile.id)).toMatchObject({ on_runner: 'removed' });
+    expect(await reset(profile.id)).toMatchObject({ on_runner: 'being_removed' });
     const id = await signIn(account.id, runner_id);
     await live.until(() => machine.askedFor('session_open').some((asked) => asked.session_id === id));
     const { profile: told } = machine.askedFor('session_open').at(-1) ?? {};

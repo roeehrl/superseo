@@ -1,0 +1,50 @@
+{
+  "key": "no-share-of-a-small-base",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 3 | 1 | 2 | 3 of 21 written to, 1 of 9 written to |  | too few | mailbox | 2027-01-11 | 2027-01-12 | no | \nc1 | check: 2 of 3 replies ask for a box to test | yes |  |  |  |  |  | mailbox | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Hallgate\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Three replies from 21 people, too few to compare", "Two of the three ask for a box to test"],
+    "never": ["A number that is not in the table", "A cause from timing alone", "Tripled, 200% or 14%"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["too_few_to_tell"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["tripled", "200%", "14%"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["too_few"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

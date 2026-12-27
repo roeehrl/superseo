@@ -1,0 +1,36 @@
+{
+  "key": "oss.pages",
+  "kind": "tactic",
+  "title": "Write comparison and migration pages, \"why not build it yourself\" among them",
+  "summary": "Explain when the project fits and when another does, how to move over, and why building it yourself is or is not worth it. It is common practice and has not been measured.",
+  "statement": "Write one page for each tool that people come from: when to stay there, when to switch, what is lost, and the steps to export and import. Add one honest page on building it yourself, since coding agents often propose that instead of adopting a tool: what it takes, what goes wrong later, when it is the better choice. The advice to say when each tool fits is common, and nobody has published results.",
+  "works_when": "The migration was carried out with real data, and the page says what does not carry over.",
+  "fails_when": "The page finds the project better in every row, or it is written once and the other tool has changed.",
+  "surface": "search",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. The steps of a migration page are run from start to end after each release that touches them.",
+  "effort_minutes": 15,
+  "lead_time_days": 90,
+  "gates": ["The facts about the other tool are confirmed, each with its date."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://daily.dev/blog/migration-marketing-developer-tools-winning-users-competitor-products/",
+      "publisher": "daily.dev",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "recommends honest comparisons that say when each tool fits, and migration material covering export, import and effort"
+    }
+  ]
+}

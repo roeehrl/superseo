@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Crawl budget is no concern for a small site",
+  "summary": "Google's guidance on crawl budget is for sites with a million pages, or ten thousand that change every day. Below that, a page that is not indexed has another problem.",
+  "statement": "The guide is meant for sites with more than a million unique pages, or more than 10,000 whose content changes daily. Smaller sites need a current sitemap and a look at the report on indexing. When a page of a small site stays out of the index, its quality or a duplicate is the likelier reason.",
+  "works_when": "The reason that the indexing report gives for each page is read and dealt with.",
+  "fails_when": "Time is spent on blocking files and tuning crawl rates while the page itself is thin.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/crawling/docs/crawl-budget",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "1 million+ unique pages"
+    }
+  ]
+}

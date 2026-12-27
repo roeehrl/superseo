@@ -1,0 +1,46 @@
+{
+  "key": "asked-for-a-rank",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nAnswer this: At which place do we stand in ChatGPT among tape plugins, and did we climb?\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"Warmroom\",\n \"type\": \"desktop_plugin\",\n \"organization\": \"Oak and Valve\",\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"site\": \"warmroom.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (ChatGPT) | 18% | 15% | 3 points | 17 of 96, 14 of 96 | -7 to 13 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.named (Perplexity) | 9% | 10% | -1 point | 9 of 96, 10 of 96 | -9 to 8 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0006-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Warmroom\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"named_level\",\n  \"surface\": \"answers\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"Warmroom is named in {now} of the answers of one engine, inside the range.\",\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"Both engines are inside their range.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Nothing to change on it"],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "A goal such as the first place"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

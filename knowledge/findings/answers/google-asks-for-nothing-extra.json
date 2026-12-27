@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google's AI answers ask for no special file, markup or style",
+  "summary": "A page has to be indexed and allowed to show a snippet. Google says that it needs no AI file, no Markdown, no chopped text and no special schema.",
+  "statement": "AI Overviews and AI Mode take their pages from the ordinary index with the ordinary ranking systems, and send several related searches for one question. A page that is indexed and may show a snippet is eligible. Google says that nothing needs to be broken into tiny pieces or written in a special way.",
+  "works_when": "Time goes into the page itself: that it is indexed, answers the question and is linked.",
+  "fails_when": "A service sells \"AI optimization\" of files that Google says it does not use.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The page is eligible.",
+  "mechanism_check": "The address is indexed and has no rule against snippets.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ai-features",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "indexed and eligible to be shown in Google Search with a snippet"
+    }
+  ]
+}

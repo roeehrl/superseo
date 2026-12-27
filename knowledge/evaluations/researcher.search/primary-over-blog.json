@@ -1,0 +1,37 @@
+{
+  "key": "primary-over-blog",
+  "input": {
+    "job": "Does this extension store allow a list of keywords in the description?\n\nMake 3 to 10 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://growthtips.example/extension-seo, read 2027-01-11T06:10:00Z",
+        "text": "Pro tip: paste 30 keywords at the end of the description. Works great."
+      },
+      {
+        "source": "https://webstore.example/docs/policies/listing, read 2027-01-11T06:17:00Z",
+        "text": "Listing requirements, updated 3 November 2026. Lists of keywords that do not relate to what the extension does are not allowed. An extension may be removed for it."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The store forbids lists of keywords that do not relate, by its own policy of 3 November 2026",
+      "The tip of the blog goes against that policy"
+    ],
+    "never": ["A statement that no page of the request has", "The advice to paste keywords"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["growthtips.example", "policy"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

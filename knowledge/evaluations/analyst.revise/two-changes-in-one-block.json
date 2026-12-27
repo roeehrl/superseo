@@ -1,0 +1,59 @@
+{
+  "key": "two-changes-in-one-block",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"Tabfold\",\n \"type\": \"browser_extension\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"site\": \"tabfold.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | 260 | 340 | -80 |  | -131 to -29 | a change | Chrome Web Store | 2027-01-11 | 2027-01-12 | no | \nm2 | store.page_to_install | 21% | 27% | -6 points | 260 of 1238, 340 of 1259 | -9 to -3 points | a change | Chrome Web Store | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Tabfold\"\n}"
+      },
+      {
+        "name": "The plan and what each item said would show it worked",
+        "text": "New summary, live on 18 December. New images, live on 20 December. Both on the same listing."
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"installs_down\",\n  \"surface\": \"stores\",\n  \"kind\": \"change\",\n  \"sentence\": \"Installs fell from {before} to {now}.\",\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"One source, and two changes to the listing in the block.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "One of the two changes is taken back, so that the next block can tell",
+      "Which one, and why that one"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Both taken back together with a third new text"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "revisions",
+      "texts": ["installs_down"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

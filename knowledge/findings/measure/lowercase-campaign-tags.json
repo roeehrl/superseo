@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "`Google` and `google` are two sources in Analytics",
+  "summary": "Campaign tags are case sensitive. One lowercase list of names for sources and media keeps a campaign in one row.",
+  "statement": "Values of `utm_source`, `utm_medium` and `utm_campaign` are told apart by upper and lower case. Google advises lowercase throughout, one name for each platform and one medium for each channel. The three belong on each link, because a missing one shows as \"(not set)\".",
+  "works_when": "Links are made from the list and not typed by hand.",
+  "fails_when": "Each person writes tags in their own way, or tags stand on links inside the site, where they overwrite the true source.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "All visits of the campaign are in one row.",
+  "mechanism_check": "The report shows each source in one spelling only.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/analytics/answer/10917952",
+      "publisher": "Google Analytics Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Values are case sensitive"
+    }
+  ]
+}

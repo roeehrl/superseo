@@ -1,5 +1,6 @@
+import { CallFailed } from '@superseo/llm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { embedKnowledge, embedQuery, searchKnowledge } from '../src/knowledge.ts';
+import { embedKnowledge, embedQuery } from '../src/knowledge.ts';
 import { createWorld, type World } from './world.ts';
 
 let world: World;
@@ -16,61 +17,40 @@ const item = (title: string, more = {}) =>
     confidence: 'high',
     ...more,
   });
-const search = async (words: string, more = {}) => {
-  const vector = await embedQuery(world.deps.model, words, world.orgId);
-  return world.asJob({ orgId: world.orgId, jobKind: 'run.step' }, ({ trx }) =>
-    searchKnowledge(trx, { orgId: world.orgId, productId: world.productId, words, vector, ...more }),
-  );
-};
+const embedAll = (ids?: readonly string[]) =>
+  embedKnowledge({ platform: world.test.admin, model: world.deps.model }, ids);
 
-describe('the search over the knowledge base', () => {
-  it('finds the nearest first, by the vectors of the current model', async () => {
+describe('the vectors of the knowledge base', () => {
+  it('are made for an item that has none, or one of an earlier model, and for no other', async () => {
     await item('Write a clear readme');
-    await item('Answer issues within a day');
-    expect(await embedKnowledge({ platform: world.test.admin, model: world.deps.model })).toBe(2);
-    expect(await embedKnowledge({ platform: world.test.admin, model: world.deps.model })).toBe(0);
-    const text = 'Answer issues within a day\nAnswer issues within a day.';
-    const [first] = await search(text);
-    expect(first?.title).toBe('Answer issues within a day');
+    const old = await item('Tag every release', { embedding: '[1,2,3]', embedding_model: 'an-older-one' });
+    expect(await embedAll()).toBe(2);
+    expect(await embedAll()).toBe(0);
+    // An item whose text changed is named, and gets a new one.
+    expect(await embedAll([old.id as string])).toBe(1);
   });
 
-  it('goes by words where an item has no vector of the current model', async () => {
-    await item('Tag every release', { embedding: '[1,2,3]', embedding_model: 'an-older-one' });
-    await item('Something else');
-    expect((await search('release tags or notes')).map(({ title }) => title)).toEqual(['Tag every release']);
+  it('are made of the words of a search, and of no words not', async () => {
+    const vector = await embedQuery(world.deps.model, 'release notes', world.orgId);
+    expect(vector?.length).toBeGreaterThan(0);
+    expect(await embedQuery(world.deps.model, '  ', world.orgId)).toBeNull();
   });
 
-  it('never gives a vetoed or a retired item, puts a pinned one first, and marks what is stale', async () => {
-    const vetoed = await item('Release parties');
-    await item('Release dance', {
-      state: 'retired',
-      retired_at: world.build.at(),
-      retired_reason: 'contradicted',
-    });
-    await item('Release notes', { verify_due_at: world.build.at(-1_000) });
-    const pinned = await item('Unrelated words');
-    await item('Release in a store', { product_types: ['store_app'] });
-    await world.build.row('org_knowledge_prefs', {
-      org_id: world.orgId,
-      item_id: vetoed.id,
-      kind: 'veto',
-      reason: 'Not us',
-    });
-    await world.build.row('org_knowledge_prefs', { org_id: world.orgId, item_id: pinned.id, kind: 'pin' });
-    const found = await search('release');
-    expect(found.map(({ title, pinned: is, stale }) => [title, is, stale])).toEqual([
-      ['Unrelated words', true, false],
-      ['Release notes', false, true],
-    ]);
-  });
-
-  it('goes by words when no model makes vectors', async () => {
-    await item('Tag every release');
+  it('are none when a call for one fails, whatever the reason, and a fault of ours stays a fault', async () => {
     world.anthropic.setKeyAccepted(false);
     world.gemini.setKeyAccepted(false);
-    expect((await search('release')).map(({ title }) => title)).toEqual(['Tag every release']);
+    expect(await embedQuery(world.deps.model, 'release', world.orgId)).toBeNull();
+    const at = { costMicros: 0, callId: null, callAt: null };
+    for (const kind of ['budget', 'refused'] as const) {
+      const embed = () => Promise.reject(new CallFailed(kind as 'budget', 'No', at));
+      expect(await embedQuery({ embed }, 'release', world.orgId)).toBeNull();
+    }
+    const broken = () => Promise.reject(new TypeError('A fault'));
+    await expect(embedQuery({ embed: broken }, 'release', world.orgId)).rejects.toThrow('A fault');
   });
+});
 
+describe('what a definition is given', () => {
   it('stands in layer 9 of a prompt, as the platform’s own material, with the versions in the run', async () => {
     const id = '0198c0de-0000-7000-8000-000000000001';
     world.handlers.set('knowledge.search', () => ({

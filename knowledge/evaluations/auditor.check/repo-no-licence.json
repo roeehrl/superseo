@@ -1,0 +1,55 @@
+{
+  "key": "repo-no-licence",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000009 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000009\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/saltwire\",\n \"files\": [\n  \"README.md\",\n  \"main.go\",\n  \"go.mod\",\n  \"docs/usage.md\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- readme_install: pass. The README says how to install it."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says how to install it\nKey: oss.install\nThe first screen of the README has one line that installs it.\n\n## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# saltwire\n\nsaltwire watches a folder and copies new files to another machine.\n\n    brew install saltwire-tools/tap/saltwire\n\nIt is open source."
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "oss.licence",
+        "words": []
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.licence\""
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.licence\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

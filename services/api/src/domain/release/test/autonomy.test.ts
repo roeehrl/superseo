@@ -98,7 +98,9 @@ describe('each breakpoint', () => {
     const fresh = await world.accountWith({ first_used_at: null });
     await tighten({ breakpoints: { new_account: set } });
     const about = { account_id: fresh.id, product_id: world.product.id };
-    expect((await call('task.create', { ...about, n: 'names it' })).status).toBe('ok');
+    expect((await call('source.audit_start', { ...about, n: 'names it' })).status).toBe('ok');
+    // A post that is queued for it plans that first use.
+    expect((await call('task.create', { ...about, n: 'plans it' })).status).toBe('pending_approval');
     const { approval } = await call('browser.act', { ...about, n: 'uses it' });
     expect((await world.row(approval?.id ?? '')).breakpoint).toBe('new_account');
   });

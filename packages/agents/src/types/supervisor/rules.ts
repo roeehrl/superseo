@@ -8,10 +8,11 @@
  * `thread.needs_reading` waits for the person who picks the kind. An expired request was closed by its job.
  */
 import { standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
-import type { MainOperationName } from '@superseo/api-contract/registry';
-import type { Rule, RunAbout, RunKit, TurnDefinition, TurnEvent } from '../../define.ts';
+import type { Rule, RunAbout, RunKit, TurnDefinition } from '../../define.ts';
 import { findingsOf } from '../planner/index.ts';
-import { daysFrom, isRow, numberOf, type Row, read, rowOf, rowsOf, textOf } from '../shared.ts';
+import { daysFrom, numberOf, type Row, read, readAll, rowOf, rowsOf, textOf } from '../shared.ts';
+import { hands } from './hands.ts';
+import { answersByItself, planInsideCaps, proposeStanding } from './standing.ts';
 
 /** A draft goes back to the Drafter so often, and then to the person. */
 const mostRounds = 2;
@@ -23,27 +24,18 @@ const engineOf: Readonly<Record<string, string>> = {
 };
 const goesOn = ['queued', 'running', 'waiting'];
 
-/** Makes the calls of one rule and remembers whether one was refused. */
-function hands(kit: RunKit) {
-  let refused = false;
-  return {
-    async call(operation: MainOperationName, input: Row): Promise<Row> {
-      const answer = await kit.call(operation, input);
-      if (answer.status === 'refused') refused = true;
-      return answer.status === 'ok' && isRow(answer.data) ? answer.data : {};
-    },
-    get verdict() {
-      return refused ? ('model' as const) : ('settled' as const);
-    },
-  };
-}
-
 const start = (about: RunAbout, agent_type: string, brief: Row, more: Row = {}) => ({
   product_id: about.productId,
   agent_type,
   brief,
   ...more,
 });
+
+/** The campaign that a run is started for, where the record belongs to one. */
+const campaignOf = (record: Row): Row => {
+  const campaign_id = textOf(record, 'campaign_id');
+  return campaign_id === null ? {} : { campaign_id };
+};
 
 /** An Auditor for each surface and a Researcher for the market, once for each time that planning begins. */
 const lookAround: Rule = async (event, about, kit) => {
@@ -57,7 +49,8 @@ const lookAround: Rule = async (event, about, kit) => {
   for (const source of sources) {
     const engine = engineOf[String(source.kind)];
     if (engine === undefined || source.read_state === 'failed') continue;
-    await hand.call('run.start', start(about, 'auditor', { source_id: source.id, engine }));
+    // It makes the audit that the findings are recorded in. One that runs already is the one we want.
+    await hand.call('source.audit_start', { source_id: source.id, engine }, ['state']);
   }
   const line = textOf(profile, 'one_line') ?? textOf(product, 'name') ?? 'this product';
   const type = textOf(product, 'type');
@@ -73,9 +66,37 @@ const lookAround: Rule = async (event, about, kit) => {
   return hand.verdict;
 };
 
+/**
+ * A source that nobody read yet is read by the Learner. One Learner works on a product at a time: while it reads
+ * other sources the new one waits, and `readWhatWaits` takes it up.
+ */
+const learnSource: Rule = async (event, about, kit) => {
+  const { id } = event.record;
+  const sources = rowsOf((await read(kit, 'source.list', { product_id: about.productId }))?.data);
+  if (sources.find((source) => source.id === id)?.read_state !== 'pending') return 'settled';
+  const hand = hands(kit);
+  await hand.call('product.learn', { product_id: about.productId, source_id: id }, ['state']);
+  return hand.verdict;
+};
+
+/** The next source that came in while this Learner read others. */
+async function readWhatWaits(ended: Row, about: RunAbout, kit: RunKit) {
+  const since = Date.parse(textOf(ended, 'started_at') ?? '');
+  const sources = rowsOf(
+    (await read(kit, 'source.list', { product_id: about.productId, read_states: ['pending'] }))?.data,
+  );
+  // One that was there and could not be read says so itself, and is not tried for ever.
+  const next = sources.find((source) => Date.parse(textOf(rowOf(source, 'added'), 'at') ?? '') > since);
+  if (next === undefined) return 'settled' as const;
+  const hand = hands(kit);
+  await hand.call('product.learn', { product_id: about.productId, source_id: next.id }, ['state']);
+  return hand.verdict;
+}
+
 /** The Planner starts when the last of the audits and the research came back, also where one of them failed. */
 const planWhenAllAreBack: Rule = async (event, about, kit) => {
   const ended = (await read(kit, 'run.get', { run_id: event.record.id }))?.data ?? null;
+  if (ended?.agent_type === 'learner') return readWhatWaits(ended, about, kit);
   if (ended === null || !['auditor', 'researcher'].includes(String(ended.agent_type))) return 'settled';
   const of = { product_id: about.productId };
   const product = (await read(kit, 'product.get', of))?.data ?? null;
@@ -114,7 +135,9 @@ async function askToRelease(draft: Row, kit: RunKit, more: Row = {}) {
   const hand = hands(kit);
   const versions = rowsOf(draft, 'versions');
   const newest = versions.toSorted((a, b) => Number(b.version) - Number(a.version))[0];
-  const at = { draft_id: draft.id, draft_version_id: newest?.id ?? null, ...more };
+  // Its first version is still being written, and nothing can be asked for.
+  if (textOf(newest, 'id') === null) return 'model' as const;
+  const at = { draft_id: draft.id, draft_version_id: newest?.id, ...more };
   const thread_id = textOf(draft, 'mail_thread_id');
   if (thread_id !== null) await hand.call('thread.reply_send', { thread_id, ...at });
   else if (textOf(draft, 'lead_person_id') !== null) await hand.call('outreach.note_send', at);
@@ -160,7 +183,7 @@ async function startWriter(draft: Row, more: Row, about: RunAbout, kit: RunKit) 
   const hand = hands(kit);
   const thread_id = textOf(draft, 'mail_thread_id');
   const lead_id = textOf(draft, 'lead_id');
-  const campaign = { campaign_id: draft.campaign_id ?? null };
+  const campaign = campaignOf(draft);
   if (thread_id !== null && lead_id !== null) {
     const { note, problems } = more as {
       note?: string;
@@ -232,64 +255,6 @@ const sendReleased: Rule = async (event, about, kit) => {
   return approval === null ? 'model' : sendByRoute(approval, about, kit);
 };
 
-const scopeFields = ['venue_id', 'account_id', 'mailbox_id', 'route', 'campaign_id', 'text_kind'] as const;
-const sameScope = (a: Row, b: Row) =>
-  a.standing_kind === b.standing_kind && scopeFields.every((name) => (a[name] ?? null) === (b[name] ?? null));
-
-/** Five of one scope approved as they were written in 28 days, and none sent back or edited: ask for a standing yes. */
-async function proposeStanding(approval: Row, event: TurnEvent, about: RunAbout, kit: RunKit) {
-  // Empty where the text is on none of the eight kinds. A coding agent's text never leaves by itself.
-  if (textOf(approval, 'standing_kind') === null || approval.kind !== 'item') return;
-  const { propose_window_days, propose_after_approvals, declined_scope_quiet_days, default_days, examples } =
-    standingLimits;
-  const of = { product_id: about.productId };
-  const listed = await read(kit, 'approval.list', {
-    ...of,
-    decided_after: daysFrom(event.at, -propose_window_days),
-    limit: 100,
-  });
-  const same = rowsOf(listed?.data).filter((one) => sameScope(one, approval));
-  const isAsWritten = ({ state, author_kind }: Row) =>
-    ['approved', 'used'].includes(String(state)) && (author_kind ?? 'platform_agent') === 'platform_agent';
-  const approved = same.filter(isAsWritten);
-  if (approved.length < propose_after_approvals || approved.length < same.length) return;
-  const quietSince = daysFrom(event.at, -declined_scope_quiet_days);
-  const standing = rowsOf((await read(kit, 'standing.list', of))?.data).filter((one) =>
-    sameScope({ ...rowOf(one, 'scope'), ...one, standing_kind: one.kind }, approval),
-  );
-  const holds = ({ state, declined_at }: Row) =>
-    ['proposed', 'active', 'paused'].includes(String(state)) ||
-    (state === 'declined' && Date.parse(String(declined_at)) > Date.parse(quietSince));
-  if (standing.some(holds)) return;
-  const scope = {
-    ...of,
-    kind: approval.standing_kind,
-    venue_id: approval.venue_id ?? null,
-    account_id: approval.account_id ?? null,
-    mailbox_id: approval.mailbox_id ?? null,
-    route: approval.route ?? null,
-    scope: {
-      campaign_id: approval.campaign_id ?? null,
-      text_kinds: approval.text_kind == null ? [] : [approval.text_kind],
-    },
-  };
-  const preview = await read(kit, 'standing.preview', scope);
-  if (preview === null) return;
-  const shown = rowsOf(preview.data, 'examples').slice(0, examples);
-  // Nobody can judge a scope without real texts to read.
-  if (shown.length < examples) return;
-  // A scope that is refused after all stays with a yes for each item. That is no matter for a model.
-  await kit.call('standing.propose', {
-    ...scope,
-    // The pace that the person has said yes to. The operation refuses more than the place allows.
-    caps: { per_day: 1, per_week: Math.max(1, Math.ceil(approved.length / 4)) },
-    budget_cents: numberOf(preview.data, 'budget_cents') ?? 0,
-    ends_at: daysFrom(event.at, default_days),
-    examples: shown.map(({ id }) => id),
-    reason: `You approved ${approved.length} of these as written in the last ${propose_window_days} days, and changed or sent back none.`,
-  });
-}
-
 const returnToWriter: Rule = async (event, about, kit) => {
   const approval = await approvalOf(event.record.id, kit);
   const version = textOf(approval, 'draft_version_id');
@@ -298,50 +263,6 @@ const returnToWriter: Rule = async (event, about, kit) => {
   return draft === null
     ? 'model'
     : startWriter(draft, { note: textOf(approval, 'decision_note') ?? '' }, about, kit);
-};
-
-/** Lays the coming items of the scope on days, so that none waits behind a full cap or comes after the end. */
-const planInsideCaps: Rule = async (event, about, kit) => {
-  const standing = (await read(kit, 'standing.get', { standing_approval_id: event.record.id }))?.data ?? null;
-  const caps = rowOf(standing, 'caps');
-  const endsAt = textOf(standing, 'ends_at');
-  if (standing === null || endsAt === null) return 'model';
-  const perDay = numberOf(caps, 'per_day') ?? 1;
-  const perWeek = numberOf(caps, 'per_week') ?? perDay * 7;
-  const tasks = rowsOf(
-    (await read(kit, 'task.list', { product_id: about.productId, states: ['scheduled'], limit: 100 }))?.data,
-  )
-    .filter((task) =>
-      ['venue_id', 'account_id', 'route'].every((name) => (task[name] ?? null) === (standing[name] ?? null)),
-    )
-    .toSorted((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
-  const hand = hands(kit);
-  const taken: string[] = [];
-  const dayAfter = (day: string) => daysFrom(`${day}T00:00:00.000Z`, 1).slice(0, 10);
-  const lastDay = endsAt.slice(0, 10);
-  const today = event.at.slice(0, 10);
-  for (const task of tasks) {
-    const due = textOf(task, 'due_date')?.slice(0, 10) ?? today;
-    let day = [today, due].toSorted().at(-1) ?? today;
-    const isFull = (at: string) => {
-      const weekBefore = daysFrom(`${at}T00:00:00.000Z`, -7).slice(0, 10);
-      return (
-        taken.filter((one) => one === at).length >= perDay ||
-        taken.filter((one) => one > weekBefore && one <= at).length >= perWeek
-      );
-    };
-    while (isFull(day) && day <= lastDay) day = dayAfter(day);
-    // What finds no day before the end keeps its date, and then waits for a yes of its own.
-    if (day > lastDay) continue;
-    taken.push(day);
-    if (day !== due)
-      await hand.call('task.update', {
-        task_id: task.id,
-        due_date: day,
-        reason: 'It fits the caps of the standing approval.',
-      });
-  }
-  return hand.verdict;
 };
 
 const keepTheNo: Rule = async (event, about, kit) => {
@@ -360,8 +281,23 @@ const askAgain: Rule = async (event, _about, kit) => {
     standing_approval_id: event.record.id,
     state: 'cancelled',
   });
-  for (const { draft_version_id, account_id = null, route = null } of rowsOf(listed?.data)) {
-    if (draft_version_id != null) await kit.call('approval.request', { draft_version_id, account_id, route });
+  for (const item of rowsOf(listed?.data)) {
+    const { draft_version_id, account_id = null, route = null } = item;
+    const record = rowOf(item, 'record');
+    if (record?.kind === 'sequence') await kit.call('outreach.sequence_start', { sequence_id: record.id });
+    else if (draft_version_id == null) continue;
+    else if (record?.kind === 'mail_thread')
+      await kit.call('thread.reply_send', { thread_id: record.id, draft_version_id });
+    else if (record?.kind === 'lead_person') await kit.call('outreach.note_send', { draft_version_id });
+    else {
+      const venue_id = textOf(item, 'venue_id');
+      await kit.call('approval.request', {
+        draft_version_id,
+        ...(venue_id === null ? {} : { venue_id }),
+        account_id,
+        route,
+      });
+    }
   }
   return 'model';
 };
@@ -420,7 +356,7 @@ const afterReply: Rule = async (event, about, kit) => {
         about,
         'outreach',
         { writes: 'answer', thread_id: event.record.id, lead_id },
-        { mode: 'write', campaign_id: thread.campaign_id ?? null },
+        { mode: 'write', ...campaignOf(thread) },
       ),
     );
   const task = (title: string, why: string) =>
@@ -442,14 +378,8 @@ const afterReply: Rule = async (event, about, kit) => {
     });
   /** A short thanks is written only where a standing approval names this detail: with none, nobody is asked for it. */
   const thanks = async () => {
-    const standing = rowsOf(
-      (await read(kit, 'standing.list', { product_id: about.productId, states: ['active'] }))?.data,
-    );
-    const names = (row: Row) => {
-      const kinds = rowOf(row, 'scope')?.reply_kinds;
-      return row.kind === 'email_answer' && Array.isArray(kinds) && detail !== null && kinds.includes(detail);
-    };
-    if (standing.some(names) && message.is_complaint !== true && message.is_hostile !== true) await answer();
+    if (message.is_complaint === true || message.is_hostile === true) return;
+    if (await answersByItself(detail, about, kit)) await answer();
   };
   if (kind === 'interested') {
     if (detail === 'names_terms')
@@ -504,6 +434,84 @@ const endItsStanding: Rule = async (event, about, kit) => {
   return hand.verdict;
 };
 
+/** The Analyst answers the objection from the evidence. The revision that rests on the insight waits. */
+const answerObjection: Rule = async (event, about, kit) => {
+  const id = event.record.id;
+  const insight = (await read(kit, 'insight.get', { insight_id: id }))?.data ?? null;
+  const reading = rowOf(insight, 'reading');
+  const [from, to] = [textOf(reading, 'block_start'), textOf(reading, 'block_end')];
+  const window = from === null || to === null ? undefined : { from, to };
+  const campaign_id = textOf(insight, 'campaign_id');
+  // The Analyst holds no list of these two, and an insight may rest on either.
+  const of = { product_id: about.productId };
+  const looked = await readAll(kit, 'metric.check_list', {
+    ...of,
+    results: ['fired', 'did_not_fire'],
+    ...(window ?? { from: daysFrom(event.at, -28).slice(0, 10), to: event.at.slice(0, 10) }),
+  });
+  const read_tests = await readAll(kit, 'store.experiment_list', { ...of, state: ['read', 'applied'] });
+  const day = (at: unknown) => String(at).slice(0, 10);
+  const checks = looked
+    .filter(({ checked_at }) => typeof checked_at === 'string')
+    .map(({ id, check, description, result, checked_at }) => ({
+      id,
+      what: `${check}: ${description}`.slice(0, 1_000),
+      result: result === 'fired' ? 'it happened' : 'it did not happen',
+      on: day(checked_at),
+    }));
+  const tests = read_tests
+    .filter(({ read_after }) => typeof read_after === 'string' && read_after <= event.at.slice(0, 10))
+    .map((test) => {
+      const result = rowOf(test, 'result');
+      const range = rowOf(result, 'difference_percent');
+      return {
+        id: test.id,
+        what: `${test.store}, ${test.locale}: the ${test.element}`,
+        result: `${textOf(result, 'verdict') ?? 'no verdict'}${range === null ? '' : `, a difference of ${range.low}% to ${range.high}%`}`,
+        on: day(test.read_after),
+      };
+    });
+  const hand = hands(kit);
+  await hand.call(
+    'run.start',
+    start(about, 'analyst', {
+      disputed_insight_id: id,
+      ...(campaign_id === null ? {} : { campaign_id }),
+      ...(window === undefined ? {} : { window }),
+      checks: checks.slice(0, 50),
+      tests: tests.slice(0, 50),
+    }),
+  );
+  return hand.verdict;
+};
+
+/**
+ * The pictures and videos of a recorded scene become assets. The Operator's run cannot do it: its broker stores the
+ * last files as the session closes, so they are there when the session is finished and not when the run is.
+ */
+const keepCaptures: Rule = async (event, about, kit) => {
+  const session = (await read(kit, 'browser.session_get', { session_id: event.record.id }))?.data ?? null;
+  const task_id = textOf(rowOf(session, 'task'), 'id');
+  if (task_id === null) return 'settled';
+  const task = (await read(kit, 'task.get', { task_id }))?.data ?? null;
+  if (task?.kind !== 'stores.asset_capture') return 'settled';
+  const of = { product_id: about.productId };
+  const plan = (await read(kit, 'asset.capture_plan_get', of))?.data ?? null;
+  const scene = rowsOf(plan, 'scenes').find(({ id }) => id === rowOf(task, 'record')?.id);
+  const run_id = textOf(rowOf(scene, 'last_run'), 'run_id');
+  if (run_id === null) return 'settled';
+  const files = await readAll(kit, 'file.list', { ...of, kind: 'capture' });
+  const ofScene = files.filter((file) => file.run_id === run_id);
+  const hand = hands(kit);
+  for (const { file_id, state } of ofScene) {
+    // One that is an asset already is saved as the same asset again.
+    if (state === 'ready')
+      await hand.call('asset.save', { ...of, content: { file_id, made_how: 'captured' } });
+  }
+  // What did not come is told on the plan, and somebody has to decide whether the scene is recorded again.
+  return ofScene.every(({ state }) => state === 'ready') ? hand.verdict : 'model';
+};
+
 const learn: Rule = async (_event, about, kit) => {
   const hand = hands(kit);
   await hand.call('product.learn', { product_id: about.productId });
@@ -513,6 +521,8 @@ const byModel: Rule = async () => 'model';
 
 export const rules: TurnDefinition['rules'] = {
   'product.registered': learn,
+  'source.add': learnSource,
+  'source.update': learnSource,
   'product.profile_confirmed': lookAround,
   // Nobody confirmed the profile for five days: the work goes on, and no fact is confirmed by it.
   'product.planning_started': lookAround,
@@ -522,6 +532,8 @@ export const rules: TurnDefinition['rules'] = {
   'run.stopped_budget': planWhenAllAreBack,
   'plan_item.accepted': byModel,
   'plan_item.disputed': replan,
+  'insight.disputed': answerObjection,
+  'session.finished': keepCaptures,
   'campaign.confirmed': byModel,
   'campaign.finished': endItsStanding,
   'campaign.discarded': endItsStanding,

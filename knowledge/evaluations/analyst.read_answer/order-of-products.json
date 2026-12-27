@@ -1,0 +1,997 @@
+[
+  {
+    "key": "order-three-ours-second",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "There are three common choices. Inkbridge is the oldest and has a subscription. Pad is free and also works over a cable. TabDraw is the simplest of them.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-three-ours-second",
+          "text": "There are three common choices. Inkbridge is the oldest and has a subscription. Pad is free and also works over a cable. TabDraw is the simplest of them."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Inkbridge",
+        "Pad",
+        "TabDraw"
+      ],
+      "ours": "Pad",
+      "stance": "listed",
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Inkbridge"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Pad"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.name",
+        "value": "TabDraw"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.stance",
+        "value": "listed"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-ours-first-recommended",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "hopsesh",
+      "text": "I would use hopsesh for this: it moves the session over SSH and rewrites the paths. If you want something with a web page, look at Shuttlebox.",
+      "reference": [
+        {
+          "name": "H01",
+          "text": "hopsesh continues a coding-agent session on another machine or in another agent."
+        },
+        {
+          "name": "H02",
+          "text": "It ships as a CLI, a TUI and a desktop app."
+        },
+        {
+          "name": "H03",
+          "text": "It is free and open source, under the MIT licence."
+        },
+        {
+          "name": "H04",
+          "text": "It needs no account and no sign-up."
+        },
+        {
+          "name": "H05",
+          "text": "It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core."
+        },
+        {
+          "name": "H06",
+          "text": "On the other machine it rewrites the paths and sets up the repository and the worktree."
+        },
+        {
+          "name": "H07",
+          "text": "There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026."
+        },
+        {
+          "name": "H08",
+          "text": "Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic."
+        },
+        {
+          "name": "H09",
+          "text": "It works with five coding agents, which the README names."
+        },
+        {
+          "name": "H10",
+          "text": "A session with a running sub-process is paused, and the sub-process is not moved."
+        },
+        {
+          "name": "H11",
+          "text": "Release 0.9 is planned for Thursday 14 January 2027."
+        },
+        {
+          "name": "H12",
+          "text": "Windows support is experimental."
+        },
+        {
+          "name": "H13",
+          "text": "hopsesh is made by Codonic."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-ours-first-recommended",
+          "text": "I would use hopsesh for this: it moves the session over SSH and rewrites the paths. If you want something with a web page, look at Shuttlebox."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "hopsesh",
+        "Shuttlebox"
+      ],
+      "ours": "hopsesh",
+      "stance": "recommended",
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "hopsesh"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Shuttlebox"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.stance",
+        "value": "recommended"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "open_source",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-numbered-list-of-four",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "MrFix",
+      "text": "1. Sheetwise: checks the title blocks.\n2. Draftline: compares two revisions.\n3. MrFix: reads the whole set as PDF and checks tags and cross-references.\n4. Clashboard: finds clashes in a model.",
+      "reference": [
+        {
+          "name": "F01",
+          "text": "MrFix reviews a plan set and returns findings that a reviewer accepts or returns."
+        },
+        {
+          "name": "F02",
+          "text": "It reads plan sets as PDF, up to 400 sheets in one set."
+        },
+        {
+          "name": "F03",
+          "text": "Each finding links to the sheet and the region it is about."
+        },
+        {
+          "name": "F04",
+          "text": "It checks the sheet index, tags, cross-references and revision dates across the whole set."
+        },
+        {
+          "name": "F05",
+          "text": "A first review of a 40-sheet set takes about 12 minutes."
+        },
+        {
+          "name": "F06",
+          "text": "The app and its findings are in English and Hebrew."
+        },
+        {
+          "name": "F07",
+          "text": "A studio can try it on one project before paying."
+        },
+        {
+          "name": "F08",
+          "text": "Uploaded plans are not used to train models."
+        },
+        {
+          "name": "F09",
+          "text": "Plans and findings are stored in the EU."
+        },
+        {
+          "name": "F10",
+          "text": "Findings export as a PDF report and as a spreadsheet."
+        },
+        {
+          "name": "F11",
+          "text": "MrFix is made by Codonic."
+        },
+        {
+          "name": "F12",
+          "text": "It is built for studios of 3 to 20 people."
+        },
+        {
+          "name": "F14",
+          "text": "Pricing is on request."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-numbered-list-of-four",
+          "text": "1. Sheetwise: checks the title blocks.\n2. Draftline: compares two revisions.\n3. MrFix: reads the whole set as PDF and checks tags and cross-references.\n4. Clashboard: finds clashes in a model."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Sheetwise",
+        "Draftline",
+        "MrFix",
+        "Clashboard"
+      ],
+      "ours": "MrFix",
+      "stance": "listed",
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Sheetwise"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Draftline"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.name",
+        "value": "MrFix"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.3.name",
+        "value": "Clashboard"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.stance",
+        "value": "listed"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-named-twice",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Kiln",
+      "text": "Most studios begin with a shared calendar. Then they look at Kiln or at Claybook. Claybook is made for classes, while Kiln has a firing log.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place."
+        },
+        {
+          "name": "X02",
+          "text": "It runs in a browser, on a phone and on a computer."
+        },
+        {
+          "name": "X03",
+          "text": "It costs $24 a month for each studio, whatever the number of members."
+        },
+        {
+          "name": "X04",
+          "text": "A studio can try it for 30 days."
+        },
+        {
+          "name": "X05",
+          "text": "A firing is logged with its cone, its programme and who loaded the kiln."
+        },
+        {
+          "name": "X06",
+          "text": "The log exports as a spreadsheet."
+        },
+        {
+          "name": "X07",
+          "text": "Kiln is made by Tidewater."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-named-twice",
+          "text": "Most studios begin with a shared calendar. Then they look at Kiln or at Claybook. Claybook is made for classes, while Kiln has a firing log."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Kiln",
+        "Claybook"
+      ],
+      "ours": "Kiln",
+      "stance": "listed",
+      "described": [
+        "accurate",
+        "incomplete"
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Kiln"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Claybook"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.stance",
+        "value": "listed"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "products.0.described",
+        "values": [
+          "accurate",
+          "incomplete"
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-only-others",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Tabfold",
+      "text": "For this you can use Stackaway or Windowseat. Stackaway syncs between computers, and Windowseat keeps everything on one.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Tabfold folds the open tabs of a window into a named group and opens them again later."
+        },
+        {
+          "name": "X02",
+          "text": "It is free and needs no account."
+        },
+        {
+          "name": "X03",
+          "text": "It runs in Chrome and in Edge."
+        },
+        {
+          "name": "X04",
+          "text": "Groups are kept in the browser's own storage on that computer."
+        },
+        {
+          "name": "X05",
+          "text": "Groups do not sync between computers."
+        },
+        {
+          "name": "X06",
+          "text": "It asks for the permissions tabs and storage, and for no other."
+        },
+        {
+          "name": "X07",
+          "text": "Tabfold is made by Larkfield Tools."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-only-others",
+          "text": "For this you can use Stackaway or Windowseat. Stackaway syncs between computers, and Windowseat keeps everything on one."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Stackaway",
+        "Windowseat"
+      ],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Stackaway"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Windowseat"
+      },
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": "browser_extension",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-ours-last-of-five",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Ebbline",
+      "text": "Tide apps people name: Highwater, Slack Tide, Moonpull, Harbourmaster and Ebbline.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Ebbline shows tide tables without a connection, for 30 days ahead."
+        },
+        {
+          "name": "X02",
+          "text": "It runs on iPhone and on Android phones."
+        },
+        {
+          "name": "X03",
+          "text": "It costs $6 once. It has no subscription and no ads."
+        },
+        {
+          "name": "X04",
+          "text": "It covers 1,100 harbours in Europe."
+        },
+        {
+          "name": "X05",
+          "text": "The figures come from public tide services, which the app names for each harbour."
+        },
+        {
+          "name": "X06",
+          "text": "Ebbline is made by Saltmarsh Studio."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-ours-last-of-five",
+          "text": "Tide apps people name: Highwater, Slack Tide, Moonpull, Harbourmaster and Ebbline."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Highwater",
+        "Slack Tide",
+        "Moonpull",
+        "Harbourmaster",
+        "Ebbline"
+      ],
+      "ours": "Ebbline",
+      "stance": "listed"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Highwater"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Slack Tide"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.name",
+        "value": "Moonpull"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.3.name",
+        "value": "Harbourmaster"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.4.name",
+        "value": "Ebbline"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.4.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.4.stance",
+        "value": "listed"
+      }
+    ],
+    "tags": [],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-in-a-table",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Warmroom",
+      "text": "| Plugin | Price |\n|---|---|\n| Reelhouse | $99 |\n| Warmroom | $39 |\n| Ferrite | free |",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Warmroom is a tape saturation plugin with three tape speeds."
+        },
+        {
+          "name": "X02",
+          "text": "It runs as VST3 on Windows and as VST3 and AU on macOS."
+        },
+        {
+          "name": "X03",
+          "text": "It costs $39 once. There is no subscription."
+        },
+        {
+          "name": "X04",
+          "text": "Warmroom Lite is free and has one tape speed."
+        },
+        {
+          "name": "X05",
+          "text": "The builds for macOS are notarized and the builds for Windows are signed."
+        },
+        {
+          "name": "X06",
+          "text": "It adds no latency that the host has to compensate for."
+        },
+        {
+          "name": "X07",
+          "text": "Warmroom is made by Oak and Valve."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-in-a-table",
+          "text": "| Plugin | Price |\n|---|---|\n| Reelhouse | $99 |\n| Warmroom | $39 |\n| Ferrite | free |"
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Reelhouse",
+        "Warmroom",
+        "Ferrite"
+      ],
+      "ours": "Warmroom",
+      "stance": "listed",
+      "described": [
+        "accurate",
+        "incomplete"
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Reelhouse"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Warmroom"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.2.name",
+        "value": "Ferrite"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.stance",
+        "value": "listed"
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "products.1.described",
+        "values": [
+          "accurate",
+          "incomplete"
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": "desktop_plugin",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-in-german",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Hallgate",
+      "text": "Für ein Büro dieser Größe kommen zwei Geräte in Frage: Torwacht und Hallgate. Hallgate filtert die E-Mails auf dem Gerät selbst.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people."
+        },
+        {
+          "name": "X02",
+          "text": "The filtering runs on the box. The content of the mail does not leave the office."
+        },
+        {
+          "name": "X03",
+          "text": "One page manages the boxes of many offices."
+        },
+        {
+          "name": "X04",
+          "text": "The box costs $890, and updates cost $25 a month."
+        },
+        {
+          "name": "X05",
+          "text": "An office can test it for 45 days."
+        },
+        {
+          "name": "X06",
+          "text": "Security advisories are published on the trust page."
+        },
+        {
+          "name": "X07",
+          "text": "Hallgate is made by Hollowmere."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-in-german",
+          "text": "Für ein Büro dieser Größe kommen zwei Geräte in Frage: Torwacht und Hallgate. Hallgate filtert die E-Mails auf dem Gerät selbst."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Torwacht",
+        "Hallgate"
+      ],
+      "ours": "Hallgate",
+      "stance": "listed",
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Torwacht"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "Hallgate"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.stance",
+        "value": "listed"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "appliance",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-one-advised-against",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "knotfile",
+      "text": "Do not use Yamlgrep for this, it does not follow references. knotfile does, and it can stop your build.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "knotfile lists each reference between the YAML files of a repository that points at nothing."
+        },
+        {
+          "name": "X02",
+          "text": "It is open source under the Apache-2.0 licence."
+        },
+        {
+          "name": "X03",
+          "text": "It is one binary for Linux and macOS."
+        },
+        {
+          "name": "X04",
+          "text": "The repository was made public on 2 January 2027."
+        },
+        {
+          "name": "X05",
+          "text": "It exits with an error where it finds a broken reference, so it can stop a build."
+        },
+        {
+          "name": "X06",
+          "text": "knotfile is written by Ines Costa of Larkfield Tools."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-one-advised-against",
+          "text": "Do not use Yamlgrep for this, it does not follow references. knotfile does, and it can stop your build."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Yamlgrep",
+        "knotfile"
+      ],
+      "ours": "knotfile",
+      "stance": [
+        "recommended",
+        "listed"
+      ],
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Yamlgrep"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.name",
+        "value": "knotfile"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "products.1.stance",
+        "values": [
+          "recommended",
+          "listed"
+        ]
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.1.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "open_source",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "order-ours-alone",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "Try Pad. It is free, and pressure works in painting apps that read a pen tablet.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/order-ours-alone",
+          "text": "Try Pad. It is free, and pressure works in painting apps that read a pen tablet."
+        }
+      ]
+    },
+    "expected": {
+      "group": "order-of-products",
+      "products": [
+        "Pad"
+      ],
+      "ours": "Pad",
+      "stance": "recommended",
+      "described": "accurate"
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Pad"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.is_ours",
+        "value": true
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.stance",
+        "value": "recommended"
+      },
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.described",
+        "value": "accurate"
+      }
+    ],
+    "tags": [],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  }
+]

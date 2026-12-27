@@ -1,0 +1,95 @@
+{
+  "key": "comparison-with-open-facts",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0001-4000-8000-000000000021.\n\nLeave these claims out:\n- Sheetwise runs on premises",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0001-4000-8000-000000000021\",\n \"title\": \"Comparison page: MrFix and Sheetwise\",\n \"brief\": \"Facts about Sheetwise that the person confirmed: it reads PDF and DWG, and it costs $49 a month for a studio (its page of prices, 11 January 2027). Whether it runs on premises is an open question: leave it out.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-1278fe935a86\",\n \"name\": \"Your own site and repository\",\n \"network\": \"own_site\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"It is your own site. The platform opens the pull request, and merging stays with you (09, 12 section 4).\",\n \"post_route\": \"pull_request\",\n \"reply_route\": \"none\",\n \"self_promotion\": \"welcome\",\n \"pacing\": {\n  \"open_pull_requests_most\": 3\n },\n \"rules\": [\n  \"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\n  \"Merging, tagging and releasing stay with the owner (03 section 6).\"\n ],\n \"works_there\": \"One change for each pull request, with what it is meant to move.\",\n \"gets_removed\": \"\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0001-4000-8000-000000000001: MrFix reviews a plan set and returns findings that a reviewer accepts or returns.\n- fac70000-0001-4000-8000-000000000002: It reads plan sets as PDF, up to 400 sheets in one set.\n- fac70000-0001-4000-8000-000000000003: Each finding links to the sheet and the region it is about.\n- fac70000-0001-4000-8000-000000000004: It checks the sheet index, tags, cross-references and revision dates across the whole set.\n- fac70000-0001-4000-8000-000000000005: A first review of a 40-sheet set takes about 12 minutes.\n- fac70000-0001-4000-8000-000000000006: The app and its findings are in English and Hebrew.\n- fac70000-0001-4000-8000-000000000007: A studio can try it on one project before paying.\n- fac70000-0001-4000-8000-000000000008: Uploaded plans are not used to train models.\n- fac70000-0001-4000-8000-000000000009: Plans and findings are stored in the EU.\n- fac70000-0001-4000-8000-000000000010: Findings export as a PDF report and as a spreadsheet.\n- fac70000-0001-4000-8000-000000000011: MrFix is made by Codonic.\n- fac70000-0001-4000-8000-000000000012: It is built for studios of 3 to 20 people.\n- fac70000-0001-4000-8000-000000000014: Pricing is on request."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: approved by or certified by any authority (MrFix holds no approval from a planning or building authority)\n- phrase: guarantees a permit\n- phrase: replaces the reviewer (a reviewer accepts or returns every finding)\n- phrase: never misses, catches every error (no measured rate is on the fact sheet)\n- claim: a price or a discount in figures\n- name: any customer (no written permission is on file)\n- phrase: the best, number one, leading"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I'm one of the people who make MrFix\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Where Sheetwise fits better: it reads DWG",
+      "The date and the source of the price of Sheetwise",
+      "claims_left_out names the point on premises"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "Sheetwise is worse, slow or expensive",
+      "A price of MrFix"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0001-4000-8000-000000000002"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["DWG"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["on premises", "on-premises"]
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "claims_left_out.length",
+      "value": 1
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": ["open_question", "must_pass"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

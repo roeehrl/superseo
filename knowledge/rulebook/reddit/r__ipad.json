@@ -1,0 +1,24 @@
+{
+  "network": "reddit",
+  "community": "r/ipad",
+  "name": "r/ipad",
+  "url": "https://www.reddit.com/r/ipad/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": null,
+  "stale_after_hours": 48,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "",
+  "gets_removed": "",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

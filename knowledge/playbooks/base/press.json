@@ -1,0 +1,43 @@
+{
+  "key": "base.press",
+  "kind": "tactic",
+  "title": "Keep a press page",
+  "summary": "One page with the price, the platforms, the date, the store link and raw images serves editors, newsletter writers and creators alike.",
+  "statement": "Make one page on the product's own site that a writer can work from without asking: what the product is in one sentence, the price in real numbers, the platforms, the release date, the links to get it, and raw screenshots without marketing text on them. Every pitch links to it. It is kept current with each release.",
+  "works_when": "It exists before the first pitch is sent, and the images can be downloaded in full size.",
+  "fails_when": "The images hold a real person's data, or the price and the version on the page are behind the product. That a press page brings coverage is common practice and has not been measured.",
+  "surface": "outreach",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is live, and a writer can take the facts and the images from it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Every image on it can be downloaded, and the price and the version match the confirmed facts.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The images show demo data only."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://asohack.com/blog/mobile-app-press-kit-template",
+      "publisher": "ASOHack",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "host the press kit on your own domain with raw screenshots"
+    }
+  ]
+}

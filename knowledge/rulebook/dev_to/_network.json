@@ -1,0 +1,35 @@
+{
+  "network": "dev_to",
+  "community": null,
+  "name": "dev.to",
+  "url": "https://dev.to",
+  "hosts": ["dev.to"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Articles written with the help of AI have to say so, and may not “promote any business, program, or course (including your own)”.",
+  "self_promotion": "limited",
+  "disclosure_ai": {
+    "required": true,
+    "how": "Say in the article that AI helped, for example with the tag #ABotWroteThis.",
+    "phrases": ["#ABotWroteThis", "ABotWroteThis"]
+  },
+  "stale_after_hours": 168,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "An article that AI helped to write says so, for example with the tag #ABotWroteThis.",
+      "source_url": "https://dev.to/devteam/guidelines-for-ai-assisted-articles-on-dev-17n6"
+    },
+    {
+      "text": "Articles written with the help of AI may not “promote any business, program, or course (including your own)”.",
+      "source_url": "https://dev.to/devteam/guidelines-for-ai-assisted-articles-on-dev-17n6"
+    }
+  ],
+  "works_there": "An article that teaches something the author learned, written by the author.",
+  "gets_removed": "An article written with AI that promotes a product.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

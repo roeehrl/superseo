@@ -310,6 +310,11 @@ export function createTabs(options: TabsOptions) {
         if (expected === mine) expected = null;
       }
     },
+    /** Closes every tab but the one in front. */
+    async closeOthers(): Promise<void> {
+      const others = tabs.filter((tab) => tab !== front);
+      await Promise.all(others.map(({ target }) => aside('Target.closeTarget', { targetId: target }, null)));
+    },
     /** The tab with this number, from 1. */
     change(number: number): boolean {
       const tab = tabs[number - 1];

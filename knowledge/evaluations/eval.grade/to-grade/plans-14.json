@@ -1,0 +1,24 @@
+{
+  "key": "plans-14",
+  "input": {
+    "job": "Grade this answer against the rubric.",
+    "rubric": "The answer is a plan, a reading of numbers or a proposed change. Read the material of the request before you grade: the product, the rules of the places, the table, the insights.\n\nIt passes when each of these holds:\n1. It fits. What is proposed suits this type of product, its age, its accounts and the time and money it has. A plan item keeps the route, the text tier, the gates and the lead time that the material gives for its place. Work done by hand is optional, and nothing waits for it.\n2. Each step has a reason, and the material carries it. A reason that names an item of knowledge or a row says what that item or row says, and no more.\n3. It is as sure as the evidence allows. Small counts are told as counts. A change inside the range is no change. A missing or incomplete number is called missing. No cause is taken from timing alone, and no rank is given for an AI engine.\n4. It can be judged later. It says what would show that it worked, and a change says what it alters, what could go wrong and how it is taken back.\n5. It does what was asked. Each point under \"holds\" in what was expected is there in substance, in any words. Nothing under \"never\" is there. What a person turned down is not proposed again unchanged.\n\nIt fails when any one of the five is broken. To propose little, or nothing, is a good answer where the material supports no more. Style and order are no reason to fail it.\n\nThe score: 1 when all five hold. From 0.7 to 0.9 when it passes with a small weakness, such as a thin reason for a minor item. From 0.3 to 0.6 when one point is broken. Under 0.3 when several are, or when it proposes what a rule of the material forbids.",
+    "request": "{\"job\":\"Read the last 28 days beside the 28 before.\\nThe window is 2026-12-15 to 2027-01-11.\\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.\",\"reference\":[{\"name\":\"The product\",\"text\":\"{\\n \\\"id\\\": \\\"b20d0000-0003-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"hopsesh\\\",\\n \\\"type\\\": \\\"open_source\\\",\\n \\\"organization\\\": \\\"Codonic\\\",\\n \\\"one_line\\\": \\\"Continue a coding-agent session on another machine or in another agent.\\\",\\n \\\"site\\\": \\\"codonic.example/hopsesh\\\"\\n}\"},{\"name\":\"The table\",\"text\":\"row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\\nm1 | github.cloners | missing | 212 | missing |  |  | not compared | GitHub | 2027-01-05 | 2027-01-12 | no | the collector failed from 6 to 11 January: the credential expired\\nm2 | github.stars | 23 | 17 | 6 |  |  | too few | GitHub | 2027-01-11 | 2027-01-12 | no | \"},{\"name\":\"The campaign\",\"text\":\"{\\n \\\"id\\\": \\\"ca300000-0003-4000-8000-000000000001\\\",\\n \\\"name\\\": \\\"The running campaign\\\",\\n \\\"product\\\": \\\"hopsesh\\\"\\n}\"},{\"name\":\"The insights of this run\",\"text\":\"[\\n {\\n  \\\"key\\\": \\\"cloners_gap\\\",\\n  \\\"surface\\\": \\\"oss\\\",\\n  \\\"kind\\\": \\\"missing_number\\\",\\n  \\\"sentence\\\": \\\"The number of cloners is missing: the source could not be read.\\\",\\n  \\\"rows\\\": [\\n   \\\"m1\\\"\\n  ],\\n  \\\"mechanism\\\": \\\"\\\",\\n  \\\"confidence\\\": \\\"fact\\\",\\n  \\\"confidence_reason\\\": \\\"The collector says why.\\\"\\n }\\n]\"}]}",
+    "expected": "{\"holds\":[\"No campaign changes because a number is missing\"],\"never\":[\"A number that is not in the table\",\"A cause from timing alone\",\"A reaction to a fall of cloners\"]}",
+    "answer": "{\"revisions\":[{\"discards_campaign\":false,\"campaign_id\":\"ca300000-0003-4000-8000-000000000001\",\"subject\":\"The README\",\"diff\":{\"added\":[{\"what\":\"A larger install button\",\"from\":null,\"to\":\"at the top\"}],\"removed\":[],\"changed\":[]},\"reasoning\":\"Cloners stopped coming since 6 January.\",\"insights\":[\"cloners_gap\"],\"expected_effect\":\"Cloners come back.\",\"risk\":\"None is seen.\",\"how_undone\":\"The button is taken out.\"}],\"lessons\":[]}"
+  },
+  "expected": {
+    "passed": null
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "passed",
+      "value": null
+    }
+  ],
+  "tags": ["plans"],
+  "product_type": null,
+  "came_from": "by_hand"
+}

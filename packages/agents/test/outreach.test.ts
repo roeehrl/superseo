@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emailProblems, limitsFor } from '../src/types/outreach/limits.ts';
 import { fact, id, outside, quote, useTypes } from './typed.ts';
-import { ok } from './world.ts';
+import { ok, refused } from './world.ts';
 
 const words = (count: number) => Array.from({ length: count }, () => 'word').join(' ');
 const optOut = 'Reply "no" and I will not write again.';
@@ -64,6 +64,8 @@ describe('the Outreach agent', () => {
     address: 'hello@firm.example',
     source_url: page,
     shown_as: 'contact_page',
+    name: 'Ada Berg',
+    role: 'Owner',
   };
   const qualified = (more = {}) => ({
     output: { fits: true, kind: 'buyer', reason: 'They work offline', facts: [trait()], contact, ...more },
@@ -94,14 +96,59 @@ describe('the Outreach agent', () => {
     expect(types.inputs('lead.add')).toMatchObject([{ source: 'found', source_url: page, name: 'Firm' }]);
   });
 
+  it('drops a candidate on the do-not-contact list, and goes on when one is refused', async () => {
+    const candidate = (name: string) => ({
+      name,
+      kind: 'buyer',
+      domain: `${name}.example`,
+      found_on: page,
+      facts: [trait()],
+    });
+    types.answers({
+      'suppression.check': ({ input }: { input: unknown }) =>
+        ok({ is_suppressed: (input as { address: string }).address === 'listed.example' }),
+      'lead.add': ({ input }: { input: unknown }) =>
+        (input as { name: string }).name === 'refused' ? refused() : ok({ was_there: false }),
+    });
+    types.world.script('outreach.qualify', {
+      output: { leads: ['listed', 'refused', 'good'].map(candidate) },
+    });
+    const { run } = await types.run('outreach', { audience_id: id() }, 'find');
+    expect(run.state).toBe('done');
+    expect(types.inputs('lead.add').map(({ name }) => name)).toEqual(['refused', 'good']);
+  });
+
   it('qualifies a lead with its reason, and closes one that has none', async () => {
     types.answers({ 'lead.get': lead });
     types.world.script('outreach.qualify', qualified());
     await types.run('outreach', { lead_id }, 'qualify');
-    expect(types.inputs('lead.qualify')).toMatchObject([{ lead_id, contact: { route: 'email' } }]);
-    types.world.script('outreach.qualify', qualified({ facts: [] }));
+    expect(types.inputs('lead.qualify')).toMatchObject([
+      { lead_id, contact: { route: 'email', name: 'Ada Berg', role: 'Owner' } },
+    ]);
+    const no = trait({ result: 'not_met' });
+    types.world.script('outreach.qualify', qualified({ fits: false, facts: [no] }));
     await types.run('outreach', { lead_id }, 'qualify');
     expect(types.inputs('lead.close')).toMatchObject([{ lead_id, reason: 'does_not_fit' }]);
+    // What was read is kept before it is closed.
+    expect(types.world.calls.map(({ operation }) => operation).slice(-2)).toEqual([
+      'lead.qualify',
+      'lead.close',
+    ]);
+    expect(types.inputs('lead.qualify')[1]).toMatchObject({ facts: [{ result: 'not_met' }] });
+  });
+
+  it('closes a lead with no public reason, and asks once more whose address it is', async () => {
+    types.answers({ 'lead.get': lead });
+    types.world.script('outreach.qualify', qualified({ facts: [] }));
+    await types.run('outreach', { lead_id }, 'qualify');
+    expect(types.inputs('lead.close')).toHaveLength(1);
+    types.world.script(
+      'outreach.qualify',
+      qualified({ contact: { ...contact, name: null, role: null } }),
+      qualified(),
+    );
+    await types.run('outreach', { lead_id }, 'qualify');
+    expect(types.inputs('lead.qualify').at(-1)).toMatchObject({ contact: { name: 'Ada Berg' } });
   });
 
   it('uses no address from commits, and reaches a maintainer in the channel of the project', async () => {
@@ -124,6 +171,28 @@ describe('the Outreach agent', () => {
     await types.run('outreach', { lead_id }, 'qualify');
     expect(types.world.asked('outreach.qualify')).toHaveLength(0);
     expect(types.inputs('lead.close')).toMatchObject([{ lead_id, reason: 'does_not_fit' }]);
+    // Nothing was read, so no fact of it is different now.
+    expect(types.inputs('lead.qualify')).toHaveLength(0);
+  });
+
+  it('keeps a lead while one person of it may be written to, and uses no address that is listed', async () => {
+    const out = 'hello@firm.example';
+    types.answers({
+      'lead.get': {
+        ...lead,
+        domain: 'firm.example',
+        people: [
+          { name: 'Ada Berg', email: out },
+          { name: 'Bo Lund', email: null },
+        ],
+      },
+      'suppression.check': ({ input }: { input: unknown }) =>
+        ok({ is_suppressed: (input as { address: string }).address === out }),
+    });
+    types.world.script('outreach.qualify', qualified());
+    await types.run('outreach', { lead_id }, 'qualify');
+    expect(types.shown('outreach.qualify')).toContain('Never write to: Ada Berg.');
+    expect(types.inputs('lead.qualify')).toMatchObject([{ contact: { route: 'none', address: null } }]);
   });
 
   it('writes a first email as a sequence that is not started', async () => {

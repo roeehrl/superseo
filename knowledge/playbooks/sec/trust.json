@@ -1,0 +1,45 @@
+{
+  "key": "sec.trust",
+  "kind": "tactic",
+  "title": "Publish a trust page that a buyer can check",
+  "summary": "Put a dated security overview, a contact, the history of advisories and the summary of an independent test on one public page. Most decision-makers find a new vendor hard to judge.",
+  "statement": "Make one public page with what a security reviewer asks for: a dated overview with the data flows, a named role to contact and how to disclose a fault, the advisories so far and how each was repaired, the summary of an independent test, what the box stores and where, and how updates are signed. Nothing waits for a formal attestation. In a vendor's survey of 5,000 decision-makers 79% found a new vendor hard to judge, and evidence they can check was the strongest driver of trust.",
+  "works_when": "Each statement has a date and is confirmed by the person who can vouch for it, and material that is not sensitive is open to all.",
+  "fails_when": "The page lists badges and adjectives, claims a certificate that is only planned, or asks for an account before anything can be read.",
+  "surface": "search",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Each statement on the page has its confirmation. Requests for the security documents are then counted in the CRM.",
+  "effort_minutes": 30,
+  "lead_time_days": null,
+  "gates": ["The person who can vouch for a statement confirms it."],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.conveyor.com/blog/a-buyer-ready-trust-center-in-9-steps-checklist",
+      "publisher": "Conveyor",
+      "source_kind": "vendor_published",
+      "source_date": "2025-09-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "publish non-sensitive material openly (security overview, list of sub-processors, plain-language answers to frequent questions)"
+    },
+    {
+      "url": "https://www.sophos.com/en-us/blog/the-cybersecurity-trust-reality-in-2026",
+      "publisher": "Sophos",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the top trust driver for both IT teams and senior leaders is \"verifiable artifacts indicative of cybersecurity maturity\""
+    }
+  ]
+}

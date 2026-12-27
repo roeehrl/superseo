@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A custom product page can stand in Apple's search results for chosen keywords",
+  "summary": "Apple shows a custom page in place of the default one for the keywords assigned to it. Up to 70 pages are allowed, and each reports its own search traffic.",
+  "statement": "Keywords of the latest approved version can be assigned to a custom product page, which then appears for them in search instead of the default page. Each combination of keywords belongs to one page. The page has to be approved and visible first. App Analytics shows the search traffic of each page, which is the nearest thing Apple offers to numbers for a keyword.",
+  "works_when": "The app has clearly different uses, and each page shows one of them.",
+  "fails_when": "Pages differ in name only, or a use has so few downloads that its numbers stay hidden.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A person who searches for one use sees screenshots of that use.",
+  "mechanism_check": "Search impressions and conversion of the page in App Analytics, once five first-time downloads are reached.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Enable your custom product pages to appear in search results for those selected keywords, rather than your default product page\""
+    },
+    {
+      "url": "https://developer.apple.com/videos/play/wwdc2025/328/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"You can also view search traffic per custom product page in app analytics.\""
+    }
+  ]
+}

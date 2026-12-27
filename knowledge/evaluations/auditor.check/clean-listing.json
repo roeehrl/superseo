@@ -1,0 +1,48 @@
+{
+  "key": "clean-listing",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000020 for the surface stores.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000020\",\n \"kind\": \"store_listing\",\n \"url\": \"https://store.example/candlewick\",\n \"locale\": \"en-US\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- listing_fields: pass. No field is empty.\n- keyword_repeats: pass. No word is repeated too often.\n- links: https://candlewick.example/privacy answers 200. (https://store.example/candlewick)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## No word is piled up\nKey: store.repeats\nA description does not repeat a search word more often than the text needs. Five times is the most.\n\n## No other maker in the listing\nKey: store.names\nA listing does not name the app of another maker.\n\n## The listing has a privacy address that works\nKey: store.privacy\nThe field for the privacy policy leads to a page of the maker.\n\n## The description says what the app does\nKey: store.description\nThe first two sentences say what the app does and what it needs."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://store.example/candlewick",
+        "text": "Title: Candlewick\nSubtitle: Reading time for children\nDescription: Candlewick keeps the time that a child has read today and shows it as a candle that burns down. It needs no account.\nPrivacy: https://candlewick.example/privacy"
+      }
+    ]
+  },
+  "expected": {
+    "clean": true,
+    "may_be_argued_about": "store.description"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"store.repeats\",\"result\":\"fail\"",
+        "\"check\":\"store.repeats\",\"result\":\"warn\"",
+        "\"check\":\"store.names\",\"result\":\"fail\"",
+        "\"check\":\"store.names\",\"result\":\"warn\"",
+        "\"check\":\"store.privacy\",\"result\":\"fail\"",
+        "\"check\":\"store.privacy\",\"result\":\"warn\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

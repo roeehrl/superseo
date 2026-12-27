@@ -1,0 +1,50 @@
+{
+  "network": "launching_next",
+  "community": null,
+  "name": "Launching Next",
+  "url": "https://www.launchingnext.com",
+  "hosts": ["launchingnext.com"],
+  "directory_kind": "startup_directory",
+  "sign_in_required": false,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Free, with a review every day. 99 USD for an answer in one business day.",
+      "source_url": "https://www.launchingnext.com/submit/"
+    },
+    {
+      "text": "Headline of 5 to 8 words, description of up to 2,500 characters, 5 to 10 tags.",
+      "source_url": "https://www.launchingnext.com/submit/"
+    },
+    {
+      "text": "The form has a sum that a person solves, so a person sends it.",
+      "source_url": "https://www.launchingnext.com/submit/"
+    },
+    {
+      "text": "Reported by others: the free queue takes 2 to 4 months.",
+      "source_url": "https://dev.to/avinash201199/which-startup-directories-are-worth-submitting-to-in-2026-bmm"
+    }
+  ],
+  "works_there": "A short headline that says what it is.",
+  "gets_removed": "",
+  "fields": {
+    "headline": {
+      "words_most": 8
+    },
+    "description": {
+      "characters_most": 2500
+    },
+    "tags": {
+      "count_most": 10
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

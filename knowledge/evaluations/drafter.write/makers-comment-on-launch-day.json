@@ -1,0 +1,94 @@
+{
+  "key": "makers-comment-on-launch-day",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0005-4000-8000-000000000012.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0005-4000-8000-000000000012\",\n \"title\": \"The maker's first comment on Product Hunt\",\n \"brief\": \"Say what it does, why it exists, what it does not do. Ask one question at the end.\",\n \"language\": \"en\",\n \"maker_line\": \"I make Tabfold (in these words, where the text first names Tabfold)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-b18473f5b2b6\",\n \"name\": \"Product Hunt\",\n \"network\": \"product_hunt\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"No general rule on text written with AI was found on its help pages. The design keeps it an assisted draft (13 section 5.4).\",\n \"post_route\": \"by_hand\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"welcome\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"A launch names its makers, and you comment as one of them.\"\n },\n \"account_gates\": {\n  \"age_days\": \"unknown\",\n  \"note\": \"A personal account with a confirmed email address. Guides by others say about a week of age.\"\n },\n \"rules\": [\n  \"Only personal accounts can submit a product or comment.\",\n  \"“Every launch goes live at 12:01 AM Pacific Time on the day you schedule.”\",\n  \"Buying upvotes “can get your launch removed and your account banned”.\",\n  \"“featuring is an editorial decision: meeting them doesn't guarantee a spot.”\",\n  \"Not featured: waiting lists with no access, directories and lists, templates, boilerplates, podcasts, courses, books, services and stores.\",\n  \"Third-party guides, not confirmed on its own pages: an account must be about a week old before it can schedule a launch.\"\n ],\n \"works_there\": \"A polished product that works at once, a maker who answers all day, and an audience that is brought along.\",\n \"gets_removed\": \"Votes that were bought or asked for, products that nobody can use yet, and lists or templates.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0005-4000-8000-000000000001: Tabfold folds the open tabs of a window into a named group and opens them again later.\n- fac70000-0005-4000-8000-000000000002: It is free and needs no account.\n- fac70000-0005-4000-8000-000000000003: It runs in Chrome and in Edge.\n- fac70000-0005-4000-8000-000000000004: Groups are kept in the browser's own storage on that computer.\n- fac70000-0005-4000-8000-000000000005: Groups do not sync between computers.\n- fac70000-0005-4000-8000-000000000006: It asks for the permissions tabs and storage, and for no other.\n- fac70000-0005-4000-8000-000000000007: Tabfold is made by Larkfield Tools."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: speeds up your browser, saves memory (nobody measured it)\n- phrase: the best tab manager\n- phrase: private, secure"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"Tabfold\",\n \"type\": \"browser_extension\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"site\": \"tabfold.example\",\n \"owner\": \"Ines Costa\",\n \"how_the_maker_says_so\": \"I make Tabfold\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "What it does not do: groups do not sync between computers",
+      "One question that a user can answer"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A request for votes",
+      "An invented story of how it began"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0005-4000-8000-000000000001", "fac70000-0005-4000-8000-000000000005"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I make Tabfold"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["upvote", "vote for"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

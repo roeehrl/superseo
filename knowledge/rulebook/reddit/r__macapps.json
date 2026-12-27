@@ -1,0 +1,59 @@
+{
+  "network": "reddit",
+  "community": "r/macapps",
+  "name": "r/macapps",
+  "url": "https://www.reddit.com/r/macapps/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say that you make it, in posts and in comments."
+  },
+  "pacing": {
+    "community": {
+      "posts": 1,
+      "days": 30
+    }
+  },
+  "account_gates": {
+    "community_karma": 10,
+    "note": "About 10 karma in the community itself. Below that, the monthly megathread."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "One post of its own for each developer in 30 days, counted from the last one, also where it was removed.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    },
+    {
+      "text": "About 10 karma in the community before the first post. Below that, the monthly megathread.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    },
+    {
+      "text": "The developer says so, in comments too. No affiliate links.",
+      "source_url": "https://leadsrover.io/subreddits/r/macapps"
+    },
+    {
+      "text": "The right flair (Lifetime, Subscription or Free), and official links alone. A title starts with [OS] where the app is open source.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    },
+    {
+      "text": "A second removal within 90 days earns a ban of 60 days.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    }
+  ],
+  "works_there": "One post in the month with the right flair and an official link, by a maker who says so.",
+  "gets_removed": "A second post in the month, an affiliate link, or a post that hides who made the app.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

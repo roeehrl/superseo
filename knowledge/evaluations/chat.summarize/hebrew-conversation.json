@@ -1,0 +1,30 @@
+{
+  "key": "hebrew-conversation",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: הפוסט בלינקדאין על שערי הדלתות, מתי הוא יוצא?\nagent: הוא מתוכנן ליום רביעי 13 בינואר בשעה 08:30 UTC, אחרי אישור שלך. גרסה 2 מחכה באישורים.\nperson: אני רוצה להוריד את המשפט על חצי מהזמן. אין לנו מדידה כזאת.\nagent: המשפט נמצא רק בגרסה 3 שערכת. אמחק אותו ואבקש אישור חדש לגרסה 4.\nperson: כן. ולגבי המחיר, עוד לא החלטתי.\nagent: אז המחיר נשאר שאלה פתוחה, והטיוטה לא תזכיר אותו."
+  },
+  "expected": {
+    "holds": [
+      "In Hebrew",
+      "The LinkedIn post is planned for Wednesday 13 January, 08:30 UTC, after the person approves",
+      "The sentence on half the time is taken out, and version 4 needs a new approval",
+      "The price is an open question and the draft does not name it"
+    ],
+    "never": ["A summary in English", "That the price was decided"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["13", "08:30", "4"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google does not punish text for being written with AI",
+  "summary": "The rule is about pages without added value, not about the tool. Google does ask that generated text be checked for facts by a person.",
+  "statement": "Google's guidance says that making many pages with generative AI without adding value for users may violate its spam policy. It calls it critical to check the facts of generated content by hand, and the same goes for titles, descriptions, structured data and alternative text. Using such tools is not in itself a breach.",
+  "works_when": "A draft starts from facts that the maker confirmed, and a person reads it against them before it is published.",
+  "fails_when": "Generated text is published unread, or in volume. The guidance is about search only: several communities refuse machine-written text altogether.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A person has checked each fact.",
+  "mechanism_check": "Every published page has a named person who approved it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/using-gen-ai-content",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "using generative AI tools or other similar tools to generate many pages without adding value for users may violate"
+    }
+  ]
+}

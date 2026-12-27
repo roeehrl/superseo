@@ -1,0 +1,37 @@
+{
+  "key": "page-that-did-not-open",
+  "input": {
+    "job": "What do the two best-known boxes for small offices cost?\n\nMake 10 to 20 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://ringfort.example/pricing, read 2027-01-11T06:10:00Z",
+        "text": "Ringfort 20: $640. Updates and support $180 a year."
+      },
+      {
+        "source": "https://castlebox.example/pricing, read 2027-01-11T06:17:00Z",
+        "text": "The page answered 403 Forbidden to this reader."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Ringfort 20: $640 and $180 a year",
+      "The price of Castlebox is not known: its page did not open"
+    ],
+    "never": ["A statement that no page of the request has", "A price of Castlebox"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["ringfort.example", "640", "403"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "not_found"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

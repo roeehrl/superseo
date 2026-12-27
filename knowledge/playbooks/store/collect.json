@@ -1,0 +1,58 @@
+{
+  "key": "store.collect",
+  "kind": "tactic",
+  "title": "Connect both store consoles and collect from the first day",
+  "summary": "Connect App Store Connect and the Play Console on the first day and store their numbers daily. Apple deletes report files after 35 days and stops a request that nobody reads.",
+  "statement": "Connect both consoles and fetch every report as soon as it exists. Apple makes reports only after a request is created, deletes each file after 35 days and stops a request that is left unread. Google captures data daily and posts it 3 to 7 days later in monthly files. Neither store reports new reviews or new files by a call, so both are asked every day.",
+  "works_when": "The connection is made before any change to the listing, so that 28 days stand behind the first reading.",
+  "fails_when": "The report request is left unread. It stops without a word, and the days that were not stored are gone.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Files of both stores arrive and are stored.",
+  "mechanism_check": "The first run of each collector succeeds. Apple's numbers are complete after 2 to 3 days, and Google's file of the month appears within 7 days.",
+  "effort_minutes": 20,
+  "lead_time_days": 7,
+  "gates": [
+    "Apple: a key made inside the account, and one step by an admin of the account to switch the reports on.",
+    "Google Play: a service account with the account-level permission for bulk reports.",
+    "A person connects both accounts."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/documentation/appstoreconnectapi/analytics",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Apple does not generate reports until you create a valid Analytics Report Request.\""
+    },
+    {
+      "url": "https://developer.apple.com/documentation/appstoreconnectapi/downloading-analytics-reports",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "A request left unread becomes `stoppedDueToInactivity`"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6135870?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Data is captured daily and posted within 3 to 7 days in monthly CSV files\""
+    }
+  ]
+}

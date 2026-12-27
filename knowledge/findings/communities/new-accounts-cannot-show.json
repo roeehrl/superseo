@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "New accounts on Hacker News may be unable to post a Show HN",
+  "summary": "Since about March 2026 the moderators restrict it for new accounts and do not say where the line is. An account is made and used long before the launch.",
+  "statement": "A moderator wrote around March 2026 that Show HN is restricted for new accounts for a while. He declined to publish the criteria and called the bar a low one. About a month later an account of one week could not submit its site. So the maker's account begins to take part months before, with ordinary comments. Whether the limit still holds in the same form was not found.",
+  "works_when": "The account comments on other things for some months.",
+  "fails_when": "The account is made on the morning of the launch.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The post goes through on the day it is planned for.",
+  "mechanism_check": "The account's age and karma are recorded a month before the launch.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://news.ycombinator.com/item?id=47300772",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We're going to at least restrict Show HNs for a while\""
+    },
+    {
+      "url": "https://news.ycombinator.com/item?id=47875235",
+      "publisher": "Hacker News",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Sorry, your account isn't able to submit this site.\""
+    }
+  ]
+}

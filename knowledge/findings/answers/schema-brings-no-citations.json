@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Adding structured data brought no more citations in a controlled comparison",
+  "summary": "A vendor compared 1,885 pages that added it with about 4,000 that did not. The differences in ChatGPT and AI Mode could not be told from zero.",
+  "statement": "In the 30 days after JSON-LD was added, citations changed by +2.4% in AI Mode and +2.2% in ChatGPT, neither of them distinguishable from zero. In AI Overviews they fell by 4.6%, on pages that were falling already. Google says that structured data is not required for its AI features.",
+  "works_when": "Markup is added for rich results and for clear facts about the maker.",
+  "fails_when": "It is sold as a way into AI answers. All the pages had many citations before, so nothing is known about new ones. Direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/schema-ai-citations",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-05-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "AI Mode +2.4% and ChatGPT +2.2% (both indistinguishable from zero)"
+    }
+  ]
+}

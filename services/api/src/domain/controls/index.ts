@@ -2,7 +2,9 @@
 export { checkRoom, limitsInForce } from './limits.ts';
 export {
   billingToAsk,
+  billingToRead,
   endPaidPeriod,
+  keepBillingRead,
   readPeriodEnd,
   refuseBilling,
   settleBilling,

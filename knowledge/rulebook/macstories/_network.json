@@ -1,0 +1,30 @@
+{
+  "network": "macstories",
+  "community": null,
+  "name": "MacStories",
+  "url": "https://www.macstories.net",
+  "hosts": ["macstories.net"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "A short mail with one point, and a press kit.",
+      "source_url": "https://www.macstories.net/news/an-indies-guide-to-the-press/"
+    },
+    {
+      "text": "There is no public form.",
+      "source_url": "https://www.macstories.net/news/an-indies-guide-to-the-press/"
+    }
+  ],
+  "works_there": "A short mail that says what the app does and why it matters to its readers.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

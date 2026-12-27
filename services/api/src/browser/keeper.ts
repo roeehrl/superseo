@@ -16,6 +16,7 @@ import {
   NoBrokerError,
   placeOf,
 } from '../domain/browser/brokers.ts';
+import { giveUpCaptures, openCaptures, runIsOver, whyNeverComes } from '../domain/browser/captures.ts';
 import { type Placing, placeFor, type ToOpen, tryStart, waitForRoom } from '../domain/browser/placing.ts';
 import { goOffline } from '../domain/browser/runner-rows.ts';
 import {
@@ -355,7 +356,37 @@ export function createKeeper(parts: BrowserParts) {
     }
   }
 
+  /**
+   * The files of a capture whose session or run is over. A run that ended well and left its session open has made
+   * the last take too: the session is closed as one that met its goal, and the broker brings what it has.
+   */
+  async function lookAtCaptures(orgId: string): Promise<boolean> {
+    const open = await inOrg(parts, orgId, openCaptures);
+    if (open.length === 0) return false;
+    const never = open.flatMap((one) => {
+      const why = whyNeverComes(one);
+      return why === null ? [] : [{ file_id: one.file_id, why }];
+    });
+    if (never.length > 0) await inOrg(parts, orgId, (call) => giveUpCaptures(call, never));
+    const left = new Map(
+      open
+        .filter(
+          ({ run_state, session_state }) => runIsOver.includes(run_state) && session_state === 'running',
+        )
+        .map(({ session_id, run_state }) => [session_id, run_state]),
+    );
+    for (const [id, run_state] of left) {
+      if (id === null) continue;
+      const why = run_state === 'done' ? 'goal_met' : 'no_progress';
+      await inOrg(parts, orgId, (call) =>
+        beginClosing({ call, machines: ports.machines }, id, why, 'The run that worked it has ended'),
+      );
+    }
+    return never.length < open.length;
+  }
+
   async function lookOnce(orgId: string, queues: readonly Queue[]): Promise<void> {
+    const hasCaptures = await lookAtCaptures(orgId);
     let state = await snapshot(orgId);
     if (await lookAtLive(orgId, state)) {
       state = await snapshot(orgId);
@@ -363,7 +394,9 @@ export function createKeeper(parts: BrowserParts) {
     }
     for (const queue of queues) await placeQueued(orgId, state, queue);
     const isBusy =
-      state.sessions.length > 0 || state.runners.some(({ online_since }) => online_since !== null);
+      hasCaptures ||
+      state.sessions.length > 0 ||
+      state.runners.some(({ online_since }) => online_since !== null);
     await (isBusy ? brokers.markBusy(orgId) : brokers.markIdle(orgId));
   }
 

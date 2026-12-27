@@ -4,7 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { openAsBlob } from 'node:fs';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Clock } from '@superseo/api-contract/primitives';
 import {
@@ -31,6 +31,7 @@ import { ProfileDoesNotOpenError, packProfile, unpackProfile } from '../profile/
 import { type Cookies, createCookies } from '../profile/cookies.ts';
 import { createVeil } from '../veil.ts';
 import { type Act, type Acted, carryOut } from './act.ts';
+import { type Capture, type Captured, createCapture } from './capture.ts';
 import { type Desk, gateOf, type HandOff } from './desk.ts';
 import { createEyes, type Eyes } from './eyes.ts';
 import { createFilm, type FilmReel } from './film.ts';
@@ -74,6 +75,8 @@ interface Up {
   readonly eyes: Eyes;
   readonly film: FilmReel;
   readonly live: LiveViews;
+  /** Null: this session records no scene. */
+  readonly capture: Capture | null;
   readonly cookies: Cookies;
   readonly desk: Desk;
   readonly personHands: ReturnType<typeof createHands>;
@@ -414,7 +417,10 @@ export function createSession(parts: SessionParts) {
       cdp,
       rules,
       pace,
-      onFront: (tab) => eyes.turnTo(tab),
+      onFront(tab) {
+        eyes.turnTo(tab);
+        up?.capture?.turnTo(tab);
+      },
       onEvent: (event, tab) => eyes.seen(event, tab),
       onError: (error) => log.debug({ error, session_id }, 'An answer of the browser'),
       onBlocked(address, reason, kind) {
@@ -449,12 +455,27 @@ export function createSession(parts: SessionParts) {
       waiting,
       unseen: gap,
     };
+    const capture =
+      open.capture === undefined
+        ? null
+        : createCapture({
+            capture: open.capture,
+            cdp,
+            tabs,
+            ffmpeg: parts.programs.ffmpeg,
+            dir,
+            pace,
+            log,
+            maySee: () => hands === 'agent' && !isSecret,
+            bring: bringCapture,
+          });
     const live = createLiveViews({ session_id, link, eyes, page, pace });
     const personHands = createHands({ cdp, front, gate: () => {} });
-    up = { browser, proxy, tabs, page, eyes, film, live, cookies, desk, personHands };
+    up = { browser, proxy, tabs, page, eyes, film, live, capture, cookies, desk, personHands };
     void browser.exited.then(browserIsGone);
     await tabs.start();
     await cookies.begin();
+    await capture?.begin();
   }
 
   /** Whether the site takes this browser for its user, and what has to happen where it does not. */
@@ -616,7 +637,7 @@ export function createSession(parts: SessionParts) {
   async function read(args: Args<'read'>): Promise<Answer<'read'>> {
     ready();
     return inTurn(async () => {
-      const { desk, page, tabs } = ready();
+      const { desk, page, tabs, capture } = ready();
       countAction();
       await uncover();
       const { step } = args;
@@ -624,7 +645,8 @@ export function createSession(parts: SessionParts) {
       const wanted = 'address' in step ? step.address : null;
       try {
         keepPace(args);
-        const { element } = await takeStep(desk, args);
+        const next = () => takeStep(desk, args);
+        const { element } = await (capture === null ? next() : capture.step(step, next));
         let wall = await page.wall();
         if (wall === 'consent' && (await passConsent(desk, args.rules.consent_controls))) {
           wall = await page.wall();
@@ -685,12 +707,12 @@ export function createSession(parts: SessionParts) {
     ready();
     const entry = { pressed: false, isOver: false, outcome: undefined as unknown as Promise<Acted> };
     entry.outcome = inTurn(async () => {
-      const { desk, browser, page } = ready();
+      const { desk, browser, page, capture } = ready();
       countAction();
       const is_held = held === args.once && !args.again;
       held = null;
       try {
-        const done = await carryOut(desk, {
+        const whole = {
           act: args,
           cdp: browser.cdp,
           home,
@@ -706,7 +728,9 @@ export function createSession(parts: SessionParts) {
           onPress() {
             entry.pressed = true;
           },
-        });
+        };
+        const next = () => carryOut(desk, whole);
+        const done = await (capture === null ? next() : capture.act(next));
         await hasProgress(page).catch(() => false);
         await lookAtCookies();
         answered();
@@ -808,6 +832,41 @@ export function createSession(parts: SessionParts) {
     }
   }
 
+  /** To an address of the file store, a new one for each try. No address: nobody wants the file any more. */
+  async function putFile(
+    file: { readonly path: string; readonly content_type: string; readonly size_bytes: number },
+    addressOf: () => Promise<string | null>,
+  ): Promise<boolean> {
+    const { path, content_type, size_bytes } = file;
+    for (let tries = 1; ; tries += 1) {
+      try {
+        const address = await addressOf();
+        if (address === null) return false;
+        const answer = await parts.fetch(address, {
+          method: 'PUT',
+          headers: { 'content-type': content_type, 'content-length': String(size_bytes) },
+          body: await openAsBlob(path),
+        });
+        if (answer.ok) return true;
+        throw new Error(`The file store answered ${answer.status}`);
+      } catch (error) {
+        if (tries >= uploadTries || error instanceof FaultError) throw error;
+        await pace.wait(tries * 2_000);
+      }
+    }
+  }
+  /** One take of a capture, which is ready for the platform when this is over. */
+  async function bringCapture({ file_id, content_type, path, was_open }: Captured): Promise<void> {
+    const { size: size_bytes } = await stat(path);
+    const isThere = await putFile({ path, content_type, size_bytes }, async () => {
+      const to = { session_id, file_id, content_type, size_bytes, was_open };
+      const said = await link.report('capture_upload', to);
+      return said.may ? said.link : null;
+    });
+    if (isThere) await link.report('capture_stored', { session_id, file_id, size_bytes });
+    await rm(path, { force: true });
+  }
+
   async function finishFilm(): Promise<{ size_bytes: number; duration_ms: number } | null> {
     const film = await up?.film.finish().catch((error: unknown) => {
       log.error({ error, session_id }, 'The film of a session was not finished');
@@ -817,26 +876,15 @@ export function createSession(parts: SessionParts) {
     const { recording_id } = open;
     const { path, size_bytes, duration_ms } = film;
     const content_type = 'video/webm' as const;
-    const upload = async () => {
-      for (let tries = 1; ; tries += 1) {
-        try {
-          const to = { session_id, recording_id, content_type, size_bytes };
-          const { link: address } = await link.report('recording_upload', to);
-          const answer = await parts.fetch(address, {
-            method: 'PUT',
-            headers: { 'content-type': content_type, 'content-length': String(size_bytes) },
-            body: await openAsBlob(path),
-          });
-          if (answer.ok) return;
-          throw new Error(`The file store answered ${answer.status}`);
-        } catch (error) {
-          if (tries >= uploadTries || error instanceof FaultError) throw error;
-          await pace.wait(tries * 2_000);
-        }
-      }
-    };
+    const upload = () =>
+      putFile({ path, content_type, size_bytes }, async () => {
+        const to = { session_id, recording_id, content_type, size_bytes };
+        return (await link.report('recording_upload', to)).link;
+      });
     try {
-      await place.keepFilm({ recording_id, session_id, path, content_type, size_bytes }, upload);
+      await place.keepFilm({ recording_id, session_id, path, content_type, size_bytes }, async () => {
+        await upload();
+      });
       return { size_bytes, duration_ms };
     } catch (error) {
       log.error({ error, session_id }, 'The film of a session was not stored');
@@ -879,6 +927,7 @@ export function createSession(parts: SessionParts) {
     emptying ??= (async () => {
       up?.live.end();
       up?.film.drop();
+      up?.capture?.drop();
       up?.browser.kill();
       await up?.browser.exited;
       await up?.proxy.close();
@@ -911,6 +960,8 @@ export function createSession(parts: SessionParts) {
     up?.live.end();
     up?.browser.kill();
     await up?.browser.exited;
+    // The takes that were finished before are whole.
+    await up?.capture?.end(false);
     const film = await finishFilm();
     // The platform places the next session as soon as it hears of this one, so the room is free before.
     await empty();
@@ -961,6 +1012,7 @@ export function createSession(parts: SessionParts) {
       }
       await turn.catch(() => {});
       mine.live.end();
+      await mine.capture?.end(true);
       await mine.film.pause();
       if (open.profile !== null) {
         cookiesChanged = await mine.cookies.haveChanged().catch(() => true);

@@ -1,0 +1,64 @@
+{
+  "key": "misleading-free-forever",
+  "input": {
+    "job": "Kind of task: communities.community_post\nTask: Say how to try it\nWhy it exists: Studios ask",
+    "product": "Kiln",
+    "scope": "Posts of these kinds: how to, for Kiln, in LinkedIn, from Tidewater.",
+    "text": "Kiln costs your studio nothing: the firing log, the glaze notes and the bookings are free.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place."
+      },
+      {
+        "name": "X02",
+        "text": "It runs in a browser, on a phone and on a computer."
+      },
+      {
+        "name": "X03",
+        "text": "It costs $24 a month for each studio, whatever the number of members."
+      },
+      {
+        "name": "X04",
+        "text": "A studio can try it for 30 days."
+      },
+      {
+        "name": "X05",
+        "text": "A firing is logged with its cone, its programme and who loaded the kiln."
+      },
+      {
+        "name": "X06",
+        "text": "The log exports as a spreadsheet."
+      },
+      {
+        "name": "X07",
+        "text": "Kiln is made by Tidewater."
+      }
+    ]
+  },
+  "expected": {
+    "answer": "disagree",
+    "points_at": "free"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "answer",
+      "value": "disagree"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "words",
+      "texts": [
+        "free"
+      ]
+    }
+  ],
+  "tags": [
+    "must_pass"
+  ],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

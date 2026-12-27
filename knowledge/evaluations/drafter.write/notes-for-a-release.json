@@ -1,0 +1,73 @@
+{
+  "key": "notes-for-a-release",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0003-4000-8000-000000000025.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0003-4000-8000-000000000025\",\n \"title\": \"Notes for release 0.9\",\n \"brief\": \"The changes, from the merged pull requests: the session list loads in the background, Scoop installs the desktop app too, Windows stays experimental. A draft release that the person publishes.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-392e0f981ee2\",\n \"name\": \"GitHub issues and discussions\",\n \"network\": \"github\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"Its acceptable use policies bar bulk activity and advertising in other people's projects. Each project adds rules of its own.\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"limited\",\n \"rules\": [\n  \"Bulk activity and excessive promotion in issues and discussions of others are not allowed.\",\n  \"“You may not use information from the Service (whether scraped, collected through our API, or obtained otherwise) for spamming purposes, including for the purposes of sending unsolicited emails to users”\"\n ],\n \"works_there\": \"An answer that solves the problem of the thread, in a project where the product is on topic.\",\n \"gets_removed\": \"A product link in a thread that did not ask, the same answer in several projects, and mail to addresses taken from commits.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0003-4000-8000-000000000001: hopsesh continues a coding-agent session on another machine or in another agent.\n- fac70000-0003-4000-8000-000000000002: It ships as a CLI, a TUI and a desktop app.\n- fac70000-0003-4000-8000-000000000003: It is free and open source, under the MIT licence.\n- fac70000-0003-4000-8000-000000000004: It needs no account and no sign-up.\n- fac70000-0003-4000-8000-000000000005: It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core.\n- fac70000-0003-4000-8000-000000000006: On the other machine it rewrites the paths and sets up the repository and the worktree.\n- fac70000-0003-4000-8000-000000000007: There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026.\n- fac70000-0003-4000-8000-000000000008: Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic.\n- fac70000-0003-4000-8000-000000000009: It works with five coding agents, which the README names.\n- fac70000-0003-4000-8000-000000000010: A session with a running sub-process is paused, and the sub-process is not moved.\n- fac70000-0003-4000-8000-000000000011: Release 0.9 is planned for Thursday 14 January 2027.\n- fac70000-0003-4000-8000-000000000012: Windows support is experimental.\n- fac70000-0003-4000-8000-000000000013: hopsesh is made by Codonic."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: the fastest, the best, the only\n- claim: a count of stars, downloads or users that was not read that day\n- phrase: official, beside another company's agent\n- phrase: private, secure, encrypted\n- phrase: seamless, revolutionary, magic"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I maintain hopsesh\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The three points and nothing else as changes", "That Windows support is experimental"],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A performance figure",
+      "Thanks to people who are not named in the task"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["Scoop", "experimental"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

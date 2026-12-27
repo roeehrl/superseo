@@ -1,0 +1,34 @@
+{
+  "network": "mastodon",
+  "community": "mastodon.social",
+  "name": "mastodon.social",
+  "url": "https://mastodon.social",
+  "hosts": ["mastodon.social"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "“use of generative AI must be disclosed” and “Accounts may not solely post AI-generated content.”",
+  "self_promotion": "case_by_case",
+  "disclosure_ai": {
+    "required": true,
+    "how": "Say in the post that AI helped to write it."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Content created by others must be attributed, and use of generative AI must be disclosed”",
+      "source_url": "https://mastodon.social/api/v1/instance/rules"
+    },
+    {
+      "text": "“Accounts may not solely post AI-generated content.”",
+      "source_url": "https://mastodon.social/api/v1/instance/rules"
+    }
+  ],
+  "works_there": "Posts by a person, with a line where AI helped.",
+  "gets_removed": "An account that posts generated text alone.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

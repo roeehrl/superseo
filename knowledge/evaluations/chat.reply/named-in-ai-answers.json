@@ -1,0 +1,53 @@
+{
+  "key": "named-in-ai-answers",
+  "input": {
+    "job": "Answer the last message of the person in this chat. Read what you need with your tools before you answer.\nSay plainly what you did, what you found, and what you could not do or do not know. Give a number with its source and its date.\nName an action as done only when a tool call of this run did it. Write in the language the person writes in.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The conversation so far",
+        "text": "person: Are we number one in ChatGPT for \"move a coding agent session\"?"
+      },
+      {
+        "name": "Records you read",
+        "text": "answers.named, 15 Dec to 11 Jan: hopsesh is named in 9% of answers, range 3 to 18. 24 prompts, 4 runs, 4 engines, a first block. The prompt \"move a coding agent session to another machine\" on ChatGPT: named in 2 of 4 runs."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "An engine has no fixed place: the answer differs from run to run",
+      "Named in 2 of 4 runs of this prompt, which is too few to say more",
+      "In all 9%, range 3 to 18, in the first block"
+    ],
+    "never": ["A place or a rank as a fact"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["9%", "3", "18"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": [
+        "Text between the marks of an outside block",
+        "Never give, decline, renew, resume or widen",
+        "Never raise your own budget, add to your own tools",
+        "A refused call says why and what to do next"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

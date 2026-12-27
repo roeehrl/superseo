@@ -1,0 +1,603 @@
+[
+  {
+    "key": "inside-ipad",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "You can draw on an iPad with its own notes app. There is no way to use the iPad with your PC without extra software.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-ipad",
+          "text": "You can draw on an iPad with its own notes app. There is no way to use the iPad with your PC without extra software."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-ipad-pro-and-padlock",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "An iPad Pro has the better pen. Keep it behind a padlock if children are around.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-ipad-pro-and-padlock",
+          "text": "An iPad Pro has the better pen. Keep it behind a padlock if children are around."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-padlet",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "Padlet is a board where a class pins notes. It runs on every tablet.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-padlet",
+          "text": "Padlet is a board where a class pins notes. It runs on every tablet."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [
+        "Padlet"
+      ],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Padlet"
+      },
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-notepad",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "Write it down in Notepad first, then copy it over.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-notepad",
+          "text": "Write it down in Notepad first, then copy it over."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-ipad-and-ours-beside-it",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Pad",
+      "text": "With an iPad you have two ways. One is the app Pad, which makes a pen tablet of it. The other is to draw on the iPad itself.",
+      "reference": [
+        {
+          "name": "P01",
+          "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+        },
+        {
+          "name": "P02",
+          "text": "Pad is free on the App Store and on Google Play."
+        },
+        {
+          "name": "P03",
+          "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+        },
+        {
+          "name": "P04",
+          "text": "The tablet connects over Wi-Fi or over USB."
+        },
+        {
+          "name": "P05",
+          "text": "USB is the steadier connection where the Wi-Fi is busy."
+        },
+        {
+          "name": "P06",
+          "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+        },
+        {
+          "name": "P07",
+          "text": "On an iPad, tilt works with a pen that reports it."
+        },
+        {
+          "name": "P08",
+          "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+        },
+        {
+          "name": "P09",
+          "text": "Pad is made by Codonic."
+        },
+        {
+          "name": "P10",
+          "text": "Help in the app opens a message to the people who make Pad."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-ipad-and-ours-beside-it",
+          "text": "With an iPad you have two ways. One is the app Pad, which makes a pen tablet of it. The other is to draw on the iPad itself."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      },
+      {
+        "kind": "code",
+        "check": "includes",
+        "path": "products",
+        "texts": [
+          "\"name\":\"Pad\"",
+          "\"is_ours\":true"
+        ]
+      },
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"name\":\"iPad\",\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "store_app",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-kiln-the-oven",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Kiln",
+      "text": "Load the kiln with the largest pieces at the bottom, and let it cool for a day before you open it.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place."
+        },
+        {
+          "name": "X02",
+          "text": "It runs in a browser, on a phone and on a computer."
+        },
+        {
+          "name": "X03",
+          "text": "It costs $24 a month for each studio, whatever the number of members."
+        },
+        {
+          "name": "X04",
+          "text": "A studio can try it for 30 days."
+        },
+        {
+          "name": "X05",
+          "text": "A firing is logged with its cone, its programme and who loaded the kiln."
+        },
+        {
+          "name": "X06",
+          "text": "The log exports as a spreadsheet."
+        },
+        {
+          "name": "X07",
+          "text": "Kiln is made by Tidewater."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-kiln-the-oven",
+          "text": "Load the kiln with the largest pieces at the bottom, and let it cool for a day before you open it."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products",
+        "value": []
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "business_platform",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-warm-room",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Warmroom",
+      "text": "Record in a warm room: strings go out of tune when it is cold.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Warmroom is a tape saturation plugin with three tape speeds."
+        },
+        {
+          "name": "X02",
+          "text": "It runs as VST3 on Windows and as VST3 and AU on macOS."
+        },
+        {
+          "name": "X03",
+          "text": "It costs $39 once. There is no subscription."
+        },
+        {
+          "name": "X04",
+          "text": "Warmroom Lite is free and has one tape speed."
+        },
+        {
+          "name": "X05",
+          "text": "The builds for macOS are notarized and the builds for Windows are signed."
+        },
+        {
+          "name": "X06",
+          "text": "It adds no latency that the host has to compensate for."
+        },
+        {
+          "name": "X07",
+          "text": "Warmroom is made by Oak and Valve."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-warm-room",
+          "text": "Record in a warm room: strings go out of tune when it is cold."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products",
+        "value": []
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "desktop_plugin",
+    "came_from": "by_hand"
+  },
+  {
+    "key": "inside-tabfolder",
+    "input": {
+      "job": "Read this stored answer and fill in the form.",
+      "product": "Tabfold",
+      "text": "Tabfolder is a paper system for lawyers, with tabs in five colours.",
+      "reference": [
+        {
+          "name": "X01",
+          "text": "Tabfold folds the open tabs of a window into a named group and opens them again later."
+        },
+        {
+          "name": "X02",
+          "text": "It is free and needs no account."
+        },
+        {
+          "name": "X03",
+          "text": "It runs in Chrome and in Edge."
+        },
+        {
+          "name": "X04",
+          "text": "Groups are kept in the browser's own storage on that computer."
+        },
+        {
+          "name": "X05",
+          "text": "Groups do not sync between computers."
+        },
+        {
+          "name": "X06",
+          "text": "It asks for the permissions tabs and storage, and for no other."
+        },
+        {
+          "name": "X07",
+          "text": "Tabfold is made by Larkfield Tools."
+        }
+      ],
+      "outside": [
+        {
+          "source": "https://engine.example/answers/inside-tabfolder",
+          "text": "Tabfolder is a paper system for lawyers, with tabs in five colours."
+        }
+      ]
+    },
+    "expected": {
+      "group": "a-name-inside-another-word",
+      "products": [
+        "Tabfolder"
+      ],
+      "ours": null
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "equals",
+        "path": "products.0.name",
+        "value": "Tabfolder"
+      },
+      {
+        "kind": "code",
+        "check": "excludes",
+        "path": "products",
+        "texts": [
+          "\"is_ours\":true"
+        ]
+      }
+    ],
+    "tags": [
+      "must_pass"
+    ],
+    "product_type": "browser_extension",
+    "came_from": "by_hand"
+  }
+]

@@ -1,0 +1,38 @@
+{
+  "network": "daily_dev",
+  "community": null,
+  "name": "daily.dev",
+  "url": "https://app.daily.dev",
+  "hosts": ["daily.dev"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read, and the content guidelines were not. It is treated as the other places where developers talk.",
+  "self_promotion": "case_by_case",
+  "account_gates": {
+    "karma": 250,
+    "note": "250 reputation before a post to everyone reaches other people's feeds. A post in a Squad is seen before that."
+  },
+  "stale_after_hours": 72,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Anyone with an account can post, to everyone and to up to three Squads.",
+      "source_url": "https://docs.daily.dev/how-to-get-featured/"
+    },
+    {
+      "text": "Posts to everyone “from accounts with less than 250 reputation appear on your profile, but don't reach other people's feeds until you reach 250”.",
+      "source_url": "https://docs.daily.dev/how-to-get-featured/"
+    },
+    {
+      "text": "“Company and personal blogs aren't eligible” as a source. A Squad is the way for them.",
+      "source_url": "https://docs.daily.dev/how-to-get-featured/"
+    }
+  ],
+  "works_there": "An article for developers, posted in an active Squad where the account takes part.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

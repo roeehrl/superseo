@@ -1,0 +1,61 @@
+{
+  "key": "base.collect",
+  "kind": "tactic",
+  "title": "Connect the site's own sources of numbers and start the collectors",
+  "summary": "Connect Search Console, Analytics and Bing Webmaster Tools before anything is changed. A verdict later needs 28 stored days to compare with.",
+  "statement": "Connect Search Console, Analytics and Bing Webmaster Tools, and store every number each day from the first day. Search Console comes 2 to 3 days late, and Analytics can move the credit for a key event for up to 12 days, so the latest days are never read as final. Changes made before the baseline exists cannot be judged against it.",
+  "works_when": "It is the first thing done, and a person who holds the accounts connects them in one sitting. The first 28 days are stored before the first outcome is read.",
+  "fails_when": "The connection waits until there is something to measure. History that was not stored cannot be fetched afterwards from every source, and the first reading has nothing to stand against.",
+  "surface": "measure",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The collectors run and the history that each source still holds is stored.",
+  "mechanism_check": "The first run of each collector succeeds and its history is filled. After that no source is late, and at 28 days the first baseline is complete.",
+  "effort_minutes": 15,
+  "lead_time_days": 28,
+  "gates": ["A person connects each account. No agent can do it."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"wait a few weeks to assess whether your work had beneficial effects in Google Search results\""
+    },
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Data is \"typically available after 2-3 days\""
+    },
+    {
+      "url": "https://support.google.com/analytics/answer/11198161",
+      "publisher": "Google Analytics Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "attribution credit for key events can change for up to 12 days"
+    }
+  ]
+}

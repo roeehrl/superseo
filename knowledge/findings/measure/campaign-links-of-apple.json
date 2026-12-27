@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple shows a campaign only after five people have downloaded",
+  "summary": "A link for one post in a small community may never show a number. One campaign token for a whole channel is more likely to.",
+  "statement": "A campaign appears after first downloads by at least five different users, and at least 24 hours after its start. Each metric needs a minimum of five in the chosen days. A download counts for the link when it happens within 24 hours, and the last link gets the credit.",
+  "works_when": "There is one token for each channel, and it stays the same for months.",
+  "fails_when": "Each post gets a token of its own and the empty report is read as a failure.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The campaign shows.",
+  "mechanism_check": "App Analytics lists the token with a number of downloads.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/view-app-analytics/manage-campaigns/",
+      "publisher": "App Store Connect Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least five individual users"
+    }
+  ]
+}

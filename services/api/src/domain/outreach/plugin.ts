@@ -3,9 +3,12 @@
  *
  * Opening the link applies it: no form, no sign-in and no second button. The one button of the page says that it was
  * a mistake, for 7 days. The mail program that sends the one-click form of RFC 8058 gets the same.
+ *
+ * Whoever tries tokens learns nothing: a token that nobody was given is answered as a new one is, in the same words
+ * and not before the same time, and no answer names the address.
  */
 import { createHash } from 'node:crypto';
-import type { PortCall } from '@superseo/api-contract/ports';
+import type { PortCall, RateTaken } from '@superseo/api-contract/ports';
 import { mainOperation } from '@superseo/api-contract/registry';
 import type { Trx } from '@superseo/db';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -26,7 +29,10 @@ export const undoneWithin = 7 * day;
 /** Some mail systems open every link as the message comes in. */
 const scannedWithin = 60_000;
 
-const limit = { name: 'opt-out links', amount: 60, per_ms: 60_000 };
+/** Counted before the token is looked at. A mail provider sends the clicks of many people from one address. */
+const limit = { name: 'opt-out links', amount: 120, per_ms: 60_000 };
+/** No answer to a token comes sooner, because stopping the messages takes longer than finding nothing. */
+export const answersAfter = 400;
 
 interface Token {
   readonly org_id: string;
@@ -34,10 +40,10 @@ interface Token {
   readonly address: string;
 }
 
-const tokenShape = /^[\w-]{16,128}$/;
+/** As `optOutOf` makes it. Whatever looks different was cut off on its way, and to say so gives nothing away. */
+const tokenShape = /^[\w-]{32}$/;
 
 async function findToken(api: Api, token: string): Promise<Token | null> {
-  if (!tokenShape.test(token)) return null;
   const hash = createHash('sha256').update(token).digest();
   const { rows } = await api.database.transaction({ kind: 'job', app: 'app' }, (trx) =>
     sql<Token>`select org_id, id, address::text from app.opt_out_by_token(${hash})`.execute(trx),
@@ -90,7 +96,6 @@ async function languageOf(trx: Trx, { org_id, address }: Token): Promise<string 
 }
 
 interface Applied {
-  readonly address: string;
   readonly language: string | null;
   /** Whether the button still does something. */
   readonly may_undo: boolean;
@@ -143,19 +148,18 @@ const apply = (api: Api, token: Token): Promise<Applied> =>
     }
     const used = isNewUse ? now : (held.used_at ?? now);
     return {
-      address: held.address,
       language: await languageOf(trx, token),
       may_undo: entry.opt_out_token_id === token.id && now.getTime() - used.getTime() < undoneWithin,
     };
   });
 
 /** "This was a mistake." It takes back what this link did, and nothing that somebody else put there. */
-const undo = (api: Api, token: Token): Promise<Omit<Applied, 'may_undo'> & { readonly is_undone: boolean }> =>
+const undo = (api: Api, token: Token): Promise<Pick<Applied, 'language'> & { readonly is_undone: boolean }> =>
   within(api, token, async (call) => {
     const { trx } = call;
     const now = call.clock.now();
     const held = await lockToken(trx, token);
-    const about = { address: held.address, language: await languageOf(trx, token) };
+    const about = { language: await languageOf(trx, token) };
     if (held.undone_at !== null) return { ...about, is_undone: true };
     if (held.used_at === null || now.getTime() - held.used_at.getTime() >= undoneWithin)
       return { ...about, is_undone: false };
@@ -214,6 +218,12 @@ function page(
 }
 
 type Asked = FastifyRequest<{ Params: { token: string } }>;
+type Said = ReturnType<typeof optOutWords>;
+
+interface Answered {
+  readonly code: number;
+  readonly body: string;
+}
 
 export default definePlugin({
   routes: ['opt_out'],
@@ -237,52 +247,61 @@ export default definePlugin({
         .header('content-security-policy', pagePolicy(null))
         .send(body);
 
-    /** A guess of a token is held back. The request of somebody whose link is good is never lost for that. */
-    async function tokenOf(request: Asked, reply: FastifyReply): Promise<Token | null> {
-      const token = await findToken(api, request.params.token);
-      if (token !== null) return token;
-      const taken = await api.ports.rates.take(limit, request.ip);
-      const { lang, words } = optOutWords(null);
-      await send(reply, taken.ok ? 404 : 429, page(lang, words, { title: 'SuperSEO', text: words.unknown }));
-      return null;
+    /** Redis that is away stops no opt-out. */
+    const take = (who: string): Promise<RateTaken> =>
+      api.ports.rates.take(limit, who).catch((error: unknown) => {
+        api.log.error({ error }, 'The limit of the opt-out links could not be read');
+        return { ok: true };
+      });
+
+    /** What each request has: the limit, a link that is whole, and an answer that takes as long for every token. */
+    async function answer(
+      request: Asked,
+      reply: FastifyReply,
+      work: (token: Token | null, wordsIn: (language: string | null) => Said) => Promise<Answered>,
+    ): Promise<FastifyReply> {
+      const wordsIn = (language: string | null) => optOutWords(request.headers['accept-language'], language);
+      const taken = await take(request.ip);
+      if (!taken.ok) {
+        const { lang, words } = wordsIn(null);
+        reply.header('retry-after', taken.retry_at.toUTCString());
+        return send(reply, 429, page(lang, words, { title: words.busy, text: words.busyMeans }));
+      }
+      if (!tokenShape.test(request.params.token)) {
+        const { lang, words } = wordsIn(null);
+        return send(reply, 404, page(lang, words, { title: words.incomplete, text: words.unknown }));
+      }
+      const enough = api.clock.wait(answersAfter);
+      const { code, body } = await work(await findToken(api, request.params.token), wordsIn);
+      await enough;
+      return send(reply, code, body);
     }
 
-    async function optOut(token: Token, reply: FastifyReply) {
-      const { address, language, may_undo } = await apply(api, token);
-      const { lang, words } = optOutWords(language);
-      return send(
-        reply,
-        200,
-        page(lang, words, { title: words.done, text: words.means(address), button: may_undo }),
-      );
-    }
+    const optOut = (request: Asked, reply: FastifyReply) =>
+      answer(request, reply, async (token, wordsIn) => {
+        const { language, may_undo } =
+          token === null ? { language: null, may_undo: true } : await apply(api, token);
+        const { lang, words } = wordsIn(language);
+        return {
+          code: 200,
+          body: page(lang, words, { title: words.done, text: words.means, button: may_undo }),
+        };
+      });
 
-    app.get<{ Params: { token: string } }>(
-      '/u/:token',
-      { exposeHeadRoute: false },
-      async (request, reply) => {
-        const token = await tokenOf(request, reply);
-        return token === null ? reply : optOut(token, reply);
-      },
-    );
-    app.post<{ Params: { token: string } }>('/u/:token', async (request, reply) => {
-      const token = await tokenOf(request, reply);
-      if (token === null) return reply;
+    const takeBack = (request: Asked, reply: FastifyReply) =>
+      answer(request, reply, async (token, wordsIn) => {
+        const { language, is_undone } =
+          token === null ? { language: null, is_undone: true } : await undo(api, token);
+        const { lang, words } = wordsIn(language);
+        return is_undone
+          ? { code: 200, body: page(lang, words, { title: words.undone, text: words.undoneMeans }) }
+          : { code: 409, body: page(lang, words, { title: words.done, text: words.over }) };
+      });
+
+    app.get<{ Params: { token: string } }>('/u/:token', { exposeHeadRoute: false }, optOut);
+    app.post<{ Params: { token: string } }>('/u/:token', (request, reply) => {
       const { undo: asked } = (request.body ?? {}) as Record<string, string | undefined>;
-      if (asked !== '1') return optOut(token, reply);
-      const { address, language, is_undone } = await undo(api, token);
-      const { lang, words } = optOutWords(language);
-      return send(
-        reply,
-        is_undone ? 200 : 409,
-        page(
-          lang,
-          words,
-          is_undone
-            ? { title: words.undone, text: words.undoneMeans(address) }
-            : { title: words.done, text: words.over },
-        ),
-      );
+      return asked === '1' ? takeBack(request, reply) : optOut(request, reply);
     });
   },
 });

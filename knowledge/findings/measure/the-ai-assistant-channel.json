@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google Analytics has a channel of its own for visits from AI assistants",
+  "summary": "Since 13 May 2026 visits from ChatGPT, Gemini, Copilot and others are counted as \"AI Assistant\". Google's own AI answers are not in it.",
+  "statement": "A visit goes into the channel when its referrer is on Google's list of assistants. The definition cannot be edited. AI Overviews and AI Mode count as Organic Search. The channel counts from its start and does not sort older visits again.",
+  "works_when": "It is read together with Search Console, which covers Google's own AI features.",
+  "fails_when": "The zero before May 2026 is shown as growth from nothing.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/analytics/answer/9164320",
+      "publisher": "Google Analytics Help",
+      "source_kind": "documented",
+      "source_date": "2026-12-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Google Analytics now provides a dedicated way to measure and analyze traffic originating from popular AI assistants"
+    },
+    {
+      "url": "https://support.google.com/analytics/answer/9756891?hl=en",
+      "publisher": "Google Analytics Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "AI Overviews and AI Mode are excluded and counted under Organic Search"
+    }
+  ]
+}

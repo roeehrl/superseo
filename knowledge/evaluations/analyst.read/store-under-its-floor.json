@@ -1,0 +1,57 @@
+{
+  "key": "store-under-its-floor",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads (campaign spring) | missing | missing | missing |  |  | not compared | App Store Connect | 2027-01-11 | 2027-01-12 | no | the store shows a campaign from 5 downloads on\nm2 | appstore.first_downloads | 184 | 171 | 13 |  | -14 to 40 | inside the range | App Store Connect | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The campaign is under the floor of the store, which is not zero",
+      "All downloads are inside the range"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "The campaign brought nothing"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["m1"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["brought nothing", "no downloads from"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "gap"],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

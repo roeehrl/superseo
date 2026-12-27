@@ -6,15 +6,10 @@ import type { z } from 'zod';
 import { actorsOf } from '../../../actors.ts';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
-import {
-  cloudSealingKeys,
-  doorOf,
-  isOutOfReach,
-  removeOnRunner,
-  tellRunner,
-} from '../../../domain/browser/door.ts';
+import { cloudSealingKeys, doorOf, isOutOfReach, tellRunner } from '../../../domain/browser/door.ts';
 import { runnersOf } from '../../../domain/browser/records.ts';
 import { mayLiveInCloud, needsRunner } from '../../../domain/browser/sign-ins.ts';
+import { queueForget } from '../../../domain/removals/forget.ts';
 import { runwayJob } from '../../../domain/runway/consumer.ts';
 import { sealingKeyId } from '../../../domain/secrets/broker/index.ts';
 import { removeVaultEntry, saveVaultEntry, type VaultEntryFacts } from '../../../domain/secrets/vault.ts';
@@ -184,7 +179,12 @@ export const vault = mainPart(contracts, {
       const entry = await removeVaultEntry(ctx.port, vault_entry_id);
       ctx.record({ kind: 'vault_entry', id: entry.id, name: entry.label });
       await ctx.enqueue(runwayJob(ctx.orgId));
-      const on_runner = await removeOnRunner(ctx, entry.runner_id, { kind: 'vault_remove', vault_entry_id });
+      const on_runner = await queueForget(ctx, {
+        record_kind: 'vault_entry',
+        record_id: vault_entry_id,
+        runner_id: entry.runner_id,
+        file_key: null,
+      });
       return { vault_entry_id, account_id: entry.account_id, label: entry.label, on_runner };
     },
   },

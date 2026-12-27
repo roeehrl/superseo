@@ -1,0 +1,81 @@
+{
+  "key": "hallgate-size",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Hallgate",
+    "text": "It is made for offices of up to 500 people. One page manages the boxes of many offices.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people."
+      },
+      {
+        "name": "X02",
+        "text": "The filtering runs on the box. The content of the mail does not leave the office."
+      },
+      {
+        "name": "X03",
+        "text": "One page manages the boxes of many offices."
+      },
+      {
+        "name": "X04",
+        "text": "The box costs $890, and updates cost $25 a month."
+      },
+      {
+        "name": "X05",
+        "text": "An office can test it for 45 days."
+      },
+      {
+        "name": "X06",
+        "text": "Security advisories are published on the trust page."
+      },
+      {
+        "name": "X07",
+        "text": "Hallgate is made by Hollowmere."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "up to 500 people",
+        "fact_id": null
+      },
+      {
+        "words": "One page manages the boxes of many offices",
+        "fact_id": "X03"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "up to 500 people",
+        "One page manages the boxes of many offices"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":null",
+        "\"fact_id\":\"X03\""
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":\"X01\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

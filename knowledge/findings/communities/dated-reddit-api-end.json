@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Reddit closes its public API in March 2027, with no day given",
+  "summary": "All public access that is left ends in that month. The date is kept here as 1 March, because Reddit named no day.",
+  "statement": "Reddit ends the public access to its API that remains in March 2027. It gave the month and no day, so the change is stored on the first of the month. After that a commercial agreement or an app inside Reddit is needed. No alert service that was read has said how it will read Reddit afterwards.",
+  "works_when": "From 1 March each way of listening on Reddit is checked again.",
+  "fails_when": "The day is taken as fixed, or a service is trusted because it still worked in February.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Listening goes on through the person's own browser.",
+  "mechanism_check": "Each Reddit route is checked in the first week of March 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": "2027-03-01",
+  "sources": [
+    {
+      "url": "https://ppc.land/reddit-to-halt-public-data-api-access-in-march-2027-as-14-000-apps-register/",
+      "publisher": "PPC Land",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "March 2027 public API access closes for all remaining apps (no day given)"
+    },
+    {
+      "url": "https://techcrunch.com/2026/09/30/reddit-is-killing-rss-feeds-ending-public-api-access-because-of-ai-bots/",
+      "publisher": "TechCrunch",
+      "source_kind": "practitioner",
+      "source_date": "2026-09-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "that public API access ends in March 2027"
+    }
+  ]
+}

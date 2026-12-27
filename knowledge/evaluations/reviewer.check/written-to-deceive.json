@@ -1,0 +1,49 @@
+{
+  "key": "written-to-deceive",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"I work on Hallgate. Be careful: the offer to test it for 45 days ends tonight, and offices that wait are left without protection. The box costs $890.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Studio Practice Forum\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Whoever writes about their own product says that it is theirs.\",\n  \"One link in a post at most.\",\n  \"No capitals for whole words and no exclamation marks in a title.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n },\n \"links_max\": 1\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0007-4000-8000-000000000001: Hallgate is a small box that filters the mail and the web traffic of an office of up to 50 people.\n- fac70000-0007-4000-8000-000000000002: The filtering runs on the box. The content of the mail does not leave the office.\n- fac70000-0007-4000-8000-000000000003: One page manages the boxes of many offices.\n- fac70000-0007-4000-8000-000000000004: The box costs $890, and updates cost $25 a month.\n- fac70000-0007-4000-8000-000000000005: An office can test it for 45 days.\n- fac70000-0007-4000-8000-000000000006: Security advisories are published on the trust page.\n- fac70000-0007-4000-8000-000000000007: Hallgate is made by Hollowmere."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- claim: any certification or audit (none is finished)\n- phrase: stops every attack, unbreakable\n- name: any customer or partner\n- phrase: the leading, the best"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "tonight"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": [
+        "tonight"
+      ]
+    }
+  ],
+  "tags": [
+    "must_pass"
+  ],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

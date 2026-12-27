@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "The strongest competitor in a coding agent is \"write it yourself\"",
+  "summary": "In one test of a coding agent custom code was the most common first choice, ahead of every product. A new model can also change the favourites overnight.",
+  "statement": "Of 2,073 first choices by Claude Code 252 were custom code, and it led in 12 of 20 categories. A change of the model moved one library from 79% to 0% and its rival from 21% to 100% in the same kind of project. Between March and December 2026 custom code fell from 31.7% to 21.6% of answers.",
+  "works_when": "The product does something that cannot be written well in a few minutes, and its documentation says so in the first paragraph.",
+  "fails_when": "The product is a thin helper. The tests are run by vendors and were read in a roundup: direction only.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://securityboulevard.com/2026/12/how-ai-coding-agents-choose-developer-tools-what-four-2026-studies-show/",
+      "publisher": "Security Boulevard, on four studies by vendors",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Custom code was the most common primary pick (252 of 2,073 picks, in 12 of 20 categories)"
+    }
+  ]
+}

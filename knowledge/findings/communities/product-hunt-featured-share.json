@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Product Hunt featured about one launch in seven in 2026",
+  "summary": "The staff choose by hand which launches appear on the front list. A count from outside gives 14% for 2026, down from 64% in 2023.",
+  "statement": "Product Hunt says that featuring is an editorial choice and that meeting its criteria guarantees nothing. It publishes no share. An outside count has 48,176 launches from January to 19 November 2026 with 14% featured, against 64% in 2023. Votes and rank matter only after being featured. The page for the product stays in any case.",
+  "works_when": "The product can be used at once, and is no list, template or waiting list.",
+  "fails_when": "Weeks of work go into a launch that the guidelines rule out.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The launch is planned with the likely case in mind.",
+  "mechanism_check": "Whether the launch was featured, noted on the same day.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://help.producthunt.com/en/articles/17734306-1-how-product-hunt-works",
+      "publisher": "Product Hunt Help",
+      "source_kind": "documented",
+      "source_date": "2026-11-02",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"featuring is an editorial decision: meeting them doesn't guarantee a spot\""
+    },
+    {
+      "url": "https://www.shno.co/marketing-statistics/product-hunt-launch-statistics",
+      "publisher": "Shno",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "14% of 2026 launches were featured, down from 64% in 2023"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "network": "x",
+  "community": null,
+  "name": "X",
+  "url": "https://x.com",
+  "hosts": ["x.com", "twitter.com"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "Posting one's own posts through the official API is allowed. Its developer guidelines bar unasked mentions and identical posts, and the automation rules bar anything outside the API.",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 24,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Non-API automation (scraping, browser automation) results in permanent suspension.”",
+      "source_url": "https://docs.x.com/developer-guidelines"
+    },
+    {
+      "text": "“No unsolicited @mentions. No identical cross-posting.”",
+      "source_url": "https://docs.x.com/developer-guidelines"
+    },
+    {
+      "text": "Automatic replies that are set off by a keyword are not permitted.",
+      "source_url": "https://help.x.com/en/rules-and-policies/x-automation"
+    },
+    {
+      "text": "A bot that writes its replies with AI needs approval first.",
+      "source_url": "https://help.x.com/en/rules-and-policies/x-automation"
+    },
+    {
+      "text": "Since 23 February 2026 the API replies only where the account was named or asked.",
+      "source_url": "https://docs.x.com/changelog"
+    }
+  ],
+  "works_there": "Posts of one's own with something to see, and replies that a person writes in threads that asked.",
+  "gets_removed": "Unasked mentions, the same text again or from several accounts, and anything that drives the site by a script.",
+  "automation_rule": "“Non-API automation (scraping, browser automation) results in permanent suspension.”",
+  "automation_rule_read_on": "2026-12-25",
+  "account_risk": "Permanent suspension of the account, in the words of X itself.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

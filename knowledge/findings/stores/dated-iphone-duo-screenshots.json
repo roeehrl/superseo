@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "The App Store asks for iPhone Duo screenshots from April 2027",
+  "summary": "From April 2027 every submission to the App Store needs screenshots for the iPhone Duo. Apple names the month and no day.",
+  "statement": "Apple announced that apps and games submitted from April 2027 on have to include screenshots for the iPhone Duo. No day is given, so the change is kept under the first of the month. Until then a listing without them is accepted, and the size is best made with the next set of screenshots.",
+  "works_when": "The product has an iPhone app and plans an update after March 2027.",
+  "fails_when": "The app is not updated any more: the announcement speaks of submissions.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The new size stands in the listing before the first submission that needs it.",
+  "mechanism_check": "The product's assets hold an approved set for the iPhone Duo before 1 April 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-04-01",
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/whats-new/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Starting April 2027, any apps or games submitted will need to include screenshots for iPhone Duo.\""
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The Mac App Store lacks the merchandising tools of the iPhone store",
+  "summary": "Custom product pages, listing tests and in-app events are for iPhone and iPad. A Mac app has its text, its screenshots, its ratings and nominations.",
+  "statement": "Apple offers custom product pages, page tests, in-app events and creative assets for iPhone and iPad only. On the Mac App Store what is left is the text, the screenshots and previews, ratings, nominations and campaign links. In return the store brings search, payment, hosting and updates, and it demands the sandbox. Outside it, all discovery is the developer's own work.",
+  "works_when": "The app fits the sandbox and its users look for software in the store.",
+  "fails_when": "A plan for a Mac app copies the steps of an iPhone launch.",
+  "surface": "stores",
+  "product_types": ["store_app", "desktop_plugin"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The plan holds only the steps that the Mac store has.",
+  "mechanism_check": "Each store task of a Mac app names a field that exists in App Store Connect for macOS.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/custom-product-pages/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"for iPhone and iPad\""
+    },
+    {
+      "url": "https://developer.apple.com/macos/distribution/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Potential to be featured\""
+    }
+  ]
+}

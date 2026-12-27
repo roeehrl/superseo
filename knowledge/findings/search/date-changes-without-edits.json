@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A new date on an unchanged page is a warning sign",
+  "summary": "Google lists a changed date without a real change among the signs of content made for search engines. Artificial refreshes were also common on sites that lost visibility in 2026.",
+  "statement": "One of Google's questions for authors is whether they change the date of pages to make them look fresh when the content has not substantially changed. In one consultant's sample of seven software companies that lost visibility in early 2026, artificial date refreshes were one of the shared traits.",
+  "works_when": "The date moves when a fact, a price, a screenshot or a step has changed, and the page can say what changed.",
+  "fails_when": "A yearly script puts the new year into titles and dates. The sample behind the second half is small and shows no cause.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A page with a new date has new content.",
+  "mechanism_check": "The difference between the two versions of the page holds more than its date.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/creating-helpful-content",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Are you changing the date of pages to make them seem fresh when the content has not substantially changed?"
+    },
+    {
+      "url": "https://lilyraynyc.substack.com/p/is-google-finally-cracking-down-on",
+      "publisher": "A search consultant's newsletter",
+      "source_kind": "vendor_published",
+      "source_date": "2026-02-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "current year in titles, 100% AI detector scores, artificial date refreshes"
+    }
+  ]
+}

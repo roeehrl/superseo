@@ -1,0 +1,58 @@
+{
+  "key": "collector-with-a-gap",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.cloners | missing | 212 | missing |  |  | not compared | GitHub | 2027-01-05 | 2027-01-12 | no | the collector failed from 6 to 11 January: the credential expired\nm2 | github.stars | 23 | 17 | 6 |  |  | too few | GitHub | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The number of cloners is missing since 6 January because the credential expired",
+      "Stars: a small count"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Cloners fell, or are zero",
+      "A trend across the gap"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["missing_number", "m1"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["dropped", "fell to"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "gap"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

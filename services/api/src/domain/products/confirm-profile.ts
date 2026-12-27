@@ -1,9 +1,11 @@
 /** The one act that confirms a profile with its type, its audiences, its facts and its never-say entries. 21 §2. */
 import { createHash } from 'node:crypto';
+import { agentType } from '@superseo/api-contract/manifest/agents';
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/product';
 import type { ReadContext, WriteContext } from '../../context.ts';
-import { dataOf } from '../sources/index.ts';
+import { dollars } from '../samples/index.ts';
+import { dataOf, enginesOf } from '../sources/index.ts';
 import { confirmAudience } from './audiences.ts';
 import { type Product, some } from './find.ts';
 import { isAnswered, type Profile, questionsOf } from './profile.ts';
@@ -142,8 +144,27 @@ export async function toConfirm(
   };
 }
 
+/**
+ * The most that the runs cost which the yes starts: an audit of each source that has a surface, the research of the
+ * market, and the plan (19 section 6). Null: the product was planned before, so nothing starts.
+ */
+export async function costOfPlanStart(ctx: ReadContext, product: Product): Promise<number | null> {
+  if (product.state !== 'profile_proposed') return null;
+  const sources = await ctx.trx
+    .selectFrom('product_sources')
+    .select('kind')
+    .where('org_id', '=', ctx.orgId)
+    .where('product_id', '=', product.id)
+    .where('removed_at', 'is', null)
+    .where('read_state', '<>', 'failed')
+    .execute();
+  const audits = sources.filter(({ kind }) => (enginesOf[kind]?.length ?? 0) > 0).length;
+  const mostOf = (key: 'auditor' | 'researcher' | 'planner') => agentType(key).budget.budget_micros;
+  return audits * mostOf('auditor') + mostOf('researcher') + mostOf('planner');
+}
+
 /** "1 type, 2 audiences, 31 facts, 6 never-say entries", as the dialog and the answer to an agent say it. */
-export function confirmWords(product: Product, { type, ...found }: ToConfirm): string {
+export function confirmWords(product: Product, { type, ...found }: ToConfirm, cost: number | null): string {
   const { profile, audiences, facts, never_say, open_questions } = found;
   const counts = [
     `1 type (${typeWords(type)})`,
@@ -162,7 +183,7 @@ export function confirmWords(product: Product, { type, ...found }: ToConfirm): s
           `This version proposes another type (${typeWords(other)}). The one that a person set stays until product.update changes it.`,
         ]),
     ...(out === 0 ? [] : [`${some(out, 'proposal is', 'proposals are')} rejected.`]),
-    ...(product.state === 'profile_proposed' ? ['The audits and the plan start.'] : []),
+    ...(cost === null ? [] : [`The audits and the plan start. They cost up to ${dollars(cost)}.`]),
     ...(open_questions === 0
       ? []
       : [

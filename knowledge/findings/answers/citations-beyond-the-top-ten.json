@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Most pages cited in AI Overviews are not in Google's top ten",
+  "summary": "By a vendor's count 37.1% of the citations came from the first ten results in March 2026, against 76% a year before. More than a third came from beyond place 100.",
+  "statement": "Of about four million addresses in AI Overviews, 37.1% stood in the top ten, 26.2% between places 11 and 100, and 36.7% further down. Google sends several related searches for a question, so a page can be cited for a narrow one that nobody typed.",
+  "works_when": "A page treats one narrow question better than the big sites do.",
+  "fails_when": "A page is given up because it stands at place 30. Or places are ignored altogether: the ordinary index is still where the pages come from. Direction only.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/ai-overview-citations-top-10/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "37.1% of AI Overview citations come from the organic top 10"
+    }
+  ]
+}

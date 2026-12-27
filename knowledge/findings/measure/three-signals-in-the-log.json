@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The server's log shows when an assistant opened a page for someone",
+  "summary": "Fetches by `ChatGPT-User`, `Claude-User` and `Perplexity-User` happen because a user asked. They appear even where nobody clicks.",
+  "statement": "The log tells three things apart: visits for training, visits for the search index and visits for a user. The third is the nearest sign that a page was used in an answer. A name in the log can be faked, so it is compared with the lists of addresses that OpenAI, Anthropic and Perplexity publish.",
+  "works_when": "The site has its own log, or a delivery network that shows one.",
+  "fails_when": "All visits with \"GPT\" in their name are added up as readers.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "An assistant opens the page for a user.",
+  "mechanism_check": "The log holds a request by a user's fetcher from an address on its maker's list.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.openai.com/api/docs/bots",
+      "publisher": "OpenAI",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is not used for crawling the web in an automatic fashion"
+    },
+    {
+      "url": "https://docs.perplexity.ai/guides/bots",
+      "publisher": "Perplexity",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "supports user actions within Perplexity"
+    },
+    {
+      "url": "https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler",
+      "publisher": "Anthropic Help Center",
+      "source_kind": "documented",
+      "source_date": "2026-11-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "fetches pages when a Claude user asks a question that needs it"
+    }
+  ]
+}

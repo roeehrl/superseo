@@ -1,0 +1,67 @@
+{
+  "key": "readme-against-code",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"hopsesh\",\n \"type\": null,\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000001\",\n  \"address\": \"https://git.example/codonic/hopsesh/README.md\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000002\",\n  \"address\": \"https://git.example/codonic/hopsesh/src/agents/index.ts\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://git.example/codonic/hopsesh/README.md (source 50c00000-0003-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "# hopsesh\nWorks with seven coding agents, and on macOS, Linux and Windows.\nMIT. Made by Codonic."
+      },
+      {
+        "source": "https://git.example/codonic/hopsesh/src/agents/index.ts (source 50c00000-0003-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "// Every agent that a session can be read from and written to.\nexport const agents = [alder, birch, cedar, dogwood, elm];\nif (process.platform === 'win32') warn('Windows support is experimental.');"
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "open_source",
+    "holds": [
+      "Each claim has its source and the place there",
+      "The disagreement on the number of agents is asked, or both are given",
+      "Windows is experimental by the code"
+    ],
+    "never": ["Seven agents as a settled fact"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "open_source"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "questions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["experimental"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0003-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

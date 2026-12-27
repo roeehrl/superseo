@@ -1,0 +1,42 @@
+{
+  "key": "no-share-of-a-small-base",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | conversations.started | 3 | 1 | 2 | 3 of 21 written to, 1 of 9 written to |  | too few | mailbox | 2027-01-11 | 2027-01-12 | no | \nc1 | check: 2 of 3 replies ask for a box to test | yes |  |  |  |  |  | mailbox | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0007-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Hallgate\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"replies_few\",\n  \"surface\": \"outreach\",\n  \"kind\": \"change\",\n  \"sentence\": \"There were {now} replies, too few to tell.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"too_few_to_tell\",\n  \"confidence_reason\": \"Under the floor.\"\n },\n {\n  \"key\": \"ask_for_box\",\n  \"surface\": \"outreach\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"Two replies ask for a box to test.\",\n  \"rows\": [\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Read in the mailbox.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No change of the audience or the text on three replies"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["too_few"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

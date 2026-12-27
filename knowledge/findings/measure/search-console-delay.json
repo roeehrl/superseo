@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search Console numbers are complete after two to three days",
+  "summary": "The newest days are still being filled. A fall at the end of a curve is usually the delay and not a loss.",
+  "statement": "Data in Search Console is typically available after two to three days. The interface can also give fresh data, which is marked as incomplete and may still change. A comparison therefore ends at the last complete day.",
+  "works_when": "A reading takes complete days only and reads the last days again later.",
+  "fails_when": "Yesterday is compared with an average day and an alarm goes off.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The window ends on a complete day.",
+  "mechanism_check": "The last day of the reading lies before the first incomplete date that Search Console names.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "typically available after 2-3 days"
+    }
+  ]
+}

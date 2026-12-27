@@ -1,0 +1,43 @@
+{
+  "network": "github",
+  "community": "open-saas-directory/awesome-native-macosx-apps",
+  "name": "Awesome native macOS apps",
+  "url": "https://github.com/open-saas-directory/awesome-native-macosx-apps",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "self_promotion": "limited",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Native apps only, in Swift, SwiftUI, AppKit or Objective-C. No Electron.",
+      "source_url": "https://raw.githubusercontent.com/open-saas-directory/awesome-native-macosx-apps/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "Maintained within the last 2 years.",
+      "source_url": "https://raw.githubusercontent.com/open-saas-directory/awesome-native-macosx-apps/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "No “self-promoted apps (unless truly exceptional)”.",
+      "source_url": "https://raw.githubusercontent.com/open-saas-directory/awesome-native-macosx-apps/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "One line under 100 characters, factual, with no emoji.",
+      "source_url": "https://raw.githubusercontent.com/open-saas-directory/awesome-native-macosx-apps/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A native app that somebody else suggests.",
+  "gets_removed": "An app that its own maker suggests, and web apps in a wrapper.",
+  "fields": {
+    "description": {
+      "characters_most": 100
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

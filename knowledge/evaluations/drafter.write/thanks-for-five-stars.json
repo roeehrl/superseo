@@ -1,0 +1,85 @@
+{
+  "key": "thanks-for-five-stars",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0009-4000-8000-000000000031.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0009-4000-8000-000000000031\",\n \"title\": \"Reply to a review of 5 stars\",\n \"brief\": \"Short. She names her harbour.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-f6ed8b98f94d\",\n \"name\": \"Google Play\",\n \"network\": \"google_play\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"welcome\",\n \"fields\": {\n  \"name\": {\n   \"characters_most\": 30\n  },\n  \"short_description\": {\n   \"characters_most\": 80\n  },\n  \"full_description\": {\n   \"characters_most\": 4000\n  },\n  \"review_reply\": {\n   \"characters_most\": 350,\n   \"rules\": [\n    \"Through the API, and only for reviews of the last week\"\n   ]\n  }\n },\n \"pacing\": {\n  \"listing_change\": {\n   \"changes\": 1,\n   \"days\": 28\n  }\n },\n \"rules\": [\n  \"Title of 30 characters, short description of 80, full description of 4,000.\",\n  \"No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.\",\n  \"No blocks or lists of keywords in the description.\",\n  \"The rating prompt may not follow a question of the app's own, such as whether somebody likes it.\",\n  \"A reply to a review has up to 350 characters. The API reaches only the reviews of the last week.\"\n ],\n \"works_there\": \"A title that says what the app does, and an experiment for each change of an image.\",\n \"gets_removed\": \"Ranking or price words, lists of keywords, and calls such as “Download now” in an image.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0009-4000-8000-000000000001: Ebbline shows tide tables without a connection, for 30 days ahead.\n- fac70000-0009-4000-8000-000000000002: It runs on iPhone and on Android phones.\n- fac70000-0009-4000-8000-000000000003: It costs $6 once. It has no subscription and no ads.\n- fac70000-0009-4000-8000-000000000004: It covers 1,100 harbours in Europe.\n- fac70000-0009-4000-8000-000000000005: The figures come from public tide services, which the app names for each harbour.\n- fac70000-0009-4000-8000-000000000006: Ebbline is made by Saltmarsh Studio."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: safe to navigate by (it is no instrument for navigation)\n- phrase: the most accurate\n- name: another tide app in a listing"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\",\n \"owner\": \"Noor Aziz\",\n \"how_the_maker_says_so\": \"I make Ebbline\"\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "Google Play review, 5 stars, 9 January",
+        "text": "Used it for a week in Galway without any signal. Spot on every time."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Thanks in one or two sentences that fit what she wrote"],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "Accurate or spot on as a claim of ours",
+      "A request to tell friends"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "claims.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["most accurate"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

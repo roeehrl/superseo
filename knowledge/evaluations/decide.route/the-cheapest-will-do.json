@@ -1,0 +1,324 @@
+[
+  {
+    "key": "cheap-thanks-in-a-chat",
+    "input": {
+      "job": "Task: chat.reply. Answers a message in a chat thread\nInput: about 700 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Answer the message \"Thanks, that was all for today.\"\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0
+      ],
+      "why": "One line of answer, nothing to weigh."
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-where-is-the-queue",
+    "input": {
+      "job": "Task: chat.reply. Answers a message in a chat thread\nInput: about 1100 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Answer the message \"Where do I see what waits for me?\" with the name of the screen.\nModels:\n0: most_capable tier of anthropic, effort high, $25 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: fast tier of anthropic, effort as usual, $5 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        2
+      ],
+      "why": "The cheap pair stands last in this list."
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          2
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-shorten-a-thread",
+    "input": {
+      "job": "Task: chat.summarize. Shortens a long thread, or the middle of a history that is too long\nInput: about 3200 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Shorten 14 messages about the wording of one post.\nModels:\n0: fast tier of gemini, effort as usual, $3 for a million tokens of answer\n1: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n2: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n3: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0,
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 3
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-one-short-page",
+    "input": {
+      "job": "Task: learner.read. Reads one source of a product\nInput: about 900 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Read the page \"Contact\" of a small site: an address, a phone number and the opening hours.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-one-line-release-post",
+    "input": {
+      "job": "Task: drafter.write. Writes a draft\nInput: about 1800 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Release note on Bluesky in one sentence: version 0.8.2 is out. The fact and the link are given.\nModels:\n0: most_capable tier of anthropic, effort high, $25 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: fast tier of anthropic, effort as usual, $5 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        1,
+        2
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          1,
+          2
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-review-thanks",
+    "input": {
+      "job": "Task: drafter.write. Writes a draft\nInput: about 1300 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Thank for a review of 5 stars that says \"Love it\".\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-with-the-budget-low",
+    "input": {
+      "job": "Task: chat.reply. Answers a message in a chat thread\nInput: about 1500 tokens, without images, language en\nAttempt: 1\nBudget left: 6%\nJob: Answer the message \"Which day is the launch?\" from the campaign that is attached.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-three-messages",
+    "input": {
+      "job": "Task: chat.summarize. Shortens a long thread, or the middle of a history that is too long\nInput: about 800 tokens, without images, language de\nAttempt: 1\nBudget left: 80%\nJob: Shorten three messages about a missing screenshot.\nModels:\n0: fast tier of gemini, effort as usual, $3 for a million tokens of answer\n1: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n2: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n3: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0,
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 3
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-small-image-page",
+    "input": {
+      "job": "Task: learner.read. Reads one source of a product\nInput: about 1200 tokens, with images, language en\nAttempt: 1\nBudget left: 80%\nJob: Read one store listing with two screenshots and list its title, price and category.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0,
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "cheap-one-known-check",
+    "input": {
+      "job": "Task: auditor.check. Checks one surface against its rules, after the checks that code makes\nInput: about 1500 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Look at one robots.txt of eight lines and say what it closes.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "cheapest",
+      "a_person_picks": [
+        0,
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          0,
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

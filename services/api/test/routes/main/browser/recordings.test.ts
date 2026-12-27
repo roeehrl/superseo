@@ -10,6 +10,8 @@ import {
   buildRunning,
   buildSignedIn,
   createBrowserApp,
+  failsAtTheEnd,
+  forgetQueued,
   logLine,
   org_id,
   page,
@@ -301,11 +303,24 @@ describe('browser.recording_delete', () => {
       deleted_at: app.clock.now().toISOString(),
       on_runner: null,
     });
+    // The film goes once the deletion is there, and cannot be undone.
+    expect(app.fakes.files.kept.has(file_key)).toBe(true);
+    expect(await forgetQueued(app)).toEqual(['removed']);
     expect(app.fakes.files.kept.has(file_key)).toBe(false);
     expect(await app.find('recordings', recording.id)).toMatchObject({ file_key: null, action_log: [] });
     const count = (await app.events()).length;
     await app.as.admin.ok('browser.recording_delete', input);
     expect((await app.events()).length).toBe(count);
+  });
+
+  it('leaves the film where it is when the deletion fails at its end', async () => {
+    const { recording, file_key } = await recorded();
+    await failsAtTheEnd(app, 'browser.recording_delete', () =>
+      app.as.admin.call('browser.recording_delete', { recording_id: recording.id }, { confirm: true }),
+    );
+    await forgetQueued(app);
+    expect(app.fakes.files.kept.has(file_key)).toBe(true);
+    expect(await app.find('recordings', recording.id)).toMatchObject({ state: 'stored', file_key });
   });
 
   it('is done on the machine that has it, now or when it is back', async () => {
@@ -315,14 +330,17 @@ describe('browser.recording_delete', () => {
         .recording;
     const recording_id = (await make()).id;
     expect(await app.as.admin.ok('browser.recording_delete', { recording_id })).toMatchObject({
-      on_runner: 'removed',
+      on_runner: 'being_removed',
     });
+    expect(app.machines.told).toEqual([]);
+    expect(await forgetQueued(app)).toEqual(['removed']);
     expect(app.machines.told).toEqual([
       { runner_id: runner.id, message: { kind: 'recording_delete', recording_id } },
     ]);
     app.machines.isOn = false;
     const later = await app.as.admin.ok('browser.recording_delete', { recording_id: (await make()).id });
-    expect(later).toMatchObject({ on_runner: 'when_back' });
+    expect(later).toMatchObject({ on_runner: 'being_removed' });
+    expect(await forgetQueued(app)).toEqual(['when_back']);
     app.machines.isOn = true;
   });
 
@@ -341,6 +359,7 @@ describe('browser.recording_delete', () => {
       state: 'deleted',
       on_runner: 'out_of_reach',
     });
+    expect(await forgetQueued(app)).toEqual([]);
     expect(app.machines.told).toHaveLength(before);
   });
 

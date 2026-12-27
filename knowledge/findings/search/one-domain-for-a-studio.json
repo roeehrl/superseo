@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Nothing in Google's documents rewards splitting a studio over domains",
+  "summary": "Signals gather for each site, so a new domain starts without any. No controlled study compares one domain with several, so this is a reading of the documents and no measurement.",
+  "statement": "Google uses signals of the whole site beside those of the page, so what one product earns helps its neighbours on the same domain. The price of a shared domain is small: a folder cannot have a site name of its own, and usually no more than two results of one site are shown for a search.",
+  "works_when": "The products share a maker, an audience and a name that people can remember.",
+  "fails_when": "A product has an audience or a brand of its own, or already has a domain that ranks. No controlled comparison was found, and and nothing in the documents says that a second domain never pays.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/appearance/ranking-systems-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Our ranking systems are designed to work on the page level"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/appearance/site-names",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Google Search does not support site names at the subdirectory level"
+    }
+  ]
+}

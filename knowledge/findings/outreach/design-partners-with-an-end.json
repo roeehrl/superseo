@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Five to twelve design partners with a fixed end give the first proof",
+  "summary": "An investor advises strangers who fit the target over friends, a discount for real work, and a yes or no on a set day.",
+  "statement": "An investor's guide of May 2026 says that most practitioners suggest five to twelve partners who fit the wanted customer and are preferably strangers. They get a lower price or early access for regular talks. Free access without an end is called no proof of demand. The programme closes on a set day with one question: will you buy. One firm it names won all twelve. These are success stories chosen by an investor.",
+  "works_when": "The end date and the price stand in the first agreement.",
+  "fails_when": "Friends use the product for free for a year.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Partners who buy become the first references and reviews.",
+  "mechanism_check": "Partners who pay on the day the programme ends.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.bvp.com/atlas/design-partners-the-pre-launch-edge-most-ai-founders-ignore",
+      "publisher": "Bessemer Venture Partners",
+      "source_kind": "practitioner",
+      "source_date": "2026-05-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"an advisory relationship, not a validation signal\""
+    }
+  ]
+}

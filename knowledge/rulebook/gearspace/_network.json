@@ -1,0 +1,38 @@
+{
+  "network": "gearspace",
+  "community": null,
+  "name": "Gearspace",
+  "url": "https://gearspace.com",
+  "hosts": ["gearspace.com"],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "No rule on text written with AI was read. A maker takes part as an official representative.",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "By the account of an official representative."
+  },
+  "stale_after_hours": 168,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "A maker has an account as official representative, with rules of its own.",
+      "source_url": "https://gearspace.com/help/new_faq_item/"
+    },
+    {
+      "text": "Press releases go into the “New Product Alert!” forum. A thread elsewhere that sells is prohibited.",
+      "source_url": "https://gearspace.com/help/new_faq_item/"
+    },
+    {
+      "text": "Offences earn infraction points.",
+      "source_url": "https://gearspace.com/help/new_faq_item/"
+    }
+  ],
+  "works_there": "One factual post in “New Product Alert!”, and answers to questions about the product.",
+  "gets_removed": "A thread that sells in any other forum.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

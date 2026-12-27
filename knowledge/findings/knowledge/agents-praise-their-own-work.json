@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "An AI agent rates its own work too well",
+  "summary": "The maker of one of the leading models reports it from its own practice. Whoever wrote the text, somebody or something else has to judge it.",
+  "statement": "Anthropic reports that agents grade what they made too positively, and that a separate evaluator is easier to make critical. For a small team this means that \"the agent says it is good\" is no check. A second reader gets the facts and the rules, and not the praise of the first.",
+  "works_when": "The one who checks has a list of what must be true and may say no.",
+  "fails_when": "The same conversation that wrote the page is asked whether it is good.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The check finds faults.",
+  "mechanism_check": "The second reader has sent back at least some of the drafts.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+      "publisher": "Anthropic",
+      "source_kind": "practitioner",
+      "source_date": "2026-03-24",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "easier to make skeptical"
+    }
+  ]
+}

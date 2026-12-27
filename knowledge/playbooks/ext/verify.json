@@ -1,0 +1,36 @@
+{
+  "key": "ext.verify",
+  "kind": "tactic",
+  "title": "Verify the publisher's identity early",
+  "summary": "Complete the verification of the publisher as soon as the account exists. The Established Publisher badge also needs at least a few months of a clean record.",
+  "statement": "Complete the identity verification in the developer dashboard at the start. Established Publisher is the one badge that a developer can still earn, and it is given by itself once the identity is verified and the record has been clean for at least a few months. The badge tells visitors who is behind the item. The store says that a badge does not raise the rank in search.",
+  "works_when": "It is done with the first item, so that the months run while other work goes on.",
+  "fails_when": "It is expected to bring installs, or a policy notice stays open: unresolved violations keep the badge away.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The dashboard shows the publisher as verified.",
+  "mechanism_check": "The verification is read back as complete within 14 days. The badge is looked for on the listing after a few months.",
+  "effort_minutes": 15,
+  "lead_time_days": null,
+  "gates": ["A person proves the identity. No agent can do it."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/discovery",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "new developers need \"at least a few months\""
+    }
+  ]
+}

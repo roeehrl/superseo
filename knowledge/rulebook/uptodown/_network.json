@@ -1,0 +1,22 @@
+{
+  "network": "uptodown",
+  "community": null,
+  "name": "Uptodown",
+  "url": "https://www.uptodown.com",
+  "hosts": ["uptodown.com"],
+  "directory_kind": "download_site",
+  "sign_in_required": null,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": null,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

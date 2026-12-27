@@ -1,0 +1,36 @@
+{
+  "key": "b2b.pipeline",
+  "kind": "tactic",
+  "title": "Turn on the buyer steps, and agree what ends each",
+  "summary": "Use the four steps of a buyer's conversation, each ended by something the buyer did. \"No decision\" is an ending of its own and is counted.",
+  "statement": "Turn on the four steps inside a conversation: discovery held, evaluation, pilot or design partner, security and commercial review. Each ends with an act of the buyer: they agree to evaluate, criteria and an end date are written down, the criteria are met and terms proposed, a yes is spoken. A deal that ends without a choice is closed as \"no decision\", apart from a lost one, because the remedy is another.",
+  "works_when": "Everyone who sells uses the same endings, and a step moves on the day it happens.",
+  "fails_when": "A step ends with \"we had a good call\", or deals stay open for months because nobody closes them. The list of steps comes from practitioners and is no standard.",
+  "surface": "measure",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each open lead stands in a step that a fact put it in.",
+  "mechanism_check": "Every change of step in the CRM names what the buyer did. After 28 days no lead stands in a step without one.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The person agrees what ends each step."],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.stackmatix.com/blog/building-a-sales-pipeline-startup",
+      "publisher": "Stackmatix",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "each with an exit criterion that describes something that actually happened"
+    }
+  ]
+}

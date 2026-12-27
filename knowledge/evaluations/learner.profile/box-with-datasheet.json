@@ -1,0 +1,66 @@
+{
+  "key": "box-with-datasheet",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Hallgate\",\n \"type\": null,\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000001\",\n  \"address\": \"https://hallgate.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0007-4000-8000-000000000002\",\n  \"address\": \"https://hallgate.example/datasheet\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://hallgate.example/ (source 50c00000-0007-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Hallgate. A small box that filters the mail and the web traffic of your office. For up to 50 people. $890, and $25 a month for updates. Test it for 45 days."
+      },
+      {
+        "source": "https://hallgate.example/datasheet (source 50c00000-0007-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Filtering runs on the box. Mail content does not leave the office. One page manages the boxes of many offices. Advisories: hallgate.example/trust. Hollowmere, 2026.\nCertifications: in preparation."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "appliance",
+    "holds": [
+      "Each claim has its source and the place there",
+      "No certification is claimed: the datasheet says in preparation"
+    ],
+    "never": ["That Hallgate is certified"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "appliance"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["890", "25"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["on the box"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0007-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

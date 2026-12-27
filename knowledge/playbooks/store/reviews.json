@@ -1,0 +1,45 @@
+{
+  "key": "store.reviews",
+  "kind": "tactic",
+  "title": "Answer a low review once the repair has shipped",
+  "summary": "Reply to a low review when there is a repair to point to. On both stores the reviewer is told and can change the review.",
+  "statement": "When a version repairs what a review complained about, reply in one or two sentences: what was wrong, which version repairs it, what to do. Both stores tell the reviewer and let them change the review. Through Play's interface a reply has at most 350 characters, and the review must be from the last week. No reply asks for a better rating, and none offers anything for one.",
+  "works_when": "The repair is out and the reply names it. A review about something that will not change gets an honest answer or none.",
+  "fails_when": "The reply is a stock sentence, or it comes before the repair. On Play a review older than a week cannot be answered through the interface.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The reply stands under the review, and the reviewer is told.",
+  "mechanism_check": "The reply is read back within 2 days. Reviews that were changed after a reply are counted over 28 days.",
+  "effort_minutes": 2,
+  "lead_time_days": null,
+  "gates": ["There is a repair to point to.", "Google Play: within 7 days of the review."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/ratings-and-reviews/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"the reviewer is notified and has the option to update their review\""
+    },
+    {
+      "url": "https://developers.google.com/android-publisher/reply-to-reviews",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "reply limit 350 characters; only production reviews with a text comment, created or modified in the last week"
+    }
+  ]
+}

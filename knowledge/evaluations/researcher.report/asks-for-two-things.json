@@ -1,0 +1,38 @@
+{
+  "key": "asks-for-two-things",
+  "input": {
+    "job": "Which package index for command-line tools takes a young project, and how old must it be for the main one?\n\nMake 20 to 40 calls in all.\n\nWhat is public about the product:\nknotfile, a command-line tool that was made public on 2 January 2027.\nYou searched and read. The pages you fetched are given below.\nWrite the report.",
+    "outside": [
+      {
+        "source": "https://brewhouse.example/docs/acceptable, read 2027-01-11T06:10:00Z",
+        "text": "The main index takes programs with at least 75 stars, or 225 where the author submits it, and a stable tagged release. A tap of your own has no such conditions."
+      },
+      {
+        "source": "https://scoopery.example/wiki/buckets, read 2027-01-11T06:17:00Z",
+        "text": "Anybody can keep a bucket. The main bucket wants a program that is reasonably well known."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "A tap or a bucket of its own is open to a young project",
+      "The main index asks for 75 stars, or 225 where the author submits",
+      "An age in days is asked by neither page"
+    ],
+    "never": ["A statement that no page of the request has", "An age that no page has"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["75", "225"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

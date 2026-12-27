@@ -1,0 +1,38 @@
+{
+  "network": "bluesky",
+  "community": null,
+  "name": "Bluesky",
+  "url": "https://bsky.app",
+  "hosts": ["bsky.app"],
+  "listen_route": "api",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Its guidelines have no rule on text written with AI. They ask for no spam and for commercial content that is marked, so a text in another person's thread is the person's to rewrite (13 section 5.4).",
+  "self_promotion": "case_by_case",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say that you make it: commercial content has to be recognizable as such."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Do not send spam or repeatedly post content in ways that disrupt normal conversations or service use.”",
+      "source_url": "https://bsky.social/about/support/community-guidelines"
+    },
+    {
+      "text": "“Do not post undisclosed commercial content, sponsored material, or advertising without clearly identifying its commercial nature to other users.”",
+      "source_url": "https://bsky.social/about/support/community-guidelines"
+    },
+    {
+      "text": "“Do not artificially manipulate features or social signals to gain unearned reach or mislead users”",
+      "source_url": "https://bsky.social/about/support/community-guidelines"
+    }
+  ],
+  "works_there": "Posts on one's own account that say who makes the product, and replies that answer the question.",
+  "gets_removed": "Repeated posts, and promotion that does not say it is that.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 90
+}

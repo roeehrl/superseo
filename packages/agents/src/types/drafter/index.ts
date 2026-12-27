@@ -1,4 +1,5 @@
 /** Writes a draft for a venue, or a brief where the venue takes no prose. Chapter 22 section 9. */
+import { briefSchema as savedBriefSchema } from '@superseo/api-contract/ops/main/draft';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, type RunAbout, type RunKit, resultOf } from '../../define.ts';
@@ -13,6 +14,7 @@ import {
   read,
   referenceOf,
   rowOf,
+  rowsOf,
   textOf,
 } from '../shared.ts';
 
@@ -42,16 +44,18 @@ const draftSchema = z.strictObject({
   link_after: z.string().nullable(),
   notes: z.string(),
 });
+/** The limits of each point are those of `draft.save`, so that a long one goes back to the model and is not lost. */
+const { structure, timing, do_not, gates, why } = savedBriefSchema.shape;
 const briefSchema = z.strictObject({
   kind: z.literal('brief'),
   fact_ids: z.array(idSchema),
   /** What each part of the person's own text is about. Points, never sentences to paste. */
-  structure: z.array(z.string()).min(1),
-  timing: z.string(),
-  do_not: z.array(z.string()),
-  gates: z.array(z.string()),
+  structure: structure.unwrap(),
+  timing: timing.unwrap().nullable(),
+  do_not: do_not.unwrap(),
+  gates: gates.unwrap(),
   /** Why it is a brief, where a draft was asked for. */
-  why: z.string(),
+  why: why.unwrap().nullable(),
 });
 const proposalSchema = z.discriminatedUnion('kind', [draftSchema, briefSchema]);
 
@@ -124,11 +128,24 @@ export default defineAgentType({
     const lessons = await read(kit, 'lesson.list', { product_id: productId, state: 'applied' });
     const { references, factIds } = await factsFor(kit, productId);
     const place = textOf(venue?.data, 'name');
-    const isBrief = textOf(venue?.data, 'text_tier') === 'brief_only';
+    // Where an admin lets the platform post as the person, that person's account takes a finished text (13 section 5.13).
+    const account = textOf(task.data, 'account_id');
+    const postsAsYou = rowsOf(venue?.data, 'posts_as').some(
+      (one) => account !== null && rowOf(one, 'account')?.id === account,
+    );
+    const isBrief = !postsAsYou && textOf(venue?.data, 'text_tier') === 'brief_only';
     return {
       reference: [
         ...referenceOf('The task', { data: task.data, outside: [] }),
         ...referenceOf('The place', venue),
+        ...(postsAsYou
+          ? [
+              {
+                title: 'Who posts here',
+                text: 'The platform posts here as the person, from the account of the task. For it the tier is draft_ok: write the whole text.',
+              },
+            ]
+          : []),
         ...references,
         ...referenceOf('The product', product),
         ...referenceOf('The campaign', campaign),
@@ -170,7 +187,8 @@ async function save(
   const at = { product_id: productId, run_id: runId, task_id, draft_id };
   if (proposal.kind === 'brief') {
     const { fact_ids, kind: _kind, ...rest } = proposal;
-    await kit.call('draft.save', { ...at, kind: 'brief', brief: rest, facts_used: fact_ids });
+    const brief = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null));
+    await kit.call('draft.save', { ...at, kind: 'brief', brief, facts_used: fact_ids });
     return;
   }
   const { title, body, fields, language, claims, claims_left_out, has_disclosure, link_after, notes } =

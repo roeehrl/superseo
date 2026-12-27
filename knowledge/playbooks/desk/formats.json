@@ -1,0 +1,36 @@
+{
+  "key": "desk.formats",
+  "kind": "tactic",
+  "title": "Make one page for each plugin format and host",
+  "summary": "Give each format and host its own page that says what works, in which versions, and how to install it. People search for the plugin type together with their host.",
+  "statement": "Make a page for each format the plugin ships in, VST3, AU, AAX or CLAP, and for each host that many users have. It says whether the plugin works there, from which version, where the files go and what is known not to work. Logic Pro and GarageBand need AU, and Pro Tools needs AAX, so these are separate needs.",
+  "works_when": "Each page holds something true for that host alone, found out by testing in it.",
+  "fails_when": "One text is copied for every host with the name replaced. That is a page for each keyword, which the platform does not make. No source measured how many people search this way.",
+  "surface": "search",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin"],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Then queries with the name of the host appear in Search Console within a quarter.",
+  "effort_minutes": 10,
+  "lead_time_days": 90,
+  "gates": ["The plugin was tested in the host that the page names."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.antarestech.com/blog/vst3-au-aax-clap-plugin-formats-2026",
+      "publisher": "Antares, July 2026",
+      "source_kind": "practitioner",
+      "source_date": "2026-07-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "AU is the native format for Logic Pro and GarageBand (Mac only); Pro Tools users need AAX Native"
+    }
+  ]
+}

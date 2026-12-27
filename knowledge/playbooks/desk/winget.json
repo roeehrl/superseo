@@ -1,0 +1,39 @@
+{
+  "key": "desk.winget",
+  "kind": "tactic",
+  "title": "Publish a winget manifest",
+  "summary": "Submit a manifest so that people can install the app from the Windows package manager. It needs a fixed HTTPS address and a silent install, and gives no counts back.",
+  "statement": "Prepare one manifest for the app and open a pull request at the repository of the Windows package manager. The installer needs a direct HTTPS address that stays the same, a silent install and a clean result in several virus scanners. Automated checks run first, then a review. One manifest goes into each submission. The person opens the pull request, and each new version needs a manifest again.",
+  "works_when": "The audience installs its tools by command, and the release process can hand over a stable address.",
+  "fails_when": "The installer asks questions, or the file behind the address changes. No install counts come back, so its effect is reported as \"no source\".",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["windows"],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The pull request is merged and the install command works.",
+  "mechanism_check": "The pull request is read back as merged, and the install command succeeds on a clean machine.",
+  "effort_minutes": 15,
+  "lead_time_days": null,
+  "gates": [
+    "The installer has a direct HTTPS address, installs silently and is clean in virus scans.",
+    "The person opens the pull request."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/package-manager/package/repository",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-07-14",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We currently allow only one manifest file per submission.\""
+    }
+  ]
+}

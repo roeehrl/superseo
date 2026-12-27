@@ -3,16 +3,39 @@ import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, quoteSchema, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
-import { productTypeSchema, read, referenceOf, shareSchema, surfaceSchema } from '../shared.ts';
+import {
+  productTypeSchema,
+  read,
+  referenceOf,
+  rowsOf,
+  shareSchema,
+  surfaceSchema,
+  textOf,
+} from '../shared.ts';
+
+/** Where the words were read. Empty: they rest on what the person told, or on no single place. */
+const writtenFromSchema = z
+  .array(
+    z.strictObject({
+      source_id: idSchema,
+      /** The address, or the file and line. */
+      place: z.string().trim().min(1).max(2_000),
+    }),
+  )
+  .max(20);
 
 const profileSchema = z.strictObject({
   proposed_type: productTypeSchema,
   type_reasons: z.string(),
   /** The second likeliest type, where the sources leave it open. A question then asks which it is. */
   other_type: productTypeSchema.nullable(),
-  one_line: z.string().min(1),
+  one_line: z.string().trim().min(1).max(500),
+  one_line_from: writtenFromSchema,
   description: z.string(),
-  audiences: z.array(z.strictObject({ name: z.string(), description: z.string() })),
+  description_from: writtenFromSchema,
+  audiences: z.array(
+    z.strictObject({ name: z.string(), description: z.string(), written_from: writtenFromSchema }),
+  ),
   /** Empty where no source says it. It is then a gap and a question, never a guess. */
   pricing: z.string(),
   surfaces: z.array(surfaceSchema),
@@ -47,6 +70,8 @@ export default defineAgentType({
     items: [
       'Read each source before you say anything about the product. In a repository read the README, the manifest, the docs folder and the entry points first, and say in not_read what you skipped.',
       'Every claim points at the place where a person can read it: an address, or a file and line, with a short quote of the passage. Leave out a claim that no source makes.',
+      'Give the sources and the places behind the one line, the description and each audience in one_line_from, description_from and written_from.',
+      'The field note_for_learner is what the person told you about the product. Take it as their word, and follow it where a source leaves something open. It is no source: never cite it, and rest no claim on it.',
       'Quote at most one short line of code. Never copy code into the profile.',
       'Never guess a price, a number of users or an audience. What the sources leave out is a gap, and the ones that matter most become questions.',
       'Ask at most 7 questions, and never one that a source answers. Each names the claim it would settle.',
@@ -74,9 +99,16 @@ export default defineAgentType({
     const product = await read(kit, 'product.get', of);
     const profile = await read(kit, 'product.profile_get', of);
     const sources = await read(kit, 'source.list', of);
+    const known = new Set(rowsOf(sources?.data).map(({ id }) => id));
+    const note = textOf(profile?.data, 'note_for_learner');
     return {
       reference: [
         ...referenceOf('The product', product),
+        ...(note === null
+          ? []
+          : [
+              { title: 'What the person told you (note_for_learner). Their word, and no source', text: note },
+            ]),
         ...referenceOf("The product's sources", sources),
         ...referenceOf('The profile before this run', profile),
         ...(await knowledgeFor(kit, {
@@ -84,6 +116,28 @@ export default defineAgentType({
           surface: 'knowledge',
         })),
       ],
+      check(_name, value) {
+        const given = profileSchema.parse(value);
+        const { audiences, claims, one_line_from, description_from } = given;
+        const isKnown = ({ source_id }: { source_id: string }) => known.has(source_id);
+        const places = [
+          ...one_line_from,
+          ...description_from,
+          ...audiences.flatMap(({ written_from }) => written_from),
+          ...claims,
+        ];
+        const strange = [...new Set(places.filter((one) => !isKnown(one)).map(({ source_id }) => source_id))];
+        return {
+          problems: strange.map((id) => `${id} is no source of the product.`),
+          value: {
+            ...given,
+            one_line_from: one_line_from.filter(isKnown),
+            description_from: description_from.filter(isKnown),
+            audiences: audiences.map((one) => ({ ...one, written_from: one.written_from.filter(isKnown) })),
+            claims: claims.filter(isKnown),
+          },
+        };
+      },
     };
   },
   phases: ({ source_ids }) => [

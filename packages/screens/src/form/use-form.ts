@@ -5,7 +5,7 @@
  *   const form = useForm('lesson.update', { initial: { lesson_id, text }, source: { text: lesson.text } });
  *   const text = form.field('text');
  *   <Field label={...} error={text.error}><Input value={text.value ?? ''} onChange={text.onChange} /></Field>
- *   <ActButton act={form.act} label="Save the lesson" onPress={form.submit} />
+ *   <ActButton form={form} label={t('lessons.save')} kind="ink" />
  */
 import { isBuiltContract, type OperationContract } from '@superseo/api-contract/ops/contract';
 import { walkSchema } from '@superseo/api-contract/ops/walk';

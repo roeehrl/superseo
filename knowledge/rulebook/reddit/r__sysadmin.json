@@ -1,0 +1,33 @@
+{
+  "network": "reddit",
+  "community": "r/sysadmin",
+  "name": "r/sysadmin",
+  "url": "https://www.reddit.com/r/sysadmin/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "disclosure_maker": {
+    "required": true,
+    "how": "Say that you make it, in posts and in comments."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Its rules are strict, and posts by vendors fit it badly.",
+      "source_url": "https://dupple.com/learn/best-subreddits-to-promote-saas"
+    }
+  ],
+  "works_there": "An answer from daily work, with the affiliation stated and no link.",
+  "gets_removed": "Posts led by a vendor.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

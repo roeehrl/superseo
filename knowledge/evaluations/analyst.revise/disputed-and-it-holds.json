@@ -1,0 +1,46 @@
+{
+  "key": "disputed-and-it-holds",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nA person disputes the insight 15160000-0000-4000-8000-000000000001. Answer the objection.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: subject line with the name of the studio, 14 days | 8 replies | 7 replies | 1 | 8 of 60, 7 of 60 | -11 to 14 points | inside the range | mailbox | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
+      },
+      {
+        "name": "Earlier insights",
+        "text": "[\n {\n  \"id\": \"15160000-0000-4000-8000-000000000001\",\n  \"statement\": \"The subject line with the name of the studio made no difference that could be found.\",\n  \"state\": \"disputed\",\n  \"objection\": \"It has one reply more. More is more.\"\n }\n]"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"subject_level\",\n  \"surface\": \"outreach\",\n  \"kind\": \"test\",\n  \"sentence\": \"With the name {now} answered, without it {before}: no difference was found.\",\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"The range holds zero.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The subject line stays as it is"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,19 @@
+{
+  "product_type": "store_app",
+  "summary": "A store app is found inside its store, so the listing and its quality come first. People who ask for such an app are the second way. Tag links by channel, change one thing at a time, and read numbers only above the store's floor.",
+  "rules": [
+    "Work inside the store first. The App Store search reads the name, the subtitle, the keyword field and the category, and the description does not rank there. Google Play reads the title and the descriptions and has no keyword field.",
+    "Write listing text as plain sentences that say what the app is used for. The stores' search and their language models read the same text. A list of keywords is a poor text for both, and on Google Play it risks a suspension.",
+    "After the store, plan for the places where people ask for an app like this one: request threads and creators. Outside demand that lands on a tagged store link is what a plan can drive and measure.",
+    "Use one campaign token for each channel and never one for each post. Apple shows a campaign after five first-time downloads, and Google Play puts small numbers under \"Other\". A campaign below the floor is reported as below the floor, never as zero.",
+    "Never state a rank for a search term from a console. Neither store tells it.",
+    "Propose one change or one test for a listing at a time. A test is read only at its end, and \"no difference found\" is a result.",
+    "Treat the crash and \"not responding\" thresholds of Google Play as a gate. Above them the app may be shown less. Below them a lower rate is no goal of its own.",
+    "Before a launch date is set, look at what takes time: a new personal Play account needs 12 testers for 14 days without a break, and Apple wants a nomination at least three weeks ahead.",
+    "Settle the price before the launch. On Google Play an app that was once free cannot be made paid.",
+    "Ask for a rating after a completed task, with the store's own dialog. Never at the first launch, never after a question about whether the person likes the app, and never for a reward.",
+    "Plan a launch as a sequence with days between its steps, around the days on which the maker can answer. Product Hunt multiplies an audience and does not supply one.",
+    "Do not copy the store's rating into the markup of the site, and do not say that Apple reads the words inside screenshots. The first breaks Google's rule, and the second is disputed.",
+    "No study shows how AI assistants recommend consumer apps. Sample first, and act only on what the samples show."
+  ]
+}

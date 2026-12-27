@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple says that a download came from search, not from which search",
+  "summary": "Its reports know search, browsing, websites and other apps as sources. No report holds the term that was typed.",
+  "statement": "The analytics reports of the App Store name the type of the source and leave out rows with fewer than five users. Their description lists no field for search terms. Which keyword works has to be inferred from outside rankings and from the total that comes from search.",
+  "works_when": "The total from search is watched before and after the keywords are changed.",
+  "fails_when": "A tool's table of \"downloads by keyword\" is taken for a measurement by Apple.",
+  "surface": "measure",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/help/app-store-connect-analytics/overview/analytics-reports-api/",
+      "publisher": "App Store Connect Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "rows with fewer than five users or five devices are omitted"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "DuckDuckGo takes most of its links from Bing",
+  "summary": "Whoever is found in Bing is mostly found in DuckDuckGo as well. There is nothing separate to submit to.",
+  "statement": "DuckDuckGo says that its ordinary links and images come largely from Bing. It also runs a crawler and indexes of its own. A page that is missing in DuckDuckGo is looked for in Bing first.",
+  "works_when": "The site is verified in Bing's tools and its pages are in Bing's index.",
+  "fails_when": "Time goes into a separate plan for DuckDuckGo.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The page is in Bing's index.",
+  "mechanism_check": "Bing's webmaster tools show the page as indexed.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://duckduckgo.com/duckduckgo-help-pages/results/sources",
+      "publisher": "DuckDuckGo Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "largely source[d] from Bing"
+    }
+  ]
+}

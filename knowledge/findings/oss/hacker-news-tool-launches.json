@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "AI tools gained on average 289 stars in a week after Hacker News",
+  "summary": "A preprint on 138 launches found 121 stars in a day and 289 in a week on average. The time of posting mattered, and the \"Show HN\" label by itself did not.",
+  "statement": "A preprint looked at 138 launches of AI tools in 2024 and 2025. After they appeared on Hacker News they gained 121 stars in 24 hours, 189 in 48 hours and 289 in a week on average. The time of posting was a main factor. The \"Show HN\" label brought no advantage once other things were allowed for. An average is pulled up by a few big ones, and the paper has a single author.",
+  "works_when": "The numbers serve as an order of size for a launch that went well.",
+  "fails_when": "The average is written into a plan as what the launch will bring.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Readers of Hacker News open the repository.",
+  "mechanism_check": "Stars per day for a week, read beside the referrer in the traffic report.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2511.04453",
+      "publisher": "arXiv preprint",
+      "source_kind": "measured",
+      "source_date": "2025-11-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "average gains of 121 stars in 24 hours, 189 in 48 hours and 289 in a week after Hacker News exposure"
+    }
+  ]
+}

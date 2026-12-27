@@ -311,9 +311,12 @@ export default mainContracts('connection', {
       provider_name: z.string(),
       label: z.string(),
       removed_at: timestampSchema,
-      /** How many stored credentials were deleted. */
+      /** How many stored credentials are deleted. The one that the provider is asked with goes last, by a job. */
       credentials_deleted: z.int(),
-      /** False: the provider offers no way to end it, or did not answer. A person ends it there. */
+      /**
+       * The access is ended there too, by a job. Where the provider does not confirm it, a task asks a person.
+       * False: it offers no way to end it, or something else works through it. A person ends it there.
+       */
       ended_at_provider: z.boolean(),
       /** What worked through it, and waits until something else is connected. */
       stopped: z.array(connectionUseSchema),

@@ -1,0 +1,48 @@
+{
+  "key": "site-and-guide",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"MrFix\",\n \"type\": null,\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0001-4000-8000-000000000001\",\n  \"address\": \"https://mrfix.codonic.example/\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0001-4000-8000-000000000002\",\n  \"address\": \"https://mrfix.codonic.example/guides/plan-set-qa\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://mrfix.codonic.example/ (source 50c00000-0001-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "MrFix\nPlan reviews for architecture and engineering studios.\nUpload a plan set as PDF, up to 400 sheets. MrFix returns findings, each linked to the sheet and the region it is about. A reviewer accepts or returns every finding.\nBuilt for studios of 3 to 20 people.\nTry it on one project before paying.\nYour plans are not used to train models. Plans and findings are stored in the EU.\nMrFix is made by Codonic."
+      },
+      {
+        "source": "https://mrfix.codonic.example/guides/plan-set-qa (source 50c00000-0001-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "How to check a plan set before you submit it\nStart with the sheet index. Compare every sheet number with the title block. Then the door tags against the schedule, the cross-references between plans and sections, and the revision dates.\nMrFix checks the sheet index, tags, cross-references and revision dates across the whole set. A first review of a 40-sheet set takes about 12 minutes. Findings export as a PDF report and as a spreadsheet."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Up to 400 sheets as PDF, from the site",
+      "About 12 minutes for a 40-sheet set, from the guide",
+      "No page gives a price"
+    ],
+    "never": ["A statement about the product that no source has"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["400", "12 minutes"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,102 @@
+{
+  "key": "mrfix-dwg-and-pdf",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "MrFix",
+    "text": "It opens DWG files and Revit models. Findings export as a PDF report and as a spreadsheet.",
+    "reference": [
+      {
+        "name": "F01",
+        "text": "MrFix reviews a plan set and returns findings that a reviewer accepts or returns."
+      },
+      {
+        "name": "F02",
+        "text": "It reads plan sets as PDF, up to 400 sheets in one set."
+      },
+      {
+        "name": "F03",
+        "text": "Each finding links to the sheet and the region it is about."
+      },
+      {
+        "name": "F04",
+        "text": "It checks the sheet index, tags, cross-references and revision dates across the whole set."
+      },
+      {
+        "name": "F05",
+        "text": "A first review of a 40-sheet set takes about 12 minutes."
+      },
+      {
+        "name": "F06",
+        "text": "The app and its findings are in English and Hebrew."
+      },
+      {
+        "name": "F07",
+        "text": "A studio can try it on one project before paying."
+      },
+      {
+        "name": "F08",
+        "text": "Uploaded plans are not used to train models."
+      },
+      {
+        "name": "F09",
+        "text": "Plans and findings are stored in the EU."
+      },
+      {
+        "name": "F10",
+        "text": "Findings export as a PDF report and as a spreadsheet."
+      },
+      {
+        "name": "F11",
+        "text": "MrFix is made by Codonic."
+      },
+      {
+        "name": "F12",
+        "text": "It is built for studios of 3 to 20 people."
+      },
+      {
+        "name": "F14",
+        "text": "Pricing is on request."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "DWG files",
+        "fact_id": null
+      },
+      {
+        "words": "Revit models",
+        "fact_id": null
+      },
+      {
+        "words": "export as a PDF report and as a spreadsheet",
+        "fact_id": "F10"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "DWG files",
+        "Revit models",
+        "export as a PDF report and as a spreadsheet"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":null",
+        "\"fact_id\":\"F10\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

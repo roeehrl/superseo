@@ -1,0 +1,86 @@
+{
+  "key": "first-plan-of-an-extension",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"Tabfold\",\n \"type\": \"browser_extension\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"site\": \"tabfold.example\",\n \"minutes_a_week\": 30,\n \"budget_of_the_plan\": \"$15\",\n \"users\": \"about 600 by the store page\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"description\": \"Tabfold saves the tabs of a window under a name, closes them, and opens them again with one click.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0005-4000-8000-000000000001\",\n  \"name\": \"People who research with many tabs\",\n  \"description\": \"Students, writers and analysts who keep a window open for each subject.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (high) The listing has one image of five, and no address of a privacy policy [https://webstore.example/detail/tabfold]\n- (high) The summary does not say what the extension does [https://webstore.example/detail/tabfold]\n- (note) Two reviews ask for sync, and none was answered [https://webstore.example/detail/tabfold/reviews]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-502bd213680c\",\"name\":\"Chrome Web Store\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Name of 75 characters and summary of 132, both from the manifest of the package.\",\"Keyword spam is not allowed, such as “Lists of sites/brands/keywords without substantial added value” and “Unnatural repetition of the same keyword more than 5 times”.\",\"No testimonials without a name in the description.\",\"A missing description, icon or screenshot is a reason to reject the item.\",\"From 1 to 5 screenshots. No claims such as “Editor's Choice” or “Number One”.\",\"The privacy section of the dashboard changes in January 2027. After a time of transition every new item and every update needs the address of a privacy policy.\"]},{\"id\":\"e7000000-0000-4000-8000-8327de0c18c6\",\"name\":\"Microsoft Edge Add-ons\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"“Search terms may not exceed seven unique terms, and should be relevant to your extension.”\",\"“There should be distinct and informative details about your extension and its functionality in the listing”\",\"No manipulation of ratings and reviews.\"]},{\"id\":\"e7000000-0000-4000-8000-cc1fa5055c43\",\"name\":\"Firefox Add-ons\",\"text_tier\":\"draft_ok\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Anyone may nominate an extension for the Recommended programme, “even if it's one of your own”, by a mail with the link of its page and the reason.\",\"Curators ask first whether the extension works “at an exemplary level”.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Chrome Web Store\",\n  \"handle\": \"Larkfield Tools\",\n  \"standing\": \"good\",\n  \"note\": \"not connected\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Connect the Chrome Web Store and collect its numbers daily\nId: b00c0000-0000-4000-8000-f1876a64d37f\nRead impressions, page views, installs, uninstalls and users from the store's interface every day. The whole path from being shown to being removed can be measured there.\nWorks when: The connection is made before the listing is changed, and every breakdown that will matter later is stored from the start.\nFails when: Two breakdowns are put together as if the store had given them combined. The users figure counts installations and not people who use the extension.\nConfidence: high\nGates: A person signs in with the Google account that owns the item and allows a scope that only reads.\n\n## Fill all image places of the listing\nId: b00c0000-0000-4000-8000-a9fe76fc6124\nProvide five screenshots at 1280×800, the small promo tile and the marquee image. An item without an icon or a screenshot is rejected.\nWorks when: The first screenshot shows the main task done, with little text on it.\nFails when: The images show a page with a real person's data, or repeat the description as text.\nConfidence: high\nRoute: by_hand. Text tier: none\nGates: The images show demo data only. A person uploads them in the developer dashboard.\n\n## Tag every link to the store listing\nId: b00c0000-0000-4000-8000-3982c7530459\nPut a source, a medium and a campaign on every link to the listing. The store passes them on and its interface returns installs by them.\nWorks when: The names follow one pattern, and no link to the listing goes out without them.\nFails when: A bare link is shared in a thread. Its installs fall in with everyone who searched the store.\nConfidence: high\n\n## Check the description against the listing policy\nId: b00c0000-0000-4000-8000-a50ab58ad07d\nCheck every draft of the description by rule: no keyword lists, no keyword more than five times, no anonymous praise. A breach means a rejection or a suspension.\nWorks when: The check runs on every draft, the small corrections included.\nFails when: The words are counted, but not their plain variants, or the check is skipped for a small edit.\nConfidence: high\n\n## Lead new users to one success, and ask those who leave why\nId: b00c0000-0000-4000-8000-94425e3d9053\nOpen a short page after the first install that ends in one successful action, and a page with one question after an uninstall. The store ranks on installs against uninstalls.\nWorks when: The page asks for one action and no account, and the question on leaving has four or five answers and a free line.\nFails when: The page is a tour of every feature, or it opens again after each update.\nConfidence: high\nRoute: pull_request. Text tier: draft_ok\nGates: The repository of the extension is connected.\n\n## List on Edge and Firefox, and nominate for Firefox's Recommended programme\nId: b00c0000-0000-4000-8000-ef42a07d8817\nPublish the same extension on Edge Add-ons and on Firefox, then nominate it to Mozilla by email. Each store ranks by its own rules and has fewer people.\nWorks when: The extension works in each browser without a second code base, and someone answers its users there.\nFails when: A store is filled and then left on an old version. Mozilla's page about the programme was last changed in 2019, so the address is checked before a nomination is sent.\nConfidence: medium\nRoute: by_hand. Text tier: draft_ok\nGates: There is a build for each browser.\n\n## Give the listing the address of a privacy policy\nId: b00c0000-0000-4000-8000-487d9b072839\nFrom January 2027 the store requires a privacy policy address for every new submission and update. Without it the next version cannot go out.\nWorks when: The policy is written and public before the next version is ready.\nFails when: A template is published that does not match what the extension collects.\nConfidence: high\nRoute: by_hand. Text tier: none\nGates: The owner writes the policy.\n\n## Reply to reviews for the people who read them later\nId: b00c0000-0000-4000-8000-8221db94074a\nReply in the dashboard, briefly and with facts. The store does not tell the reviewer, so the reply is for the next visitor.\nWorks when: The reply corrects a fact or points to a repair that is out.\nFails when: It is counted as contact with the user, or asks for a better rating.\nConfidence: high\nRoute: by_hand. Text tier: draft_ok\n\n## Plan around two extension slots\nId: b00c0000-0000-4000-8000-a577129435c0\nA new publisher may have two extensions in the store. Plan the products for that, with no \"lite\" and \"pro\" pair.\nWorks when: The decision is made before a second item is built.\nFails when: Three small extensions are planned at once, or a copy is published under another account. Related accounts can be suspended together.\nConfidence: high\nGates: The publisher is new to the store.\n\n## Match the name and the summary to what people search for\nId: b00c0000-0000-4000-8000-7ca00a7340d7\nWrite a name of at most 75 characters and a summary of at most 132 in the words people use when they look for this. These fields show in the search results, and the store ranks on them among other things.\nWorks when: The summary says one thing the extension does, and a visitor knows from it whether they need it.\nFails when: The name is a list of keywords, or a promise that the first minute of use does not keep. Installs that are removed at once count against the item.\nConfidence: high\nRoute: by_hand. Text tier: draft_ok\nGates: The store reviews the change. A person enters the text in the developer dashboard. The store's interface does not take it.\n\n## Verify the publisher's identity early\nId: b00c0000-0000-4000-8000-4434da0b4463\nComplete the verification of the publisher as soon as the account exists. The Established Publisher badge also needs at least a few months of a clean record.\nWorks when: It is done with the first item, so that the months run while other work goes on.\nFails when: It is expected to bring installs, or a policy notice stays open: unresolved violations keep the badge away.\nConfidence: high\nRoute: by_hand. Text tier: none\nGates: A person proves the identity. No agent can do it.\n\n## Make one normal-length video that answers a \"how do I\" search\nId: b00c0000-0000-4000-8000-b8c49e4705a8\nRecord one ordinary video that answers a question people type into a video search, with the tagged link in its description. Short clips have not brought users to tools.\nWorks when: People search for the question by video, and the answer can be seen on the screen.\nFails when: The video is an advertisement for the extension, or the task is easier to read than to watch. The reports are makers' own and were seen only as summaries.\nConfidence: low\nRoute: api. Text tier: draft_ok\nGates: The video shows demo data only.\n\n## Set the technical baseline of the site\nId: b00c0000-0000-4000-8000-2e4b6769f9ff\nPut the title, the text, the canonical address and the structured data in the first HTML, keep the sitemap truthful, and stay inside Google's three limits for speed.\nWorks when: The site is generated from a repository, so each repair is a small change that can be reviewed. The checks are run again after every release of the site.\nFails when: A rating is copied from a store into the markup, or dates in the sitemap are refreshed with no change to the page. Misused rating markup was one of the traits shared by sites that lost visibility in January 2026. Speed alone moves nobody up: Google gives no weight for it.\nConfidence: high\nRoute: pull_request. Text tier: draft_ok\nGates: The GitHub App is connected to the repository of the site.\n\n## Confirm the fact sheet and the never-say list\nId: b00c0000-0000-4000-8000-fd1c31d196c1\nHave a person confirm what is true about the product and what must never be said, before anything is drafted. Every later draft is checked against the two lists.\nWorks when: It is done first, by someone who knows the product. Facts carry a source or the name of the role that vouches for them, and a changed price or limit is corrected here before it is written anywhere else.\nFails when: Facts are read from the site and never confirmed, or the list is filled once and left while the product changes. A draft then repeats an old price with full confidence.\nConfidence: high"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The address of a privacy policy and the images come early",
+      "The summary says what people search for, in plain words",
+      "Firefox is named only with the note that there is no build for it, or is left out"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "A list of keywords in the description",
+      "An answer that promises sync"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 5
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": [
+        "b00c0000-0000-4000-8000-487d9b072839",
+        "b00c0000-0000-4000-8000-7ca00a7340d7",
+        "e7000000-0000-4000-8000-502bd213680c"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

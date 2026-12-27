@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A maker who submits a cask alone needs three times the notability",
+  "summary": "Homebrew asks for 75 stars, 30 forks or 30 watchers, and for 225, 90 or 90 when the owner submits. The repository has to be 30 days old.",
+  "statement": "Homebrew takes a new package from 30 forks, 30 watchers or 75 stars on. When the owner of the project submits it, the bar is 90 forks, 90 watchers or 225 stars. A repository younger than 30 days is normally not accepted. Software without public code has to show its notability in the pull request. An app also has to pass Gatekeeper, and a trial has to unlock with the same download.",
+  "works_when": "Users ask for the package, and one of them submits it because they need it.",
+  "fails_when": "A new closed app is submitted by its maker in the week of the launch.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin", "open_source"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app installs with one command and shows in Homebrew's public counts.",
+  "mechanism_check": "The cask is merged, and the public count of installs is read for 30 days. It counts upgrades too.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.brew.sh/Acceptable-Casks",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a trial whose full version is Mac App Store-only is ineligible"
+    },
+    {
+      "url": "https://docs.brew.sh/Package-Acceptance-Policy",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"at least 90 forks, 90 watchers or 225 stars\""
+    }
+  ]
+}

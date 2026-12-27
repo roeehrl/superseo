@@ -1,0 +1,45 @@
+{
+  "key": "ext.images",
+  "kind": "tactic",
+  "title": "Fill all image places of the listing",
+  "summary": "Provide five screenshots at 1280×800, the small promo tile and the marquee image. An item without an icon or a screenshot is rejected.",
+  "statement": "Make five screenshots of 1280×800 that show the extension at work in the browser, the small tile of 440×280 and the marquee image of 1400×560. The small tile stands on the home page, in the categories and in the search results. The marquee image is what the store needs to show the item large on its home page. One screenshot is the minimum, and five are preferred.",
+  "works_when": "The first screenshot shows the main task done, with little text on it.",
+  "fails_when": "The images show a page with a real person's data, or repeat the description as text.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": null,
+  "mechanism": "The store shows the new text or image to a visitor.",
+  "mechanism_check": "The listing is read back within 3 days of the change going live and holds five screenshots and both tiles.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": ["The images show demo data only.", "A person uploads them in the developer dashboard."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/best-listing",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least 1 required, up to 5 (5 preferred); 1280x800 or 640x400"
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"If your product has a blank description field or is missing an icon or screenshots, it will be rejected.\""
+    }
+  ]
+}

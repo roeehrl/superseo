@@ -1,0 +1,65 @@
+{
+  "network": "hacker_news",
+  "community": null,
+  "name": "Hacker News",
+  "url": "https://news.ycombinator.com",
+  "hosts": ["news.ycombinator.com"],
+  "listen_route": "api",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”",
+  "self_promotion": "limited",
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: generated text and text edited by AI are not wanted at all."
+  },
+  "account_gates": {
+    "age_days": "unknown",
+    "karma": "unknown",
+    "note": "New accounts have been restricted since March 2026, and the thresholds are not published."
+  },
+  "stale_after_hours": 48,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "“For the same reason, please don't automate posting.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "“Please don't use HN primarily for promotion. It's ok to post your own stuff part of the time, but the primary use of the site should be for curiosity.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "“Don't solicit upvotes, comments, or submissions.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "In comments: “Don't post generated text or AI-edited text. HN is for conversation between humans.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "“Please don't delete and repost.”",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    },
+    {
+      "text": "No capitals, exclamation marks or praise in a title, and no name of the site that the link shows already.",
+      "source_url": "https://news.ycombinator.com/newsguidelines.html"
+    }
+  ],
+  "works_there": "The original source under its plain title, and comments with technical detail from somebody who did the work.",
+  "gets_removed": "Generated or AI-edited text, asking friends to vote or comment, marketing language, and an account that only posts its own links.",
+  "automation_rule": "“Please don't put generated text in HN posts. Write your text yourself—HN is for sharing between humans.” “For the same reason, please don't automate posting.”",
+  "automation_rule_read_on": "2026-12-27",
+  "account_risk": "Submissions, accounts and sites that break the rules on voting and promotion are penalized or banned. A post can be flagged off the page, and the site itself can lose its standing.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

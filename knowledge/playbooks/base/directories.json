@@ -1,0 +1,46 @@
+{
+  "key": "base.directories",
+  "kind": "tactic",
+  "title": "List the product in 10 to 20 real directories",
+  "summary": "Choose a short list of directories that people use, and give each a link of its own. One maker's 160 submissions brought 171 visits, more than half of them from one site.",
+  "statement": "Pick 10 to 20 directories that are alive, fit the category and show the product to someone who looks for it. Approve one listing text, then submit it, with a separate tagged link for each. In one maker's account of about 160 submissions, 89 listings went live. Together they sent 171 of about 3,300 visits, and 2 sign-ups could be traced.",
+  "works_when": "The directory belongs to the product's own field, or answer engines cite it for prompts of the panel.",
+  "fails_when": "The number of submissions is the goal. In a second maker's account more than 60 of over 200 directories were dead or fake, and more than 30 asked for money although they were listed as free. The evidence is the word of makers, and the author runs a directory.",
+  "surface": "communities",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "before_launch",
+  "route": "browser",
+  "text_tier": "draft_ok",
+  "mechanism": "The listing is live in the directory with its own link.",
+  "mechanism_check": "The page of the directory is read back within its stated waiting time and shows the listing. `placement.visits` on its link within 14 days of that.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [
+    "The listing text is approved once, as an item.",
+    "A form that needs a sign-in is done by hand, unless a standing approval for directory forms covers the directory."
+  ],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dev.to/avinash201199/which-startup-directories-are-worth-submitting-to-in-2026-bmm",
+      "publisher": "dev.to, by a maker of a directory",
+      "source_kind": "practitioner",
+      "source_date": "2026-12-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "89 listings went live; together they sent 171 of roughly 3,300 site visits"
+    }
+  ]
+}

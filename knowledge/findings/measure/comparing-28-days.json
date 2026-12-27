@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "tactic",
+  "title": "Judge a small site by 28 days before and 28 days after",
+  "summary": "Change one thing on a page, wait four weeks and compare with the four weeks before. Treat the answer as a direction and keep some pages untouched for comparison.",
+  "statement": "Take one page or a group of pages of the same type. Write down the change and its date. Compare the 28 days after it with the 28 before, look in weekly, and note updates of Google and launches in the same time. Keep similar pages as they are and see whether they moved as well. For a page with few clicks, watch impressions and the place for one search.",
+  "works_when": "The change is large enough to be seen, and nothing else is changed on those pages.",
+  "fails_when": "The pages have two or three clicks a day. Such numbers show nothing, whatever the percentage says. The advice is from vendors of test tools: direction only.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Two like windows are compared.",
+  "mechanism_check": "The reading names both windows, the raw numbers and what else happened.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://sitebulb.com/resources/guides/seo-testing-with-low-traffic-how-to-make-smart-calls-on-small-sites/",
+      "publisher": "Sitebulb",
+      "source_kind": "vendor_published",
+      "source_date": "2025-07-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "comparing 28 days before with 28 days after"
+    },
+    {
+      "url": "https://support.seotesting.com/en/article/how-much-traffic-does-a-site-need-for-seotesting-1y6jlsq/",
+      "publisher": "SEOTesting",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "directional rather than definitive"
+    }
+  ]
+}

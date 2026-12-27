@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "A Google core update is announced for January 2027",
+  "summary": "Google announced on 16 December 2026 that a core update comes in January 2027, with a stress on how fresh content is judged. It names no day.",
+  "statement": "On 16 December 2026 Google announced a core update for January 2027. It is to improve how content is evaluated, freshness included, above all for longer and more complex questions. Google gives the month and no day, so the change is filed under the first day of the month.",
+  "works_when": "Large changes of the site are finished before January or kept until the update has been complete for a week.",
+  "fails_when": "The first of January is read as the day of the release. The dashboard will show the real one. Dates of pages are changed to look fresh while their text stays as it was, which Google names as a warning sign.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The update starts.",
+  "mechanism_check": "The status dashboard shows a January 2027 core update as released.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-01",
+  "sources": [
+    {
+      "url": "https://status.search.google.com/incidents/fU879N8NogSGvAqh2dqp",
+      "publisher": "Google Search Status Dashboard",
+      "source_kind": "documented",
+      "source_date": "2026-12-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "focuses on improving how our systems evaluate content, including freshness"
+    },
+    {
+      "url": "https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history",
+      "publisher": "Google Search Status Dashboard",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "scheduled to be released in January 2027"
+    }
+  ]
+}

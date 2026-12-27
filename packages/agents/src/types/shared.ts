@@ -85,6 +85,20 @@ export async function read(kit: RunKit, operation: MainOperationName, input: Row
   };
 }
 
+const mostPages = 5;
+/** The rows of a list over its pages, up to 500 of them. */
+export async function readAll(kit: RunKit, operation: MainOperationName, input: Row): Promise<Row[]> {
+  const rows: Row[] = [];
+  let cursor: string | null = null;
+  for (let page = 0; page < mostPages; page += 1) {
+    const got = await read(kit, operation, { ...input, limit: 100, ...(cursor === null ? {} : { cursor }) });
+    rows.push(...rowsOf(got?.data));
+    cursor = textOf(got?.data, 'next_cursor');
+    if (cursor === null) break;
+  }
+  return rows;
+}
+
 const longestReference = 24_000;
 
 /**

@@ -1,0 +1,29 @@
+{
+  "network": "google_play",
+  "community": "promotional_content",
+  "name": "Google Play promotional content",
+  "url": "https://support.google.com/googleplay/android-developer/answer/12932541",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Editors choose from it, so a person looks over the words before they go (11 section 8).",
+  "self_promotion": "case_by_case",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Open to every game, and to an app only where it meets the measures for premium growth tools.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/12932541"
+    },
+    {
+      "text": "Featuring is asked for while such an event is made, and meeting the guidelines promises no place.",
+      "source_url": "https://support.google.com/googleplay/android-developer/answer/12932541"
+    }
+  ],
+  "works_there": "An offer, an event with an end, or a large update.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

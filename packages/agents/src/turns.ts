@@ -70,7 +70,13 @@ export async function takeEvents(
 
 interface StoredWait {
   readonly record?: { readonly kind: string; readonly id: string } | null;
+  readonly also?: readonly { readonly kind: string; readonly id: string }[];
 }
+const recordsOf = (waits_for: unknown) => {
+  const { record, also = [] } = (waits_for ?? {}) as StoredWait;
+  return record == null ? [] : [record, ...also];
+};
+
 /** The records that a run or one of its items waits for now. */
 async function waitedFor(trx: Trx, orgId: string): Promise<Set<string>> {
   const rows = await trx
@@ -80,10 +86,7 @@ async function waitedFor(trx: Trx, orgId: string): Promise<Set<string>> {
     .where('state', '=', 'waiting')
     .execute();
   return new Set(
-    rows.flatMap(({ waits_for }) => {
-      const { record } = (waits_for ?? {}) as StoredWait;
-      return record == null ? [] : [`${record.kind}:${record.id}`];
-    }),
+    rows.flatMap(({ waits_for }) => recordsOf(waits_for).map(({ kind, id }) => `${kind}:${id}`)),
   );
 }
 
@@ -167,8 +170,10 @@ async function wakeWaiting(
     .where('state', '=', 'waiting')
     .execute();
   for (const { id, run_id, waits_for } of steps) {
-    const wait = (waits_for ?? {}) as StoredWait & { what?: string };
-    if (wait.record?.kind !== event.record.kind || wait.record.id !== event.record.id) continue;
+    const isWaitedFor = recordsOf(waits_for).some(
+      ({ kind, id }) => kind === event.record.kind && id === event.record.id,
+    );
+    if (!isWaitedFor) continue;
     const run = await readRun(call.trx, orgId, run_id, true);
     if (run === null) continue;
     if (run.state === 'waiting') {
@@ -178,13 +183,13 @@ async function wakeWaiting(
         .where('org_id', '=', orgId)
         .where('id', '=', run_id)
         .executeTakeFirst();
-      const held = (own?.waits_for ?? {}) as StoredWait;
-      if (held.record?.id === event.record.id) {
+      if (recordsOf(own?.waits_for).some(({ id }) => id === event.record.id)) {
         await queueRun(call, run);
         continue;
       }
     }
-    if (wait.what !== 'approval' || event.state_after === 'pending') continue;
+    if ((waits_for as { what?: string } | null)?.what !== 'approval' || event.state_after === 'pending')
+      continue;
     const step = (await readTrace(call.trx, orgId, run_id))?.steps.find((one) => one.id === id);
     if (step === undefined) continue;
     const output = { timed_out: false, found: { state: event.state_after, event: event.number } };

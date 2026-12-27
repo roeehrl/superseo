@@ -6,6 +6,10 @@
  * asked while a transaction of ours is open. The job asks it with the id of the approval as the key, so that it
  * does one thing for one yes however often the job is tried, and `settleBilling` then does our part. The plan
  * that is held here is thus never one that the provider does not know of.
+ *
+ * Nor is it asked what a request shows: `organizations.billing_paid` holds what it said last. The jobs keep it, and
+ * `billing.read` reads it again when a period is over and when the owner was on the provider's own page. Where
+ * nothing is held, a request names no day, and the job finds out.
  */
 import { internalPlan } from '@superseo/api-contract/manifest/access';
 import { refuse } from '@superseo/api-contract/ops';
@@ -20,13 +24,7 @@ import { canonicalJson } from '../../pipeline/canonical.ts';
 import { namedBy } from '../../pipeline/who.ts';
 import { readOrganization } from './customer-plan.ts';
 import { readLimits } from './limits.ts';
-import {
-  askPayments,
-  type PaymentWrite,
-  paymentWrites,
-  type Subscription,
-  subscriptionIsOver,
-} from './payments.ts';
+import { type PaymentWrite, paymentWrites, type Subscription, subscriptionIsOver } from './payments.ts';
 import { assignPlan, isOffered, lockPlan, type PlanTerms, priced, readOwnPlan, readPlans } from './plans.ts';
 
 type PlanChange = z.output<typeof planChangeSchema>;
@@ -79,6 +77,58 @@ export async function readPlanAhead(ctx: ReadContext) {
             note: change.note,
           },
   };
+}
+
+const paidStateSchema = z.object({
+  ends_with_period: z.boolean(),
+  period_ends_on: z.string().nullable(),
+  /** Nothing is paid for: the provider knows the customer alone. */
+  is_over: z.boolean(),
+  read_at: z.iso.datetime(),
+});
+type PaidState = z.infer<typeof paidStateSchema>;
+
+/** How the paid plan stood when the provider was read last. Null: not known, or of a period that is over. */
+async function readPaidState(ctx: ReadContext): Promise<PaidState | null> {
+  const { billing_paid, today } = await ctx.trx
+    .selectFrom('organizations')
+    .select([
+      'billing_paid',
+      sql<string>`(${ctx.now}::timestamptz at time zone time_zone)::date::text`.as('today'),
+    ])
+    .where('id', '=', ctx.orgId)
+    .executeTakeFirstOrThrow();
+  const held = paidStateSchema.nullable().parse(billing_paid);
+  const isPast = held?.period_ends_on != null && held.period_ends_on < today;
+  return isPast && !held.is_over ? null : held;
+}
+
+const keepPaidState = (trx: Trx, orgId: string, paid: Subscription | null, now: Date) => {
+  const held: PaidState | null =
+    paid === null
+      ? null
+      : {
+          ends_with_period: paid.ends_with_period,
+          period_ends_on: paid.period_ends_on,
+          is_over: subscriptionIsOver(paid),
+          read_at: now.toISOString(),
+        };
+  return trx
+    .updateTable('organizations')
+    .set({ billing_paid: held === null ? null : json(held as unknown as JsonObject) })
+    .where('id', '=', orgId)
+    .execute();
+};
+
+/** The owner gets a link to the provider's page, and may change there what is held here. It is read once the link ends. */
+export async function readAfterPortal(ctx: WriteContext, expires_at: string): Promise<void> {
+  await keepPaidState(ctx.trx, ctx.orgId, null, ctx.now);
+  await ctx.enqueue({
+    kind: 'billing.read',
+    payload: {},
+    key: `billing.read:${ctx.orgId}`,
+    run_at: new Date(expires_at),
+  });
 }
 
 /** One change at a time: a second one would be asked of the provider while nobody knows how the first ended. */
@@ -146,9 +196,10 @@ export async function planChangeOf(ctx: ReadContext, key: string, approved = fal
   const customer = organization.billing_ref;
   if (key === before.key && !approved) {
     const { ends_on } = await readPlanAhead(ctx);
-    const paid =
-      customer === null || ends_on !== null ? null : await askPayments(ctx, 'subscription.get', { customer });
-    if (!mayStartAgain(customer, ends_on, paid)) {
+    const paid = await readPaidState(ctx);
+    // Asked once more, the same price changes nothing at the provider. So only what is known to go on is refused.
+    const goesOn = paid !== null && !paid.ends_with_period && !paid.is_over;
+    if (customer !== null && ends_on === null && goesOn) {
       throw refuse.state(`on ${before.name}`, 'Choose another plan.', 'billing.get');
     }
   }
@@ -209,19 +260,21 @@ const endsAlready = (day: string | null) =>
 export async function planEndOf(ctx: ReadContext): Promise<PlanEnd> {
   await checkNoneWaits(ctx);
   const { organization, before } = await current(ctx);
-  const customer = organization.billing_ref;
-  if (customer === null) throw noPaidPlan();
-  const paid = await askPayments(ctx, 'subscription.get', { customer });
-  if (paid.ends_with_period) throw endsAlready(paid.period_ends_on);
-  if (subscriptionIsOver(paid)) throw noPaidPlan();
+  if (organization.billing_ref === null) throw noPaidPlan();
+  const ahead = await readPlanAhead(ctx);
+  if (ahead.ends_on !== null) throw endsAlready(ahead.ends_on);
+  const paid = await readPaidState(ctx);
+  if (paid?.is_over) throw noPaidPlan();
+  if (paid?.ends_with_period) throw endsAlready(paid.period_ends_on);
+  const ends_on = paid?.period_ends_on ?? null;
   return {
     changes: 'end',
     org_id: organization.id,
     organization: organization.name,
     before,
     after: null,
-    ends_on: paid.period_ends_on,
-    what: `${priced(before)}, ends with the period that is paid for${onDay(paid.period_ends_on)}. Until then nothing changes, and no invoice comes after it. Then the organization is on ${internalPlan.name}, with the limits of that plan.`,
+    ends_on,
+    what: `${priced(before)}, ends with the period that is paid for${onDay(ends_on)}. Until then nothing changes, and no invoice comes after it. Then the organization is on ${internalPlan.name}, with the limits of that plan.`,
   };
 }
 
@@ -285,7 +338,9 @@ export async function settleBilling(call: BillingCall, approvalId: string, answe
   const { billing_change: change, today } = await lockBilling(call);
   if (change?.approval_id !== approvalId || change.state !== 'waiting') return;
   if (change.to === null) {
-    const { period_ends_on } = paymentWrites['subscription.end'].parse(answer);
+    const paid = paymentWrites['subscription.end'].parse(answer);
+    const { period_ends_on } = paid;
+    await keepPaidState(call.trx, orgId, paid, call.clock.now());
     // Without a day nothing more is paid for, so today is the last one.
     const endsOn = period_ends_on ?? today;
     await call.trx
@@ -300,7 +355,7 @@ export async function settleBilling(call: BillingCall, approvalId: string, answe
     });
   } else {
     const { key, ...terms } = change.to;
-    const { customer } = paymentWrites['subscription.change'].parse(answer);
+    const { customer, ...paid } = paymentWrites['subscription.change'].parse(answer);
     await assignPlan(call, key);
     // The price that is charged is the approved one, also when the plan was saved again a moment ago.
     await call.trx
@@ -308,8 +363,57 @@ export async function settleBilling(call: BillingCall, approvalId: string, answe
       .set({ billing_ref: customer, plan_terms: json(terms as unknown as JsonObject) })
       .where('id', '=', orgId)
       .execute();
+    await keepGoingOn(call, paid);
   }
   await keepChange(call.trx, orgId, null);
+}
+
+/** Keeps what the provider said of a plan that goes on, and has it read again once that period is over. */
+async function keepGoingOn(call: BillingCall, paid: Subscription): Promise<void> {
+  const orgId = orgOf(call);
+  await keepPaidState(call.trx, orgId, paid, call.clock.now());
+  if (paid.period_ends_on === null || paid.ends_with_period) return;
+  await call.enqueue({
+    kind: 'billing.read',
+    key: `billing.read:${orgId}`,
+    run_at: await dayAfter(call, paid.period_ends_on),
+  });
+}
+
+/** `billing.read`, first: the customer to ask `subscription.get` of. Null: nobody pays, or a change is on its way. */
+export async function billingToRead(call: BillingCall): Promise<{ customer: string } | null> {
+  const { billing_ref, billing_change } = await lockBilling(call);
+  return billing_ref === null || billing_change?.state === 'waiting' ? null : { customer: billing_ref };
+}
+
+/**
+ * `billing.read`, last: what the provider says now is kept. An end that the owner chose on the provider's page is an
+ * end here too: the plan goes on until its last day, and `billing.period_end` looks at it then.
+ */
+export async function keepBillingRead(
+  call: BillingCall,
+  customer: string,
+  paid: Subscription,
+): Promise<void> {
+  const orgId = orgOf(call);
+  const { billing_ref, billing_change, plan, ends_on, today } = await lockBilling(call);
+  // Changed while the provider was asked: that change keeps its own answer.
+  if (billing_ref !== customer || billing_change?.state === 'waiting') return;
+  const isOver = subscriptionIsOver(paid);
+  if (!isOver && !paid.ends_with_period) return keepGoingOn(call, paid);
+  await keepPaidState(call.trx, orgId, paid, call.clock.now());
+  if (ends_on !== null || plan === internalPlan.key) return;
+  const endsOn = paid.period_ends_on ?? today;
+  await call.trx
+    .updateTable('organizations')
+    .set({ plan_ends_on: sql`${endsOn}::date` })
+    .where('id', '=', orgId)
+    .execute();
+  await call.enqueue({
+    kind: 'billing.period_end',
+    key: `billing.period_end:${orgId}`,
+    run_at: await dayAfter(call, endsOn),
+  });
 }
 
 /** `billing.apply`, when the provider refused for good or never answered: nothing changed, and the owner sees why. */
@@ -352,6 +456,7 @@ export async function endPaidPeriod(call: BillingCall, paid: Subscription): Prom
   if (ends_on === null || today <= ends_on) return null;
   const isPaid = !subscriptionIsOver(paid) && (paid.period_ends_on === null || paid.period_ends_on >= today);
   if (isPaid) {
+    await keepGoingOn(call, paid);
     const last = paid.ends_with_period ? paid.period_ends_on : null;
     await call.trx
       .updateTable('organizations')
@@ -360,6 +465,7 @@ export async function endPaidPeriod(call: BillingCall, paid: Subscription): Prom
       .execute();
     return last === null ? null : dayAfter(call, last);
   }
+  await keepPaidState(call.trx, orgId, paid, call.clock.now());
   await assignPlan(call, internalPlan.key);
   await call.trx
     .insertInto('audit_log')

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Play's lower service fee reaches the last countries by 30 September 2027",
+  "summary": "The fee of 10% on the first million dollars came in steps from 30 June 2026. The countries that do not have it yet get it by 30 September 2027.",
+  "statement": "Google's new fees began on 30 June 2026 in the United States, the European Economic Area and the United Kingdom. Three dates followed: 30 September 2026 for Australia and Japan, 31 December 2026 for Korea, Turkey and South Africa, and 30 September 2027 for the rest of the world. Each is the last day of its step, so a country can change earlier.",
+  "works_when": "The app sells in countries of the last step.",
+  "fails_when": "The app is free and sells nothing through the store.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Prices in the later countries are worked out again with the new fee.",
+  "mechanism_check": "The fee per country in the earnings report after the day.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-09-30",
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/16954621?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "rest of world by September 30, 2027"
+    }
+  ]
+}

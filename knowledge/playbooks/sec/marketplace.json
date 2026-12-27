@@ -1,0 +1,36 @@
+{
+  "key": "sec.marketplace",
+  "kind": "tactic",
+  "title": "List on a cloud marketplace where the product allows it",
+  "summary": "List a subscription or a licence on a cloud marketplace so that a buyer can pay from an existing budget. AWS keeps 3% of software as a service and 20% of machine images. It helps buying more than finding.",
+  "statement": "Where the design allows it, offer the product as a subscription or a licence on the marketplace of a cloud that buyers already pay. AWS takes no fee for a listing, 3% of public offers of software as a service, and 20% of server products delivered as machine images or containers. So the form of the offer decides what it costs. The listing makes a purchase easier for someone who has decided. It is not a way of being found.",
+  "works_when": "Buyers ask whether they can pay through their cloud account.",
+  "fails_when": "An image is listed without counting the 20%, or the listing is expected to bring strangers.",
+  "surface": "stores",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The listing is public and a purchase through it goes through.",
+  "mechanism_check": "The listing is read back as public after the marketplace's review. Purchases through it are counted in the CRM.",
+  "effort_minutes": 60,
+  "lead_time_days": null,
+  "gates": ["The product can be offered as a subscription, a licence or an image."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.aws.amazon.com/marketplace/latest/userguide/listing-fees.html",
+      "publisher": "AWS Marketplace",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "server products delivered as machine images or containers carry 20%"
+    }
+  ]
+}

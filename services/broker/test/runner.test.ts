@@ -23,6 +23,7 @@ import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { forgetQueued } from '../../api/test/routes/main/browser/world.ts';
 import { createLog } from '../src/log.ts';
 import { enroll } from '../src/runner/enroll.ts';
 import { createIdentityStore } from '../src/runner/identity.ts';
@@ -174,6 +175,21 @@ async function signedInWork(runner_id: string) {
   };
   return { venue, account, profile, open };
 }
+/** The password of an account at a site, sealed to the vault of this machine. */
+async function passwordIn(machine: Awaited<ReturnType<typeof enrolled>>, account_id: string, at: string) {
+  const what = { account_id, kind: 'password' as const, origin: at };
+  const { sealing } = machine.store.read() ?? {};
+  const sealed = await sealTo(sealing?.public_key ?? new Uint8Array(), 'correct horse', { org_id, ...what });
+  await signInAgain(live);
+  const entry = await live.app.as.admin.ok('browser.vault_set', {
+    ...what,
+    label: 'The forum',
+    at: { place: 'runner', runner_id: machine.id },
+    sealed: Buffer.from(sealed).toString('base64'),
+  });
+  await until(() => existsSync(join(machine.folders.data, 'vault', `${entry.id}.box`)), 'No box');
+  return entry;
+}
 const session = (id: string) => live.app.find('browser_sessions', id);
 const inState = (id: string, state: string) =>
   until(async () => (await session(id))?.state === state, `The session is not ${state}`).catch(
@@ -249,16 +265,7 @@ it('refuses a code after its ten minutes, and keeps its keys for the next one', 
 it('signs in with the secret of its own vault, and keeps the profile and the film', async () => {
   const machine = await enrolled('With a vault');
   const { account, profile, open } = await signedInWork(machine.id);
-  const what = { account_id: account.id, kind: 'password' as const, origin };
-  const { sealing } = machine.store.read() ?? {};
-  const sealed = await sealTo(sealing?.public_key ?? new Uint8Array(), 'correct horse', { org_id, ...what });
-  await signInAgain(live);
-  const input = { ...what, label: 'The forum', at: { place: 'runner' as const, runner_id: machine.id } };
-  const entry = await live.app.as.admin.ok('browser.vault_set', {
-    ...input,
-    sealed: Buffer.from(sealed).toString('base64'),
-  });
-  await until(() => existsSync(join(machine.folders.data, 'vault', `${entry.id}.box`)), 'No box');
+  const entry = await passwordIn(machine, account.id, origin);
   const box = readFileSync(join(machine.folders.data, 'vault', `${entry.id}.box`), 'utf8');
   expect(box).not.toContain('correct horse');
 
@@ -293,8 +300,54 @@ it('signs in with the secret of its own vault, and keeps the profile and the fil
   await inState(second, 'stopped');
 
   await live.app.as.admin.ok('browser.vault_remove', { vault_entry_id: entry.id });
-  await live.port.wake(org_id);
+  expect(await forgetQueued(live.app)).toEqual(['removed']);
   await until(() => readdirSync(join(machine.folders.data, 'vault')).length === 0, 'The box stayed');
+});
+
+it('deletes the profile, the secret and the film that were removed while it was off, and nothing else', async () => {
+  const machine = await enrolled('Off for a while');
+  const held = (folder: string) => readdirSync(join(machine.folders.data, folder)).sort();
+  /** An account that has signed in once: its secret, its profile and the film of the session. */
+  const used = async () => {
+    const { account, profile, open } = await signedInWork(machine.id);
+    const entry = await passwordIn(machine, account.id, origin);
+    const id = await open();
+    await inState(id, 'running');
+    await live.app.as.member.ok('browser.session_close', { session_id: id });
+    await live.port.wake(org_id);
+    await inState(id, 'stopped');
+    const recording = await live.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx.selectFrom('recordings').select('id').where('session_id', '=', id).executeTakeFirstOrThrow(),
+    );
+    return { profile_id: profile.id, vault_entry_id: entry.id, recording_id: recording.id };
+  };
+  const [gone, stays] = [await used(), await used()];
+  const all = () => [held('profiles'), held('vault'), held('recordings')];
+  const filesOf = (...of: (typeof gone)[]) => [
+    of.map(({ profile_id }) => `${profile_id}.profile`).sort(),
+    of.map(({ vault_entry_id }) => `${vault_entry_id}.box`).sort(),
+    of.map(({ recording_id }) => `${recording_id}.webm`).sort(),
+  ];
+  expect(all()).toEqual(filesOf(gone, stays));
+
+  await machine.runner.stop(0);
+  await signInAgain(live);
+  const { admin } = live.app.as;
+  const { profile_id, vault_entry_id, recording_id } = gone;
+  const being = { on_runner: 'being_removed' };
+  expect(await admin.ok('browser.profile_reset', { profile_id })).toMatchObject(being);
+  expect(await admin.ok('browser.vault_remove', { vault_entry_id })).toMatchObject(being);
+  expect(await admin.ok('browser.recording_delete', { recording_id })).toMatchObject(being);
+  expect(await forgetQueued(live.app)).toEqual(['when_back', 'when_back', 'when_back']);
+  expect(all(), 'a machine that is off').toEqual(filesOf(gone, stays));
+
+  const again = machine.start();
+  await until(() => again.status().connected, 'It did not come back');
+  await until(() => JSON.stringify(all()) === JSON.stringify(filesOf(stays)), 'Something stayed').catch(
+    (error: Error) => {
+      throw new Error(`${error.message}: ${JSON.stringify([all(), filesOf(stays)])}\n${logged.join('\n')}`);
+    },
+  );
 });
 
 it('opens no site that its own list does not have, whoever signed the pass', async () => {

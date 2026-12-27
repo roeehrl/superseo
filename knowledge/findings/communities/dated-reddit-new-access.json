@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Reddit takes no new requests for its API since 31 October 2026",
+  "summary": "Whoever had no approved app by then cannot get one. What is left is a commercial contract or an app that runs inside Reddit.",
+  "statement": "Reddit stopped accepting requests for public access to its API on 31 October 2026. A studio without an approved app has two ways left: a commercial agreement, whose price is not published, or an app on Reddit's own developer platform, which sees only communities whose moderators installed it. Reddit's own pages could not be opened, so this rests on press reports.",
+  "works_when": "Reddit is read in the browser by the signed-in person and posted to by hand.",
+  "fails_when": "A plan counts on an API key that is still to be requested.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The plan for Reddit works without the API.",
+  "mechanism_check": "No item of the plan names Reddit's API as its route.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": "2026-10-31",
+  "sources": [
+    {
+      "url": "https://ppc.land/reddit-to-halt-public-data-api-access-in-march-2027-as-14-000-apps-register/",
+      "publisher": "PPC Land",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "2026-10-31 new public API access requests no longer accepted"
+    }
+  ]
+}

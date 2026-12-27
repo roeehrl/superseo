@@ -26,12 +26,14 @@ function finding(
   check: string,
   what: string,
   at: { address: string; block?: OutsideBlock | null; passage?: string },
-  more: Partial<Pick<Finding, 'result' | 'severity' | 'fix'>> = {},
+  more: Partial<Pick<Finding, 'result' | 'result_reason' | 'severity' | 'fix'>> = {},
 ): Finding {
   return {
     check,
     result: 'fail',
+    result_reason: null,
     severity: 'minor',
+    template: null,
     fix: 'pull_request',
     ...more,
     what,
@@ -42,6 +44,37 @@ function finding(
     },
   };
 }
+
+/** A check that leaves nothing to do. An audit counts it too, and it closes the finding that an earlier one opened. */
+const settled = (
+  check: string,
+  what: string,
+  at: { address: string },
+  result: 'pass' | 'not_applicable' | 'could_not_check' = 'pass',
+): Finding =>
+  finding(
+    check,
+    what,
+    { address: at.address },
+    {
+      result,
+      result_reason: result === 'pass' ? null : what,
+      severity: 'note',
+      fix: null,
+    },
+  );
+
+/** What was found, and after it a pass for each check that found nothing. */
+const withPasses = (
+  found: readonly Finding[],
+  at: { address: string },
+  holds: Readonly<Record<string, string>>,
+): Finding[] => [
+  ...found,
+  ...Object.entries(holds)
+    .filter(([check]) => !found.some((one) => one.check === check))
+    .map(([check, what]) => settled(check, what, at)),
+];
 
 const attribute = (tag: string, name: string): string =>
   new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i')
@@ -54,8 +87,16 @@ const tagsOf = (html: string, name: string): string[] =>
 /** The first HTML of a page, before any script ran. */
 export function pageFindings({ url, status, block }: Fetched): Finding[] {
   const at = { address: url, block };
-  if (status !== 200)
-    return [finding('indexable', `The page answers ${status}.`, at, { severity: 'serious' })];
+  if (status !== 200) {
+    const why = `The page answers ${status}.`;
+    // Nothing else can be said of it, and what failed here before is not put right by that.
+    return [
+      finding('indexable', why, at, { severity: 'serious' }),
+      ...['canonical', 'titles', 'markup_valid', 'rating_honest'].map((check) =>
+        settled(check, why, at, 'could_not_check'),
+      ),
+    ];
+  }
   const html = block?.text ?? '';
   const found: Finding[] = [];
   const noindex = tagsOf(html, 'meta').find(
@@ -100,7 +141,8 @@ export function pageFindings({ url, status, block }: Fetched): Finding[] {
       }),
     );
   }
-  for (const script of html.match(/<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) ?? []) {
+  const scripts = html.match(/<script\b[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi) ?? [];
+  for (const script of scripts) {
     const body = script.replace(/^<[^>]*>/, '').replace(/<\/script>$/i, '');
     try {
       JSON.parse(body);
@@ -121,7 +163,24 @@ export function pageFindings({ url, status, block }: Fetched): Finding[] {
       );
     }
   }
-  return found;
+  const holds = {
+    indexable: 'The page answers 200 and may be indexed.',
+    canonical: 'The page names one canonical address.',
+    titles: 'The page has one title and one main heading.',
+  };
+  if (scripts.length > 0) {
+    return withPasses(found, at, {
+      ...holds,
+      markup_valid: 'The structured data parses.',
+      rating_honest: 'The markup states no rating without reviews.',
+    });
+  }
+  const none = 'The page has no structured data.';
+  return [
+    ...withPasses(found, at, holds),
+    settled('markup_valid', none, at, 'not_applicable'),
+    settled('rating_honest', none, at, 'not_applicable'),
+  ];
 }
 
 const searchCrawlers = ['googlebot', 'bingbot'];
@@ -159,7 +218,7 @@ export function robotsFindings(robots: Fetched | null, origin: string): Finding[
     );
   });
   const at = { address, block: robots.block };
-  return [
+  const found = [
     ...(blocked.length === 0
       ? []
       : [
@@ -174,6 +233,7 @@ export function robotsFindings(robots: Fetched | null, origin: string): Finding[
       ? []
       : [finding('robots', 'It does not name the sitemap.', at, { result: 'warn' })]),
   ];
+  return withPasses(found, at, { robots: 'It lets the search engines in and names the sitemap.' });
 }
 
 export function sitemapFindings(sitemap: Fetched | null, origin: string): Finding[] {
@@ -187,7 +247,7 @@ export function sitemapFindings(sitemap: Fetched | null, origin: string): Findin
     return [finding('sitemap', 'The sitemap is not valid.', { ...at, passage: text.trim() })];
   const listed = text.match(/<loc>/gi)?.length ?? 0;
   return listed <= 50_000
-    ? []
+    ? [settled('sitemap', 'The sitemap is valid and not too long.', at)]
     : [finding('sitemap', `It lists ${listed} addresses, and 50,000 is the most.`, at)];
 }
 
@@ -195,7 +255,9 @@ const installLine =
   /(?:^|\n|`)\s*(?:\$\s*)?(?:npm (?:i|install|create)|npx|pnpm (?:add|dlx)|yarn add|pip3? install|pipx|uvx?|brew install|cargo install|go install|gem install|composer require|docker (?:run|pull|compose)|apt(?:-get)? install|curl [^\n]*\|\s*(?:sh|bash)|helm install|nix )/i;
 
 export function readmeFindings(block: OutsideBlock): Finding[] {
-  if (installLine.test(block.text)) return [];
+  if (installLine.test(block.text)) {
+    return [settled('readme_install', 'The README says how to install it.', { address: block.source })];
+  }
   return [
     finding(
       'readme_install',
@@ -213,19 +275,19 @@ const ordinary = new Set(
   ),
 );
 
-export function listingFindings(fields: Row, address: string, block: OutsideBlock | null): Finding[] {
-  const found: Finding[] = [];
-  const at = { address, block };
+/** The words of a listing, by its field: each field is a text of its own, whose source ends with its name. */
+const fieldOf = ({ source }: OutsideBlock): string | null => /, the field (\S+)$/.exec(source)?.[1] ?? null;
+
+/** `fields` are those without words. Where the listing was read from its page, its text is one block. */
+export function listingFindings(fields: Row, address: string, blocks: readonly OutsideBlock[]): Finding[] {
   const edit = { fix: 'listing_edit' } as const;
-  for (const [name, value] of Object.entries(fields)) {
-    if (typeof value !== 'string') continue;
-    if (value.trim() === '') found.push(finding('listing_fields', `The field ${name} is empty.`, at, edit));
-  }
-  const { description } = fields;
+  const found = Object.entries(fields)
+    .filter(([, value]) => typeof value === 'string' && value.trim() === '')
+    .map(([name]) => finding('listing_fields', `The field ${name} is empty.`, { address }, edit));
+  const fromPage = blocks.find((block) => fieldOf(block) === null) ?? null;
+  const description = blocks.find((block) => fieldOf(block) === 'description') ?? fromPage;
   const counts = new Map<string, number>();
-  for (const word of (typeof description === 'string' ? description : (block?.text ?? ''))
-    .toLowerCase()
-    .match(/\p{L}{4,}/gu) ?? []) {
+  for (const word of description?.text.toLowerCase().match(/\p{L}{4,}/gu) ?? []) {
     if (!ordinary.has(word)) counts.set(word, (counts.get(word) ?? 0) + 1);
   }
   const [word, times] = [...counts].toSorted((a, b) => b[1] - a[1])[0] ?? ['', 0];
@@ -234,10 +296,33 @@ export function listingFindings(fields: Row, address: string, block: OutsideBloc
       finding(
         'keyword_repeats',
         `The description says "${word}" ${times} times, and more than 5 reads as stuffing.`,
-        at,
+        { address, block: description, passage: description?.text.trim() ?? '' },
         edit,
       ),
     );
   }
-  return found;
+  const passes = withPasses(
+    found,
+    { address },
+    {
+      ...(fromPage === null ? { listing_fields: 'No field of the listing is empty.' } : {}),
+      ...(description === null ? {} : { keyword_repeats: 'No word is repeated more than 5 times.' }),
+    },
+  );
+  return [
+    ...passes,
+    ...(fromPage === null
+      ? []
+      : [
+          settled(
+            'listing_fields',
+            'The fields were not read yet, only the page.',
+            { address },
+            'could_not_check',
+          ),
+        ]),
+    ...(description === null
+      ? [settled('keyword_repeats', 'The listing has no description.', { address }, 'not_applicable')]
+      : []),
+  ];
 }

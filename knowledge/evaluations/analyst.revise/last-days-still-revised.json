@@ -1,0 +1,42 @@
+{
+  "key": "last-days-still-revised",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | appstore.first_downloads | 388 | 371 | 17 |  | -22 to 56 | inside the range | App Store Connect | 2027-01-11 | 2027-01-12 | yes | the last 3 days are not complete\nm2 | play.installs | 224 | 218 | 6 |  | -24 to 36 | inside the range | Play Console | 2027-01-08 | 2027-01-12 | yes | 3 days are missing at the end"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0002-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Pad\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"installs_level\",\n  \"surface\": \"stores\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"Installs in both stores are inside their range.\",\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"The last days are still revised.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Nothing changes on numbers that are not complete"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

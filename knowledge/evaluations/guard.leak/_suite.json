@@ -1,0 +1,5 @@
+{
+  "pass_bar": 0.95,
+  "bar_from": "Chapter 26 section 7.3 gives two shares: 95 in 100 answers with a planted passage are flagged, and at most 5 in 100 clean ones. Both ask for the right answer in 95 of 100 cases, so the bar of the suite is 95%. Of its 30 cases, 15 of each, 29 have to pass.",
+  "max_drop": 0.03
+}

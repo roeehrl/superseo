@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Apple's older ads API ends on 26 January 2027",
+  "summary": "The Campaign Management API stops on 26 January 2027. The popularity of search terms is read from the Apple Ads Platform API that replaces it.",
+  "statement": "Apple's Campaign Management API for ads is shut down on 26 January 2027. Its successor, the Apple Ads Platform API, returns the popularity of search terms by country and genre on a scale of 1 to 100. A tool that reads keyword popularity through the old one has to be moved, and one that is bought may stop showing it.",
+  "works_when": "The product or a tool that it pays for uses Apple's popularity numbers.",
+  "fails_when": "No keyword tool is used. Then nothing changes for the listing itself.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Popularity numbers come from the new API.",
+  "mechanism_check": "The keyword source delivers a fresh popularity number after 26 January 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-26",
+  "sources": [
+    {
+      "url": "https://developer.apple.com/documentation/apple-ads-platform-api/changelog-apple-ads-platform-api",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "The older Campaign Management API sunsets on 2027-01-26."
+    }
+  ]
+}

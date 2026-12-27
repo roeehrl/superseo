@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Package counters keep only part of the past and count machines too",
+  "summary": "PyPI Stats keeps 180 days, Homebrew 365, and one query to npm reaches back 18 months. All of them include mirrors and build servers.",
+  "statement": "npm, PyPI, crates.io, Homebrew and GitHub Releases publish download numbers that a program can read. PyPI Stats keeps 180 days, Homebrew's counts cover up to 365, and a single npm query covers 18 months. A release file on GitHub has one running total with no days. None counts people: caches, mirrors, build servers and upgrades are in all of them. winget documents no number at all.",
+  "works_when": "The numbers are stored daily and read as a line over time.",
+  "fails_when": "Downloads are called users, or two registries are added up.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["package_manager"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A change of the trend can be set beside a release or a post.",
+  "mechanism_check": "The stored series has no missing day for each registry.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.brew.sh/Analytics",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "counts measure install operations, not unique users"
+    },
+    {
+      "url": "https://pypistats.org/api/",
+      "publisher": "PyPI Stats",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "time series kept 180 days"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/npm/registry/main/docs/download-counts.md",
+      "publisher": "npm",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "single queries limited to 18 months"
+    }
+  ]
+}

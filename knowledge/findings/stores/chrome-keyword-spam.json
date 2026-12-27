@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "The same keyword more than five times is spam to the Chrome Web Store",
+  "summary": "The policy names unnatural repetition over five times, lists of sites or brands, and testimonials without a name. An empty description or a missing screenshot is rejected at once.",
+  "statement": "The store's rules on listings give examples of keyword spam: lists of sites, brands or places without value for the reader, and one keyword repeated more than five times in an unnatural way. Testimonials without a name are not allowed in the description. A listing without a description, an icon or screenshots is rejected.",
+  "works_when": "The text is counted before it is sent, in every language of the listing.",
+  "fails_when": "The name of a site that the extension works with stands in every sentence.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The listing passes the review.",
+  "mechanism_check": "The count of each repeated word in the description is five or less.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/program-policies/listing-requirements",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Unnatural repetition of the same keyword more than 5 times\""
+    }
+  ]
+}

@@ -281,8 +281,12 @@ const aboutOrg = { org_id: idSchema.optional() };
  * asked for in its place. Each kind of the worker with a `gaveUp` is here or in `retriedAfterGivingUp`.
  */
 const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
+  'billing.apply':
+    'The plan is as it was, and the owner sees why. An owner of the organization asks for the change again.',
   'collect.list_pull_request':
     'It is read again the next day. Where the pull request was gone for a whole day, its placement was closed.',
+  'connection.end_access':
+    'The credential was deleted, and a person was asked to end the access at the provider.',
   'data.export': 'Its file is marked as failed. Whoever asked for the export starts it again.',
   'data.trace_export': 'Whoever asked for the trace asks for it again.',
   'eval.run': 'Its evaluation run says why it failed. An admin starts another one.',
@@ -299,6 +303,7 @@ const closedWhenFailed: { readonly [Kind in JobKind]?: string } = {
     'The draft says that no pull request was opened. A person of the organization asks again.',
   'send.release_draft':
     'The draft says that it was not saved. A person of the organization asks for it again.',
+  'trial.run': 'The trial says that it failed. A person of the organization starts another one.',
 };
 
 /** The kinds whose `gaveUp` tells somebody or sets a new time, and closes nothing: `job.retry` runs the work again. */
@@ -311,12 +316,14 @@ export const retriedAfterGivingUp: readonly JobKind[] = [
   'collect.venue_listing',
   'listen.keyword_monitor',
   'listen.search',
+  'mail.check_sending',
   'placement.check_live',
   'placement.read_replies',
   'research.scan',
   'research.verify',
   'research.watch',
   'run.analyst_reading',
+  'send.sequence_message',
 ];
 
 /** What starts the work of a job again that failed for good, where `job.retry` cannot. Null: `job.retry` can. */

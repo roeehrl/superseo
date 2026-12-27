@@ -33,7 +33,7 @@ const brief = {
   timing: 'Today',
   do_not: ['Link'],
   gates: [],
-  why: '',
+  why: null,
 };
 const place = (more = {}) =>
   types.answers({
@@ -69,6 +69,32 @@ describe('the Drafter', () => {
     const [saved] = types.inputs('draft.save');
     expect(saved).toMatchObject({ kind: 'brief', facts_used: [fact.id], brief: { timing: 'Today' } });
     expect(saved).not.toHaveProperty('body');
+    expect(saved?.brief).not.toHaveProperty('why');
+  });
+
+  it('sends a brief back whose point is prose, before it is saved', async () => {
+    place({ text_tier: 'brief_only' });
+    const prose = { ...brief, structure: ['First this.\nThen that.'] };
+    types.world.script('drafter.brief', { output: prose }, { output: brief });
+    await types.run('drafter', { task_id });
+    expect(types.world.asked('drafter.brief')).toHaveLength(2);
+    expect(types.inputs('draft.save')).toMatchObject([{ brief: { structure: ['Answer first'] } }]);
+  });
+
+  it('writes the whole text for an account that the platform posts as, and for no other', async () => {
+    const [mine, other] = [id(), id()];
+    const posts_as = [{ account: { id: mine } }];
+    const task = (account_id: string) => ({ id: task_id, venue_id: venue.id, account_id });
+    place({ text_tier: 'brief_only', posts_as });
+    types.answers({ 'task.get': task(mine) });
+    types.world.script('drafter.write', draft());
+    await types.run('drafter', { task_id });
+    expect(types.shown('drafter.write')).toContain('write the whole text');
+    expect(types.inputs('draft.save')).toMatchObject([{ kind: 'text' }]);
+    types.answers({ 'task.get': task(other) });
+    types.world.script('drafter.brief', { output: brief });
+    await types.run('drafter', { task_id });
+    expect(types.world.asked('drafter.brief')).toHaveLength(1);
   });
 
   it.each([

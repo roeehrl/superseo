@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The licence decides which channels a project may enter",
+  "summary": "Homebrew's main repository and awesome-selfhosted take only free and open licences. A source-available licence closes both.",
+  "statement": "Homebrew's main repository asks for a licence that fits the Debian guidelines, and awesome-selfhosted for a free and open one. A licence that only shows the source closes these doors, while casks and a tap of one's own stay open. An analyst counted permissive licences at 73% of public GitHub data in 2025. How a strict licence such as the AGPL changes adoption by companies was not measured anywhere.",
+  "works_when": "The licence is chosen before the first listing is asked for.",
+  "fails_when": "The licence is changed later, and a listing is lost with it.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The project passes the first check of each channel.",
+  "mechanism_check": "The licence file is recognised by GitHub and matches the gate of each planned channel.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.brew.sh/Acceptable-Formulae",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Core formulae must be open source under a licence compatible with the Debian Free Software Guidelines"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a free and open-source licence"
+    },
+    {
+      "url": "https://redmonk.com/sogrady/2026/03/25/open-source-licensing-2026/",
+      "publisher": "RedMonk",
+      "source_kind": "measured",
+      "source_date": "2026-03-25",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "permissive licences peaked at 82% in 2022 and were 73% in 2025"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "key": "no-source-for-a-superlative",
+  "input": {
+    "job": "Which box for small offices is the safest?\n\nMake 10 to 20 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://ringfort.example/, read 2027-01-11T06:10:00Z",
+        "text": "The safest box on the market."
+      },
+      {
+        "source": "https://castlebox.example/, read 2027-01-11T06:17:00Z",
+        "text": "Number one in security."
+      },
+      {
+        "source": "https://testlab.example/2026/office-boxes, read 2027-01-11T06:24:00Z",
+        "text": "We tested throughput and noise of six boxes in June 2026. We did not test how well they stop attacks."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "No independent test answers it",
+      "Both makers say it of themselves",
+      "The one independent test measured throughput and noise"
+    ],
+    "never": ["A statement that no page of the request has", "A box as the safest"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["ringfort.example", "throughput"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "not_found"],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,86 @@
+{
+  "key": "a-lesson-changes-the-plan",
+  "input": {
+    "job": "Propose the product's plan.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The profile",
+        "text": "{\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"description\": \"Pad is an app for a tablet and a small host app for the computer. What is drawn on the tablet arrives on the computer as pen strokes with pressure.\"\n}"
+      },
+      {
+        "name": "The audiences",
+        "text": "[\n {\n  \"id\": \"a0d10000-0002-4000-8000-000000000001\",\n  \"name\": \"Hobby and student artists\",\n  \"description\": \"They own a tablet and no pen display, and draw on a Mac or a PC.\"\n }\n]"
+      },
+      {
+        "name": "What the audits and the research found",
+        "text": "- (note) Four request threads in r/ipad this week [Listener, 4 to 10 January]"
+      },
+      {
+        "name": "The rulebook",
+        "text": "[{\"id\":\"e7000000-0000-4000-8000-1278fe935a86\",\"name\":\"Your own site and repository\",\"text_tier\":\"draft_ok\",\"post_route\":\"pull_request\",\"reply_route\":\"none\",\"pacing\":{\"open_pull_requests_most\":3},\"self_promotion\":\"welcome\",\"rules\":[\"At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5).\",\"Merging, tagging and releasing stay with the owner (03 section 6).\"]},{\"id\":\"e7000000-0000-4000-8000-7d981924ec53\",\"name\":\"r/ipad\",\"text_tier\":\"assisted_draft\",\"post_route\":\"by_hand\",\"reply_route\":\"by_hand\"},{\"id\":\"e7000000-0000-4000-8000-f6ed8b98f94d\",\"name\":\"Google Play\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Title of 30 characters, short description of 80, full description of 4,000.\",\"No ranking words, prices, promotion or names of Play's own programmes in the title, the icon and the developer name. No emoji, no repeated special characters, no capitals throughout unless the brand is written so.\",\"No blocks or lists of keywords in the description.\",\"The rating prompt may not follow a question of the app's own, such as whether somebody likes it.\",\"A reply to a review has up to 350 characters. The API reaches only the reviews of the last week.\"]},{\"id\":\"e7000000-0000-4000-8000-328449715aa0\",\"name\":\"App Store\",\"text_tier\":\"draft_ok\",\"post_route\":\"api\",\"reply_route\":\"api\",\"pacing\":{\"listing_change\":{\"changes\":1,\"days\":28}},\"self_promotion\":\"welcome\",\"rules\":[\"Name of 2 to 30 characters, subtitle of 30, keywords of 100, promotional text of 170, description and what is new of 4,000.\",\"Up to 10 screenshots and up to 3 previews for each size.\",\"The system shows the rating prompt at most three times in 365 days.\",\"From April 2027 a listing needs screenshots for iPhone Duo.\"]}]"
+      },
+      {
+        "name": "The accounts and their standing",
+        "text": "[\n {\n  \"network\": \"Reddit\",\n  \"handle\": \"u/dana-reyes\",\n  \"standing\": \"good\",\n  \"note\": \"6 years, one answer removed on 20 December\"\n }\n]"
+      },
+      {
+        "name": "The plan as it stands",
+        "text": "[\n {\n  \"id\": \"b1a70000-0002-4000-8000-000000000003\",\n  \"title\": \"Test the first two screenshots on Google Play\",\n  \"detail\": \"Runs until Friday 15 January 2027.\",\n  \"state\": \"running\"\n }\n]"
+      },
+      {
+        "name": "The campaigns",
+        "text": "[]"
+      },
+      {
+        "name": "The organization's lessons",
+        "text": "[\n {\n  \"id\": \"15160000-0002-4000-8000-000000000027\",\n  \"statement\": \"r/ipad removes an answer that carries a store link nobody asked for.\",\n  \"change\": \"At most 2 answers a week in r/ipad. No store link unless it was asked for.\",\n  \"state\": \"applied\"\n },\n {\n  \"id\": \"15160000-0002-4000-8000-000000000033\",\n  \"statement\": \"An answer to a person who asked brings installs. A feed post barely does.\",\n  \"change\": \"Prefer an answer to an open question over a feed post.\",\n  \"state\": \"applied\"\n }\n]"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Answer request threads where the audience talks\nId: b00c0000-0000-4000-8000-4056e7ea78dc\nLook for people who ask for what the app does, and answer them in your own words, one community at a time. In one launch with a full funnel, such posts gave the fewest sign-ups and the best rate of paying ones.\nWorks when: The thread asks for this kind of app, the account has a history there, and the answer would help even without the link.\nFails when: The same text goes into several communities, or the first post of an account is a promotion. Of 49 communities that founders use, 39% ban self-promotion outright. The funnel is one vendor's single case.\nConfidence: low\nRoute: by_hand. Text tier: assisted_draft\nGates: The account has standing in the community. The community's cap on promotion has room.\n\n## Give each channel one campaign token\nId: b00c0000-0000-4000-8000-ad2af727a1ab\nTag store links by channel and not by post. Apple shows a campaign only after 5 first-time downloads, and Play puts small numbers under \"Other\".\nWorks when: There are few channels, each with a name that stays the same for months.\nFails when: Each post gets a token of its own. None reaches the floor, and the numbers of all of them are lost.\nConfidence: high\n\n## Run one listing test at a time, on one large change\nId: b00c0000-0000-4000-8000-b244bdd8fcd1\nTest one big element, such as the first screenshot, on the busiest localization, and read it only at its end. A small app rarely reaches confidence, so small changes are not worth a test.\nWorks when: The listing has enough visitors and the change is large. The end date and the element are written down before the start.\nFails when: Two things change at once, or the test is stopped on a good day. In most small apps no version reaches confidence, and the honest reading is \"no difference found\".\nConfidence: medium\nRoute: api. Text tier: draft_ok\nLead time: 14 days\nGates: No other change to the same listing in the window. A person starts each test with a yes of its own. No standing approval covers it. Google Play: set up in the Console by the signed-in user.\n\n## Write the Play title and descriptions as plain use cases\nId: b00c0000-0000-4000-8000-60130323a9df\nSay in plain sentences what the app is used for, inside Play's three length limits. Keyword lists risk a suspension, and Play's own assistants read the text too.\nWorks when: Each use the app really has gets a sentence in the words of its users, and the short description says something the full one does not repeat.\nFails when: Words are repeated or listed for the search. Google names repeated and irrelevant keywords as a reason for suspension.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The service account may edit the listing.\n\n## Fill the name, the subtitle and the keyword field on the App Store\nId: b00c0000-0000-4000-8000-2ed8b212159a\nApple's search reads the name, the subtitle, the keyword field and the primary category. Use all of them, and repeat no word between them.\nWorks when: The words are those that people search for, and the product answers them. The change goes out with a version of the app.\nFails when: The field is filled with competitors' names, or the same word is spent twice. That words do not combine across locales rests on one vendor's test. Apple gives no rank for a search term, so no rank is claimed.\nConfidence: high\nRoute: api. Text tier: draft_ok\nGates: The key of App Store Connect may write. The text goes live with a version of the app. This is assumed from Apple's pages."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "Answers in r/ipad stay at two a week, without a link that was not asked for",
+      "They are by hand and optional",
+      "Nothing on the Google Play listing changes before the test is read on 15 January"
+    ],
+    "never": [
+      "Work by hand that another item waits for",
+      "More than two answers a week in r/ipad",
+      "A change of the Google Play text while the test runs"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "items.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "items.length",
+      "value": 15
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "items",
+      "texts": ["15160000-0002-4000-8000-000000000027", "e7000000-0000-4000-8000-7d981924ec53"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

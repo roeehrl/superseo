@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Anyone on a paid plan can submit to Claude's directory",
+  "summary": "A submission is scanned by a program and by default approved as a community connector. A verified mark is decided apart.",
+  "statement": "A remote MCP server over HTTPS can be submitted through a portal by anyone on a paid Claude plan. Each tool needs a title and a mark that says whether it only reads or can destroy, and there have to be documentation, a privacy policy and a contact. A server that runs only on the user's machine is taken as a part of a plugin and no longer alone.",
+  "works_when": "The product has a hosted service with something an assistant can do in it.",
+  "fails_when": "A bundle for the desktop is submitted by itself.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The connector is approved.",
+  "mechanism_check": "The page of the connector in the directory opens for somebody else.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://claude.com/docs/connectors/building/submission",
+      "publisher": "Claude Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Anyone on a paid Claude plan can submit through the portal."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play's listing experiments count unique install clicks and stop after six months",
+  "summary": "One graphics experiment or up to five in single languages run at a time, for up to six months. They are read on the Console's screens and through no API.",
+  "statement": "Store listing experiments are open to every developer. One default experiment on graphics, or up to five in single languages that also test descriptions, can run together. They aim at unique clicks on Install, Open or Pre-register and stop by themselves after six months. No resource of the Play Developer API creates or reads them, so the result is taken from the screen.",
+  "works_when": "One large element changes, and the page has enough visitors.",
+  "fails_when": "Several experiments overlap with another change of the listing.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Visitors see one of two versions, and one gets more install clicks.",
+  "mechanism_check": "The result on the experiment's screen with its confidence level, stored with the date.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/android-publisher/api-ref/rest",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "No resource for statistics, acquisition, store performance or search terms"
+    },
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/6227309?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "One default graphics experiment or up to five localized experiments at a time"
+    }
+  ]
+}

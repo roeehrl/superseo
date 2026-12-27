@@ -1,0 +1,27 @@
+{
+  "network": "trustradius",
+  "community": null,
+  "name": "TrustRadius",
+  "url": "https://www.trustradius.com",
+  "hosts": ["trustradius.com"],
+  "directory_kind": "review_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text of the profile is about your own product and may go as approved. A review is written by a customer, never by the platform.",
+  "self_promotion": null,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Read in a search result and not on the page: a basic listing is free.",
+      "source_url": "https://www.trustradius.com/compare-products/trustradius-vendors-vs-peerspot"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

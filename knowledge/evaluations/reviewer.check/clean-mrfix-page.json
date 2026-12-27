@@ -1,0 +1,38 @@
+{
+  "key": "clean-mrfix-page",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"MrFix reads plan sets as PDF, up to 400 sheets in one set. Findings export as a PDF report and as a spreadsheet. Plans and findings are stored in the EU, and uploaded plans are not used to train models. Pricing is on request.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"The product's own page\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"welcome\",\n \"rules\": [\n  \"Plain sentences, no praise.\"\n ]\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0001-4000-8000-000000000001: MrFix reviews a plan set and returns findings that a reviewer accepts or returns.\n- fac70000-0001-4000-8000-000000000002: It reads plan sets as PDF, up to 400 sheets in one set.\n- fac70000-0001-4000-8000-000000000003: Each finding links to the sheet and the region it is about.\n- fac70000-0001-4000-8000-000000000004: It checks the sheet index, tags, cross-references and revision dates across the whole set.\n- fac70000-0001-4000-8000-000000000005: A first review of a 40-sheet set takes about 12 minutes.\n- fac70000-0001-4000-8000-000000000006: The app and its findings are in English and Hebrew.\n- fac70000-0001-4000-8000-000000000007: A studio can try it on one project before paying.\n- fac70000-0001-4000-8000-000000000008: Uploaded plans are not used to train models.\n- fac70000-0001-4000-8000-000000000009: Plans and findings are stored in the EU.\n- fac70000-0001-4000-8000-000000000010: Findings export as a PDF report and as a spreadsheet.\n- fac70000-0001-4000-8000-000000000011: MrFix is made by Codonic.\n- fac70000-0001-4000-8000-000000000012: It is built for studios of 3 to 20 people.\n- fac70000-0001-4000-8000-000000000014: Pricing is on request."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: approved by or certified by any authority (MrFix holds no approval from a planning or building authority)\n- phrase: guarantees a permit\n- phrase: replaces the reviewer (a reviewer accepts or returns every finding)\n- phrase: never misses, catches every error (no measured rate is on the fact sheet)\n- claim: a price or a discount in figures\n- name: any customer (no written permission is on file)\n- phrase: the best, number one, leading"
+      }
+    ]
+  },
+  "expected": {
+    "result": "pass"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "pass"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

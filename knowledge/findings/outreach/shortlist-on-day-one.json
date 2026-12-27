@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Nine of ten winners were on the buyer's list before the search began",
+  "summary": "For purchases of 25,000 dollars or more, 91.7% of the winners stood on the first list, and the early favourite won about 82% of the time.",
+  "statement": "A report on 3,596 purchases of 25,000 dollars or more in 2026 found that 91.7% of the winners were on the list of the first day. The vendor that was preferred before any contact won about 82% of the time. Buyers made the first contact themselves in 82.2% of cases, after about 59% of the way. Another survey, over all sizes, says that 79% knew the product before they began to look. Being known in a narrow group comes before selling.",
+  "works_when": "The studio is seen for months by the few hundred people who might buy.",
+  "fails_when": "Outreach begins when a tender is already out. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Buyers think of the product when the need comes up.",
+  "mechanism_check": "New talks in which the buyer had heard of the product before.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.marketscale.com/industries/business-services/94-of-b2b-buyers-fact-check-ai-research-outputs-and-vendors-are-underestimating-how-far-trust-has-fallen",
+      "publisher": "MarketScale",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "79% of buyers had heard of the product they bought before they started researching"
+    },
+    {
+      "url": "https://www.saastr.com/5-interesting-learnings-from-6senses-2026-b2b-buyer-experience-report-92-of-winners-were-on-the-day-1-shortlist-82-of-buyers-picked-their-pre-contact-favorite-and-llm-use-fell-to-81/",
+      "publisher": "SaaStr",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "91.7% of winning vendors were on the buyer's day-one shortlist"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "key": "three-clicks-then-six",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | search.clicks | 6 | 3 | 3 |  |  | too few | Search Console | 2027-01-11 | 2027-01-12 | no | under the floor of the metric\nc1 | check: 2 of 3 new pages are indexed | yes |  |  |  |  |  | Search Console, URL inspection | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0003-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"hopsesh\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"clicks_few\",\n  \"surface\": \"search\",\n  \"kind\": \"change\",\n  \"sentence\": \"Clicks went from {before} to {now}, which is too few to tell.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"too_few_to_tell\",\n  \"confidence_reason\": \"Under the floor.\"\n },\n {\n  \"key\": \"pages_in\",\n  \"surface\": \"search\",\n  \"kind\": \"mechanism\",\n  \"sentence\": \"Two of the three new pages are indexed.\",\n  \"rows\": [\n   \"c1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"Looked up in the search console.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No change of a campaign on so few clicks"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "lessons.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["too_few"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

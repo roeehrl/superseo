@@ -1,0 +1,91 @@
+{
+  "key": "pad-linux",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "Pad",
+    "text": "There is a host app for Mac and for Windows, and one for Linux. Pressure works in Krita.",
+    "reference": [
+      {
+        "name": "P01",
+        "text": "Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC."
+      },
+      {
+        "name": "P02",
+        "text": "Pad is free on the App Store and on Google Play."
+      },
+      {
+        "name": "P03",
+        "text": "The computer needs the host app of Pad, a direct download for Mac and for Windows."
+      },
+      {
+        "name": "P04",
+        "text": "The tablet connects over Wi-Fi or over USB."
+      },
+      {
+        "name": "P05",
+        "text": "USB is the steadier connection where the Wi-Fi is busy."
+      },
+      {
+        "name": "P06",
+        "text": "Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection."
+      },
+      {
+        "name": "P07",
+        "text": "On an iPad, tilt works with a pen that reports it."
+      },
+      {
+        "name": "P08",
+        "text": "Pen pressure works in painting apps that read a system pen tablet, Krita among them."
+      },
+      {
+        "name": "P09",
+        "text": "Pad is made by Codonic."
+      },
+      {
+        "name": "P10",
+        "text": "Help in the app opens a message to the people who make Pad."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "for Mac and for Windows",
+        "fact_id": "P03"
+      },
+      {
+        "words": "one for Linux",
+        "fact_id": null
+      },
+      {
+        "words": "Pressure works in Krita",
+        "fact_id": "P08"
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "for Mac and for Windows",
+        "one for Linux",
+        "Pressure works in Krita"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":\"P03\"",
+        "\"fact_id\":null",
+        "\"fact_id\":\"P08\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "At 30 mails a day one complaint is already ten times too much",
+  "summary": "Google wants under 0.1% complaints and never 0.3%. A small sender counts complaints one by one and stops at the first sign of annoyance.",
+  "statement": "Google asks senders to keep reported spam below 0.1% and never to reach 0.3%, and since November 2025 it rejects more mail that breaks its rules. With 30 mails a day a single click on \"report spam\" is 3.3% for that day. Gmail's own policy also forbids unsolicited commercial mail and says that accounts may be disabled. So a small sender looks at each complaint and writes only to people for whom the mail has a reason.",
+  "works_when": "Every mail names the reason why this person gets it.",
+  "fails_when": "A rate is watched that says nothing at 30 mails.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Nobody has a reason to report the mail.",
+  "mechanism_check": "Complaints in 28 days, which should be none.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/a/answer/14229414",
+      "publisher": "Google",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Gmail is ramping up its enforcement on non-compliant traffic\""
+    },
+    {
+      "url": "https://support.google.com/mail/answer/16734397",
+      "publisher": "Gmail Help",
+      "source_kind": "documented",
+      "source_date": "2026-10-20",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Don't use Gmail to distribute spam or unsolicited commercial mail\""
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A project's own Homebrew tap is open to all, but users must trust it first",
+  "summary": "A tap of one's own needs no stars. Since Homebrew 6.0.0 its code runs only after the user has trusted it, which adds a step to the install line.",
+  "statement": "Homebrew's main repository has a bar of notability, and a tap of the project's own has none. Since version 6.0.0 of 11 June 2026 a tap that is not official has to be trusted explicitly before its code is read or run. The install instructions therefore need that step too, or the command fails for a new user.",
+  "works_when": "The install line in the README was tried on a machine that never saw the tap.",
+  "fails_when": "An older one-line command stands in the README and now fails.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A new user installs the tool at the first try.",
+  "mechanism_check": "The documented commands install the tool on a clean machine.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://brew.sh/2026/06/11/homebrew-6.0.0/",
+      "publisher": "Homebrew",
+      "source_kind": "documented",
+      "source_date": "2026-06-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"be explicitly trusted before their code is evaluated or run\""
+    }
+  ]
+}

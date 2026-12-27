@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Unregistered apps begin to lose Reddit's API on 12 January 2027",
+  "summary": "Apps that were approved before have to register by then. Alert services that did not may stop on that day.",
+  "statement": "Third-party apps and bots with approved access to Reddit have to register by 12 January 2027. From that day Reddit begins to close access for those that did not register or answer. A service that sends alerts about Reddit may rest on such an app, so its health is watched from that day.",
+  "works_when": "The alert service has said that it is registered, or a second way of listening runs beside it.",
+  "fails_when": "Silence of the service is noticed weeks later.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A service that stops is seen on the same day.",
+  "mechanism_check": "The alert service delivers a known test thread after 12 January.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 60,
+  "effective_on": "2027-01-12",
+  "sources": [
+    {
+      "url": "https://ppc.land/reddit-to-halt-public-data-api-access-in-march-2027-as-14-000-apps-register/",
+      "publisher": "PPC Land",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "2027-01-12 access starts closing for apps and users that have not registered or responded"
+    },
+    {
+      "url": "https://techcrunch.com/2026/09/30/reddit-is-killing-rss-feeds-ending-public-api-access-because-of-ai-bots/",
+      "publisher": "TechCrunch",
+      "source_kind": "practitioner",
+      "source_date": "2026-09-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "must register by 2027-01-12 or lose access"
+    }
+  ]
+}

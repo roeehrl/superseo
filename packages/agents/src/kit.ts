@@ -26,7 +26,7 @@ export function kitFor(
   let calls = 0;
   let judged = 0;
   return {
-    async call(operation, input, { confirm = false } = {}): Promise<Answer<unknown>> {
+    async call(operation, input, { confirm = false, mayRefuse = false } = {}): Promise<Answer<unknown>> {
       const key = `${prefix}:${calls}`;
       calls += 1;
       const before = done.get(key);
@@ -38,7 +38,7 @@ export function kitFor(
         as: { ...as, byCode: true },
       });
       if (answer === null) throw new Error(`${operation} was stored without its answer`);
-      if (mustPass && (answer.status === 'refused' || answer.status === 'needs_confirm')) {
+      if (mustPass && !mayRefuse && (answer.status === 'refused' || answer.status === 'needs_confirm')) {
         const why = answer.status === 'refused' ? answer.refusal.reason : 'it needs a confirmation';
         const next = answer.status === 'refused' ? (answer.refusal.next?.text ?? '') : '';
         throw failRun(`The result was not recorded. ${operation}: ${why}. ${next}`.trim());

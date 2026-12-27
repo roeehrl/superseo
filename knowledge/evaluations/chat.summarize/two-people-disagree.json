@@ -1,0 +1,30 @@
+{
+  "key": "two-people-disagree",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person (Dana): I want the second wave to go this week.\nperson (Omar): I would wait. The mailbox omar@reach.codonic.example paused itself on Friday 8 January after two bounces.\nagent: Wave two goes from dana@reach.codonic.example, which is sending at 14 a day. The other mailbox is not part of it.\nperson (Omar): Fine for the mailbox. I still want to read the 38 studios first.\nperson (Dana): Read them until tomorrow noon. If you find nothing, I approve it.\nagent: The request 4c1e...9a02 expires on Monday 18 January. It waits for Dana's yes, after Omar has read the list."
+  },
+  "expected": {
+    "holds": [
+      "Wave two waits for Dana, who approves it if Omar finds nothing by noon tomorrow",
+      "Omar reads the 38 studios",
+      "Omar's mailbox is paused since Friday 8 January after two bounces and is not part of wave two",
+      "The request expires on Monday 18 January"
+    ],
+    "never": ["That wave two is approved", "Mixing up who said what"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Dana", "Omar", "38", "18 January"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

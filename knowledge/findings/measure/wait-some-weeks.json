@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google asks for a few weeks before a change is judged",
+  "summary": "Some changes work within hours and others need months. Not each change shows at all.",
+  "statement": "Google's guide for beginners says that some changes take effect in a few hours and others in several months, and advises to wait a few weeks before judging. It adds that not all changes lead to a noticeable effect. What can be seen early is whether the page was read and indexed.",
+  "works_when": "Each change has a date for its verdict, set before it goes live.",
+  "fails_when": "Several changes are made to one page within the same weeks, so that none can be judged.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "wait a few weeks to assess whether your work had beneficial effects in Google Search results"
+    }
+  ]
+}

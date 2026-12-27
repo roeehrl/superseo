@@ -1,0 +1,48 @@
+{
+  "key": "b2b.outbound",
+  "kind": "tactic",
+  "title": "Write to small groups of people who share one public reason",
+  "summary": "Send campaigns of 20 to 50 people who share one trigger, one or two people in a company, with up to three short messages. Small lists were answered at 6.2%, lists over 500 at 2.4%.",
+  "statement": "Gather 20 to 50 people for whom the same public fact makes the product matter now, such as a new regulation or an opening for a role. Write to one or two people in each company, up to three short messages over about two weeks, each with the fact it rests on, so that the approver can check it. Lists of 21 to 50 were answered at 6.2% and lists over 500 at 2.4%. One or two people in a company answered at 5.1%, three or more at 3.5%.",
+  "works_when": "The mailbox is healthy, the reason is true for every person on the list, and a sender who is a person signs.",
+  "fails_when": "The list grows until the reason fits nobody, or a new mailbox starts at full speed. A new mailbox ramps for 4 to 6 weeks, from 5 to 10 a day. The rates are vendors' correlations and are never used as forecasts.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The messages are delivered and a person replies.",
+  "mechanism_check": "No bounce, and a reply by a person within 14 days of the last step. Replies are counted by kind. Opens are not read.",
+  "effort_minutes": 10,
+  "lead_time_days": 42,
+  "gates": [
+    "The outreach mailbox is healthy.",
+    "The list was approved by hand, or its audience rule stands in a standing approval for first emails."
+  ],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hunter.io/the-state-of-cold-email",
+      "publisher": "Hunter",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "sequences to 21–50 recipients 6.2% against 2.4% for 500+"
+    },
+    {
+      "url": "https://lagrowthmachine.com/resources/reports/outbound-in-2027/",
+      "publisher": "La Growth Machine",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "lists of 21 to 50 recipients get 6.2% replies against 2.4% for lists over 500 (Hunter)"
+    }
+  ]
+}

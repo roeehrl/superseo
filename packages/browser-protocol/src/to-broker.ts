@@ -54,6 +54,39 @@ export const profileToOpenSchema = z.strictObject({
   file: z.strictObject({ name: z.string(), sealed_key: z.base64() }).nullable(),
 });
 
+/** One file of a capture: the scene in one size and one language. */
+export const captureTakeSchema = z.strictObject({
+  file_id: idSchema,
+  content_type: z.enum(['image/png', 'video/mp4']),
+  /** The size of the file, in its own points. */
+  width: z.int().positive(),
+  height: z.int().positive(),
+  /** How many points of the file are one point of the page, in each direction. */
+  scale: z.int().positive(),
+  /** The page is shown as on a phone or a tablet. */
+  is_mobile: z.boolean(),
+  /** The language that the page is asked in. Null: that of the browser. */
+  language: z.string().max(35).nullable(),
+});
+export type CaptureTake = z.output<typeof captureTakeSchema>;
+
+/**
+ * The session records a scene of a capture plan (chapter 11 section 5.5). The scene is worked once for each take, in
+ * their order, and each take begins when `address` is opened: with a browser that knows nothing of the one before.
+ */
+export const captureToMakeSchema = z.strictObject({
+  address: z.string(),
+  /**
+   * `end`: the picture is the page as the scene leaves it. `last_look`: a still is taken in the middle of the scene,
+   * and the last page that was looked at is the picture.
+   */
+  picture: z.enum(['end', 'last_look']),
+  /** How long the scene takes. Null: as long as it does. */
+  duration_seconds: z.int().positive().nullable(),
+  takes: z.array(captureTakeSchema).min(1),
+});
+export type CaptureToMake = z.output<typeof captureToMakeSchema>;
+
 export const sessionToOpenSchema = z.strictObject({
   ...ofSession,
   org_id: idSchema,
@@ -76,6 +109,8 @@ export const sessionToOpenSchema = z.strictObject({
     ),
   }),
   recording_id: idSchema,
+  /** The cloud alone. Left out where nothing is captured, so that a machine with an older program takes the rest. */
+  capture: captureToMakeSchema.optional(),
   limits: z.strictObject({
     actions_most: z.int().positive(),
     working_ms: z.int().positive(),

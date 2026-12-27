@@ -1,0 +1,46 @@
+{
+  "network": "github",
+  "community": "awesome-selfhosted/awesome-selfhosted-data",
+  "name": "Awesome-Selfhosted",
+  "url": "https://github.com/awesome-selfhosted/awesome-selfhosted-data",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“Machine/LLM-generated contributions are not allowed and will result in a ban.”",
+  "self_promotion": "case_by_case",
+  "disclosure_ai": {
+    "required": false,
+    "how": "A note does not help: such contributions lead to a ban."
+  },
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Machine/LLM-generated contributions are not allowed and will result in a ban.”",
+      "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md"
+    },
+    {
+      "text": "“Any software project you are adding was first released more than 4 months ago.” A tagged release starts the count.",
+      "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md"
+    },
+    {
+      "text": "A free and open source licence, active maintenance and working install instructions. Not listed already.",
+      "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md"
+    },
+    {
+      "text": "A project with no activity for 6 to 12 months may be removed.",
+      "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md"
+    },
+    {
+      "text": "The template asks for a person's word that the submission was not made by a machine.",
+      "source_url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A person's own pull request for software that people run on their own server.",
+  "gets_removed": "Any text from a model, a release younger than 4 months, and a project with no tagged release.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

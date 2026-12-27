@@ -1,0 +1,35 @@
+{
+  "network": "telegram",
+  "community": null,
+  "name": "Telegram groups",
+  "url": "https://telegram.org",
+  "hosts": ["telegram.org", "t.me", "telegram.me"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Each group writes its own rules. Telegram itself limits accounts that are reported for unwanted messages.",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 24,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Please only contact people if you're sure that they are expecting messages from you.”",
+      "source_url": "https://telegram.org/faq_spam"
+    },
+    {
+      "text": "Administrators of a group can report members who post spam in it, and an account whose messages were spam is limited for a time.",
+      "source_url": "https://telegram.org/faq_spam"
+    },
+    {
+      "text": "“Bots can't start conversations with users.”",
+      "source_url": "https://core.telegram.org/bots"
+    }
+  ],
+  "works_there": "A group one takes part in, by its own rules.",
+  "gets_removed": "“unsolicited advertisements, links, invite links to groups or channels”, in the words of its spam page.",
+  "account_risk": "A limited account, which can only write to people who have its number or wrote first.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

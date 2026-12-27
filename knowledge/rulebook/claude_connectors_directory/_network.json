@@ -1,0 +1,46 @@
+{
+  "network": "claude_connectors_directory",
+  "community": null,
+  "name": "Claude connectors directory",
+  "url": "https://claude.com/connectors",
+  "hosts": ["claude.com"],
+  "directory_kind": "assistant_directory",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It is submitted in the developer portal, by an account on a paid plan.",
+      "source_url": "https://claude.com/docs/directory/publish"
+    },
+    {
+      "text": "A plugin comes from a repository on GitHub that is public before it goes live.",
+      "source_url": "https://claude.com/docs/plugins/submit"
+    },
+    {
+      "text": "A submission is checked for policy by a program, and is approved as a community connector by default.",
+      "source_url": "https://claude.com/docs/connectors/building/submission"
+    }
+  ],
+  "works_there": "A name, one line and a description that say what the tools do.",
+  "gets_removed": "",
+  "fields": {
+    "name": {
+      "characters_most": 100
+    },
+    "one_line": {
+      "characters_most": 200
+    },
+    "description": {
+      "characters_most": 2000
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

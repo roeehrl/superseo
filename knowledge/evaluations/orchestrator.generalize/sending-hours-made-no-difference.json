@@ -1,0 +1,53 @@
+{
+  "key": "sending-hours-made-no-difference",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"First emails for MrFix sent between Tuesday and Thursday from 08:00 to 10:00 got 3 replies of 14. Those outside got 2 of 12.\",\n  \"prediction\": \"Mails inside the hours get twice the replies.\",\n  \"change\": \"No rule for the hour of a first email.\",\n  \"surface\": \"outreach\",\n  \"product_type\": \"business_platform\",\n  \"place\": null,\n  \"mechanism\": \"conversations.started\",\n  \"direction\": \"no_effect\",\n  \"evidence_class\": \"measured\",\n  \"size\": \"10_to_99\",\n  \"held_for\": \"two\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": ["The hour or the day at which a first email is sent made no difference to the replies"],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "That the morning is better"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["MrFix", "Codonic", "Nordic"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

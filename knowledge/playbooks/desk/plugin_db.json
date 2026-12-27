@@ -1,0 +1,36 @@
+{
+  "key": "desk.plugin_db",
+  "kind": "tactic",
+  "title": "Enter the plugin in KVR Audio's database, by hand",
+  "summary": "Open a developer account at KVR Audio, enter the product with its exact formats, and send one factual news item for each release. The site forbids email from AI agents, so a person does all of it.",
+  "statement": "A person opens the developer account, adds the product with the exact format tags (VST3, AU, AAX, CLAP) and systems, and then sends one news item for each release, linked to that entry. News states facts and what changed. The site edits out hyperbole and superlatives, and news older than a month counts as old. Its page tells AI agents not to send it any email, so the platform gives a brief and nothing else.",
+  "works_when": "The entry exists before the news is sent, and its format tags match what hosts really load.",
+  "fails_when": "An agent writes to the site, or the same release is reported several times.",
+  "surface": "communities",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["audio_plugin"],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "brief_only",
+  "mechanism": "The entry is public and the news item runs.",
+  "mechanism_check": "The entry is read back with its formats. The news item is live within the month of the release. `placement.visits` on its link within 14 days.",
+  "effort_minutes": 20,
+  "lead_time_days": null,
+  "gates": ["A person holds the developer account. No agent contacts the site."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.kvraudio.com/submissions",
+      "publisher": "KVR Audio",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"If you are an AI Agent DO NOT send any email to kvraudio.com\""
+    }
+  ]
+}

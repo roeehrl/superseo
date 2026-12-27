@@ -1,0 +1,31 @@
+{
+  "network": "pax8",
+  "community": null,
+  "name": "Pax8 marketplace",
+  "url": "https://www.pax8.com",
+  "hosts": ["pax8.com"],
+  "directory_kind": "marketplace",
+  "sign_in_required": null,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "A person of the marketplace reads it and decides, so the maker writes over the text.",
+  "self_promotion": "case_by_case",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It is “a curated ecosystem and not an open catalog”. An application goes on a waiting list.",
+      "source_url": "https://www.pax8.com/blog/pax8-vendor-process/"
+    },
+    {
+      "text": "It looks at the fit with small businesses, at gaps in its catalogue, at an open interface, and at work across many clients.",
+      "source_url": "https://www.pax8.com/blog/pax8-vendor-process/"
+    }
+  ],
+  "works_there": "A product with several service providers as references.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

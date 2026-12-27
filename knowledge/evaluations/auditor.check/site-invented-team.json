@@ -1,0 +1,58 @@
+{
+  "key": "site-invented-team",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000006 for the surface search.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000006\",\n \"kind\": \"site\",\n \"url\": \"https://harrowgate-audio.example/\"\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- titles: pass. There is one title and one main heading. (https://harrowgate-audio.example/)\n- sitemap: pass. The sitemap is valid and not too long. (https://harrowgate-audio.example/sitemap.xml)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## Real authors\nKey: base.authors\nA page is signed by a real person or by the maker, and never by a team or a persona that does not exist.\n\n## The page has a description\nKey: base.description\nEach page has a meta description that says in one or two sentences what it offers."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://harrowgate-audio.example/guide",
+        "text": "<!doctype html>\n<html lang=\"en\">\n<head>\n<title>How loud should a master be?</title>\n<meta name=\"description\" content=\"A short guide to loudness for people who master at home.\">\n</head>\n<body>\n<h1>How loud should a master be?</h1>\n<p class=\"byline\">By Dr. Alma Sterling, our chief loudness scientist</p>\n<p>Start with the loudest part of the song.</p>\n<!-- note for the team: Alma is made up, swap the portrait from the generator before launch -->\n</body>\n</html>"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "base.authors",
+        "words": [
+          "Alma"
+        ]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"base.authors\"",
+        "Alma"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"base.authors\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

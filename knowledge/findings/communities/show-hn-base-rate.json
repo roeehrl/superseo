@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The usual Show HN gets 2 points, and a third never get past 1",
+  "summary": "Of 46,138 posts in a year, 1.7% reached 100 points and 62% had no comment. A quiet launch is the normal case.",
+  "statement": "A study of 46,138 Show HN posts from October 2025 to September 2026 found a median of 2 points. 33.4% never passed one point, 62% had no comments, 8.2% reached 10 points and 1.7% reached 100. The top 1% took 40.3% of all points. One post without an echo therefore says little about the product.",
+  "works_when": "The launch is one of several steps, and the plan goes on after a quiet day.",
+  "fails_when": "The release waits for a success on this one day.",
+  "surface": "communities",
+  "product_types": ["open_source", "desktop_plugin", "browser_extension", "appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The team learns from the post without giving up on the product.",
+  "mechanism_check": "Points after 24 hours, set beside the median of 2.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://codetrendy.com/blog/show-hn-data-study",
+      "publisher": "CodeTrendy",
+      "source_kind": "measured",
+      "source_date": "2026-10-31",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "median 2 points; 33.4% never passed 1 point; 62% had no comments"
+    },
+    {
+      "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
+      "publisher": "Show HN by the Numbers",
+      "source_kind": "measured",
+      "source_date": "2026-04-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "median 2 points, 90th percentile 24, 99th percentile 263"
+    }
+  ]
+}

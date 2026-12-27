@@ -698,9 +698,14 @@
                             "approver_rule": {
                               "type": "string",
                               "enum": ["any_member", "admins", "account_owner"]
+                            },
+                            "standing_approvals_paused": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
                             }
                           },
-                          "required": ["approver_rule"],
+                          "required": ["approver_rule", "standing_approvals_paused"],
                           "additionalProperties": false
                         },
                         "outside": { "$ref": "#/components/schemas/Outside" },

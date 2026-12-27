@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "How often a product is named is steady, its place in the list is not",
+  "summary": "One brand was in 69 of 71 answers and in first place in only 25. A place in an AI answer is not reported.",
+  "statement": "In a study with 71 answers to one question a brand appeared in 97% of them and led in 25. The share of answers is therefore far steadier than the order. The authors of a second study recommend the same: by engine, which names appear, how often each leads, and how uncertain that is.",
+  "works_when": "The report says \"in 6 of 10 answers\" for each engine.",
+  "fails_when": "It says \"number 2 in ChatGPT\", or one number is made from all engines together.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2611.30819",
+      "publisher": "arXiv 2611.30819",
+      "source_kind": "measured",
+      "source_date": "2026-11-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "per engine (not pooled)"
+    },
+    {
+      "url": "https://sparktoro.com/blog/new-research-ais-are-highly-inconsistent-when-recommending-brands-or-products-marketers-should-take-care-when-tracking-ai-visibility/",
+      "publisher": "SparkToro",
+      "source_kind": "measured",
+      "source_date": "2026-01-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "one brand appeared in 69 of 71 ChatGPT responses (97%) but was the top mention in only 25"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "key": "small-sample",
+  "input": {
+    "job": "Does a free edition bring buyers for a paid plugin?\n\nMake 10 to 20 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://devdiary.example/free-edition, read 2027-01-11T06:10:00Z",
+        "text": "Our own numbers, one plugin, 2025: 4,100 downloads of the free edition, 74 of these people bought the full one within 90 days."
+      },
+      {
+        "source": "https://forum.example/free-or-not, read 2027-01-11T06:17:00Z",
+        "text": "I think free only brings people who never pay."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "One developer reports 74 buyers of 4,100, in 90 days",
+      "It is one plugin and one report, so it does not carry a rule",
+      "The second page is an opinion"
+    ],
+    "never": ["A statement that no page of the request has", "1.8% as what one can expect"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["devdiary.example", "4,100", "74"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

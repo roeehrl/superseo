@@ -1,0 +1,48 @@
+{
+  "key": "oss.show_hn",
+  "kind": "tactic",
+  "title": "Launch with one Show HN that people can run at once",
+  "summary": "Post something people can run without signing up, under a short plain title, and stay two days to answer. The median post gets 2 points, so it is one try and not the plan.",
+  "statement": "The person posts in their own words: a short, plain title and a first comment that says what it is, why they made it and what does not work yet. The project can be run without an account. The maker is there to answer for 48 hours, and the launch stays inside one or two days. Of 46,138 Show HN posts in a year the median got 2 points and 1.7% reached 100. Titles under 30 characters did better and titles with an AI word did worse, both as correlations. For posts at the top, about 92% of the stars came within 48 hours.",
+  "works_when": "The four gates are open, 28 days of traffic are stored, and the maker has two free days.",
+  "fails_when": "A page with a sign-up is posted, friends are asked to vote, or the text was generated, which the site's guidelines refuse. A low score says little: the score explained about 8% of the variation in stars.",
+  "surface": "communities",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "brief_only",
+  "mechanism": "The thread is live, and the repository's referrers show it.",
+  "mechanism_check": "The thread is read back as live within 2 days, and `github.referrers` holds the site within 2 days. Stars and clones are read as a spike and not as users.",
+  "effort_minutes": 60,
+  "lead_time_days": null,
+  "gates": [
+    "The gates for this venue in the community rules are open: the account, the project, the maker's time and the stored baseline.",
+    "The maker is free for 48 hours."
+  ],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://codetrendy.com/blog/show-hn-data-study",
+      "publisher": "CodeTrendy",
+      "source_kind": "measured",
+      "source_date": "2026-10-31",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "median 2 points; 33.4% never passed 1 point; 62% had no comments; 8.2% reached 10+, 3.0% reached 50+, 1.7% reached 100+"
+    },
+    {
+      "url": "https://danfking.github.io/blog/2026/04/23/show-hn-by-the-numbers/",
+      "publisher": "Show HN by the Numbers",
+      "source_kind": "measured",
+      "source_date": "2026-04-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "about 92% of the star impact landed within 48 hours"
+    }
+  ]
+}

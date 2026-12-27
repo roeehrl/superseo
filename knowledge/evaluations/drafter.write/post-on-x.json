@@ -1,0 +1,85 @@
+{
+  "key": "post-on-x",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0002-4000-8000-000000000023.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0002-4000-8000-000000000023\",\n \"title\": \"Post on X: the steady mode\",\n \"brief\": \"For people on a weak Wi-Fi. Under 280 characters.\",\n \"language\": \"en\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-b3f5ecc33994\",\n \"name\": \"X\",\n \"network\": \"x\",\n \"text_tier\": \"draft_ok\",\n \"tier_reason\": \"Posting one's own posts through the official API is allowed. Its developer guidelines bar unasked mentions and identical posts, and the automation rules bar anything outside the API.\",\n \"post_route\": \"api\",\n \"reply_route\": \"by_hand\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"“Non-API automation (scraping, browser automation) results in permanent suspension.”\",\n  \"“No unsolicited @mentions. No identical cross-posting.”\",\n  \"Automatic replies that are set off by a keyword are not permitted.\",\n  \"A bot that writes its replies with AI needs approval first.\",\n  \"Since 23 February 2026 the API replies only where the account was named or asked.\"\n ],\n \"works_there\": \"Posts of one's own with something to see, and replies that a person writes in threads that asked.\",\n \"gets_removed\": \"Unasked mentions, the same text again or from several accounts, and anything that drives the site by a script.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad.\n- fac70000-0002-4000-8000-000000000011: Pad earns nothing today. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I make Pad\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["The steady mode in 2.4 and where it is: Settings, Connection", "Under 280 characters"],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "No lag",
+      "A mention of somebody who did not ask"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0002-4000-8000-000000000006"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["2.4"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": ["@"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

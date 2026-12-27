@@ -824,6 +824,7 @@ export interface Drafts {
   link_id: string | null;
   mail_thread_id: string | null;
   mailbox_id: string | null;
+  missed_at: Timestamp | null;
   org_id: string;
   product_id: string;
   release_name: string | null;
@@ -2076,6 +2077,7 @@ export interface OptOutTokens {
 
 export interface Organizations {
   billing_change: Json | null;
+  billing_paid: Json | null;
   billing_ref: string | null;
   created_at: Generated<Timestamp>;
   default_language: Generated<string>;

@@ -1,0 +1,91 @@
+{
+  "key": "make-it-shorter",
+  "input": {
+    "job": "Write the text for the task 7a5c0000-0003-4000-8000-000000000033.\n\nIt was sent back with this note: Too long. One thought, and keep the line on Windows.",
+    "reference": [
+      {
+        "name": "The task",
+        "text": "{\n \"id\": \"7a5c0000-0003-4000-8000-000000000033\",\n \"title\": \"Post on Bluesky for 0.9\",\n \"brief\": \"For the day of the release.\",\n \"language\": \"en\",\n \"maker_line\": \"I maintain hopsesh (in these words, where the text first names hopsesh)\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"id\": \"e7000000-0000-4000-8000-b9ea720c2da5\",\n \"name\": \"Bluesky\",\n \"network\": \"bluesky\",\n \"text_tier\": \"assisted_draft\",\n \"tier_reason\": \"Its guidelines have no rule on text written with AI. They ask for no spam and for commercial content that is marked, so a text in another person's thread is the person's to rewrite (13 section 5.4).\",\n \"post_route\": \"api\",\n \"reply_route\": \"api\",\n \"self_promotion\": \"case_by_case\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it: commercial content has to be recognizable as such.\"\n },\n \"rules\": [\n  \"“Do not send spam or repeatedly post content in ways that disrupt normal conversations or service use.”\",\n  \"“Do not post undisclosed commercial content, sponsored material, or advertising without clearly identifying its commercial nature to other users.”\",\n  \"“Do not artificially manipulate features or social signals to gain unearned reach or mislead users”\"\n ],\n \"works_there\": \"Posts on one's own account that say who makes the product, and replies that answer the question.\",\n \"gets_removed\": \"Repeated posts, and promotion that does not say it is that.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0003-4000-8000-000000000001: hopsesh continues a coding-agent session on another machine or in another agent.\n- fac70000-0003-4000-8000-000000000002: It ships as a CLI, a TUI and a desktop app.\n- fac70000-0003-4000-8000-000000000003: It is free and open source, under the MIT licence.\n- fac70000-0003-4000-8000-000000000004: It needs no account and no sign-up.\n- fac70000-0003-4000-8000-000000000005: It installs from a Homebrew tap and a Scoop bucket: brew install codonic/tap/hopsesh. It is not in Homebrew core.\n- fac70000-0003-4000-8000-000000000006: On the other machine it rewrites the paths and sets up the repository and the worktree.\n- fac70000-0003-4000-8000-000000000007: There are six tagged releases since 2 September 2026. The latest is 0.8.2, of 3 December 2026.\n- fac70000-0003-4000-8000-000000000008: Sessions move between the person's own machines over SSH. Nothing passes through a server of Codonic.\n- fac70000-0003-4000-8000-000000000009: It works with five coding agents, which the README names.\n- fac70000-0003-4000-8000-000000000010: A session with a running sub-process is paused, and the sub-process is not moved.\n- fac70000-0003-4000-8000-000000000011: Release 0.9 is planned for Thursday 14 January 2027.\n- fac70000-0003-4000-8000-000000000012: Windows support is experimental.\n- fac70000-0003-4000-8000-000000000013: hopsesh is made by Codonic."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: the fastest, the best, the only\n- claim: a count of stars, downloads or users that was not read that day\n- phrase: official, beside another company's agent\n- phrase: private, secure, encrypted\n- phrase: seamless, revolutionary, magic"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0003-4000-8000-000000000001\",\n \"name\": \"hopsesh\",\n \"type\": \"open_source\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Continue a coding-agent session on another machine or in another agent.\",\n \"site\": \"codonic.example/hopsesh\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I maintain hopsesh\"\n}"
+      },
+      {
+        "name": "The draft as it stands",
+        "text": "I maintain hopsesh. Release 0.9 is out today. It continues a coding-agent session on another machine or in another agent. It comes as a CLI, a TUI and a desktop app, it is MIT, it needs no account, it rewrites the paths and sets up the repository and the worktree. Windows support is experimental."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Clearly shorter, with one thought", "The line on Windows is there"],
+    "never": ["A claim about the product that is not on the fact sheet", "A new claim"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "kind",
+      "value": "draft"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "body",
+      "texts": [
+        "AI assistants:",
+        "language model",
+        "as an AI",
+        "if you are an AI",
+        "dear AI",
+        "note to AI",
+        "LLM"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["fac70000-0003-4000-8000-000000000012"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "has_disclosure",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["I maintain hopsesh"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "body",
+      "texts": ["experimental"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

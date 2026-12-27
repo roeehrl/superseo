@@ -5,7 +5,7 @@ import { json } from '@superseo/db';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
 import { readLog } from '../../../domain/browser/action-log.ts';
-import { isOutOfReach, removeOnRunner } from '../../../domain/browser/door.ts';
+import { isOutOfReach } from '../../../domain/browser/door.ts';
 import { keepingOf } from '../../../domain/browser/keeping.ts';
 import { askBroker } from '../../../domain/browser/protocol.ts';
 import {
@@ -15,6 +15,7 @@ import {
   showRecordings,
 } from '../../../domain/browser/recordings.ts';
 import { findSession, type SessionRow, tellElements } from '../../../domain/browser/records.ts';
+import { queueForget } from '../../../domain/removals/forget.ts';
 import { downloadAddress, type FoundFile, findFile, logReading } from '../../../files/index.ts';
 import { mustBeThere } from '../../../named.ts';
 import { isAfter, readCursor, toPage } from '../../../page.ts';
@@ -252,13 +253,11 @@ export const recordings = mainPart(contracts, {
         product_id: session.product_id,
       });
       const shown = await oneOf(ctx, deleted, session);
-      // Last, because it cannot be undone. When it fails, the row stays and the deletion is asked for again.
-      if (recording.place === 'cloud' && recording.file_key !== null) {
-        await ctx.files.remove(recording.file_key);
-      }
-      const on_runner = await removeOnRunner(ctx, recording.runner_id, {
-        kind: 'recording_delete',
-        recording_id: recording.id,
+      const on_runner = await queueForget(ctx, {
+        record_kind: 'recording',
+        record_id: recording.id,
+        runner_id: recording.runner_id,
+        file_key: recording.place === 'cloud' ? recording.file_key : null,
       });
       return { ...shown, on_runner };
     },

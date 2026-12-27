@@ -1,0 +1,54 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "The main launch places for developers refuse machine-written text",
+  "summary": "Hacker News, This Week in Rust and the large awesome lists say so in writing, and one of them bans for it. Software prepares there, and the maker writes and posts.",
+  "statement": "Hacker News asks not to put generated text into posts and not to automate posting. This Week in Rust takes no articles written by a language model. The main awesome list refuses pull requests that are fully generated, and awesome-selfhosted bans for them. What a tool may do is gather facts, check the conditions and choose the time.",
+  "works_when": "The maker gets a brief of facts and writes in their own words.",
+  "fails_when": "A finished draft is pasted after small changes.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The post stays up and people answer the maker.",
+  "mechanism_check": "The post is still live after 2 days, and its text came from the maker.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://news.ycombinator.com/newsguidelines.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Please don't put generated text in HN posts\""
+    },
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Machine/LLM-generated contributions are not allowed and will result in a ban\""
+    },
+    {
+      "url": "https://raw.githubusercontent.com/rust-lang/this-week-in-rust/master/README.md",
+      "publisher": "This Week in Rust",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We don't accept articles written by LLMs\""
+    }
+  ]
+}

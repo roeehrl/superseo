@@ -278,5 +278,9 @@ describe("an organization's own type", () => {
     expect(field({ result_schema: { type: 'string' } })).toBe('result_schema');
     expect(field({ permission_set: 'operator' })).toBe('permission_set');
     expect(field({ mcp_server_url: 'http://tools.example' })).toBe('mcp_server_url');
+    // A name or a password in an address is a secret in a plain field.
+    for (const user of ['ada', 'ada:secret', ':secret'])
+      expect(field({ mcp_server_url: `https://${user}@tools.example/mcp` })).toBe('mcp_server_url');
+    expect(field({ mcp_server_url: 'https://tools.example/mcp' })).toBeNull();
   });
 });

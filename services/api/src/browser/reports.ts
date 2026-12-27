@@ -18,6 +18,7 @@ import { type Challenge, mayFillFromVault, stepForChallenge } from '@superseo/gu
 import { browserRuleShape } from '@superseo/guardrails/shapes';
 import { readLog, readWholeLog, wholeLineSchema } from '../domain/browser/action-log.ts';
 import { type BrokerPlace, browserChannels } from '../domain/browser/brokers.ts';
+import { keepCapture, waitingCapture } from '../domain/browser/captures.ts';
 import { visitsApartMs } from '../domain/browser/keep-alive.ts';
 import type { SessionRow } from '../domain/browser/records.ts';
 import { keepUpdate } from '../domain/browser/runner-rows.ts';
@@ -58,6 +59,8 @@ export interface LinkOf {
   readonly sealingKey: Uint8Array;
   /** The organization of a session. Null: nobody ever opened it here. */
   orgOf(sessionId: string): Promise<string | null>;
+  /** Asks this very broker to close the browser of a session that is over. It is waited for by nobody. */
+  closeThere(sessionId: string): void;
 }
 
 export interface Reports {
@@ -303,7 +306,12 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
     session_running: ({ session_id }) =>
       inTurn(session_id, () =>
         within(session_id, async (call) => {
-          const session = mine(await lockSession(call, session_id), live);
+          const row = await lockSession(call, session_id);
+          // It failed or was stopped while its browser came up, and nobody told this broker so.
+          if (row !== undefined && !live.includes(row.state) && row.runner_id === link.runnerId) {
+            link.closeThere(session_id);
+          }
+          const session = mine(row, live);
           if (session.state === 'starting') {
             await machines.transition(call, {
               table: 'browser_sessions',
@@ -610,6 +618,33 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
         lasts_seconds: uploadLastsSeconds,
       });
       return { link: link_, expires_at };
+    },
+
+    async capture_upload({ session_id, file_id, content_type, size_bytes, was_open }) {
+      const orgId = await orgOf(session_id);
+      const waiting = await inOrg(parts, orgId, async (call) => {
+        const session = mine(await readSession(call, session_id), everStarted);
+        // Whoever stopped the session stopped the scene in the middle of it.
+        if (was_open && session.ends_as !== 'finished') return null;
+        return (await waitingCapture(call, session_id, file_id)) ?? null;
+      });
+      if (waiting === null || waiting.content_type !== content_type) {
+        return { may: false, why: 'Nobody waits for this file any more' };
+      }
+      const expires_at = new Date(clock.now().getTime() + uploadLastsSeconds * 1000).toISOString();
+      const to = { content_type, size_bytes, lasts_seconds: uploadLastsSeconds };
+      return { may: true, link: await ports.files.uploadLink(waiting.r2_key, to), expires_at };
+    },
+
+    async capture_stored({ session_id, file_id, size_bytes }) {
+      await within(session_id, async (call) => {
+        mine(await readSession(call, session_id), everStarted);
+        const said = { session_id, file_id, size_bytes };
+        if (!(await keepCapture(call, machines, ports.files, said))) {
+          throw new FaultError('failed', 'The file is not in the store as it was announced');
+        }
+      });
+      return {};
     },
 
     closed: ({ session_id, profile_lost, recording }) =>

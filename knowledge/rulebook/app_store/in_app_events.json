@@ -1,0 +1,48 @@
+{
+  "network": "app_store",
+  "community": "in_app_events",
+  "name": "App Store in-app events",
+  "url": "https://developer.apple.com/app-store/in-app-events/",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "An event lasts up to 31 days and may be promoted up to 14 days before it starts.",
+      "source_url": "https://developer.apple.com/app-store/in-app-events/"
+    },
+    {
+      "text": "Name of 30 characters, short description of 50, long description of 120.",
+      "source_url": "https://developer.apple.com/app-store/in-app-events/"
+    },
+    {
+      "text": "Up to 10 events published and 15 approved at one time. Each is reviewed.",
+      "source_url": "https://developer.apple.com/app-store/in-app-events/"
+    },
+    {
+      "text": "Only for apps on iPhone and iPad.",
+      "source_url": "https://developer.apple.com/app-store/in-app-events/"
+    }
+  ],
+  "works_there": "A challenge, a premiere or a large update with a beginning and an end.",
+  "gets_removed": "A lasting feature, or a price, sold as an event.",
+  "fields": {
+    "name": {
+      "characters_most": 30
+    },
+    "short_description": {
+      "characters_most": 50
+    },
+    "long_description": {
+      "characters_most": 120
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "On LinkedIn 28.5% of requests are accepted, and 10.4% of messages get an answer",
+  "summary": "Three messages did better than five or more. HR people answer most. The numbers come from sellers of LinkedIn tools.",
+  "statement": "A vendor counted 13.2 million requests from May 2025 to April 2026: 28.5% were accepted and 10.4% of the messages answered. Campaigns with three messages had 9.8% replies, those with five or more 5.0%. An agency found the highest rate among HR and talent roles, at 10.9%. LinkedIn forbids tools that it has not authorized, so these requests are made by hand here.",
+  "works_when": "The person writes to a few people a day whom the product fits.",
+  "fails_when": "A tool sends requests from the person's account. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People accept and some of them talk.",
+  "mechanism_check": "Requests accepted and answers per 20 people.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://belkins.io/blog/linkedin-outreach-study",
+      "publisher": "Belkins",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-29",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "HR and talent roles replied most (10.9%)"
+    },
+    {
+      "url": "https://expandi.io/state-of-linkedin-outreach-h2-2026/",
+      "publisher": "Expandi",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "28.5% of requests accepted; 10.4% of messages get a reply"
+    }
+  ]
+}

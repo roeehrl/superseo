@@ -1,0 +1,38 @@
+{
+  "network": "console",
+  "community": null,
+  "name": "Console",
+  "url": "https://console.dev",
+  "hosts": ["console.dev"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Tools whose main users are developers, with a sign-up one can do alone, that are maintained.",
+      "source_url": "https://console.dev/selection-criteria"
+    },
+    {
+      "text": "“Does it have good documentation?”",
+      "source_url": "https://console.dev/selection-criteria"
+    },
+    {
+      "text": "“We do not do sponsored reviews.”",
+      "source_url": "https://console.dev/selection-criteria"
+    },
+    {
+      "text": "By email, to the address on that page.",
+      "source_url": "https://console.dev/selection-criteria"
+    }
+  ],
+  "works_there": "A tool for developers with good documentation that can be tried at once.",
+  "gets_removed": "Products with a sales call before the first use.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

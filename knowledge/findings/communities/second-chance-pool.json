@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Hacker News gives some overlooked posts a second chance by hand",
+  "summary": "Moderators pick posts and put them once more on the lower front page, or write to the author and ask for a repost. An address in the profile is needed for that.",
+  "statement": "The moderators of Hacker News choose overlooked posts by hand, and software then sets one of them on the lower part of the front page. For older posts they write to the author and invite a repost. Suggestions can be mailed to them. The FAQ also allows a small number of reposts when a story had no real attention for about a year. Deleting and posting again is not allowed.",
+  "works_when": "The profile shows an address, and one polite note goes to the moderators.",
+  "fails_when": "The post is deleted and sent again the next day.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A good post that was missed gets its readers.",
+  "mechanism_check": "The profile has an address before the launch.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://news.ycombinator.com/item?id=26998308",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": "2021-04-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Of course it's manual\""
+    },
+    {
+      "url": "https://news.ycombinator.com/newsfaq.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"If a story has not had significant attention in the last year or so, a small number of reposts is ok\""
+    }
+  ]
+}

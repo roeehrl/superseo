@@ -9,6 +9,8 @@ import {
   change,
   cloudKey,
   createBrowserApp,
+  failsAtTheEnd,
+  forgetQueued,
   olderCloudKey,
   org_id,
   runnerKey,
@@ -245,12 +247,31 @@ describe('browser.vault_remove', () => {
       runner_id: runner.id,
     });
     expect(await app.as.admin.ok('browser.vault_remove', { vault_entry_id })).toMatchObject({
-      on_runner: 'removed',
+      on_runner: 'being_removed',
     });
+    const told = app.machines.told.length;
+    expect(await forgetQueued(app)).toEqual(['removed']);
+    expect(app.machines.told).toHaveLength(told + 1);
     expect(app.machines.told.at(-1)).toEqual({
       runner_id: runner.id,
       message: { kind: 'vault_remove', vault_entry_id },
     });
+  });
+
+  it('leaves the secret where it is when the removal fails at its end', async () => {
+    const runner = await buildRunnerNow(app);
+    const { id: vault_entry_id } = await buildVaultEntry(app.build, {
+      org_id,
+      account_id: await newAccount(),
+      runner_id: runner.id,
+    });
+    const told = app.machines.told.length;
+    await failsAtTheEnd(app, 'browser.vault_remove', () =>
+      app.as.admin.call('browser.vault_remove', { vault_entry_id }, { confirm: true }),
+    );
+    expect(await forgetQueued(app)).toEqual(['stays']);
+    expect(app.machines.told).toHaveLength(told);
+    expect(await app.find('vault_entries', vault_entry_id)).toBeDefined();
   });
 
   it('says that a revoked runner is out of reach', async () => {

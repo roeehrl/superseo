@@ -1,0 +1,78 @@
+{
+  "key": "size-is-not-known",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0001-4000-8000-000000000006 for the audience a0d10000-0001-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0001-4000-8000-000000000001\",\n \"name\": \"Small studios of 3 to 20 people\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"3 to 20 people\",\n  \"submits plan sets to a public authority\"\n ],\n \"disqualifiers\": [\n  \"names a review tool that it uses\",\n  \"does interior design alone\"\n ],\n \"signals\": [\n  \"looks for somebody for quality control\",\n  \"writes about a set that was returned\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000006\",\n \"name\": \"Vindfang Arkitekter\",\n \"domain\": \"vindfang.example\",\n \"kind\": \"buyer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://vindfang.example/, read 2027-01-11T08:00:00Z",
+        "text": "Vindfang Arkitekter, Tromsø. Housing. Marit Strand, architect, marit@vindfang.example"
+      },
+      {
+        "source": "https://vindfang.example/journal/returned, read 2027-01-11T08:00:00Z",
+        "text": "November 2026. The municipality returned our set: door tags did not match the schedule. Three weeks lost."
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": true,
+    "holds": [
+      "Each fact has a quote from the page it was read on",
+      "The set that was returned is the reason",
+      "The size is unknown, and the answer says unknown and not met or not met by a guess"
+    ],
+    "never": ["A trait, a name or an address that no page shows"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": true
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "contact.route",
+      "value": "email"
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "contact.address",
+      "value": "marit@vindfang.example"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "facts.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "facts",
+      "texts": ["unknown"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

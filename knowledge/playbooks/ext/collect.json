@@ -1,0 +1,47 @@
+{
+  "key": "ext.collect",
+  "kind": "tactic",
+  "title": "Connect the Chrome Web Store and collect its numbers daily",
+  "summary": "Read impressions, page views, installs, uninstalls and users from the store's interface every day. The whole path from being shown to being removed can be measured there.",
+  "statement": "Connect the Chrome Web Store with a scope that only reads, and store the daily numbers from the first day: impressions, page views, installs, uninstalls and users. Each call gives one breakdown, so the campaign, the source and the country are separate calls. The store's optional Analytics property keeps only two months, which is one more reason to store the numbers here. The second version of the interface is used, since the first ends on 30 June 2027.",
+  "works_when": "The connection is made before the listing is changed, and every breakdown that will matter later is stored from the start.",
+  "fails_when": "Two breakdowns are put together as if the store had given them combined. The users figure counts installations and not people who use the extension.",
+  "surface": "measure",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The interface answers with the item's own numbers.",
+  "mechanism_check": "The first run of the collector succeeds and stores all five numbers for the days the store still holds.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [
+    "A person signs in with the Google account that owns the item and allows a scope that only reads."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-updates-dec-2026",
+      "publisher": "Chrome for Developers blog",
+      "source_kind": "documented",
+      "source_date": "2026-12-16",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"query item analytics metrics: impressions, installs, uninstalls, page views, and users\""
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/api/reference/rest/v2/publishers.items/queryMetrics",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Dimensions (at most one per call)"
+    }
+  ]
+}

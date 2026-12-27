@@ -3,7 +3,7 @@
  * route. Chapter 24 section 7, chapter 19 sections 7 and 8, chapter 21 section 6.
  */
 import { emailPacing, guardrailCheck } from '@superseo/api-contract/manifest/guardrails';
-import { type StandingKind, standingKinds } from '@superseo/api-contract/manifest/standing-kinds';
+import type { StandingKind } from '@superseo/api-contract/manifest/standing-kinds';
 import { type MainData, type MainInput, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { releasePayloadSchema } from '@superseo/api-contract/ops/main/approval';
 import type { ActsOn, ApprovedItem, ReleaseItem } from '@superseo/api-contract/ports';
@@ -16,9 +16,10 @@ import { zoneOf } from '../release/slots.ts';
 import { momentOf } from '../release/zone.ts';
 import { assertAccount, isPromotional } from '../tasks_drafts/create.ts';
 import { type DraftView, draftOfVersion, findDraft } from '../tasks_drafts/drafts.ts';
+import { recordOf, type Shape, standingKindOf } from './kinds.ts';
 
 export type TextPayload = z.output<typeof releasePayloadSchema>;
-type Route = TextPayload['route'];
+type Route = Shape['route'];
 type Input = MainInput<'approval.request'>;
 
 /** What is asked for, by its ids alone: the release job builds the payload again from it. */
@@ -41,40 +42,6 @@ async function readTask(ctx: ReadContext, id: string | null) {
   return task ?? null;
 }
 type Task = Awaited<ReturnType<typeof readTask>>;
-
-/** The records by which a scope is held against a text that is no post. Chapter 28 section 2.2. */
-const namedRecords: readonly string[] = ['store_review', 'store_listing', 'venue_listing'];
-const recordOf = (task: Task) =>
-  task?.record_kind != null && task.record_id !== null && namedRecords.includes(task.record_kind)
-    ? { kind: task.record_kind, id: task.record_id }
-    : null;
-
-const byTask = (task: Task, keys: readonly StandingKind[]): StandingKind | null =>
-  standingKinds.find(
-    ({ key, task_kinds }) =>
-      keys.includes(key) && task !== null && (task_kinds as readonly string[]).includes(task.kind),
-  )?.key ?? null;
-
-interface Shape {
-  readonly draft: DraftView;
-  readonly task: Task;
-  readonly place: Place;
-  readonly route: Route;
-}
-
-/** The kind of standing approval that could cover it. Null: none ever does. Chapter 28 section 2.2. */
-function standingKindOf({ draft, task, place, route }: Shape): StandingKind | null {
-  if (route === 'pull_request') return null;
-  const named = byTask(task, ['review_reply', 'listing_change']);
-  if (named !== null) return named === 'review_reply' && route === 'browser' ? null : named;
-  if (route === 'browser') {
-    return place.directory_kind !== null
-      ? byTask(task, ['directory_form'])
-      : (byTask(task, ['browser_post']) ?? (task === null ? 'browser_post' : null));
-  }
-  if (task !== null) return byTask(task, ['post_api', 'reply_api']);
-  return draft.answers_url === null ? 'post_api' : 'reply_api';
-}
 
 function actionOf(shape: Shape, kind: StandingKind | null): TextPayload['action'] {
   if (shape.route === 'pull_request') return 'pull_request';

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A tool page that does not do what it says is spam",
+  "summary": "Google lists misleading functionality among its spam policies. A \"free converter\" that ends in a sign-up form is the plain case.",
+  "statement": "A site that claims to offer a tool or a service and does not provide it breaks the policy on misleading functionality. So a page that is found for a calculator, a converter or a checker has to calculate, convert or check for whoever opens it.",
+  "works_when": "The tool gives its result on the page to a visitor who is not signed in.",
+  "fails_when": "The page collects an address first, or shows a picture of the tool and a button to buy.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The tool works.",
+  "mechanism_check": "A test input gives the right result on the live page without an account.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/essentials/spam-policies",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"misleading functionality\" (sites that claim a tool or service they do not provide)"
+    }
+  ]
+}

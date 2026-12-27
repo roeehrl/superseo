@@ -1,0 +1,58 @@
+{
+  "key": "oss.lists",
+  "kind": "tactic",
+  "title": "Submit to curated lists in the order the project's age allows",
+  "summary": "Lists have an age gate: 30 days for the main awesome list, 4 months for awesome-selfhosted, a year for r/opensource. All of them refuse text written by a machine.",
+  "statement": "Set each list on the calendar by its gate: 30 days for the main awesome list, 4 months after the first release for awesome-selfhosted, a year for r/opensource. The person reads the list's rules, opens the pull request or the post in their own words, and does what the list asks of those who submit, such as reviewing other requests. The awesome list does not take pull requests that are fully made by AI, and awesome-selfhosted bans whoever sends such text.",
+  "works_when": "The project is maintained, documented and older than the gate, and it fits the section it is put into.",
+  "fails_when": "It is submitted a week too early, or with a generated text. The rules of r/opensource are known from the press: it also shuts out projects meant for AI and those with one maintainer.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "brief_only",
+  "mechanism": "The entry is merged into the list.",
+  "mechanism_check": "The pull request is read back as merged within the list's own waiting time. `github.referrers` shows the list in the 14 days after.",
+  "effort_minutes": 15,
+  "lead_time_days": 30,
+  "gates": [
+    "The project's age is over the gate of the list.",
+    "The licence is open where the list asks for one.",
+    "The person opens the pull request in their own words."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/awesome-selfhosted/awesome-selfhosted-data/master/CONTRIBUTING.md",
+      "publisher": "awesome-selfhosted",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Machine/LLM-generated contributions are not allowed and will result in a ban\""
+    },
+    {
+      "url": "https://raw.githubusercontent.com/sindresorhus/awesome/main/pull_request_template.md",
+      "publisher": "The awesome list",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Fully AI-generated pull requests are not accepted\""
+    },
+    {
+      "url": "https://www.linux-magazine.com/Online/News/r-opensource-Bans-AI-Assisted-and-AI-Related-Projects",
+      "publisher": "Linux Magazine",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-30",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "projects must be at least one year old, actively maintained"
+    }
+  ]
+}

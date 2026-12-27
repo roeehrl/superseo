@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Apple's keyword field is 100 characters, and repeated words waste it",
+  "summary": "The field holds 100 characters with commas and no spaces. The name of the app and of the company are searched already, plurals count as duplicates, and names of competitors are not allowed.",
+  "statement": "The keyword field takes 100 characters in all, separated by commas without spaces. Words of the name, the subtitle and the category are matched already, plurals count as duplicates, and competitors' names, trademarks and words such as \"app\" are to be left out. One reference page words the limit as 100 bytes, so a language with accents or another script can have less room.",
+  "works_when": "Every word in the field appears nowhere else in the listing.",
+  "fails_when": "The field repeats the title or holds the name of a rival, which can lead to a rejection.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Each word opens searches that no other field covers.",
+  "mechanism_check": "The field is read back in App Store Connect and shares no word with the name, the subtitle or the category.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/search/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"limited to 100 characters total, with terms separated by commas and no spaces\""
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Your app is searchable by app name and company name, so you shouldn't duplicate these values in the keyword list.\""
+    }
+  ]
+}

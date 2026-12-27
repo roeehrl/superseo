@@ -494,8 +494,11 @@ describe('a job that closed its record when it gave up', () => {
       .filter((file) => file.endsWith('.ts'))
       .filter((file) => /^\s+(async )?gaveUp\b/m.test(readFileSync(new URL(file, folder), 'utf8')))
       .map((file) => file.slice(0, -'.ts'.length));
+    // A kind that is unbuilt has no file to look into, and no release starts with one.
+    const unbuilt: string[] = JSON.parse(readFileSync(new URL('unbuilt.generated.json', folder), 'utf8'));
     const listed = jobManifest.map(({ key }) => key).filter((key) => insteadOfRetry(key) !== null);
-    expect([...listed, ...retriedAfterGivingUp].sort()).toEqual(closing.sort());
+    const built = [...listed, ...retriedAfterGivingUp].filter((key) => !unbuilt.includes(key));
+    expect(built.sort()).toEqual(closing.sort());
   });
 });
 

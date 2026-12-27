@@ -1,0 +1,48 @@
+{
+  "key": "b2b.threads",
+  "kind": "tactic",
+  "title": "Answer existing questions in the buyers' communities",
+  "summary": "Answer questions that are already open, from a personal account that says who it works for. Nearly all of these communities ban or ration promotion.",
+  "statement": "The person joins the communities of the buyers' trade under their own name and says where they work. They answer questions that others asked, mostly without naming the product. Where a weekly thread for vendors exists, announcements go there. Before any other announcement the moderators are asked. One such community states that it allows no pitching or promoting, and counts a request for feedback on a product as promotion.",
+  "works_when": "The answers help for months before the product is ever mentioned, and it is mentioned only where it answers the question.",
+  "fails_when": "A new thread asks \"what do you think of our product\", or an answer only points to a link. It is removed, and the account is warned.",
+  "surface": "communities",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "by_hand",
+  "text_tier": "assisted_draft",
+  "mechanism": "The answer is live and stays.",
+  "mechanism_check": "`placement.live` after 2 days, so that a removal is seen. `placement.visits` within 14 days where the answer holds a link.",
+  "effort_minutes": 5,
+  "lead_time_days": null,
+  "gates": [
+    "The account has a history in that community. It takes months.",
+    "The community's own rules, read on the day, allow it."
+  ],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dupple.com/learn/best-subreddits-to-promote-saas",
+      "publisher": "Dupple",
+      "source_kind": "vendor_published",
+      "source_date": "2026-12-07",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "take part for weeks before any self-promotion, answer without links, disclose affiliation"
+    },
+    {
+      "url": "https://help.thetechtribe.com/support/solutions/articles/48001226523-i-m-a-vendor-can-i-post-in-the-community-",
+      "publisher": "The Tech Tribe",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"we don't allow any pitching or promoting\""
+    }
+  ]
+}

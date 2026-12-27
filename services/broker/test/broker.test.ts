@@ -26,10 +26,12 @@ import {
 } from '@superseo/browser-protocol';
 import { buildApproval, buildDraft } from '@superseo/testing/builders/draft';
 import { buildTask } from '@superseo/testing/builders/plans';
-import { buildProduct } from '@superseo/testing/builders/product';
+import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
+import { buildCaptureScript } from '@superseo/testing/builders/stores_oss';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { sessionOf } from '@superseo/testing/world';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { forgetQueued } from '../../api/test/routes/main/browser/world.ts';
 import { type Broker, type BrokerParts, createBroker } from '../src/broker.ts';
 import { createLog } from '../src/log.ts';
 import { createCloudPlace } from '../src/place/cloud.ts';
@@ -215,7 +217,7 @@ describe('the API, the broker and a page', () => {
   });
 
   it('lets a person sign in through the live view, saves it, and is signed in the next time', async () => {
-    const { volume } = await start();
+    const { broker, volume, work } = await start();
     const { app } = live;
     const { venue, product } = await forum();
     const account = await buildAccount(app.build, { org_id, venue_id: venue.id });
@@ -266,13 +268,15 @@ describe('the API, the broker and a page', () => {
     await live.port.wake(org_id);
     viewer.close(1000, 'left');
     await inState(id, 'finished');
-    const { profile_id } = (await session(id)) ?? {};
-    expect(await app.find('browser_profiles', profile_id as string)).toMatchObject({
-      state: 'ready',
-      place: 'cloud',
-      revision: 1,
-    });
-    expect(readdirSync(join(volume, org_id))).toEqual([`${profile_id}.profile`]);
+    const { profile_id, end_reason } = (await session(id)) ?? {};
+    expect(end_reason, 'the hand-off was all that it was for').toBe('goal_met');
+    const profile = await app.find('browser_profiles', profile_id as string);
+    expect(profile).toMatchObject({ state: 'ready', place: 'cloud', revision: 1 });
+    // The file lies where the row says, and holds nothing that can be read.
+    const file = join(volume, `${profile?.file_key}.profile`);
+    expect(readdirSync(join(volume, org_id)).map((name) => join(volume, org_id, name))).toEqual([file]);
+    expect(readFileSync(file, 'latin1')).not.toMatch(/forum\.example|sid/);
+    await until(() => broker.sessionCount === 0 && readdirSync(work).length === 0, 'It is not closed');
     expect(logged.join('\n') + JSON.stringify(await app.events())).not.toContain('hunter2');
 
     const task = await buildTask(app.build, {
@@ -293,6 +297,55 @@ describe('the API, the broker and a page', () => {
     await live.port.wake(org_id);
     await inState(next.id, 'stopped');
     expect(await app.find('browser_profiles', profile_id as string)).toMatchObject({ revision: 2 });
+  });
+});
+
+describe('a scene of a capture plan', () => {
+  it('is recorded in each language, and its files are ready when the session is over', async () => {
+    await start();
+    const { app } = live;
+    const { id: product_id } = await buildProduct(app.build, { org_id });
+    const address = 'https://demo.example/new';
+    const demo = await buildProductSource(app.build, {
+      org_id,
+      product_id,
+      kind: 'site',
+      is_demo: true,
+      url: address,
+    });
+    const script = await buildCaptureScript(app.build, {
+      org_id,
+      product_id,
+      demo_source_id: demo.id,
+      steps: JSON.stringify([{ text: 'Open the form', still: true }]) as never,
+      sizes: JSON.stringify([
+        { kind: 'screenshot', store: 'google_play', width_px: 1080, height_px: 1920 },
+      ]) as never,
+      languages: ['en-US', 'de-DE', 'fr-FR'],
+    });
+    const { session_id, files } = await app.as.member.ok('asset.capture_start', {
+      capture_script_id: script.id,
+    });
+    await live.port.wake(org_id);
+    await inState(session_id, 'running');
+    const operator = app.platformAgent('operator', { productId: product_id });
+    // The Operator works two of the three languages, and closes.
+    await operator.ok('browser.read', { session_id, url: address });
+    await operator.ok('browser.read', { session_id, url: address });
+    const fileOf = (at: number) => app.find('files', files[at]?.file_id as string);
+    await until(async () => (await fileOf(0))?.state === 'ready', 'The first one is not ready');
+    await operator.ok('browser.session_close', { session_id });
+    await live.port.wake(org_id);
+    await inState(session_id, 'finished');
+    const link = await app.fakes.files.files.downloadLink((await fileOf(1))?.r2_key as string, {
+      name: 'a.png',
+      lasts_seconds: 60,
+    });
+    const png = Buffer.from(await (await app.fakes.files.fetch(link)).arrayBuffer());
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1080, 1920]);
+    expect(await fileOf(1)).toMatchObject({ state: 'ready', size_bytes: png.length });
+    await live.pass(30_000);
+    expect(await fileOf(2)).toMatchObject({ state: 'failed' });
   });
 });
 
@@ -350,13 +403,14 @@ describe('what goes wrong', () => {
     const reset = async (profile_id: string) => {
       await signInAgain(live);
       await live.app.as.admin.ok('browser.profile_reset', { profile_id });
+      return forgetQueued(live.app);
     };
     const { broker, ended } = await start({ volume });
-    await reset(first.id);
+    expect(await reset(first.id)).toEqual(['removed']);
     expect([first, second, kept].map(({ file }) => existsSync(file))).toEqual([false, true, true]);
     await broker.stop(0);
     await ended;
-    await reset(second.id);
+    expect(await reset(second.id)).toEqual(['when_back']);
     await start({ volume });
     await until(() => !existsSync(second.file), 'The file stands there still');
     expect(existsSync(kept.file)).toBe(true);

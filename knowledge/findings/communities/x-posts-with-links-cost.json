@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A post with a link costs 13 times as much through X's API",
+  "summary": "X charges 0.015 dollars for a post and 0.20 dollars for one with an address in it. Reading a post costs 0.005.",
+  "statement": "X's API is paid for by use: half a cent for each post read, one and a half cents for a post written, and 20 cents for a post that holds an address. The price list shows no free plan. For a few posts a week it hardly matters. For listening, the number of posts read is what costs, so searches are narrow and have a budget.",
+  "works_when": "Searches name the exact problem, and the monthly budget has a limit.",
+  "fails_when": "A broad word is searched every hour.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Listening costs what was planned.",
+  "mechanism_check": "The month's spending on X against its budget.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.x.com/x-api/getting-started/pricing",
+      "publisher": "X Developer Platform",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "$0.20 per post with a URL"
+    }
+  ]
+}

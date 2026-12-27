@@ -1,0 +1,45 @@
+{
+  "key": "ext.slots",
+  "kind": "tactic",
+  "title": "Plan around two extension slots",
+  "summary": "A new publisher may have two extensions in the store. Plan the products for that, with no \"lite\" and \"pro\" pair.",
+  "statement": "Since August 2026 each publisher has a limit, two items by default, which grows with the quality and the use of what is published. Decide which two extensions deserve the places. A free and a paid edition live in one item, with the paid features switched on inside it. Several near-equal items from one developer count as spam under the store's policy.",
+  "works_when": "The decision is made before a second item is built.",
+  "fails_when": "Three small extensions are planned at once, or a copy is published under another account. Related accounts can be suspended together.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The plan names at most as many items as the publisher has places for.",
+  "mechanism_check": "The number of items planned is compared with the limit that the dashboard shows before each new item.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": ["The publisher is new to the store."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/blog/cws-review-updates-2026",
+      "publisher": "Chrome for Developers blog",
+      "source_kind": "documented",
+      "source_date": "2026-08-20",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a default of \"two extension slots\", raised according to quality and usage of published extensions"
+    },
+    {
+      "url": "https://developer.chrome.com/docs/webstore/program-policies/policies",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "duplicate extensions from one developer or affiliates (spam)"
+    }
+  ]
+}

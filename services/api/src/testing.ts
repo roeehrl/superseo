@@ -272,7 +272,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const redis = new Redis(redisUrl, { lazyConnect: true, keyPrefix: `${database.name}:` });
   try {
     const { build } = await seedWorld(database.owner, clock);
-    await runSeeds({ connectionString: database.url, clock });
+    // Without the day-one data: a test makes the places, the knowledge and the suites it speaks of.
+    await runSeeds({ connectionString: database.url, clock, before: 60 });
     const fakes: TestFakes = {
       ...createFakePorts({ clock, ids }),
       providers: {

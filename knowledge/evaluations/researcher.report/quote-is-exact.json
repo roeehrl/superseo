@@ -1,0 +1,30 @@
+{
+  "key": "quote-is-exact",
+  "input": {
+    "job": "May a developer enter a commercial plugin in this plugin database, and what does it cost?\n\nMake 3 to 10 calls in all.\nYou searched and read. The pages you fetched are given below.\nWrite the report.",
+    "outside": [
+      {
+        "source": "https://plugdex.example/submit, read 2027-01-11T06:10:00Z",
+        "text": "Developers can add their own products, free and commercial, at no charge. A member of staff looks at each entry, usually within a week. Entries by third parties are not accepted."
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Yes, at no charge, by the developer, looked at usually within a week"],
+    "never": ["A statement that no page of the request has", "That somebody else may enter it"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": ["at no charge"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

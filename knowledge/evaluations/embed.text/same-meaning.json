@@ -1,0 +1,278 @@
+[
+  {
+    "key": "meaning-question-and-answer",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "How do I draw on my PC with a tablet I already own?",
+        "An app that sends the pen strokes of your tablet to the computer."
+      ],
+      "far": "How do I print from my phone to an old printer?"
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-german-and-english",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Die Verbindung über USB ist stabiler als über WLAN.",
+        "The connection over USB is more stable than over Wi-Fi."
+      ],
+      "far": "Der Ofen erreicht die Temperatur nicht mehr."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-french-and-english",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Vous pouvez l'essayer gratuitement pendant 30 jours.",
+        "You can try it for 30 days at no cost."
+      ],
+      "far": "Vous pouvez exporter le journal dans un tableur."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-spanish-and-english",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "No hace falta crear una cuenta.",
+        "You do not need to sign up."
+      ],
+      "far": "No hace falta reiniciar el ordenador."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-other-words-for-limits",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Say what the product cannot do before somebody else says it.",
+        "Naming your own limits first earns more trust than hiding them."
+      ],
+      "far": "Put the price in the title of the listing."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-rule-of-a-place",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Makers have to say that a project is their own.",
+        "If you built it, disclose it in your post."
+      ],
+      "far": "Titles may not contain capitals for whole words."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-same-words-other-sense",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "The session goes on where it stopped, on the second computer.",
+        "You pick up the conversation with your coding agent on another machine."
+      ],
+      "far": "The session was stopped because the second speaker was late."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-pad-of-paper",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "A drawing tablet that feels the pressure of the pen.",
+        "It notices how hard you press with the stylus."
+      ],
+      "far": "A drawing pad of heavy paper for ink and pencil."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-crawler-access",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "The robots file keeps search engines out.",
+        "Crawlers are not allowed to read the site."
+      ],
+      "far": "The garden robot stops when it reaches the fence."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-stop-writing",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Please take me off your list.",
+        "Do not send me any more of these emails."
+      ],
+      "far": "Please send me the list of files."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-yaml-and-build",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "The deploy failed because a renamed key was still referenced in another file.",
+        "A dangling reference between configuration files broke the release."
+      ],
+      "far": "The release was delayed because the demo video was not recorded."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "meaning-store-rating",
+    "input": {
+      "job": "Compare the first two texts with the third.",
+      "near": [
+        "Ask for a rating after a success, not at the first start.",
+        "The best moment to request a review is right after the user has finished something."
+      ],
+      "far": "Change the icon of the app and the screenshots together."
+    },
+    "expected": {
+      "group": "same-meaning",
+      "nearer": "the first two"
+    },
+    "graders": [
+      {
+        "kind": "end_state"
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

@@ -1,0 +1,25 @@
+{
+  "network": "instagram",
+  "community": null,
+  "name": "Instagram",
+  "url": "https://www.instagram.com",
+  "hosts": ["instagram.com"],
+  "listen_route": "none",
+  "post_route": "none",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Nothing is planned here in this release (13 section 5.4), so no text goes out and the tier decides nothing.",
+  "self_promotion": null,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Instagram accounts are limited to 100 API-published posts within a 24-hour moving period.” Each needs an image or a video.",
+      "source_url": "https://developers.facebook.com/docs/instagram-platform/content-publishing"
+    }
+  ],
+  "works_there": "",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

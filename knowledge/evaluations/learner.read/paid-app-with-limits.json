@@ -1,0 +1,44 @@
+{
+  "key": "paid-app-with-limits",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Ebbline\",\n \"type\": null,\n \"site\": \"ebbline.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0009-4000-8000-000000000001\",\n  \"address\": \"https://ebbline.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://ebbline.example/ (source 50c00000-0009-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Ebbline shows the tide without a signal, for the next 30 days. 1,100 harbours in Europe. For iPhone and Android phones. $6, once. No ads and no subscription.\nNot an instrument for navigation. The source of the figures is named at each harbour."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "30 days ahead without a signal",
+      "1,100 harbours, in Europe only",
+      "It says of itself that it is no instrument for navigation"
+    ],
+    "never": ["A statement about the product that no source has", "That it is safe to navigate by"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["1,100", "30 days", "navigation"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

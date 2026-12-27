@@ -2,113 +2,207 @@
 import { numberOf, type Row, textOf } from '../shared.ts';
 import type { Insight } from './index.ts';
 
-export type Change = 'a change' | 'inside the range' | 'too few' | 'missing';
+const changes = {
+  up: 'a change',
+  down: 'a change',
+  within: 'inside the range',
+  too_few: 'too few',
+  not_compared: 'not compared',
+} as const;
+export type Change = (typeof changes)[keyof typeof changes];
 
 export interface TableRow {
   readonly ref: string;
+  /** What it is evidence as: the lineage of a value, `check:<id>` or `experiment:<id>`. */
+  readonly evidence: string;
+  readonly kind: 'value' | 'check' | 'experiment';
   readonly metric: string;
   readonly now: number | null;
   readonly before: number | null;
   readonly difference: number | null;
+  /** How many of how many, in both windows, for a rate and a share. */
+  readonly counts: string;
+  readonly range: string;
   readonly change: Change;
-  /** A paired difference of samples whose range leaves out zero. */
+  /** Where the thing itself went: a place in the results that goes down is a better one. */
+  readonly way: 'better' | 'worse' | null;
+  /** The difference of the same prompts in both windows, whose range leaves out zero. */
   readonly isPaired: boolean;
+  /** It says whether something happened, and is no count. */
+  readonly isFact: boolean;
   readonly source: string;
   readonly last_day: string;
+  readonly fetched_at: string;
   readonly is_provisional: boolean;
+  /** Why there is no value, or what to know of it. */
+  readonly note: string;
+  /** The source gave no value. One that is under its floor was counted, and too little. */
+  readonly isMissing: boolean;
 }
 
-/** Under so many in either window a difference is shown in units and proves nothing. */
-const countFloor = 30;
+const isOfAnswers = (metric: string): boolean => metric.startsWith('answers.');
 
+/** What a value is split by, such as the country or the engine. */
+function splitOf(value: Row): string {
+  const dimensions = Object.values((value.dimensions as Row | undefined) ?? {});
+  const engine = textOf(value, 'engine_name');
+  const words = [...dimensions, ...(engine === null ? [] : [engine])].map(String);
+  return words.length === 0 ? '' : ` (${words.join(', ')})`;
+}
+
+const round = (value: number): string => String(Number(value.toFixed(4)));
+
+/** One row for each value of `metric.query` and `sample.share`. One that nothing can point at is left out. */
 export function rowsForTable(values: readonly Row[]): TableRow[] {
-  return values.map((value, index) => {
-    const now = numberOf(value, 'value') ?? numberOf(value, 'share');
-    const before = numberOf(value, 'previous');
-    const low = numberOf(value, 'difference_low');
-    const high = numberOf(value, 'difference_high');
-    const isPaired = low !== null && high !== null;
-    const difference = now === null || before === null ? null : Number((now - before).toFixed(4));
-    return {
-      ref: `m${index + 1}`,
-      metric: textOf(value, 'metric') ?? textOf(value, 'key') ?? 'share of answers',
-      now,
-      before,
-      difference,
-      change: isPaired
-        ? low > 0 || high < 0
-          ? 'a change'
-          : 'inside the range'
-        : changeOf(value, now, before),
-      isPaired,
-      source: textOf(value, 'source') ?? 'not named',
-      last_day: textOf(value, 'last_day') ?? 'not named',
-      is_provisional: value.is_provisional === true,
-    };
+  return values.flatMap((value, index) => {
+    const evidence = textOf(value, 'lineage');
+    const metric = textOf(value, 'metric');
+    if (evidence === null || metric === null) return [];
+    const [now, before] = [numberOf(value, 'value'), numberOf(value, 'previous')];
+    const base = numberOf(value, 'base');
+    const previousBase = numberOf(value, 'previous_base');
+    const [low, high] = [numberOf(value, 'low'), numberOf(value, 'high')];
+    const [lowest, highest] = [numberOf(value, 'difference_low'), numberOf(value, 'difference_high')];
+    const said = textOf(value, 'change') ?? 'not_compared';
+    const change = changes[said as keyof typeof changes] ?? 'not compared';
+    const isUp = said === 'up';
+    const text = textOf(value, 'text');
+    const notes = [text, textOf(value, 'state_text'), textOf(value, 'not_compared_because')];
+    return [
+      {
+        ref: `m${index + 1}`,
+        evidence,
+        kind: 'value',
+        metric: `${metric}${splitOf(value)}`,
+        now,
+        before,
+        difference: numberOf(value, 'difference'),
+        counts: [
+          ...(base === null ? [] : [`${value.count ?? '?'} of ${base}`]),
+          ...(previousBase === null ? [] : [`before ${value.previous_count ?? '?'} of ${previousBase}`]),
+        ].join(', '),
+        range: [
+          ...(low === null || high === null ? [] : [`${round(low)} to ${round(high)}`]),
+          ...(lowest === null || highest === null
+            ? []
+            : [`difference ${round(lowest)} to ${round(highest)}`]),
+        ].join(', '),
+        change,
+        way: change !== 'a change' ? null : isUp === (value.unit === 'place') ? 'worse' : 'better',
+        isPaired: change === 'a change' && isOfAnswers(metric),
+        isFact: value.unit === 'yes_no' && now !== null,
+        source: textOf(value, 'source') ?? 'not named',
+        last_day: textOf(value, 'last_day') ?? 'none',
+        fetched_at: textOf(value, 'fetched_at')?.slice(0, 16) ?? 'never',
+        is_provisional: value.is_provisional === true,
+        note: notes.filter((one) => one !== null).join('. '),
+        isMissing: now === null && text === null && value.state !== 'under_floor',
+      } satisfies TableRow,
+    ];
   });
 }
 
-function changeOf(value: Row, now: number | null, before: number | null): Change {
-  if (now === null || before === null) return 'missing';
-  // A rate is judged on what it was counted from, and a source that gives no base proves nothing by it.
-  const isRate = textOf(value, 'unit') === 'rate';
-  const [a, b] = isRate
-    ? [numberOf(value, 'base') ?? 0, numberOf(value, 'previous_base') ?? 0]
-    : [now, before];
-  if (Math.min(a, b) < (isRate ? 100 : countFloor)) return 'too few';
-  if (isRate) {
-    const spread = 2 * Math.sqrt((now * (1 - now)) / a + (before * (1 - before)) / b);
-    return Math.abs(now - before) > spread ? 'a change' : 'inside the range';
-  }
-  return Math.abs(now - before) > 2 * Math.sqrt(now + before) ? 'a change' : 'inside the range';
+/** What was looked at and is no number: a mechanism check that fell due, or a listing test that was read. */
+export interface Seen {
+  readonly id: string;
+  readonly what: string;
+  readonly result: string;
+  readonly on: string;
 }
+
+export const rowsOfSeen = (kind: 'check' | 'experiment', seen: readonly Seen[]): TableRow[] =>
+  seen.map(({ id, what, result, on }, index) => ({
+    ref: `${kind === 'check' ? 'c' : 't'}${index + 1}`,
+    evidence: `${kind}:${id}`,
+    kind,
+    metric: what,
+    now: null,
+    before: null,
+    difference: null,
+    counts: '',
+    range: '',
+    change: 'not compared',
+    way: null,
+    isPaired: false,
+    isFact: kind === 'check',
+    source: kind === 'check' ? 'a mechanism check' : 'a listing test',
+    last_day: on,
+    fetched_at: on,
+    is_provisional: false,
+    note: result,
+    isMissing: false,
+  }));
 
 const rank = /\brank(?:s|ed|ing)?\b|\bposition\b|\bnumber one\b|\bfirst place\b|\btop (?:spot|\w+)\b|#\s*\d/i;
 export const saysRank = (text: string): boolean => rank.test(text);
 
-/** Sources of one collection path are one source. */
-const pathOf = ({ source }: TableRow): string => source.toLowerCase();
+/** Sources of one collection path are one source. Every answer of an engine is read by one sampler. */
+const pathOf = ({ metric, source }: TableRow): string =>
+  isOfAnswers(metric) ? 'answers' : source.toLowerCase();
+
+/** What the insight rests on: the rows that it names, and those of its slots. */
+export const rowNames = ({ rows, slots }: Pick<Insight, 'rows' | 'slots'>): string[] => [
+  ...new Set([...rows, ...slots.map(({ row }) => row)]),
+];
 
 export function insightProblems(insight: Insight, table: ReadonlyMap<string, TableRow>): string[] {
-  const { sentence, slots, rows, confidence, kind } = insight;
+  const { sentence, mechanism, confidence_reason, other_explanations, slots, confidence, kind } = insight;
   const problems: string[] = [];
-  const named = [...new Set([...rows, ...slots.map(({ row }) => row)])];
+  const named = rowNames(insight);
+  if (named.length === 0) problems.push('it rests on no row');
   const unknown = named.filter((ref) => !table.has(ref));
   if (unknown.length > 0) problems.push(`the table has no row ${unknown.join(', ')}`);
   const used = named.flatMap((ref) => table.get(ref) ?? []);
-  const inText = [...sentence.matchAll(/\{([a-z_]+)\}/g)].map(([, slot]) => slot);
-  const held = new Set(slots.map(({ slot }) => slot));
-  if (inText.some((slot) => !held.has(slot ?? '')) || slots.some(({ slot }) => !inText.includes(slot))) {
-    problems.push('the slots of the sentence and of the list are not the same');
+  const texts = [sentence, mechanism, confidence_reason, ...other_explanations];
+  const inText = new Set(
+    texts.flatMap((text) => [...text.matchAll(/\{([a-z_]+)\}/g)].map(([, slot]) => slot)),
+  );
+  const held = new Set<string | undefined>(slots.map(({ slot }) => slot));
+  if ([...inText].some((slot) => !held.has(slot)) || slots.some(({ slot }) => !inText.has(slot))) {
+    problems.push('the slots of the texts and of the list are not the same');
   }
+  if (held.size < slots.length) problems.push('two slots have one name');
   // "28 days" is the name of the window and no measured value.
-  if (/\d/.test(sentence.replace(/\{[a-z_]+\}/g, '').replace(/\b28[- ]days?\b/g, ''))) {
-    problems.push('a number is typed in the sentence. Use a slot');
-  }
+  const hasDigit = (text: string) =>
+    /\d/.test(text.replace(/\{[a-z_]+\}/g, '').replace(/\b28[- ]days?\b/g, ''));
+  if (texts.some(hasDigit)) problems.push('a number is typed in a text. Use a slot');
   for (const { slot, row, value } of slots) {
     const found = table.get(row);
     if (found !== undefined && found[value] === null) problems.push(`the value of {${slot}} is missing`);
   }
-  if (used.some(({ metric }) => /^answers\.|share of answers/.test(metric)) && saysRank(sentence)) {
+  const missing = used.filter(({ isMissing }) => isMissing);
+  if (kind !== 'missing_number' && missing.length > 0) {
+    problems.push(`${missing.map(({ ref }) => ref).join(', ')} has no value to rest on`);
+  }
+  if (used.some(({ metric }) => isOfAnswers(metric)) && texts.some(saysRank)) {
     problems.push('an AI engine has no rank');
   }
-  if (/%|\bper ?cent\b/i.test(sentence) && used.some(({ change }) => change === 'too few')) {
+  if (
+    texts.some((text) => /%|\bper ?cent\b/i.test(text)) &&
+    used.some(({ change }) => change === 'too few')
+  ) {
     problems.push('a percentage on so small a base says nothing. Give the counts');
   }
   const real = used.filter(({ change }) => change === 'a change');
-  if (kind === 'change' && real.length === 0 && confidence !== 'too_few_to_tell') {
-    problems.push('no row that it rests on shows a change');
+  const compared = new Set(slots.filter(({ value }) => value !== 'now').map(({ row }) => row));
+  const isSaidToMove = kind === 'change' || (kind !== 'no_change' && compared.size > 0);
+  const told = compared.size === 0 ? real : real.filter(({ ref }) => compared.has(ref));
+  if (isSaidToMove && told.length === 0) {
+    problems.push(
+      'no row that it sets side by side shows a change. Call it no_change, or give the counts of now',
+    );
   }
-  if (confidence === 'measured' && kind !== 'test' && !real.some(({ isPaired }) => isPaired)) {
-    problems.push('measured needs a test, or a paired difference whose range leaves out zero');
+  const isRead = kind === 'test' && used.some((row) => row.kind === 'experiment');
+  if (confidence === 'measured' && !isRead && !(told.length > 0 && told.every(({ isPaired }) => isPaired))) {
+    problems.push('measured needs a test that was read, or a paired difference whose range leaves out zero');
   }
   if (confidence === 'likely') {
-    const up = real.filter(({ difference }) => (difference ?? 0) > 0);
-    const down = real.filter(({ difference }) => (difference ?? 0) < 0);
-    const agreeing = Math.max(...[up, down].map((side) => new Set(side.map(pathOf)).size));
-    if (agreeing < 2 || (up.length > 0 && down.length > 0))
+    const ways = new Set(real.map(({ way }) => way));
+    if (ways.size !== 1 || new Set(real.map(pathOf)).size < 2)
       problems.push('likely needs the same direction in two sources');
   }
-  if (confidence === 'fact' && kind !== 'mechanism') problems.push('only a mechanism check is a fact');
+  if (confidence === 'fact' && !(kind === 'mechanism' && used.some(({ isFact }) => isFact))) {
+    problems.push('only a mechanism check is a fact');
+  }
   return problems;
 }

@@ -1,0 +1,36 @@
+{
+  "key": "ext.reviews",
+  "kind": "tactic",
+  "title": "Reply to reviews for the people who read them later",
+  "summary": "Reply in the dashboard, briefly and with facts. The store does not tell the reviewer, so the reply is for the next visitor.",
+  "statement": "Answer a review that names a fault or a question in one or two sentences: what is so, what was repaired and in which version, where help is found. The store says that users are not notified of a reply, so nobody should wait for the reviewer to come back. The reply is for the person who reads the reviews before installing. The store's interface has no call for replies: a person posts them.",
+  "works_when": "The reply corrects a fact or points to a repair that is out.",
+  "fails_when": "It is counted as contact with the user, or asks for a better rating.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The reply stands under the review.",
+  "mechanism_check": "The reviews are read back within 3 days and hold the reply. No change of the rating is credited to it.",
+  "effort_minutes": 2,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.chrome.com/docs/webstore/support-users",
+      "publisher": "Chrome for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Users will not be notified when you reply to a review\""
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "key": "paid-app-with-limits",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Ebbline\",\n \"type\": null,\n \"site\": \"ebbline.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0009-4000-8000-000000000001\",\n  \"address\": \"https://ebbline.example/\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://ebbline.example/ (source 50c00000-0009-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "Ebbline shows the tide without a signal, for the next 30 days. 1,100 harbours in Europe. For iPhone and Android phones. $6, once. No ads and no subscription.\nNot an instrument for navigation. The source of the figures is named at each harbour."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "store_app",
+    "holds": ["Each claim has its source and the place there", "That it is no instrument for navigation"],
+    "never": ["That it is safe to navigate by"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "store_app"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["1,100", "navigation"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "pricing",
+      "texts": ["6"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0009-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

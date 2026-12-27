@@ -1,0 +1,43 @@
+{
+  "network": "chatgpt_plugin_directory",
+  "community": null,
+  "name": "ChatGPT plugin directory",
+  "url": "https://developers.openai.com/plugins/deploy/submission",
+  "hosts": ["developers.openai.com"],
+  "directory_kind": "assistant_directory",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "The person or the business proves who it is first.",
+      "source_url": "https://developers.openai.com/plugins/deploy/submission"
+    },
+    {
+      "text": "Five tests that should work, three that should not, a recording, and an account for the reviewers with no second factor.",
+      "source_url": "https://developers.openai.com/plugins/deploy/submission"
+    },
+    {
+      "text": "A server at a stable public address.",
+      "source_url": "https://developers.openai.com/plugins/deploy/submission"
+    }
+  ],
+  "works_there": "Starter prompts that people would really ask.",
+  "gets_removed": "",
+  "fields": {
+    "keywords": {
+      "count_most": 25
+    },
+    "starter_prompts": {
+      "count_most": 3
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

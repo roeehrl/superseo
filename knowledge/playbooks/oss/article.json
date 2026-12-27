@@ -1,0 +1,36 @@
+{
+  "key": "oss.article",
+  "kind": "tactic",
+  "title": "Write one how-to article after a release",
+  "summary": "Write one article on dev.to that teaches a task from its own angle and uses the project on the way. It can be found long after the launch week.",
+  "statement": "After a release, write one article that teaches a whole task a developer has, with the project where it helps and the code that was run. It has an angle of its own and is no copy of the README or of a post elsewhere. The person rewrites the draft in their own words before it goes out, and says where AI helped. The comparison pages can link to it.",
+  "works_when": "A reader who never installs the project still learns something from it.",
+  "fails_when": "It is an announcement with a code block, or the same article stands on several sites. The value of such an article is common practice, and the site's guidelines were read only as a summary.",
+  "surface": "communities",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "api",
+  "text_tier": "assisted_draft",
+  "mechanism": "The article is live and its link is used.",
+  "mechanism_check": "`placement.live` after 2 days and `placement.visits` on its link within 14 days, then again over the following 28 days.",
+  "effort_minutes": 25,
+  "lead_time_days": null,
+  "gates": ["The release is out."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://dev.to/guidelines-for-ai-assisted-articles-on-dev",
+      "publisher": "DEV",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "promotion is acceptable if the content \"has value beyond promotion\""
+    }
+  ]
+}

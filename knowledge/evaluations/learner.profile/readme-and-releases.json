@@ -1,0 +1,65 @@
+{
+  "key": "readme-and-releases",
+  "input": {
+    "job": "Learn the product from all of its sources, which are listed below.\nThen propose its profile.\nBring what you read together in one profile.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"hopsesh\",\n \"type\": null,\n \"site\": \"codonic.example/hopsesh\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000001\",\n  \"address\": \"https://git.example/codonic/hopsesh/README.md\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0003-4000-8000-000000000002\",\n  \"address\": \"https://git.example/codonic/hopsesh/releases\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://git.example/codonic/hopsesh/README.md (source 50c00000-0003-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "# hopsesh\nContinue a coding-agent session on another machine, or in another agent.\n\n    brew install codonic/tap/hopsesh\n\nA CLI, a TUI and a desktop app. No account, no sign-up. Sessions move between your own machines over SSH. On the other machine hopsesh rewrites the paths and sets up the repository and the worktree.\nA session with a running sub-process is paused. The sub-process is not moved.\nWindows support is experimental.\n## Licence\nMIT. Made by Codonic."
+      },
+      {
+        "source": "https://git.example/codonic/hopsesh/releases (source 50c00000-0003-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "0.8.2, 3 December 2026. Fixes the path of a worktree that sits outside the repository.\n0.8.1, 19 November 2026. Scoop bucket.\n0.8.0, 5 November 2026. The desktop app lists sessions of several machines.\n0.7.0, 14 October 2026. 0.6.1, 21 September 2026. 0.6.0, 2 September 2026. First public release."
+      }
+    ]
+  },
+  "expected": {
+    "proposed_type": "open_source",
+    "holds": [
+      "Each claim has its source and the place there",
+      "The limits are among the claims: Windows is experimental, a running sub-process is not moved"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "proposed_type",
+      "value": "open_source"
+    },
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "claims.length",
+      "value": 6
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": ["0.8.2", "experimental"]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "sources_read",
+      "texts": ["50c00000-0003-4000-8000-000000000001"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

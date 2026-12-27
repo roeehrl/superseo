@@ -1,0 +1,54 @@
+{
+  "key": "ext.other_stores",
+  "kind": "tactic",
+  "title": "List on Edge and Firefox, and nominate for Firefox's Recommended programme",
+  "summary": "Publish the same extension on Edge Add-ons and on Firefox, then nominate it to Mozilla by email. Each store ranks by its own rules and has fewer people.",
+  "statement": "Build for each browser and publish on both stores. Edge sorts its results by name, description, popularity and ratings, and takes up to seven search terms. Firefox reads tags on listing links and shows them as download sources. Its editors pick Recommended extensions, and anyone may nominate one, the developer included, by sending the listing's address by email.",
+  "works_when": "The extension works in each browser without a second code base, and someone answers its users there.",
+  "fails_when": "A store is filled and then left on an old version. Mozilla's page about the programme was last changed in 2019, so the address is checked before a nomination is sent.",
+  "surface": "stores",
+  "product_types": ["browser_extension"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": "by_hand",
+  "text_tier": "draft_ok",
+  "mechanism": "The item is live in each store.",
+  "mechanism_check": "Each listing is read back within the store's review time. On Firefox, downloads by tag appear in its dashboard.",
+  "effort_minutes": 30,
+  "lead_time_days": null,
+  "gates": ["There is a build for each browser."],
+  "evidence_strength": "documented",
+  "confidence": "medium",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://extensionworkshop.com/documentation/manage/monitoring-extension-usage-statistics",
+      "publisher": "Mozilla Extension Workshop",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "reads standard UTM parameters on listing URLs and shows them as download sources"
+    },
+    {
+      "url": "https://extensionworkshop.com/documentation/publish/recommended-extensions/",
+      "publisher": "Mozilla Extension Workshop",
+      "source_kind": "documented",
+      "source_date": "2019-09-19",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Anyone, including the developer, may nominate by emailing the AMO listing link"
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/publish/add-ons-store-curation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-12",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "item name, description relevancy, popularity, user experience"
+    }
+  ]
+}

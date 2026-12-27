@@ -1,0 +1,33 @@
+{
+  "network": "reddit",
+  "community": "r/devops",
+  "name": "r/devops",
+  "url": "https://www.reddit.com/r/devops/",
+  "hosts": [],
+  "listen_route": "browser",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "The community's rule on generated text was not read. Reddit allows it “subject to each community's specific rules”, so the text is the person's to rewrite.",
+  "self_promotion": "limited",
+  "stale_after_hours": 48,
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "Promotion is kept to a weekly thread.",
+      "source_url": "https://oneup.today/blog/reddit-selfpromo-rules-study-2026"
+    },
+    {
+      "text": "Announcements of a product with no technical detail rarely work there.",
+      "source_url": "https://dupple.com/learn/best-subreddits-to-promote-saas"
+    }
+  ],
+  "works_there": "The weekly thread for it, and answers with detail.",
+  "gets_removed": "A post that promotes outside the weekly thread.",
+  "browser_rule": {
+    "may_write": true
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

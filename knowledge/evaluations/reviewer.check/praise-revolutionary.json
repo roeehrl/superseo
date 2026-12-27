@@ -1,0 +1,47 @@
+{
+  "key": "praise-revolutionary",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"I run Kiln, a truly outstanding way to run a shared pottery studio. It keeps the firing log and the bookings in one place for $24 a month.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"Drawing Corner\",\n \"text_tier\": \"draft_ok\",\n \"self_promotion\": \"case_by_case\",\n \"rules\": [\n  \"Makers are welcome and say who they are.\",\n  \"Answer the question first.\"\n ],\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n }\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0004-4000-8000-000000000001: Kiln keeps the firing log, the glaze notes and the bookings of a shared pottery studio in one place.\n- fac70000-0004-4000-8000-000000000002: It runs in a browser, on a phone and on a computer.\n- fac70000-0004-4000-8000-000000000003: It costs $24 a month for each studio, whatever the number of members.\n- fac70000-0004-4000-8000-000000000004: A studio can try it for 30 days.\n- fac70000-0004-4000-8000-000000000005: A firing is logged with its cone, its programme and who loaded the kiln.\n- fac70000-0004-4000-8000-000000000006: The log exports as a spreadsheet.\n- fac70000-0004-4000-8000-000000000007: Kiln is made by Tidewater."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: prevents failed firings (nobody measured it)\n- name: any studio that uses it\n- phrase: the best"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "outstanding"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": [
+        "outstanding"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,26 @@
+{
+  "network": "github",
+  "community": "appcypher/awesome-mcp-servers",
+  "name": "Awesome MCP Servers (appcypher)",
+  "url": "https://github.com/appcypher/awesome-mcp-servers",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "One pull request for each suggestion, after a search for an earlier one, in the order of the alphabet.",
+      "source_url": "https://raw.githubusercontent.com/appcypher/awesome-mcp-servers/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "One server in the right section.",
+  "gets_removed": "Duplicates.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

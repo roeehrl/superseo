@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A `noindex` in the first HTML cannot be taken back by a script",
+  "summary": "Google may skip running the scripts of a page whose HTML says `noindex`. A page that removes the mark later by script can stay out of the index.",
+  "statement": "Pages that depend on scripts are crawled, rendered and then indexed. If the first HTML holds `noindex`, Google may skip the rendering altogether, and so never sees the script that would remove it. Links that are not real `<a href>` links are not followed either.",
+  "works_when": "The server sends the final robots mark, the text and ordinary links in the first answer.",
+  "fails_when": "A framework ships `noindex` as its default and takes it out in the browser.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The page can be indexed.",
+  "mechanism_check": "The HTML as the server sends it holds no `noindex`, and `search.indexed` is true for the address.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "may skip rendering and JavaScript execution"
+    }
+  ]
+}

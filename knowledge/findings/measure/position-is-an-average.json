@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The position in Search Console is an average over the times a page was shown",
+  "summary": "It exists only where the page was seen, and it can get worse because the page is shown for more searches. It says nothing about competitors.",
+  "statement": "Search Console gives an average position for the searches in which the site appeared. When a page begins to show for new searches at place 40, its average falls although nothing was lost. For Discover, News and the AI features no position is given at all.",
+  "works_when": "It is read together with the impressions, for one page and one query.",
+  "fails_when": "The average of a whole site is used as a target.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "is not returned for `discover`, `googleNews` or `scope: generativeAi`"
+    }
+  ]
+}

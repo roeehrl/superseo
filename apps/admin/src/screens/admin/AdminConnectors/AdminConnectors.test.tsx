@@ -413,6 +413,29 @@ describe('a key', () => {
     expect(document.body.innerHTML).not.toContain('a-secret-text');
   });
 
+  it('has a check run with it, whose result is read once it is there', async () => {
+    const set = { ...first, state: 'unknown' as const, last_checked_at: null, last_check_ms: null };
+    const saved = { ...set, key: { ...first.key, set_at: now } };
+    const drawn = await open(google, { 'connector.key_set': ok(saved) });
+    const answerWith = (one: Connector) =>
+      drawn.api.answer({ 'connector.list': listOf([one, failing]), 'connector.get': ok(detailOf(one)) });
+    answerWith(saved);
+    await drawn.user.type(page.getByLabelText('client_id'), 'the-client');
+    await drawn.user.type(page.getByLabelText('client_secret'), 'a-secret-text');
+    await drawn.press('Save the key and check');
+    const drawer = part('one-connector');
+    expect(drawer.getByText('Not checked yet')).not.toBeNull();
+
+    answerWith({ ...saved, state: 'answering', last_checked_at: '2027-01-12T09:00:02.000Z' });
+    drawn.api.stream.progress({ kind: 'connector', id: google });
+    await drawn.pass(300);
+    expect(drawer.queryByText('Not checked yet')).toBeNull();
+    expect(drawer.getByText('Answering')).not.toBeNull();
+    const reads = drawn.api.callsOf('connector.get').length;
+    await drawn.pass(60_000);
+    expect(drawn.api.callsOf('connector.get')).toHaveLength(reads);
+  });
+
   it('goes in as one text where the app takes one, and says what the server found wrong', async () => {
     const drawn = await open(search, {
       'connector.key_set': refused('invalid', 'Give one key.', { field: 'credential' }),

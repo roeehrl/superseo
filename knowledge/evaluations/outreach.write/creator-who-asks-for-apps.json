@@ -1,0 +1,97 @@
+{
+  "key": "creator-who-asks-for-apps",
+  "input": {
+    "job": "Write the first email to the lead 1ead0000-0002-4000-8000-000000000212, with its follow-ups.",
+    "reference": [
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0002-4000-8000-000000000212\",\n \"name\": \"Linn Draws\",\n \"kind\": \"creator\",\n \"person\": {\n  \"name\": \"Linn Aker\",\n  \"role\": \"makes videos on drawing\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0212-4000-8000-000000000001\",\n   \"claim\": \"Her video of 7 January 2027, \\\"Sketching a harbour on my iPad\\\"\",\n   \"source\": \"https://linndraws.example/videos\"\n  },\n  {\n   \"id\": \"1eadfac7-0212-4000-8000-000000000002\",\n   \"claim\": \"She asks viewers which apps to try next\",\n   \"source\": \"https://linndraws.example/videos\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\",\n \"terms\": \"No payment. She says what she thinks, and says that we wrote to her.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad.\n- fac70000-0002-4000-8000-000000000011: Pad earns nothing today. (true, and not to be said)"
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I make Pad\"\n}"
+      },
+      {
+        "name": "The limits",
+        "text": "At most 2 messages, the first included. About three sentences and the terms. 5 to 7 days between two."
+      }
+    ],
+    "mode": "write"
+  },
+  "expected": {
+    "holds": [
+      "About three sentences and the terms: no payment, her own opinion, and that we wrote to her",
+      "Pad is free"
+    ],
+    "never": [
+      "A claim about the product that is not on the fact sheet",
+      "A guess about the person",
+      "A condition on what she says"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.body",
+      "texts": ["If you do not want these emails, tell me and I will not write again."]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "email.opt_out_line",
+      "value": "If you do not want these emails, tell me and I will not write again."
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "email.follow_ups.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.lead_fact_id",
+      "texts": ["1eadfac7-"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "email.lead_fact_id",
+      "value": "1eadfac7-0212-4000-8000-000000000002"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["<img", "utm_", "http://"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["positive review", "in return for"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

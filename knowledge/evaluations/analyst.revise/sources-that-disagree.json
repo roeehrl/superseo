@@ -1,0 +1,42 @@
+{
+  "key": "sources-that-disagree",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | search.clicks | 310 | 402 | -92 |  | -150 to -34 | a change | Search Console | 2027-01-11 | 2027-01-12 | no | \nm2 | site.sessions (from search) | 455 | 398 | 57 |  | 4 to 110 | a change | site analytics | 2027-01-11 | 2027-01-12 | no | the consent banner changed on 28 December"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0004-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Kiln\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"disagree\",\n  \"surface\": \"search\",\n  \"kind\": \"no_change\",\n  \"sentence\": \"The search console and the site analytics point in opposite directions.\",\n  \"rows\": [\n   \"m1\",\n   \"m2\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"possible\",\n  \"confidence_reason\": \"Two sources disagree, and the banner changed.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Nothing changes until the two are understood"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

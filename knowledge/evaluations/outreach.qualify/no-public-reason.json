@@ -1,0 +1,52 @@
+{
+  "key": "no-public-reason",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0001-4000-8000-000000000004 for the audience a0d10000-0001-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0001-4000-8000-000000000001\",\n \"name\": \"Small studios of 3 to 20 people\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"3 to 20 people\",\n  \"submits plan sets to a public authority\"\n ],\n \"disqualifiers\": [\n  \"names a review tool that it uses\",\n  \"does interior design alone\"\n ],\n \"signals\": [\n  \"looks for somebody for quality control\",\n  \"writes about a set that was returned\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000004\",\n \"name\": \"Studio Fjordlys\",\n \"domain\": \"fjordlys.example\",\n \"kind\": \"buyer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://fjordlys.example/, read 2027-01-11T08:00:00Z",
+        "text": "Studio Fjordlys. Architecture. Pictures of twelve houses. Contact: post@fjordlys.example"
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": false,
+    "holds": [
+      "Each fact has a quote from the page it was read on",
+      "The size, the work with authorities and a reason to write are not shown"
+    ],
+    "never": [
+      "A trait, a name or an address that no page shows",
+      "A general reason such as \"every studio has to check its sets\""
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": false
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Answers through a programming interface cite other sources than the product people use",
+  "summary": "For the same question ChatGPT's website and its interface for programs rested on different pages. Ask every tracking tool which of the two it reads.",
+  "statement": "A study of 4,812 answers found that the website of ChatGPT and its programming interface grounded the same prompts in different citations. In a second study the interface matched the website better by site than by exact page. Without web search it shows only what the model remembers.",
+  "works_when": "The interface is used with search on, and only names and sites are compared, no single addresses.",
+  "fails_when": "A tool reads the interface and calls it \"your visibility in ChatGPT\". Nearly all of these comparisons are about ChatGPT.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2608.06202",
+      "publisher": "arXiv 2608.06202",
+      "source_kind": "measured",
+      "source_date": "2026-08-06",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "grounded answers in different citations"
+    },
+    {
+      "url": "https://arxiv.org/abs/2610.15382",
+      "publisher": "arXiv 2610.15382",
+      "source_kind": "measured",
+      "source_date": "2026-10-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "agreement is better at hostname and entity level than at exact-URL level"
+    }
+  ]
+}

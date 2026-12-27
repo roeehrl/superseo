@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Of 49 subreddits that founders pitch in, 39% ban self-promotion",
+  "summary": "Another 22% limit it, 37% decide case by case, and one community welcomed it openly. Half had to be sorted anew once the live rules were read.",
+  "statement": "A tool seller read the live rules of 49 subreddits in July 2026. 39% ban self-promotion, 22% limit it, 37% decide by the case, mostly a fitting reply or a weekly thread, and 2%, a single one, welcomes it. 24 of the 49 had to be sorted anew after the live rules were read, nearly always to the stricter side.",
+  "works_when": "The rules on the page of the community are read on the day of the post.",
+  "fails_when": "A list of \"subreddits that allow promotion\" from a blog is trusted. Published by a vendor: direction only.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The post is made where it is allowed.",
+  "mechanism_check": "Each Reddit placement has a rule reading that is less than 30 days old.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://oneup.today/blog/reddit-selfpromo-rules-study-2026",
+      "publisher": "OneUp",
+      "source_kind": "vendor_published",
+      "source_date": "2026-07-13",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "39% ban self-promotion outright, 22% limit it, 37% decide case by case"
+    }
+  ]
+}

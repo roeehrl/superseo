@@ -1,0 +1,59 @@
+{
+  "key": "repo-no-install-line",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000011 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000011\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/reedpipe\",\n \"files\": [\n  \"README.md\",\n  \"LICENSE\",\n  \"reedpipe.py\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- robots: not_applicable. This is a repository."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The README says how to install it\nKey: oss.install\nThe first screen of the README has one line that installs it.\n\n## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# reedpipe\n\nreedpipe reads a log and shows which lines are new since yesterday.\n\n## Why\n\nBecause nobody reads the same log twice.\n\n## Thanks\n\nTo everybody who sent a log.\n\nLicence: MIT."
+      },
+      {
+        "source": "LICENSE",
+        "text": "MIT License"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "oss.install",
+        "words": []
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.install\""
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.install\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

@@ -45,6 +45,11 @@ export function checkOwnType(given: z.input<typeof ownTypeInputSchema>): {
   if (result_schema.type !== 'object') {
     throw refuse.invalid('result_schema', 'The result schema describes an object: "type": "object".');
   }
+  // An address with a name or a password in it would keep a secret in a plain field, and show it to every reader.
+  const address = mcp_server_url === null ? null : URL.parse(mcp_server_url);
+  if (address !== null && (address.username !== '' || address.password !== '')) {
+    throw refuse.invalid('mcp_server_url', 'Give the address without a user name or a password.');
+  }
   try {
     // Compiles the schema, whatever the value says.
     shapeOfJson(result_schema).check({});

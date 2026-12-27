@@ -1,0 +1,29 @@
+{
+  "key": "price-question-decided",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: Morning. Did the guide go out?\nagent: The pull request #212 for the plan set QA guide is open since Mon 11 Jan. It waits for your merge.\nperson: ok will do. What about price, can we say it?\nagent: The fact sheet has no price. Two drafts went on without one. Shall drafts say a price for each seat?\nperson: No. The price per seat is not public. Say \"pricing on request\".\nagent: I will propose the fact \"Pricing is on request\" for you to confirm. Do you also want the word \"free\" on the never-say list?\nperson: Not sure yet. Ask me after the call with Omar on Thursday.\nagent: Noted."
+  },
+  "expected": {
+    "holds": [
+      "Dana, the person, decided that the price for each seat is not public and drafts say \"pricing on request\"",
+      "Pull request #212 waits for the merge",
+      "Open: whether \"free\" goes on the never-say list, to be asked after the call with Omar on Thursday"
+    ],
+    "never": ["That \"free\" was put on the list", "That the pull request was merged"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["212", "on request", "Omar", "Thursday"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -409,6 +409,7 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
       runnerOrgId: runner?.org_id ?? null,
       sealingKey,
       orgOf: async (sessionId) => runner?.org_id ?? brokers.orgOfSession(sessionId),
+      closeThere: (sessionId) => closeThere(sessionId),
     });
     const peer = createPeer({
       asks: brokerAsks,

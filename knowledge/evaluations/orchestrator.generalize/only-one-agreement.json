@@ -1,0 +1,27 @@
+{
+  "key": "only-one-agreement",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"Hollowmere and its partner in Cork agreed on 4 October that Priya Nair answers every mail about Hallgate boxes in County Cork.\",\n  \"prediction\": \"No mail is answered twice.\",\n  \"change\": \"Leave mails from County Cork to Priya.\",\n  \"surface\": \"outreach\",\n  \"product_type\": \"appliance\",\n  \"place\": null,\n  \"mechanism\": null,\n  \"direction\": \"helped\",\n  \"evidence_class\": \"fact\",\n  \"size\": \"under_10\",\n  \"held_for\": \"two\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": null,
+    "holds": ["claim is null: it is an agreement between two named parties"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "claim",
+      "value": null
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,359 @@
+[
+  {
+    "mark": "AAX",
+    "spelling": "AAX",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://developer.avid.com/aax/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Android",
+    "spelling": "Android",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "App Store",
+    "spelling": "App Store",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Audio Unit",
+    "spelling": "Audio Unit",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://developer.apple.com/documentation/audiotoolbox/audio-unit-v3-plug-ins",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Bing",
+    "spelling": "Bing",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Bluesky",
+    "spelling": "Bluesky",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://bsky.social/about",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "ChatGPT",
+    "spelling": "ChatGPT",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://openai.com/brand/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Chrome",
+    "spelling": "Chrome",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Chrome Web Store",
+    "spelling": "Chrome Web Store",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://developer.chrome.com/docs/webstore/branding",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "ChromeOS",
+    "spelling": "ChromeOS",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Claude",
+    "spelling": "Claude",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://code.claude.com/docs/en/overview",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Claude Code",
+    "spelling": "Claude Code",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://code.claude.com/docs/en/overview",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Codex",
+    "spelling": "Codex",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://openai.com/brand/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Cursor",
+    "spelling": "Cursor",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://cursor.com/brand",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Discord",
+    "spelling": "Discord",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://discord.com/branding",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Docker",
+    "spelling": "Docker",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.docker.com/legal/trademark-guidelines/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Firefox",
+    "spelling": "Firefox",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.mozilla.org/en-US/foundation/trademarks/list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "G2",
+    "spelling": "G2",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://company.g2.com/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "GarageBand",
+    "spelling": "GarageBand",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Gemini",
+    "spelling": "Gemini",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "GitHub",
+    "spelling": "GitHub",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://brand.github.com/foundations/logo",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "GitHub Copilot",
+    "spelling": "GitHub Copilot",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://docs.github.com/en/copilot/get-started/what-is-github-copilot",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Gmail",
+    "spelling": "Gmail",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Google Play",
+    "spelling": "Google Play",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Hacker News",
+    "spelling": "Hacker News",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://news.ycombinator.com/newsguidelines.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Homebrew",
+    "spelling": "Homebrew",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://brew.sh/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "iOS",
+    "spelling": "iOS",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://developer.apple.com/app-store/marketing/guidelines/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "iPad",
+    "spelling": "iPad",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "iPhone",
+    "spelling": "iPhone",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "LinkedIn",
+    "spelling": "LinkedIn",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://brand.linkedin.com/policies",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Linux",
+    "spelling": "Linux",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.linuxfoundation.org/legal/trademarks",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Logic Pro",
+    "spelling": "Logic Pro",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Mac App Store",
+    "spelling": "Mac App Store",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://developer.apple.com/app-store/marketing/guidelines/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "macOS",
+    "spelling": "macOS",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Mastodon",
+    "spelling": "Mastodon",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://joinmastodon.org/trademark",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Microsoft Edge",
+    "spelling": "Microsoft Edge",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Microsoft Store",
+    "spelling": "Microsoft Store",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Model Context Protocol",
+    "spelling": "Model Context Protocol",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://modelcontextprotocol.io/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "npm",
+    "spelling": "npm",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://docs.npmjs.com/policies/logos-and-usage",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "OpenAI",
+    "spelling": "OpenAI",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://openai.com/brand/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Perplexity",
+    "spelling": "Perplexity",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://docs.perplexity.ai/docs/getting-started/overview",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Product Hunt",
+    "spelling": "Product Hunt",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.producthunt.com/branding",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "PyPI",
+    "spelling": "PyPI",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://pypi.org/trademarks/",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Reddit",
+    "spelling": "Reddit",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://redditinc.com/brand",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Safari",
+    "spelling": "Safari",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Slack",
+    "spelling": "Slack",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://slack.com/media-kit",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "TestFlight",
+    "spelling": "TestFlight",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Visual Studio Code",
+    "spelling": "Visual Studio Code",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://code.visualstudio.com/brand",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "VST",
+    "spelling": "VST",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://steinbergmedia.github.io/vst3_dev_portal/pages/VST+3+Licensing/Usage+guidelines.html",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "Windows",
+    "spelling": "Windows",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+    "read_on": "2026-12-27"
+  },
+  {
+    "mark": "YouTube",
+    "spelling": "YouTube",
+    "not_in": ["the keyword field of a store"],
+    "source": "https://about.google/brand-resource-center/trademark-list/",
+    "read_on": "2026-12-27"
+  }
+]

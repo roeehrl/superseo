@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "Google does not say which fields of a Play listing are searched",
+  "summary": "Google names ratings, reviews, downloads and other factors, and no field or weight. That the title counts most is what tool sellers say.",
+  "statement": "Google writes that apps are ranked by a combination of ratings, reviews, downloads and other factors, and keeps the weights to itself. It publishes no list of the listing fields that a search reads. The common advice that title, short and full description are all searched and the title counts most comes from sellers of store tools. Play has no separate keyword field.",
+  "works_when": "All three texts say plainly what the app does, which is right whatever is searched.",
+  "fails_when": "The advice of a tool seller is handed on as a rule of Google.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The listing matches the words in which people describe the need.",
+  "mechanism_check": "Visitors from Play search over 28 days after the change, against the 28 days before.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/googleplay/android-developer/answer/4448378?hl=en",
+      "publisher": "Google Play Console Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"a combination of ratings, reviews, downloads, and other factors\""
+    },
+    {
+      "url": "https://www.apptweak.com/en/aso-blog/google-play-ranking-factors",
+      "publisher": "AppTweak",
+      "source_kind": "vendor_published",
+      "source_date": "2025-06-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "title, short description and long description are all indexed, the title carries the most weight"
+    }
+  ]
+}

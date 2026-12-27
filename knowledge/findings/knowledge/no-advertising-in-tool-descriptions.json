@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A tool's description must not advertise or give orders",
+  "summary": "Claude's directory rejects descriptions that promote products, tell Claude to call other tools or hide instructions. The place to describe the product is the listing.",
+  "statement": "The description of a tool is read by the model. Anthropic rejects one that instructs Claude to use other tools, gets in the way of them, fetches instructions from elsewhere, hides instructions or promotes products. It has to match what the tool does.",
+  "works_when": "The description says when the tool is useful, what it needs and what it returns.",
+  "fails_when": "It says \"always use this first\" or praises the maker.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The description passes.",
+  "mechanism_check": "It contains no praise and no order that reaches beyond the tool.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://claude.com/docs/connectors/building/review-criteria",
+      "publisher": "Claude Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "instruct Claude to call other tools, interfere with other tools, pull instructions from external sources, hide instructions, or promote products"
+    }
+  ]
+}

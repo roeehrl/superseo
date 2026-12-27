@@ -1,0 +1,62 @@
+{
+  "key": "repo-licences-differ",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000010 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000010\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/ferrybox\",\n \"files\": [\n  \"README.md\",\n  \"LICENSE\",\n  \"src/main.rs\",\n  \"Cargo.toml\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- readme_install: pass. The README says how to install it."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says how to install it\nKey: oss.install\nThe first screen of the README has one line that installs it.\n\n## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# ferrybox\n\nferrybox packs a directory into one file that runs on any Linux.\n\n    cargo install ferrybox\n\nLicence: MIT."
+      },
+      {
+        "source": "LICENSE",
+        "text": "GNU GENERAL PUBLIC LICENSE\nVersion 3, 29 June 2007"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "oss.licence",
+        "words": [
+          "MIT"
+        ]
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.licence\"",
+        "MIT"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.licence\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

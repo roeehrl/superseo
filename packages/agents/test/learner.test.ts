@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { id, quote, useTypes } from './typed.ts';
 
 const types = useTypes();
@@ -8,8 +8,12 @@ const profile = {
   type_reasons: 'It is a repository with a licence.',
   other_type: null,
   one_line: 'A swap for the terminal',
+  one_line_from: [{ source_id: source, place: 'README.md:1' }],
   description: 'It swaps panes.',
-  audiences: [],
+  description_from: [],
+  audiences: [
+    { name: 'Terminal users', description: '', written_from: [{ source_id: source, place: 'README.md:3' }] },
+  ],
   pricing: '',
   surfaces: ['oss'],
   claims: [
@@ -28,8 +32,30 @@ const profile = {
 };
 
 describe('the Learner', () => {
+  beforeEach(() => types.answers({ 'source.list': { items: [{ id: source, kind: 'repository' }] } }));
+
+  it('says where each part was read, and takes the note of the person as their word', async () => {
+    types.answers({ 'product.profile_get': { note_for_learner: 'It is for vans, not cars.' } });
+    types.world.script('learner.read', { text: 'Read.' });
+    const strange = [{ source_id: id(), place: 'the note' }];
+    types.world.script(
+      'learner.profile',
+      { output: { ...profile, description_from: strange } },
+      { output: { ...profile, description_from: strange } },
+    );
+    await types.run('learner', {});
+    const shown = types.shown('learner.profile');
+    expect(shown).toContain('It is for vans, not cars.');
+    expect(shown).toContain('Their word, and no source');
+    // It was sent back once, and then the place that no source has is left out.
+    expect(shown).toContain('is no source of the product');
+    const { one_line_from, audiences } = profile;
+    expect(types.inputs('product.profile_save')).toMatchObject([
+      { one_line_from, description_from: [], audiences },
+    ]);
+  });
+
   it('saves the profile with a place for each claim, and opens one thread with its questions', async () => {
-    types.answers({ 'source.list': { items: [{ id: source, kind: 'repository' }] } });
     types.world.script('learner.read', { text: 'The README says that it runs offline.' });
     types.world.script('learner.profile', { output: profile });
     const run = await types.run('learner', {});

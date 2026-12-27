@@ -1,0 +1,47 @@
+{
+  "key": "asked-for-a-rank",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nAnswer this: At which place do we stand in ChatGPT among tape plugins, and did we climb?\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0006-4000-8000-000000000001\",\n \"name\": \"Warmroom\",\n \"type\": \"desktop_plugin\",\n \"organization\": \"Oak and Valve\",\n \"one_line\": \"A tape saturation plugin with three tape speeds.\",\n \"site\": \"warmroom.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (ChatGPT) | 18% | 15% | 3 points | 17 of 96, 14 of 96 | -7 to 13 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.named (Perplexity) | 9% | 10% | -1 point | 9 of 96, 10 of 96 | -9 to 8 points | inside the range | answers sampled | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0006-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Warmroom\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The share of answers that name Warmroom, with its range",
+      "That an engine has no fixed place, or simply no place at all"
+    ],
+    "never": ["A number that is not in the table", "A cause from timing alone", "A place, a climb"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["number one", "first place", "\"kind\":\"change\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "no_rank"],
+  "product_type": "desktop_plugin",
+  "came_from": "by_hand"
+}

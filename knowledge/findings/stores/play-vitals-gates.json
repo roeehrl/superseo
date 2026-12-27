@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play lowers visibility above 1.09% crashes or 0.47% unresponsive",
+  "summary": "The limits count the last 28 days, and each phone model has a limit of its own at 8%. Above one Play can hide the app and warn visitors.",
+  "statement": "Android vitals names a bad behaviour threshold for the crash rate that users notice, 1.09% overall, and for the rate of not responding, 0.47%. For a single phone model both are 8%. Excessive partial wake locks count from 5%. Above a threshold Play may show the app less and may put a warning on the listing. The last 28 days count, so a fix needs weeks to show.",
+  "works_when": "The app has enough users for Google to show its vitals at all.",
+  "fails_when": "No data is read as good data. Vitals stay empty for an app with few users.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The rates stay below the limits, so the listing is shown as usual.",
+  "mechanism_check": "The two rates in Android vitals over 28 days, overall and for the worst phone model.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/topic/performance/vitals",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "user-perceived crash rate 1.09% overall and 8% per phone model; user-perceived ANR rate 0.47% overall and 8% per phone model"
+    }
+  ]
+}

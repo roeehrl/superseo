@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Half of the buyers begin with an AI assistant, but few find new vendors there",
+  "summary": "G2 says 51% start in an assistant more often than in Google. For large purchases another report has 26% who used one to find new vendors.",
+  "statement": "In a G2 survey of 1,076 decision-makers in March 2026, 51% begin their research in an AI assistant more often than in Google, and 80% still use Google along the way. A third bought from a vendor they had never heard of. For purchases of 25,000 dollars and more, another report says that 81% used an assistant and only 26% to find new vendors. The two asked about different purchases. Most buyers check what an assistant says.",
+  "works_when": "The site, the reviews and the talk in communities say the same thing about the product.",
+  "fails_when": "Work for assistants replaces work on the product's own page. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The product is named, and what the buyer finds next confirms it.",
+  "mechanism_check": "Answers in the panel that name the product, and talks that began with one.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.g2.com/g2-2026-ai-search-insight-report",
+      "publisher": "G2",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "51% start software research in an AI chatbot more often than in Google"
+    },
+    {
+      "url": "https://www.saastr.com/5-interesting-learnings-from-6senses-2026-b2b-buyer-experience-report-92-of-winners-were-on-the-day-1-shortlist-82-of-buyers-picked-their-pre-contact-favorite-and-llm-use-fell-to-81/",
+      "publisher": "SaaStr",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "only 26% used one to find new vendors"
+    }
+  ]
+}

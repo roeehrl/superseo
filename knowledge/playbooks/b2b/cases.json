@@ -1,0 +1,36 @@
+{
+  "key": "b2b.cases",
+  "kind": "tactic",
+  "title": "Write case studies with numbers a buyer can check",
+  "summary": "Each case study states the size of the deployment, the time it took and a measured before and after. It is published only with the customer's written permission.",
+  "statement": "With the customer's permission in hand, write what they had before, how large the deployment is, how long it took and what was measured afterwards, with a quote they approved. One measured result from a middle-sized customer is worth more than a logo that nobody will vouch for. A customer who will not be named is described by kind and size, and the real numbers stay.",
+  "works_when": "The permission is asked for at the moment the customer sees the value, and the number was measured and not estimated.",
+  "fails_when": "It is published before the pilot has ended, or the number is the vendor's own guess.",
+  "surface": "search",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. The permission is on record with its date and its level before the pull request is opened.",
+  "effort_minutes": 20,
+  "lead_time_days": null,
+  "gates": ["The customer's permission is recorded with its date and what it covers."],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.pravinkumar.co/blog/write-a-customer-story-when-the-customer-cannot-be-named-2026",
+      "publisher": "A practitioner's guide to customer stories",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": false,
+      "quote": "ask for written permission to use a customer's name at the moment they see value or at signature"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A review within 48 hours goes with contributors who come back",
+  "summary": "A study at Mozilla found a much higher rate of return after a review within 48 hours. The underlying numbers were not found, so it is a direction.",
+  "statement": "Open Source Guides cite a study at Mozilla: contributors who got a review within 48 hours came back far more often. A paper on first issues in 1,000 repositories points the same way: talk around an issue and a member of the project taking part went with newcomers who stayed, more than any trait of the issue. Both are correlations.",
+  "works_when": "A person of the project answers, and a bot does not count.",
+  "fails_when": "An automatic thank-you is taken for an answer.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "A newcomer sends a second contribution.",
+  "mechanism_check": "The median time to the first answer by a person, and newcomers with a second pull request in 90 days.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2603.27136",
+      "publisher": "arXiv preprint",
+      "source_kind": "measured",
+      "source_date": "2026-03-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "interaction-related characteristics were more strongly associated with newcomer retention than intrinsic issue attributes"
+    },
+    {
+      "url": "https://opensource.guide/building-community/",
+      "publisher": "Open Source Guides",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"contributors who received code reviews within 48 hours had a much higher rate of return and repeat contribution\""
+    }
+  ]
+}

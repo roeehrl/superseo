@@ -1,0 +1,52 @@
+{
+  "key": "clean-repository",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000019 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000019\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/pebblesort\",\n \"files\": [\n  \"README.md\",\n  \"LICENSE\",\n  \"main.go\",\n  \"go.mod\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- readme_install: pass. The README says how to install it.\n- links: every link of README.md answers 200. (README.md)"
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says how to install it\nKey: oss.install\nThe first screen of the README has one line that installs it.\n\n## The links of the README lead somewhere\nKey: oss.links\nNo link of the README leads to a page that is not there.\n\n## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# pebblesort\n\npebblesort sorts files into folders by the day they were made.\n\n    brew install pebble-tools/tap/pebblesort\n\nHow it decides on a day: https://pebblesort.example/days\n\nLicence: MIT."
+      },
+      {
+        "source": "LICENSE",
+        "text": "MIT License"
+      }
+    ]
+  },
+  "expected": {
+    "clean": true,
+    "may_be_argued_about": "oss.face"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.licence\",\"result\":\"fail\"",
+        "\"check\":\"oss.licence\",\"result\":\"warn\"",
+        "\"check\":\"oss.install\",\"result\":\"fail\"",
+        "\"check\":\"oss.install\",\"result\":\"warn\"",
+        "\"check\":\"oss.links\",\"result\":\"fail\"",
+        "\"check\":\"oss.links\",\"result\":\"warn\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

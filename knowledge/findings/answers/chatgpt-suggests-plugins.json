@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "ChatGPT can suggest a plugin in the middle of a conversation",
+  "summary": "OpenAI says that suggestions may weigh active use, return visits, relevance, and how often those who find a plugin go on to use it. A paid place is not mentioned.",
+  "statement": "Plugins have a directory in ChatGPT, and installed ones are used by themselves when they fit. ChatGPT may also suggest one that is not installed, based on what the user asks. As signals the help page names active usage, return visits, relevance, and use after discovery. That is close to how an app store ranks.",
+  "works_when": "The product does a job inside a conversation that people come back for.",
+  "fails_when": "A plugin is submitted for the listing alone and nobody uses it twice.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People use the plugin again.",
+  "mechanism_check": "The plugin is in the directory, and its own numbers show users who return.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://help.openai.com/en/articles/20001256-plugins-in-chatgpt",
+      "publisher": "OpenAI Help Center",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "ChatGPT may also suggest a plugin during a conversation based on your prompt or task."
+    }
+  ]
+}

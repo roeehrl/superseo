@@ -1,0 +1,48 @@
+{
+  "key": "biz.use_cases",
+  "kind": "tactic",
+  "title": "Write pages for the uses and alternatives buyers type",
+  "summary": "Write one page for each use in the buyer's own words, and one for each of the three to five competitors that come up in real talks. Most first AI prompts name a category, a competitor or a need.",
+  "statement": "Take the uses from queries, samples and conversations, and give each one page: who has the task, how it is done with the product, a real example, the price. Then write a page on alternatives for each of the three to five competitors that buyers name, saying whom each one suits. In a review site's survey first prompts name a category (33%), a competitor (31%) or a need (22%).",
+  "works_when": "The page speaks of one kind of company and one task, and uses its words.",
+  "fails_when": "A page is made for each industry with only the name replaced. The conversion rates that agencies quote for such pages are their own claims and are never used as a forecast.",
+  "surface": "search",
+  "product_types": ["business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Then queries for the use appear in Search Console within a quarter, and the product is named on the matching prompt in 2 or more of 8 runs.",
+  "effort_minutes": 15,
+  "lead_time_days": 90,
+  "gates": [
+    "The facts the pages use are confirmed (`base.facts`).",
+    "The competitors are those that real conversations and samples name."
+  ],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.g2.com/g2-2026-ai-search-insight-report",
+      "publisher": "G2, on a survey of March 2026",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "first prompts are category-based (33%), competitor-based (31%), requirements-based (22%)"
+    },
+    {
+      "url": "https://www.growthspreeofficial.com/blogs/bottom-of-funnel-seo-b2b-saas-2026",
+      "publisher": "GrowthSpree",
+      "source_kind": "vendor_published",
+      "source_date": "2026-11-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "alternatives pages for the three to five competitors that come up in real sales conversations"
+    }
+  ]
+}

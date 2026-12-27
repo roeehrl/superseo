@@ -393,10 +393,18 @@ describe('product.profile_confirm', () => {
       without_fact_ids: [facts[1] ?? ''],
       without_never_say_ids: [entries[1] ?? ''],
     };
+    const of = { org_id, product_id };
+    // What was removed, what could not be read and what has no surface is not audited.
+    await buildProductSource(app.build, { ...of, kind: 'site' });
+    await buildProductSource(app.build, { ...of, kind: 'store_listing' });
+    await buildProductSource(app.build, { ...of, kind: 'documents' });
+    await buildProductSource(app.build, { ...of, kind: 'site', read_state: 'failed' });
+    await buildProductSource(app.build, { ...of, kind: 'site', removed_at: app.clock.now() });
     const asked = await app.as.member.call('product.profile_confirm', input);
-    expect(asked).toMatchObject({ status: 'needs_confirm' });
+    // Two audits, the research and the plan, each at the most that its type may spend. Chapter 22.
+    expect(asked).toMatchObject({ status: 'needs_confirm', would: { cost_micros: 2_200_000 } });
     expect(asked.status === 'needs_confirm' ? asked.would.what : '').toContain(
-      '1 type (store app), 1 audience, 1 fact, 1 never-say entry. 2 proposals are rejected. The audits and the plan start.',
+      '1 type (store app), 1 audience, 1 fact, 1 never-say entry. 2 proposals are rejected. The audits and the plan start. They cost up to $2.20.',
     );
     expect(await app.find('products', product_id)).toMatchObject({ state: 'profile_proposed', type: null });
     const answer = await app.as.member.call('product.profile_confirm', input, { confirm: true });

@@ -1,0 +1,63 @@
+{
+  "key": "oss.accounts",
+  "kind": "tactic",
+  "title": "Keep the posting accounts active well before a launch",
+  "summary": "Take part under the person's own account for weeks or months first, with about two useful comments a week and none about the product. New accounts are restricted where it matters most.",
+  "statement": "The person who will post keeps their accounts alive long before: about two useful comments a week, on subjects they know, none about the product. Hacker News has restricted Show HN for new accounts since March 2026 and does not say from when an account counts. Lobsters lets nobody promote their own work in the first 70 days. Hacker News also penalises posts, accounts and sites that ask for votes. Nobody is asked for a vote, and no agent writes these comments.",
+  "works_when": "It starts at least four weeks before the launch, and better months before, out of real interest in the subjects.",
+  "fails_when": "An account is made for the launch, or its history is a row of links to one project.",
+  "surface": "communities",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "by_hand",
+  "text_tier": "brief_only",
+  "mechanism": "The account has a real history when the launch comes.",
+  "mechanism_check": "The profile shows comments from at least four weeks before the date. The gate of `oss.show_hn` on the account is then open.",
+  "effort_minutes": 10,
+  "lead_time_days": 28,
+  "gates": ["The person writes every comment. No agent writes any of them."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://lobste.rs/about",
+      "publisher": "Lobsters",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "users are \"new\" for 70 days and new users \"are not allowed to submit self-promo\""
+    },
+    {
+      "url": "https://news.ycombinator.com/item?id=47300329",
+      "publisher": "Hacker News, a moderator's answer of about March 2026",
+      "source_kind": "documented",
+      "source_date": "2026-03-01",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We're going to at least restrict Show HNs for a while\""
+    },
+    {
+      "url": "https://news.ycombinator.com/newsfaq.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We penalize or ban submissions, accounts, and sites that break this rule.\""
+    },
+    {
+      "url": "https://news.ycombinator.com/newsguidelines.html",
+      "publisher": "Hacker News",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Please don't put generated text in HN posts."
+    }
+  ]
+}

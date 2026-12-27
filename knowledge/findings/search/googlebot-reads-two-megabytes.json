@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Googlebot reads the first 2 MB of a page and ignores the rest",
+  "summary": "A longer page is not refused. Its end is simply never seen, so what matters belongs at the top of the HTML.",
+  "statement": "Googlebot fetches up to 2 MB for an address, response headers included, and stops exactly there. What comes after is ignored. Each script and style file has a limit of its own. Google advises to keep the HTML lean and to put the title, the description, the canonical address and the structured data high up.",
+  "works_when": "Pictures and data are linked and not written into the page.",
+  "fails_when": "A tool page carries its whole data set or its pictures inside the HTML, and the explanation comes after them.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The whole page is read.",
+  "mechanism_check": "The HTML of each page is well under 2 MB, with title and canonical address in its first part.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/blog/2026/03/crawler-blog-post",
+      "publisher": "Google Search Central Blog",
+      "source_kind": "documented",
+      "source_date": "2026-03-31",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Googlebot currently fetches up to 2MB for any individual URL (excluding PDFs)"
+    }
+  ]
+}

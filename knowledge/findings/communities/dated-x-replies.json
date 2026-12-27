@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "X stopped unasked replies through its API on 23 February 2026",
+  "summary": "An app on a self-serve plan can reply only where the author of the post mentioned or quoted the account first. Other replies are posted by hand.",
+  "statement": "Since 23 February 2026 X accepts a reply through the API only when the author of the original post mentioned the replying account or quoted one of its posts. Any other reply is rejected. Only the self-serve plans are affected, not enterprise contracts. A reply in a conversation that nobody asked us into is therefore written here and posted by a person.",
+  "works_when": "The reply waits as a task by hand, with the post it belongs to.",
+  "fails_when": "A reply is sent through the API to a post found by a search.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Replies go on, and the account keeps its access.",
+  "mechanism_check": "No reply through the API is refused, and each reply by hand has its address recorded.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-02-23",
+  "sources": [
+    {
+      "url": "https://docs.x.com/changelog",
+      "publisher": "X Developer Platform",
+      "source_kind": "documented",
+      "source_date": "2026-02-23",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"are now only permitted\""
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "ScoopInstaller/Main",
+  "name": "Scoop main bucket",
+  "url": "https://github.com/ScoopInstaller/Main",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "A manifest or a formula is code, so the platform may write it. The person opens the pull request (12 section 5.3).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "A widely used tool for developers, for example with “at least 500 stars and 150 forks”.",
+      "source_url": "https://raw.githubusercontent.com/wiki/ScoopInstaller/Scoop/Criteria-for-including-apps-in-the-main-bucket.md"
+    },
+    {
+      "text": "The latest stable version, in full, with a normal install and no graphical interface.",
+      "source_url": "https://raw.githubusercontent.com/wiki/ScoopInstaller/Scoop/Criteria-for-including-apps-in-the-main-bucket.md"
+    },
+    {
+      "text": "An issue comes first: “We are very reluctant to accept random pull requests without a related issue created first.”",
+      "source_url": "https://raw.githubusercontent.com/ScoopInstaller/.github/main/.github/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A known command-line tool, after an issue.",
+  "gets_removed": "An app with windows, and a pull request with no issue. An own bucket has no threshold.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

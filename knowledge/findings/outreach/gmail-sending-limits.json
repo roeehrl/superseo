@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Gmail sends 500 mails a day, and a paid Workspace mailbox 2,000",
+  "summary": "Trial accounts of Workspace stay at 500 until the domain has paid 100 dollars. The good name of the mailbox sets a much lower limit in practice.",
+  "statement": "An ordinary Gmail account is stopped above 500 mails or recipients in a day. A paid Workspace mailbox may send 2,000 mails a day, a trial one 500 until the domain has paid at least 100 dollars, which can take up to 75 days more to show. Whoever goes over it cannot send for up to 24 hours. Google publishes no number for new domains.",
+  "works_when": "The studio sends some dozens of mails a day and never comes near.",
+  "fails_when": "The limit is read as the number that one should send.",
+  "surface": "outreach",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The mailbox is never blocked for volume.",
+  "mechanism_check": "Mails sent per mailbox in the last 24 hours, below 50.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://knowledge.workspace.google.com/admin/gmail/gmail-sending-limits-in-google-workspace",
+      "publisher": "Google Workspace",
+      "source_kind": "documented",
+      "source_date": "2026-12-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "2,000 messages per day (1,500 for mail merge; 500 for trial accounts)"
+    },
+    {
+      "url": "https://support.google.com/mail/answer/22839",
+      "publisher": "Gmail Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"more than 500 emails sent in a day\""
+    }
+  ]
+}

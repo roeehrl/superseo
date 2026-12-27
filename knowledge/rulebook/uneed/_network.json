@@ -1,0 +1,31 @@
+{
+  "network": "uneed",
+  "community": null,
+  "name": "Uneed",
+  "url": "https://www.uneed.best",
+  "hosts": ["uneed.best"],
+  "directory_kind": "launch_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "Free with a waiting line of at least 50 days. Faster for 19.99 or 39.99 USD.",
+      "source_url": "https://www.uneed.best/submit-a-tool"
+    },
+    {
+      "text": "A product stays listed with a score of 10 votes, and gets a followed link with 20.",
+      "source_url": "https://www.uneed.best/launch.txt"
+    }
+  ],
+  "works_there": "A launch day that is planned two months ahead.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

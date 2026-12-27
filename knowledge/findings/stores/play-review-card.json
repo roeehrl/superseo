@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Play's review card may stay hidden when it is asked for often",
+  "summary": "Google limits how often the card shows, for example when it is called more than once in a month. So it belongs to a moment in the app and never to a button.",
+  "statement": "The In-App Review API shows Play's own card. Google asks for it after enough use, without a question such as \"Do you like the app?\" before it and without any change to the card. A quota decides whether it shows, and a second call within a short time, such as a month, may show nothing. A button that opens it would often do nothing.",
+  "works_when": "The call follows a finished task, and the app goes on whether or not a card appeared.",
+  "fails_when": "The card hangs on a \"Rate us\" button, or only happy people are led to it.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "People who use the app rate it without leaving it.",
+  "mechanism_check": "New ratings per week on Play after the version with the prompt.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/guide/playcore/in-app-review",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"more than once during a short period of time (for example, less than a month) might not always display a dialog\""
+    }
+  ]
+}

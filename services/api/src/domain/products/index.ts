@@ -19,7 +19,7 @@
  *   endStandingFor                      the end of the standing approvals that name another rule of it
  *   saveProfile, answerQuestion         a new version of the profile, and an answer in the newest one
  *   proposedNow                         what waits for that act, with its fingerprint
- *   toConfirm, confirmWords, confirmProfile     the one act that confirms a profile with what it proposes
+ *   toConfirm, confirmWords, costOfPlanStart, confirmProfile     the one act that confirms a profile with what it proposes
  *   holdTasks, goOn, heldByPause        the pause of a product (21 section 4)
  *   mayArchive, whatEnds, endWork       what an archive refuses and what it ends
  *   mustBeArchived, whatGoes, deleteWords, deleteProduct     the deletion, by `app.delete_product`
@@ -36,7 +36,7 @@ export {
   showAudience,
   showAudiences,
 } from './audiences.ts';
-export { confirmProfile, confirmWords, proposedNow, toConfirm } from './confirm-profile.ts';
+export { confirmProfile, confirmWords, costOfPlanStart, proposedNow, toConfirm } from './confirm-profile.ts';
 export { deleteProduct, deleteWords, mustBeArchived, whatGoes } from './delete.ts';
 export { drawDiagram, roseOf } from './diagram/index.ts';
 export { about, findProduct, mustBeInUse, type Product, some } from './find.ts';

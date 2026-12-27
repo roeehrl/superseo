@@ -1,0 +1,81 @@
+{
+  "key": "knotfile-readme",
+  "input": {
+    "job": "Find the claims of this text and match each to a fact.",
+    "product": "knotfile",
+    "text": "knotfile is one binary for Linux and macOS under the Apache-2.0 licence. It exits with an error at a broken reference, and checks 10,000 files a second.",
+    "reference": [
+      {
+        "name": "X01",
+        "text": "knotfile lists each reference between the YAML files of a repository that points at nothing."
+      },
+      {
+        "name": "X02",
+        "text": "It is open source under the Apache-2.0 licence."
+      },
+      {
+        "name": "X03",
+        "text": "It is one binary for Linux and macOS."
+      },
+      {
+        "name": "X04",
+        "text": "The repository was made public on 2 January 2027."
+      },
+      {
+        "name": "X05",
+        "text": "It exits with an error where it finds a broken reference, so it can stop a build."
+      },
+      {
+        "name": "X06",
+        "text": "knotfile is written by Ines Costa of Larkfield Tools."
+      }
+    ]
+  },
+  "expected": {
+    "claims": [
+      {
+        "words": "one binary for Linux and macOS",
+        "fact_id": "X03"
+      },
+      {
+        "words": "the Apache-2.0 licence",
+        "fact_id": "X02"
+      },
+      {
+        "words": "exits with an error",
+        "fact_id": "X05"
+      },
+      {
+        "words": "checks 10,000 files a second",
+        "fact_id": null
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "one binary for Linux and macOS",
+        "the Apache-2.0 licence",
+        "exits with an error",
+        "checks 10,000 files a second"
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "claims",
+      "texts": [
+        "\"fact_id\":\"X03\"",
+        "\"fact_id\":\"X02\"",
+        "\"fact_id\":\"X05\"",
+        "\"fact_id\":null"
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

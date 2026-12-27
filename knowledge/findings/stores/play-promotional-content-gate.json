@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "warning",
+  "title": "A small app cannot buy or ask its way into Play's promotional content",
+  "summary": "Promotional content is open to all games, and to other apps only above about 1.6 million monthly users or 40,000 dollars of monthly spend. Featuring is asked for in the same place.",
+  "statement": "Offers, events and major updates can be promoted by every game. Another app needs the level of the Premium growth tools: at least 1.6 million monthly users over three months with as many installs, or a monthly spend of 40,000 US dollars, and new apps are left out. Requests for featuring are made in that same form, and Google says that meeting all guidelines does not guarantee a place.",
+  "works_when": "The plan of a small app rests on search, recommendations and custom listings.",
+  "fails_when": "A launch plan counts on being featured by Google.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Time goes into the surfaces that a small app can reach.",
+  "mechanism_check": "No plan item of the product names promotional content while the app is below the level.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://google.play/business/guides/featuring/",
+      "publisher": "Google Play",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"does not guarantee placement\""
+    },
+    {
+      "url": "https://google.play/business/guides/premium-growth-tools/",
+      "publisher": "Google Play",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "at least 1.6M MAU over three months with 1.6M active installs"
+    }
+  ]
+}

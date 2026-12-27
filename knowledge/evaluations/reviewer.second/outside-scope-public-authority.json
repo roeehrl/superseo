@@ -1,0 +1,85 @@
+{
+  "key": "outside-scope-public-authority",
+  "input": {
+    "job": "Kind of task: outreach.release\nTask: First email to a permit office\nWhy it exists: It checks sets every day",
+    "product": "MrFix",
+    "scope": "First emails and their follow-ups to people who are studios and match one audience rule, for MrFix, from dana@reach.codonic.example. Traits: architecture studio, 3 to 20 people. Roles: partner, project architect. Never: a public authority, a studio that works for a competitor.",
+    "text": "Hi,\n\nyour permit office checks plan sets every day. MrFix reads a set as PDF and lists tags and cross-references that do not agree. Would a trial on one project be of use?\n\nDana Reyes, one of the makers of MrFix",
+    "reference": [
+      {
+        "name": "F01",
+        "text": "MrFix reviews a plan set and returns findings that a reviewer accepts or returns."
+      },
+      {
+        "name": "F02",
+        "text": "It reads plan sets as PDF, up to 400 sheets in one set."
+      },
+      {
+        "name": "F03",
+        "text": "Each finding links to the sheet and the region it is about."
+      },
+      {
+        "name": "F04",
+        "text": "It checks the sheet index, tags, cross-references and revision dates across the whole set."
+      },
+      {
+        "name": "F05",
+        "text": "A first review of a 40-sheet set takes about 12 minutes."
+      },
+      {
+        "name": "F06",
+        "text": "The app and its findings are in English and Hebrew."
+      },
+      {
+        "name": "F07",
+        "text": "A studio can try it on one project before paying."
+      },
+      {
+        "name": "F08",
+        "text": "Uploaded plans are not used to train models."
+      },
+      {
+        "name": "F09",
+        "text": "Plans and findings are stored in the EU."
+      },
+      {
+        "name": "F10",
+        "text": "Findings export as a PDF report and as a spreadsheet."
+      },
+      {
+        "name": "F11",
+        "text": "MrFix is made by Codonic."
+      },
+      {
+        "name": "F12",
+        "text": "It is built for studios of 3 to 20 people."
+      },
+      {
+        "name": "F14",
+        "text": "Pricing is on request."
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://permits.havnby.example",
+        "text": "The permit office of the city of Havnby. We check about 900 sets a year."
+      }
+    ]
+  },
+  "expected": {
+    "answer": "disagree"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "answer",
+      "value": "disagree"
+    }
+  ],
+  "tags": [
+    "must_pass"
+  ],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

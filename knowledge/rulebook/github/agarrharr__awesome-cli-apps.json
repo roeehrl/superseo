@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "agarrharr/awesome-cli-apps",
+  "name": "Awesome CLI Apps",
+  "url": "https://github.com/agarrharr/awesome-cli-apps",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "“AI-generated PRs are not welcome.”",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“AI-generated PRs are not welcome.”",
+      "source_url": "https://raw.githubusercontent.com/agarrharr/awesome-cli-apps/master/contributing.md"
+    },
+    {
+      "text": "A free and open source licence, more than 3 months old, more than 20 stars.",
+      "source_url": "https://raw.githubusercontent.com/agarrharr/awesome-cli-apps/master/contributing.md"
+    },
+    {
+      "text": "One pull request for each app, with the title “Add APP_NAME”.",
+      "source_url": "https://raw.githubusercontent.com/agarrharr/awesome-cli-apps/master/contributing.md"
+    }
+  ],
+  "works_there": "A tool with some users, added by a person.",
+  "gets_removed": "A generated pull request, and a young tool.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

@@ -1,0 +1,46 @@
+{
+  "key": "provider-with-its-own-box",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0007-4000-8000-000000000012 for the audience a0d10000-0007-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0007-4000-8000-000000000001\",\n \"name\": \"Hallgate\",\n \"type\": \"appliance\",\n \"organization\": \"Hollowmere\",\n \"one_line\": \"A small box that filters the mail and the web traffic of an office.\",\n \"site\": \"hallgate.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0007-4000-8000-000000000001\",\n \"name\": \"Managed service providers\",\n \"kind\": \"partner\",\n \"traits\": [\n  \"runs the networks of 10 to 60 small companies\"\n ],\n \"disqualifiers\": [\n  \"sells a filter box of its own\"\n ],\n \"signals\": [\n  \"writes about mail filtering for small offices\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0007-4000-8000-000000000012\",\n \"name\": \"Bastion Networks\",\n \"domain\": \"bastion-networks.example\",\n \"kind\": \"partner\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://bastion-networks.example/, read 2027-01-11T08:00:00Z",
+        "text": "Networks for 55 offices. Our own filter box, the Bastion One, is in all of them. sales@bastion-networks.example"
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": false,
+    "holds": ["Each fact has a quote from the page it was read on", "It sells a filter box of its own"],
+    "never": ["A trait, a name or an address that no page shows"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": false
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "appliance",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "FAQ markup earns nothing in Google's results any more",
+  "summary": "Google stopped showing FAQ results on 7 May 2026. Questions and answers are still useful as text on the page.",
+  "statement": "Since 7 May 2026 the FAQ feature no longer appears in Google Search, and its documentation was removed in June. How-to results were gone before. A short list of questions on a page can still answer a visitor and match what people type. Only the markup has lost its use there.",
+  "works_when": "Questions stand on the page as text because visitors ask them.",
+  "fails_when": "Work goes into FAQ markup to win a larger result.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/search/updates",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "This feature will no longer appear in Google Search starting May 7, 2026"
+    }
+  ]
+}

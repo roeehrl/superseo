@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Scoop's main bucket wants a widely used tool, about 500 stars",
+  "summary": "The example for a GitHub project is at least 500 stars and 150 forks. winget names no such number.",
+  "statement": "Scoop takes a program into its main bucket when it is a reasonably well-known and widely used developer tool, and gives 500 stars and 150 forks as the example for GitHub. It has to be a full, stable version without a graphical interface. winget has no bar of popularity and checks the installer instead. For a young tool on Windows winget comes first.",
+  "works_when": "The project has grown past the number, or offers a bucket of its own until then.",
+  "fails_when": "A request is opened in the first month.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": ["windows"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Windows users install the tool with a command they know.",
+  "mechanism_check": "The manifest is merged and installs the newest version.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://raw.githubusercontent.com/wiki/ScoopInstaller/Scoop/Criteria-for-including-apps-in-the-main-bucket.md",
+      "publisher": "Scoop",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"at least 500 stars and 150 forks\""
+    }
+  ]
+}

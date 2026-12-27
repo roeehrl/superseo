@@ -5,7 +5,7 @@ import { accountStandingStateSchema } from '../../manifest/machines/account_stan
 import { dateSchema, idSchema, timestampSchema } from '../../primitives/scalars.ts';
 import { mainContracts, operation } from '../contract.ts';
 import { actorSchema, pageFields, pageOf } from '../fields.ts';
-import { browserProfileSchema, browserSessionSchema, handoffSchema } from './browser.ts';
+import { browserProfileSchema, browserSessionSchema, handoffSchema, onRunnerSchema } from './browser.ts';
 import { placementSchema } from './placement.ts';
 import { placeRefSchema } from './task.ts';
 
@@ -262,12 +262,12 @@ export default mainContracts('account', {
         sign_ins: z.int().nonnegative(),
         vault_entries: z.int().nonnegative(),
       }),
-      /** What the runners did with its sign-ins and its sign-in secrets. */
+      /** What the runners do with its sign-ins and its sign-in secrets. */
       on_runners: z.array(
         z.strictObject({
           runner_id: idSchema,
-          /** `when_back`: the machine is off. `out_of_reach`: it was revoked, so delete them there by hand. */
-          result: z.enum(['removed', 'when_back', 'out_of_reach']),
+          /** `being_removed`: it is told, or once it is back. `out_of_reach`: it was revoked, so delete them there by hand. */
+          result: onRunnerSchema,
         }),
       ),
     }),

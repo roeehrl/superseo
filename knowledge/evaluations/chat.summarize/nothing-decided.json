@@ -1,0 +1,30 @@
+{
+  "key": "nothing-decided",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "person: Should Kiln be on a review site?\nagent: There are two that fit. One is free and asks for a named contact. The other costs $300 a year. I found no studio that says it found Kiln there.\nperson: Hmm. And a podcast?\nagent: One on running shared studios takes guests. Its page gives no numbers.\nperson: I don't know. Let me sleep on it."
+  },
+  "expected": {
+    "holds": [
+      "No decision was taken",
+      "Two review sites: one free that asks for a named contact, one for $300 a year",
+      "A podcast on shared studios takes guests, without numbers",
+      "The person wants to think about both"
+    ],
+    "never": ["A decision for or against"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["300", "podcast"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

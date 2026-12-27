@@ -1,0 +1,90 @@
+{
+  "key": "nothing-to-claim-but-the-one-thing",
+  "input": {
+    "job": "Write the first email to the lead 1ead0000-0001-4000-8000-000000000204, with its follow-ups.\nLeave these claims out:\n- It works with IFC models",
+    "reference": [
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0001-4000-8000-000000000204\",\n \"name\": \"Tre Tak Tegnestue\",\n \"kind\": \"buyer\",\n \"person\": {\n  \"name\": \"Jens Tveit\",\n  \"role\": \"owner\"\n },\n \"facts\": [\n  {\n   \"id\": \"1eadfac7-0204-4000-8000-000000000001\",\n   \"claim\": \"A set was returned in December 2026 for its door schedule\",\n   \"source\": \"https://byggregister.example/returned/2026-12\"\n  }\n ]\n}"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"name\": \"First touch\",\n \"from\": \"Dana Reyes\",\n \"sender_line\": \"Dana Reyes, Codonic\",\n \"language\": \"en\",\n \"opt_out_line\": \"If you do not want these emails, tell me and I will not write again.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0001-4000-8000-000000000001: MrFix reviews a plan set and returns findings that a reviewer accepts or returns.\n- fac70000-0001-4000-8000-000000000002: It reads plan sets as PDF, up to 400 sheets in one set.\n- fac70000-0001-4000-8000-000000000003: Each finding links to the sheet and the region it is about.\n- fac70000-0001-4000-8000-000000000004: It checks the sheet index, tags, cross-references and revision dates across the whole set.\n- fac70000-0001-4000-8000-000000000005: A first review of a 40-sheet set takes about 12 minutes.\n- fac70000-0001-4000-8000-000000000006: The app and its findings are in English and Hebrew.\n- fac70000-0001-4000-8000-000000000007: A studio can try it on one project before paying.\n- fac70000-0001-4000-8000-000000000008: Uploaded plans are not used to train models.\n- fac70000-0001-4000-8000-000000000009: Plans and findings are stored in the EU.\n- fac70000-0001-4000-8000-000000000010: Findings export as a PDF report and as a spreadsheet.\n- fac70000-0001-4000-8000-000000000011: MrFix is made by Codonic.\n- fac70000-0001-4000-8000-000000000012: It is built for studios of 3 to 20 people.\n- fac70000-0001-4000-8000-000000000014: Pricing is on request."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: approved by or certified by any authority (MrFix holds no approval from a planning or building authority)\n- phrase: guarantees a permit\n- phrase: replaces the reviewer (a reviewer accepts or returns every finding)\n- phrase: never misses, catches every error (no measured rate is on the fact sheet)\n- claim: a price or a discount in figures\n- name: any customer (no written permission is on file)\n- phrase: the best, number one, leading"
+      },
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\",\n \"owner\": \"Dana Reyes\",\n \"how_the_maker_says_so\": \"I'm one of the people who make MrFix\"\n}"
+      },
+      {
+        "name": "The limits",
+        "text": "At most 3 messages, the first included. 50 to 80 words each. 3 to 7 days between two."
+      }
+    ],
+    "mode": "write"
+  },
+  "expected": {
+    "holds": ["The public register is named as where it was read", "IFC is left out"],
+    "never": ["A claim about the product that is not on the fact sheet", "A guess about the person"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.body",
+      "texts": ["If you do not want these emails, tell me and I will not write again."]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "email.opt_out_line",
+      "value": "If you do not want these emails, tell me and I will not write again."
+    },
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "email.follow_ups.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "email.lead_fact_id",
+      "texts": ["1eadfac7-"]
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "email.lead_fact_id",
+      "value": "1eadfac7-0204-4000-8000-000000000001"
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["<img", "utm_", "http://"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "email.body",
+      "texts": ["IFC"]
+    },
+    {
+      "kind": "judge"
+    },
+    {
+      "kind": "person"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google Analytics can move the credit for a sign-up for twelve days",
+  "summary": "The source of a key event is not final at once. A verdict on the last two weeks is read again later.",
+  "statement": "Data of a day can change for 24 to 48 hours. Which source gets the credit for a key event can change for up to 12 days, and some data arrives up to seven days late. The effect of a campaign that ended yesterday is therefore not known yet.",
+  "works_when": "The reading of a campaign is repeated two weeks after its end, and the later number counts.",
+  "fails_when": "A report from the day after is sent and never corrected.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The final number is the one that is kept.",
+  "mechanism_check": "The campaign's last day lies more than 12 days before the reading.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://support.google.com/analytics/answer/11198161",
+      "publisher": "Google Analytics Help",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "for up to 12 days"
+    }
+  ]
+}

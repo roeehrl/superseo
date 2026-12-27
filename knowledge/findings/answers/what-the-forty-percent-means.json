@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The famous gain of 40% holds only for pages the model has already been given",
+  "summary": "The first paper on the subject added quotations and numbers to pages inside a fixed set. A survey of 45 studies finds no technique with a stable effect on being found.",
+  "statement": "The paper of 2023 reported gains in visibility of up to 40% from adding quotations and statistics. A critical survey of 45 studies says that these gains depend on the page already being in front of the model, and prove neither that it is found nor that visitors come. It names relevance to the topic and place in the context as the most reproducible levers.",
+  "works_when": "Numbers and quotations are added because they inform a reader, on pages that are found already.",
+  "fails_when": "A provider promises 40% more visibility.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "high",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2311.09735",
+      "publisher": "arXiv 2311.09735",
+      "source_kind": "measured",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "can boost visibility by up to 40%"
+    },
+    {
+      "url": "https://arxiv.org/abs/2607.14035",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "conditional on a source already being present in a fixed context"
+    }
+  ]
+}

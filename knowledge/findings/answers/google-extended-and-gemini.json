@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "`Google-Extended` also decides whether the Gemini app may use a site for its answers",
+  "summary": "The name covers training and grounding of Google's other AI products. It changes nothing in Google Search, AI Overviews and AI Mode included.",
+  "statement": "`Google-Extended` is not a crawler. It is a word in robots.txt that limits how content is used to train and to ground certain AI products of Google. It is no signal for ranking and does not touch whether a site is in Search. So blocking it can cost a place in the answers of the Gemini app.",
+  "works_when": "The site wants to be named by the Gemini app and leaves the name allowed.",
+  "fails_when": "It is blocked in the belief that this takes the site out of AI Overviews. It does not.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The rule says what the owner means.",
+  "mechanism_check": "robots.txt says something about `Google-Extended` only where the owner decided on it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers",
+      "publisher": "Google for Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "doesn't have a separate HTTP request user agent string"
+    },
+    {
+      "url": "https://developers.google.com/search/docs/fundamentals/gen-ai-controls",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "limits how your content is used to train and ground certain commercially available generative AI products and services"
+    }
+  ]
+}

@@ -6,17 +6,43 @@ import {
   robotsFindings,
   sitemapFindings,
 } from '../src/types/auditor/checks.ts';
-import { id, outside, quote, useTypes } from './typed.ts';
+import { id, outside, quote, readAt, useTypes } from './typed.ts';
 import { ok, refused } from './world.ts';
 
 const site = 'https://swap.example/';
 const at = (text: string, url = site) => ({ url, status: 200, block: outside(url, text) });
 const good = `<html><head><title>Swap</title><link rel="canonical" href="${site}"></head><body><h1>Swap</h1></body></html>`;
-const checks = (found: readonly { check: string }[]) => found.map(({ check }) => check);
+/** The checks that left something to do. */
+const checks = (found: readonly { check: string; result: string }[]) =>
+  found.filter(({ result }) => result === 'fail' || result === 'warn').map(({ check }) => check);
+const results = (found: readonly { check: string; result: string }[]) =>
+  Object.fromEntries(found.map(({ check, result }) => [check, result]));
 
 describe('what code finds', () => {
   it('has nothing to say about a sound page', () => {
-    expect(pageFindings(at(good))).toEqual([]);
+    expect(results(pageFindings(at(good)))).toEqual({
+      indexable: 'pass',
+      canonical: 'pass',
+      titles: 'pass',
+      markup_valid: 'not_applicable',
+      rating_honest: 'not_applicable',
+    });
+    const markup = '<script type="application/ld+json">{"@type":"Organization"}</script>';
+    expect(results(pageFindings(at(good.replace('</head>', `${markup}</head>`))))).toMatchObject({
+      markup_valid: 'pass',
+      rating_honest: 'pass',
+    });
+  });
+  it('says of a page that answers an error that the rest could not be checked, and why', () => {
+    const found = pageFindings({ ...at(good), status: 500 });
+    expect(results(found)).toEqual({
+      indexable: 'fail',
+      canonical: 'could_not_check',
+      titles: 'could_not_check',
+      markup_valid: 'could_not_check',
+      rating_honest: 'could_not_check',
+    });
+    expect(found.at(-1)).toMatchObject({ result_reason: 'The page answers 500.', fix: null });
   });
   it('finds a page that asks not to be indexed, and quotes the tag', () => {
     const [finding] = pageFindings(
@@ -38,8 +64,8 @@ describe('what code finds', () => {
     const origin = 'https://swap.example';
     const map = `Sitemap: ${origin}/sitemap.xml`;
     const robots = (text: string) => robotsFindings(at(text), origin);
-    expect(robots(`User-agent: *\nDisallow: /admin\n${map}`)).toEqual([]);
-    expect(robots(`User-agent: GPTBot\nDisallow: /\n${map}`)).toEqual([]);
+    expect(robots(`User-agent: *\nDisallow: /admin\n${map}`)).toMatchObject([{ result: 'pass' }]);
+    expect(robots(`User-agent: GPTBot\nDisallow: /\n${map}`)).toMatchObject([{ result: 'pass' }]);
     expect(robots(`User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nAllow: /\n${map}`)[0]?.what).toBe(
       'It closes the site to bingbot.',
     );
@@ -47,11 +73,33 @@ describe('what code finds', () => {
   });
   it('finds a README with no install line and a listing that repeats a word more than 5 times', () => {
     expect(checks(readmeFindings(outside('README.md', '# Swap\nIt swaps.')))).toEqual(['readme_install']);
-    expect(readmeFindings(outside('README.md', '# Swap\n```\nbrew install swap\n```'))).toEqual([]);
+    expect(readmeFindings(outside('README.md', '# Swap\n```\nbrew install swap\n```'))).toMatchObject([
+      { check: 'readme_install', result: 'pass' },
+    ]);
     const listing = (times: number) =>
-      listingFindings({ description: 'terminal '.repeat(times) }, site, null);
-    expect(listing(5)).toEqual([]);
-    expect(listing(6)).toMatchObject([{ check: 'keyword_repeats', fix: 'listing_edit' }]);
+      listingFindings({}, site, [outside(`${site}, the field description`, 'terminal '.repeat(times))]);
+    expect(results(listing(5))).toEqual({ listing_fields: 'pass', keyword_repeats: 'pass' });
+    expect(checks(listing(6))).toEqual(['keyword_repeats']);
+  });
+  it('matches the words of a listing to their fields, and finds the fields that are empty', () => {
+    const field = (name: string, text: string) => outside(`${site}, the field ${name}`, text);
+    const blocks = [
+      field('title', 'terminal '.repeat(9)),
+      field('description', 'Runs a terminal beside the notes.'),
+    ];
+    const found = listingFindings({ subtitle: '', price_micros: 0 }, site, blocks);
+    expect(results(found)).toEqual({ listing_fields: 'fail', keyword_repeats: 'pass' });
+    expect(found[0]).toMatchObject({ what: 'The field subtitle is empty.', fix: 'listing_edit' });
+    const stuffed = listingFindings({}, site, [
+      blocks[0] as never,
+      field('description', 'vim '.repeat(2) + 'notes '.repeat(6)),
+    ]);
+    expect(stuffed[0]?.evidence.passage).toMatchObject({ source: `${site}, the field description` });
+    // The listing was not read by a collector yet: its page is one text with no fields.
+    expect(results(listingFindings({}, site, [outside(site, 'Runs a terminal.')]))).toEqual({
+      keyword_repeats: 'pass',
+      listing_fields: 'could_not_check',
+    });
   });
 });
 
@@ -73,10 +121,14 @@ describe('the Auditor', () => {
     },
   });
   const found = (run: { result: unknown }) =>
-    (run.result as { value: { findings: { check: string; what: string }[] } }).value.findings;
+    (run.result as { value: { findings: { check: string; what: string; result: string }[] } }).value.findings;
+  const pagesRead = (run: { result: unknown }) =>
+    (run.result as { value: { pages_read: number } }).value.pages_read;
   const own = {
     check: 'site_identity',
     result: 'warn',
+    result_reason: null,
+    template: null,
     severity: 'minor',
     what: 'No page names the people behind it.',
     evidence: { address: site, passage: quote(site, 'Swap'), screenshot_file_id: null },
@@ -88,7 +140,44 @@ describe('the Auditor', () => {
     types.world.script('auditor.check', { output: { findings: [own] } });
     const run = await types.run('auditor', brief);
     expect(checks(found(run))).toEqual(['titles', 'site_identity']);
+    expect(results(found(run))).toMatchObject({ canonical: 'pass', robots: 'pass', sitemap: 'pass' });
+    expect(pagesRead(run)).toBe(1);
     expect(types.shown('auditor.check')).toContain('exactly one main heading');
+  });
+  it('counts the pages that the model opened, and lets a defect that only a reader sees stand over a pass', async () => {
+    types.answers({
+      ...pages(good),
+      'source.read': {
+        source_id,
+        kind: 'site',
+        path: `${site}pricing`,
+        address: `${site}pricing`,
+        read_at: readAt,
+        fields: null,
+        is_cut: false,
+      },
+    });
+    const empty = { ...own, check: 'titles', what: 'The title says nothing.', template: 'layouts/base.html' };
+    types.world.script(
+      'auditor.check',
+      { toolCalls: [{ name: 'source__read', input: { source_id, path: '/pricing' } }] },
+      { output: { findings: [empty] } },
+    );
+    const run = await types.run('auditor', brief);
+    expect(pagesRead(run)).toBe(2);
+    expect(found(run).filter(({ check }) => check === 'titles')).toEqual([empty]);
+  });
+  it('sends a check back that could not be made and does not say why', async () => {
+    types.answers(pages(good));
+    const unread = { ...own, result: 'could_not_check', fix: null };
+    types.world.script(
+      'auditor.check',
+      { output: { findings: [unread] } },
+      { output: { findings: [{ ...unread, result_reason: 'No page is about people.' }] } },
+    );
+    const run = await types.run('auditor', brief);
+    expect(found(run).at(-1)).toMatchObject({ result_reason: 'No page is about people.' });
+    expect(types.shown('auditor.check')).toContain('gives no result_reason');
   });
   it('reports what code found where the model gives nothing usable, and says that it is partial', async () => {
     types.answers(pages(good.replace('<h1>Swap</h1>', '')));
@@ -97,10 +186,10 @@ describe('the Auditor', () => {
     expect(run.run).toMatchObject({ state: 'done', partial: true });
     expect(checks(found(run))).toEqual(['titles']);
   });
-  it('has no finding on a clean surface', async () => {
+  it('finds no defect on a clean surface', async () => {
     types.answers(pages(good));
     types.world.script('auditor.check', { output: { findings: [] } });
-    expect(found(await types.run('auditor', brief))).toEqual([]);
+    expect(checks(found(await types.run('auditor', brief)))).toEqual([]);
   });
   it('makes one finding of a surface that cannot be reached', async () => {
     types.answers({ ...pages(good), 'browser.fetch': () => refused() });

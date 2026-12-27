@@ -55,15 +55,34 @@ export async function pausedBy(
     if (product?.paused === true)
       return { by: 'product', text: `${product.name} is paused.`, operation: 'product.resume' };
   }
-  if (agentId !== null) {
-    const agent = await trx
+  const agent =
+    agentId === null
+      ? undefined
+      : await trx
+          .selectFrom('agents')
+          .select(['kind', 'paused'])
+          .where('org_id', '=', orgId)
+          .where('id', '=', agentId)
+          .executeTakeFirst();
+  if (agent?.paused === true) {
+    return { by: 'agent', text: 'This agent is paused.', operation: 'agent.resume' };
+  }
+  // A subagent works for the supervisor of its product, and a pause of that one holds both.
+  if (productId !== null && agent?.kind !== 'supervisor' && agent?.kind !== 'orchestrator') {
+    const supervisor = await trx
       .selectFrom('agents')
       .select('paused')
       .where('org_id', '=', orgId)
-      .where('id', '=', agentId)
+      .where('product_id', '=', productId)
+      .where('kind', '=', 'supervisor')
       .executeTakeFirst();
-    if (agent?.paused === true)
-      return { by: 'agent', text: 'This agent is paused.', operation: 'agent.resume' };
+    if (supervisor?.paused === true) {
+      return {
+        by: 'agent',
+        text: 'The supervisor of this product is paused, and its subagents with it.',
+        operation: 'agent.resume',
+      };
+    }
   }
   return null;
 }

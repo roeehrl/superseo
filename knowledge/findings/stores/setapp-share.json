@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Setapp shares 70% by use and adds 20% for users that the maker brought",
+  "summary": "A bundle pays by what each subscriber opened that month. An app that is installed and not opened earns nothing from the pool.",
+  "statement": "Setapp shares 70% of a user's fee among the apps that this user opened, and pays a further fixed 20% to the maker who referred the user. Use during a trial earns nothing. Setapp mostly picks apps itself, and a maker may write to it. The build needs Setapp's own framework.",
+  "works_when": "The app is one that people open on most days.",
+  "fails_when": "The app is needed twice a year, however much it is then worth.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["mac"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Subscribers of the bundle use the app and the maker gets a share.",
+  "mechanism_check": "The monthly statement: users who opened the app, and the partner fee apart from it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.setapp.com/docs/distributing-revenue",
+      "publisher": "Setapp",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"We share 70% of each user fee among developers of the apps used by a particular user\""
+    },
+    {
+      "url": "https://support.setapp.com/hc/en-us/articles/213269869-I-m-an-app-developer-How-can-I-join-Setapp",
+      "publisher": "Setapp",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"usually picks apps and contacts developers itself\""
+    }
+  ]
+}

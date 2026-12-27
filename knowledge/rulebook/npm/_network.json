@@ -1,0 +1,20 @@
+{
+  "network": "npm",
+  "community": null,
+  "name": "npm",
+  "url": "https://www.npmjs.com",
+  "hosts": ["npmjs.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is the entry of your own package, and comes from your own release (12 section 5.3).",
+  "self_promotion": null,
+  "rules_source": null,
+  "rules": [],
+  "works_there": "A README that shows the install line and a first example, since it is the page of the package.",
+  "gets_removed": "",
+  "verify_state": "unverified",
+  "last_verified_at": null,
+  "verify_every_days": 30
+}

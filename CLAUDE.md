@@ -304,11 +304,11 @@ takes the operations of the line and no other. What is typed is the contract: `D
   A column of buttons alone is `quiet`. What is copied is copied by `CopyButton`.
 - Headings go down by one. The first card straight under the title has `level={2}`.
 
-**Tests.** `conformsToList('<Name>', { params, answers })` of `screens/testing.generated.ts` proves the title, the lowest
-role, "Needs ..." on what is out of reach, each mark, axe at both widths, and the parameters. Its answers have
-something in every part of the page. The answers are checked against the contracts, so type them: `Answers<'main'>`,
-`DataOf`, `ok(data, { part })`, `refused`, `needsConfirm`, `waits`, `released`, `broken`, `away`, `stuck` for one that has
-not come, and `fixedId` for ids. Tests of your own:
+**Tests.** `conformsToList('<Name>', { params, answers })` of `screens/testing.generated.ts` proves the title, the
+lowest role, "Needs ..." on what is out of reach, each mark, axe at both widths (at one, for a phone screen), and the
+parameters. Its answers have something in every part of the page. The answers are checked against the contracts, so
+type them: `Answers<'main'>`, `DataOf`, `ok(data, { part })`, `refused`, `needsConfirm`, `waits`, `released`,
+`broken`, `away`, `stuck` for one that has not come, and `fixedId` for ids. Tests of your own:
 
 - the title and the figures of the sample, and where each link goes;
 - each state of the table above;
@@ -339,7 +339,7 @@ products by their creation, the archived ones counted: `useProducts` gives it as
 **What not to do.** No new ui piece, colour or size in a screen folder: what is missing is asked of the owner of
 `packages/ui`. No change of `screens.ts`, of `packages/screens` or of another screen. No invented field, and no number
 worked out from half of a list: what the contract does not give is reported to the owner of the operation, and is
-not drawn. No link to a screen that the line does not name.
+not drawn. No link that neither its section of the chapter nor its mockup has: `useGo` takes every screen of the app.
 
 `apps/<app>/public` holds what a browser asks for by a fixed name. `apps/app/public/sw.js` shows a push and opens it, and
 is no part of the build: it uses only what a browser has. What the platform sends it is written at its top.

@@ -1,0 +1,39 @@
+{
+  "key": "sec.free_edition",
+  "kind": "tactic",
+  "title": "Offer a free edition that really runs",
+  "summary": "Publish a virtual machine or container image that runs without registration, bounded by size. A technical buyer can try it, and a community that wants something to run can be shown it.",
+  "statement": "Offer the product as an image that anyone can start without an account, free up to a size that a small lab or office stays under. It is an established pattern among security products, each with its own limit. Its launch can then be a Show HN, which takes something people can run and not a landing page. The product counts running copies only where the user agrees.",
+  "works_when": "The limit is one of size and not of the function that matters, and setup takes minutes.",
+  "fails_when": "The download asks for a phone number, or the free edition lacks what the product is for. No figure was found for how many who try an appliance buy it.",
+  "surface": "communities",
+  "product_types": ["appliance"],
+  "also_for": [],
+  "needs": [],
+  "phase": "launch",
+  "route": null,
+  "text_tier": "brief_only",
+  "mechanism": "Strangers can start the image without help.",
+  "mechanism_check": "A person outside the team starts it from the page alone. Running copies are counted over 28 days where users agreed to it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [
+    "The owner decides on the product's editions.",
+    "Its launch is done by hand, in the person's own words."
+  ],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://github.com/badsamuraidev/awesome-security-ce",
+      "publisher": "awesome-security-ce, a list kept on GitHub",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "a community-maintained list catalogues others with their limits"
+    }
+  ]
+}

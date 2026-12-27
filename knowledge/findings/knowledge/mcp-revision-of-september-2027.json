@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "A second version of the Model Context Protocol follows on 28 September 2027",
+  "summary": "The project has announced both dates of 2027. Work on an MCP server can be planned around the two.",
+  "statement": "After the revision of March 2027 the next one is announced for 28 September 2027. Between the two lies the usual half year. What it will hold is open.",
+  "works_when": "A small maker sets aside some days twice a year instead of following each draft.",
+  "fails_when": "Plans are made for features that are only drafts today.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The date still stands.",
+  "mechanism_check": "The page on the release cycle names 28 September 2027.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": "2027-09-28",
+  "sources": [
+    {
+      "url": "https://blog.modelcontextprotocol.io/posts/mcp-release-cycle/",
+      "publisher": "MCP blog",
+      "source_kind": "documented",
+      "source_date": "2026-11-11",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "September 28, 2027"
+    }
+  ]
+}

@@ -341,6 +341,27 @@ export async function createReleaseWorld(
       (call) => work(deskFor(call, api.ports.machines, api.config.hard)),
     );
   };
+  /** Its checks failed, as `draft.run_checks` says it at its end, after so many rounds of the writer. */
+  const flag = async (
+    version: { id: string; draft_id: string },
+    set: object = {},
+    check_state = 'flagged',
+  ) => {
+    await change('drafts', { state: 'drafting', review_rounds: 2, ...set }, version.draft_id);
+    const { api } = app.main;
+    await asJob(
+      { database: api.database, clock, ids: api.ids, jobs: api.ports.jobs },
+      { server: 'main', orgId: org_id, jobKind: 'draft.run_checks' },
+      async (call) => {
+        await call.trx
+          .updateTable('draft_versions')
+          .set({ check_state })
+          .where('id', '=', version.id)
+          .execute();
+        await api.ports.machines.transition(call, { table: 'drafts', id: version.draft_id, to: 'flagged' });
+      },
+    );
+  };
   const row = async (id: string) => {
     const found = await app.find('approvals', id);
     if (found === undefined) throw new Error(`No approval ${id}`);
@@ -408,6 +429,7 @@ export async function createReleaseWorld(
     standingRow,
     change,
     recheck,
+    flag,
     events,
     owner: free(app.as.owner),
     admin: free(app.as.admin),

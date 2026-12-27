@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Nobody has shown yet that agents get better at marketing by themselves",
+  "summary": "The evidence for agents that improve themselves comes from code, games and finance. For outreach and visibility no controlled test was found.",
+  "statement": "Methods that let agents improve their own instructions have been shown to work on benchmarks. One of them beat an older method by 6% on average and by up to 20%, because each new version was tested and only the better one kept. The research of December 2026 found no controlled evidence for marketing or outreach.",
+  "works_when": "A change in how an agent writes is compared with the old way on real cases, and a person decides.",
+  "fails_when": "A tool promises that it \"learns what works\" and shows no comparison.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2507.19457",
+      "publisher": "arXiv 2507.19457",
+      "source_kind": "measured",
+      "source_date": "2025-07-25",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "outperforms GRPO by 6% on average and by up to 20%, while using up to 35x fewer rollouts"
+    }
+  ]
+}

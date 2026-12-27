@@ -1,0 +1,31 @@
+{
+  "network": "macupdate",
+  "community": null,
+  "name": "MacUpdate",
+  "url": "https://www.macupdate.com",
+  "hosts": ["macupdate.com"],
+  "directory_kind": "download_site",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "An approved listing text about your own product. The design lets it go out as approved (13 section 5.4).",
+  "self_promotion": "welcome",
+  "rules_source": "third_party",
+  "rules": [
+    {
+      "text": "A person looks at each app. Unfinished apps and copies of what the system does already are rejected.",
+      "source_url": "https://github.com/georgevichbusiness/awesome-mac-launch-platforms"
+    },
+    {
+      "text": "Sources differ on whether a free way exists. The form is behind a sign-in.",
+      "source_url": "https://www.gappsy.com/directories/macupdate/"
+    }
+  ],
+  "works_there": "A finished Mac app that is signed and notarized.",
+  "gets_removed": "Unfinished apps, and copies of functions the system has.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

@@ -5,12 +5,12 @@
 import { type MainData, refuse, type Wire } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
-import { removeOnRunner, tellRunner } from '../browser/door.ts';
 import { sessionOfAccount } from '../browser/places.ts';
 import { some } from '../products/find.ts';
 import { follow } from '../release/desk.ts';
 import { cancelRow } from '../release/rows.ts';
 import { endItself } from '../release/standing-stop.ts';
+import { queueForget } from '../removals/forget.ts';
 import { runwayJob } from '../runway/index.ts';
 import { listVaultEntries, removeVaultEntry } from '../secrets/vault.ts';
 import { holdFollowers } from '../tasks_drafts/let-go.ts';
@@ -199,18 +199,14 @@ export async function removeAccount(ctx: WriteContext, id: string): Promise<Remo
   ctx.audit({ details: ended });
   await ctx.enqueue(runwayJob(orgId));
 
-  // Last, because it cannot be undone.
   const onRunners = new Map<string, Removed['on_runners'][number]['result']>();
-  const removeOn = async (runnerId: string | null, message: Parameters<typeof tellRunner>[2]) => {
-    const result = await removeOnRunner(ctx, runnerId, message);
-    if (runnerId !== null && result !== null) onRunners.set(runnerId, result);
-  };
-  for (const { id: vault_entry_id, runner_id } of entries)
-    await removeOn(runner_id, { kind: 'vault_remove', vault_entry_id });
-  for (const { id: profile_id, place, runner_id } of profiles) {
-    const message = { kind: 'profile_reset', profile_id } as const;
-    if (place === 'cloud') await tellRunner(ctx, null, message);
-    else await removeOn(runner_id, message);
+  const removed = [
+    ...entries.map((entry) => ({ ...entry, record_kind: 'vault_entry' as const })),
+    ...profiles.map((profile) => ({ ...profile, record_kind: 'browser_profile' as const })),
+  ];
+  for (const { id: record_id, record_kind, runner_id } of removed) {
+    const result = await queueForget(ctx, { record_kind, record_id, runner_id, file_key: null });
+    if (runner_id !== null && result !== null) onRunners.set(runner_id, result);
   }
   return { ended, on_runners: [...onRunners].map(([runner_id, result]) => ({ runner_id, result })) };
 }

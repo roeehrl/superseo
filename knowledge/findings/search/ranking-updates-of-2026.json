@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Google announced nine ranking updates in 2026",
+  "summary": "Four core updates and five spam updates were announced in 2026, against three and one in 2025. A fall in one of those weeks may have nothing to do with the last change of a page.",
+  "statement": "Google's status dashboard lists four core updates (March, May, November, December) and five spam updates (March, June, August, September, December) for 2026. The year before had three core updates and one spam update. A core update took between about 12 and 16 days to roll out. Most spam updates were over in one to three days, and the one of September took almost two weeks.",
+  "works_when": "The dashboard is read each week, and every number is kept with the updates that ran in its window, so that a fall can be laid beside them.",
+  "fails_when": "A change of position is put down to the last edit of a page although an update was running. The dashboard says when an update ran, never which sites or pages it was about.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Weeks in which an update ran are marked.",
+  "mechanism_check": "Each reading of search numbers names the updates that ran in its window.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history",
+      "publisher": "Google Search Status Dashboard",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Google Search Status Dashboard, ranking history"
+    }
+  ]
+}

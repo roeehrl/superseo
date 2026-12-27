@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Figures, prices, definitions and dates that can be lifted out hold up as helpful",
+  "summary": "Of all changes to a text, extractable information has held up best. Changing the format alone does little.",
+  "statement": "The survey finds that figures, definitions, quotations and references have held up as helpful, with effects that depend on the field and on where the page stood before. One study found weak effects of format alone, and effects of explicit prices and recent dates. Freshness helps where the question depends on time, and not for a definition that stays the same.",
+  "works_when": "The page says the price, the limits, the systems and the date of the last change in plain text.",
+  "fails_when": "The price stands in a picture or behind \"contact us\", or a figure has no source.",
+  "surface": "answers",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The facts are in the text.",
+  "mechanism_check": "Price, limits and supported systems can be read in the HTML of the page as the server sends it.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/html/2607.14035v1",
+      "publisher": "arXiv 2607.14035",
+      "source_kind": "measured",
+      "source_date": "2026-07-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "has held up as helpful"
+    }
+  ]
+}

@@ -5,9 +5,10 @@ import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
-import { isOutOfReach, removeOnRunner, tellRunner } from '../../../domain/browser/door.ts';
+import { isOutOfReach } from '../../../domain/browser/door.ts';
 import { findProfile, inUse, type ProfileRow, showProfiles } from '../../../domain/browser/profiles.ts';
 import { raiseSignIn } from '../../../domain/browser/sign-ins.ts';
+import { queueForget } from '../../../domain/removals/forget.ts';
 import { runwayJob } from '../../../domain/runway/consumer.ts';
 import { writeEvent } from '../../../hub/index.ts';
 import { mustBeThere } from '../../../named.ts';
@@ -102,7 +103,7 @@ export const profiles = mainPart(contracts, {
       const profile = await resettable(ctx, profile_id, true);
       const revision = Number(profile.revision) + 1;
       const emptied = {
-        // Without its key the file cannot be opened any more. The broker of the place is told below to delete it.
+        // Without its key the file cannot be opened any more. `browser.forget` has the place delete it.
         file_key: null,
         wrapped_key: null,
         signed_in_origins: [],
@@ -136,10 +137,12 @@ export const profiles = mainPart(contracts, {
       ctx.record({ kind: 'browser_profile', id: profile.id, name: String(shown.account.handle) });
       const task_id = await raiseSignIn(besides(ctx), profile.id, why);
       await ctx.enqueue(runwayJob(ctx.orgId));
-      // Last, because it cannot be undone. A cloud broker that is away deletes it when it is back.
-      const message = { kind: 'profile_reset', profile_id } as const;
-      if (profile.place === 'cloud') await tellRunner(ctx, null, message);
-      const on_runner = await removeOnRunner(ctx, profile.runner_id, message);
+      const on_runner = await queueForget(ctx, {
+        record_kind: 'browser_profile',
+        record_id: profile.id,
+        runner_id: profile.runner_id,
+        file_key: null,
+      });
       return { ...shown, on_runner, task_id };
     },
   },

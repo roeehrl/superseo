@@ -1,0 +1,26 @@
+{
+  "network": "bedroom_producers_blog",
+  "community": null,
+  "name": "Bedroom Producers Blog",
+  "url": "https://bedroomproducersblog.com",
+  "hosts": ["bedroomproducersblog.com"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "An editor reads it, so a person writes over the draft (14 section 6.2).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "It reports on free plugins, and is reached through its contact page.",
+      "source_url": "https://bedroomproducersblog.com/contact/"
+    }
+  ],
+  "works_there": "A free plugin, with its formats and systems.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

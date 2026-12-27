@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "GitHub shows the traffic of the last 14 days and nothing older",
+  "summary": "Views, clones, the ten best referrers and the ten best paths go back two weeks. Older days exist only if they were saved.",
+  "statement": "GitHub returns the views and clones of the last 14 days, and the ten most frequent referrers and paths of that time. The web page adds that search engines and GitHub itself are left out of the referrers. A GitHub App needs the right to read \"Administration\" for it. There is no way to ask for older days, so a launch that is looked at a month later leaves no trace.",
+  "works_when": "Collection begins before the first post and runs every day.",
+  "fails_when": "The app is installed after the launch, whose days are then partly gone.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The effect of a post can still be read a month later.",
+  "mechanism_check": "The stored traffic has a row for each day since the app was installed.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-traffic-to-a-repository",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "referring sites (excluding search engines and GitHub itself)"
+    },
+    {
+      "url": "https://docs.github.com/en/rest/metrics/traffic",
+      "publisher": "GitHub Docs",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"top 10 … over the last 14 days\""
+    }
+  ]
+}

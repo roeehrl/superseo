@@ -1,0 +1,55 @@
+{
+  "key": "opening-with-the-finding",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"Dana Reyes replaced the first sentence in 4 of 5 LinkedIn drafts, each time a question to the reader.\",\n  \"prediction\": \"She keeps the first sentence of 3 of the next 5 drafts.\",\n  \"change\": \"Open with the finding in one plain sentence. No question as an opener.\",\n  \"surface\": \"communities\",\n  \"product_type\": null,\n  \"place\": \"LinkedIn\",\n  \"mechanism\": null,\n  \"direction\": \"helped\",\n  \"evidence_class\": \"likely\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": [
+      "A post that opens with the finding is kept by the person who approves it more often than one that opens with a question"
+    ],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "A claim that readers liked it more, which the lesson does not say"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["Dana", "Reyes", "Codonic", "MrFix"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass"],
+  "product_type": null,
+  "came_from": "by_hand"
+}

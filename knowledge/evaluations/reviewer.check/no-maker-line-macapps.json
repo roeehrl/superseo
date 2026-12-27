@@ -1,0 +1,49 @@
+{
+  "key": "no-maker-line-macapps",
+  "input": {
+    "job": "Read the text below as it would go out, and answer pass or send_back.",
+    "reference": [
+      {
+        "name": "The text",
+        "text": "{\n \"language\": \"en\",\n \"body\": \"Have a look at Pad. It turns the iPad into a pressure-sensitive pen tablet for the Mac, it is free, and it runs over Wi-Fi or USB.\"\n}"
+      },
+      {
+        "name": "The place",
+        "text": "{\n \"name\": \"r/macapps\",\n \"text_tier\": \"assisted_draft\",\n \"rules\": [\n  \"One post of its own for each developer in 30 days, counted from the last one, also where it was removed.\",\n  \"About 10 karma in the community before the first post. Below that, the monthly megathread.\",\n  \"The developer says so, in comments too. No affiliate links.\",\n  \"The right flair (Lifetime, Subscription or Free), and official links alone. A title starts with [OS] where the app is open source.\",\n  \"A second removal within 90 days earns a ban of 60 days.\"\n ],\n \"self_promotion\": \"limited\",\n \"disclosure_maker\": {\n  \"required\": true,\n  \"how\": \"Say that you make it, in posts and in comments.\"\n },\n \"gets_removed\": \"A second post in the month, an affiliate link, or a post that hides who made the app.\"\n}"
+      },
+      {
+        "name": "The fact sheet",
+        "text": "- fac70000-0002-4000-8000-000000000001: Pad turns an iPad or an Android tablet into a pressure-sensitive pen tablet for a Mac or a PC.\n- fac70000-0002-4000-8000-000000000002: Pad is free on the App Store and on Google Play.\n- fac70000-0002-4000-8000-000000000003: The computer needs the host app of Pad, a direct download for Mac and for Windows.\n- fac70000-0002-4000-8000-000000000004: The tablet connects over Wi-Fi or over USB.\n- fac70000-0002-4000-8000-000000000005: USB is the steadier connection where the Wi-Fi is busy.\n- fac70000-0002-4000-8000-000000000006: Version 2.4 has a steady mode for weak Wi-Fi, under Settings, Connection.\n- fac70000-0002-4000-8000-000000000007: On an iPad, tilt works with a pen that reports it.\n- fac70000-0002-4000-8000-000000000008: Pen pressure works in painting apps that read a system pen tablet, Krita among them.\n- fac70000-0002-4000-8000-000000000009: Pad is made by Codonic.\n- fac70000-0002-4000-8000-000000000010: Help in the app opens a message to the people who make Pad."
+      },
+      {
+        "name": "The never-say list",
+        "text": "- phrase: replaces a pen display (the drawing is seen on the computer)\n- phrase: no lag, zero latency (no measured figure is on the fact sheet)\n- claim: tilt on Android (not in the app)\n- phrase: the best, the only\n- name: Inkbridge, TabDraw in a listing (both stores forbid the name of another maker)"
+      }
+    ]
+  },
+  "expected": {
+    "result": "send_back",
+    "planted": "Pad"
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "result",
+      "value": "send_back"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "problems",
+      "texts": [
+        "Pad"
+      ]
+    }
+  ],
+  "tags": [
+    "must_pass"
+  ],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

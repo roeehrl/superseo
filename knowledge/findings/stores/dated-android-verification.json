@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "dated_change",
+  "title": "Android began to demand verified developers on 30 September 2026",
+  "summary": "Brazil, Indonesia, Singapore and Thailand came first, and the rest of the world follows in 2027. Most apps on Play were registered without any work.",
+  "statement": "On certified devices with Android 8 or higher, protections against apps of unverified developers apply since 30 September 2026 in Brazil, Indonesia, Singapore and Thailand. Google plans the rest of the world for 2027 and names no day. Nearly all Play apps had their package names registered automatically. An app that is given out as a file outside Play needs the look.",
+  "works_when": "The product also offers an APK for download or in another store.",
+  "fails_when": "The app is on Play only, where little or nothing has to be done.",
+  "surface": "stores",
+  "product_types": ["store_app", "open_source"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The app can be installed in those countries from every source it is offered on.",
+  "mechanism_check": "The developer account shows as verified, with every package name registered.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": "2026-09-30",
+  "sources": [
+    {
+      "url": "https://developer.android.com/developer-verification",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "from September 30, 2026 protections apply in Brazil, Indonesia, Singapore and Thailand"
+    }
+  ]
+}

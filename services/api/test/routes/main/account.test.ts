@@ -20,7 +20,7 @@ import {
 } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
-import { createBrowserApp } from './browser/world.ts';
+import { createBrowserApp, forgetQueued } from './browser/world.ts';
 
 let app: Awaited<ReturnType<typeof createBrowserApp>>;
 let pad: string;
@@ -812,10 +812,13 @@ describe('account.remove', () => {
       posts_as_you: [],
       ended: { tasks: 3, requests: 2, standing_approvals: 1, sign_ins: 3, vault_entries: 2 },
     });
-    expect(answer.on_runners.toSorted((a, b) => a.result.localeCompare(b.result))).toEqual([
+    expect(answer.on_runners.toSorted((a, b) => b.result.localeCompare(a.result))).toEqual([
       { runner_id: revoked.id, result: 'out_of_reach' },
-      { runner_id: runner.id, result: 'removed' },
+      { runner_id: runner.id, result: 'being_removed' },
     ]);
+    // Nothing is told while the removal could still be undone.
+    expect(app.machines.told).toEqual([]);
+    await forgetQueued(app);
     expect(app.machines.told).toEqual(
       expect.arrayContaining([
         { runner_id: null, message: { kind: 'profile_reset', profile_id: cloud.id } },
@@ -853,8 +856,9 @@ describe('account.remove', () => {
     app.machines.isOn = false;
     try {
       expect(await app.as.admin.ok('account.remove', { account_id: row.id })).toMatchObject({
-        on_runners: [{ runner_id: runner.id, result: 'when_back' }],
+        on_runners: [{ runner_id: runner.id, result: 'being_removed' }],
       });
+      expect(await forgetQueued(app)).toEqual(['when_back']);
     } finally {
       app.machines.isOn = true;
     }

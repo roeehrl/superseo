@@ -1,0 +1,36 @@
+{
+  "key": "oss.agent_ready",
+  "kind": "tactic",
+  "title": "Make the documentation usable by a coding agent",
+  "summary": "Serve the documentation as Markdown, point to `llms.txt` from the README and the package, and test that an agent can install the project from the documentation alone.",
+  "statement": "Publish the documentation as plain Markdown beside the pages, with an `llms.txt` that lists it, and link that file from the README, from the head of the documentation and from the package's metadata. In one study 97% of published files of this kind got no request in a month. The likeliest reader is a coding agent that something pointed to the file. Then run the test that counts: a coding agent with nothing but the documentation installs the project and completes its first task.",
+  "works_when": "The project is a developer tool, and the documentation has one right way to start.",
+  "fails_when": "The file is published and nothing links to it, or it is expected to bring search traffic. For products that are no developer tools it has no known use.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "before_launch",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "A coding agent can find, read and follow the documentation.",
+  "mechanism_check": "The Markdown pages answer with text. In a clean environment a coding agent completes the install and the first task from the documentation alone.",
+  "effort_minutes": 10,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://ahrefs.com/blog/llmstxt-study/",
+      "publisher": "Ahrefs",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-15",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "97% of those files received zero requests in May 2026"
+    }
+  ]
+}

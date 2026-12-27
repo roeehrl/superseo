@@ -36,30 +36,41 @@ describe('the Operator', () => {
     expect(shown).toContain('It runs offline.');
   });
 
-  it('waits while a person has the session, and goes on when it comes back', async () => {
-    const handoff = id();
-    types.answers({ 'browser.handoff_open': { id: handoff } });
-    types.world.script(
-      'operator.act',
-      { toolCalls: [{ name: 'browser__handoff_open', input: { session_id, reason: 'captcha' } }] },
-      met,
-    );
-    const runId = await types.world.start({
-      agent: { type: 'operator' },
-      brief: { session_id, goal: 'The value of the page' },
-      mode: 'open_web',
-    });
-    await types.world.work(runId);
-    expect((await types.world.run(runId)).run.state).toBe('waiting');
-    await types.world.emit({
-      name: 'handoff.returned',
-      record: { kind: 'handoff', id: handoff },
-      product_id: types.world.productId,
-      state_after: 'returned',
-    });
-    await types.world.drain();
-    expect((await types.world.run(runId)).run.state).toBe('done');
-  });
+  it.each([
+    ['it comes back', 'handoff.returned', 'returned'],
+    ['the person stops the session', 'session.closing', 'closing'],
+    ['the session is stopped', 'session.stopped', 'stopped'],
+  ] as const)(
+    'waits while a person has the session, and goes on when %s',
+    async (_what, name, state_after) => {
+      const session_id = id();
+      const handoff = id();
+      types.answers({ 'browser.handoff_open': { id: handoff } });
+      types.world.script(
+        'operator.act',
+        { toolCalls: [{ name: 'browser__handoff_open', input: { session_id, reason: 'captcha' } }] },
+        met,
+      );
+      const runId = await types.world.start({
+        agent: { type: 'operator' },
+        brief: { session_id, goal: 'The value of the page' },
+        mode: 'open_web',
+      });
+      await types.world.work(runId);
+      expect((await types.world.run(runId)).run.state).toBe('waiting');
+      // What happens to another session wakes nobody.
+      const record = name.startsWith('handoff')
+        ? { kind: 'handoff', id: handoff }
+        : { kind: 'browser_session', id: session_id };
+      const product_id = types.world.productId;
+      await types.world.emit({ name, record: { ...record, id: id() }, product_id, state_after });
+      await types.world.drain();
+      expect((await types.world.run(runId)).run.state).toBe('waiting');
+      await types.world.emit({ name, record, product_id, state_after });
+      await types.world.drain();
+      expect((await types.world.run(runId)).run.state).toBe('done');
+    },
+  );
 
   it('has the ceiling without progress that the manifest names', () => {
     expect(types.world.deps.catalog.get('operator').noProgressSeconds).toBe(180);

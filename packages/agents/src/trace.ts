@@ -42,6 +42,8 @@ export type WaitFor =
       readonly what: 'event';
       readonly events: readonly string[];
       readonly record: { kind: string; id: string };
+      /** Other records whose events end the wait too. */
+      readonly also?: readonly { kind: string; id: string }[];
       /** Only events with a higher number count. */
       readonly after: number;
     }

@@ -28,6 +28,7 @@ import { releaseWithRoom } from '../placements/over-pace.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { type ApprovalRow, recordsReturn } from '../release/rows.ts';
 import { giveUpReading, readingKey } from '../release/step.ts';
+import { countNeverChecked } from '../releases/misses.ts';
 import { holdFollowers } from '../tasks_drafts/let-go.ts';
 import { routeInForce } from '../venues/override.ts';
 import { type decisionKinds, decisionRecords } from './decision-records.ts';
@@ -481,6 +482,7 @@ export const finders: readonly Finder[] = [
         return [once('draft.run_checks', { draft_version_id }, draft_version_id)];
       }
       await write(call, 'guardrail_checks', row.id, { retry_at: null });
+      if (row.draft_version_id !== null) await countNeverChecked(actOf(call), text(row.draft_version_id));
       if (row.product_id !== null) {
         await raiseTask(call, {
           product_id: text(row.product_id),

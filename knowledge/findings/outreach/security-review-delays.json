@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "The security review is the first cause of delay after a product was chosen",
+  "summary": "39% of buyers name it, before the approval of the budget with 32%. The papers are best sent during the evaluation.",
+  "statement": "In G2's survey of June 2026, 39% of buyers name the IT security review as a cause of delay after the vendor was chosen, 32% the approval of the budget and 25% the planning of the start. About half say that the finance chief took back a deal in the last year that had been approved. A vendor that sends its security overview while the product is being tried loses less time at the end.",
+  "works_when": "The security papers go out with the first demonstration.",
+  "fails_when": "The buyer's list of questions arrives after the yes. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The review runs while the product is tried.",
+  "mechanism_check": "Days between the choice and the signature.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.g2.com/research/2026-buyer-behavior-report",
+      "publisher": "G2",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "delays come from IT security review (39%), budget approval (32%) and implementation planning (25%)"
+    }
+  ]
+}

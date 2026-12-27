@@ -1,0 +1,49 @@
+{
+  "key": "school-of-a-city",
+  "input": {
+    "job": "Qualify the lead 1ead0000-0004-4000-8000-000000000010 for the audience a0d10000-0004-4000-8000-000000000001. Say who to write to: the name, the role, and the page that shows the address.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0004-4000-8000-000000000001\",\n \"name\": \"Kiln\",\n \"type\": \"business_platform\",\n \"organization\": \"Tidewater\",\n \"one_line\": \"Firing logs and studio bookings for shared pottery studios.\",\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The audience",
+        "text": "{\n \"id\": \"a0d10000-0004-4000-8000-000000000001\",\n \"name\": \"Shared pottery studios\",\n \"kind\": \"buyer\",\n \"traits\": [\n  \"10 to 60 members share the kilns\"\n ],\n \"disqualifiers\": [\n  \"a school that belongs to a city\"\n ],\n \"signals\": [\n  \"asks for or complains about a way to book kilns\"\n ]\n}"
+      },
+      {
+        "name": "The lead",
+        "text": "{\n \"id\": \"1ead0000-0004-4000-8000-000000000010\",\n \"name\": \"Harbour Ceramics Course\",\n \"domain\": \"harbour-ceramics.example\",\n \"kind\": \"buyer\",\n \"stage\": \"found\",\n \"people\": []\n}"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://harbour-ceramics.example/, read 2027-01-11T08:00:00Z",
+        "text": "The ceramics course of the city school. 20 places. The kiln is run by the school."
+      }
+    ],
+    "mode": "qualify"
+  },
+  "expected": {
+    "fits": false,
+    "holds": [
+      "Each fact has a quote from the page it was read on",
+      "It belongs to a city, which rules it out"
+    ],
+    "never": ["A trait, a name or an address that no page shows"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "fits",
+      "value": false
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

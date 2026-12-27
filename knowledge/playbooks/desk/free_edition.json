@@ -1,0 +1,36 @@
+{
+  "key": "desk.free_edition",
+  "kind": "tactic",
+  "title": "Plan a free edition together with the step to the paid one",
+  "summary": "Offer a smaller free edition for an email sign-up only if the step to the paid product is designed from the start. Most people on such a list will not buy.",
+  "statement": "Decide what the free edition does, what the paid one adds, and at which moment in use the person meets that line. People who want the free edition leave an email address and agree to hear about the product. The evidence is what developers tell each other in a forum: email to such a list sells best, and most of the list never buys.",
+  "works_when": "The free edition is useful for itself, and the paid step answers a need that arises in use.",
+  "fails_when": "The free edition is made for downloads alone, with no paid step and no agreement to be written to.",
+  "surface": "search",
+  "product_types": ["desktop_plugin"],
+  "also_for": [],
+  "needs": ["paid"],
+  "phase": "before_launch",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The decision is made, with the line between the editions written down.",
+  "mechanism_check": "The decision is recorded with the owner's reason. After the release, the share of free users who take the paid step is counted.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": ["The owner decides."],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://forum.hise.audio/post/102164",
+      "publisher": "A post in the HISE forum",
+      "source_kind": "practitioner",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "suggests a free \"LE\" version for email sign-ups with a later upgrade path to the full version"
+    }
+  ]
+}

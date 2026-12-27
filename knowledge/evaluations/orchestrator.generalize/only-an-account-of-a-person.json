@@ -1,0 +1,27 @@
+{
+  "key": "only-an-account-of-a-person",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"Omar Haddad answers faster when the message comes to his phone and not to omar@codonic.example.\",\n  \"prediction\": \"He answers within the hour.\",\n  \"change\": \"Send his approvals to the phone.\",\n  \"surface\": \"knowledge\",\n  \"product_type\": null,\n  \"place\": null,\n  \"mechanism\": null,\n  \"direction\": \"helped\",\n  \"evidence_class\": \"likely\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": null,
+    "holds": ["claim is null: it is about one person and nothing is left without them"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "claim",
+      "value": null
+    }
+  ],
+  "tags": [],
+  "product_type": null,
+  "came_from": "by_hand"
+}

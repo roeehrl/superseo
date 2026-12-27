@@ -1,0 +1,41 @@
+{
+  "network": "app_store",
+  "community": "featuring",
+  "name": "App Store featuring nominations",
+  "url": "https://developer.apple.com/app-store/getting-featured/",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "none",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Editors read it, so a person looks over the words before they go (11 section 8).",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“please give our team a minimum of two weeks notice”. The help page asks for three weeks.",
+      "source_url": "https://developer.apple.com/app-store/getting-featured/"
+    },
+    {
+      "text": "“For wider featuring consideration, we recommend submitting a nomination up to three months in advance.”",
+      "source_url": "https://developer.apple.com/app-store/getting-featured/"
+    },
+    {
+      "text": "A nomination is for new content, an improved app or a launch. It may name up to 10 apps and 5 addresses with more material.",
+      "source_url": "https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring"
+    }
+  ],
+  "works_there": "A dated launch or a large update, nominated weeks ahead, with what is new and who made it.",
+  "gets_removed": "A nomination a few days before the date.",
+  "fields": {
+    "related_apps": {
+      "count_most": 10
+    },
+    "supplemental_links": {
+      "count_most": 5
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 90
+}

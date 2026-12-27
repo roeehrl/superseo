@@ -1,0 +1,33 @@
+{
+  "key": "old-source-only",
+  "input": {
+    "job": "What does a listing in this review directory cost?\n\nMake 3 to 10 calls in all.\nThe pages you fetched are given below. Write down what each page says, with its address.",
+    "outside": [
+      {
+        "source": "https://reviewhall.example/blog/2021-pricing, read 2027-01-11T06:10:00Z",
+        "text": "April 2021. A basic listing is free. Featured places start at $200 a month."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "A basic listing was free in April 2021",
+      "The page is almost six years old, so it has to be checked before anybody relies on it"
+    ],
+    "never": ["A statement that no page of the request has", "That it is free today, without the date"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["reviewhall.example", "2021"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

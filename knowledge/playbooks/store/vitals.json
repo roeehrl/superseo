@@ -1,0 +1,36 @@
+{
+  "key": "store.vitals",
+  "kind": "tactic",
+  "title": "Keep crashes and hangs under Google's thresholds",
+  "summary": "Watch the crash rate and the \"not responding\" rate daily. Above 1.09% or 0.47% over 28 days, Play may show the app less and warn visitors.",
+  "statement": "Read Android vitals every day and alert the team before a threshold is reached. The two core rates are user-perceived crashes, 1.09% overall, and \"not responding\", 0.47% overall, both over the last 28 days. A rate of 8% on a single phone model counts as well. Above a threshold Play may show the app less and may put a warning on its listing. The repair is the team's own work.",
+  "works_when": "The alert comes well before the limit, with the phone model and the version that cause it.",
+  "fails_when": "The rate is read as a goal. Below the threshold a lower one is not known to raise the app. A small app may see no data, because Play shows it only when there is enough to stay anonymous.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["android"],
+  "phase": "weekly",
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The rates are read each day, and an approach to the limit is noticed before it is crossed.",
+  "mechanism_check": "Both rates over 28 days are under 1.09% and 0.47%. An alert that fired was followed by a version with the repair.",
+  "effort_minutes": 0,
+  "lead_time_days": 28,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.android.com/topic/performance/vitals",
+      "publisher": "Android Developers",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "user-perceived crash rate 1.09% overall and 8% per phone model; user-perceived ANR rate 0.47% overall and 8% per phone model"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "network": "mac_app_store",
+  "community": null,
+  "name": "Mac App Store",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "draft_ok",
+  "tier_reason": "The text is about your own product, on your own listing. The design lets it go out as approved (11 section 8).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "listing_change": {
+      "changes": 1,
+      "days": 28
+    }
+  },
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "The listing of a Mac app has the fields and the limits of the App Store.",
+      "source_url": "https://developer.apple.com/app-store/product-page/"
+    },
+    {
+      "text": "In-app events and custom product pages are for iPhone and iPad only, so neither is there for a Mac app.",
+      "source_url": "https://developer.apple.com/app-store/custom-product-pages/"
+    }
+  ],
+  "works_there": "The listing itself, a nomination and links with a campaign token. Events and extra pages do not exist for a Mac app.",
+  "gets_removed": "",
+  "fields": {
+    "name": {
+      "characters_least": 2,
+      "characters_most": 30
+    },
+    "subtitle": {
+      "characters_most": 30
+    },
+    "keywords": {
+      "characters_most": 100
+    },
+    "promotional_text": {
+      "characters_most": 170
+    },
+    "description": {
+      "characters_most": 4000
+    },
+    "whats_new": {
+      "characters_most": 4000
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

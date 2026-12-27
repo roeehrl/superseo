@@ -1,0 +1,62 @@
+{
+  "key": "listing-test-won",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0009-4000-8000-000000000001\",\n \"name\": \"Ebbline\",\n \"type\": \"store_app\",\n \"organization\": \"Saltmarsh Studio\",\n \"one_line\": \"Tide tables that work without a connection.\",\n \"site\": \"ebbline.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: the first screenshot shows tomorrow, 14 days | 19.6% | 13.1% | 6.5 points | 161 of 821, 108 of 824 | 2.9 to 10.1 points | a change | Play Console | 2027-01-10 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0009-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Ebbline\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"test_won\",\n  \"surface\": \"stores\",\n  \"kind\": \"test\",\n  \"sentence\": \"With the new screenshot {now} installed, with the old {before}.\",\n  \"rows\": [\n   \"t1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"measured\",\n  \"confidence_reason\": \"Read on its last day, and the range leaves out zero.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The new screenshot becomes the listing of everybody",
+      "It is taken back by putting the old one in again",
+      "When it is judged"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "A second change to the same listing in one revision"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.0.campaign_id",
+      "value": "ca300000-0009-4000-8000-000000000001"
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "revisions",
+      "texts": ["test_won"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

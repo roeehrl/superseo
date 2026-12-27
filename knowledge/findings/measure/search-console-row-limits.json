@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Search Console returns the top rows, not all of them",
+  "summary": "It gives at most 50,000 rows a day for each search type, sorted by clicks. A search that is missing from the list may still have happened.",
+  "statement": "One request returns up to 25,000 rows, and at most 50,000 rows a day are exposed for each type of search, sorted by clicks. Google says that it does not guarantee all rows. For a small site the limit is far away. What is missing there are the searches that Google leaves out itself.",
+  "works_when": "\"Not in the list\" is written as \"not shown\" and never as zero.",
+  "fails_when": "A list of queries is added up and reported as the total of the site.",
+  "surface": "measure",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/how-tos/all-your-data",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "exposes a maximum of 50K rows of data per day per search type"
+    },
+    {
+      "url": "https://developers.google.com/webmaster-tools/v1/searchanalytics/query",
+      "publisher": "Google Search Central",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "doesn't guarantee all rows and returns top rows instead"
+    }
+  ]
+}

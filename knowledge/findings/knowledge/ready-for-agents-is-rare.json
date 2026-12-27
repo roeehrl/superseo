@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Hardly any site has the files that are to make it \"ready for agents\"",
+  "summary": "Of the 200,000 most visited sites fewer than 15 had a card for an MCP server or a catalogue of interfaces. These are drafts and bring no visitors yet.",
+  "statement": "Cloudflare looked at the 200,000 most visited domains. 78% have a robots.txt, 4% state a wish on the use by AI, 3.9% answer with Markdown on request. MCP server cards and API catalogues together appear on fewer than 15. A score for \"agent readiness\" measures these files and not whether anyone uses them.",
+  "works_when": "A product for developers adds what its users' agents read today, which is clean documentation.",
+  "fails_when": "A landing page is rebuilt to reach a full score. Cloudflare sells services in this field: direction only.",
+  "surface": "knowledge",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://blog.cloudflare.com/agent-readiness/",
+      "publisher": "Cloudflare blog",
+      "source_kind": "vendor_published",
+      "source_date": "2026-04-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "appear on fewer than 15 sites in the entire dataset"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "key": "how-to-strong-best-of-weak",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | answers.named (how-to questions) | 37% | 25% | 12 points | 166 of 448, 112 of 448 | 4 to 20 points | a change | answers sampled, same prompts | 2027-01-11 | 2027-01-12 | no | \nm2 | answers.named (best-of questions) | 4% | 3% | 1 point | 18 of 448, 13 of 448 | -3 to 5 points | inside the range | answers sampled, same prompts | 2027-01-11 | 2027-01-12 | no | \nm3 | answers.sources (a software review directory, best-of) | 74% |  |  | 331 of 448 |  | not compared | answers sampled | 2027-01-11 | 2027-01-12 | no | MrFix is not listed there"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
+      },
+      {
+        "name": "The plan and what each item said would show it worked",
+        "text": "Two articles for January answer how-to questions. State: accepted, not started."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "MrFix is named more often in how-to answers, by the same prompts",
+      "Best-of answers did not change, and a directory that does not list MrFix is cited in most of them"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Number one or first in an engine"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "insights.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["m1", "m2", "m3"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "no_rank"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

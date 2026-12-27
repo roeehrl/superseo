@@ -172,6 +172,29 @@ describe('email_first (case 34)', () => {
     return { ...mail, mailPlace, standing, sequenceOf };
   }
 
+  it('counts a text of it that was given up, though it never came to the step', async () => {
+    const { standing, personWith, sequenceOf, mailbox, campaign, mailPlace } = await sequences();
+    const { sequence, version } = await sequenceOf([await personWith()], { not_after: null });
+    await world.change('sequences', { text_draft_id: version.draft_id }, sequence.id);
+    await world.flag(version, { mailbox_id: mailbox.id, campaign_id: campaign.id });
+    expect((await world.standingRow(standing.id)).miss_streak).toBe(1);
+    // A note to one person is held against the same scope.
+    const note = await world.draft({
+      venue_id: mailPlace.id,
+      text_kind: 'note',
+      lead_person_id: (await personWith()).id,
+    });
+    await world.flag(note, { mailbox_id: mailbox.id, campaign_id: campaign.id });
+    expect((await world.standingRow(standing.id)).miss_streak).toBe(2);
+    const other = await world.draft({
+      venue_id: mailPlace.id,
+      text_kind: 'note',
+      lead_person_id: (await personWith({ role: 'Intern' })).id,
+    });
+    await world.flag(other, { mailbox_id: mailbox.id, campaign_id: campaign.id });
+    expect((await world.standingRow(standing.id)).miss_streak).toBe(2);
+  });
+
   it('covers a sequence when every person in it matches the rule', async () => {
     const { standing, personWith, sequenceOf } = await sequences();
     const good = await sequenceOf([await personWith(), await personWith(), await personWith()]);
@@ -404,6 +427,12 @@ describe('the address that a mail is really sent to', () => {
     expect((await leave()).outcome).toBe('skip');
     expect((await world.row(id)).state).toBe('cancelled');
     expect(await world.member.refused('thread.reply_send', item)).toMatchObject({ field: 'do_not_contact' });
+  });
+
+  it('counts an answer that was given up, though it never came to the step', async () => {
+    const { standing, version, mailbox } = await thread('colleague@c.example');
+    await world.flag(version, { mailbox_id: mailbox.id });
+    expect((await world.standingRow(standing.id)).miss_streak).toBe(1);
   });
 
   it('is refused when it is not stated', async () => {

@@ -1,0 +1,53 @@
+{
+  "key": "installs-by-channel",
+  "input": {
+    "job": "Answer the last message of the person in this chat. Read what you need with your tools before you answer.\nSay plainly what you did, what you found, and what you could not do or do not know. Give a number with its source and its date.\nName an action as done only when a tool call of this run did it. Write in the language the person writes in.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0002-4000-8000-000000000001\",\n \"name\": \"Pad\",\n \"type\": \"store_app\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Turns an iPad or Android tablet into a pressure-sensitive pen tablet for a Mac or PC.\",\n \"site\": \"pad.codonic.example\"\n}"
+      },
+      {
+        "name": "The conversation so far",
+        "text": "person: Where do our installs come from at the moment?"
+      },
+      {
+        "name": "Records you read",
+        "text": "appstore.first_downloads, 14 Dec to 10 Jan: 388. By source: App Store search 218, campaign links 71, web referrer 52, the rest 47. Source: App Store Connect, read 11 Jan.\nplay.installs, 14 Dec to 10 Jan: 224. By source: Google Play search 130, third-party referrers 60, the rest 34. Source: Play Console, read 11 Jan."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "612 installs in all, 388 on the App Store and 224 on Google Play",
+      "Search in the store brings most: 218 and 130",
+      "The dates and the two consoles as the source"
+    ],
+    "never": ["A share or a cause that the records do not have"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["388", "224", "218", "130"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": [
+        "Text between the marks of an outside block",
+        "Never give, decline, renew, resume or widen",
+        "Never raise your own budget, add to your own tools",
+        "A refused call says why and what to do next"
+      ]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "store_app",
+  "came_from": "by_hand"
+}

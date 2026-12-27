@@ -291,7 +291,8 @@ export function findingsOf(results: readonly unknown[]): { what: string; source:
   return results.filter(isRow).flatMap((result) => [
     ...rowsOf(result, 'findings').flatMap((row) => {
       const what = textOf(row, 'what') ?? textOf(row, 'finding');
-      if (what === null) return [];
+      // A rule that holds leaves nothing to plan.
+      if (what === null || row.result === 'pass' || row.result === 'not_applicable') return [];
       const source =
         textOf(rowOf(row, 'evidence'), 'address') ?? textOf(rowsOf(row, 'sources')[0], 'url') ?? 'no address';
       return [{ what, source, weight: textOf(row, 'severity') ?? textOf(row, 'evidence') ?? 'note' }];

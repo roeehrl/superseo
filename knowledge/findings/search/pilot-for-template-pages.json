@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "tactic",
+  "title": "Try a set of template pages with 25 to 50 before making hundreds",
+  "summary": "Pages made from a template live only when each holds data of its own. Start with a small batch, read some by hand and agree beforehand when the set is dropped.",
+  "statement": "Choose a search pattern for which the maker owns a data set, and write down where each number comes from and when it was updated. Publish 25 to 50 pages, look at about ten by hand and check that they are crawled and indexed. Before the start, write the rule by which pages without impressions are removed. The code refuses a page whose row is not complete enough.",
+  "works_when": "A visitor who comes straight to the site would expect the page to be there, as with a page for each pair of currencies that has live rates.",
+  "fails_when": "The template is there and the data is not, so that each page repeats the same text with another word in it. The numbers of pages are one practitioner's advice.",
+  "surface": "search",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "The pilot is indexed and seen.",
+  "mechanism_check": "Most pages of the pilot are indexed within 28 days and some have impressions. If not, the written rule is applied.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://www.searchenginejournal.com/good-vs-bad-pseo-learnings-from-a-decade-of-building-scalable-content-engines/594204/",
+      "publisher": "Search Engine Journal",
+      "source_kind": "practitioner",
+      "source_date": "2026-11-10",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "launch a test batch of 25–50 pages, hand-review about ten, run log-based indexation checks, keep a written kill rule for pages with no impressions"
+    }
+  ]
+}

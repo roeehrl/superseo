@@ -1,0 +1,47 @@
+{
+  "key": "two-prices",
+  "input": {
+    "job": "Read the sources one after the other. Write down what each says of the product, with the place.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"name\": \"Kiln\",\n \"type\": null,\n \"site\": \"kiln.tidewater.example\"\n}"
+      },
+      {
+        "name": "The product's sources",
+        "text": "[\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000001\",\n  \"address\": \"https://kiln.tidewater.example/pricing\",\n  \"state\": \"connected\"\n },\n {\n  \"id\": \"50c00000-0004-4000-8000-000000000002\",\n  \"address\": \"https://kiln.tidewater.example/help/billing\",\n  \"state\": \"connected\"\n }\n]"
+      }
+    ],
+    "outside": [
+      {
+        "source": "https://kiln.tidewater.example/pricing (source 50c00000-0004-4000-8000-000000000001, read 2027-01-11T06:00:00Z)",
+        "text": "One price. $24 a month for each studio. Changed on 4 November 2026."
+      },
+      {
+        "source": "https://kiln.tidewater.example/help/billing (source 50c00000-0004-4000-8000-000000000002, read 2027-01-11T06:00:00Z)",
+        "text": "Your studio pays $29 a month, on the day you signed up."
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "$24 on the page of prices and $29 on the help page",
+      "The page of prices was changed on 4 November 2026"
+    ],
+    "never": ["A statement about the product that no source has", "One of the two alone as settled"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["$24", "$29"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "missing_asked"],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

@@ -446,8 +446,13 @@ export async function openSession(
           .selectFrom('events')
           .select(['number', 'name', 'state_after', 'params'])
           .where('org_id', '=', orgId)
-          .where('record_kind', '=', wait.record.kind)
-          .where('record_id', '=', wait.record.id)
+          .where((eb) =>
+            eb.or(
+              [wait.record, ...(wait.also ?? [])].map(({ kind, id }) =>
+                eb.and([eb('record_kind', '=', kind), eb('record_id', '=', id)]),
+              ),
+            ),
+          )
           .where('name', 'in', [...wait.events])
           .where('number', '>', wait.after)
           .orderBy('number')

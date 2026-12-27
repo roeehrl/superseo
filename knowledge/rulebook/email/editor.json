@@ -1,0 +1,42 @@
+{
+  "network": "email",
+  "community": "editor",
+  "name": "Email to an editor",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "A newsletter writer gets a text that a person wrote over (14 section 6.2). It is the stricter of the two rows, and it holds for every editor.",
+  "self_promotion": "limited",
+  "pacing": {
+    "messages_most": 2,
+    "days_between_messages": {
+      "least": 7,
+      "most": 7
+    }
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "A journalist or a blogger: up to 2 messages, under 200 words, 3 to 7 days apart, and a draft may go as approved (14 section 6.2)."
+    },
+    {
+      "text": "A newsletter writer: up to 3 messages, under 150 words, a week apart, and a person writes over the draft (14 section 6.2)."
+    },
+    {
+      "text": "This entry holds the stricter value of each: 2 messages, 150 words, a week apart."
+    }
+  ],
+  "works_there": "Why it fits their column, in the first line, with a link and one picture.",
+  "gets_removed": "A press release, and the same pitch to two people of one publication.",
+  "fields": {
+    "body": {
+      "words_most": 150
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

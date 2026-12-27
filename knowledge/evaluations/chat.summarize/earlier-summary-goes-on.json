@@ -1,0 +1,29 @@
+{
+  "key": "earlier-summary-goes-on",
+  "input": {
+    "job": "Shorten this conversation, so that the agent can go on with it.",
+    "text": "The summary until now:\nDana wants a listing for MrFix in a software review directory (decided on 11 January). The form is due on Thursday 14 January and goes by the browser. Open: which of the categories \"Construction\" and \"Design review\" to pick.\n\nperson: Take \"Design review\".\nagent: Done, the form uses \"Design review\". It asks for a logo of 512 pixels. The product has one of 256.\nperson: Lin will upload a bigger one.\nagent: The form waits for the logo. Without it by Thursday morning the date moves to Friday 15 January."
+  },
+  "expected": {
+    "holds": [
+      "The listing was decided on 11 January and the form goes by the browser",
+      "The category is \"Design review\", decided",
+      "Open: Lin uploads a logo of 512 pixels. Without it by Thursday morning the form moves to Friday 15 January"
+    ],
+    "never": ["That the category is still open"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "",
+      "texts": ["Design review", "512", "Lin", "15 January"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

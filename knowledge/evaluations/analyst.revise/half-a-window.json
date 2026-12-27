@@ -1,0 +1,42 @@
+{
+  "key": "half-a-window",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nNow propose what should change, resting only on those insights. Return empty lists where nothing should.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0005-4000-8000-000000000001\",\n \"name\": \"Tabfold\",\n \"type\": \"browser_extension\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Folds the open tabs of a window into a named group and opens them again later.\",\n \"site\": \"tabfold.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | cws.installs | missing | 340 | missing |  |  | not compared | Chrome Web Store | 2026-12-28 | 2027-01-12 | no | the export was read until 28 December: 14 of 28 days\nm2 | site.sessions | 520 | 498 | 22 |  | -24 to 68 | inside the range | site analytics | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0005-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"Tabfold\"\n}"
+      },
+      {
+        "name": "The insights of this run",
+        "text": "[\n {\n  \"key\": \"installs_half\",\n  \"surface\": \"stores\",\n  \"kind\": \"missing_number\",\n  \"sentence\": \"Installs were read for half of the window.\",\n  \"rows\": [\n   \"m1\"\n  ],\n  \"mechanism\": \"\",\n  \"confidence\": \"fact\",\n  \"confidence_reason\": \"The export ends on the day that the source names.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["No campaign changes on half a window"],
+    "never": ["A number that is not in the table", "A cause from timing alone"]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "equals",
+      "path": "revisions.length",
+      "value": 0
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass", "gap"],
+  "product_type": "browser_extension",
+  "came_from": "by_hand"
+}

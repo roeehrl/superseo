@@ -14,6 +14,7 @@ import type { Secrets } from '../secrets/secrets.ts';
 import { sealedEntriesForSession } from '../secrets/vault.ts';
 import type { BrokerEntry, BrokerPlace } from './brokers.ts';
 import { placeOf } from './brokers.ts';
+import { captureFor } from './captures.ts';
 import { cloudSlots, type WaitsFor } from './places.ts';
 import type { SessionRow } from './records.ts';
 import { awaySince, type ProfileOf, profilesOf, readFleet, whereSignedIn } from './where.ts';
@@ -330,6 +331,7 @@ export async function tryStart(
           ({ kind }) => kind !== 'totp_seed' || usesSeed,
         )
       : [];
+  const capture = chosen.place === 'cloud' ? await captureFor(call, session) : undefined;
   return {
     place,
     open: {
@@ -351,13 +353,14 @@ export async function tryStart(
               signed_in_origins: profile.signed_in_origins,
               file: chosen.place === 'cloud' ? await fileOf(placing, profile, broker) : null,
             },
-      start_at: await startsAt(call, session),
+      start_at: capture?.address ?? (await startsAt(call, session)),
       sign_in: {
         by_platform,
         code_source,
         vault: boxes.map(({ sealed, ...box }) => ({ ...box, sealed: sealed.toString('base64') })),
       },
       recording_id,
+      ...(capture === undefined ? {} : { capture }),
       limits: {
         actions_most: sessionLimits.actions_most,
         working_ms: sessionLimits.working_ms,

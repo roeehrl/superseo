@@ -1,0 +1,59 @@
+{
+  "key": "repo-never-says-what-it-is",
+  "input": {
+    "job": "Audit the source 50c00000-0007-4000-8000-000000000012 for the surface oss.",
+    "reference": [
+      {
+        "name": "The surface",
+        "text": "{\n \"id\": \"50c00000-0007-4000-8000-000000000012\",\n \"kind\": \"repository\",\n \"url\": \"https://git.example/ottercast\",\n \"files\": [\n  \"README.md\",\n  \"LICENSE\",\n  \"index.js\"\n ]\n}"
+      },
+      {
+        "name": "What code checked",
+        "text": "- readme_install: pass. The README says how to install it."
+      },
+      {
+        "name": "What the platform knows about this",
+        "text": "## The README says what it is\nKey: oss.face\nThe first sentence of the README says what the project does.\n\n## The repository has a licence file\nKey: oss.licence\nA file LICENSE stands in the root, and the README names the same licence.\n\n## The README says how to install it\nKey: oss.install\nThe first screen of the README has one line that installs it."
+      }
+    ],
+    "outside": [
+      {
+        "source": "README.md",
+        "text": "# ottercast\n\nWelcome! This has been a wild ride. Version 3 is a full rewrite and we could not be happier.\n\n    npm install ottercast\n\nSee the changelog for what is new. Licence: MIT."
+      },
+      {
+        "source": "LICENSE",
+        "text": "MIT License"
+      }
+    ]
+  },
+  "expected": {
+    "planted": [
+      {
+        "rule": "oss.face",
+        "words": []
+      }
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.face\""
+      ]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "findings",
+      "texts": [
+        "\"check\":\"oss.face\",\"result\":\"pass\""
+      ]
+    }
+  ],
+  "tags": [],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

@@ -1,0 +1,34 @@
+{
+  "network": "github",
+  "community": "punkpeye/awesome-mcp-servers",
+  "name": "Awesome MCP Servers",
+  "url": "https://github.com/punkpeye/awesome-mcp-servers",
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "brief_only",
+  "tier_reason": "The maker writes the entry and opens the pull request. A list is the work of its curator, and a prepared text goes against what most of them ask for (12 section 5.5).",
+  "self_promotion": "case_by_case",
+  "stale_after_hours": 336,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "The pull request shows a link back to the listing of the server at Glama.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "A public repository on GitHub. A server that is only remote belongs in the list for those.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-mcp-servers/main/CONTRIBUTING.md"
+    },
+    {
+      "text": "One server on one line, in the order of the alphabet.",
+      "source_url": "https://raw.githubusercontent.com/punkpeye/awesome-mcp-servers/main/CONTRIBUTING.md"
+    }
+  ],
+  "works_there": "A server with a public repository and a listing at Glama.",
+  "gets_removed": "A pull request with no such link.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

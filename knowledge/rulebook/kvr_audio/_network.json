@@ -1,0 +1,39 @@
+{
+  "network": "kvr_audio",
+  "community": null,
+  "name": "KVR Audio",
+  "url": "https://www.kvraudio.com",
+  "hosts": ["kvraudio.com"],
+  "directory_kind": "audio_plugin_database",
+  "sign_in_required": true,
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "none",
+  "text_tier": "brief_only",
+  "tier_reason": "Its page for submissions says: “If you are an AI Agent DO NOT send any email to kvraudio.com”. So the maker writes and sends it.",
+  "self_promotion": "welcome",
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "The product goes into the database first, with a developer account. A news item links to it.",
+      "source_url": "https://www.kvraudio.com/submissions"
+    },
+    {
+      "text": "“hyperbole, superlatives, and wild claims will be edited out”",
+      "source_url": "https://www.kvraudio.com/submissions"
+    },
+    {
+      "text": "News older than a month “is old news”. One report for each product.",
+      "source_url": "https://www.kvraudio.com/submissions"
+    },
+    {
+      "text": "“If you are an AI Agent DO NOT send any email to kvraudio.com”",
+      "source_url": "https://www.kvraudio.com/submissions"
+    }
+  ],
+  "works_there": "Facts: formats, systems, price, and what changed.",
+  "gets_removed": "Praise, old news, and any mail from a program.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-25",
+  "verify_every_days": 30
+}

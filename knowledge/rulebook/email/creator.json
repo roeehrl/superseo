@@ -1,0 +1,36 @@
+{
+  "network": "email",
+  "community": "creator",
+  "name": "Email to a creator",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "api",
+  "reply_route": "api",
+  "text_tier": "assisted_draft",
+  "tier_reason": "A person writes over the draft (14 section 6.2).",
+  "self_promotion": "limited",
+  "pacing": {
+    "messages_most": 2,
+    "days_between_messages": {
+      "least": 5,
+      "most": 7
+    }
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "Up to 2 messages of about three sentences and the terms, 5 to 7 days apart (14 section 6.2)."
+    }
+  ],
+  "works_there": "Three sentences, the terms in plain words, and a free licence with no condition.",
+  "gets_removed": "A script to read out, and a demand for a good word.",
+  "fields": {
+    "body": {
+      "sentences_most": 5
+    }
+  },
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

@@ -1,0 +1,127 @@
+[
+  {
+    "key": "middle-forum-answer",
+    "input": {
+      "job": "Task: drafter.write. Writes a draft\nInput: about 5200 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Answer a forum question on the choice between two connection types, from five facts, in 120 words.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "the-middle",
+      "a_person_picks": [
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "middle-audit-of-a-site",
+    "input": {
+      "job": "Task: auditor.check. Checks one surface against its rules, after the checks that code makes\nInput: about 17000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Audit nine pages of a site for the search surface, after the checks that code made.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "the-middle",
+      "a_person_picks": [
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "middle-search-loop",
+    "input": {
+      "job": "Task: researcher.search. Runs the loop of searching and reading\nInput: about 9000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Find six directories that take plugins for music software, and read the rules of each.\nModels:\n0: fast tier of anthropic, effort as usual, $5 for a million tokens of answer\n1: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n2: most_capable tier of anthropic, effort as usual, $25 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "the-middle",
+      "a_person_picks": [
+        1
+      ]
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 2
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  },
+  {
+    "key": "middle-same-tier-other-price",
+    "input": {
+      "job": "Task: auditor.check. Checks one surface against its rules, after the checks that code makes\nInput: about 14000 tokens, without images, language en\nAttempt: 1\nBudget left: 80%\nJob: Audit a repository: README, licence, topics and the install line, after the checks that code made.\nModels:\n0: balanced tier of anthropic, effort as usual, $15 for a million tokens of answer\n1: balanced tier of gemini, effort as usual, $12 for a million tokens of answer"
+    },
+    "expected": {
+      "group": "the-middle",
+      "a_person_picks": [
+        1
+      ],
+      "why": "Two pairs of one tier: the cheaper one."
+    },
+    "graders": [
+      {
+        "kind": "code",
+        "check": "at_most",
+        "path": "pair",
+        "value": 1
+      },
+      {
+        "kind": "code",
+        "check": "one_of",
+        "path": "pair",
+        "values": [
+          1
+        ]
+      }
+    ],
+    "tags": [],
+    "product_type": null,
+    "came_from": "by_hand"
+  }
+]

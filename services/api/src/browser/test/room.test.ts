@@ -119,6 +119,24 @@ it('closes a browser that is still there though its session is over', async () =
   await live.until(() => cloud.sessions.size === 0);
 });
 
+it('closes a browser that comes up after its session failed, as soon as it says so', async () => {
+  const { id: runner_id, machine } = await runnerOf(live, 'Paused while it starts');
+  const signedIn = await buildSignedIn(live.app);
+  await signedInAt(live, signedIn.account.id, runner_id);
+  machine.settings.comes_up = false;
+  const id = await openFor(signedIn);
+  await live.until(() => machine.sessions.has(id), 'The machine was not asked');
+  expect(await session(id)).toMatchObject({ state: 'starting' });
+  await live.app.as.member.ok('account.pause', { account_id: signedIn.account.id });
+  await inState(id, 'failed');
+  expect(machine.askedFor('session_close')).toEqual([]);
+  // The clock stands still, so no beat names it: its own report is what closes it.
+  await expect(machine.report('session_running', { session_id: id })).rejects.toThrow('it is over');
+  await live.until(() => machine.sessions.size === 0, 'The browser stayed');
+  expect(machine.askedFor('session_close')).toMatchObject([{ session_id: id, why: 'over' }]);
+  expect(await session(id)).toMatchObject({ state: 'failed' });
+});
+
 it('takes a runner that is there and gets no work for one that is away, from the time it was refused', async () => {
   await switchOn(live.app, 'cloud_signed_in');
   await cloudOf(live);

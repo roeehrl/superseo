@@ -3,6 +3,10 @@ import { codonic, endsWell, expect, staff, test, tidewater } from './support/ind
 
 const secret = 'a-made-up-client-secret-7d41';
 
+/** Google, which knows the client and not the grant that the check asks with. */
+const googleTakesIt: typeof fetch = async () => Response.json({ error: 'invalid_grant' }, { status: 400 });
+test.use({ platformOptions: { outside: googleTakesIt } });
+
 test('an app gets its key, a quota near its end is shared, and the app is turned off for all', async ({
   open,
   platform,
@@ -23,7 +27,9 @@ test('an app gets its key, a quota near its end is shared, and the app is turned
       ],
     },
   ];
-  await pool.query('select app.record_provider_app_quota($1, $2::jsonb)', [google, JSON.stringify(use)]);
+  const nearItsEnd = () =>
+    pool.query('select app.record_provider_app_quota($1, $2::jsonb)', [google, JSON.stringify(use)]);
+  await nearItsEnd();
 
   // Support reads all of it and changes nothing.
   const support = await open(staff.support, { at: `/connectors?connector=${google}` });
@@ -43,7 +49,14 @@ test('an app gets its key, a quota near its end is shared, and the app is turned
   await expect(page.getByText('The key is saved. A check runs with it.')).toBeVisible();
   await expect(page.getByTestId('key-client_secret')).toHaveValue('');
   await expect(row).toContainText('Set 12 Jan 2027');
+  // The page tells of the check that runs with a new key without a press.
+  await platform.settle();
+  await platform.advance(60_000);
+  await expect(row).toContainText('Answering');
 
+  // The check counted what was called, which in this test is nothing.
+  await nearItsEnd();
+  await page.reload();
   await page.getByRole('button', { name: 'Give Codonic a share' }).click();
   await page.getByTestId(`share-${codonic.id}`).fill('60');
   await page.getByTestId('save-shares').click();

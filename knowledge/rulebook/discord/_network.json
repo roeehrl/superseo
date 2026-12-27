@@ -1,0 +1,38 @@
+{
+  "network": "discord",
+  "community": null,
+  "name": "Discord",
+  "url": "https://discord.com",
+  "hosts": ["discord.com", "discord.gg"],
+  "listen_route": "none",
+  "post_route": "by_hand",
+  "reply_route": "by_hand",
+  "text_tier": "assisted_draft",
+  "tier_reason": "Each server has rules of its own, and an account is a person's: “Each account must be associated with a human, not a bot”.",
+  "self_promotion": "case_by_case",
+  "account_gates": {
+    "note": "Each server sets its own. Read its rules channel first."
+  },
+  "stale_after_hours": 24,
+  "rules_source": "own_page",
+  "rules": [
+    {
+      "text": "“Do not send unsolicited bulk messages (or spam) to others.”",
+      "source_url": "https://discord.com/guidelines"
+    },
+    {
+      "text": "“Do not use self-bots”: an account of a person that a program works can be closed.",
+      "source_url": "https://discord.com/guidelines"
+    },
+    {
+      "text": "“Each account must be associated with a human, not a bot”",
+      "source_url": "https://discord.com/guidelines"
+    }
+  ],
+  "works_there": "Taking part in a server first, then the channel that the server keeps for such posts.",
+  "gets_removed": "Direct messages to members who did not ask, and a post in a channel that is not for it.",
+  "account_risk": "An account that a program works can be closed.",
+  "verify_state": "verified",
+  "last_verified_at": "2026-12-27",
+  "verify_every_days": 30
+}

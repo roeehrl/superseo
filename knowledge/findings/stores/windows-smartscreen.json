@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "A newly signed Windows program still warns until it has a reputation",
+  "summary": "Microsoft speaks of several weeks and hundreds of clean installs. An expensive EV certificate no longer helps, and only the Microsoft Store avoids the warning from the first day.",
+  "statement": "SmartScreen judges the publisher's certificate and the file itself. A signed but new program can warn until enough people installed it without trouble. Microsoft names no limit, only several weeks and hundreds of clean installs. EV certificates no longer skip the wait. A file from the Microsoft Store never shows the warning. An unsigned one begins again at every update.",
+  "works_when": "Every build is signed with the same identity, and builds are few and long lived.",
+  "fails_when": "Each week brings a new build, or the certificate changes its name.",
+  "surface": "stores",
+  "product_types": ["desktop_plugin"],
+  "also_for": ["direct_download"],
+  "needs": ["windows"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Fewer people stop at the warning as the reputation grows.",
+  "mechanism_check": "Downloads compared with first starts on Windows, over the weeks after a release.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation",
+      "publisher": "Microsoft Learn",
+      "source_kind": "documented",
+      "source_date": "2026-08-17",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"There is no exact threshold, but it can take several weeks and hundreds of clean installs from a wide audience.\""
+    }
+  ]
+}

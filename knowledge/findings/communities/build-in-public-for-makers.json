@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Building in public works where the followers are the buyers",
+  "summary": "It was the main source of first customers for 8 of 50 makers. No measured rate from follower to customer was found.",
+  "statement": "Of 50 makers, 8 name building in public on X as the main way to their first customers. Those stories come from products for makers, developers and marketers, whose buyers read such posts. For other trades it wins colleagues and no customers. No measured figures were found that lead from follower to customer, and commentators say it takes months.",
+  "works_when": "The buyers of the product are makers or developers themselves.",
+  "fails_when": "The product is for dentists, and the followers are developers.",
+  "surface": "communities",
+  "product_types": [],
+  "also_for": [],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Readers try the product because they saw it grow.",
+  "mechanism_check": "Sign-ups that name the person's posts as their source, per quarter.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "practitioner",
+  "confidence": "low",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://indiemakerlist.com/guides/how-indie-makers-got-their-first-100-customers/",
+      "publisher": "IndieMakerList",
+      "source_kind": "practitioner",
+      "source_date": "2026-10-08",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "building in public on X was the main channel for 8 (16%)"
+    }
+  ]
+}

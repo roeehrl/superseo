@@ -1,0 +1,30 @@
+{
+  "network": "own_site",
+  "community": null,
+  "name": "Your own site and repository",
+  "url": null,
+  "hosts": [],
+  "listen_route": "none",
+  "post_route": "pull_request",
+  "reply_route": "none",
+  "text_tier": "draft_ok",
+  "tier_reason": "It is your own site. The platform opens the pull request, and merging stays with you (09, 12 section 4).",
+  "self_promotion": "welcome",
+  "pacing": {
+    "open_pull_requests_most": 3
+  },
+  "rules_source": null,
+  "rules": [
+    {
+      "text": "At most 3 pull requests of the platform are open in one repository at a time (13 section 5.5)."
+    },
+    {
+      "text": "Merging, tagging and releasing stay with the owner (03 section 6)."
+    }
+  ],
+  "works_there": "One change for each pull request, with what it is meant to move.",
+  "gets_removed": "",
+  "verify_state": "verified",
+  "last_verified_at": null,
+  "verify_every_days": 90
+}

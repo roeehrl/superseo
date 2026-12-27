@@ -1,0 +1,61 @@
+{
+  "key": "disputed-and-it-holds",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nA person disputes the insight 15160000-0000-4000-8000-000000000001. Answer the objection.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0001-4000-8000-000000000001\",\n \"name\": \"MrFix\",\n \"type\": \"business_platform\",\n \"organization\": \"Codonic\",\n \"one_line\": \"Plan reviews for architecture and engineering studios.\",\n \"site\": \"mrfix.codonic.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nt1 | test: subject line with the name of the studio, 14 days | 8 replies | 7 replies | 1 | 8 of 60, 7 of 60 | -11 to 14 points | inside the range | mailbox | 2027-01-11 | 2027-01-12 | no | "
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0001-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"MrFix\"\n}"
+      },
+      {
+        "name": "Earlier insights",
+        "text": "[\n {\n  \"id\": \"15160000-0000-4000-8000-000000000001\",\n  \"statement\": \"The subject line with the name of the studio made no difference that could be found.\",\n  \"state\": \"disputed\",\n  \"objection\": \"It has one reply more. More is more.\"\n }\n]"
+      }
+    ]
+  },
+  "expected": {
+    "holds": [
+      "The insight holds: one reply more is inside the range",
+      "The objection is answered in the reason, politely"
+    ],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "That the new subject line is better"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_least",
+      "path": "insights.length",
+      "value": 1
+    },
+    {
+      "kind": "code",
+      "check": "includes",
+      "path": "insights",
+      "texts": ["t1", "\"answers_objection\":true"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": [],
+  "product_type": "business_platform",
+  "came_from": "by_hand"
+}

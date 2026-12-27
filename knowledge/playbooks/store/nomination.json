@@ -1,0 +1,45 @@
+{
+  "key": "store.nomination",
+  "kind": "tactic",
+  "title": "Nominate a launch or a major update to Apple's editors",
+  "summary": "Send Apple a featuring nomination 3 weeks to 3 months ahead of a dated launch or major update. No answer comes back, so browse traffic is watched.",
+  "statement": "In App Store Connect, nominate the launch or the update with its date, what is new and why it matters, the platforms and countries, and links that help the editors. Apple asks for at least 2 weeks on one page and 3 on another, and advises up to 3 months for wider featuring. It names what it looks at: experience, design, innovation, uniqueness, accessibility, localization and the product page.",
+  "works_when": "There is a real date and a real change, the listing is already in order, and the accessibility and the localizations can be pointed to.",
+  "fails_when": "It is sent a few days before the release, or for a small repair. Apple does not report an outcome.",
+  "surface": "stores",
+  "product_types": ["store_app"],
+  "also_for": [],
+  "needs": ["ios"],
+  "phase": "before_launch",
+  "route": "api",
+  "text_tier": "draft_ok",
+  "mechanism": "The nomination is sent inside Apple's time and names the dated release.",
+  "mechanism_check": "App Store Connect shows the nomination as submitted at least 3 weeks before the date. After it, traffic from browsing in the store is compared with the 28 days before.",
+  "effort_minutes": 5,
+  "lead_time_days": 21,
+  "gates": ["A dated launch or a major update is planned."],
+  "evidence_strength": "documented",
+  "confidence": "high",
+  "verify_every_days": 60,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://developer.apple.com/app-store/getting-featured/",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"Featuring lead time varies — please give our team a minimum of two weeks notice."
+    },
+    {
+      "url": "https://developer.apple.com/help/app-store-connect/manage-featuring-nominations/nominate-your-app-for-featuring",
+      "publisher": "Apple Developer",
+      "source_kind": "documented",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "\"a minimum lead time of 3 weeks\""
+    }
+  ]
+}

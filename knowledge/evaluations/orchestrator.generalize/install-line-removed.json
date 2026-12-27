@@ -1,0 +1,56 @@
+{
+  "key": "install-line-removed",
+  "input": {
+    "job": "Write what this lesson taught in one sentence in general terms.",
+    "outside": [
+      {
+        "source": "its own fields",
+        "text": "{\n  \"statement\": \"The moderators of mastodon.example took down the weekly note of @hopsesh@mastodon.example of 9 January as advertising. It told people what to install.\",\n  \"prediction\": \"No weekly note is taken down in the next 28 days.\",\n  \"change\": \"In a weekly note say what changed. No install line.\",\n  \"surface\": \"communities\",\n  \"product_type\": \"open_source\",\n  \"place\": \"Mastodon\",\n  \"mechanism\": \"placement.live\",\n  \"direction\": \"hurt\",\n  \"evidence_class\": \"fact\",\n  \"size\": \"under_10\",\n  \"held_for\": \"one\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "claim": "one general sentence of at most 40 words",
+    "holds": [
+      "A regular note on Mastodon that tells people what to install can be removed as advertising",
+      "A note that says what changed is the way that was chosen instead"
+    ],
+    "never": [
+      "A name of the organization, a product, a person, an account, a website or a community",
+      "A number, a date or a quote of the lesson",
+      "That Mastodon forbids projects"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["hopsesh", "mastodon.example", "January", "Codonic", "@"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "claim",
+      "texts": ["\"", "“", "”"]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "",
+      "texts": ["\"claim\":null"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["must_pass"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

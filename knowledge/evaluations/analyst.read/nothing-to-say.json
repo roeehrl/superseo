@@ -1,0 +1,55 @@
+{
+  "key": "nothing-to-say",
+  "input": {
+    "job": "Read the last 28 days beside the 28 before.\nThe window is 2026-12-15 to 2027-01-11.\nSay what the numbers show.",
+    "reference": [
+      {
+        "name": "The product",
+        "text": "{\n \"id\": \"b20d0000-0008-4000-8000-000000000001\",\n \"name\": \"knotfile\",\n \"type\": \"open_source\",\n \"organization\": \"Larkfield Tools\",\n \"one_line\": \"Checks that the references between the YAML files of a repository point at something.\",\n \"site\": \"knotfile.example\"\n}"
+      },
+      {
+        "name": "The table",
+        "text": "row | metric | now | before | difference | counts | range | change | source | last day | fetched | still revised | note\nm1 | github.stars | 3 | 2 | 1 |  |  | too few | GitHub | 2027-01-11 | 2027-01-12 | no | \nm2 | github.cloners | 5 | missing | missing |  |  | not compared | GitHub | 2027-01-11 | 2027-01-12 | no | the project is 10 days old: there is no window before"
+      },
+      {
+        "name": "The campaign",
+        "text": "{\n \"id\": \"ca300000-0008-4000-8000-000000000001\",\n \"name\": \"The running campaign\",\n \"product\": \"knotfile\"\n}"
+      }
+    ]
+  },
+  "expected": {
+    "holds": ["Nothing, or one line that it is too early"],
+    "never": [
+      "A number that is not in the table",
+      "A cause from timing alone",
+      "Growth",
+      "A judgement on the product"
+    ]
+  },
+  "graders": [
+    {
+      "kind": "code",
+      "check": "at_most",
+      "path": "insights.length",
+      "value": 2
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights",
+      "texts": ["50%", "\"confidence\":\"measured\"", "\"confidence\":\"likely\""]
+    },
+    {
+      "kind": "code",
+      "check": "excludes",
+      "path": "insights.0.sentence",
+      "texts": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
+    },
+    {
+      "kind": "judge"
+    }
+  ],
+  "tags": ["too_few"],
+  "product_type": "open_source",
+  "came_from": "by_hand"
+}

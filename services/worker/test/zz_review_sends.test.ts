@@ -1,0 +1,56 @@
+import { sql } from 'kysely';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
+import { storeWorld } from '../../api/test/routes/main/store/world.ts';
+import { scriptBrowser } from '../src/testing.ts';
+import { answerWith, createWorld, hour, minute, org_id, type World } from './approved_sends/world.ts';
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 60_000 });
+let world: World; let app: World['app'];
+beforeAll(async () => { world = await createWorld(); ({ app } = world); });
+afterAll(() => world.close());
+beforeEach(() => world.reset());
+const show = (n: string, v: unknown) => console.log(`## ${n}`, JSON.stringify(v, null, 1)?.slice(0, 1800));
+
+test('unknown', async () => {
+  const { asked, task, account } = await world.post('linkedin' as never, { credential: { access_token: 'x' } as never }).catch((e) => { show('err', String(e)); throw e; });
+  const id = await world.yes(asked);
+  const { ConnectorError } = await import('@superseo/connectors');
+  world.script('linkedin', { post: new ConnectorError('unknown_outcome', 'LinkedIn did not answer', { provider: 'linkedin', happened: 'unknown' } as never) });
+  show('ends', await world.send(id));
+  const a = await world.approval(id);
+  show('row', { state: a.state, sending_since: a.sending_since, refused_at: a.refused_at, refused_reason: a.refused_reason });
+  show('task row', await app.find('tasks', task.id));
+  const got = await app.as.member.call('approval.get', { approval_id: id } as never) as any;
+  show('approval.get', { refused: got.data?.refused, state: got.data?.state, keys: Object.keys(got.data ?? {}) });
+  show('task.get', await app.as.member.call('task.get', { task_id: task.id } as never));
+  show('retry', await app.as.member.call('placement.send_retry', { approval_id: id }  as never));
+  show('retry task', await app.as.member.call('placement.send_retry', { task_id: task.id }  as never));
+  show('cancel', await app.as.member.call('approval.cancel', { approval_id: id } as never));
+  show('record', await app.as.member.call('placement.record', { task_id: task.id, url: 'https://www.linkedin.com/feed/update/urn:li:share:1' } as never));
+  await app.clock.advance(100 * hour);
+  await world.worker.add('sweep.timers' as never).catch((e: unknown) => show('sweep', String(e)));
+  show('sweep', await world.worker.work());
+  const b = await world.approval(id);
+  show('row after 100h', { state: b.state, sending_since: b.sending_since });
+  show('draft', await world.query(sql`select d.state from drafts d where task_id = ${task.id}`));
+});
+
+test('play experiment by browser', async () => {
+  const stores = storeWorld(app);
+  const browser = scriptBrowser(app, () => ({ tree: 'x' }));
+  const of = await stores.listed();
+  const [play] = await world.query(sql<{ id: string }>`select id from venues where network = 'google_play' limit 1`);
+  const { buildVenue } = await import('@superseo/testing/builders/venue');
+  const venue = play?.id ?? (await buildVenue(app.build, { network: 'google_play', hosts: ['play.google.com'], post_route: 'browser' } as never)).id;
+  await stores.signedIn(venue);
+  const made = await stores.planned(of);
+  show('route', made.route);
+  const id = await stores.ask('store.experiment_start', made.id);
+  await app.approve(id);
+  show('run', (await app.runApproved(id)).status);
+  await world.queued(id);
+  show('ends', await browser.workThrough(world.worker));
+  const a = await world.approval(id);
+  show('row', { state: a.state, route: a.route, refused_reason: a.refused_reason, leaves_at: a.leaves_at });
+  show('sessions', await world.query(sql`select state from browser_sessions where approval_id = ${id}`));
+  show('exp', (await app.find('store_experiments', made.id))?.state);
+});

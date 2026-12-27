@@ -1,0 +1,61 @@
+{
+  "key": "base.compare",
+  "kind": "tactic",
+  "title": "Publish a few honest comparison pages",
+  "summary": "Write a few comparisons that say plainly who each alternative suits. Engines cite such pages often, but a self-ranked \"best\" list, and many of them, is a pattern that lost sites their visibility.",
+  "statement": "Choose the few alternatives that people really weigh against the product. Each page says what both do, what each costs, where the other one is better and who should choose it. The page states up front whose page it is. In 40 software categories, 51.1% of the citations in one engine's answers pointed at vendors' own pages, and most of those were comparisons. A site must not rank itself first in a \"best\" list.",
+  "works_when": "The comparison names real differences that a reader can check, and the facts about the other product are dated and confirmed.",
+  "fails_when": "Lists with the maker in first place are made in volume, with the year in the title and refreshed dates. Sites with that pattern lost 29% to 49% of their visibility in Google in January 2026. Google has not confirmed the cause.",
+  "surface": "search",
+  "product_types": [
+    "store_app",
+    "browser_extension",
+    "desktop_plugin",
+    "open_source",
+    "appliance",
+    "business_platform"
+  ],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": "weekly",
+  "route": "pull_request",
+  "text_tier": "draft_ok",
+  "mechanism": "The page is merged, live and indexed, so that a search or an answer engine can return it.",
+  "mechanism_check": "`search.indexed` for the address of the page, within 14 days of the change going live. Then the page is cited, or the product is named, on a comparison prompt in 2 or more of 8 runs in the next block of samples.",
+  "effort_minutes": 15,
+  "lead_time_days": 90,
+  "gates": ["The facts about the other product are confirmed, each with its source and date."],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://derivatex.agency/report/chatgpt-software-recommendation-sources/",
+      "publisher": "DerivateX",
+      "source_kind": "vendor_published",
+      "source_date": "2026-06-18",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "Citation share by source type: vendor-owned content 51.1%"
+    },
+    {
+      "url": "https://lilyraynyc.substack.com/p/is-google-finally-cracking-down-on",
+      "publisher": "A search consultant's newsletter",
+      "source_kind": "vendor_published",
+      "source_date": "2026-02-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "shared traits were \"best\" articles ranking the publisher's own product #1"
+    },
+    {
+      "url": "https://www.growandconvert.com/seo/self-promotional-listicles/",
+      "publisher": "Grow and Convert",
+      "source_kind": "vendor_published",
+      "source_date": "2026-05-26",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "say who each competitor suits"
+    }
+  ]
+}

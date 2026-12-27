@@ -1,0 +1,45 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "Open prices have been the first wish of software buyers for four years",
+  "summary": "A price that can be read also serves the assistants that compare costs for a buyer.",
+  "statement": "Buyers in a yearly survey named transparent prices as their first wish for vendors four times in a row. In another survey 51% want AI agents to compare total costs for them. A page without a price drops out of both. A small vendor can show a price, a range or an example for a typical customer.",
+  "works_when": "The page shows what a typical customer pays in a year.",
+  "fails_when": "\"Contact us\" stands where the price should be. Published by a vendor: direction only.",
+  "surface": "outreach",
+  "product_types": ["appliance", "business_platform"],
+  "also_for": [],
+  "needs": ["has_site"],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "Buyers who cannot afford it do not write, and the others come prepared.",
+  "mechanism_check": "The price page exists, and the share of talks that begin with the question of the price.",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 180,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://hginsights.com/wp-content/uploads/2026/07/TR-2026-B2B-Disconnect-Report-Top-10-Takeaways.pdf",
+      "publisher": "TrustRadius",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "transparent pricing has been buyers' first wish for vendors four years running"
+    },
+    {
+      "url": "https://www.g2.com/research/2026-buyer-behavior-report",
+      "publisher": "G2",
+      "source_kind": "vendor_published",
+      "source_date": null,
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "total-cost comparison (51%)"
+    }
+  ]
+}

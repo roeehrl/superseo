@@ -5,7 +5,7 @@ import { Outside, type OutsideText } from '@superseo/screens/records';
 import { Card, Col, Drawer, Facts, List, ListRow, Mono, Row, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { Health, KeyState } from './apps.tsx';
-import { type Check, CheckNote } from './check.tsx';
+import { type Check, CheckNote, useOwedCheck } from './check.tsx';
 import { type Detail, dot, nameOf } from './connector.ts';
 import { KeyForm } from './key.tsx';
 import { QuotaUse } from './quota.tsx';
@@ -170,6 +170,7 @@ function Opened({
   const [switched, setSwitched] = useState<Direction | null>(null);
   const to: Direction = detail.is_enabled ? 'off' : 'on';
   const { used_for, limits, quotas, dated_changes } = detail;
+  useOwedCheck(detail);
   return (
     <Stack>
       <SwitchedNote to={switched} />

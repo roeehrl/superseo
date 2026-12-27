@@ -1,0 +1,36 @@
+{
+  "key": null,
+  "kind": "fact",
+  "title": "One limit on a pricing page can cost the choice of a coding agent",
+  "summary": "Agents mentioned some known vendors more than a hundred times and picked them almost never. Details on the vendor's own page tipped the choice.",
+  "statement": "In one study PayPal was mentioned 139 times and never picked, and Netlify 152 times and picked six times. An email service lost to a rival when the agent read that its free plan keeps logs for one day. So limits of the free plan are read, and compared.",
+  "works_when": "The page of prices and limits is complete, plain and true, and the free plan covers a first project.",
+  "fails_when": "Mentions are reported as a success although the pick goes to another. Direction only.",
+  "surface": "answers",
+  "product_types": ["open_source"],
+  "also_for": ["agent_tool"],
+  "needs": [],
+  "phase": null,
+  "route": null,
+  "text_tier": null,
+  "mechanism": "",
+  "mechanism_check": "",
+  "effort_minutes": null,
+  "lead_time_days": null,
+  "gates": [],
+  "evidence_strength": "vendor_published",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://armature.tech/blog/which-tools-coding-agents-install",
+      "publisher": "Armature",
+      "source_kind": "vendor_published",
+      "source_date": "2026-09-03",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "PayPal 139 mentions and zero picks"
+    }
+  ]
+}

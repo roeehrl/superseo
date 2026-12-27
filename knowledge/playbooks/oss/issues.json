@@ -1,0 +1,48 @@
+{
+  "key": "oss.issues",
+  "kind": "tactic",
+  "title": "Answer newcomers in person, and keep a few good starter issues",
+  "summary": "Keep a small, current set of well-scoped starter issues and answer every newcomer within 48 hours in your own words. A member who joins the talk goes with newcomers staying.",
+  "statement": "Keep a handful of starter issues that are still wanted, each with the place in the code, the expected result and a way to test it. A maintainer answers each newcomer's first issue or pull request within 48 hours, in their own words. In a study of 1,000 repositories the part that members took in the talk went with newcomers staying more than the traits of the issue did. In another, the share of newcomers' pull requests to starter issues that were merged fell from 61.9% to 42.2%, so review time matters.",
+  "works_when": "A maintainer has the time to review, and issues that are done or stale lose the label.",
+  "fails_when": "Dozens of issues are labelled and nobody answers, or an agent answers in the maintainer's name without being read.",
+  "surface": "oss",
+  "product_types": ["open_source"],
+  "also_for": [],
+  "needs": [],
+  "phase": "weekly",
+  "route": "api",
+  "text_tier": "assisted_draft",
+  "mechanism": "Newcomers get an answer from a person.",
+  "mechanism_check": "The median time to a first answer by a person, bots left out, is under 48 hours over 28 days. The number of people who return for a second contribution is counted.",
+  "effort_minutes": 8,
+  "lead_time_days": null,
+  "gates": [
+    "The maintainer rewrites and releases each answer.",
+    "The maintainer accepts the list of starter issues before labels are set."
+  ],
+  "evidence_strength": "measured",
+  "confidence": "medium",
+  "verify_every_days": 90,
+  "effective_on": null,
+  "sources": [
+    {
+      "url": "https://arxiv.org/abs/2603.27136",
+      "publisher": "arXiv 2603.27136",
+      "source_kind": "measured",
+      "source_date": "2026-03-28",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "issues with moderate discussion intensity and participation from project members showed higher retention potential"
+    },
+    {
+      "url": "https://arxiv.org/abs/2604.27532",
+      "publisher": "arXiv 2604.27532",
+      "source_kind": "measured",
+      "source_date": "2026-06-04",
+      "read_on": "2026-12-25",
+      "opened": true,
+      "quote": "the merge rate of newcomer good-first-issue PRs fell from 61.9% to 42.2%"
+    }
+  ]
+}

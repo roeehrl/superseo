@@ -14,7 +14,15 @@ import {
   type ToolDefinition,
 } from '@superseo/llm';
 import { handOff } from './children.ts';
-import type { AgentKey, Gathered, OutsideBlock, Phase, ResultDefinition, RunAbout } from './define.ts';
+import type {
+  AgentKey,
+  Called,
+  Gathered,
+  OutsideBlock,
+  Phase,
+  ResultDefinition,
+  RunAbout,
+} from './define.ts';
 import { fullReach, kitFor } from './kit.ts';
 import { type OwnServerTool, structureOf, wordsOfTools } from './own-type.ts';
 import { closingOf, openingOf, type PromptBlock, systemOf } from './prompt/assemble.ts';
@@ -188,6 +196,7 @@ export async function converse(working: Working, given: Conversation): Promise<C
   let messages: readonly Message[] = [];
   let stored = 0;
   const answered: string[] = [];
+  const called: Called[] = [];
   for (const [part, phase] of phases.entries()) {
     let sentBack = false;
     const start = phase.start ?? (part === 0 ? 'Begin.' : 'Go on with the next part.');
@@ -226,7 +235,7 @@ export async function converse(working: Working, given: Conversation): Promise<C
       if (said.toolCalls.length === 0) {
         text = said.text;
         if (phase.result !== undefined) {
-          const checked = given.check?.(phase.result, said.output, answered.join('\n')) ?? {
+          const checked = given.check?.(phase.result, said.output, answered.join('\n'), called) ?? {
             problems: [],
             value: said.output,
           };
@@ -254,6 +263,9 @@ export async function converse(working: Working, given: Conversation): Promise<C
         const outcome = await calls.make(`tool:${part}:${turn}:${index}`, call.name, call.input);
         sawOutside ||= outcome.outside;
         answered.push(outcome.text);
+        if (!outcome.isError) {
+          called.push({ operation: operationOf(call.name), input: (call.input ?? {}) as Called['input'] });
+        }
         parts.push({
           type: 'tool_result',
           id: call.id,
@@ -372,11 +384,17 @@ function createCalls(
     outcome: ToolOutcome,
     wait: NonNullable<ReturnType<WaitAfter>>,
   ): Promise<ToolOutcome> {
-    const { events, record, most_seconds: seconds } = wait;
+    const { events, record, also, most_seconds: seconds } = wait;
     const ms = seconds === undefined ? longestWaitMs : seconds * 1000;
     const { timedOut, found } = await session.wait(
       `${key}:event`,
-      { what: 'event', events, record, after: outcome.answer?.event ?? 0 },
+      {
+        what: 'event',
+        events,
+        record,
+        ...(also === undefined ? {} : { also }),
+        after: outcome.answer?.event ?? 0,
+      },
       new Date(deps.clock.now().getTime() + ms),
     );
     return {
