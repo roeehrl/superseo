@@ -22,7 +22,7 @@ import { failedAs, writtenUnder } from '../sending/outcome.ts';
 import { againCarrier, mailOf, payloadOf, writeKey } from './mail.ts';
 import { moveOn } from './moved.ts';
 import { type Message, markRisky, type Payload, type Place, readPlace, stopPerson } from './place.ts';
-import { heldFor, type Trouble, triesAgain, troubleOf } from './trouble.ts';
+import { day, heldFor, type Trouble, triesAgain, troubleOf } from './trouble.ts';
 
 export interface Returned {
   readonly message: Message;
@@ -124,13 +124,6 @@ export async function sendAgain(
   const { org_id } = payload;
   const inCtx = <Result>(work: (own: WriteContext) => Promise<Result>) =>
     ctx.inOrg(org_id, (call) => work(contextFor(call, ctx)));
-  const end = async (why: string): Promise<WentAgain> => {
-    await inCtx(async (own) => {
-      const now = await readPlace(own, payload);
-      if (now !== null) await endReturned(own, now, why);
-    });
-    return { is: 'end' };
-  };
 
   const ready = await inCtx(async (own) => {
     const place = await readPlace(own, payload);
@@ -139,6 +132,9 @@ export async function sendAgain(
     const isOpen =
       place.sequence.state === 'running' && ['scheduled', 'waiting'].includes(place.enrollment.state);
     if (!isOpen) return 'moved' as const;
+    if (!['ramping', 'sending'].includes(place.mailbox.state)) {
+      return later(new Date(own.now.getTime() + heldFor), 'Its mailbox is not sending');
+    }
     if ((await suppressed(own.trx, org_id, [place.to])).length > 0) {
       await stopPerson(own, place, 'suppressed', 'This person is on the do-not-contact list');
       return 'over' as const;
@@ -183,7 +179,27 @@ export async function sendAgain(
     const trouble = troubleOf(error);
     if (trouble !== null) return { is: 'trouble', trouble };
     const failed = failedAs(error, ctx.clock.now());
-    return failed.is === 'waiting' ? { is: 'waits', until: failed.until } : end(failed.reason);
+    if (failed.is === 'waiting') return { is: 'waits', until: failed.until };
+    if (failed.is === 'unknown') {
+      const words = `Nobody knows whether the retried mail left: ${failed.reason} Look at Gmail first.`;
+      ctx.log.warn(
+        { alert: 'send_unknown', level_of_alert: 'warn', org_id, approval_id: row.id, message_id: id },
+        words,
+      );
+      await inCtx(async (own) => {
+        const now = await readPlace(own, payload);
+        if (now === null) return;
+        const returned = await returnedMail(own, now);
+        if (returned === null) return;
+        await putOffAgain(own, now, returned.message, new Date(own.now.getTime() + day), words);
+      });
+      return { is: 'end' };
+    }
+    await inCtx(async (own) => {
+      const now = await readPlace(own, payload);
+      if (now !== null) await stopPerson(own, now, 'sequence_stopped', failed.reason);
+    });
+    return { is: 'end' };
   }
   if ('later' in answer) return { is: 'waits', until: answer };
   const sent = answer;

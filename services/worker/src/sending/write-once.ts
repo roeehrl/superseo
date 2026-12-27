@@ -30,6 +30,8 @@ export interface OwnWrite<Answer> {
   record(call: OrgCall, answer: Answer): Promise<void>;
   /** The provider's words, on the record that asked. */
   refuse(call: OrgCall, reason: string): Promise<void>;
+  /** The write may have succeeded at the provider, so it must not be marked refused or retried blindly. */
+  unknown?(call: OrgCall, reason: string): Promise<void>;
 }
 
 const inOrg = <Result>(ctx: JobContext, orgId: string, work: (call: OrgCall) => Promise<Result>) =>
@@ -42,7 +44,7 @@ const inOrg = <Result>(ctx: JobContext, orgId: string, work: (call: OrgCall) => 
 export async function writeOnce<Answer>(
   ctx: JobContext,
   own: OwnWrite<Answer>,
-): Promise<Later | 'done' | 'refused'> {
+): Promise<Later | 'done' | 'refused' | 'unknown'> {
   const { org_id } = own;
   const refuse = async (reason: string) => {
     await inOrg(ctx, org_id, (call) => own.refuse(call, reason));
@@ -65,7 +67,24 @@ export async function writeOnce<Answer>(
     ({ answer } = await ctx.ports.connectors.host.write(org_id, asked.write));
   } catch (error) {
     const failed = failedAs(error, ctx.clock.now());
-    return failed.is === 'waiting' ? failed.until : refuse(failed.reason);
+    if (failed.is === 'waiting') return failed.until;
+    if (failed.is === 'unknown') {
+      const words = `Nobody knows whether it took effect: ${failed.reason} Look at the provider first.`;
+      ctx.log.warn(
+        {
+          alert: 'write_unknown',
+          level_of_alert: 'warn',
+          org_id,
+          key: asked.write.key,
+          method: asked.write.method,
+        },
+        words,
+      );
+      const handleUnknown = own.unknown;
+      if (handleUnknown !== undefined) await inOrg(ctx, org_id, (call) => handleUnknown(call, words));
+      return 'unknown';
+    }
+    return refuse(failed.reason);
   }
   await inOrg(ctx, org_id, (call) => own.record(call, answer as Answer));
   return 'done';

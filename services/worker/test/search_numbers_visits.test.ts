@@ -367,4 +367,24 @@ describe('collect.analytics', () => {
     expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'failed' }]);
     expect(await app.find('metric_sources', id)).toMatchObject({ state: 'late' });
   });
+
+  test('after an outage longer than 14 days, the 14 days before the last good run are re-read', async () => {
+    const { app } = world;
+    const { id, product_id } = await source();
+    world.answer(analytics(visits));
+    await world.collect(kind, id);
+    await world.reset();
+    app.clock.advance(20 * 86_400_000);
+    world.answer(
+      analytics(
+        visits.map((visit) => (visit.date === '2027-01-11' ? { ...visit, sessions: 12 } : visit)),
+      ),
+    );
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(rangesOf('sessionSource')).toEqual(['2027-01-02 2027-02-01', '2026-12-30 2027-01-01']);
+    const sessions = await world.values(product_id, 'site.sessions');
+    expect(
+      sessions.find((row) => row.day === '2027-01-11' && Object.keys(row.dimensions).length === 0),
+    ).toMatchObject({ value: '12' });
+  });
 });

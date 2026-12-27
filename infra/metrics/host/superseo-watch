@@ -248,6 +248,24 @@ SIDES = {
     "ADMIN_API_ORIGIN": "PRIVATE_ADDRESS",
 }
 
+PREFIXES = {
+    "APP_ORIGIN": "",
+    "API_ORIGIN": "api.",
+    "RUNNER_ORIGIN": "runner.",
+    "ADMIN_ORIGIN": "admin.",
+    "ADMIN_API_ORIGIN": "admin-api.",
+}
+
+
+def origin_of(env, name):
+    value = env.get(name, "")
+    if value:
+        return value
+    base = env.get("BASE_DOMAIN", "")
+    if not base:
+        raise KeyError(name)
+    return f"https://{PREFIXES[name]}{base}"
+
 
 def read_env(path):
     found = {}
@@ -276,7 +294,7 @@ def certificate_end(address, port, host):
 def read_certificates(state, env, now, problems):
     held = state["certificates"]
     for name, side in SIDES.items():
-        origin = urlsplit(env[name])
+        origin = urlsplit(origin_of(env, name))
         host = origin.hostname
         known = held.get(host)
         # Those of the server's own authority live 12 hours, and one that is near its end is looked at each time.

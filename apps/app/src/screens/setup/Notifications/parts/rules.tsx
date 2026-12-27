@@ -1,7 +1,7 @@
 /** Urgency overview and per-event channel switches. Chapter 18b section 3.6. */
 import { ActAnswer, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Col, Note, Row, Stack, Switch, Table, Tag, Text, UrgencyChip } from '@superseo/ui';
+import { Card, Chip, Col, Note, Row, Stack, Switch, Table, Text, UrgencyChip } from '@superseo/ui';
 
 const { useRead, useAct } = screenHooks('Notifications');
 
@@ -23,10 +23,56 @@ const channelWords = {
   in_app: 'notifications.rules.channel.in_app',
 } as const satisfies Record<Channel, string>;
 
+const eventWords = {
+  'standing.paused': 'notifications.rules.event.standing.paused',
+  'mailbox.paused_itself': 'notifications.rules.event.mailbox.paused_itself',
+  'sequence.paused_itself': 'notifications.rules.event.sequence.paused_itself',
+  'handoff.opened': 'notifications.rules.event.handoff.opened',
+  'handoff.lapsed': 'notifications.rules.event.handoff.lapsed',
+  'connection.lost': 'notifications.rules.event.connection.lost',
+  'mailbox.access_lost': 'notifications.rules.event.mailbox.access_lost',
+  'pause.started': 'notifications.rules.event.pause.started',
+  'runway.low': 'notifications.rules.event.runway.low',
+  'webhook.paused_itself': 'notifications.rules.event.webhook.paused_itself',
+  'approval.void': 'notifications.rules.event.approval.void',
+  'task.send_refused': 'notifications.rules.event.task.send_refused',
+  'approval.requested': 'notifications.rules.event.approval.requested',
+  'standing.proposed': 'notifications.rules.event.standing.proposed',
+  'standing.ending_soon': 'notifications.rules.event.standing.ending_soon',
+  'thread.reply_sorted': 'notifications.rules.event.thread.reply_sorted',
+  'thread.needs_reading': 'notifications.rules.event.thread.needs_reading',
+  'product.profile_proposed': 'notifications.rules.event.product.profile_proposed',
+  'plan_item.proposed': 'notifications.rules.event.plan_item.proposed',
+  'campaign.proposed': 'notifications.rules.event.campaign.proposed',
+  'revision.proposed': 'notifications.rules.event.revision.proposed',
+  'lesson.proposed': 'notifications.rules.event.lesson.proposed',
+  'standing.released': 'notifications.rules.event.standing.released',
+  'decision.defaulted': 'notifications.rules.event.decision.defaulted',
+  'task.needs_person': 'notifications.rules.event.task.needs_person',
+  'task.due': 'notifications.rules.event.task.due',
+  'placement.live': 'notifications.rules.event.placement.live',
+  'insight.saved': 'notifications.rules.event.insight.saved',
+  'experiment.read': 'notifications.rules.event.experiment.read',
+  'budget.warned': 'notifications.rules.event.budget.warned',
+} as const satisfies Record<SwitchRow['event'], string>;
+
+const formatAfterMinutes = (
+  afterMinutes: readonly number[],
+  t: ReturnType<typeof useWords>['t'],
+  format: ReturnType<typeof useWords>['format'],
+): string => {
+  const parts = afterMinutes.map((minutes) =>
+    minutes >= 60 && minutes % 60 === 0
+      ? t('notifications.rules.nudges.hours', { count: minutes / 60 })
+      : t('notifications.rules.nudges.minutes', { count: minutes }),
+  );
+  return t('notifications.rules.nudges.after', { when: format.list(parts) });
+};
+
 export function RulesSection() {
   const { t, format } = useWords();
-  const rules = useRead('notification.rule_list', {}, { events: [] });
-  const prefs = useRead('notification.pref_get', {}, { events: [] });
+  const rules = useRead('notification.rule_list', {}, { events: ['notification.*'] });
+  const prefs = useRead('notification.pref_get', {}, { events: ['notification.*'] });
   const setPref = useAct('notification.pref_set', {
     refresh: ['notification.pref_get'],
   });
@@ -67,7 +113,6 @@ export function RulesSection() {
                           <Row wrap gap={8} align="center" anchor={`urgency-${urgency.urgency}`}>
                             <UrgencyChip urgency={urgency.urgency}>{urgency.chip}</UrgencyChip>
                             <Text weight={600}>{urgency.when}</Text>
-                            <Tag>{urgency.urgency}</Tag>
                             <Text size="tiny" tone="faint">
                               {urgency.held_by_quiet_hours
                                 ? t('notifications.rules.quiet_held')
@@ -92,16 +137,22 @@ export function RulesSection() {
                                 share: 2.2,
                                 cell: (row) => {
                                   const rule = ruleData.rules.find((item) => item.event === row.event);
+                                  const eventLabel = t(eventWords[row.event]);
                                   return (
                                     <Col gap={2}>
-                                      <Text size="small" face="mono" weight={600}>
-                                        {row.event}
+                                      <Text size="small" weight={600}>
+                                        {eventLabel}
                                       </Text>
                                       {rule?.when === null || rule?.when === undefined ? null : (
                                         <Text size="tiny" tone="dim">
                                           {rule.when}
                                         </Text>
                                       )}
+                                      {rule !== undefined && rule.nudges.after_minutes.length > 0 ? (
+                                        <Text size="tiny" tone="faint">
+                                          {formatAfterMinutes(rule.nudges.after_minutes, t, format)}
+                                        </Text>
+                                      ) : null}
                                       {rule?.nudges.every_minutes !== null &&
                                       rule?.nudges.every_minutes !== undefined ? (
                                         <Text size="tiny" tone="faint">
@@ -109,8 +160,9 @@ export function RulesSection() {
                                             minutes: format.number(rule.nudges.every_minutes),
                                           })}
                                         </Text>
-                                      ) : rule?.nudges.before_end_minutes !== null &&
-                                        rule?.nudges.before_end_minutes !== undefined ? (
+                                      ) : null}
+                                      {rule?.nudges.before_end_minutes !== null &&
+                                      rule?.nudges.before_end_minutes !== undefined ? (
                                         <Text size="tiny" tone="faint">
                                           {t('notifications.rules.nudges.before', {
                                             minutes: format.number(rule.nudges.before_end_minutes),
@@ -139,7 +191,7 @@ export function RulesSection() {
                                       <Switch
                                         label={t('notifications.rules.switch_label', {
                                           channel: t(channelWords[channel]),
-                                          event: row.event,
+                                          event: t(eventWords[row.event]),
                                         })}
                                         on={sw.is_on}
                                         disabled={sw.is_locked}

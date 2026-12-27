@@ -11,6 +11,7 @@ export default screenWords('Leads', {
 
   // Actions
   dnc_button: 'Do-not-contact list',
+  dnc_button_count: 'Do-not-contact list ({count})',
   add_lead: 'Add a lead',
   find_more: 'Ask Outreach to find more',
   import_leads: 'Import leads',
@@ -59,8 +60,12 @@ export default screenWords('Leads', {
   'table.filter.all_stages': 'All active',
   'table.filter.all_countries': 'Any country',
   'table.filter.sequence_placeholder': 'Sequence ID',
+  'table.filter.sequence_active': 'Sequence: {id}',
+  'table.filter.sequence_clear': 'Clear sequence filter',
+  'table.filter.country_option': '{country} ({count})',
+  'table.filter.product_unknown': 'Product "{product}" was not found.',
   'table.filter.clear': 'Clear filters',
-  'table.needs_you': 'Needs you',
+  'table.new_waiting': { one: '1 new', other: '{count} new' },
   'table.empty':
     'No leads yet. Add a lead manually or ask Outreach to find leads from your confirmed audience.',
   'table.empty_filtered': 'No leads match these filters.',
@@ -69,13 +74,11 @@ export default screenWords('Leads', {
   'table.col.person': 'Person and role',
   'table.col.why': 'Why they fit',
   'table.col.stage': 'Stage',
-  'table.col.last': 'Last touch',
   'table.col.next': 'Next step',
   'table.col.actions': 'Actions',
   'table.people_count': { one: '1 person', other: '{count} people' },
   'table.no_person': 'No person named yet',
   'table.no_why': 'Not checked yet',
-  'table.no_touch': 'No touch yet',
   'table.no_next': '—',
   'table.source_read': 'Read {day}',
   'table.city_source': 'Location source',
@@ -104,9 +107,6 @@ export default screenWords('Leads', {
   'action.delete_name': 'Delete {name}',
   'action.qualified_done': '{name} qualified.',
   'action.qualified_lacks': '{name} still lacks: {items}.',
-  'action.closed_done': '{name} closed.',
-  'action.snoozed_done': '{name} snoozed.',
-  'action.stage_done': 'Stage updated for {name}.',
   'action.deleted_done': '{name} deleted. {kept} do-not-contact entries kept.',
 
   // Close / Snooze / Stage dialogs
@@ -148,8 +148,6 @@ export default screenWords('Leads', {
   'add.source_note': 'Source note (optional)',
   'add.source_note_hint': 'Where you found them when there is no public page.',
   'add.submit': 'Add lead',
-  'add.done': 'Added {name}.',
-  'add.was_there': '{name} was already in the list; new details were merged.',
 
   // Import leads modal
   'import.title': 'Import leads',
@@ -170,6 +168,8 @@ export default screenWords('Leads', {
   'find.done': 'Outreach is looking for up to {count} leads.',
   'find.already_running': 'An Outreach run is already working on this audience.',
   'find.no_audience': 'Confirm an audience on Product profile before asking Outreach to find leads.',
+  'find.audience_unknown':
+    'No leads exist for this product yet. Confirm an audience on Product profile if you have not already.',
   'find.profile_link': 'Open Product profile',
 
   // Merge modal
@@ -183,15 +183,14 @@ export default screenWords('Leads', {
   // Bottom cards
   'how.title': 'How leads are found',
   'how.badge': 'Public information only',
-  'how.audience_title': 'Confirmed audience',
   'how.audience_none': 'Select a product to inspect its audience rules and standing approvals.',
   'how.standing_note':
     'Standing approvals of kind email first allow matching leads to enter a sequence without a new yes.',
-  'how.standing_none': 'No active email_first standing approval for this view.',
+  'how.standing_none': 'No active email first standing approval for this view.',
   'how.standing_ends': 'Ends {day}',
-  'how.traits': 'Traits',
-  'how.roles': 'Roles',
-  'how.disqualifiers': 'Disqualifiers',
+  'how.traits': 'Traits: {items}',
+  'how.roles': 'Roles: {items}',
+  'how.disqualifiers': 'Disqualifiers: {items}',
   'how.source.found': 'Found by Outreach',
   'how.source.person': 'Added by hand',
   'how.source.import': 'Imported',
@@ -203,8 +202,8 @@ export default screenWords('Leads', {
   'dnc.title': 'The do-not-contact list',
   'dnc.open': 'Open Mailboxes',
   'dnc.summary': '{total} addresses and domains. {written} were written to before.',
-  'dnc.addresses': 'Addresses',
-  'dnc.domains': 'Domains',
+  'dnc.addresses': 'Addresses: {count}',
+  'dnc.domains': 'Domains: {count}',
   'dnc.source.person': 'Added by hand',
   'dnc.source.hard_bounce': 'Bounced',
   'dnc.source.opt_out_link': 'Opt-out link',
@@ -213,9 +212,9 @@ export default screenWords('Leads', {
   'dnc.source.address_changed': 'Address changed',
   'dnc.footer': 'Checked before every single send in every sequence.',
 
-  'outreach.title': 'What Outreach did recently',
+  'outreach.title': 'What Outreach did this week',
   'outreach.open': 'Show runs',
-  'outreach.empty': 'No recent Outreach runs found.',
+  'outreach.empty': 'No Outreach runs in the last 7 days.',
   'outreach.cost': 'Cost: {cost}',
   'outreach.state.queued': 'Queued',
   'outreach.state.running': 'Running',

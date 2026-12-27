@@ -70,7 +70,11 @@ async function readNumbers(ctx: JobContext, { org_id, placement_id }: Payload): 
       views: read.impressions,
     };
     const shown = Object.fromEntries(Object.entries(all).filter(([, value]) => value != null)) as Numbers;
-    await writeNumbers(call, found, reactionsOf(placement_id, shown));
+    await writeNumbers(
+      call,
+      { product_id: found.product_id, kind: 'collect.post_numbers', provider: 'x' },
+      reactionsOf(placement_id, shown),
+    );
   });
   return undefined;
 }
@@ -79,5 +83,11 @@ const job: AnyJob = defineJob({
   kind: 'collect.post_numbers',
   payload: z.object({ org_id: z.uuid(), placement_id: z.uuid() }),
   run: (ctx, payload) => orWait(ctx, () => readNumbers(ctx, payload)),
+  async gaveUp(ctx, { org_id, placement_id }, error) {
+    ctx.log.warn(
+      { alert: 'collector_missed_day', level_of_alert: 'warn', org_id, placement_id, error: String(error) },
+      'The post numbers could not be read today',
+    );
+  },
 });
 export default job;

@@ -27,7 +27,11 @@ export function createLayer(parts: Parts): ModelLayer {
               ),
             ),
         },
-        images: createImageReader({ database, files: laterPort(parts, 'files') }),
+        images: createImageReader({
+          database,
+          platform: parts.platform ?? null,
+          files: laterPort(parts, 'files'),
+        }),
         clock,
         fetch: parts.fetch,
       }),

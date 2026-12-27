@@ -72,7 +72,7 @@ function LessonsScreen() {
 
   const undo = useAct('decision.undo', {
     refresh: ['lesson.list', 'lesson.get'],
-    onDone: () => setTold(t('lessons.state.proposed')),
+    onDone: () => setTold(t('lessons.undo_done')),
   });
 
   const counts = list.beside?.counts ?? null;
@@ -209,6 +209,7 @@ function LessonsScreen() {
       {params.lesson === null ? null : (
         <LessonDetailCard
           lessonId={params.lesson}
+          products={products}
           onClose={() => setParams({ lesson: null })}
           onReject={() => setRejectId(params.lesson)}
           onRollback={() => setRollbackId(params.lesson)}
@@ -331,10 +332,18 @@ function LessonsScreen() {
                         <Stack gap={4}>
                           <Row>
                             <Chip state={isDefaulted ? 'sea' : stateChip[row.state]}>
-                              {t(stateWords[row.state])}
+                              {isDefaulted
+                                ? t('lessons.state.decided_without_you')
+                                : t(stateWords[row.state])}
                             </Chip>
                           </Row>
-                          {row.state === 'proposed' ? (
+                          {isDefaulted && row.defaulted_at !== null ? (
+                            <Text size="tiny" tone="dim">
+                              {t('lessons.table.decided_without_you', {
+                                at: format.dateTime(row.defaulted_at),
+                              })}
+                            </Text>
+                          ) : row.state === 'proposed' ? (
                             <Text size="tiny" tone="faint">
                               {waitsForPerson
                                 ? t('lessons.table.outside_never_default')

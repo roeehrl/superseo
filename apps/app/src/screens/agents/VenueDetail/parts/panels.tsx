@@ -20,6 +20,7 @@ import {
   checkResultWords,
   placementStateWords,
   routeWords,
+  taskStateWords,
   tierWords,
   type VenueData,
   verifyStateTone,
@@ -86,8 +87,11 @@ export function RulesCard({ venue }: { venue: VenueData }) {
   );
 }
 
-export function RoutesAndTierCard({ venue }: { venue: VenueData }) {
+export function RoutesAndTierCard({ venue, focusAction }: { venue: VenueData; focusAction?: string | null }) {
   const { t } = useWords();
+  const isPostFocus = focusAction === 'post';
+  const isReplyFocus = focusAction === 'reply';
+  const isListenFocus = focusAction === 'listen';
   return (
     <Card level={2} title={t('venueDetail.routes.title')}>
       <Stack gap={12}>
@@ -98,16 +102,23 @@ export function RoutesAndTierCard({ venue }: { venue: VenueData }) {
           <ListRow
             title={t('venueDetail.routes.post')}
             anchor="route-post"
+            meta={isPostFocus ? <Chip state="magenta">{t('venueDetail.routes.selected_action')}</Chip> : null}
             trail={<RouteChip route={venue.post_route}>{t(routeWords[venue.post_route])}</RouteChip>}
           />
           <ListRow
             title={t('venueDetail.routes.reply')}
             anchor="route-reply"
+            meta={
+              isReplyFocus ? <Chip state="magenta">{t('venueDetail.routes.selected_action')}</Chip> : null
+            }
             trail={<RouteChip route={venue.reply_route}>{t(routeWords[venue.reply_route])}</RouteChip>}
           />
           <ListRow
             title={t('venueDetail.routes.listen')}
             anchor="route-listen"
+            meta={
+              isListenFocus ? <Chip state="magenta">{t('venueDetail.routes.selected_action')}</Chip> : null
+            }
             trail={<RouteChip route={venue.listen_route}>{t(routeWords[venue.listen_route])}</RouteChip>}
           />
           <ListRow
@@ -140,57 +151,93 @@ export function PacingCard({ venue }: { venue: VenueData }) {
             </Text>
           )}
           {venue.pace_left.community === null ? null : (
-            <Text size="small">
-              {t('venueDetail.pacing.community', {
-                used: venue.pace_left.community.used,
-                most: venue.pace_left.community.most,
-                days: venue.pace_left.community.days,
-              })}
-            </Text>
+            <Stack gap={2}>
+              <Text size="small">
+                {t('venueDetail.pacing.community', {
+                  used: venue.pace_left.community.used,
+                  most: venue.pace_left.community.most,
+                  days: venue.pace_left.community.days,
+                })}
+              </Text>
+              {venue.pace_left.community.free_at === null ? null : (
+                <Text size="small" tone="dim">
+                  {t('venueDetail.pacing.free_at', {
+                    at: format.dateTime(venue.pace_left.community.free_at),
+                  })}
+                </Text>
+              )}
+            </Stack>
           )}
           {venue.pace_left.community_links === null ? null : (
-            <Text size="small">
-              {t('venueDetail.pacing.community_links', {
-                used: venue.pace_left.community_links.used,
-                most: venue.pace_left.community_links.most,
-                days: venue.pace_left.community_links.days,
-              })}
-            </Text>
+            <Stack gap={2}>
+              <Text size="small">
+                {t('venueDetail.pacing.community_links', {
+                  used: venue.pace_left.community_links.used,
+                  most: venue.pace_left.community_links.most,
+                  days: venue.pace_left.community_links.days,
+                })}
+              </Text>
+              {venue.pace_left.community_links.free_at === null ? null : (
+                <Text size="small" tone="dim">
+                  {t('venueDetail.pacing.free_at', {
+                    at: format.dateTime(venue.pace_left.community_links.free_at),
+                  })}
+                </Text>
+              )}
+            </Stack>
           )}
           {venue.pace_left.accounts.length === 0 ? null : (
             <List label={t('venueDetail.pacing.title')}>
-              {venue.pace_left.accounts.map((acc) => (
-                <ListRow
-                  key={acc.account.id}
-                  title={acc.account.handle}
-                  meta={
-                    <Stack gap={4}>
-                      <Text size="small" tone="dim">
-                        {`${t('venueDetail.pacing.day', {
-                          used: acc.per_day.used,
-                          most: acc.per_day.most,
-                        })} · ${t('venueDetail.pacing.week', {
-                          used: acc.per_week.used,
-                          most: acc.per_week.most,
-                        })}`}
-                      </Text>
-                      <Text size="small" tone="dim">
-                        {acc.share_percent === null
-                          ? t('venueDetail.pacing.share_unknown')
-                          : t('venueDetail.pacing.share', {
-                              percent: acc.share_percent,
-                              most: acc.share_percent_most,
-                            })}
-                      </Text>
-                      {acc.gap_until === null ? null : (
+              {venue.pace_left.accounts.map((acc) => {
+                const nextRoomAt =
+                  acc.per_day.free_at ?? acc.per_week.free_at ?? acc.posts_as_you?.free_at ?? null;
+                return (
+                  <ListRow
+                    key={acc.account.id}
+                    title={acc.account.handle}
+                    meta={
+                      <Stack gap={4}>
                         <Text size="small" tone="dim">
-                          {t('venueDetail.pacing.gap_until', { at: format.dateTime(acc.gap_until) })}
+                          {`${t('venueDetail.pacing.day', {
+                            used: acc.per_day.used,
+                            most: acc.per_day.most,
+                          })} · ${t('venueDetail.pacing.week', {
+                            used: acc.per_week.used,
+                            most: acc.per_week.most,
+                          })}`}
                         </Text>
-                      )}
-                    </Stack>
-                  }
-                />
-              ))}
+                        {acc.posts_as_you === null ? null : (
+                          <Text size="small" tone="dim">
+                            {t('venueDetail.pacing.posts_as_you', {
+                              used: acc.posts_as_you.used,
+                              most: acc.posts_as_you.most,
+                              days: acc.posts_as_you.days,
+                            })}
+                          </Text>
+                        )}
+                        <Text size="small" tone="dim">
+                          {acc.share_percent === null
+                            ? t('venueDetail.pacing.share_unknown')
+                            : t('venueDetail.pacing.share', {
+                                percent: acc.share_percent,
+                                most: acc.share_percent_most,
+                              })}
+                        </Text>
+                        {nextRoomAt === null ? null : (
+                          <Text size="small" tone="dim">
+                            {t('venueDetail.pacing.free_at', { at: format.dateTime(nextRoomAt) })}
+                          </Text>
+                        )}
+                        {acc.gap_until === null ? null : (
+                          <Text size="small" tone="dim">
+                            {t('venueDetail.pacing.gap_until', { at: format.dateTime(acc.gap_until) })}
+                          </Text>
+                        )}
+                      </Stack>
+                    }
+                  />
+                );
+              })}
             </List>
           )}
         </Stack>
@@ -201,6 +248,7 @@ export function PacingCard({ venue }: { venue: VenueData }) {
 
 export function VerifiedCard({ venue }: { venue: VenueData }) {
   const { t, format } = useWords();
+  const go = useGo();
   const v = venue.verification;
   return (
     <Card level={2} title={t('venueDetail.verified.title')}>
@@ -229,9 +277,19 @@ export function VerifiedCard({ venue }: { venue: VenueData }) {
           </Text>
         )}
         {venue.last_check === null ? null : (
-          <Text size="small" tone="dim">
-            {`${t(checkResultWords[venue.last_check.result])} · ${format.dateTime(venue.last_check.at)}`}
-          </Text>
+          <Row wrap gap={8}>
+            <Text size="small" tone="dim">
+              {`${t(checkResultWords[venue.last_check.result])} · ${format.dateTime(venue.last_check.at)}`}
+            </Text>
+            {venue.last_check.run_id === null ? null : (
+              <Button
+                label={t('venueDetail.verified.open_run')}
+                size="small"
+                kind="ghost"
+                href={go.to('RunDetail', { run: venue.last_check.run_id })}
+              />
+            )}
+          </Row>
         )}
       </Stack>
     </Card>
@@ -287,9 +345,23 @@ export function AccountsCard({
                   key={acc.id}
                   title={acc.label || acc.handle}
                   meta={
-                    <Text size="small" tone="dim">
-                      {acc.handle}
-                    </Text>
+                    <Stack gap={2}>
+                      <Text size="small" tone="dim">
+                        {acc.handle}
+                      </Text>
+                      {acc.age_days !== null || acc.karma !== null ? (
+                        <Text size="small" tone="dim">
+                          {[
+                            acc.age_days !== null
+                              ? t('venueDetail.accounts.age', { days: acc.age_days })
+                              : null,
+                            acc.karma !== null ? t('venueDetail.accounts.karma', { karma: acc.karma }) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Text>
+                      ) : null}
+                    </Stack>
                   }
                   trail={
                     <Chip
@@ -346,8 +418,8 @@ export function NextTasksCard({
                 meta={
                   <Text size="small" tone="dim">
                     {task.due_date
-                      ? t('venueDetail.tasks.due', { day: format.day(task.due_date) })
-                      : task.state}
+                      ? `${t('venueDetail.tasks.due', { day: format.day(task.due_date) })} · ${t(taskStateWords[task.state])}`
+                      : t(taskStateWords[task.state])}
                   </Text>
                 }
                 trail={

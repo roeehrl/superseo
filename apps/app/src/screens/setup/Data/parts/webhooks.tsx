@@ -1,6 +1,6 @@
 /** Webhooks list, add/edit with shownOnce signing secret, test, resume, remove, and delivery log. Chapter 18b section 3.5. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { CopyButton } from '@superseo/screens/records';
 import {
   Button,
@@ -36,6 +36,14 @@ const stateChip = {
   paused: 'foul',
 } as const satisfies Record<WebhookRow['state'], 'fair' | 'watch' | 'foul'>;
 
+const defaultEventsDraft = 'approval.requested, handoff.opened';
+
+const deliveryStateWords = {
+  delivered: 'data.webhooks.deliveries.state.delivered',
+  retrying: 'data.webhooks.deliveries.state.retrying',
+  failed: 'data.webhooks.deliveries.state.failed',
+} as const satisfies Record<DeliveryRow['state'], string>;
+
 export function WebhooksSection() {
   const { t, format } = useWords();
   const list = useReadPages('event.webhook_list', { limit: 20 }, { events: ['webhook.*'] });
@@ -43,19 +51,30 @@ export function WebhooksSection() {
 
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [urlDraft, setUrlDraft] = useState('');
-  const [eventsDraft, setEventsDraft] = useState('approval.requested, handoff.opened');
+  const [eventsDraft, setEventsDraft] = useState(defaultEventsDraft);
   const [newSecret, setNewSecret] = useState(false);
   const [shownSecret, setShownSecret] = useState<string | null>(null);
   const [resumedText, setResumedText] = useState<string | undefined>(undefined);
+
+  const resetForm = () => {
+    setEditingId(undefined);
+    setUrlDraft('');
+    setEventsDraft(defaultEventsDraft);
+    setNewSecret(false);
+  };
+
+  useHold(
+    'dirty',
+    editingId !== undefined || urlDraft.trim() !== '' || eventsDraft !== defaultEventsDraft || newSecret,
+  );
+  useHold('dialog', shownSecret !== null);
 
   const saveAct = useAct('event.webhook_save', {
     forgets: true,
     refresh: ['event.webhook_list'],
     onDone: (data) => {
       setShownSecret(data.signing_secret ?? null);
-      setEditingId(undefined);
-      setUrlDraft('');
-      setNewSecret(false);
+      resetForm();
     },
   });
   const testAct = useAct('event.webhook_test', {
@@ -169,6 +188,18 @@ export function WebhooksSection() {
                     quiet: true,
                     cell: (row) => (
                       <Row wrap gap={4}>
+                        <Button
+                          label={t('data.webhooks.edit_one', { url: row.url })}
+                          size="small"
+                          kind="ghost"
+                          anchor={`webhook-edit-${row.id}`}
+                          onPress={() => {
+                            setEditingId(row.id);
+                            setUrlDraft(row.url);
+                            setEventsDraft(row.events.join(', '));
+                            setNewSecret(false);
+                          }}
+                        />
                         <ActButton
                           act={testAct}
                           input={{ webhook_id: row.id }}
@@ -202,18 +233,13 @@ export function WebhooksSection() {
                   },
                 ]}
               />
-              {list.more === null ? null : (
-                <Row>
-                  <Button label={t('data.webhooks.show_more')} size="small" onPress={list.more} />
-                </Row>
-              )}
             </Stack>
           )}
         </ListReading>
 
         <Stack gap={8} anchor="webhook-form">
           <Text size="small" weight={600}>
-            {t('data.webhooks.form.title')}
+            {editingId === undefined ? t('data.webhooks.form.title_add') : t('data.webhooks.form.title_edit')}
           </Text>
           <Row wrap align="end" gap={12}>
             <Field label={t('data.webhooks.form.url')}>
@@ -245,6 +271,15 @@ export function WebhooksSection() {
               disabled={urlDraft.trim() === '' || eventsList.length === 0}
               elsewhere
             />
+            {editingId === undefined ? null : (
+              <Button
+                label={t('data.webhooks.form.cancel_edit')}
+                size="small"
+                kind="ghost"
+                anchor="webhook-cancel-edit"
+                onPress={resetForm}
+              />
+            )}
           </Row>
         </Stack>
 
@@ -272,7 +307,7 @@ export function WebhooksSection() {
                         ? t('data.webhooks.deliveries.test_badge')
                         : (delivery.event_name ?? '—')}
                     </Text>
-                    <Tag>{delivery.state}</Tag>
+                    <Tag>{t(deliveryStateWords[delivery.state])}</Tag>
                     <Text size="tiny" face="mono">
                       {delivery.response_code === null
                         ? t('data.webhooks.deliveries.no_answer')
@@ -283,15 +318,6 @@ export function WebhooksSection() {
                     </Text>
                   </Row>
                 ))}
-                {deliveries.more === null ? null : (
-                  <Row>
-                    <Button
-                      label={t('data.webhooks.deliveries.show_more')}
-                      size="small"
-                      onPress={deliveries.more}
-                    />
-                  </Row>
-                )}
               </Stack>
             )}
           </ListReading>

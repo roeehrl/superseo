@@ -87,6 +87,8 @@ keep('webpush_private_key', () => {
 });
 // Read only where the certificates of the admin names come through a DNS check. Compose wants the file in any case.
 if (!existsSync(at('dns_token'))) writeFileSync(at('dns_token'), '');
+// Read only when TRIALS_ENGINE is turned on. Compose wants the file in any case.
+if (!existsSync(at('trial_keys'))) writeFileSync(at('trial_keys'), '');
 
 const missing = Object.entries(brought).filter(([name]) => !has(name));
 if (invented) for (const [name, { invented: value }] of missing) keep(name, () => value);
@@ -96,7 +98,7 @@ for (const name of [
   ...['postgres_password', 'database_url_migrate', 'database_url_api', 'database_url_admin'],
   ...['database_url_worker', 'database_url_backup', 'redis_url', 'redis_conf', 'grafana_password'],
   'searxng_secret',
-  ...['webpush_private_key', 'dns_token', ...Object.keys(brought)],
+  ...['webpush_private_key', 'dns_token', 'trial_keys', ...Object.keys(brought)],
 ]) {
   if (existsSync(at(name))) chmodSync(at(name), 0o444);
 }

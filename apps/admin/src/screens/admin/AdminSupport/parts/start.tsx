@@ -2,7 +2,7 @@
 import { ActButton } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Card, Col, Field, Select, Text, Textarea } from '@superseo/ui';
+import { Button, Card, Col, Field, Note, Select, Text, Textarea } from '@superseo/ui';
 import { mainRoleWords, refresh } from './support.ts';
 
 const { useReadPages, useForm } = screenHooks('AdminSupport');
@@ -22,8 +22,11 @@ export function StartSessionCard({ hasOpen }: { hasOpen: boolean }) {
   const roleField = form.field('role');
   const reasonField = form.field('reason');
   const orgOptions = customers.items.map((org) => ({ value: org.id, label: org.name }));
+  const isOrgsLoading = customers.state === 'loading' && orgOptions.length === 0;
+  const isOrgsRefused = customers.state === 'refused';
+  const isOrgsFailed = customers.state === 'failed';
   const trimmed = (reasonField.value ?? '').trim();
-  const isIncomplete = !orgField.value || trimmed.length < 20;
+  const isIncomplete = !orgField.value || trimmed.length < 3;
 
   return (
     <Card title={t('adminSupport.start.title')} level={2} anchor="start-session">
@@ -31,16 +34,41 @@ export function StartSessionCard({ hasOpen }: { hasOpen: boolean }) {
         <Text size="small" tone="dim">
           {t(hasOpen ? 'adminSupport.start.open_blocked' : 'adminSupport.start.about')}
         </Text>
+        {customers.state === 'refused' ? (
+          <Note
+            state="foul"
+            title={customers.refusal?.next?.text ?? t('adminSupport.start.org_failed')}
+            anchor="start-orgs-refused"
+          />
+        ) : isOrgsFailed ? (
+          <Note
+            state="foul"
+            title={t('adminSupport.start.org_failed')}
+            anchor="start-orgs-failed"
+            actions={
+              <Button
+                label={t('adminSupport.start.org_retry')}
+                size="small"
+                anchor="start-orgs-retry"
+                onPress={customers.retry}
+              />
+            }
+          />
+        ) : null}
         <Field label={t('adminSupport.start.org')} error={orgField.error}>
           <Select
             options={orgOptions}
             value={orgField.value ?? null}
             onChange={(value) => orgField.onChange(value)}
             empty={
-              orgOptions.length === 0 ? t('adminSupport.start.org_none') : t('adminSupport.start.org_empty')
+              isOrgsLoading
+                ? t('adminSupport.start.org_loading')
+                : orgOptions.length === 0
+                  ? t('adminSupport.start.org_none')
+                  : t('adminSupport.start.org_empty')
             }
             closeLabel={words('answer.close')}
-            disabled={hasOpen || orgOptions.length === 0}
+            disabled={hasOpen || isOrgsLoading || isOrgsRefused || isOrgsFailed || orgOptions.length === 0}
             anchor="start-org"
           />
         </Field>

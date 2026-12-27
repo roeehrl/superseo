@@ -67,6 +67,7 @@ function Rulebook() {
   const [params, setParams] = useParams();
   const go = useGo();
   const [previewId, setPreviewId] = useState<string | null>(null);
+  const [requestPrefill, setRequestPrefill] = useState<{ name: string; count: number } | null>(null);
 
   const list = useReadPages(
     'venue.list',
@@ -265,11 +266,25 @@ function Rulebook() {
               <Empty
                 action={
                   hasFilters ? (
-                    <Button
-                      label={t('rulebook.filter.clear')}
-                      size="small"
-                      onPress={() => setParams({ route: null, q: null, changed: null })}
-                    />
+                    <Row wrap gap={8}>
+                      <Button
+                        label={t('rulebook.table.empty_ask')}
+                        size="small"
+                        kind="ink"
+                        anchor="empty-ask-place"
+                        onPress={() =>
+                          setRequestPrefill((prev) => ({
+                            name: params.q?.trim() ?? '',
+                            count: (prev?.count ?? 0) + 1,
+                          }))
+                        }
+                      />
+                      <Button
+                        label={t('rulebook.filter.clear')}
+                        size="small"
+                        onPress={() => setParams({ route: null, q: null, changed: null })}
+                      />
+                    </Row>
                   ) : undefined
                 }
               >
@@ -305,7 +320,7 @@ function Rulebook() {
         <Stack gap={16}>
           <RecentChangesCard venues={fullItems} />
           <OverridesCard venues={fullItems} settingsRead={settings} />
-          <RequestPlaceCard requests={requests} />
+          <RequestPlaceCard requests={requests} prefill={requestPrefill} />
         </Stack>
       </MainAside>
 

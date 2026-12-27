@@ -241,6 +241,10 @@ const run: Run = {
   trace_id: 'trace-1',
 };
 
+const { standing_approvals: _factStanding, ...baseFact } = fact;
+const { stopped_28_days: _neverStopped, ...baseNeverSay } = neverSay;
+const { window: _w, readings: _r, first_reading_on: _f, ...baseProduct } = hopseshDetail;
+
 const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
   'product.list': ok({ items: [hopseshRow], next_cursor: null }),
   'product.get': ok(hopseshDetail),
@@ -270,9 +274,9 @@ const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
     task_id: null,
   }),
   'product.update': ok(hopseshDetail),
-  'fact.never_say_add': ok({ entry: neverSay, drafts_checked_again: 0 }),
-  'fact.never_say_propose': ok(neverSay),
-  'fact.reject': ok({ ...fact, state: 'rejected', rejected: { by: null, at, reason: 'Not confirmed' } }),
+  'fact.never_say_add': ok({ entry: baseNeverSay, drafts_checked_again: 0 }),
+  'fact.never_say_propose': ok(baseNeverSay),
+  'fact.reject': ok({ ...baseFact, state: 'rejected', rejected: { by: null, at, reason: 'Not confirmed' } }),
   'product.learn': ok({
     product_id: productId,
     run_id: runId,
@@ -283,7 +287,7 @@ const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
   'product.profile_confirm': (input, { confirm }) =>
     confirm
       ? ok({
-          product: { ...hopseshDetail, state: 'planning', onboarding: 'plan' },
+          product: { ...baseProduct, state: 'planning', onboarding: 'plan' },
           profile: {
             id: profileId,
             version: input.version,
@@ -362,5 +366,119 @@ describe('Onboard3Profile', () => {
       answers: answers(),
     });
     expect(page.getByTestId('profile-confirm').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('renders note_for_learner, claim/answer_by, source attribution, translated surfaces, and needs_sign_in', async () => {
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': ok({
+          items: [{ ...source, read_state: 'needs_sign_in', read_error: null }],
+          next_cursor: null,
+        }),
+      }),
+    });
+    expect(page.getByTestId('note-for-learner').textContent).toContain('Lead with the CLI.');
+    expect(page.getByTestId(`question-${questionId}`).textContent).toContain('Sends nothing to Codonic');
+    expect(page.getByTestId(`question-${questionId}`).textContent).toContain('Answer by');
+    expect(page.getByText(/README\.md:3/)).not.toBeNull();
+    expect(page.getByTestId('type').textContent).toContain('Open source');
+    expect(page.getByTestId('type').textContent).toContain('Communities');
+    expect(page.getByText('Needs sign-in')).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'Type' })).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'Never say' })).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'Others in the same space' })).not.toBeNull();
+  });
+
+  it('locks answered questions and disables confirm when profile is already confirmed', async () => {
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.profile_get': ok({
+          ...profileData,
+          profile: { ...profileObj, state: 'confirmed' },
+          open_questions: [{ ...question, state: 'answered', answer: 'It sends nothing.' }],
+        }),
+      }),
+    });
+    expect(page.queryByTestId(`question-input-${questionId}`)).toBeNull();
+    expect(page.queryByTestId(`question-submit-${questionId}`)).toBeNull();
+    expect(page.getByTestId(`question-${questionId}`).textContent).toContain('It sends nothing.');
+    expect(page.getByTestId('profile-confirm').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('does not double-subtract when an unticked fact is then rejected', async () => {
+    const fact2: Fact = { ...fact, id: fixedId('fact', 'cli'), statement: 'Runs locally.' };
+    let factList: Fact[] = [fact, fact2];
+    const drawn = await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.profile_get': () =>
+          ok({
+            ...profileData,
+            proposed: { ...profileData.proposed, facts: factList.length },
+          }),
+        'fact.list': () => ok({ items: factList, next_cursor: null, stopped_28_days: 0 }),
+        'fact.reject': (input) => {
+          factList = factList.filter((f) => f.id !== input.fact_id);
+          return ok({ ...baseFact, state: 'rejected', rejected: { by: null, at, reason: input.reason } });
+        },
+      }),
+    });
+    expect(page.getByText(/Confirming confirms 2 facts/)).not.toBeNull();
+
+    await drawn.user.click(page.getByRole('checkbox', { name: 'Keep Free and open source under MIT.' }));
+    await drawn.settle();
+    expect(page.getByText(/Confirming confirms 1 facts/)).not.toBeNull();
+
+    await drawn.press('Reject Free and open source under MIT.');
+    await drawn.settle();
+    expect(page.getByText(/Confirming confirms 1 facts/)).not.toBeNull();
+  });
+
+  it('answers questions, saves profile, adds/proposes never-say, and completes confirmed profile_confirm', async () => {
+    const drawn = await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers(),
+    });
+    await drawn.user.type(page.getByTestId(`question-input-${questionId}`), 'Nothing leaves the machine');
+    await drawn.press('Answer');
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.question_answer')[0]?.input).toEqual({
+      product_id: productId,
+      question_id: questionId,
+      answer: 'Nothing leaves the machine',
+    });
+
+    await drawn.user.type(page.getByTestId('never-say-input'), 'number one');
+    await drawn.press('Add');
+    await drawn.settle();
+    expect(drawn.api.callsOf('fact.never_say_add')[0]?.input).toMatchObject({
+      product_id: productId,
+      kind: 'phrase',
+      value: 'number one',
+    });
+
+    await drawn.user.type(page.getByTestId('profile-one-line'), ' v2');
+    await drawn.press('Save wording');
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.profile_save')[0]?.input).toMatchObject({
+      product_id: productId,
+    });
+
+    await drawn.press('Confirm the profile');
+    await drawn.settle();
+    await within(page.getByTestId('confirm')).getByTestId('confirm-yes').click();
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.profile_confirm').some((c) => c.confirm === true)).toBe(true);
+  });
+
+  it('handles products refused state without claiming not found', async () => {
+    await renderScreen('Onboard3Profile', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'product.list': refused('role', 'Products blocked') }),
+    });
+    expect(page.getByText('Products blocked')).not.toBeNull();
+    expect(page.queryByText('This product could not be found.')).toBeNull();
   });
 });

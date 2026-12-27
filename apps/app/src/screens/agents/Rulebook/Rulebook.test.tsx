@@ -317,7 +317,69 @@ describe('Rulebook', () => {
     );
 
     const before = drawn.api.callsOf('venue.list').length;
-    drawn.event('venue.changed');
+    await drawn.event('venue.changed');
     await waitFor(() => expect(drawn.api.callsOf('venue.list').length).toBeGreaterThan(before));
+  });
+
+  it('renders dated_changes, field diffs, and posts_as metadata (#10, #17, #18)', async () => {
+    const drawn = await renderScreen('Rulebook', {
+      answers: baseAnswers({
+        'queue.calendar': () =>
+          ok({
+            from: '2027-01-12',
+            to: '2027-02-16',
+            today: '2027-01-12',
+            time_zone: 'UTC',
+            days: [
+              {
+                date: '2027-01-20',
+                tasks: [],
+                leaving: [],
+                gates: [],
+                readings: [],
+                moves: [],
+                dated_changes: [
+                  {
+                    id: fixedId('knowledge_item', 'dc1'),
+                    surface: 'Reddit API',
+                    in_plans: true,
+                    what: {
+                      title: 'Rate limit update',
+                      summary: 'Stricter per-minute cap starting Jan 20.',
+                    },
+                  },
+                ],
+              },
+            ],
+          }),
+      }),
+    });
+
+    await drawn.settle();
+    expect(page.getByText('Rate limit update')).not.toBeNull();
+    expect(page.getByText('Stricter per-minute cap starting Jan 20.')).not.toBeNull();
+    expect(page.getByText('pacing: 2/week → 1/week')).not.toBeNull();
+    expect(page.getByText(/danareyes: switched on by Dana Reyes/)).not.toBeNull();
+  });
+
+  it('offers Ask for a place on empty filtered search and prefills request name (#15)', async () => {
+    const drawn = await renderScreen('Rulebook', {
+      params: { q: 'Lobsters' },
+      answers: baseAnswers({
+        'venue.list': (input) => {
+          if ((input as { q?: string }).q === 'Lobsters') {
+            return ok({ items: [], next_cursor: null, requests: [] });
+          }
+          return ok({ items: [hnRow], next_cursor: null, requests: [] });
+        },
+      }),
+    });
+
+    await drawn.settle();
+    const askBtn = page.getByTestId('empty-ask-place');
+    await drawn.user.click(askBtn);
+    await waitFor(() =>
+      expect((page.getByTestId('request-name') as HTMLInputElement).value).toBe('Lobsters'),
+    );
   });
 });

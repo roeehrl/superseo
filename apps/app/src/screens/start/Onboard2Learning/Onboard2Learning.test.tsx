@@ -130,6 +130,24 @@ const run: Run = {
 
 const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
   'product.list': ok({ items: [hopsesh], next_cursor: null }),
+  'product.get': ok({
+    ...hopsesh,
+    traits: [],
+    surfaces: ['oss'],
+    languages: ['en'],
+    weekly_minutes: 90,
+    sample_day: 'tuesday',
+    pause: null,
+    profile_reminder_at: null,
+    profile_go_on_at: null,
+    sources: 1,
+    supervisor: null,
+    learner_run: null,
+    created_by: null,
+    window: { from: '2026-12-15', to: '2027-01-11' },
+    readings: [],
+    first_reading_on: null,
+  }),
   'source.list': ok({ items: [source], next_cursor: null }),
   'fact.list': ok({ items: [fact], next_cursor: null, stopped_28_days: 0 }),
   'product.learn': ok({
@@ -224,5 +242,99 @@ describe('Onboard2Learning', () => {
       answers: answers(),
     });
     expect(page.getByTestId('read-again').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('completes confirmed run.stop and shows stopped message', async () => {
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers(),
+    });
+    await drawn.press('Read again');
+    await drawn.settle();
+    await drawn.press('Stop the run');
+    await drawn.settle();
+    await within(page.getByTestId('confirm')).getByTestId('confirm-yes').click();
+    await drawn.settle();
+
+    expect(drawn.api.callsOf('run.stop').some((c) => c.confirm === true)).toBe(true);
+    expect(page.getByText('The run stopped. What was read is kept.')).not.toBeNull();
+  });
+
+  it('shows explicit reason when source.list fails/refuses instead of bare dash and handles products refusal', async () => {
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': refused('role', 'Sources withheld'),
+      }),
+    });
+    await drawn.press('Read again');
+    await drawn.settle();
+    expect(page.getByTestId('run-progress').textContent).toContain('Source count withheld');
+
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'product.list': refused('role', 'Products forbidden') }),
+    });
+    expect(page.getByText('Products forbidden')).not.toBeNull();
+    expect(page.queryByText('This product could not be found.')).toBeNull();
+  });
+
+  it('fetches all pages of sources and facts via useEveryPage and uses h2 on aside cards', async () => {
+    const source2: Source = { ...source, id: fixedId('source', 'site'), name: 'hopsesh.dev', read_count: 8 };
+    const fact2: Fact = { ...fact, id: fixedId('fact', 'cli'), statement: 'Works with CLI.' };
+    const drawn = await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'source.list': (input) =>
+          input.cursor === 's2'
+            ? ok({ items: [source2], next_cursor: null })
+            : ok({ items: [source], next_cursor: 's2' }),
+        'fact.list': (input) =>
+          input.cursor === 'f2'
+            ? ok({ items: [fact2], next_cursor: null, stopped_28_days: 0 })
+            : ok({ items: [fact], next_cursor: 'f2', stopped_28_days: 0 }),
+      }),
+    });
+    await drawn.press('Read again');
+    await drawn.settle();
+    expect(page.getByTestId('run-progress').textContent).toContain('20');
+    expect(page.getByRole('heading', { level: 2, name: 'Who is working' })).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'The run' })).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'You can leave' })).not.toBeNull();
+  });
+
+  it('renders fault note when fact.list is away', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'fact.list': away }),
+    });
+    expect(page.getByTestId('fault')).not.toBeNull();
+  });
+
+  it('loads learner_run from product.get on mount', async () => {
+    await renderScreen('Onboard2Learning', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'product.get': ok({
+          ...hopsesh,
+          traits: [],
+          surfaces: ['oss'],
+          languages: ['en'],
+          weekly_minutes: 90,
+          sample_day: 'tuesday',
+          pause: null,
+          profile_reminder_at: null,
+          profile_go_on_at: null,
+          sources: 1,
+          supervisor: null,
+          learner_run: { id: runId, state: 'running', created_at: at, finished_at: null },
+          created_by: null,
+          window: { from: '2026-12-15', to: '2027-01-11' },
+          readings: [],
+          first_reading_on: null,
+        }),
+      }),
+    });
+    expect(page.getByTestId('run-progress').textContent).toContain('docs/how-it-works.md');
   });
 });

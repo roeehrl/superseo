@@ -5,6 +5,7 @@
 import { rankSampling } from '@superseo/api-contract/manifest/metrics';
 import { ownInstances } from '@superseo/api-contract/manifest/providers';
 import type { Trx } from '@superseo/db';
+import { loadRoute } from '@superseo/llm';
 import { type RawBuilder, sql } from 'kysely';
 import { scanPairsOf } from '../api.ts';
 
@@ -89,7 +90,7 @@ const queries = (store: boolean): FindTargets =>
     () => sql<{ id: string }>`
       select t.id from tracked_queries t join products p on p.org_id = t.org_id and p.id = t.product_id
       where t.state = 'active' and (t.source_id is not null) = ${store} and p.state <> 'archived' order by t.id`,
-    ({ id }) => ({ id, payload: { tracked_query_id: id } }),
+    ({ id }) => ({ id, payload: { tracked_query_id: id }, queue: `query:${id}` }),
   );
 const everyWebQuery = queries(false);
 /** Queries whose own page changed in the last days, the last changed first, and so many of one product (09 section 4). */
@@ -104,7 +105,7 @@ const changedWebQueries = list(
         and s.content_changed_at > ${now}::timestamptz - make_interval(days => ${rankSampling.daily_days_around_a_change})
       group by t.id, t.product_id) q
     where n <= ${rankSampling.daily_queries_max} order by id`,
-  ({ id }) => ({ id, payload: { tracked_query_id: id } }),
+  ({ id }) => ({ id, payload: { tracked_query_id: id }, queue: `query:${id}` }),
 );
 /** All of them on a Monday, and on the other days those around a change. */
 export const webQueries: FindTargets = (trx, when) =>
@@ -180,4 +181,18 @@ export const connectors: FindPlatformTargets = async (trx) => {
     where a.is_enabled and (a.has_credential or a.provider = any (${ownInstances}::text[]))
     order by a.id`.execute(trx);
   return rows.map(({ id }) => ({ id, payload: { connector_id: id } }));
+};
+
+/** Queues a single full `knowledge.embed` pass when non-retired items lack a vector from the current model. */
+export const unembeddedKnowledge: FindPlatformTargets = async (trx) => {
+  const model = (await loadRoute(trx, 'embed.text', null))?.pairs[0]?.model;
+  if (model === undefined) return [];
+  const missing = await trx
+    .selectFrom('knowledge_items')
+    .select('id')
+    .where('state', '!=', 'retired')
+    .where((eb) => eb.or([eb('embedding', 'is', null), eb('embedding_model', 'is distinct from', model)]))
+    .limit(1)
+    .executeTakeFirst();
+  return missing === undefined ? [] : [{ id: 'all', payload: {} }];
 };

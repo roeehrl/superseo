@@ -108,6 +108,14 @@ describe('lesson.grade', () => {
     expect(await world.events(lesson.id)).toEqual([{ name: 'lesson.applied', org_id }]);
   });
 
+  test('under auto a lesson proposed by a member waits for a person', async () => {
+    await settings({ lesson_review: 'auto' });
+    const lesson = await proposed({ ...byDefault, proposed_by: people.dana.membershipId });
+    grades(true);
+    await run(kind, lesson.id);
+    expect(await lessonOf(lesson.id)).toMatchObject({ state: 'proposed', grade_supports: true });
+  });
+
   test('one that is not supported, or rests on text from outside, waits also under auto', async () => {
     await settings({ lesson_review: 'auto' });
     const [weak, outside] = [

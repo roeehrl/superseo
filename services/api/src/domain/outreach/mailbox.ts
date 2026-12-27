@@ -144,18 +144,20 @@ const causesOf = (
   row: MailboxRow,
   connection: string,
   counts: Awaited<ReturnType<typeof readSendingLevels>>,
-): readonly PauseCause[] =>
-  mailboxLevel({
+): readonly PauseCause[] => {
+  const limitPause = pausesOf(row.pause_history).findLast(({ signal }) => signal === 'provider_limit');
+  return mailboxLevel({
     now,
     today: now.toISOString().slice(0, 10),
     arrived: null,
     health: [],
     failing_checks: failingOf(checksOf(row.checks)),
     has_access: connection !== 'lost' && connection !== 'removed',
-    provider_limit_at: null,
+    provider_limit_at: limitPause === undefined ? null : new Date(limitPause.at),
     last_synced_at: row.last_synced_at,
     counts: { ...counts, source: '23 §18' },
   }).causes;
+};
 
 /** What all of the rows need, read once. */
 async function readAround(ctx: ReadContext, rows: readonly MailboxRow[], days: number) {

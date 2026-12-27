@@ -15,10 +15,12 @@ export interface LinkProps extends Pick<PressProps, 'href' | 'onPress' | 'anchor
   lines?: TextProps['lines'];
   /** Takes the colour of the text around it, as in a note. */
   quiet?: boolean;
+  /** Language tag of the link text when it differs from the page's. */
+  lang?: string;
 }
 
 /** A link in a sentence or on its own. A button is a `Button`, also when it is a link. */
-export function Link({ children, href, onPress, anchor, call, quiet = false, ...rest }: LinkProps) {
+export function Link({ children, href, onPress, anchor, call, quiet = false, lang, ...rest }: LinkProps) {
   const { colors, steps, width } = useTheme();
   // On its own a link is a control, and a finger has to hit it. Inside running text it is as high as its line.
   const alone = !useInsideText();
@@ -39,7 +41,7 @@ export function Link({ children, href, onPress, anchor, call, quiet = false, ...
           : {}),
       }}
       press={follow}
-      more={href === undefined ? {} : linkProps(href)}
+      more={{ ...(href === undefined ? {} : linkProps(href)), ...(lang === undefined ? {} : { lang }) }}
     >
       {children}
     </BareText>

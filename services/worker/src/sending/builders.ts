@@ -4,7 +4,7 @@
  * chapter 24 section 7. An operation whose item the browser alone submits (`browser.act`) builds its own.
  */
 
-import { askAnswer } from '@superseo/api/leads';
+import { buildAnswerPayload } from '@superseo/api/leads';
 import { askNote } from '@superseo/api/outreach';
 import { buildTextPayload, wantedOf } from '@superseo/api/releases';
 import { findExperiment, mustBeReady, startPayloadOf, stopPayloadOf } from '@superseo/api/stores';
@@ -25,8 +25,8 @@ export const payloadBuilders = {
       (await askNote(ctx, { draft_version_id })).payload,
   ),
   'thread.reply_send': builder(
-    async (ctx, { thread_id, draft_version_id }: { thread_id: string; draft_version_id: string }) =>
-      (await askAnswer(ctx, { thread_id, draft_version_id })).payload,
+    (ctx, { thread_id, draft_version_id }: { thread_id: string; draft_version_id: string }) =>
+      buildAnswerPayload(ctx, { thread_id, draft_version_id }),
   ),
   'store.experiment_start': builder(
     async (ctx, stored: Parameters<typeof startPayloadOf>[2] & { experiment_id: string }) => {

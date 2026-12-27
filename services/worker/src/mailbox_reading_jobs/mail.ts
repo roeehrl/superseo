@@ -47,7 +47,10 @@ export const changesShape = z.object({
   history_id: z.string().nullable(),
   messages: z.array(newMailShape),
 });
-export const receivedShape = z.object({ messages: z.array(newMailShape), next: z.string().nullable() });
+export const receivedShape = z.object({
+  messages: z.array(newMailShape),
+  next_cursor: z.string().nullable(),
+});
 export const headersShape = z.object({
   messages: z.array(z.object({ id: z.string(), answers: z.array(z.string()) })),
 });

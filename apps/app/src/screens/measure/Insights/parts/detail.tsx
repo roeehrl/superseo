@@ -1,11 +1,12 @@
 /** Opened insight detail view: evidence, lineage links, reading window, and actions. Chapter 18a §12.3. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { RecordLink } from '@superseo/screens/records';
+import { Outside, RecordLink } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Chip, Facts, List, ListRow, Note, Panel, Row, Stack, Tag, Text } from '@superseo/ui';
 import {
   ConfidenceLadder,
+  type InsightRow,
   insightStateChip,
   insightStateWords,
   kindWordKey,
@@ -40,7 +41,7 @@ export function InsightDetailCard({
   products: readonly Product[];
   onClose: () => void;
   onDispute: () => void;
-  onRemind: () => void;
+  onRemind: (insight: InsightRow) => void;
   onDone: (message: string) => void;
 }) {
   const { t, format } = useWords();
@@ -83,6 +84,24 @@ export function InsightDetailCard({
           const surfaceLabel = surfaceKey === null ? item.surface : t(surfaceKey);
           const kindKey = kindWordKey(item.kind);
           const isActionable = item.state === 'new' || item.state === 'disputed';
+          const outsideByExperiment = new Map<string, (typeof detail.outside)[number]>();
+          const matchedSources = new Set<string>();
+          for (const ev of item.evidence_opened) {
+            if (ev.kind === 'experiment' && ev.experiment !== null && ev.experiment.has_result) {
+              const found = detail.outside.find((o) => o.source.includes(ev.experiment?.id ?? ''));
+              if (found !== undefined) {
+                outsideByExperiment.set(ev.experiment.id, found);
+                matchedSources.add(found.source);
+              }
+            }
+          }
+          const remainingOutside = detail.outside.filter((o) => !matchedSources.has(o.source));
+          const evidenceLabel = (ev: (typeof item.evidence_opened)[number]) =>
+            ev.kind === 'value'
+              ? t('insights.detail.evidence_value')
+              : ev.kind === 'check'
+                ? t('insights.detail.evidence_check')
+                : t('insights.detail.evidence_experiment');
           return (
             <Stack gap={16}>
               <Row wrap gap={8}>
@@ -133,7 +152,7 @@ export function InsightDetailCard({
                         meta={
                           <Row wrap gap={6}>
                             <Text size="tiny" face="mono" tone="faint">
-                              {slot.lineage}
+                              {slot.lineage.split('?')[0] ?? slot.lineage}
                             </Text>
                             {slot.was_revised ? (
                               <Chip state="watch">{t('insights.detail.slot_revised')}</Chip>
@@ -167,41 +186,65 @@ export function InsightDetailCard({
                   </Text>
                 ) : (
                   <List label={t('insights.detail.evidence')}>
-                    {item.evidence_opened.map((ev, index) => (
-                      <ListRow
-                        key={ev.reference}
-                        anchor={`evidence-${index}`}
-                        title={
-                          ev.kind === 'value' && ev.value !== null
-                            ? `${ev.value.name} · ${ev.value.source}`
-                            : ev.kind === 'check' && ev.check !== null
-                              ? ev.check.description
-                              : ev.kind === 'experiment' && ev.experiment !== null
-                                ? `${ev.experiment.store} · ${ev.experiment.element}`
-                                : t('insights.detail.evidence_missing')
-                        }
-                        meta={
-                          ev.kind === 'experiment' && ev.experiment !== null && !ev.experiment.has_result
-                            ? ev.experiment.read_after === null
-                              ? ev.reference
-                              : t('insights.detail.experiment_reads_after', {
-                                  day: format.day(ev.experiment.read_after),
-                                })
-                            : ev.reference
-                        }
-                        trail={
-                          ev.kind === 'value' ? (
-                            <Button
-                              label={t('insights.card.open_lineage')}
-                              size="small"
-                              kind="ghost"
-                              href={go.to('NumberLineage', lineageParamsOf(ev.reference, product?.key))}
-                            />
-                          ) : null
-                        }
-                      />
-                    ))}
+                    {item.evidence_opened.map((ev, index) => {
+                      const experimentOutside =
+                        ev.kind === 'experiment' && ev.experiment !== null && ev.experiment.has_result
+                          ? outsideByExperiment.get(ev.experiment.id)
+                          : undefined;
+                      return (
+                        <ListRow
+                          key={ev.reference}
+                          anchor={`evidence-${index}`}
+                          title={
+                            ev.kind === 'value' && ev.value !== null
+                              ? `${ev.value.name} · ${ev.value.source}`
+                              : ev.kind === 'check' && ev.check !== null
+                                ? ev.check.description
+                                : ev.kind === 'experiment' && ev.experiment !== null
+                                  ? `${ev.experiment.store} · ${ev.experiment.element}`
+                                  : t('insights.detail.evidence_missing')
+                          }
+                          meta={
+                            ev.kind === 'experiment' && ev.experiment !== null && !ev.experiment.has_result
+                              ? ev.experiment.read_after === null
+                                ? evidenceLabel(ev)
+                                : t('insights.detail.experiment_reads_after', {
+                                    day: format.day(ev.experiment.read_after),
+                                  })
+                              : ev.kind === 'experiment' && ev.experiment !== null && ev.experiment.has_result
+                                ? t('insights.detail.experiment_has_result')
+                                : ev.kind === 'value'
+                                  ? (ev.reference.split('?')[0] ?? evidenceLabel(ev))
+                                  : evidenceLabel(ev)
+                          }
+                          trail={
+                            ev.kind === 'value' ? (
+                              <Button
+                                label={t('insights.card.open_lineage')}
+                                size="small"
+                                kind="ghost"
+                                href={go.to('NumberLineage', lineageParamsOf(ev.reference, product?.key))}
+                              />
+                            ) : null
+                          }
+                        >
+                          {experimentOutside === undefined ? null : (
+                            <Outside text={experimentOutside} anchor={`experiment-outside-${index}`} />
+                          )}
+                        </ListRow>
+                      );
+                    })}
                   </List>
+                )}
+                {remainingOutside.length === 0 ? null : (
+                  <Stack gap={8}>
+                    <Text size="label" face="mono" tone="faint">
+                      {t('insights.detail.outside_results')}
+                    </Text>
+                    {remainingOutside.map((entry, idx) => (
+                      <Outside key={`${entry.source}-${idx}`} text={entry} anchor={`outside-${idx}`} />
+                    ))}
+                  </Stack>
                 )}
               </Stack>
 
@@ -234,10 +277,8 @@ export function InsightDetailCard({
                       : [
                           {
                             key: 'missing',
-                            term: t('insights.detail.reading_window'),
-                            value: t('insights.detail.reading_missing', {
-                              metrics: format.list(item.reading.missing_metrics),
-                            }),
+                            term: t('insights.detail.reading_late_metrics'),
+                            value: format.list(item.reading.missing_metrics),
                           },
                         ]),
                   ]}
@@ -316,7 +357,12 @@ export function InsightDetailCard({
                     />
                   </>
                 ) : null}
-                <Button label={t('insights.remind')} icon="bell" kind="ghost" onPress={onRemind} />
+                <Button
+                  label={t('insights.remind')}
+                  icon="bell"
+                  kind="ghost"
+                  onPress={() => onRemind(item)}
+                />
                 {product === undefined ? null : (
                   <Button
                     label={t('insights.card.open_numbers')}

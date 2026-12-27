@@ -43,6 +43,7 @@ function PhoneStatus() {
     { events: ['task.*', 'approval.*', 'handoff.*', 'draft.*', 'product.*'] },
   );
   const budget = useRead('budget.get', {}, { events: ['budget.*', 'run.*'] });
+  const org = useRead('org.get', {}, { events: ['org.*', 'pause.*'] });
 
   const items = agents.state === 'ready' ? agents.data.items : [];
   const working = items.filter(({ state }) => state === 'working').length;
@@ -67,8 +68,13 @@ function PhoneStatus() {
     // It is said only once all that could have stopped was read.
     ...(isKnown && stopped === 0 && failed.length === 0 ? [t('phoneStatus.sub.quiet')] : []),
   ].join(' ');
-  // An organization with no agent has no row that says so.
-  const isPaused = items.length === 0 ? null : items.some(({ paused_by }) => paused_by === 'organization');
+  // Prefer `org.get` so the pause switch is accurate even when the organization has no agents yet.
+  const isPaused =
+    org.state === 'ready'
+      ? org.data.pauses.agents.is_on
+      : items.length === 0
+        ? null
+        : items.some(({ paused_by }) => paused_by === 'organization');
 
   return (
     <PhonePage

@@ -1,4 +1,5 @@
 /** Next four weeks of dated steps for the campaign from `queue.calendar`. Chapter 18a section 9.4. */
+import { stateWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { dayIn, plusDays, RouteMark } from '@superseo/screens/records';
@@ -10,10 +11,10 @@ import type { CampaignFull } from './campaign.ts';
 const { useRead, useGo } = screenHooks('Campaign');
 
 export function CalendarCard({ product, campaign }: { product: Product; campaign: CampaignFull }) {
-  const { t, format } = useWords();
-  const { clock } = useEngine();
+  const { t, format, locale } = useWords();
+  const { clock, platform } = useEngine();
   const go = useGo();
-  const from = dayIn(clock.now().getTime(), 'UTC');
+  const from = dayIn(clock.now().getTime(), platform.device.timeZone);
   const to = plusDays(from, 27);
 
   const read = useRead(
@@ -104,7 +105,7 @@ export function CalendarCard({ product, campaign }: { product: Product; campaign
                     ))}
                     {readings.map((reading) => (
                       <Text key={reading.id} size="small" tone="dim">
-                        {t('campaign.cal.reading', { state: reading.state })}
+                        {t('campaign.cal.reading', { state: stateWord(locale, 'readings', reading.state) })}
                       </Text>
                     ))}
                     {changes.map((change) => (

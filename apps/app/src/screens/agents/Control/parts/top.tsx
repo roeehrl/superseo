@@ -1,13 +1,20 @@
 /** Runs alone, standing counts, switches, and last stops cards for Control. Chapter 18b section 2.5. */
-import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import { type DataOf, type InputOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import { Button, Card, Chip, Empty, List, ListRow, Note, Row, Stack, Text } from '@superseo/ui';
-import type { OrgData, ProductRow, RunRow, RunwayData, StandingListData } from './shared.ts';
+import {
+  type OrgData,
+  type ProductRow,
+  type RunwayData,
+  runStateWords,
+  type StandingListData,
+} from './shared.ts';
 
 const { useAct, useGo } = screenHooks('Control');
 
 type ReadLike<T> = Parameters<typeof Reading<T>>[0]['read'];
+type ListReadLike<Data> = Parameters<typeof ListReading<Data>>[0]['read'];
 
 export function RunsAloneCard({
   runwayRead,
@@ -98,12 +105,29 @@ export function SwitchesCard({
   products: readonly ProductRow[];
 }) {
   const { t, format } = useWords();
-  const agentsPause = useAct('org.agents_pause', { refresh: ['org.get', 'agent.get', 'run.list'] });
-  const agentsResume = useAct('org.agents_resume', { refresh: ['org.get', 'agent.get', 'run.list'] });
-  const outboundPause = useAct('org.outbound_pause', { refresh: ['org.get', 'queue.runway_get'] });
-  const outboundResume = useAct('org.outbound_resume', { refresh: ['org.get', 'queue.runway_get'] });
-  const productPause = useAct('product.pause', { refresh: ['product.list', 'queue.runway_get'] });
-  const productResume = useAct('product.resume', { refresh: ['product.list', 'queue.runway_get'] });
+  const agentsPause = useAct('org.agents_pause', {
+    refresh: ['org.get', 'agent.get', 'run.list', 'queue.runway_get', 'product.list'],
+  });
+  const agentsResume = useAct('org.agents_resume', {
+    refresh: ['org.get', 'agent.get', 'run.list', 'queue.runway_get', 'product.list'],
+  });
+  const outboundPause = useAct('org.outbound_pause', {
+    refresh: ['org.get', 'queue.runway_get', 'standing.list'],
+  });
+  const outboundResume = useAct('org.outbound_resume', {
+    refresh: ['org.get', 'queue.runway_get', 'standing.list'],
+  });
+  const productPause = useAct('product.pause', {
+    refresh: ['product.list', 'queue.runway_get', 'agent.get', 'run.list'],
+  });
+  const productResume = useAct('product.resume', {
+    refresh: ['product.list', 'queue.runway_get', 'agent.get', 'run.list'],
+  });
+
+  const pausingId = (productPause.asked() as InputOf<'main', 'product.pause'> | null)?.product_id;
+  const resumingId = (productResume.asked() as InputOf<'main', 'product.resume'> | null)?.product_id;
+  const pausingProduct = products.find((p) => p.id === pausingId) ?? null;
+  const resumingProduct = products.find((p) => p.id === resumingId) ?? null;
 
   return (
     <Card level={2} title={t('control.switches.title')} note={t('control.switches.sub')}>
@@ -266,12 +290,20 @@ export function SwitchesCard({
             />
             <ActAnswer
               act={productPause}
-              label={t('control.switches.product_pause_label')}
+              label={
+                pausingProduct
+                  ? t('control.switches.product_pause', { name: pausingProduct.name })
+                  : t('control.switches.product_pause_label')
+              }
               done={t('control.switches.done_product_paused')}
             />
             <ActAnswer
               act={productResume}
-              label={t('control.switches.product_resume_label')}
+              label={
+                resumingProduct
+                  ? t('control.switches.product_resume', { name: resumingProduct.name })
+                  : t('control.switches.product_resume_label')
+              }
               done={t('control.switches.done_product_resumed')}
             />
           </Stack>
@@ -281,29 +313,29 @@ export function SwitchesCard({
   );
 }
 
-export function LastStopsCard({ runs }: { runs: readonly RunRow[] }) {
+export function LastStopsCard({ read }: { read: ListReadLike<DataOf<'main', 'run.list'>> }) {
   const { t, format } = useWords();
   const go = useGo();
   return (
     <Card level={2} title={t('control.stops.title')}>
-      {runs.length === 0 ? (
-        <Empty>{t('control.stops.empty')}</Empty>
-      ) : (
-        <List label={t('control.stops.title')}>
-          {runs.map((r) => (
-            <ListRow
-              key={r.id}
-              title={r.what ?? r.agent_name}
-              href={go.to('RunDetail', { run: r.id })}
-              meta={
-                <Text size="small" tone="dim">
-                  {`${r.agent_name} · ${r.state} · ${format.dateTime(r.created_at)}`}
-                </Text>
-              }
-            />
-          ))}
-        </List>
-      )}
+      <ListReading read={read} empty={<Empty>{t('control.stops.empty')}</Empty>}>
+        {(runs) => (
+          <List label={t('control.stops.title')}>
+            {runs.map((r) => (
+              <ListRow
+                key={r.id}
+                title={r.what ?? r.agent_name}
+                href={go.to('RunDetail', { run: r.id })}
+                meta={
+                  <Text size="small" tone="dim">
+                    {`${r.agent_name} · ${t(runStateWords[r.state])} · ${format.dateTime(r.created_at)}`}
+                  </Text>
+                }
+              />
+            ))}
+          </List>
+        )}
+      </ListReading>
     </Card>
   );
 }

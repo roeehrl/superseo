@@ -1,5 +1,6 @@
 /** Mailboxes: `/mailboxes`. Chapter 18a section 11.7. */
 import { ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Empty, PageHead, Row, Stack } from '@superseo/ui';
 import { useState } from 'react';
@@ -29,19 +30,25 @@ function Mailboxes() {
   const [liftEntry, setLiftEntry] = useState<SuppressionItem | null>(null);
 
   const list = useReadPages('outreach.mailbox_list', { limit: 50 }, { events: ['mailbox.*'] });
+  const allMailboxesReady = useEveryPage(list);
   const mailboxes = list.items;
+
+  // Do not silently substitute mailboxes[0] when params.mailbox asks for a specific mailbox.
   const selectedId = params.mailbox ?? mailboxes[0]?.id ?? null;
-  const selectedBox = mailboxes.find((b) => b.id === selectedId) ?? mailboxes[0] ?? null;
+  const selectedBox = mailboxes.find((b) => b.id === selectedId) ?? null;
 
   const detail = useRead('outreach.mailbox_get', selectedId === null ? null : { mailbox_id: selectedId }, {
     events: ['mailbox.*', 'sequence.*', 'standing.*'],
   });
 
-  const standings = useReadPages(
-    'standing.list',
-    selectedId === null ? null : { limit: 50, mailbox_id: selectedId },
-    { events: ['standing.*'] },
+  const settingsDetail = useRead(
+    'outreach.mailbox_get',
+    settingsBox !== null && settingsBox.id !== selectedId ? { mailbox_id: settingsBox.id } : null,
+    { events: ['mailbox.*', 'sequence.*', 'standing.*'] },
   );
+
+  const standings = useReadPages('standing.list', { limit: 50 }, { events: ['standing.*'] });
+  useEveryPage(standings);
 
   const listFilter = params.list ?? 'all';
   const kindFilter = listFilter === 'addresses' ? 'address' : listFilter === 'domains' ? 'domain' : undefined;
@@ -54,24 +61,26 @@ function Mailboxes() {
       ...(kindFilter === undefined ? {} : { kind: kindFilter }),
       ...(trimSearch === '' ? {} : { search: trimSearch }),
     },
-    { events: ['sequence.*', 'mailbox.*'] },
+    { events: ['lead.suppressed', 'lead.unsuppressed', 'sequence.*', 'mailbox.*'] },
   );
 
   const sendingCount = mailboxes.filter((b) => b.state === 'sending' || b.state === 'ramping').length;
   const pausedSelfCount = mailboxes.filter((b) => b.state === 'paused_itself').length;
 
-  const title =
-    list.state !== 'ready'
-      ? t('mailboxes.title.default')
-      : mailboxes.length === 0
-        ? t('mailboxes.title.none')
-        : sendingCount > 0 && pausedSelfCount > 0
-          ? t('mailboxes.title.mixed', { sending: sendingCount, paused: pausedSelfCount })
-          : pausedSelfCount > 0
-            ? t('mailboxes.title.paused', { count: pausedSelfCount })
-            : t('mailboxes.title.sending', { count: sendingCount });
+  const title = !allMailboxesReady
+    ? t('mailboxes.title.default')
+    : mailboxes.length === 0
+      ? t('mailboxes.title.none')
+      : sendingCount > 0 && pausedSelfCount > 0
+        ? t('mailboxes.title.mixed', { sending: sendingCount, paused: pausedSelfCount })
+        : pausedSelfCount > 0
+          ? t('mailboxes.title.paused', { count: pausedSelfCount })
+          : t('mailboxes.title.sending', { count: sendingCount });
 
-  const detailData = detail.state === 'ready' ? detail.data : null;
+  const detailData = detail.state === 'ready' && detail.data.id === selectedId ? detail.data : null;
+  const checksBox = selectedBox ?? detailData;
+  const activeSettingsDetail =
+    settingsBox === null ? detail : settingsBox.id === selectedId ? detail : settingsDetail;
 
   return (
     <Stack gap={24}>
@@ -110,24 +119,26 @@ function Mailboxes() {
       >
         {(items) => (
           <Stack gap={24}>
-            {selectedBox ? <ChecksCard mailbox={selectedBox} detail={detailData} /> : null}
+            {checksBox ? <ChecksCard mailbox={checksBox} detailRead={detail} /> : null}
             <MailboxCardsRow
               mailboxes={items}
-              selectedId={selectedBox?.id ?? null}
+              selectedId={selectedId}
               detail={detailData}
-              standings={standings.items}
+              standings={standings}
               onSelect={(id) => setParams({ mailbox: id })}
               onPause={setPauseBox}
               onSettings={setSettingsBox}
             />
-            <Reading read={detail}>
-              {(data) => (
-                <Stack gap={24}>
-                  <LimitsCard detail={data} />
-                  <PausesTable pauses={data.pauses} />
-                </Stack>
-              )}
-            </Reading>
+            {selectedId !== null ? (
+              <Reading read={detail}>
+                {(data) => (
+                  <Stack gap={24}>
+                    <LimitsCard detail={data} />
+                    <PausesTable pauses={data.pauses} />
+                  </Stack>
+                )}
+              </Reading>
+            ) : null}
           </Stack>
         )}
       </ListReading>
@@ -146,7 +157,7 @@ function Mailboxes() {
       <PauseMailboxModal mailbox={pauseBox} onClose={() => setPauseBox(null)} />
       <SettingsMailboxModal
         mailbox={settingsBox}
-        ceilingMax={settingsBox && detailData?.id === settingsBox.id ? detailData.ramp.ceiling_may_be : 50}
+        detailRead={activeSettingsDetail}
         onClose={() => setSettingsBox(null)}
       />
       <AddSuppressionModal open={addOpen} onClose={() => setAddOpen(false)} />

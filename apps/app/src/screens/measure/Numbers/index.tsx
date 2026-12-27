@@ -1,11 +1,11 @@
 /** Numbers across products and surfaces: `/numbers`. Chapter 18a section 12.1. */
 import { windowWord } from '@superseo/i18n';
-import { Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
   Announce,
-  Button,
   Card,
   Empty,
   MainAside,
@@ -58,9 +58,23 @@ function NumbersScreen() {
     { limit: 50 },
     { events: ['metric_source.*', 'connection.*', 'run.*'] },
   );
+  useEveryPage(sourcesRead);
+
+  const catalogRead = useReadPages('metric.list', { limit: 200 }, { events: [], idOf: ({ key }) => key });
+  useEveryPage(catalogRead);
+  const floorByMetric = new Map<string, number>();
+  for (const def of catalogRead.items) {
+    if (def.floor !== null) floorByMetric.set(def.key, def.floor);
+  }
 
   // Also read recent collector runs so the `metric.runs` operation stays live on this screen.
   const runsRead = useRead('metric.runs', { limit: 10 }, { events: ['run.*', 'metric_source.*'] });
+
+  const collectNow = useAct('metric.collect', {
+    refresh: ['metric.source_list', 'metric.runs', 'metric.query'],
+    onDone: () => setTold(t('numbers.collect_started')),
+  });
+  const firstFreeSource = sourcesRead.items.find((one) => !one.is_paid && one.is_on);
 
   const exporter = useAct('metric.export', {
     onDone: (file) => {
@@ -95,28 +109,44 @@ function NumbersScreen() {
         ? t('numbers.title.empty')
         : t('numbers.title.summary');
 
-  // Aggregate daily search clicks across products for the main chart.
-  const dailyMap = new Map<string, { sum: number; provisional: boolean }>();
-  if (data !== null) {
-    for (const item of data.items) {
-      if (item.metric !== 'search.clicks' || item.series === null) continue;
-      for (const pt of item.series) {
-        if (pt.value === null) continue;
-        const prev = dailyMap.get(pt.day) ?? { sum: 0, provisional: false };
-        dailyMap.set(pt.day, {
-          sum: prev.sum + pt.value,
-          provisional: prev.provisional || pt.is_provisional,
-        });
+  // Build daily search clicks series without treating missing/null product days as zero.
+  const clickItems =
+    data === null
+      ? []
+      : data.items.filter(
+          (item) =>
+            item.metric === 'search.clicks' &&
+            Object.keys(item.dimensions).length === 0 &&
+            item.series !== null,
+        );
+  const orgClicks = clickItems.find((item) => item.product_id === null);
+  const seriesItems = orgClicks !== undefined ? [orgClicks] : clickItems;
+  const allDays = [
+    ...new Set(seriesItems.flatMap((item) => (item.series ?? []).map((pt) => pt.day))),
+  ].toSorted();
+  const seriesByDay = seriesItems.map(
+    (item) => new Map((item.series ?? []).map((pt) => [pt.day, pt] as const)),
+  );
+  const chartValues = allDays.map((day) => {
+    let sum = 0;
+    let provisional = false;
+    let complete = seriesByDay.length > 0;
+    for (const dayMap of seriesByDay) {
+      const pt = dayMap.get(day);
+      if (pt === undefined || pt.value === null || pt.withheld) {
+        complete = false;
+        break;
       }
+      sum += pt.value;
+      provisional ||= pt.is_provisional;
     }
-  }
-  const chartValues = [...dailyMap.entries()]
-    .toSorted(([a], [b]) => (a < b ? -1 : 1))
-    .map(([day, { sum, provisional }]) => ({
+    return {
       x: Date.parse(`${day}T00:00:00.000Z`),
-      y: sum,
+      y: complete ? sum : null,
       hollow: provisional,
-    }));
+    };
+  });
+  const chartSources = [...new Set(seriesItems.map((item) => item.source))];
 
   const marks =
     annotations.state === 'ready'
@@ -161,22 +191,30 @@ function NumbersScreen() {
               ]}
               anchor="window"
             />
-            <Button
+            <ActButton
+              act={collectNow}
+              input={{ metric_source_id: firstFreeSource?.id ?? '' }}
+              label={t('numbers.collect_now')}
+              icon="play"
+              disabled={firstFreeSource === undefined}
+              reason={firstFreeSource === undefined ? t('numbers.collect_none_free') : undefined}
+              elsewhere
+              anchor="collect-now"
+            />
+            <ActButton
+              act={exporter}
+              input={{ format: 'csv', window: askedWindow(window) }}
               label={t('numbers.export')}
               icon="download"
-              busy={exporter.isBusy}
-              disabled={exporter.whyNot !== null}
-              reason={exporter.whyNot ?? undefined}
-              call={{
-                operation: 'metric.export',
-                input: { format: 'csv', window: askedWindow(window) },
-              }}
-              onPress={() => void exporter.act({ format: 'csv', window: askedWindow(window) })}
+              elsewhere
               anchor="export"
             />
           </Row>
         }
       />
+
+      <ActAnswer act={collectNow} label={t('numbers.collect_now')} />
+      <ActAnswer act={exporter} label={t('numbers.export')} />
 
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
@@ -190,8 +228,16 @@ function NumbersScreen() {
             </Empty>
           ) : (
             <Stack gap={24}>
-              <HeadlineKpis items={loaded.items} window={window} firstProductKey={products[0]?.key} />
-              <MatrixCard products={products} items={loaded.items} window={window} />
+              {loaded.next_cursor === null ? null : (
+                <Note state="watch" title={t('numbers.partial')} anchor="query-partial" />
+              )}
+              <HeadlineKpis items={loaded.items} products={products} window={window} />
+              <MatrixCard
+                products={products}
+                items={loaded.items}
+                window={window}
+                floorByMetric={floorByMetric}
+              />
               <MainAside
                 aside={
                   <Stack gap={16}>
@@ -247,12 +293,10 @@ function NumbersScreen() {
                         why: t('numbers.chart.none_why'),
                       }}
                       survey={{
-                        from: [
-                          {
-                            source: 'Search Console',
-                            date: format.day(loaded.window.to),
-                          },
-                        ],
+                        from: chartSources.map((source) => ({
+                          source,
+                          date: format.day(loaded.window.to),
+                        })),
                       }}
                     />
                   </Card>

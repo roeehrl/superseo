@@ -4,6 +4,7 @@ import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   DateInput,
   Empty,
@@ -16,16 +17,24 @@ import {
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { priceStateWords, refreshPrices, tokenKindWords } from './ai.ts';
+import { priceStateWords, providerOptions, refreshPrices, tokenKindWords } from './ai.ts';
 
 const { useReadPages, useForm } = screenHooks('AdminAI');
 const tokenKinds = ['input', 'output', 'cache_read', 'cache_write', 'reasoning'] as const;
-const providers = ['anthropic', 'gemini'] as const;
+
+const parseNonNegInt = (raw: string): number | null => {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const n = Number(trimmed);
+  return Number.isSafeInteger(n) && n >= 0 ? n : null;
+};
 
 function AddPriceModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useWords();
   const { words, clock } = useEngine();
   const today = clock.now().toISOString().slice(0, 10);
+  const [microsText, setMicrosText] = useState('');
+  const [fromTokensText, setFromTokensText] = useState('0');
   const form = useForm('price.set', {
     initial: {
       provider: 'anthropic' as const,
@@ -33,19 +42,37 @@ function AddPriceModal({ open, onClose }: { open: boolean; onClose: () => void }
       token_kind: 'input' as const,
       is_batch: false,
       from_input_tokens: 0,
-      price_per_million_micros: 0,
       starts_on: today,
     },
     refresh: refreshPrices,
-    onDone: onClose,
+    onDone: () => {
+      setMicrosText('');
+      setFromTokensText('0');
+      onClose();
+    },
   });
   const provider = form.field('provider');
   const model = form.field('model');
   const tokenKind = form.field('token_kind');
+  const isBatch = form.field('is_batch');
+  const fromTokens = form.field('from_input_tokens');
   const micros = form.field('price_per_million_micros');
   const startsOn = form.field('starts_on');
 
-  const incomplete = !(model.value ?? '').trim() || !(startsOn.value ?? '').trim();
+  const parsedMicros = parseNonNegInt(microsText);
+  const parsedFromTokens = parseNonNegInt(fromTokensText);
+  const microsError =
+    microsText.trim() !== '' && parsedMicros === null ? t('adminAI.prices.field_bad_number') : micros.error;
+  const fromTokensError =
+    fromTokensText.trim() !== '' && parsedFromTokens === null
+      ? t('adminAI.prices.field_bad_number')
+      : fromTokens.error;
+
+  const incomplete =
+    !(model.value ?? '').trim() ||
+    !(startsOn.value ?? '').trim() ||
+    parsedMicros === null ||
+    parsedFromTokens === null;
 
   return (
     <Modal
@@ -63,7 +90,7 @@ function AddPriceModal({ open, onClose }: { open: boolean; onClose: () => void }
           label={t('adminAI.prices.provider')}
           value={provider.value ?? 'anthropic'}
           onChange={(v) => provider.onChange(v)}
-          options={providers.map((value) => ({ value, label: value }))}
+          options={providerOptions}
           closeLabel={words('answer.close')}
           anchor="price-provider"
         />
@@ -78,24 +105,51 @@ function AddPriceModal({ open, onClose }: { open: boolean; onClose: () => void }
           closeLabel={words('answer.close')}
           anchor="price-kind"
         />
+        <Checkbox
+          label={t('adminAI.prices.field_is_batch')}
+          checked={isBatch.value ?? false}
+          onChange={(v) => isBatch.onChange(v)}
+          anchor="price-batch"
+        />
+        <Field
+          label={t('adminAI.prices.field_from_tokens')}
+          hint={t('adminAI.prices.field_from_tokens_hint')}
+          error={fromTokensError}
+        >
+          <Input
+            value={fromTokensText}
+            onChange={(v) => {
+              setFromTokensText(v);
+              const parsed = parseNonNegInt(v);
+              fromTokens.onChange(parsed === null ? Number.NaN : parsed);
+            }}
+            type="number"
+            anchor="price-from-tokens"
+          />
+        </Field>
         <Field
           label={t('adminAI.prices.field_micros')}
           hint={t('adminAI.prices.field_micros_hint')}
-          error={micros.error}
+          error={microsError}
         >
           <Input
-            value={micros.value === undefined ? '' : String(micros.value)}
-            onChange={(v) => micros.onChange(/^\d+$/.test(v) ? Number(v) : 0)}
+            value={microsText}
+            onChange={(v) => {
+              setMicrosText(v);
+              const parsed = parseNonNegInt(v);
+              micros.onChange(parsed === null ? Number.NaN : parsed);
+            }}
             type="number"
             anchor="price-micros"
           />
         </Field>
-        <DateInput
-          label={t('adminAI.prices.field_starts')}
-          value={startsOn.value ?? today}
-          onChange={(v) => startsOn.onChange(v)}
-          anchor="price-starts"
-        />
+        <Field label={t('adminAI.prices.field_starts')} hint={t('adminAI.prices.field_starts_hint')}>
+          <DateInput
+            value={startsOn.value ?? today}
+            onChange={(v) => startsOn.onChange(v)}
+            anchor="price-starts"
+          />
+        </Field>
         <ActButton
           form={form}
           label={t('adminAI.prices.add_submit')}
@@ -138,7 +192,7 @@ export function PricesCard() {
               rows={rows}
               keyOf={({ id }) => id}
               anchorOf={({ id }) => `price-${id}`}
-              minWidth={720}
+              minWidth={900}
               columns={[
                 {
                   key: 'provider',
@@ -164,6 +218,24 @@ export function PricesCard() {
                   cell: ({ token_kind }) => <Text size="small">{t(tokenKindWords[token_kind])}</Text>,
                 },
                 {
+                  key: 'batch',
+                  head: t('adminAI.prices.batch'),
+                  cell: ({ is_batch }) => (
+                    <Chip state={is_batch ? 'sea' : 'plain'}>
+                      {t(is_batch ? 'adminAI.prices.batch_yes' : 'adminAI.prices.batch_no')}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'from_tokens',
+                  head: t('adminAI.prices.from_tokens'),
+                  cell: ({ from_input_tokens }) => (
+                    <Text size="small" face="mono">
+                      {format.number(from_input_tokens)}
+                    </Text>
+                  ),
+                },
+                {
                   key: 'price',
                   head: t('adminAI.prices.price'),
                   cell: ({ price_per_million_micros }) => (
@@ -178,6 +250,15 @@ export function PricesCard() {
                   cell: ({ starts_on }) => (
                     <Text size="small" face="mono">
                       {format.day(starts_on)}
+                    </Text>
+                  ),
+                },
+                {
+                  key: 'ends',
+                  head: t('adminAI.prices.ends'),
+                  cell: ({ ends_on }) => (
+                    <Text size="small" face="mono" tone={ends_on === null ? 'faint' : 'ink'}>
+                      {ends_on === null ? '—' : format.day(ends_on)}
                     </Text>
                   ),
                 },

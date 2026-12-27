@@ -16,8 +16,12 @@ export function PauseCard({
 }) {
   const { t, format } = useWords();
   const go = useGo();
-  const pauseAll = useAct('org.agents_pause', { refresh: ['org.get', 'agent.list', 'run.list'] });
-  const resumeAll = useAct('org.agents_resume', { refresh: ['org.get', 'agent.list', 'run.list'] });
+  const pauseAll = useAct('org.agents_pause', {
+    refresh: ['org.get', 'agent.list', 'agent.get', 'run.list'],
+  });
+  const resumeAll = useAct('org.agents_resume', {
+    refresh: ['org.get', 'agent.list', 'agent.get', 'run.list'],
+  });
   const pauseOne = useAct('agent.pause', { refresh: ['agent.list', 'agent.get', 'run.list'] });
   const resumeOne = useAct('agent.resume', { refresh: ['agent.list', 'agent.get', 'run.list'] });
 
@@ -110,6 +114,15 @@ export function PauseCard({
                               kind="ghost"
                               anchor={`pause-list-resume-${agent.id}`}
                               elsewhere
+                            />
+                          ) : agent.paused_by !== null && scopeLabel !== undefined ? (
+                            <Button
+                              size="small"
+                              kind="ghost"
+                              label={t('agents.tree.resume_agent', { name: agent.name })}
+                              disabled
+                              reason={t('agents.pause.held_by_scope', { scope: scopeLabel })}
+                              anchor={`pause-list-resume-${agent.id}`}
                             />
                           ) : (
                             <ActButton

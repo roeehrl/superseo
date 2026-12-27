@@ -215,7 +215,7 @@ const sources: Readonly<Record<string, Source>> = {
       const query = withTag(asked);
       if (query === null) return null;
       const language = asked.language === null ? '' : ` lang:${asked.language}`;
-      return read('search', {
+      return read('search_posts', {
         query: `${query} -is:retweet${language}`,
         // Each post is paid for, so no more are asked for than are shown. Ten is the least that X gives.
         most: Math.max(10, asked.limit),
@@ -229,7 +229,7 @@ const sources: Readonly<Record<string, Source>> = {
     is_paid: false,
     search: (read, asked) =>
       asked.community === null
-        ? read('search', { query: asked.query, ...since(asked.since) }).then(postsSchema.parse)
+        ? read('search_posts', { query: asked.query, ...since(asked.since) }).then(postsSchema.parse)
         : null,
   },
   github: {
@@ -244,8 +244,8 @@ const sources: Readonly<Record<string, Source>> = {
         ...since(asked.since, 'created_since'),
       };
       return Promise.all([
-        read('search.issues', { ...args, kind: 'issue' }),
-        read('search.discussions', args),
+        read('search_issues', { ...args, kind: 'issue' }),
+        read('search_discussions', args),
       ]).then((answers) => newestFirst(answers.flatMap((answer) => threadsSchema.parse(answer))));
     },
   },

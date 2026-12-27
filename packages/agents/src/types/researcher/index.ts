@@ -3,7 +3,7 @@ import { idSchema, timestampSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, quoteSchema, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
-import { productTypeSchema, standsIn, surfaceSchema } from '../shared.ts';
+import { isRow, productTypeSchema, standsIn, surfaceSchema, textOf } from '../shared.ts';
 
 /** How many calls a question is worth: 3 to 10 for a plain fact, up to 40 for a market. */
 const bands = { fact: '3 to 10', comparison: '10 to 20', market: '20 to 40' } as const;
@@ -66,15 +66,29 @@ export default defineAgentType({
       ...(product_type === undefined ? {} : { product_type }),
       ...(surface === undefined ? {} : { surface }),
     }),
-    // Only what stands word for word on a page that this run opened is a finding.
-    check(_name, value, seen) {
+    // Only what stands word for word on a page that this run opened (not a search extract) is a finding.
+    check(_name, value, _seen, called) {
+      const pages = new Map<string, string[]>();
+      for (const { operation, input, data, text = '' } of called) {
+        if (operation !== 'browser.fetch' && operation !== 'browser.read') continue;
+        const urls = new Set(
+          [typeof input.url === 'string' ? input.url : null, isRow(data) ? textOf(data, 'url') : null].filter(
+            (url): url is string => url !== null,
+          ),
+        );
+        for (const url of urls) {
+          const list = pages.get(url) ?? [];
+          list.push(text);
+          pages.set(url, list);
+        }
+      }
+      const hasQuote = (url: string, words: string) =>
+        (pages.get(url) ?? []).some((text) => standsIn(words, text));
       const report = reportSchema.parse(value);
       const wrong: string[] = [];
       const lost: string[] = [];
       const findings = report.findings.flatMap((one) => {
-        const sources = one.sources.filter(
-          ({ url, quote }) => seen.includes(url) && standsIn(quote.quote, seen),
-        );
+        const sources = one.sources.filter(({ url, quote }) => hasQuote(url, quote.quote));
         if (sources.length < one.sources.length) {
           wrong.push(`"${one.finding}": the quoted words stand on no page that you opened.`);
         }

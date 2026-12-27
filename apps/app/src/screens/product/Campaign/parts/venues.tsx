@@ -1,5 +1,5 @@
 /** Venues of a campaign, enriched with account standing, standing approvals, and rule details drawer. */
-import { standingKindWord } from '@superseo/i18n';
+import { routeWord, standingKindWord, textTierWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
@@ -299,7 +299,7 @@ export function VenuesCard({ product, campaign }: { product: Product; campaign: 
               key: 'route',
               head: t('campaign.venue.col_route'),
               share: 1.4,
-              text: ({ route }) => route,
+              text: ({ route }) => routeWord(locale, route),
               cell: (row) => {
                 const active =
                   row.standing_approvals.length > 0
@@ -312,7 +312,7 @@ export function VenuesCard({ product, campaign }: { product: Product; campaign: 
                 return (
                   <Stack gap={4}>
                     <RouteMark route={row.route} />
-                    {active.slice(0, 1).map((standing) => (
+                    {active.map((standing) => (
                       <RecordLink key={standing.id} kind="standing_approvals" id={standing.id}>
                         {t('campaign.venue.standing_until', {
                           kind: standingKindWord(locale, standing.kind),
@@ -328,7 +328,7 @@ export function VenuesCard({ product, campaign }: { product: Product; campaign: 
               key: 'tier',
               head: t('campaign.venue.col_tier'),
               share: 1.2,
-              text: ({ text_tier }) => text_tier,
+              text: ({ text_tier }) => textTierWord(locale, text_tier),
               cell: ({ text_tier }) => <TierMark tier={text_tier} />,
             },
             {

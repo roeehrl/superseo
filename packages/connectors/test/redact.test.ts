@@ -12,6 +12,8 @@ const shaped = [
   `github_pat_${long}`,
   `xoxb-${long}`,
   `whsec_${long}`,
+  `np_live_${long}`,
+  `np_test_${long}`,
   `eyJhbGciOiJF.${long}.${long}`,
   `AKIA${'ABCDEFGH12345678'}`,
   `otpauth://totp/Site?secret=${long}`,

@@ -278,6 +278,7 @@ export async function proposeStanding(approval: Row, event: TurnEvent, about: Ru
   // Empty where the text is on none of the eight kinds.
   const known = standingKindSchema.safeParse(approval.standing_kind);
   if (!known.success || approval.kind !== 'item') return;
+  if ((approval.author_kind ?? 'platform_agent') !== 'platform_agent') return;
   const kind = known.data;
   const { propose_window_days, propose_after_approvals, declined_scope_quiet_days, default_days } =
     standingLimits;
@@ -324,7 +325,6 @@ export async function proposeStanding(approval: Row, event: TurnEvent, about: Ru
     asWritten.push(other);
     if (idOf(one, 'sequence') !== null) sequences += 1;
   }
-  if ((approval.author_kind ?? 'platform_agent') !== 'platform_agent') return;
   if (asWritten.length < propose_after_approvals && sequences < enoughSequences) return;
 
   const scope = await scopeOf(asWritten, kit);

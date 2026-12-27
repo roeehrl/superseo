@@ -22,12 +22,12 @@ export const unevenOf = (words: string): number =>
 
 export interface Pace {
   readonly mailbox_id: string;
-  readonly sequence_id: string;
+  readonly sequence_id: string | null;
   readonly enrollment_id: string;
   readonly position: number;
   readonly cap_today: number;
-  /** New people a day of this sequence. */
-  readonly cap_per_day: number;
+  /** New people a day of this sequence. Omitted for a single note outside any sequence. */
+  readonly cap_per_day?: number;
   readonly zone: string;
   readonly org_zone: string;
   readonly hours: SendingHours;
@@ -81,7 +81,8 @@ export async function waitsFor(
     at: new Date(nextSendingTime(nextDay(now, org_zone), zone, hours).getTime() + uneven * opening),
     because,
   });
-  // First mails and follow-ups of every sequence, and single notes. An answer to somebody is no part of the cap.
+  // Count every outbound message from this mailbox today (sequence steps, single notes, and approved reply answers).
+  // Reply answers themselves are never held back by `waitsFor`, per chapter 23 section 17.
   const { rows: sent } = await sql<{ at: Date; is_new_person: boolean; sequence_id: string | null }>`
     select m.happened_at as at, x.sequence_id, coalesce(x.position = 1 and not exists (select from mail_messages o
         where o.org_id = m.org_id and o.sequence_message_id = m.sequence_message_id
@@ -91,17 +92,16 @@ export async function waitsFor(
       left join sequence_messages x on x.org_id = m.org_id and x.id = m.sequence_message_id
     where m.org_id = ${orgId} and t.mailbox_id = ${mailbox_id} and m.direction = 'outbound'
       and m.happened_at > ${now}::timestamptz - interval '2 days'
-      and (m.happened_at at time zone ${org_zone})::date = ${day}::date
-      and (x.id is not null or (t.sequence_id is null and not exists (select from mail_messages o
-        where o.org_id = m.org_id and o.thread_id = m.thread_id
-          and (o.happened_at, o.id) < (m.happened_at, m.id))))`.execute(trx);
+      and (m.happened_at at time zone ${org_zone})::date = ${day}::date`.execute(trx);
   const cap = Math.min(pace.cap_today, (await planLimit(trx, orgId, 'emails_a_day')) ?? Infinity);
   if (sent.length >= cap) return tomorrow('The mailbox sent what it may today');
 
   const least = gap.least + uneven * gap.more;
   if (pace.position === 1) {
-    const news = sent.filter((one) => one.is_new_person && one.sequence_id === pace.sequence_id);
-    if (news.length >= pace.cap_per_day) return tomorrow('The sequence wrote to its new people of today');
+    if (pace.sequence_id !== null && pace.cap_per_day !== undefined) {
+      const news = sent.filter((one) => one.is_new_person && one.sequence_id === pace.sequence_id);
+      if (news.length >= pace.cap_per_day) return tomorrow('The sequence wrote to its new people of today');
+    }
     const { rows } = await sql<{ today: number; due: number }>`
       select count(*)::int as today,
         (count(*) filter (where e.state = 'scheduled' and e.next_send_at <= ${now}))::int as due

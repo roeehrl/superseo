@@ -31,9 +31,12 @@ import {
 import type { WorkerConfig } from './config.ts';
 import { organizationIds, type Services, type WorkerParts } from './context.ts';
 import type { AnyJob, ConsumerFactory } from './define.ts';
+import { createFileStoreCounter, instrumentWorkerFileStore } from './health/external.ts';
 import { createHeartbeatChecker } from './health/heartbeat.ts';
 import { createMonitor, type Monitor } from './health/monitor.ts';
 import { createWorkerWord, type WorkerWord } from './health/record.ts';
+import { createTrials } from './models_and_tests_jobs/trial-setup.ts';
+import { listenMailReports } from './notifier/index.ts';
 import { queueLogger } from './queue/logger.ts';
 import { createQueue, createQueuePool } from './queue/queue.ts';
 import { loadConsumers, loadJobs, missingKinds } from './registry.ts';
@@ -171,10 +174,16 @@ export async function assembleWorker(parts: WorkerParts, options: AssembleOption
       dispatcher,
       // Every kind of the manifest: a job that this worker cannot run waits too, and has to be seen.
       kinds: manifestJobs.map(({ key }) => key),
+      hard,
+      fileStore: parts.fileStore,
     }),
     word,
     async start() {
       await queue.prepare();
+      const stopMailReports = await listenMailReports(redis).catch((error: unknown) => {
+        log.warn({ error }, 'The listener for mail reports could not start');
+        return () => {};
+      });
       const runner: Runner = await run({
         pgPool: pool,
         concurrency: config.jobs,
@@ -201,6 +210,7 @@ export async function assembleWorker(parts: WorkerParts, options: AssembleOption
           stopped ??= (async () => {
             await runner.stop();
             stopping.abort();
+            stopMailReports();
             await loops;
           })();
           return stopped;
@@ -240,6 +250,7 @@ export async function compose(config: WorkerConfig): Promise<Program> {
     await Promise.all([app.close(), admin.close(), system.close(), pool.end()]);
   };
   try {
+    const fileStore = createFileStoreCounter();
     const ports: { -readonly [Name in keyof Ports<Trx>]?: Ports<Trx>[Name] } = {
       jobs: createJobs(),
       rates: createRates({ redis, clock }),
@@ -248,13 +259,16 @@ export async function compose(config: WorkerConfig): Promise<Program> {
     const shared = { server: 'main', database: app, platform: admin, redis, clock, ids, log, fetch } as const;
     const parts = { ...shared, config: api, ports: ports as Ports<Trx> };
     Object.assign(ports, await loadPorts(parts));
+    ports.files = instrumentWorkerFileStore(ports.files as FileStore, fileStore);
     const whole = ports as WholePorts;
     const outside = createOutsideFetch();
     const { pipeline } = assemble({ ...parts, ports: whole, loaders: await groupLoaders('main') });
-    const { files: backups } = await loadPorts(
+    const { files: rawBackups } = await loadPorts(
       { ...parts, config: { ...api, values: { ...api.values, R2_BUCKET_FILES: config.backupBucket } } },
       ['files'],
     );
+    const backups = instrumentWorkerFileStore(rawBackups as FileStore, fileStore);
+    const trials = createTrials({ ...config.trials, clock, outside, log });
     const worker = await assembleWorker(
       {
         config,
@@ -270,9 +284,11 @@ export async function compose(config: WorkerConfig): Promise<Program> {
         ports: whole,
         pipeline,
         queue: createQueue({ pool, log }),
-        backups: backups as FileStore,
+        backups,
         sender: createWebhookSender(),
         heartbeat: createHeartbeatChecker(config.secret('HEARTBEAT_URL_FILE'), fetch),
+        fileStore,
+        ...(trials === undefined ? {} : { trials }),
       },
       { pool, definitions },
     );

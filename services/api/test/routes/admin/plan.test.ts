@@ -442,6 +442,47 @@ describe('the plan of one organization', () => {
     await pool().query('update organizations set billing_state = null where id = $1', [org_id]);
   });
 
+  test('showPlans marks is_sold false when sold.gives does not match plan.key', async () => {
+    const existing = await pool().query('select value from platform_settings where key = $1', [
+      billingCatalogueKey,
+    ]);
+    const mismatched = {
+      ...existing.rows[0].value,
+      plans: [
+        ...existing.rows[0].value.plans,
+        {
+          key: 'bad_grant',
+          names: { en: 'Bad Grant' },
+          archived: false,
+          gives: 'team',
+          prices: [
+            {
+              id: 'pr_bg',
+              seller: 'us-llc',
+              amount_cents: 2900,
+              currency: 'USD',
+              per: 'month',
+              tax: 'added',
+            },
+          ],
+        },
+      ],
+    };
+    await pool().query('update platform_settings set value = $2 where key = $1', [
+      billingCatalogueKey,
+      JSON.stringify(mismatched),
+    ]);
+    try {
+      const plans = await plansOf();
+      expect(plans.find(({ key }) => key === 'bad_grant')?.is_sold).toBe(false);
+    } finally {
+      await pool().query('update platform_settings set value = $2 where key = $1', [
+        billingCatalogueKey,
+        JSON.stringify(existing.rows[0].value),
+      ]);
+    }
+  });
+
   test('what is refused for one organization', async () => {
     const { admin, scoped } = app.staff;
     const assign = { org_id, plan: 'small', reason };

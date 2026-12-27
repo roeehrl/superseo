@@ -11,19 +11,23 @@ import {
   Field,
   Input,
   Link,
+  Note,
   Row,
   Segments,
   Stack,
   Table,
   Text,
 } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import {
   type AuditList,
   effectWords,
   isUuid,
+  outcomeWords,
   type RecordsEffect,
   type RecordsRange,
   rangeBounds,
+  rowEffectWords,
   securityKindWords,
 } from './records.ts';
 
@@ -31,9 +35,10 @@ const { useReadPages, useGo } = screenHooks('AdminRecords');
 
 function SwitchHistoryCard({ org }: { org: string | null }) {
   const { t, format } = useWords();
+  const validOrg = isUuid(org) ? org : undefined;
   const list = useReadPages(
     'switch.history',
-    { limit: 20, ...(org === null ? {} : { org_id: org }) },
+    { limit: 20, ...(validOrg === undefined ? {} : { org_id: validOrg }) },
     { events: [] },
   );
 
@@ -108,22 +113,28 @@ function SecurityEventsCard({
   range,
   org,
   by,
+  isAdmin,
 }: {
   range: RecordsRange;
   org: string | null;
   by: string | null;
+  isAdmin: boolean;
 }) {
   const { t, format } = useWords();
   const { clock } = useEngine();
   const bounds = rangeBounds(range, clock.now());
+  const validOrg = isUuid(org) ? org : undefined;
+  const validBy = isUuid(by) ? by : undefined;
   const list = useReadPages(
     'audit.security_list',
-    {
-      limit: 25,
-      ...bounds,
-      ...(org === null ? {} : { org_id: org }),
-      ...(isUuid(by) ? { identity_id: by } : {}),
-    },
+    isAdmin
+      ? {
+          limit: 25,
+          ...bounds,
+          ...(validOrg === undefined ? {} : { org_id: validOrg }),
+          ...(validBy === undefined ? {} : { identity_id: validBy }),
+        }
+      : null,
     { events: [] },
   );
 
@@ -135,57 +146,63 @@ function SecurityEventsCard({
       body="flush"
       anchor="security-events"
     >
-      <ListReading read={list} empty={<Empty icon="shield">{t('adminRecords.security.empty')}</Empty>}>
-        {(items) => (
-          <Table
-            label={t('adminRecords.security.title')}
-            rows={items}
-            keyOf={({ id }) => id}
-            anchorOf={({ id }) => `row-${id}`}
-            minWidth={720}
-            columns={[
-              {
-                key: 'when',
-                head: t('adminRecords.security.when'),
-                cell: ({ at }) => (
-                  <Text size="small" face="mono">
-                    {format.dateTime(at)}
-                  </Text>
-                ),
-              },
-              {
-                key: 'kind',
-                head: t('adminRecords.security.kind'),
-                cell: ({ kind }) => <Chip state="watch">{t(securityKindWords[kind])}</Chip>,
-              },
-              {
-                key: 'org',
-                head: t('adminRecords.security.org'),
-                cell: ({ organization }) => (
-                  <Text size="small" tone={organization === null ? 'faint' : 'ink'}>
-                    {organization?.name ?? organization?.id ?? t('adminRecords.audit.platform')}
-                  </Text>
-                ),
-              },
-              {
-                key: 'person',
-                head: t('adminRecords.security.person'),
-                cell: ({ person }) => <Text size="small">{person?.name ?? ''}</Text>,
-              },
-              {
-                key: 'record',
-                head: t('adminRecords.security.record'),
-                cell: ({ record }) =>
-                  record === null ? null : (
-                    <Text size="small" face="mono" tone="dim">
-                      {`${record.kind} ${record.id.slice(0, 8)}`}
+      {!isAdmin ? (
+        <Col pad={16}>
+          <Note state="plain" title={t('adminRecords.security.needs_admin')} anchor="security-needs-admin" />
+        </Col>
+      ) : (
+        <ListReading read={list} empty={<Empty icon="shield">{t('adminRecords.security.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('adminRecords.security.title')}
+              rows={items}
+              keyOf={({ id }) => id}
+              anchorOf={({ id }) => `row-${id}`}
+              minWidth={720}
+              columns={[
+                {
+                  key: 'when',
+                  head: t('adminRecords.security.when'),
+                  cell: ({ at }) => (
+                    <Text size="small" face="mono">
+                      {format.dateTime(at)}
                     </Text>
                   ),
-              },
-            ]}
-          />
-        )}
-      </ListReading>
+                },
+                {
+                  key: 'kind',
+                  head: t('adminRecords.security.kind'),
+                  cell: ({ kind }) => <Chip state="watch">{t(securityKindWords[kind])}</Chip>,
+                },
+                {
+                  key: 'org',
+                  head: t('adminRecords.security.org'),
+                  cell: ({ organization }) => (
+                    <Text size="small" tone={organization === null ? 'faint' : 'ink'}>
+                      {organization?.name ?? organization?.id ?? t('adminRecords.audit.platform')}
+                    </Text>
+                  ),
+                },
+                {
+                  key: 'person',
+                  head: t('adminRecords.security.person'),
+                  cell: ({ person }) => <Text size="small">{person?.name ?? ''}</Text>,
+                },
+                {
+                  key: 'record',
+                  head: t('adminRecords.security.record'),
+                  cell: ({ record }) =>
+                    record === null ? null : (
+                      <Text size="small" face="mono" tone="dim">
+                        {`${record.kind} ${record.id.slice(0, 8)}`}
+                      </Text>
+                    ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      )}
     </Card>
   );
 }
@@ -198,6 +215,7 @@ export function AuditPart({
   group,
   org,
   by,
+  isAdmin,
   onChange,
 }: {
   list: ReadPages<AuditList>;
@@ -207,6 +225,7 @@ export function AuditPart({
   group: string | null;
   org: string | null;
   by: string | null;
+  isAdmin: boolean;
   onChange: (next: {
     q?: string | null;
     effect?: RecordsEffect;
@@ -217,7 +236,25 @@ export function AuditPart({
 }) {
   const { t, format } = useWords();
   const go = useGo();
-  const hasFilter = q !== null || effect !== 'all' || group !== null || org !== null || by !== null;
+  const [orgText, setOrgText] = useState(org ?? '');
+  const [byText, setByText] = useState(by ?? '');
+  useEffect(() => {
+    setOrgText(org ?? '');
+  }, [org]);
+  useEffect(() => {
+    setByText(by ?? '');
+  }, [by]);
+
+  const hasFilter =
+    q !== null ||
+    effect !== 'all' ||
+    group !== null ||
+    org !== null ||
+    by !== null ||
+    orgText !== '' ||
+    byText !== '';
+  const orgError = orgText !== '' && !isUuid(orgText) ? t('adminRecords.filter.bad_uuid') : undefined;
+  const byError = byText !== '' && !isUuid(byText) ? t('adminRecords.filter.bad_uuid') : undefined;
 
   return (
     <Stack gap={16}>
@@ -256,18 +293,26 @@ export function AuditPart({
                 anchor="filter-group"
               />
             </Field>
-            <Field label={t('adminRecords.filter.org')}>
+            <Field label={t('adminRecords.filter.org')} error={orgError}>
               <Input
-                value={org ?? ''}
-                onChange={(value) => onChange({ org: value === '' ? null : value })}
+                value={orgText}
+                onChange={(value) => {
+                  setOrgText(value);
+                  if (value === '') onChange({ org: null });
+                  else if (isUuid(value)) onChange({ org: value });
+                }}
                 mono
                 anchor="filter-org"
               />
             </Field>
-            <Field label={t('adminRecords.filter.by')}>
+            <Field label={t('adminRecords.filter.by')} error={byError}>
               <Input
-                value={by ?? ''}
-                onChange={(value) => onChange({ by: value === '' ? null : value })}
+                value={byText}
+                onChange={(value) => {
+                  setByText(value);
+                  if (value === '') onChange({ by: null });
+                  else if (isUuid(value)) onChange({ by: value });
+                }}
                 mono
                 anchor="filter-by"
               />
@@ -277,7 +322,11 @@ export function AuditPart({
                 label={t('adminRecords.filter.clear')}
                 size="small"
                 anchor="filter-clear"
-                onPress={() => onChange({ q: null, effect: 'all', group: null, org: null, by: null })}
+                onPress={() => {
+                  setOrgText('');
+                  setByText('');
+                  onChange({ q: null, effect: 'all', group: null, org: null, by: null });
+                }}
               />
             ) : null}
           </Row>
@@ -337,7 +386,9 @@ export function AuditPart({
                   head: t('adminRecords.audit.effect'),
                   cell: ({ effect: rowEffect }) =>
                     rowEffect === null ? null : (
-                      <Chip state={rowEffect === 'DANGER' ? 'foul' : 'plain'}>{rowEffect}</Chip>
+                      <Chip state={rowEffect === 'DANGER' ? 'foul' : 'plain'}>
+                        {t(rowEffectWords[rowEffect])}
+                      </Chip>
                     ),
                 },
                 {
@@ -379,7 +430,7 @@ export function AuditPart({
                   head: t('adminRecords.audit.outcome'),
                   cell: ({ outcome }) => (
                     <Chip state={outcome === 'ok' ? 'fair' : outcome === 'refused' ? 'foul' : 'plain'}>
-                      {outcome}
+                      {t(outcomeWords[outcome])}
                     </Chip>
                   ),
                 },
@@ -388,7 +439,7 @@ export function AuditPart({
           )}
         </ListReading>
       </Card>
-      <SecurityEventsCard range={range} org={org} by={by} />
+      <SecurityEventsCard range={range} org={org} by={by} isAdmin={isAdmin} />
       <SwitchHistoryCard org={org} />
     </Stack>
   );

@@ -1,5 +1,6 @@
 /** VenueDetail: `/rulebook/[venue]`. Chapter 18b section 2.8, Owner Decision 9 & D60. */
 import { Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Empty, MainAside, PageHead, Stack } from '@superseo/ui';
 import { AutopostCard } from './parts/autopost.tsx';
@@ -40,6 +41,7 @@ function VenueDetail() {
     { venue_id: venueId, limit: 50 },
     { events: ['standing.*', 'venue.*'] },
   );
+  useEveryPage(standingsRead);
   const placementsRead = useReadPages(
     'placement.list',
     { venue_id: venueId, limit: 20 },
@@ -85,9 +87,10 @@ function VenueDetail() {
             <Stack gap={16}>
               <AutopostCard venue={data} standings={standingsRead.items} />
               <RulesCard venue={data} />
-              <RoutesAndTierCard venue={data} />
+              <RoutesAndTierCard venue={data} focusAction={params.action} />
               <PacingCard venue={data} />
               <OverrideCard
+                key={data.id}
                 venue={data}
                 settings={settingsRead.state === 'ready' ? settingsRead.data : null}
               />

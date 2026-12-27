@@ -36,6 +36,15 @@ interface Step {
   readonly metrics: readonly string[];
 }
 
+const productTypeWords = {
+  store_app: 'product_type.store_app',
+  browser_extension: 'product_type.browser_extension',
+  desktop_plugin: 'product_type.desktop_plugin',
+  open_source: 'product_type.open_source',
+  appliance: 'product_type.appliance',
+  business_platform: 'product_type.business_platform',
+} as const satisfies Record<ProductType, string>;
+
 const stepWords = {
   impressions: { name: 'productOverview.step.impressions', about: 'productOverview.about.impressions' },
   store_shown: { name: 'productOverview.step.impressions', about: 'productOverview.about.store_shown' },
@@ -131,23 +140,31 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
     const words = stepWords[step.key];
     const values = valuesOf(step, items);
     const known = values.filter(({ value }) => value !== null);
-    const [first] = values;
+    const missing = values.filter(({ value }) => value === null);
+    const isPartial = known.length > 0 && missing.length > 0;
+    const isComplete = known.length > 0 && missing.length === 0;
+    const [first] = missing.length > 0 ? missing : values;
     const isOff = known.length === 0 && first?.state === 'not_connected';
+    const hasAnyOff = missing.some(({ state }) => state === 'not_connected');
     const [only] = known;
-    const moved = only !== undefined && known.length === 1 ? movedOf(only) : null;
-    const series = only !== undefined && known.length === 1 ? (only.series ?? []) : [];
+    const moved = only !== undefined && isComplete && known.length === 1 ? movedOf(only) : null;
+    const series = only !== undefined && isComplete && known.length === 1 ? (only.series ?? []) : [];
+    const gapOf = (one: Queried | undefined) => {
+      if (one?.state === 'withheld' && one.state_text !== null) return one.state_text;
+      return gapWord(
+        locale,
+        one?.state === 'not_connected' ? 'not_connected' : one === undefined ? 'not_reported' : 'not_in_yet',
+      );
+    };
     return {
       key: step.key,
       anchor: `funnel-${step.key}`,
       label: t('productOverview.funnel.step', { n: place + 1, name: t(words.name) }),
-      value: format.number(known.reduce((sum, { value }) => sum + (value ?? 0), 0)),
-      ...(known.length > 0
+      value: isComplete ? format.number(known.reduce((sum, { value }) => sum + (value ?? 0), 0)) : '',
+      ...(isComplete
         ? {}
         : {
-            gap: gapWord(
-              locale,
-              isOff ? 'not_connected' : first === undefined ? 'not_reported' : 'not_in_yet',
-            ),
+            gap: isPartial ? t('productOverview.funnel.incomplete') : gapOf(first),
           }),
       drawing: (
         <Stack gap={4}>
@@ -157,9 +174,8 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
               {moved?.says == null ? null : <Delta good={moved.isUp}>{moved.says}</Delta>}
             </Row>
           )}
-          {known.length < 2
-            ? null
-            : known.map((one) => (
+          {known.length >= 2 || isPartial
+            ? known.map((one) => (
                 <Text key={one.lineage} size="small" tone="dim">
                   {t('productOverview.funnel.part', {
                     name: one.name,
@@ -167,7 +183,19 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
                     value: format.number(one.value ?? 0),
                   })}
                 </Text>
-              ))}
+              ))
+            : null}
+          {isPartial
+            ? missing.map((one) => (
+                <Text key={one.lineage} size="small" tone="dim">
+                  {t('productOverview.funnel.part_gap', {
+                    name: one.name,
+                    source: one.source,
+                    gap: gapOf(one),
+                  })}
+                </Text>
+              ))
+            : null}
         </Stack>
       ),
       source: (
@@ -175,12 +203,12 @@ function Funnel({ product, window }: { product: Product; window: Window }) {
           <Text size="small" tone="dim">
             {t(words.about)}
           </Text>
-          {known.length > 0 || first?.state_text == null ? null : (
+          {isComplete || first?.state_text == null ? null : (
             <Text size="small" tone="dim">
               {first.state_text}
             </Text>
           )}
-          {isOff ? (
+          {isOff || hasAnyOff ? (
             <Link size="small" href={go.to('Connections', {})}>
               {t('productOverview.connect')}
             </Link>
@@ -276,7 +304,7 @@ export function FunnelCard({
         product.type === null || days === null
           ? undefined
           : t('productOverview.funnel.note', {
-              type: t(`product_type.${product.type}`),
+              type: t(productTypeWords[product.type]),
               from: format.day(days.from),
               to: format.day(days.to),
             })

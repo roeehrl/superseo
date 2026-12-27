@@ -7,6 +7,7 @@ import {
   Card,
   Empty,
   MainAside,
+  Note,
   PageHead,
   Row,
   SectionHead,
@@ -37,23 +38,31 @@ function pickTarget(
   playbooks: readonly PlaybookEntry[],
   layerParam: string | null,
   playbookParam: string | null,
-): OpenTarget | null {
+): { target: OpenTarget | null; missingParam: boolean } {
+  let missingParam = false;
   if (layerParam !== null) {
     const found = layers.find((l) => l.layer === layerParam);
-    if (found !== undefined) return { kind: 'layer', layer: found };
+    if (found !== undefined) return { target: { kind: 'layer', layer: found }, missingParam: false };
+    missingParam = true;
   }
   if (playbookParam !== null) {
     const found = playbooks.find((p) => p.product_type === playbookParam);
-    if (found !== undefined) return { kind: 'playbook', playbook: found };
+    if (found !== undefined) return { target: { kind: 'playbook', playbook: found }, missingParam: false };
+    missingParam = true;
   }
   const waitingPlaybook = playbooks.find((p) => p.waiting.length > 0);
-  if (waitingPlaybook !== undefined) return { kind: 'playbook', playbook: waitingPlaybook };
+  if (waitingPlaybook !== undefined)
+    return { target: { kind: 'playbook', playbook: waitingPlaybook }, missingParam };
   const livePlaybook = playbooks.find((p) => p.live_version !== null);
-  if (livePlaybook !== undefined) return { kind: 'playbook', playbook: livePlaybook };
+  if (livePlaybook !== undefined)
+    return { target: { kind: 'playbook', playbook: livePlaybook }, missingParam };
   const firstLayer = layers[0];
-  if (firstLayer !== undefined) return { kind: 'layer', layer: firstLayer };
+  if (firstLayer !== undefined) return { target: { kind: 'layer', layer: firstLayer }, missingParam };
   const firstPlaybook = playbooks[0];
-  return firstPlaybook === undefined ? null : { kind: 'playbook', playbook: firstPlaybook };
+  return {
+    target: firstPlaybook === undefined ? null : { kind: 'playbook', playbook: firstPlaybook },
+    missingParam,
+  };
 }
 
 function AdminInstructions() {
@@ -64,6 +73,7 @@ function AdminInstructions() {
   const go = useGo();
   const [assembledOpen, setAssembledOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [savedVersion, setSavedVersion] = useState<number | null>(null);
 
   const instructionList = useRead(
     'instruction.list',
@@ -80,7 +90,8 @@ function AdminInstructions() {
   const playbooks = playbookList.data?.playbooks ?? [];
   const lockedCount = layers.filter((l) => l.locked).length;
   const baseCount = layers.length - lockedCount;
-  const target = pickTarget(layers, playbooks, params.layer, params.playbook);
+  const listsReady = instructionList.state === 'ready' && playbookList.state === 'ready';
+  const { target, missingParam } = pickTarget(layers, playbooks, params.layer, params.playbook);
 
   const versionNum = params.version === null ? undefined : Number(params.version);
   const compareNum = params.compare === null ? undefined : Number(params.compare);
@@ -188,6 +199,19 @@ function AdminInstructions() {
         )}
       </Reading>
 
+      {listsReady && missingParam ? (
+        <Note state="watch" title={t('adminInstructions.open.gone')} anchor="missing-target-note" />
+      ) : null}
+
+      {savedVersion === null ? null : (
+        <Note
+          state="fair"
+          told
+          anchor="draft-saved-banner"
+          title={t('adminInstructions.editor.saved', { version: savedVersion })}
+        />
+      )}
+
       {target === null ? (
         <Card level={2}>
           <Empty icon="layers">{t('adminInstructions.open.select_none')}</Empty>
@@ -258,6 +282,7 @@ function AdminInstructions() {
                           version={data.version}
                           state={data.state}
                           gate={data.gate}
+                          overrideReason={data.override_reason}
                         />
                         <VersionsCard kind="layer" layer={target.layer} selectedVersion={data.version} />
                       </Stack>
@@ -284,15 +309,20 @@ function AdminInstructions() {
                             ? t('adminInstructions.assembly.locked_badge')
                             : undefined
                         }
-                        onEdit={() => setEditorOpen(true)}
+                        onEdit={() => {
+                          setSavedVersion(null);
+                          setEditorOpen(true);
+                        }}
                         proposalId={data.proposal_id}
                       />
                       {data.watch === null ? null : <WatchCard watch={data.watch} />}
                       <EvaluationRunCard evalRunId={data.gate.comparison?.id ?? null} />
                       <LayerDraftModal
+                        key={`${data.layer}:${data.version}:${editorOpen ? 'open' : 'closed'}`}
                         open={editorOpen}
                         version={data}
                         onClose={() => setEditorOpen(false)}
+                        onSaved={setSavedVersion}
                       />
                     </Stack>
                   </MainAside>
@@ -312,6 +342,7 @@ function AdminInstructions() {
                         version={data.version}
                         state={data.state}
                         gate={data.gate}
+                        override={data.override}
                       />
                       <VersionsCard
                         kind="playbook"
@@ -337,7 +368,10 @@ function AdminInstructions() {
                           ? t('adminInstructions.diff.edit_draft')
                           : t('adminInstructions.diff.new_draft')
                       }
-                      onEdit={() => setEditorOpen(true)}
+                      onEdit={() => {
+                        setSavedVersion(null);
+                        setEditorOpen(true);
+                      }}
                       proposalId={null}
                       catalog={data.catalog}
                       catalogRetired={data.catalog_retired}
@@ -345,9 +379,11 @@ function AdminInstructions() {
                     {data.watch === null ? null : <WatchCard watch={data.watch} />}
                     <EvaluationRunCard evalRunId={data.gate.comparison?.id ?? null} />
                     <PlaybookDraftModal
+                      key={`${data.product_type}:${data.version}:${editorOpen ? 'open' : 'closed'}`}
                       open={editorOpen}
                       version={data}
                       onClose={() => setEditorOpen(false)}
+                      onSaved={setSavedVersion}
                     />
                   </Stack>
                 </MainAside>

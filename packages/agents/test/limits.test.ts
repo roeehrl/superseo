@@ -4,6 +4,7 @@ import type { ModelCall } from '@superseo/llm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defineAgentType, resultOf } from '../src/define.ts';
 import { retryRun } from '../src/runs.ts';
+import { productHosts } from '../src/safety.ts';
 import { definitions, researcher, reviewerOf } from './agents.ts';
 import { createWorld, ok, refused, type World } from './world.ts';
 
@@ -282,5 +283,32 @@ describe('a second failure', () => {
     await world.work(second);
     expect(world.alerts.at(-1)?.detail).toMatch(/failed twice/);
     world.handlers.set('task.create', () => ok());
+  });
+});
+
+describe('own hosts', () => {
+  it('excludes removed product sources and repositories', async () => {
+    await world.build.row('product_sources', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      kind: 'site',
+      url: 'https://kept.example/docs',
+    });
+    await world.build.row('product_sources', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      kind: 'site',
+      url: 'https://removed.example/docs',
+      removed_at: world.clock.now(),
+    });
+    await world.build.row('product_sources', {
+      org_id: world.orgId,
+      product_id: world.productId,
+      kind: 'repository',
+      repository: 'acme/removed',
+      removed_at: world.clock.now(),
+    });
+    const hosts = await world.query((trx) => productHosts(trx, world.orgId, world.productId));
+    expect(hosts).toEqual(['kept.example']);
   });
 });

@@ -31,8 +31,11 @@ const byApp: Readonly<Record<string, AppParts>> = {
     // The key of the public reads, and where Gmail sends its notices to and signs them as.
     parts: [...oauthClient, ...beside('api_key', 'push_topic', 'push_audience', 'push_account')],
   },
-  github: { text: null, parts: [...oauthClient, ...needed('slug', 'private_key')] },
-  linkedin: { text: null, parts: oauthClient },
+  github: {
+    text: null,
+    parts: [...oauthClient, ...needed('slug', 'private_key'), ...beside('webhook_secret')],
+  },
+  linkedin: { text: null, parts: [...oauthClient, ...beside('more_scopes')] },
   mastodon: { text: null, parts: oauthClient },
   threads: { text: null, parts: oauthClient },
   product_hunt: { text: oneKey, parts: needed('developer_token') },

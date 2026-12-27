@@ -175,7 +175,9 @@ export async function keepFound(
   given: PortCall<Trx>,
   query: ListensFor,
   found: readonly FoundConversation[],
+  options?: { readonly maxNewCommunities?: number },
 ): Promise<string[]> {
+  const maxNewCommunities = options?.maxNewCommunities ?? newCommunitiesMost;
   const { trx, orgId, clock, ids } = given;
   if (orgId === null) throw new Error('What is found belongs to an organization');
   const call: OrgCall = { ...given, orgId };
@@ -232,7 +234,7 @@ export async function keepFound(
     if (isTooOld(entry)) continue;
     let place = entry;
     if (community !== null && entry.community === null) {
-      const its = await communityOf(call, entry.network, community, made < newCommunitiesMost);
+      const its = await communityOf(call, entry.network, community, made < maxNewCommunities);
       if (its === null) continue;
       if (its.is_new) made += 1;
       place = its.entry;

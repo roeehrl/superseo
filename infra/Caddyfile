@@ -16,6 +16,10 @@
 	skip_install_trust
 	# Before everything else of a site. By itself Caddy would look at `handle` first, and answer a caller it should drop.
 	order abort first
+	# Ask the API before requesting a certificate for a customer opt-out or short-link domain.
+	on_demand_tls {
+		ask http://api:8080/edge/host
+	}
 	servers {
 		# The firewall lets in TCP alone (section 4), so nothing is offered over UDP.
 		protocols h1 h2
@@ -114,8 +118,8 @@ import web/web.caddy
 	request_body {
 		max_size 2MiB
 	}
-	# The broker dials inside the network `browse`, and a runner has a name of its own.
-	@machines path /broker /broker/* /runner /runner/*
+	# The broker dials inside the network `browse`, a runner has a name of its own, and Caddy asks `/edge/host` directly.
+	@machines path /broker /broker/* /runner /runner/* /edge /edge/*
 	handle @machines {
 		import plain_headers
 		respond 404
@@ -141,9 +145,20 @@ import web/web.caddy
 	}
 }
 
-# Any other name, the admin names among them, has nothing here, and no answer says so.
+# Customer opt-out and short-link hosts (14 section 7, 15 section 9.2, 25 section 4).
+# Caddy asks api:8080/edge/host before taking a certificate for any name not listed above;
+# admin names are dropped by entry.sh's TLS policy before the handshake completes.
 :8443 {
-	abort
+	tls {
+		on_demand
+	}
+	import faults
+	request_body {
+		max_size 64KiB
+	}
+	@not_customer not path /u/* /l/*
+	abort @not_customer
+	import to api
 }
 
 http://{$APP_NAME}:8080, http://{$API_NAME}:8080, http://{$RUNNER_NAME}:8080 {

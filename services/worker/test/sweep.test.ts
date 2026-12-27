@@ -198,4 +198,24 @@ describe('the sweep', () => {
     const { rows: after } = await worker.pool.query('select state from mcp_logins where id = $1', [id]);
     expect(after[0]?.state).not.toBe('active');
   });
+
+  it('does not mark an archived product source or a 7-day-old weekly crux source as at_risk', async () => {
+    const archived = await buildProduct(app.build, { org_id: codonic.id, state: 'archived' });
+    const active = await buildProduct(app.build, { org_id: codonic.id, state: 'planned' });
+    const oldAt = new Date(app.clock.now().getTime() - 10 * day);
+    const weekAgo = new Date(app.clock.now().getTime() - 7 * day);
+    const { rows: archivedSrc } = await worker.pool.query<{ id: string }>(
+      `insert into metric_sources (org_id, product_id, source, target, is_on, state, last_ok_at, next_run_at, expires_after_days)
+       values ($1, $2, 'github_traffic', 'codonic/old', true, 'ok', $3, $3, 14) returning id`,
+      [codonic.id, archived.id, oldAt],
+    );
+    const { rows: cruxSrc } = await worker.pool.query<{ id: string }>(
+      `insert into metric_sources (org_id, product_id, source, target, is_on, state, last_ok_at, expires_after_days)
+       values ($1, $2, 'crux', 'https://codonic.example/', true, 'ok', $3, 28) returning id`,
+      [codonic.id, active.id, weekAgo],
+    );
+    await worker.tick();
+    expect(await app.find('metric_sources', archivedSrc[0]?.id ?? '')).toMatchObject({ state: 'ok' });
+    expect(await app.find('metric_sources', cruxSrc[0]?.id ?? '')).toMatchObject({ state: 'ok' });
+  });
 });

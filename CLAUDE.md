@@ -449,8 +449,11 @@ The providers and their credentials are `packages/api-contract/src/manifest/prov
 `packages/connectors/src/providers/<key>/index.ts`, whose default export is `defineConnector({ provider,
 hosts, capabilities, limits, connect, ... })` with `read({...})` and `write({...})` operations.
 `src/core/adapter.ts` documents the interface, and `packages/connectors/test/sample.ts` has one with a key and
-one with a consent page. `loadConnectors()` finds the folder. `src/core/needed.ts` says which providers need
-one, and `pnpm --filter @superseo/connectors generate` writes the list of those without. The host
+one with a consent page. Operation names are `snake_case`, writes begin with a verb (reads do not), paginated
+reads take `cursor` and answer `next_cursor` using `src/core/fields.ts` (`readPages` needs `provider`), and
+`pnpm --filter @superseo/connectors generate` writes both the unbuilt list and the provider table in
+`packages/connectors/README.md`. `loadConnectors()` finds the folder. `src/core/needed.ts` says which providers
+need one. The host
 (`src/core/host.ts`) keeps the credentials, the pace, the budget, the raw files and the keys against a second
 write: an adapter holds no state and calls out only through `context.http`.
 

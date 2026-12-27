@@ -54,10 +54,6 @@ export default screenWords('Control', {
     'Each row is changed individually. Nothing here can loosen the release rule: nothing leaves in a person’s name unless a person approved that exact item, or gave a standing approval whose scope the item is inside.',
   'autonomy.standing_kinds':
     'Kinds a standing approval can cover: post_api, reply_api, review_reply, email_first, email_answer, listing_change, directory_form, browser_post.',
-  'autonomy.col.action': 'Action',
-  'autonomy.col.default': 'By default',
-  'autonomy.col.setting': 'Current setting',
-  'autonomy.col.actions': 'Change',
   'autonomy.floor_badge': 'Floor (cannot loosen)',
   'autonomy.person_note':
     'A person’s yes for the item, or a standing approval the item is inside ({count} active).',
@@ -68,6 +64,8 @@ export default screenWords('Control', {
   'autonomy.set_default': 'Use default',
   'autonomy.set_auto': 'Apply automatically',
   'autonomy.done': 'Updated autonomy rule for {row}.',
+  'autonomy.confirm_label': '{action}: {row}',
+  'autonomy.over_amount': 'Wait above (USD)',
 
   // Breakpoints
   'breakpoints.title': 'Breakpoints',
@@ -78,8 +76,16 @@ export default screenWords('Control', {
   'breakpoints.amount': 'Amount (USD)',
   'breakpoints.turn_on': 'Turn on',
   'breakpoints.turn_off': 'Remove',
+  'breakpoints.update_amount': 'Update amount',
   'breakpoints.done_on': 'Breakpoint turned on.',
   'breakpoints.done_off': 'Breakpoint removed.',
+  'breakpoints.label.new_person': 'First contact with a person',
+  'breakpoints.label.new_venue': 'First task in a new place',
+  'breakpoints.label.new_account': 'First use of a connected account',
+  'breakpoints.label.pull_request': 'Before opening a pull request',
+  'breakpoints.label.browser_write': 'Before any browser write',
+  'breakpoints.label.paid_collection': 'Before any paid collection',
+  'breakpoints.label.spend_over': 'Spend over limit',
 
   // Decided without a person
   'decided.title': 'Decided without a person',
@@ -89,13 +95,20 @@ export default screenWords('Control', {
   'decided.at_zero': 'With wait set to 0, decisions that can be undone are taken at once.',
   'decided.waiting_empty': 'No decisions are waiting for a timer right now.',
   'decided.answer_by': 'Decided on {at}',
+  'decided.open_approvals': 'Open Approvals',
   'decided.always_waits':
     'What always keeps waiting: an approval request for one item, a standing approval that ends, a mailbox that paused itself, a lesson that rests on text from outside, a paid collection above the budget, and discarding a campaign. No fact is ever confirmed by default.',
 
   // Last stops
   'stops.title': 'The last stops',
   'stops.empty': 'No runs were stopped by a breakpoint or a budget recently.',
-  'stops.open_run': 'Open run',
+  'stops.state.queued': 'Queued',
+  'stops.state.running': 'Running',
+  'stops.state.waiting': 'Waiting',
+  'stops.state.done': 'Done',
+  'stops.state.failed': 'Failed',
+  'stops.state.stopped_budget': 'Stopped at budget',
+  'stops.state.stopped': 'Stopped',
 
   // Directives
   'directives.title': 'Directives',
@@ -110,6 +123,9 @@ export default screenWords('Control', {
   'directives.text': 'Directive text',
   'directives.submit': 'Set directive',
   'directives.done': 'Directive saved for the supervisor.',
+  'directives.lift': 'Lift',
+  'directives.lift_named': 'Lift {kind} directive',
+  'directives.lifted': 'Directive lifted.',
   'directives.empty': 'No active directives for this product.',
   'directives.close': 'Close',
 
@@ -121,9 +137,13 @@ export default screenWords('Control', {
   'budgets.spent': 'Budget spent',
   'budgets.usage': '{spent} of {amount} ({percent}%)',
   'budgets.subject': 'Subject',
+  'budgets.subject_id': 'Target',
   'budgets.period': 'Period',
   'budgets.amount': 'New budget (USD)',
   'budgets.submit': 'Set budget',
+  'budgets.remove': 'Remove',
+  'budgets.remove_named': 'Remove budget {name}',
+  'budgets.removed': 'Budget removed.',
   'budgets.done': 'Budget updated.',
   'budgets.subject.org': 'Organization',
   'budgets.subject.product': 'Product',
@@ -145,9 +165,9 @@ export default screenWords('Control', {
   'ledger.open_data': 'Open Data',
   'ledger.total': 'Total: {cost} ({calls} calls)',
   'ledger.today': 'Today: {cost} ({calls} calls)',
-  'ledger.by_provider': 'By provider',
-  'ledger.by_tier': 'By tier',
   'ledger.empty': 'No model calls in this range.',
+  'ledger.cut':
+    'More rows exist than shown. Narrow the date range to see them all. Totals include every call.',
   'ledger.tier_none': 'Default tier',
   'ledger.col.name': 'Group',
   'ledger.col.provider': 'Provider',

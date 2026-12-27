@@ -1,6 +1,6 @@
 /** Runner enrollment and account sign-in code sources for Onboard5Connect (18a §7.6). */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
+import { type ReadPages, useJobEnd } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { CopyButton } from '@superseo/screens/records';
 import {
@@ -55,6 +55,19 @@ export function RunnerCard({ runners }: { runners: ReadPages<RunnerPage> }) {
   });
 
   const codeData = enroll.now.state === 'ok' ? enroll.now.data : null;
+  const enrollingRunner =
+    runners.state === 'ready' ? (runners.items.find((r) => r.health === 'enrolling') ?? null) : null;
+  useJobEnd({
+    since: codeData?.runner.enrolled_at ?? enrollingRunner?.code_expires_at ?? null,
+    isOpen: codeData !== null || enrollingRunner !== null,
+    records:
+      codeData !== null
+        ? [{ kind: 'runner', id: codeData.runner.id }]
+        : enrollingRunner !== null
+          ? [{ kind: 'runner', id: enrollingRunner.id }]
+          : [],
+    refresh: ['runner.list'],
+  });
 
   return (
     <Card
@@ -63,6 +76,15 @@ export function RunnerCard({ runners }: { runners: ReadPages<RunnerPage> }) {
       note={t('onboard5Connect.runner.note')}
       anchor="runner"
       body="flush"
+      actions={
+        <Button
+          label={t('onboard5Connect.runner.refresh')}
+          size="small"
+          kind="ghost"
+          icon="refresh"
+          onPress={runners.retry}
+        />
+      }
     >
       <Stack gap={0}>
         <ActAnswer
@@ -87,6 +109,9 @@ export function RunnerCard({ runners }: { runners: ReadPages<RunnerPage> }) {
                   {t('onboard5Connect.runner.code_expires', {
                     at: format.dateTime(codeData.expires_at),
                   })}
+                </Text>
+                <Text size="tiny" tone="dim">
+                  {t('onboard5Connect.runner.refresh_hint')}
                 </Text>
               </Stack>
             </Note>
@@ -211,6 +236,19 @@ export function CodeSourcesCard({ accounts }: { accounts: ReadPages<AccountPage>
                       elsewhere
                     />
                   </Row>
+                  {nextValue === 'authenticator' || nextValue === 'both' ? (
+                    <Note state="plain">
+                      <Row gap={8} wrap align="center">
+                        <Text size="small">{t('onboard5Connect.codes.vault_hint')}</Text>
+                        <Button
+                          label={t('onboard5Connect.open_accounts')}
+                          size="small"
+                          kind="ghost"
+                          {...accountsWay}
+                        />
+                      </Row>
+                    </Note>
+                  ) : null}
                 </ListRow>
               );
             })}

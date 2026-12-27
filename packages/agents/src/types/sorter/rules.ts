@@ -110,14 +110,9 @@ export function sortByHeaders(message: Row, text: string, sentAt: string): Sorte
     headerOf(message, 'x-failed-recipients') !== '' ||
     /^(?:mailer-daemon|postmaster)@/i.test(textOf(message, 'from_address') ?? '');
   if (isReport) {
-    const code = /\b([245])\.(\d{1,3})\.\d{1,3}\b/.exec(text);
-    // Without a code it is tried again: a hard bounce closes an address for good.
-    const detail =
-      code === null || code[1] === '4'
-        ? 'soft'
-        : code[1] === '5' && code[2] === '7'
-          ? 'policy_block'
-          : 'hard';
+    const code = /\b([45])\.(\d{1,3})\.\d{1,3}\b/.exec(text);
+    // Without a 5.x.x code it is tried again: a hard bounce closes an address for good.
+    const detail = code === null || code[1] !== '5' ? 'soft' : code[2] === '7' ? 'policy_block' : 'hard';
     return ruled({ kind: 'bounce', detail, words: code?.[0] ?? 'delivery report' });
   }
   const automatic = headerOf(message, 'auto-submitted');

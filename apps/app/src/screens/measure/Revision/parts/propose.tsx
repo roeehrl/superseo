@@ -1,6 +1,7 @@
 /** Propose an alternative revision modal (`revision.propose`). */
 import { ActButton } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { Button, Field, Input, Modal, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
 
@@ -15,6 +16,20 @@ export function ProposeRevisionModal({
   onDone,
 }: {
   open: boolean;
+  revision: RevisionFull;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
+  useHold('dialog', open);
+  if (!open) return null;
+  return <ProposeRevisionModalBody revision={revision} onClose={onClose} onDone={onDone} />;
+}
+
+function ProposeRevisionModalBody({
+  revision,
+  onClose,
+  onDone,
+}: {
   revision: RevisionFull;
   onClose: () => void;
   onDone: (message: string) => void;
@@ -38,13 +53,16 @@ export function ProposeRevisionModal({
     },
     refresh: ['revision.get'],
     onDone: () => {
-      setDiffWhat('');
-      setDiffTo('');
       onDone(t('revision.propose.done'));
       onClose();
     },
     thenGo: (created) => go.to('Revision', { revision: created.id }),
   });
+
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
 
   const subject = form.field('subject');
   const reasoning = form.field('reasoning');
@@ -83,14 +101,14 @@ export function ProposeRevisionModal({
 
   return (
     <Modal
-      open={open}
+      open
       title={t('revision.propose.title')}
-      closeLabel={t('revision.answer.reject')}
-      onClose={onClose}
+      closeLabel={t('revision.propose.close')}
+      onClose={handleClose}
       anchor="propose-modal"
       footer={
         <>
-          <Button label={t('revision.thread.open')} kind="ghost" onPress={onClose} />
+          <Button label={t('revision.propose.cancel')} kind="ghost" onPress={handleClose} />
           <ActButton form={form} label={t('revision.propose.submit')} kind="ink" anchor="propose-submit" />
         </>
       }
@@ -99,6 +117,15 @@ export function ProposeRevisionModal({
         <Text size="small" tone="dim">
           {t('revision.propose.about')}
         </Text>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            subject: t('revision.propose.subject'),
+            reasoning: t('revision.propose.reasoning'),
+            expected_effect: t('revision.propose.effect'),
+            risk: t('revision.propose.risk'),
+          }}
+        />
         <Field label={t('revision.propose.subject')} error={subject.error}>
           <Input value={subject.value ?? ''} onChange={subject.onChange} anchor="field-propose-subject" />
         </Field>

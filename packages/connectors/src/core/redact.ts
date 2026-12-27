@@ -52,6 +52,7 @@ const shapes: readonly RegExp[] = [
   /\bxox[a-z]-[\w-]{10,}/g,
   /\bA(?:KIA|SIA)[A-Z0-9]{16}\b/g,
   /\bwhsec_[\w+/=]{16,}/g,
+  /\bnp_(?:live|test)_[\w-]+/g,
   /\bre_\w{20,}/g,
   /\bAQ[\w-]{100,}/g,
   /\botpauth:\/\/[^\s"'<>]+/gi,

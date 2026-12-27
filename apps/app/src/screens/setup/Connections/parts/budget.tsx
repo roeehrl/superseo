@@ -25,7 +25,9 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
     onDone: () => setTyped(null),
   });
   const [typed, setTyped] = useState<string | null>(null);
+  const dialogOpen = typed !== null && set.now.state !== 'asks';
   useHold('dirty', typed !== null);
+  useHold('dialog', dialogOpen);
   const all = useRead('budget.get', {}, { events: ['budget.warned', 'budget.spent'] });
   const own =
     all.state === 'ready'
@@ -87,7 +89,7 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
       </Cols>
       <Modal
         // The question of the act takes its place, so that one dialog is open at a time.
-        open={typed !== null && set.now.state !== 'asks'}
+        open={dialogOpen}
         title={t('connections.budget.change')}
         size="small"
         closeLabel={words('answer.close')}
@@ -99,7 +101,12 @@ function ReadBudget({ connection }: { connection: Budgeted }) {
           <ActButton
             act={set}
             elsewhere
-            input={{ subject: 'connection', subject_id: id, period: 'month', amount_micros: amount }}
+            input={{
+              subject: 'connection',
+              subject_id: id,
+              period: 'month',
+              amount_micros: amount ?? budget.amount_micros,
+            }}
             label={t('connections.budget.change')}
             kind="ink"
             anchor="save-budget"

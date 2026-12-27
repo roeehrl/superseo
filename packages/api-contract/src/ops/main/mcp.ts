@@ -259,10 +259,16 @@ export default mainContracts('mcp', {
     },
   }),
   'mcp.operation_get': operation({
-    input: z.strictObject({ name: z.string().max(100) }),
+    input: z.strictObject({
+      name: z.string().max(100),
+      /** For a `by_state` operation, the input it would be called with, to report `release_now`. */
+      input: z.record(z.string(), z.unknown()).optional(),
+    }),
     output: z.strictObject({
       ...mainLineSchema.shape,
       ...callShape,
+      /** For a `by_state` operation called with a valid `input`: whether it needs `person` or `confirm` now. */
+      release_now: z.enum(['confirm', 'person']).nullable().optional(),
       calls: operationUseSchema.optional(),
     }),
     show: { result: { screen: 'Operations', params: { operation: 'input.name' } } },

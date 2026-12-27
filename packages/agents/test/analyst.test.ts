@@ -344,4 +344,25 @@ describe('the Analyst', () => {
       { answers_id: disputed_insight_id, evidence: [`check:${check}`] },
     ]);
   });
+
+  it('completes a cross-product run without calling supervisor-only writes', async () => {
+    types.answers({
+      'metric.query': { items: values },
+      'sample.share': { items: shares },
+    });
+    types.world.script('analyst.read', { output: { insights: [insight()] } });
+    types.world.script('analyst.revise', revise(revision('/guide')));
+    const runId = await types.world.start({
+      agent: { type: 'analyst' },
+      productId: null,
+      brief: {},
+    });
+    await types.world.work(runId);
+    const { run, result } = await types.world.run(runId);
+    expect(run.state).toBe('done');
+    expect(types.world.made('insight.save')).toHaveLength(0);
+    expect(types.world.made('revision.propose')).toHaveLength(0);
+    expect(types.world.made('lesson.propose')).toHaveLength(0);
+    expect(result).toMatchObject({ value: { revisions: [{ subject: '/guide' }] } });
+  });
 });

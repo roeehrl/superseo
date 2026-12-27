@@ -1,6 +1,6 @@
 /** The next eight weeks: when each gate opens, what an item waits for, and how long the world then takes. */
 import { useEngine, useWords } from '@superseo/screens/define';
-import { plusDays } from '@superseo/screens/records';
+import { dayIn, plusDays } from '@superseo/screens/records';
 import { Card, Text, useTheme } from '@superseo/ui';
 import { dayMs, type Lane, Lanes } from '@superseo/ui/charts';
 import { type Plan, useItemWords } from './plan.ts';
@@ -17,10 +17,10 @@ const mondayOf = (day: string): string => plusDays(day, -((new Date(timeOf(day))
 
 export function Gates({ plan }: { plan: Plan }) {
   const { t, format } = useWords();
-  const { clock } = useEngine();
+  const { clock, platform } = useEngine();
   const { width } = useTheme();
   const { gate, lead } = useItemWords();
-  const today = clock.now().toISOString().slice(0, 10);
+  const today = dayIn(clock.now().getTime(), platform.device.timeZone);
   const first = mondayOf(today);
   const from = timeOf(first);
   const to = from + weeks * 7 * dayMs;

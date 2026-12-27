@@ -66,7 +66,9 @@ function Settings({ detail }: { detail: ConnectionDetail }) {
   });
   const label = form.field('label');
   const refs = form.field('read_refs');
+  const allRefs = granted.map(({ ref }) => ref);
   const chosen = refs.value ?? [];
+  const selected = chosen.length === 0 ? allRefs : chosen;
   return (
     <Card title={t('connections.one.settings')} level={3}>
       <Col gap={12}>
@@ -89,8 +91,13 @@ function Settings({ detail }: { detail: ConnectionDetail }) {
                 key={ref}
                 label={name}
                 detail={kind ?? undefined}
-                checked={chosen.includes(ref)}
-                onChange={(on) => refs.onChange(on ? [...chosen, ref] : chosen.filter((one) => one !== ref))}
+                checked={selected.includes(ref)}
+                onChange={(on) => {
+                  const next = on
+                    ? [...selected.filter((one) => one !== ref), ref]
+                    : selected.filter((one) => one !== ref);
+                  refs.onChange(next.length === allRefs.length ? [] : next);
+                }}
               />
             ))}
           </Field>

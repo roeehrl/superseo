@@ -169,7 +169,9 @@ function Instructions() {
             read={versionsRead}
             testBench={versionsRead.beside?.test_bench ?? null}
             selectedVersion={params.version}
+            compareVersion={params.compare}
             onSelectVersion={(v) => setParams({ version: v })}
+            onClearCompare={() => setParams({ compare: null })}
           />
         </Stack>
       </MainAside>

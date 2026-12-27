@@ -12,8 +12,8 @@
  */
 import { createTestClock } from '@superseo/testing';
 import { describe, expect, test } from 'vitest';
-import type { SeenPage, WorkingSession } from '../reading/index.ts';
-import type { AnswerEngine, Answered, AskedAnswer, Question } from './engine.ts';
+import type { SeenPage, WorkingSession } from '../../src/reading/index.ts';
+import type { AnswerEngine, Answered, AskedAnswer, Question } from '../../src/sampling/engine.ts';
 
 export type ScriptedEnginePage = string | Pick<SeenPage, 'text' | 'wall'>;
 

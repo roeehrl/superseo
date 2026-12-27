@@ -1,11 +1,12 @@
 /** Shared helpers and dialogs for ProductOpenSource. Chapter 18a section 10.7. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { type Product, useProducts } from '@superseo/screens/shell';
 import { Button, Empty, Field, Input, Modal, PageHead, Row, Select, Stack, Text } from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
 
-const { useAct } = screenHooks('ProductOpenSource');
+const { useForm } = screenHooks('ProductOpenSource');
 
 export type DraftRow = DataOf<'main', 'draft.list'>['items'][number];
 export type TaskRow = DataOf<'main', 'task.list'>['items'][number];
@@ -18,6 +19,40 @@ export const resultWords = {
   not_applicable: 'productOpenSource.health.result.not_applicable',
   could_not_check: 'productOpenSource.health.result.could_not_check',
 } as const;
+
+export const taskStateWords = {
+  scheduled: 'productOpenSource.task_state.scheduled',
+  preparing: 'productOpenSource.task_state.preparing',
+  needs_person: 'productOpenSource.task_state.needs_person',
+  held: 'productOpenSource.task_state.held',
+  sending: 'productOpenSource.task_state.sending',
+  done: 'productOpenSource.task_state.done',
+  skipped: 'productOpenSource.task_state.skipped',
+  not_posted: 'productOpenSource.task_state.not_posted',
+  cancelled: 'productOpenSource.task_state.cancelled',
+} as const;
+
+export const listingStateWords = {
+  absent: 'productOpenSource.listing_state.absent',
+  submitted: 'productOpenSource.listing_state.submitted',
+  listed: 'productOpenSource.listing_state.listed',
+  rejected: 'productOpenSource.listing_state.rejected',
+  out_of_date: 'productOpenSource.listing_state.out_of_date',
+} as const;
+
+export const installStateWords = {
+  live: 'productOpenSource.install_state.live',
+  planned: 'productOpenSource.install_state.planned',
+  gate_not_met: 'productOpenSource.install_state.gate_not_met',
+  broken: 'productOpenSource.install_state.broken',
+} as const;
+
+export function lookupOf<const MapType extends Record<string, string>>(
+  map: MapType,
+  key: string,
+): MapType[keyof MapType] | undefined {
+  return Object.hasOwn(map, key) ? map[key as keyof MapType] : undefined;
+}
 
 export function OfProduct({
   address,
@@ -60,11 +95,24 @@ export function ReleaseDraftDialog({
 }) {
   const { t } = useWords();
   useHold('dialog', true);
-  const [draftId, setDraftId] = useState(drafts[0]?.id ?? '');
-  const [tag, setTag] = useState('');
-  const [name, setName] = useState('');
-  const [target, setTarget] = useState('');
-  const save = useAct('source.release_draft_save', { onDone: onClose });
+  const form = useForm('source.release_draft_save', {
+    initial: {
+      draft_id: drafts[0]?.id ?? '',
+      tag: '',
+      name: '',
+      target: '',
+    },
+    onDone: onClose,
+  });
+
+  const draftId = form.field('draft_id');
+  const tag = form.field('tag');
+  const name = form.field('name');
+  const target = form.field('target');
+  const draftIdVal = draftId.value ?? '';
+  const tagVal = tag.value ?? '';
+  const nameVal = name.value ?? '';
+  const targetVal = target.value ?? '';
 
   return (
     <Modal
@@ -74,32 +122,41 @@ export function ReleaseDraftDialog({
       onClose={onClose}
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            draft_id: t('productOpenSource.release.draft'),
+            tag: t('productOpenSource.release.tag'),
+            name: t('productOpenSource.release.name'),
+            target: t('productOpenSource.release.target'),
+          }}
+        />
         {drafts.length === 0 ? (
           <Text size="small" tone="dim">
             {t('productOpenSource.release.missing_draft')}
           </Text>
         ) : (
-          <Field label={t('productOpenSource.release.draft')}>
+          <Field label={t('productOpenSource.release.draft')} error={draftId.error}>
             <Select
-              value={draftId}
-              onChange={setDraftId}
+              value={draftIdVal}
+              onChange={draftId.onChange}
               options={drafts.map((d) => ({ value: d.id, label: d.title || d.id }))}
               closeLabel={t('productOpenSource.action.close')}
               anchor="release-draft-id"
             />
           </Field>
         )}
-        <Field label={t('productOpenSource.release.tag')}>
-          <Input value={tag} onChange={setTag} anchor="release-tag" />
+        <Field label={t('productOpenSource.release.tag')} error={tag.error}>
+          <Input value={tagVal} onChange={tag.onChange} anchor="release-tag" />
         </Field>
-        <Field label={t('productOpenSource.release.name')}>
-          <Input value={name} onChange={setName} anchor="release-name" />
+        <Field label={t('productOpenSource.release.name')} error={name.error}>
+          <Input value={nameVal} onChange={name.onChange} anchor="release-name" />
         </Field>
-        <Field label={t('productOpenSource.release.target')}>
-          <Input value={target} onChange={setTarget} anchor="release-target" />
+        <Field label={t('productOpenSource.release.target')} error={target.error}>
+          <Input value={targetVal} onChange={target.onChange} anchor="release-target" />
         </Field>
         <ActAnswer
-          act={save}
+          act={form.act}
           label={t('productOpenSource.action.save_release')}
           done={t('productOpenSource.release.saved')}
         />
@@ -111,16 +168,16 @@ export function ReleaseDraftDialog({
             anchor="release-cancel"
           />
           <ActButton
-            act={save}
+            act={form.act}
             input={{
-              draft_id: draftId,
-              tag: tag.trim(),
-              ...(name.trim() === '' ? {} : { name: name.trim() }),
-              ...(target.trim() === '' ? {} : { target: target.trim() }),
+              draft_id: draftIdVal,
+              tag: tagVal.trim(),
+              ...(nameVal.trim() === '' ? {} : { name: nameVal.trim() }),
+              ...(targetVal.trim() === '' ? {} : { target: targetVal.trim() }),
             }}
             label={t('productOpenSource.action.save_release')}
             kind="ink"
-            disabled={draftId === '' || tag.trim() === ''}
+            disabled={draftIdVal === '' || tagVal.trim() === ''}
             anchor="release-submit"
             elsewhere
           />
@@ -136,19 +193,52 @@ const parseList = (raw: string) =>
     .map((s) => s.trim())
     .filter((s) => s !== '');
 
+interface IssueRowDraft {
+  readonly key: number;
+  readonly number: string;
+  readonly add: string;
+  readonly remove: string;
+}
+
 export function LabelsDialog({ task, onClose }: { task: TaskRow; onClose: () => void }) {
   const { t } = useWords();
   useHold('dialog', true);
-  const [issueNumber, setIssueNumber] = useState('1');
-  const [addRaw, setAddRaw] = useState('good first issue');
-  const [removeRaw, setRemoveRaw] = useState('');
-  const setLabels = useAct('source.label_set', {
+  const [rows, setRows] = useState<readonly IssueRowDraft[]>([{ key: 1, number: '', add: '', remove: '' }]);
+  const [nextKey, setNextKey] = useState(2);
+
+  const form = useForm('source.label_set', {
+    initial: { task_id: task.id, issues: [] },
     refresh: ['task.list'],
     onDone: onClose,
   });
 
-  const num = Number(issueNumber);
-  const valid = Number.isInteger(num) && num >= 1;
+  const syncForm = (nextRows: readonly IssueRowDraft[]) => {
+    setRows(nextRows);
+    const parsed = nextRows
+      .filter((row) => {
+        const n = Number(row.number);
+        return row.number.trim() !== '' && Number.isInteger(n) && n >= 1;
+      })
+      .map((row) => ({
+        number: Number(row.number),
+        add: parseList(row.add),
+        remove: parseList(row.remove),
+      }));
+    form.set({ issues: parsed });
+  };
+
+  const parsedIssues = rows.map((row) => {
+    const trimmed = row.number.trim();
+    const num = Number(trimmed);
+    const validNum = trimmed !== '' && Number.isInteger(num) && num >= 1;
+    const add = parseList(row.add);
+    const remove = parseList(row.remove);
+    return { row, num, validNum, add, remove };
+  });
+
+  const allValid =
+    parsedIssues.length > 0 &&
+    parsedIssues.every((entry) => entry.validNum && (entry.add.length > 0 || entry.remove.length > 0));
 
   return (
     <Modal
@@ -161,17 +251,70 @@ export function LabelsDialog({ task, onClose }: { task: TaskRow; onClose: () => 
         <Text size="small" weight={600}>
           {task.title}
         </Text>
-        <Field label={t('productOpenSource.issues.labels_number')}>
-          <Input value={issueNumber} onChange={setIssueNumber} anchor="labels-issue-number" />
-        </Field>
-        <Field label={t('productOpenSource.issues.labels_add')}>
-          <Input value={addRaw} onChange={setAddRaw} anchor="labels-add" />
-        </Field>
-        <Field label={t('productOpenSource.issues.labels_remove')}>
-          <Input value={removeRaw} onChange={setRemoveRaw} anchor="labels-remove" />
-        </Field>
+        <Text size="small" tone="dim">
+          {t('productOpenSource.issues.labels_hint')}
+        </Text>
+        {parsedIssues.map(({ row, validNum }, idx) => (
+          <Stack key={row.key} gap={8}>
+            <Field
+              label={t('productOpenSource.issues.labels_number')}
+              error={
+                row.number.trim() !== '' && !validNum
+                  ? t('productOpenSource.issues.labels_error_number')
+                  : undefined
+              }
+            >
+              <Input
+                value={row.number}
+                onChange={(next) =>
+                  syncForm(rows.map((r) => (r.key === row.key ? { ...r, number: next } : r)))
+                }
+                anchor={idx === 0 ? 'labels-issue-number' : `labels-issue-number-${idx}`}
+              />
+            </Field>
+            <Field label={t('productOpenSource.issues.labels_add')}>
+              <Input
+                value={row.add}
+                onChange={(next) => syncForm(rows.map((r) => (r.key === row.key ? { ...r, add: next } : r)))}
+                anchor={idx === 0 ? 'labels-add' : `labels-add-${idx}`}
+              />
+            </Field>
+            <Field label={t('productOpenSource.issues.labels_remove')}>
+              <Input
+                value={row.remove}
+                onChange={(next) =>
+                  syncForm(rows.map((r) => (r.key === row.key ? { ...r, remove: next } : r)))
+                }
+                anchor={idx === 0 ? 'labels-remove' : `labels-remove-${idx}`}
+              />
+            </Field>
+            {rows.length > 1 ? (
+              <Row justify="end">
+                <Button
+                  label={t('productOpenSource.issues.labels_remove_issue')}
+                  size="small"
+                  kind="ghost"
+                  onPress={() => syncForm(rows.filter((r) => r.key !== row.key))}
+                  anchor={`labels-remove-issue-${idx}`}
+                />
+              </Row>
+            ) : null}
+          </Stack>
+        ))}
+        <Row>
+          <Button
+            label={t('productOpenSource.issues.labels_add_issue')}
+            size="small"
+            kind="ghost"
+            onPress={() => {
+              syncForm([...rows, { key: nextKey, number: '', add: '', remove: '' }]);
+              setNextKey((k) => k + 1);
+            }}
+            anchor="labels-add-issue"
+          />
+        </Row>
         <ActAnswer
-          act={setLabels}
+          act={form.act}
           label={t('productOpenSource.action.set_labels')}
           done={t('productOpenSource.issues.labels_saved')}
         />
@@ -183,14 +326,18 @@ export function LabelsDialog({ task, onClose }: { task: TaskRow; onClose: () => 
             anchor="labels-cancel"
           />
           <ActButton
-            act={setLabels}
+            act={form.act}
             input={{
               task_id: task.id,
-              issues: [{ number: valid ? num : 1, add: parseList(addRaw), remove: parseList(removeRaw) }],
+              issues: parsedIssues.map((entry) => ({
+                number: entry.num,
+                add: entry.add,
+                remove: entry.remove,
+              })),
             }}
             label={t('productOpenSource.action.set_labels')}
             kind="ink"
-            disabled={!valid}
+            disabled={!allValid}
             anchor="labels-submit"
             elsewhere
           />
@@ -203,15 +350,26 @@ export function LabelsDialog({ task, onClose }: { task: TaskRow; onClose: () => 
 export function InstallPathDialog({ productId, onClose }: { productId: string; onClose: () => void }) {
   const { t } = useWords();
   useHold('dialog', true);
-  const [kind, setKind] = useState<InstallKind>('homebrew_tap');
-  const [name, setName] = useState('');
-  const [line, setLine] = useState('');
-  const [check, setCheck] = useState('');
-
-  const save = useAct('source.install_save', {
+  const form = useForm('source.install_save', {
+    initial: {
+      product_id: productId,
+      kind: 'homebrew_tap',
+      name: '',
+      install_line: '',
+      check_command: '',
+    },
     refresh: ['source.install_list'],
     onDone: onClose,
   });
+
+  const kind = form.field('kind');
+  const name = form.field('name');
+  const line = form.field('install_line');
+  const check = form.field('check_command');
+  const kindVal = (kind.value ?? 'homebrew_tap') as InstallKind;
+  const nameVal = name.value ?? '';
+  const lineVal = line.value ?? '';
+  const checkVal = check.value ?? '';
 
   return (
     <Modal
@@ -221,10 +379,19 @@ export function InstallPathDialog({ productId, onClose }: { productId: string; o
       onClose={onClose}
     >
       <Stack gap={12}>
-        <Field label={t('productOpenSource.install.kind')}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            kind: t('productOpenSource.install.kind'),
+            name: t('productOpenSource.install.name'),
+            install_line: t('productOpenSource.install.line'),
+            check_command: t('productOpenSource.install.check'),
+          }}
+        />
+        <Field label={t('productOpenSource.install.kind')} error={kind.error}>
           <Select
-            value={kind}
-            onChange={(next) => setKind(next as InstallKind)}
+            value={kindVal}
+            onChange={(next) => kind.onChange(next as InstallKind)}
             options={[
               { value: 'homebrew_tap', label: t('productOpenSource.install_kind.homebrew_tap') },
               { value: 'homebrew_core', label: t('productOpenSource.install_kind.homebrew_core') },
@@ -241,17 +408,17 @@ export function InstallPathDialog({ productId, onClose }: { productId: string; o
             anchor="install-kind"
           />
         </Field>
-        <Field label={t('productOpenSource.install.name')}>
-          <Input value={name} onChange={setName} anchor="install-name" />
+        <Field label={t('productOpenSource.install.name')} error={name.error}>
+          <Input value={nameVal} onChange={name.onChange} anchor="install-name" />
         </Field>
-        <Field label={t('productOpenSource.install.line')}>
-          <Input value={line} onChange={setLine} anchor="install-line" />
+        <Field label={t('productOpenSource.install.line')} error={line.error}>
+          <Input value={lineVal} onChange={line.onChange} anchor="install-line" />
         </Field>
-        <Field label={t('productOpenSource.install.check')}>
-          <Input value={check} onChange={setCheck} anchor="install-check" />
+        <Field label={t('productOpenSource.install.check')} error={check.error}>
+          <Input value={checkVal} onChange={check.onChange} anchor="install-check" />
         </Field>
         <ActAnswer
-          act={save}
+          act={form.act}
           label={t('productOpenSource.action.save_install')}
           done={t('productOpenSource.install.saved')}
         />
@@ -263,17 +430,17 @@ export function InstallPathDialog({ productId, onClose }: { productId: string; o
             anchor="install-cancel"
           />
           <ActButton
-            act={save}
+            act={form.act}
             input={{
               product_id: productId,
-              kind,
-              name: name.trim(),
-              ...(line.trim() === '' ? {} : { install_line: line.trim() }),
-              ...(check.trim() === '' ? {} : { check_command: check.trim() }),
+              kind: kindVal,
+              name: nameVal.trim(),
+              ...(lineVal.trim() === '' ? {} : { install_line: lineVal.trim() }),
+              ...(checkVal.trim() === '' ? {} : { check_command: checkVal.trim() }),
             }}
             label={t('productOpenSource.action.save_install')}
             kind="ink"
-            disabled={name.trim() === ''}
+            disabled={nameVal.trim() === ''}
             anchor="install-submit"
             elsewhere
           />

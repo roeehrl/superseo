@@ -14,12 +14,12 @@ import {
   Grow,
   type Kpi,
   Kpis,
+  Link,
   MainAside,
   PageHead,
   Row,
   Segments,
   Stack,
-  Tag,
 } from '@superseo/ui';
 import { useState } from 'react';
 import { OfProduct, separator, useTold } from '../ProductOverview/parts/shared.tsx';
@@ -68,10 +68,11 @@ function CampaignKpis({ campaign }: { campaign: CampaignFull }) {
     {
       key: 'clicks',
       label: t('campaign.kpi.clicks'),
-      value: clicks.value === null ? '—' : format.number(clicks.value),
+      value: clicks.value === null ? '' : format.number(clicks.value),
+      ...(clicks.value === null ? { gap: t(whyNoClicks[clicks.why_none ?? 'no_link']) } : {}),
       source:
-        clicks.why_none !== null
-          ? t(whyNoClicks[clicks.why_none])
+        clicks.value === null
+          ? ''
           : clicks.not_counted > 0
             ? t('campaign.kpi.clicks_not_counted', { count: clicks.not_counted })
             : undefined,
@@ -204,6 +205,14 @@ function CampaignBody({
                 anchor="review-revisions"
               />
             ) : null}
+            {campaign.sequence_id === null ? null : (
+              <Button
+                label={t('campaign.open_sequence')}
+                icon="mail"
+                href={go.to('SequenceDetail', { sequence: campaign.sequence_id })}
+                anchor="open-sequence"
+              />
+            )}
             <Button label={t('campaign.discuss')} icon="chat" href={go.to('Chats', {})} anchor="discuss" />
             <Button
               label={t('campaign.show_work')}
@@ -233,37 +242,49 @@ function CampaignBody({
       )}
       <CampaignControls campaign={campaign} onEdit={onEdit} onDone={onDone} />
       <CampaignKpis campaign={campaign} />
-      <Card label={t('campaign.brief_label')}>
-        <Facts
-          termWidth={104}
-          items={[
-            ...(campaign.goal === null
-              ? []
-              : [{ key: 'goal', term: t('campaign.goal_label'), value: campaign.goal }]),
-            ...(campaign.language === null
-              ? []
-              : [{ key: 'lang', term: t('campaign.language_label'), value: campaign.language }]),
-            ...(campaign.short_name === null
-              ? []
-              : [{ key: 'short', term: t('campaign.short_name_label'), value: campaign.short_name }]),
-            ...(campaign.plan_items.length === 0
-              ? []
-              : [
-                  {
-                    key: 'plan',
-                    term: t('campaign.plan_items_label'),
-                    value: (
-                      <Row wrap gap={6}>
-                        {campaign.plan_items.map((item) => (
-                          <Tag key={item.id}>{item.title}</Tag>
-                        ))}
-                      </Row>
-                    ),
-                  },
-                ]),
-          ]}
-        />
-      </Card>
+      {campaign.goal !== null ||
+      campaign.language !== null ||
+      campaign.short_name !== null ||
+      campaign.plan_items.length > 0 ? (
+        <Card label={t('campaign.brief_label')}>
+          <Facts
+            termWidth={104}
+            items={[
+              ...(campaign.goal === null
+                ? []
+                : [{ key: 'goal', term: t('campaign.goal_label'), value: campaign.goal }]),
+              ...(campaign.language === null
+                ? []
+                : [{ key: 'lang', term: t('campaign.language_label'), value: campaign.language }]),
+              ...(campaign.short_name === null
+                ? []
+                : [{ key: 'short', term: t('campaign.short_name_label'), value: campaign.short_name }]),
+              ...(campaign.plan_items.length === 0
+                ? []
+                : [
+                    {
+                      key: 'plan',
+                      term: t('campaign.plan_items_label'),
+                      value: (
+                        <Row wrap gap={8}>
+                          {campaign.plan_items.map((item) => (
+                            <Link
+                              key={item.id}
+                              size="small"
+                              href={go.to('ProductPlan', { product: product.key, item: item.id })}
+                              anchor={`plan-item-link-${item.id}`}
+                            >
+                              {item.title}
+                            </Link>
+                          ))}
+                        </Row>
+                      ),
+                    },
+                  ]),
+            ]}
+          />
+        </Card>
+      ) : null}
       <MainAside
         width="wide"
         aside={

@@ -10,7 +10,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
+import { act, fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -313,6 +313,7 @@ const sampleApproval: DataOf<'main', 'approval.get'> = {
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: started,
   payload: {},
   check_results: [],
@@ -473,16 +474,41 @@ describe('RunDetail', () => {
     expect(drawn.api.callsOf('run.stop').some((c) => c.confirm === true)).toBe(true);
   });
 
-  it('replays from selected step, and invokes browser.search and browser.fetch', async () => {
+  it('replays with JSON input on first click, forks with note, and invokes browser.search and browser.fetch', async () => {
     const drawn = await renderScreen('RunDetail', {
       params: { run: runId, step: '1' },
       person: 'member',
       answers,
     });
+    const replayInput = page.getByTestId('replay-input');
+    fireEvent.change(replayInput, { target: { value: '{"goal":"shorter"}' } });
+    await drawn.settle();
     await drawn.user.type(page.getByTestId('replay-note'), 'Try shorter text');
     await drawn.user.click(page.getByTestId('replay-submit'));
     await drawn.settle();
-    expect(drawn.api.callsOf('run.replay').length).toBe(1);
+    expect(drawn.api.callsOf('run.replay')).toMatchObject([
+      {
+        input: {
+          run_id: runId,
+          seq: 1,
+          input: { goal: 'shorter' },
+          note: 'Try shorter text',
+        },
+      },
+    ]);
+
+    await drawn.user.type(page.getByTestId('fork-note'), 'Branch from step 1');
+    await drawn.user.click(page.getByTestId('fork-submit'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('run.fork')).toMatchObject([
+      {
+        input: {
+          run_id: runId,
+          seq: 1,
+          note: 'Branch from step 1',
+        },
+      },
+    ]);
 
     await drawn.user.type(page.getByTestId('source-search-input'), 'mrfix');
     await drawn.user.click(page.getByTestId('source-search-submit'));
@@ -493,6 +519,122 @@ describe('RunDetail', () => {
     await drawn.user.click(page.getByTestId('source-fetch-submit'));
     await drawn.settle();
     expect(page.getByText('Page contents')).not.toBeNull();
+  });
+
+  it('shows breakpoint_stop, failed retry, stopped_budget, stopped without blaming agent, queued, and trace export', async () => {
+    const failedRun: RunData = {
+      ...sampleRun,
+      state: 'failed',
+      state_reason: 'Provider timed out.',
+      wait: null,
+      breakpoint_stop: {
+        caught_by: 'new_person',
+        approval_id: approvalId,
+        operation: 'outreach.sequence_start',
+        at,
+        state: 'pending',
+        decided: null,
+      },
+    };
+    const failed = await renderScreen('RunDetail', {
+      params: { run: runId, view: 'flat', step: '1' },
+      person: 'admin',
+      answers: { ...answers, 'run.get': ok(failedRun) },
+    });
+    expect(page.getByTestId('breakpoint-stop')).not.toBeNull();
+    expect(page.getByText(/new person breakpoint/i)).not.toBeNull();
+    await failed.user.click(page.getByTestId('retry-run'));
+    await failed.settle();
+    expect(failed.api.callsOf('run.retry')).toMatchObject([{ input: { run_id: runId } }]);
+    await failed.user.click(page.getByTestId('export-trace'));
+    await failed.settle();
+    expect(failed.api.callsOf('run.trace_export')).toMatchObject([
+      { input: { run_ids: [runId], to: 'file' } },
+    ]);
+    failed.unmount();
+
+    const stopped = await renderScreen('RunDetail', {
+      params: { run: runId },
+      answers: {
+        ...answers,
+        'run.get': ok({ ...sampleRun, state: 'stopped', wait: null, stopped_by: null, paused_by: null }),
+      },
+    });
+    expect(page.getByText(/Stopped by the system/i)).not.toBeNull();
+    stopped.unmount();
+
+    const budget = await renderScreen('RunDetail', {
+      params: { run: runId },
+      answers: {
+        ...answers,
+        'run.get': ok({ ...sampleRun, state: 'stopped_budget', wait: null, state_reason: 'Day budget hit' }),
+      },
+    });
+    expect(page.getAllByText('Stopped at its budget', { exact: false }).length).toBeGreaterThan(0);
+    budget.unmount();
+
+    const queued = await renderScreen('RunDetail', {
+      params: { run: runId },
+      answers: {
+        ...answers,
+        'run.get': ok({ ...sampleRun, state: 'queued', wait: null, queued_for: 'a_worker' }),
+      },
+    });
+    expect(page.getByText(/Waiting for a worker/i)).not.toBeNull();
+    queued.unmount();
+  });
+
+  it('handles no_longer_kept, private content, hidden step fields, version fallback and offline state', async () => {
+    const gone = await renderScreen('RunDetail', {
+      params: { run: runId, step: '1' },
+      answers: {
+        ...answers,
+        'run.get': ok({ ...sampleRun, content: 'no_longer_kept' }),
+        'run.step_get': ok({ ...sampleStep, content: 'no_longer_kept' }),
+      },
+    });
+    expect(page.getByText('No longer kept')).not.toBeNull();
+    gone.unmount();
+
+    const hiddenStep = await renderScreen('RunDetail', {
+      params: { run: runId, step: '1' },
+      answers: {
+        ...answers,
+        'run.get': ok({ ...sampleRun, is_private: true }),
+        'run.step_get': ok({
+          ...sampleStep,
+          content: 'kept',
+          input: { subject: 'run_trace', level_needed: 'summaries' },
+          route: { subject: 'model_routes', level_needed: 'full' },
+        }),
+        'draft.get': ok({
+          ...sampleDraft,
+          versions: [
+            {
+              ...(sampleDraft.versions[0] as DataOf<'main', 'draft.get'>['versions'][number]),
+              run_id: fixedId('run', 'other'),
+              version: 2,
+            },
+          ],
+        }),
+      },
+    });
+    expect(page.getByText('Private chat run')).not.toBeNull();
+    expect(page.getByTestId('hidden-run_trace')).not.toBeNull();
+    expect(page.getByTestId('hidden-model_routes')).not.toBeNull();
+    expect(page.getByText(/No draft version matched this run/i)).not.toBeNull();
+    hiddenStep.unmount();
+
+    const offline = await renderScreen('RunDetail', {
+      params: { run: runId },
+      person: 'member',
+      answers,
+    });
+    await act(async () => {
+      offline.platform.setOnline(false);
+    });
+    await offline.settle();
+    expect(page.getByTestId('stop-run').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('shows loading, not found, fault and not-refreshed states', async () => {

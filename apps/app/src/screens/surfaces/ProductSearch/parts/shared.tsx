@@ -1,6 +1,7 @@
 /** Local helpers for ProductSearch so it stays self-contained. */
 import { Reading } from '@superseo/screens/answer';
 import { useHold } from '@superseo/screens/define';
+import type { OutsideText } from '@superseo/screens/records';
 import { type Product, useProducts } from '@superseo/screens/shell';
 import { Announce, Button, Empty, Modal, type ModalProps, Note, PageHead, Stack, Text } from '@superseo/ui';
 import { type ReactNode, useState } from 'react';
@@ -76,4 +77,24 @@ export function toMillis(day: string): number {
 
 export function isDatePair(window: string): boolean {
   return /^\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d$/.test(window);
+}
+
+/**
+ * Parses the numbered query block emitted by `tellQueries` in `services/api/src/domain/metrics/search.ts`:
+ * source `'What people typed...'` with newline-joined `1. <query>` lines (1-based `outside_line`).
+ */
+export function parseQueryLines(outside: readonly OutsideText[]): Map<number, OutsideText> {
+  const map = new Map<number, OutsideText>();
+  const block = outside.find((entry) => entry.source.startsWith('What people typed'));
+  if (block === undefined) return map;
+  for (const rawLine of block.text.split('\n')) {
+    const match = /^(\d+)\.\s*(.+)$/.exec(rawLine.trim());
+    if (match === null) continue;
+    const lineNo = Number(match[1]);
+    const text = match[2];
+    if (Number.isInteger(lineNo) && text !== undefined && text !== '') {
+      map.set(lineNo, { from: block.from, source: block.source, read_at: block.read_at, text });
+    }
+  }
+  return map;
 }

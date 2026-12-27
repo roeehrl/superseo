@@ -742,3 +742,51 @@ test('a purchase, an end and its taking back, against the fake', async () => {
   expect(gone.id).toBe(page.customer_id);
   expect((await run(reads.customer.run(context, ours))).customer).toBeNull();
 });
+
+describe('redirect URL and pagination guards', () => {
+  test('rejects redirect URLs with unexpected host or embedded userinfo', async () => {
+    const secret = 'tok-123';
+    for (const bad of [
+      `https://evil.example/pay/cs_1?key=${secret}`,
+      `https://user:pass@sandbox.checkout.codonic.dev/pay/cs_1?key=${secret}`,
+    ]) {
+      const { run, context } = playing(
+        told('bad url', ['POST', 'checkout_sessions', { ...said.session, url: bad }, said.sessionBody]),
+      );
+      await expect(run(reads.checkout_session.run(context, checkout))).rejects.toMatchObject({
+        kind: 'unexpected_answer',
+      });
+    }
+  });
+
+  test('stops paginating eventsList after the bounded page cap when assembling invoices', async () => {
+    const paymentEvent = {
+      id: 'evt_pay_1',
+      type: 'payment.succeeded',
+      timestamp: '2027-01-12T09:00:00Z',
+      created_at: '2027-01-12T09:00:00Z',
+      occurred_at: '2027-01-12T09:00:00Z',
+      payload: { payment_id: 'pay_1', amount_minor: 1900, currency: 'USD' },
+    };
+    let pageCount = 0;
+    const { run, context } = on(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.searchParams.get('type') === 'payment.succeeded') {
+        return Response.json({ environment: 'sandbox', data: { items: [paymentEvent], next_cursor: null } });
+      }
+      pageCount += 1;
+      return Response.json({
+        environment: 'sandbox',
+        data: { items: [], next_cursor: `cursor-${pageCount}` },
+      });
+    }, app);
+    const list = reads.invoices;
+    await expect(
+      run(list.run(context, list.args.parse({ system, customer: customerId, subscription: null }))),
+    ).rejects.toMatchObject({
+      kind: 'unexpected_answer',
+      message: expect.stringContaining('more than 25 pages'),
+    });
+    expect(pageCount).toBe(25);
+  });
+});

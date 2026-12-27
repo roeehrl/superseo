@@ -161,6 +161,7 @@ export type MetricProvider =
   | 'pypi'
   | 'crates'
   | 'network'
+  | 'x'
   | 'listener'
   | 'mailbox'
   | 'person'
@@ -292,7 +293,7 @@ export const metrics = [
     unit: 'rate',
     aggregation: 'ratio',
     computed: 'Clicks over impressions',
-    sources: searchConsole,
+    sources: platformRecords,
     fresh: '3 days',
     fresh_days: 3,
     window: 'days_28',
@@ -1424,7 +1425,10 @@ export const metrics = [
     unit: 'count',
     aggregation: 'latest',
     computed: null,
-    sources: [{ provider: 'network', collector: 'placement.check_live' }],
+    sources: [
+      { provider: 'network', collector: 'placement.check_live' },
+      { provider: 'x', collector: 'collect.post_numbers' },
+    ],
     fresh: '1 day',
     fresh_days: 1,
     window: 'as_read',

@@ -56,3 +56,34 @@ export const placementStateWords = {
   not_found: 'venueDetail.placements.state.not_found',
   removed: 'venueDetail.placements.state.removed',
 } as const;
+
+export const taskStateWords = {
+  scheduled: 'venueDetail.tasks.state.scheduled',
+  preparing: 'venueDetail.tasks.state.preparing',
+  needs_person: 'venueDetail.tasks.state.needs_person',
+  held: 'venueDetail.tasks.state.held',
+  sending: 'venueDetail.tasks.state.sending',
+  done: 'venueDetail.tasks.state.done',
+  skipped: 'venueDetail.tasks.state.skipped',
+  not_posted: 'venueDetail.tasks.state.not_posted',
+  cancelled: 'venueDetail.tasks.state.cancelled',
+} as const;
+
+export const standingStateWords = {
+  proposed: 'venueDetail.autopost.standing_state.proposed',
+  active: 'venueDetail.autopost.standing_state.active',
+  paused: 'venueDetail.autopost.standing_state.paused',
+  ended: 'venueDetail.autopost.standing_state.ended',
+  declined: 'venueDetail.autopost.standing_state.declined',
+} as const;
+
+export const standingTripWords = {
+  removed: 'venueDetail.autopost.trip.removed',
+  account_warning: 'venueDetail.autopost.trip.account_warning',
+  complaint: 'venueDetail.autopost.trip.complaint',
+  mail_health: 'venueDetail.autopost.trip.mail_health',
+  sent_back: 'venueDetail.autopost.trip.sent_back',
+  fact_changed: 'venueDetail.autopost.trip.fact_changed',
+  rule_changed: 'venueDetail.autopost.trip.rule_changed',
+  budget: 'venueDetail.autopost.trip.budget',
+} as const;

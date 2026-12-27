@@ -1,6 +1,6 @@
 /** Sequences: `/sequences`. Chapter 18a section 11.5. */
 import { stateWord } from '@superseo/i18n';
-import { useWhyNot } from '@superseo/screens/data';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, MainAside, PageHead, Row, Segments, Select, Stack } from '@superseo/ui';
@@ -36,6 +36,7 @@ function Sequences() {
     },
     { events: ['sequence.*', 'approval.*', 'standing.*', 'mailbox.*'] },
   );
+  const allSequencesReady = useEveryPage(list);
 
   const standings = useReadPages(
     'standing.list',
@@ -47,8 +48,10 @@ function Sequences() {
     },
     { events: ['standing.*'] },
   );
+  const allStandingsReady = useEveryPage(standings);
 
   const mailboxes = useReadPages('outreach.mailbox_list', { limit: 50 }, { events: ['mailbox.*'] });
+  useEveryPage(mailboxes);
   const threads = useReadPages(
     'thread.list',
     {
@@ -90,9 +93,9 @@ function Sequences() {
     scope: chosenProduct === null ? t('sequences.eyebrow.all') : chosenProduct.name,
   });
 
-  const waiting = list.items.filter((s) => s.state === 'waiting_for_approval');
-  const pausedItself = list.items.filter((s) => s.state === 'paused_itself');
-  const proposedStanding = standings.items.filter((s) => s.state === 'proposed');
+  const waiting = allSequencesReady ? list.items.filter((s) => s.state === 'waiting_for_approval') : [];
+  const pausedItself = allSequencesReady ? list.items.filter((s) => s.state === 'paused_itself') : [];
+  const proposedStanding = allStandingsReady ? standings.items.filter((s) => s.state === 'proposed') : [];
   const choices = standings.beside?.choices ?? null;
   const hasChoices =
     Boolean(choices?.from.some((c) => c.kind === 'email_first' && c.mailbox !== null)) &&
@@ -132,7 +135,12 @@ function Sequences() {
         }
       />
 
-      <DecisionCards waiting={waiting} pausedItself={pausedItself} proposedStanding={proposedStanding} />
+      <DecisionCards
+        waiting={waiting}
+        pausedItself={pausedItself}
+        proposedStanding={proposedStanding}
+        standingsRead={standings}
+      />
 
       <Card level={2} title={t('sequences.table.title')} body="flush">
         <Stack gap={12}>
@@ -169,6 +177,8 @@ function Sequences() {
           </Row>
           <SequencesTable
             list={list}
+            standings={standings.items}
+            allLoaded={allSequencesReady}
             hasFilters={hasFilters}
             onClearFilters={() => setParams({ product: null, state: null })}
             onNew={() => setCreateOpen(true)}

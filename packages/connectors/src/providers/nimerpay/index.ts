@@ -33,7 +33,16 @@ import {
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
 import { cursor } from '../../core/fields.ts';
 import type { OutgoingRequest } from '../../core/http.ts';
-import { ask, authorization, hostOf, hosts, provider, readError, systemSchema } from './client.ts';
+import {
+  ask,
+  authorization,
+  hostOf,
+  hosts,
+  isAllowedRedirectUrl,
+  provider,
+  readError,
+  systemSchema,
+} from './client.ts';
 import { customerSchema, customerStateSchema, instant, intervalSchema, subscriptionStates } from './state.ts';
 
 const reading = 'billing.read';
@@ -43,8 +52,13 @@ const id = z.string().min(1).max(200);
 const organizationId = z.uuid();
 const currency = z.string().regex(/^[A-Z]{3}$/);
 const money = z.object({ amount_minor: z.int(), currency });
-/** Whoever has it is on the page. It is sent on whole, and kept nowhere. */
-const page = z.url({ protocol: /^https$/ });
+const pageFor = (credential: Credential) =>
+  z.url({ protocol: /^https$/ }).refine((value) => isAllowedRedirectUrl(value, credential), {
+    error: 'Unexpected NimerPay redirect origin or userinfo',
+  });
+
+/** Upper bound on pagination iterations while assembling invoices inside a database transaction. */
+const maxEventPages = 25;
 
 const byOurId = (organization: string): string => `ext:${organization}`;
 
@@ -64,14 +78,15 @@ const productSchema = z.object({
   default_locale: z.string(),
   locales: z.array(z.string()),
   customers_are: z.string(),
-  cancel_url: page,
+  cancel_url: z.url({ protocol: /^https$/ }),
 });
 
 /** Whose the key is. `given`: one that is not the platform's yet. */
 async function product(context: ConnectorContext, given?: Credential) {
+  const answer = productSchema.extend({ cancel_url: pageFor(given ?? context.app) });
   const { environment, data } = await ask(
     context,
-    { answer: productSchema, ...(given === undefined ? {} : { given }) },
+    { answer, ...(given === undefined ? {} : { given }) },
     (pay) => pay.api.productsMe(),
   );
   return { environment, ...data };
@@ -349,7 +364,7 @@ async function invoicesOf(
     const found: Payload[] = [];
     if (oldest === undefined) return found;
     let at: string | null = null;
-    for (;;) {
+    for (let pageNumber = 0; pageNumber < maxEventPages; pageNumber += 1) {
       const query = { type, customer_id, since: oldest, limit: 200, cursor: at as string | null };
       const told: { data: PageOf<Payload> } = await ask(context, { system, answer }, (pay) =>
         pay.api.eventsList(query),
@@ -359,6 +374,11 @@ async function invoicesOf(
       if (next_cursor === null || next_cursor === at) return found;
       at = next_cursor;
     }
+    throw new ConnectorError(
+      'unexpected_answer',
+      `NimerPay returned more than ${maxEventPages} pages of ${type} events for one invoice page`,
+      { provider },
+    );
   }
   const documents = await sinceThen(DocumentIssued.TYPE, documentsSchema);
   const refunds = await sinceThen(RefundSucceeded.TYPE, refundsSchema);
@@ -577,7 +597,7 @@ export default defineConnector({
         context,
         { system, organization, contact_email, payer, plan, per, approval_id, key, ...more },
       ) {
-        const answer = z.object({ id, url: page, customer_id: id, expires_at: instant });
+        const answer = z.object({ id, url: pageFor(context.app), customer_id: id, expires_at: instant });
         const { environment, data } = await ask(context, { system, answer, is_private: true }, (pay) =>
           pay.api.checkoutSessionsCreate(
             {
@@ -606,7 +626,7 @@ export default defineConnector({
       }),
       capability: reading,
       async run(context, { system, organization_id, part, return_url, key }) {
-        const answer = z.object({ url: page, customer_id: id, expires_at: instant });
+        const answer = z.object({ url: pageFor(context.app), customer_id: id, expires_at: instant });
         const { environment, data } = await ask(context, { system, answer, is_private: true }, (pay) =>
           pay.api.checkoutPortalSessionsCreate(
             {

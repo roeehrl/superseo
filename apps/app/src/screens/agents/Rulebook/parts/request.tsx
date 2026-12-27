@@ -2,11 +2,18 @@
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Chip, Field, Input, List, ListRow, Stack, Text, Textarea } from '@superseo/ui';
+import { useEffect } from 'react';
 import { requestStateWords, type VenueRequest } from './shared.ts';
 
 const { useForm } = screenHooks('Rulebook');
 
-export function RequestPlaceCard({ requests }: { requests: readonly VenueRequest[] }) {
+export function RequestPlaceCard({
+  requests,
+  prefill,
+}: {
+  requests: readonly VenueRequest[];
+  prefill?: { readonly name: string; readonly count: number } | null;
+}) {
   const { t, format } = useWords();
   const form = useForm('venue.request_add', {
     initial: { name: '', detail: '' },
@@ -17,8 +24,13 @@ export function RequestPlaceCard({ requests }: { requests: readonly VenueRequest
   const urlField = form.field('url');
   const detailField = form.field('detail');
 
+  useEffect(() => {
+    if (!prefill) return;
+    form.set({ name: prefill.name });
+  }, [prefill, form.set]);
+
   return (
-    <Card level={2} title={t('rulebook.request.title')} note={t('rulebook.request.sub')}>
+    <Card level={2} title={t('rulebook.request.title')} note={t('rulebook.request.sub')} anchor="ask-place">
       <Stack gap={16}>
         <Stack gap={12}>
           <Field label={t('rulebook.request.name')} error={nameField.error}>

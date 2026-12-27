@@ -1,8 +1,16 @@
 /** Detail card for an opened Knowledge tactic, with sources, playbook, used_by, pin/veto/clear, and version compare. */
-import { ActAnswer, ActButton, isHidden, LevelPlaceholder, Reading } from '@superseo/screens/answer';
+import {
+  ActAnswer,
+  ActButton,
+  isHidden,
+  LevelPlaceholder,
+  ListReading,
+  Reading,
+} from '@superseo/screens/answer';
 import { roleReaches, useRole } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
-import { Outside, RecordLink } from '@superseo/screens/records';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
+import { ActorName, Outside, RecordLink } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -26,21 +34,43 @@ import {
 import { useState } from 'react';
 import {
   evidenceWords,
+  fieldWordKey,
+  fieldWords,
   type KnowledgeItem,
   originWords,
   productTypeWords,
   stateWords,
   surfaceWords,
+  useStateWords,
 } from './shared.ts';
 
-const { useRead, useAct, useForm, useGo } = screenHooks('Knowledge');
+const { useRead, useReadPages, useAct, useForm, useGo } = screenHooks('Knowledge');
+
+function humanizeField(t: ReturnType<typeof useWords>['t'], field: string): string {
+  const key = fieldWordKey(field);
+  return key === null ? field.replaceAll('_', ' ') : t(key);
+}
 
 function CompareModal({
   open,
+  itemId,
   versions,
   onClose,
 }: {
   open: boolean;
+  itemId: string;
+  versions: Extract<KnowledgeItem['versions'], readonly unknown[]>;
+  onClose: () => void;
+}) {
+  useHold('dialog', open);
+  if (!open) return null;
+  return <CompareModalBody key={itemId} versions={versions} onClose={onClose} />;
+}
+
+function CompareModalBody({
+  versions,
+  onClose,
+}: {
   versions: Extract<KnowledgeItem['versions'], readonly unknown[]>;
   onClose: () => void;
 }) {
@@ -57,7 +87,7 @@ function CompareModal({
 
   return (
     <Modal
-      open={open}
+      open
       title={t('knowledge.detail.compare_title')}
       closeLabel={t('knowledge.detail.compare_close')}
       onClose={onClose}
@@ -75,7 +105,7 @@ function CompareModal({
               <Select
                 options={versions.map((v) => ({
                   value: String(v.version),
-                  label: `v${v.version} · ${format.date(v.at)}`,
+                  label: `${t('knowledge.detail.version_label', { version: v.version })} · ${format.date(v.at)}`,
                 }))}
                 value={leftVersion}
                 onChange={setLeftVersion}
@@ -86,7 +116,7 @@ function CompareModal({
               <Select
                 options={versions.map((v) => ({
                   value: String(v.version),
-                  label: `v${v.version} · ${format.date(v.at)}`,
+                  label: `${t('knowledge.detail.version_label', { version: v.version })} · ${format.date(v.at)}`,
                 }))}
                 value={rightVersion}
                 onChange={setRightVersion}
@@ -102,7 +132,7 @@ function CompareModal({
               return (
                 <Stack key={field} gap={4}>
                   <Text size="label" face="mono" tone="faint">
-                    {field}
+                    {t(fieldWords[field])}
                   </Text>
                   {before === after ? (
                     <Text size="small">{after}</Text>
@@ -143,6 +173,30 @@ function VetoModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useHold('dialog', open);
+  if (!open) return null;
+  return (
+    <VetoModalBody
+      key={`${itemId}:${productId ?? 'org'}`}
+      itemId={itemId}
+      productId={productId}
+      onClose={onClose}
+      onDone={onDone}
+    />
+  );
+}
+
+function VetoModalBody({
+  itemId,
+  productId,
+  onClose,
+  onDone,
+}: {
+  itemId: string;
+  productId: string | undefined;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
   const { t } = useWords();
   const form = useForm('knowledge.veto', {
     initial: {
@@ -157,24 +211,31 @@ function VetoModal({
     },
   });
   const reason = form.field('reason');
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
 
   return (
     <Modal
-      open={open}
+      open
       title={t('knowledge.act.veto_title')}
-      closeLabel={t('knowledge.detail.compare_close')}
-      onClose={onClose}
+      closeLabel={t('knowledge.act.veto_close')}
+      onClose={handleClose}
       anchor="veto-modal"
       footer={
         <>
-          <Button label={t('knowledge.detail.compare_close')} kind="ghost" onPress={onClose} />
+          <Button label={t('knowledge.act.veto_cancel')} kind="ghost" onPress={handleClose} />
           <ActButton form={form} label={t('knowledge.act.veto_submit')} kind="danger" anchor="veto-submit" />
         </>
       }
     >
-      <Field label={t('knowledge.act.veto_reason')} error={reason.error}>
-        <Textarea value={reason.value ?? ''} onChange={reason.onChange} anchor="field-veto-reason" />
-      </Field>
+      <Stack gap={12}>
+        <ChangedNote changed={form.changed} labels={{ reason: t('knowledge.act.veto_reason') }} />
+        <Field label={t('knowledge.act.veto_reason')} error={reason.error}>
+          <Textarea value={reason.value ?? ''} onChange={reason.onChange} anchor="field-veto-reason" />
+        </Field>
+      </Stack>
     </Modal>
   );
 }
@@ -209,7 +270,7 @@ export function KnowledgeDetailCard({
         : t('knowledge.act.needs_member');
 
   const itemRead = useRead('knowledge.get', { knowledge_item_id: itemId }, { events: ['knowledge.*'] });
-  const usedBy = useRead(
+  const usedBy = useReadPages(
     'knowledge.used_by',
     { knowledge_item_id: itemId, limit: 20 },
     { events: ['knowledge.*'] },
@@ -302,6 +363,34 @@ export function KnowledgeDetailCard({
                     anchor="field-say-scope"
                   />
                 </Field>
+                {!canSay && sayReason !== undefined ? (
+                  <Text size="small" tone="dim" anchor="say-role-note">
+                    {sayReason}
+                  </Text>
+                ) : null}
+                {currentSay === undefined ? null : (
+                  <Note
+                    state={currentSay.kind === 'veto' ? 'foul' : 'fair'}
+                    anchor="say-current"
+                    title={
+                      currentSay.kind === 'veto'
+                        ? t('knowledge.detail.say_veto_label')
+                        : t('knowledge.detail.say_pin_label')
+                    }
+                  >
+                    <Stack gap={4}>
+                      {currentSay.reason === null || currentSay.reason === '' ? null : (
+                        <Text size="small">{currentSay.reason}</Text>
+                      )}
+                      <Row wrap gap={8}>
+                        {currentSay.set_by === null ? null : <ActorName actor={currentSay.set_by} />}
+                        <Text size="tiny" face="mono" tone="faint">
+                          {format.dateTime(currentSay.set_at)}
+                        </Text>
+                      </Row>
+                    </Stack>
+                  </Note>
+                )}
                 <Row wrap gap={8}>
                   <ActButton
                     act={pin}
@@ -387,6 +476,36 @@ export function KnowledgeDetailCard({
                 )}
               </Stack>
 
+              {isHidden(item.mechanism) || item.mechanism === '' ? null : (
+                <Stack gap={6}>
+                  <Text size="label" face="mono" tone="faint">
+                    {t('knowledge.detail.mechanism')}
+                  </Text>
+                  <Text size="small">{item.mechanism}</Text>
+                </Stack>
+              )}
+
+              {isHidden(item.mechanism_check) || item.mechanism_check === '' ? null : (
+                <Stack gap={6}>
+                  <Text size="label" face="mono" tone="faint">
+                    {t('knowledge.detail.mechanism_check')}
+                  </Text>
+                  <Text size="small">{item.mechanism_check}</Text>
+                </Stack>
+              )}
+
+              {isHidden(item.results) || item.results === null ? null : (
+                <Note
+                  state="sea"
+                  anchor="results-badge"
+                  title={
+                    item.results === 'several_organizations'
+                      ? t('knowledge.detail.results.several_organizations')
+                      : t('knowledge.detail.results.early_results')
+                  }
+                />
+              )}
+
               <Stack gap={8}>
                 <Text size="label" face="mono" tone="faint">
                   {t('knowledge.detail.sources')}
@@ -424,16 +543,23 @@ export function KnowledgeDetailCard({
                 <Text size="label" face="mono" tone="faint">
                   {t('knowledge.detail.used_by')}
                 </Text>
-                <Reading read={usedBy}>
-                  {({ items }) =>
-                    items.length === 0 ? (
-                      <Text size="small" tone="dim">
-                        {t('knowledge.detail.used_by_empty')}
-                      </Text>
-                    ) : (
-                      <Stack anchor="used-by">
-                        <List label={t('knowledge.detail.used_by')}>
-                          {items.map((use) => (
+                <ListReading
+                  read={usedBy}
+                  empty={
+                    <Text size="small" tone="dim">
+                      {t('knowledge.detail.used_by_empty')}
+                    </Text>
+                  }
+                >
+                  {(items) => (
+                    <Stack gap={8} anchor="used-by">
+                      <List label={t('knowledge.detail.used_by')}>
+                        {items.map((use) => {
+                          const productKey =
+                            use.product === null
+                              ? undefined
+                              : products.find((p) => p.id === use.product?.id)?.key;
+                          return (
                             <ListRow
                               key={`${use.kind}-${use.id}`}
                               title={use.title}
@@ -442,20 +568,34 @@ export function KnowledgeDetailCard({
                                   ? t('knowledge.detail.used_by_lesson')
                                   : t('knowledge.detail.used_by_plan_item')
                               }${use.product === null ? '' : ` · ${use.product.name}`}`}
-                              trail={<Tag>{use.state}</Tag>}
+                              trail={<Tag>{t(useStateWords[use.state])}</Tag>}
                             >
                               {use.kind === 'lesson' ? (
                                 <RecordLink kind="lessons" id={use.id}>
                                   {t('knowledge.detail.used_by_lesson')}
                                 </RecordLink>
+                              ) : productKey !== undefined ? (
+                                <RecordLink kind="plan_items" id={use.id} product={productKey}>
+                                  {t('knowledge.detail.used_by_plan_item')}
+                                </RecordLink>
                               ) : null}
                             </ListRow>
-                          ))}
-                        </List>
-                      </Stack>
-                    )
-                  }
-                </Reading>
+                          );
+                        })}
+                      </List>
+                      {usedBy.hasMore ? (
+                        <Row>
+                          <Button
+                            label={t('knowledge.detail.used_by_show_more')}
+                            size="small"
+                            busy={usedBy.isReadingMore}
+                            onPress={usedBy.more}
+                          />
+                        </Row>
+                      ) : null}
+                    </Stack>
+                  )}
+                </ListReading>
               </Stack>
 
               <Stack gap={6}>
@@ -477,9 +617,9 @@ export function KnowledgeDetailCard({
                     )}
                     {item.playbook.held_by.map((hb) => (
                       <Text key={`${hb.product_type}-${hb.version}`} size="small">
-                        {`${t(productTypeWords[hb.product_type])} v${hb.version}${
-                          hb.text === null ? '' : ` — ${hb.text}`
-                        }`}
+                        {`${t(productTypeWords[hb.product_type])} ${t('knowledge.detail.version_label', {
+                          version: hb.version,
+                        })}${hb.text === null ? '' : ` — ${hb.text}`}`}
                       </Text>
                     ))}
                   </Stack>
@@ -533,8 +673,11 @@ export function KnowledgeDetailCard({
                     items={item.versions.map((v) => ({
                       key: String(v.version),
                       when: format.date(v.at),
-                      title: `v${v.version} · ${t(originWords[v.came_from])}`,
-                      detail: v.changes.length === 0 ? undefined : v.changes.map((c) => c.field).join(', '),
+                      title: `${t('knowledge.detail.version_label', { version: v.version })} · ${t(originWords[v.came_from])}`,
+                      detail:
+                        v.changes.length === 0
+                          ? undefined
+                          : v.changes.map((c) => humanizeField(t, c.field)).join(', '),
                     }))}
                   />
                 )}
@@ -543,6 +686,7 @@ export function KnowledgeDetailCard({
               {isHidden(item.versions) ? null : (
                 <CompareModal
                   open={compareOpen}
+                  itemId={item.id}
                   versions={item.versions}
                   onClose={() => setCompareOpen(false)}
                 />

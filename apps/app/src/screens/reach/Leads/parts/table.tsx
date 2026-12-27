@@ -18,7 +18,7 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   closedReasons,
   closedReasonWords,
@@ -37,10 +37,12 @@ export function LeadsTable({
   list,
   hasFilters,
   onClearFilters,
+  onDialogChange,
 }: {
   list: ReadPages<DataOf<'main', 'lead.list'>>;
   hasFilters: boolean;
   onClearFilters: () => void;
+  onDialogChange?: (open: boolean) => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -81,6 +83,11 @@ export function LeadsTable({
     },
   });
   const remove = useAct('lead.delete', { refresh: ['lead.list'] });
+  const anyDialogOpen = closing !== null || snoozing !== null || staging !== null;
+
+  useEffect(() => {
+    onDialogChange?.(anyDialogOpen);
+  }, [anyDialogOpen, onDialogChange]);
 
   const total = list.beside?.counts.all ?? null;
 
@@ -100,9 +107,6 @@ export function LeadsTable({
             : undefined
         }
       />
-      <ActAnswer act={close} label={t('leads.action.close')} />
-      <ActAnswer act={snooze} label={t('leads.action.snooze')} />
-      <ActAnswer act={setStage} label={t('leads.action.stage')} />
       <ActAnswer
         act={remove}
         label={t('leads.action.delete')}
@@ -229,6 +233,11 @@ export function LeadsTable({
                       <Row>
                         <Chip state={stageTones[row.stage]}>{t(stageWords[row.stage])}</Chip>
                       </Row>
+                      {row.closed === null ? null : (
+                        <Text size="tiny" tone="dim">
+                          {t(closedReasonWords[row.closed.reason])}
+                        </Text>
+                      )}
                       {row.do_not_contact ? <Tag>{t('leads.table.mark.dnc')}</Tag> : null}
                       {row.snoozed_until === null ? null : (
                         <Text size="tiny" tone="watch">
@@ -372,12 +381,14 @@ export function LeadsTable({
                 input={{ lead_id: closing.id, reason: closeReason, note: closeNote }}
                 label={t('leads.close.submit')}
                 kind="ink"
+                elsewhere
               />
             )}
           </>
         }
       >
         <Stack gap={12}>
+          <ActAnswer act={close} label={t('leads.action.close')} />
           <Field label={t('leads.close.reason')}>
             <Select
               value={closeReason}
@@ -413,12 +424,14 @@ export function LeadsTable({
                 }}
                 label={t('leads.snooze.submit')}
                 kind="ink"
+                elsewhere
               />
             )}
           </>
         }
       >
         <Stack gap={12}>
+          <ActAnswer act={snooze} label={t('leads.action.snooze')} />
           <Field label={t('leads.snooze.until')} hint={t('leads.snooze.until_hint')}>
             <Input value={snoozeUntil} onChange={setSnoozeUntil} anchor="snooze-until" />
           </Field>
@@ -447,12 +460,14 @@ export function LeadsTable({
                 }}
                 label={t('leads.stage.submit')}
                 kind="ink"
+                elsewhere
               />
             )}
           </>
         }
       >
         <Stack gap={12}>
+          <ActAnswer act={setStage} label={t('leads.action.stage')} />
           <Note state="watch">{t('leads.stage.warning')}</Note>
           <Field label={t('leads.stage.label')}>
             <Select

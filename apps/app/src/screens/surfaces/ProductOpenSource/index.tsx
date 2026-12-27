@@ -1,7 +1,8 @@
 /** ProductOpenSource: `/p/:product/oss`. Chapter 18a section 10.7. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { MissingNumber, TierMark } from '@superseo/screens/records';
+import { MissingNumber, Outside, TierMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -25,11 +26,15 @@ import { useState } from 'react';
 import {
   type DraftRow,
   InstallPathDialog,
+  installStateWords,
   LabelsDialog,
+  listingStateWords,
+  lookupOf,
   OfProduct,
   ReleaseDraftDialog,
   resultWords,
   type TaskRow,
+  taskStateWords,
 } from './parts/dialogs.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('ProductOpenSource');
@@ -41,6 +46,8 @@ const resultChipState = {
   not_applicable: 'plain',
   could_not_check: 'plain',
 } as const;
+
+const releaseTaskKinds = new Set(['oss.release_notes']);
 
 function dayMs(day: string): number {
   return Date.parse(`${day}T00:00:00.000Z`);
@@ -63,6 +70,10 @@ function OneProduct({ product }: { product: Product }) {
   const [labelTask, setLabelTask] = useState<TaskRow | null>(null);
   const [showInstall, setShowInstall] = useState(false);
 
+  const whyNotRelease = useWhyNot('source.release_draft_save');
+  const whyNotLabels = useWhyNot('source.label_set');
+  const whyNotInstall = useWhyNot('source.install_save');
+
   const metrics = useRead(
     'metric.query',
     {
@@ -72,12 +83,12 @@ function OneProduct({ product }: { product: Product }) {
       series: 'day',
       limit: 50,
     },
-    { events: ['round.*', 'product.*'] },
+    { events: ['product.*'] },
   );
   const annotations = useRead(
     'metric.annotation_list',
     { product_id: product.id, limit: 20 },
-    { events: ['round.*'] },
+    { events: ['product.*'] },
   );
   const tasks = useReadPages(
     'task.list',
@@ -91,6 +102,8 @@ function OneProduct({ product }: { product: Product }) {
     { events: ['run.*'] },
   );
   const drafts = useReadPages('draft.list', { product_id: product.id, limit: 50 }, { events: ['draft.*'] });
+  useEveryPage(drafts);
+
   const standings = useRead(
     'standing.list',
     { product_id: product.id, kinds: ['reply_api'], states: ['active'], limit: 20 },
@@ -118,11 +131,14 @@ function OneProduct({ product }: { product: Product }) {
   });
 
   const metricItems = metrics.state === 'ready' ? metrics.data.items : [];
-  const findMetric = (part: string) => metricItems.find((item) => item.metric.includes(part));
-  const starsMetric = findMetric('star');
-  const clonersMetric = findMetric('cloner');
-  const visitorsMetric = findMetric('visitor');
-  const downloadsMetric = findMetric('download');
+  const exactMetric = (key: string) => metricItems.find((item) => item.metric === key);
+  const starsMetric = exactMetric('github.stars');
+  const clonersMetric = exactMetric('github.cloners');
+  const visitorsMetric = exactMetric('github.visitors');
+  const viewsMetric = exactMetric('github.views');
+  const referrersMetric = exactMetric('github.referrers');
+  const installsMetric = exactMetric('pkg.downloads');
+  const downloadsMetric = exactMetric('github.release_downloads');
 
   const starsSeries = (starsMetric?.series ?? []).flatMap((point) =>
     point.value === null ? [] : [{ x: dayMs(point.day), y: point.value, hollow: point.is_provisional }],
@@ -149,10 +165,8 @@ function OneProduct({ product }: { product: Product }) {
   for (const draft of drafts.items) {
     if (draft.task_id !== null) draftByTask.set(draft.task_id, draft);
   }
-  const releaseTasks = tasks.items.filter(
-    (task) => task.kind.includes('release') || task.title.toLowerCase().includes('release'),
-  );
-  const issueTasks = tasks.items.filter((task) => !releaseTasks.includes(task));
+  const releaseTasks = tasks.items.filter((task) => releaseTaskKinds.has(task.kind));
+  const issueTasks = tasks.items.filter((task) => !releaseTaskKinds.has(task.kind));
 
   const title =
     starsMetric?.value !== null &&
@@ -168,6 +182,10 @@ function OneProduct({ product }: { product: Product }) {
 
   const metText = t('productOpenSource.lists.gate_met');
   const missingText = (missing: string) => t('productOpenSource.lists.gate_missing', { missing });
+  const kpiSourceOf = (metric: (typeof metricItems)[number] | undefined) =>
+    metric?.last_day !== null && metric?.last_day !== undefined
+      ? t('productOpenSource.kpi.as_of', { day: format.day(metric.last_day) })
+      : t('productOpenSource.kpi.not_connected');
 
   return (
     <Stack gap={24}>
@@ -214,10 +232,7 @@ function OneProduct({ product }: { product: Product }) {
               starsMetric?.value !== null && starsMetric?.value !== undefined
                 ? format.number(starsMetric.value)
                 : '–',
-            source:
-              starsMetric?.last_day !== null && starsMetric?.last_day !== undefined
-                ? t('productOpenSource.kpi.as_of', { day: format.day(starsMetric.last_day) })
-                : t('productOpenSource.kpi.not_connected'),
+            source: kpiSourceOf(starsMetric),
           },
           {
             key: 'cloners',
@@ -226,10 +241,7 @@ function OneProduct({ product }: { product: Product }) {
               clonersMetric?.value !== null && clonersMetric?.value !== undefined
                 ? format.number(clonersMetric.value)
                 : '–',
-            source:
-              clonersMetric?.last_day !== null && clonersMetric?.last_day !== undefined
-                ? t('productOpenSource.kpi.as_of', { day: format.day(clonersMetric.last_day) })
-                : t('productOpenSource.kpi.not_connected'),
+            source: kpiSourceOf(clonersMetric),
           },
           {
             key: 'visitors',
@@ -238,10 +250,25 @@ function OneProduct({ product }: { product: Product }) {
               visitorsMetric?.value !== null && visitorsMetric?.value !== undefined
                 ? format.number(visitorsMetric.value)
                 : '–',
-            source:
-              visitorsMetric?.last_day !== null && visitorsMetric?.last_day !== undefined
-                ? t('productOpenSource.kpi.as_of', { day: format.day(visitorsMetric.last_day) })
-                : t('productOpenSource.kpi.not_connected'),
+            source: kpiSourceOf(visitorsMetric),
+          },
+          {
+            key: 'views',
+            label: t('productOpenSource.kpi.views'),
+            value:
+              viewsMetric?.value !== null && viewsMetric?.value !== undefined
+                ? format.number(viewsMetric.value)
+                : '–',
+            source: kpiSourceOf(viewsMetric),
+          },
+          {
+            key: 'installs',
+            label: t('productOpenSource.kpi.installs'),
+            value:
+              installsMetric?.value !== null && installsMetric?.value !== undefined
+                ? format.number(installsMetric.value)
+                : '–',
+            source: kpiSourceOf(installsMetric),
           },
           {
             key: 'downloads',
@@ -250,10 +277,7 @@ function OneProduct({ product }: { product: Product }) {
               downloadsMetric?.value !== null && downloadsMetric?.value !== undefined
                 ? format.number(downloadsMetric.value)
                 : '–',
-            source:
-              downloadsMetric?.last_day !== null && downloadsMetric?.last_day !== undefined
-                ? t('productOpenSource.kpi.as_of', { day: format.day(downloadsMetric.last_day) })
-                : t('productOpenSource.kpi.not_connected'),
+            source: kpiSourceOf(downloadsMetric),
           },
         ]}
       />
@@ -269,6 +293,8 @@ function OneProduct({ product }: { product: Product }) {
               <Button
                 label={t('productOpenSource.release.notes_action')}
                 size="small"
+                disabled={whyNotRelease !== null}
+                reason={whyNotRelease ?? undefined}
                 onPress={() => setShowRelease(true)}
                 anchor="open-release-draft"
               />
@@ -285,13 +311,15 @@ function OneProduct({ product }: { product: Product }) {
                   <List label={t('productOpenSource.release.title')}>
                     {releaseTasks.map((task) => {
                       const draft = draftByTask.get(task.id);
+                      const stateWord = lookupOf(taskStateWords, task.state);
+                      const stateLabel = stateWord !== undefined ? t(stateWord) : task.state;
                       return (
                         <ListRow
                           key={task.id}
                           title={task.title}
                           meta={
                             <Row wrap gap={6}>
-                              <Chip state={task.state === 'done' ? 'fair' : 'plain'}>{task.state}</Chip>
+                              <Chip state={task.state === 'done' ? 'fair' : 'plain'}>{stateLabel}</Chip>
                               {task.due_date !== null ? (
                                 <Text size="small" tone="dim">
                                   {format.day(task.due_date)}
@@ -361,51 +389,71 @@ function OneProduct({ product }: { product: Product }) {
       </MainAside>
 
       <Card title={t('productOpenSource.chart.traffic_title')} level={2} anchor="traffic">
-        {clonersMetric === undefined || clonersMetric.value === null ? (
-          <MissingNumber
-            gone={{
-              gap: 'not_connected',
-              why: t('productOpenSource.kpi.not_connected_why'),
-              connection: true,
-            }}
-          />
-        ) : (
-          <Chart
-            label={t('productOpenSource.chart.traffic_label', { product: product.name })}
-            series={[
-              {
-                id: 'cloners',
-                label: t('productOpenSource.chart.traffic_series'),
-                kind: 'bar',
-                tone: 'ink',
-                values: clonersSeries,
-              },
-            ]}
-            x={{ format: (ms) => format.day(new Date(ms).toISOString().slice(0, 10)) }}
-            y={{ format: (v) => format.number(v), whole: true }}
-            words={{
-              at: t('productOpenSource.chart.stars_at'),
-              gap: t('productOpenSource.chart.stars_gap'),
-            }}
-            none={{
-              says: t('productOpenSource.chart.traffic_none'),
-              why: t('productOpenSource.chart.traffic_none_why'),
-              close: {
-                label: t('productOpenSource.kpi.not_connected_close'),
-                href: go.to('Connections', {}),
-              },
-            }}
-            survey={{
-              from: [
+        <Stack gap={16}>
+          {clonersMetric === undefined || clonersMetric.value === null ? (
+            <MissingNumber
+              gone={{
+                gap: 'not_connected',
+                why: t('productOpenSource.kpi.not_connected_why'),
+                connection: true,
+              }}
+            />
+          ) : (
+            <Chart
+              label={t('productOpenSource.chart.traffic_label', { product: product.name })}
+              series={[
                 {
-                  source: t('productOpenSource.chart.source_traffic'),
-                  date: clonersMetric.last_day ? format.day(clonersMetric.last_day) : undefined,
+                  id: 'cloners',
+                  label: t('productOpenSource.chart.traffic_series'),
+                  kind: 'bar',
+                  tone: 'ink',
+                  values: clonersSeries,
                 },
-              ],
-            }}
-            form="drawing"
-          />
-        )}
+              ]}
+              x={{ format: (ms) => format.day(new Date(ms).toISOString().slice(0, 10)) }}
+              y={{ format: (v) => format.number(v), whole: true }}
+              words={{
+                at: t('productOpenSource.chart.stars_at'),
+                gap: t('productOpenSource.chart.stars_gap'),
+              }}
+              none={{
+                says: t('productOpenSource.chart.traffic_none'),
+                why: t('productOpenSource.chart.traffic_none_why'),
+                close: {
+                  label: t('productOpenSource.kpi.not_connected_close'),
+                  href: go.to('Connections', {}),
+                },
+              }}
+              survey={{
+                from: [
+                  {
+                    source: t('productOpenSource.chart.source_traffic'),
+                    date: clonersMetric.last_day ? format.day(clonersMetric.last_day) : undefined,
+                  },
+                ],
+              }}
+              form="drawing"
+            />
+          )}
+          <Stack gap={6}>
+            <Text size="small" weight={600}>
+              {t('productOpenSource.chart.referrers_title')}
+            </Text>
+            {referrersMetric === undefined || referrersMetric.value === null ? (
+              <Text size="small" tone="dim">
+                {referrersMetric === undefined
+                  ? t('productOpenSource.kpi.not_connected')
+                  : t('productOpenSource.chart.referrers_empty')}
+              </Text>
+            ) : (
+              <Text size="small">
+                {t('productOpenSource.chart.referrers_value', {
+                  value: format.number(referrersMetric.value),
+                })}
+              </Text>
+            )}
+          </Stack>
+        </Stack>
       </Card>
 
       <Card
@@ -465,6 +513,11 @@ function OneProduct({ product }: { product: Product }) {
             <List label={t('productOpenSource.health.title')}>
               {items.map((finding) => {
                 const matchingDraft = finding.task_id !== null ? draftByTask.get(finding.task_id) : undefined;
+                const findingOutside = findings.outside.filter(
+                  (entry) =>
+                    entry.source.startsWith(`finding ${finding.id}`) ||
+                    entry.source === `finding:${finding.id}`,
+                );
                 return (
                   <ListRow
                     key={finding.id}
@@ -479,7 +532,9 @@ function OneProduct({ product }: { product: Product }) {
                           </Text>
                         ) : null}
                         {finding.pull_request !== null ? (
-                          <Chip state="sea">{`PR #${finding.pull_request.number}`}</Chip>
+                          <Chip state="sea">
+                            {t('productOpenSource.health.pr_number', { number: finding.pull_request.number })}
+                          </Chip>
                         ) : null}
                       </Row>
                     }
@@ -503,7 +558,11 @@ function OneProduct({ product }: { product: Product }) {
                         </Row>
                       ) : undefined
                     }
-                  />
+                  >
+                    {findingOutside.map((entry, idx) => (
+                      <Outside key={`${entry.source}-${idx}`} text={entry} short />
+                    ))}
+                  </ListRow>
                 );
               })}
             </List>
@@ -521,6 +580,8 @@ function OneProduct({ product }: { product: Product }) {
               <Button
                 label={t('productOpenSource.action.add_install')}
                 size="small"
+                disabled={whyNotInstall !== null}
+                reason={whyNotInstall ?? undefined}
                 onPress={() => setShowInstall(true)}
                 anchor="add-install"
               />
@@ -548,6 +609,11 @@ function OneProduct({ product }: { product: Product }) {
                     <List label={t('productOpenSource.lists.curated_heading')}>
                       {items.map((listing) => {
                         const gate = gateLabel(listing.gate, metText, missingText);
+                        const stateWord = lookupOf(listingStateWords, listing.state);
+                        const stateLabel = stateWord !== undefined ? t(stateWord) : listing.state;
+                        const listingOutside = listings.outside.filter((entry) =>
+                          entry.source.startsWith(`venue_listing:${listing.id}#`),
+                        );
                         return (
                           <ListRow
                             key={listing.id}
@@ -556,7 +622,7 @@ function OneProduct({ product }: { product: Product }) {
                             meta={
                               <Stack gap={4}>
                                 <Row wrap gap={6}>
-                                  <Chip state="plain">{listing.state}</Chip>
+                                  <Chip state="plain">{stateLabel}</Chip>
                                   {gate !== null ? <Chip state={gate.tone}>{gate.text}</Chip> : null}
                                   {listing.is_outdated ? (
                                     <Chip state="watch">{t('productOpenSource.lists.outdated')}</Chip>
@@ -579,7 +645,11 @@ function OneProduct({ product }: { product: Product }) {
                                 elsewhere
                               />
                             }
-                          />
+                          >
+                            {listingOutside.map((entry, idx) => (
+                              <Outside key={`${entry.source}-${idx}`} text={entry} short />
+                            ))}
+                          </ListRow>
                         );
                       })}
                     </List>
@@ -603,6 +673,13 @@ function OneProduct({ product }: { product: Product }) {
                     <List label={t('productOpenSource.lists.installs_heading')}>
                       {items.map((inst) => {
                         const gate = gateLabel(inst.gate, metText, missingText);
+                        const stateWord = lookupOf(installStateWords, inst.state);
+                        const stateLabel = stateWord !== undefined ? t(stateWord) : inst.state;
+                        const installOutside = installs.outside.filter(
+                          (entry) =>
+                            entry.source.startsWith(`Install path ${inst.id} `) ||
+                            entry.source.startsWith(`install_path:${inst.id}`),
+                        );
                         return (
                           <ListRow
                             key={inst.id}
@@ -610,7 +687,7 @@ function OneProduct({ product }: { product: Product }) {
                             meta={
                               <Stack gap={4}>
                                 <Row wrap gap={6}>
-                                  <Chip state="plain">{inst.state}</Chip>
+                                  <Chip state="plain">{stateLabel}</Chip>
                                   {gate !== null ? <Chip state={gate.tone}>{gate.text}</Chip> : null}
                                 </Row>
                                 {inst.rule !== null ? (
@@ -625,7 +702,11 @@ function OneProduct({ product }: { product: Product }) {
                                 ) : null}
                               </Stack>
                             }
-                          />
+                          >
+                            {installOutside.map((entry, idx) => (
+                              <Outside key={`${entry.source}-${idx}`} text={entry} short />
+                            ))}
+                          </ListRow>
                         );
                       })}
                     </List>
@@ -692,8 +773,14 @@ function OneProduct({ product }: { product: Product }) {
                     {
                       key: 'state',
                       head: t('productOpenSource.issues.col_state'),
-                      text: (row) => row.state,
-                      cell: (row) => <Chip state="plain">{row.state}</Chip>,
+                      text: (row) => {
+                        const w = lookupOf(taskStateWords, row.state);
+                        return w !== undefined ? t(w) : row.state;
+                      },
+                      cell: (row) => {
+                        const w = lookupOf(taskStateWords, row.state);
+                        return <Chip state="plain">{w !== undefined ? t(w) : row.state}</Chip>;
+                      },
                     },
                     {
                       key: 'next',
@@ -721,6 +808,8 @@ function OneProduct({ product }: { product: Product }) {
                                 label={t('productOpenSource.action.set_labels')}
                                 size="small"
                                 kind="ghost"
+                                disabled={whyNotLabels !== null}
+                                reason={whyNotLabels ?? undefined}
                                 onPress={() => setLabelTask(row)}
                                 anchor={`set-labels-${row.id}`}
                               />

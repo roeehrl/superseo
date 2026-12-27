@@ -15,6 +15,7 @@ import {
   approvalWaitSchema,
   approverRuleSchema,
   mayApproveSchema,
+  openNoticeSchema,
   secondReadingSchema,
   standingRefSchema,
 } from './approval.ts';
@@ -172,9 +173,7 @@ const standingFieldsShown = {
    * The open notice about it that asks a person for something: that it stopped, ends soon or waits for a yes.
    * `notification.snooze` takes its id to leave it until a day. One that is left until a day is open too. Null: none.
    */
-  notice: z
-    .strictObject({ notification_id: idSchema, event: z.string(), urgency: z.enum(['stop', 'needs_you']) })
-    .nullable(),
+  notice: openNoticeSchema.nullable(),
   may_approve: mayApproveSchema.nullable(),
   created_at: timestampSchema,
 };
@@ -409,9 +408,11 @@ export default mainContracts('standing', {
             'paused',
             'rule_read',
             'resumed',
+            'left',
             'ended',
           ]),
           by: actorSchema.nullable(),
+          /** For `left`: the ISO timestamp until when the notice was left. */
           reason: z.string().nullable(),
         }),
       ),

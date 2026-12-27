@@ -1,4 +1,5 @@
 /** Saved cases, draft summary, and observability level cards for Instructions. Chapter 18b section 2.4. */
+import { type ModelTaskKey, modelTasks } from '@superseo/api-contract/manifest/model-tasks';
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
@@ -17,14 +18,20 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import type { DraftSummary, SettingsData } from './shared.ts';
+import {
+  type DraftSummary,
+  observabilityLevelWords,
+  observabilitySubjectWords,
+  type SavedCase,
+  type SettingsData,
+} from './shared.ts';
 
-const { useAct, useGo } = screenHooks('Instructions');
+const { useAct, useForm, useGo } = screenHooks('Instructions');
 
 type ReadLike<Data> = Parameters<typeof Reading<Data>>[0]['read'];
 type ListReadLike<Data> = Parameters<typeof ListReading<Data>>[0]['read'];
 
-const commonTasks = ['drafter.write', 'drafter.brief', 'reviewer.check', 'guard.claims'] as const;
+const allModelTaskKeys: readonly ModelTaskKey[] = modelTasks.map((entry) => entry.key);
 
 export function SavedCasesCard({
   read,
@@ -36,20 +43,73 @@ export function SavedCasesCard({
   neededCases: number;
 }) {
   const { t } = useWords();
-  const save = useAct('instruction.case_save', {
-    refresh: ['instruction.case_list', 'instruction.version_list'],
-  });
   const remove = useAct('instruction.case_remove', {
     refresh: ['instruction.case_list', 'instruction.version_list'],
   });
 
-  const [task, setTask] = useState<string>(tasks[0]?.task ?? commonTasks[0]);
-  const [name, setName] = useState('');
-  const [job, setJob] = useState('');
-  const [answer, setAnswer] = useState('');
-  const [rubric, setRubric] = useState('');
+  const [editingCase, setEditingCase] = useState<SavedCase | null>(null);
+  const [savedName, setSavedName] = useState<string | null>(null);
 
-  const taskOptions = [...new Set([...commonTasks, ...tasks.map((x) => x.task)])];
+  const defaultTask: ModelTaskKey =
+    allModelTaskKeys.find((k) => k === tasks[0]?.task) ?? allModelTaskKeys[0] ?? 'drafter.write';
+
+  const blankInitial = () => ({
+    task: defaultTask,
+    name: '',
+    inputs: {
+      job: '',
+      reference: [] as { name: string; text: string }[],
+      outside: [] as { source: string }[],
+    },
+    expected: { answer: null as string | null, checks: [] as never[], rubric: null as string | null },
+  });
+
+  const form = useForm('instruction.case_save', {
+    record: editingCase?.id ?? 'new',
+    initial: editingCase
+      ? {
+          case_id: editingCase.id,
+          task: editingCase.task,
+          name: editingCase.name,
+          inputs: {
+            job: editingCase.inputs.job,
+            reference: editingCase.inputs.reference,
+            outside: editingCase.inputs.outside.map(({ source }) => ({ source })),
+          },
+          expected: editingCase.expected,
+        }
+      : blankInitial(),
+    refresh: ['instruction.case_list', 'instruction.version_list'],
+    onDone: (data) => {
+      setSavedName(data.name);
+      setEditingCase(null);
+      form.set(blankInitial());
+    },
+  });
+
+  const taskField = form.field('task');
+  const nameField = form.field('name');
+  const inputsField = form.field('inputs');
+  const expectedField = form.field('expected');
+
+  const taskValue: ModelTaskKey = taskField.value ?? defaultTask;
+  const nameValue = nameField.value ?? '';
+  const inputsValue = inputsField.value ?? { job: '', reference: [], outside: [] };
+  const referenceList = inputsValue.reference ?? [];
+  const outsideList = inputsValue.outside ?? [];
+  const expectedValue = expectedField.value ?? { answer: null, checks: [], rubric: null };
+
+  const taskOptions = [...new Set([...allModelTaskKeys, ...tasks.map((x) => x.task)])];
+
+  const loadForEdit = (c: SavedCase) => {
+    setSavedName(null);
+    setEditingCase(c);
+  };
+
+  const cancelEdit = () => {
+    setEditingCase(null);
+    form.set(blankInitial());
+  };
 
   return (
     <Card
@@ -90,16 +150,26 @@ export function SavedCasesCard({
                       </Text>
                     }
                     trail={
-                      <ActButton
-                        act={remove}
-                        input={{ case_id: c.id }}
-                        label={t('instructions.cases.remove_label')}
-                        name={t('instructions.cases.remove', { name: c.name })}
-                        size="small"
-                        kind="ghost"
-                        anchor={`case-remove-${c.id}`}
-                        elsewhere
-                      />
+                      <Row wrap gap={4}>
+                        <Button
+                          label={t('instructions.cases.edit')}
+                          name={t('instructions.cases.edit_named', { name: c.name })}
+                          size="small"
+                          kind="ghost"
+                          anchor={`case-edit-${c.id}`}
+                          onPress={() => loadForEdit(c)}
+                        />
+                        <ActButton
+                          act={remove}
+                          input={{ case_id: c.id }}
+                          label={t('instructions.cases.remove_label')}
+                          name={t('instructions.cases.remove', { name: c.name })}
+                          size="small"
+                          kind="ghost"
+                          anchor={`case-remove-${c.id}`}
+                          elsewhere
+                        />
+                      </Row>
                     }
                   />
                 ))}
@@ -114,57 +184,97 @@ export function SavedCasesCard({
         </ListReading>
 
         <Stack gap={12}>
-          <Text size="small" weight={600}>
-            {t('instructions.cases.new_title')}
-          </Text>
+          <Row wrap gap={8}>
+            <Text size="small" weight={600}>
+              {editingCase ? t('instructions.cases.edit_title') : t('instructions.cases.new_title')}
+            </Text>
+            {editingCase ? (
+              <Button
+                label={t('instructions.cases.cancel_edit')}
+                size="small"
+                kind="ghost"
+                anchor="case-cancel-edit"
+                onPress={cancelEdit}
+              />
+            ) : null}
+          </Row>
           <Row wrap gap={12}>
             <Select
               label={t('instructions.cases.field.task')}
-              value={task}
-              onChange={setTask}
+              value={taskValue}
+              onChange={(next) => {
+                setSavedName(null);
+                taskField.onChange(next as ModelTaskKey);
+              }}
               closeLabel={t('instructions.picker.close')}
               options={taskOptions.map((tk) => ({ value: tk, label: tk }))}
               anchor="case-task"
             />
-            <Field label={t('instructions.cases.field.name')}>
+            <Field label={t('instructions.cases.field.name')} error={nameField.error}>
               <Input
-                value={name}
-                onChange={setName}
+                value={nameValue}
+                onChange={(next) => {
+                  setSavedName(null);
+                  nameField.onChange(next);
+                }}
                 placeholder={t('instructions.cases.field.name_placeholder')}
                 anchor="case-name"
               />
             </Field>
           </Row>
-          <Field label={t('instructions.cases.field.job')}>
-            <Textarea value={job} onChange={setJob} anchor="case-job" />
+          <Field label={t('instructions.cases.field.job')} error={inputsField.error}>
+            <Textarea
+              value={inputsValue.job}
+              onChange={(next) => {
+                setSavedName(null);
+                inputsField.onChange({ ...inputsValue, job: next });
+              }}
+              anchor="case-job"
+            />
           </Field>
-          <Field label={t('instructions.cases.field.answer')}>
-            <Textarea value={answer} onChange={setAnswer} anchor="case-answer" />
+          <Field label={t('instructions.cases.field.answer')} error={expectedField.error}>
+            <Textarea
+              value={expectedValue.answer ?? ''}
+              onChange={(next) => {
+                setSavedName(null);
+                expectedField.onChange({
+                  ...expectedValue,
+                  answer: next.trim() === '' ? null : next,
+                });
+              }}
+              anchor="case-answer"
+            />
           </Field>
           <Field label={t('instructions.cases.field.rubric')}>
-            <Input value={rubric} onChange={setRubric} anchor="case-rubric" />
+            <Input
+              value={expectedValue.rubric ?? ''}
+              onChange={(next) => {
+                setSavedName(null);
+                expectedField.onChange({
+                  ...expectedValue,
+                  rubric: next.trim() === '' ? null : next,
+                });
+              }}
+              anchor="case-rubric"
+            />
           </Field>
+          {referenceList.length > 0 ? (
+            <Text size="small" tone="dim">
+              {t('instructions.cases.field.reference_kept', { count: referenceList.length })}
+            </Text>
+          ) : null}
+          {outsideList.length > 0 ? (
+            <Text size="small" tone="dim">
+              {t('instructions.cases.field.outside_kept', { count: outsideList.length })}
+            </Text>
+          ) : null}
           <ActButton
-            act={save}
-            input={{
-              task: task as (typeof commonTasks)[number],
-              name: name.trim(),
-              inputs: { job: job.trim(), reference: [], outside: [] },
-              expected: {
-                answer: answer.trim() === '' ? null : answer.trim(),
-                checks: [],
-                rubric: rubric.trim() === '' ? null : rubric.trim(),
-              },
-            }}
+            form={form}
             label={t('instructions.cases.save')}
             kind="ink"
-            disabled={name.trim().length === 0 || job.trim().length === 0}
+            disabled={nameValue.trim().length === 0 || inputsValue.job.trim().length === 0}
             anchor="case-save"
-            done={
-              save.now.state === 'ok'
-                ? t('instructions.cases.saved', { name: save.now.data.name })
-                : undefined
-            }
+            done={savedName !== null ? t('instructions.cases.saved', { name: savedName }) : undefined}
           />
         </Stack>
       </Stack>
@@ -238,15 +348,15 @@ export function LevelSubjectsCard({ read }: { read: ReadLike<SettingsData> }) {
             {settings.level.subjects.map((sub) => (
               <ListRow
                 key={sub.subject}
-                title={sub.subject}
+                title={t(observabilitySubjectWords[sub.subject])}
                 meta={
                   <Text size="small" tone="dim">
-                    {t('instructions.level.ceiling', { level: sub.ceiling })}
+                    {t('instructions.level.ceiling', { level: t(observabilityLevelWords[sub.ceiling]) })}
                   </Text>
                 }
                 trail={
                   <Chip state={sub.in_force === 'full' ? 'sea' : 'plain'}>
-                    {t('instructions.level.in_force', { level: sub.in_force })}
+                    {t('instructions.level.in_force', { level: t(observabilityLevelWords[sub.in_force]) })}
                   </Chip>
                 }
               />

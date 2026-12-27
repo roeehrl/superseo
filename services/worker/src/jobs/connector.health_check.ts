@@ -34,13 +34,14 @@ function withCheck(recent: unknown, found: Found, now: Date): CheckDay[] {
     .filter((one) => one.day >= oldest);
   if (found.health === 'unknown') return days;
   const before = days.find((one) => one.day === today) ?? { day: today, checks: 0, failures: [] };
+  const alreadyRecorded = found.health === 'failing' && before.failures.some((one) => one.at === at);
   const failures =
-    found.health === 'failing'
+    found.health === 'failing' && !alreadyRecorded
       ? [...before.failures, { at, what: found.detail ?? 'It does not answer.' }]
       : before.failures;
   return [
     ...days.filter((one) => one.day !== today),
-    { day: today, checks: before.checks + 1, failures },
+    { day: today, checks: before.checks + (alreadyRecorded ? 0 : 1), failures },
   ].sort((a, b) => a.day.localeCompare(b.day));
 }
 
@@ -85,7 +86,7 @@ export default defineJob({
     const after = await read();
     // A credential that was set meanwhile has a check of its own, and this one was not about it.
     if (after === null || after.set_at?.getTime() !== app.set_at?.getTime()) return;
-    const checks = withCheck(after.recent_checks, found, ctx.clock.now());
+    const checks = withCheck(after.recent_checks, found, ctx.now);
     await asMain(ctx, async ({ trx }) => {
       await sql`select app.record_provider_app_check(${app.id}, ${found.health}, ${found.detail},
         ${Math.round(found.took_ms)}::integer, ${JSON.stringify(checks)}::jsonb)`.execute(trx);

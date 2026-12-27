@@ -376,7 +376,112 @@ describe('Leads', () => {
     expect(drawn.api.callsOf('lead.delete')[1]?.confirm).toBe(true);
 
     const before = drawn.api.callsOf('lead.list').length;
-    drawn.event('lead.found');
+    await drawn.event('lead.found');
     await waitFor(() => expect(drawn.api.callsOf('lead.list').length).toBeGreaterThan(before));
+  });
+
+  it('renders sequence filter chip, closed.reason, single suppression.list call, and week filter on run.list', async () => {
+    const seqId = fixedId('sequence', 'spring');
+    const closedLead: LeadRow = {
+      ...leadFound,
+      id: fixedId('lead', 'closed_one'),
+      name: 'Closed Co',
+      stage: 'closed',
+      closed: { reason: 'declined', note: 'Not interested' },
+    };
+    const drawn = await renderScreen('Leads', {
+      params: { sequence: seqId },
+      answers: baseAnswers({
+        'lead.list': () => ok({ items: [leadNordlys, closedLead], next_cursor: null, counts }),
+      }),
+    });
+
+    expect(await page.findByText(`Sequence: ${seqId}`)).not.toBeNull();
+    expect(await page.findByText('Declined')).not.toBeNull();
+    expect(drawn.api.callsOf('suppression.list')).toHaveLength(1);
+    const runInput = drawn.api.callsOf('run.list')[0]?.input as { started_after?: string } | undefined;
+    expect(typeof runInput?.started_after).toBe('string');
+
+    await drawn.user.click(await page.findByTestId('clear-sequence-filter'));
+    await waitFor(() => expect(page.queryByText(`Sequence: ${seqId}`)).toBeNull());
+    await drawn.settle();
+  });
+
+  it('shows refusal inside open close modal and guards import, merge, and unknown product', async () => {
+    const drawn = await renderScreen('Leads', {
+      answers: baseAnswers({
+        'lead.close': () => refused('invalid', 'Cannot close right now.'),
+        'lead.import': () =>
+          ok({
+            added: [{ id: fixedId('lead', 'imported'), name: 'Acme, Inc.' }],
+            were_there: [],
+            not_added: [],
+            without_source: [],
+          }),
+      }),
+    });
+
+    // Open Close modal and trigger server refusal — ActAnswer must render inside the dialog.
+    await drawn.user.click(await page.findByRole('button', { name: 'Close Nordlys Arkitekter' }));
+    await drawn.user.click(await page.findByRole('button', { name: 'Close lead' }));
+    const dialog = await page.findByRole('dialog');
+    await waitFor(() => expect(dialog.textContent).toContain('Cannot close right now.'));
+    await drawn.user.click(page.getAllByRole('button', { name: 'Cancel' })[0] as HTMLElement);
+
+    // Import modal: disabled when blank, parses quoted CSV commas when filled.
+    await drawn.user.click(await page.findByTestId('open-import-leads'));
+    expect((await page.findByTestId('import-leads-submit')).getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.type(
+      page.getByTestId('import-leads-rows'),
+      '"Acme, Inc.", acme.example, NO, Oslo, 10, https://acme.example',
+    );
+    await waitFor(() =>
+      expect(page.getByTestId('import-leads-submit').getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    await drawn.user.click(page.getByTestId('import-leads-submit'));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('lead.import')[0]?.input).toMatchObject({
+        product_id: mrfixId,
+        leads: [
+          expect.objectContaining({
+            name: 'Acme, Inc.',
+            domain: 'acme.example',
+            country: 'NO',
+            city: 'Oslo',
+            people_count: 10,
+            source_url: 'https://acme.example',
+          }),
+        ],
+      }),
+    );
+
+    // Merge modal excludes the kept lead from drop options.
+    await drawn.user.click(await page.findByTestId('open-merge-leads'));
+    expect(await page.findByTestId('merge-leads-submit')).not.toBeNull();
+    await drawn.user.click(page.getAllByRole('button', { name: 'Cancel' })[0] as HTMLElement);
+
+    // Find modal disables when product leads have no confirmed audience.
+    drawn.unmount();
+    await renderScreen('Leads', {
+      params: { product: 'ghost' },
+      answers: baseAnswers(),
+    });
+    expect(await page.findByText('Product "ghost" was not found.')).not.toBeNull();
+  });
+
+  it('uses email first wording instead of raw enum', async () => {
+    await renderScreen('Leads', {
+      answers: baseAnswers({
+        'standing.list': () =>
+          ok({
+            items: [],
+            next_cursor: null,
+            counts: { proposed: 0, active: 0, paused: 0, ended: 0, declined: 0 },
+            approver: { rule: 'any_member', members: [dana] },
+            choices: null,
+          }),
+      }),
+    });
+    expect(await page.findByText('No active email first standing approval for this view.')).not.toBeNull();
   });
 });

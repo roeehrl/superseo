@@ -120,7 +120,7 @@ function Evidence({ item }: { item: FullItem }) {
       {item.evidence.map(({ what, class: kind, date, url, record }, at) => {
         const address = record === null ? null : addressOf(record.kind, record.id);
         return (
-          <Panel key={what} look="well" gap={4} anchor={`evidence-${at + 1}`} label={what}>
+          <Panel key={`${what}-${at}`} look="well" gap={4} anchor={`evidence-${at + 1}`} label={what}>
             <Text size="small">{what}</Text>
             <Row wrap gap={8}>
               <Text size="tiny" tone="faint">

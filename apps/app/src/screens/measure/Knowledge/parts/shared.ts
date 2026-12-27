@@ -84,3 +84,99 @@ export const stateWords = {
   due: 'knowledge.state.due',
   retired: 'knowledge.state.retired',
 } as const;
+
+export const fieldWords = {
+  key: 'knowledge.field.key',
+  kind: 'knowledge.field.kind',
+  title: 'knowledge.field.title',
+  summary: 'knowledge.field.summary',
+  statement: 'knowledge.field.statement',
+  works_when: 'knowledge.field.works_when',
+  fails_when: 'knowledge.field.fails_when',
+  surface: 'knowledge.field.surface',
+  product_types: 'knowledge.field.product_types',
+  also_for: 'knowledge.field.also_for',
+  needs: 'knowledge.field.needs',
+  phase: 'knowledge.field.phase',
+  route: 'knowledge.field.route',
+  text_tier: 'knowledge.field.text_tier',
+  mechanism: 'knowledge.field.mechanism',
+  mechanism_check: 'knowledge.field.mechanism_check',
+  effort_minutes: 'knowledge.field.effort_minutes',
+  lead_time_days: 'knowledge.field.lead_time_days',
+  gates: 'knowledge.field.gates',
+  evidence_strength: 'knowledge.field.evidence_strength',
+  confidence: 'knowledge.field.confidence',
+  verify_every_days: 'knowledge.field.verify_every_days',
+  effective_on: 'knowledge.field.effective_on',
+  sources: 'knowledge.field.sources',
+} as const;
+
+export function fieldWordKey(field: string) {
+  switch (field) {
+    case 'key':
+      return fieldWords.key;
+    case 'kind':
+      return fieldWords.kind;
+    case 'title':
+      return fieldWords.title;
+    case 'summary':
+      return fieldWords.summary;
+    case 'statement':
+      return fieldWords.statement;
+    case 'works_when':
+      return fieldWords.works_when;
+    case 'fails_when':
+      return fieldWords.fails_when;
+    case 'surface':
+      return fieldWords.surface;
+    case 'product_types':
+      return fieldWords.product_types;
+    case 'also_for':
+      return fieldWords.also_for;
+    case 'needs':
+      return fieldWords.needs;
+    case 'phase':
+      return fieldWords.phase;
+    case 'route':
+      return fieldWords.route;
+    case 'text_tier':
+      return fieldWords.text_tier;
+    case 'mechanism':
+      return fieldWords.mechanism;
+    case 'mechanism_check':
+      return fieldWords.mechanism_check;
+    case 'effort_minutes':
+      return fieldWords.effort_minutes;
+    case 'lead_time_days':
+      return fieldWords.lead_time_days;
+    case 'gates':
+      return fieldWords.gates;
+    case 'evidence_strength':
+      return fieldWords.evidence_strength;
+    case 'confidence':
+      return fieldWords.confidence;
+    case 'verify_every_days':
+      return fieldWords.verify_every_days;
+    case 'effective_on':
+      return fieldWords.effective_on;
+    case 'sources':
+      return fieldWords.sources;
+    default:
+      return null;
+  }
+}
+
+export const useStateWords = {
+  proposed: 'knowledge.use_state.proposed',
+  accepted: 'knowledge.use_state.accepted',
+  running: 'knowledge.use_state.running',
+  done: 'knowledge.use_state.done',
+  disputed: 'knowledge.use_state.disputed',
+  withdrawn: 'knowledge.use_state.withdrawn',
+  applied: 'knowledge.use_state.applied',
+  waiting_review: 'knowledge.use_state.waiting_review',
+  rejected: 'knowledge.use_state.rejected',
+  rolled_back: 'knowledge.use_state.rolled_back',
+  expired: 'knowledge.use_state.expired',
+} as const;

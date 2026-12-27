@@ -2,7 +2,16 @@ import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { sampleShareSchema } from '@superseo/api-contract/ops/main/sample';
 import { installPathSchema, pullRequestSchema, trialSchema } from '@superseo/api-contract/ops/main/source';
-import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  refused,
+  stuck,
+} from '@superseo/screens/testing';
 import { fireEvent, screen as page, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
@@ -10,8 +19,14 @@ import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
 const hopsesh = fixedId('product', 'hopsesh');
 const pathId = fixedId('install_path', 'brew');
+const pathId2 = fixedId('install_path', 'npm');
 const trialId = fixedId('trial', '1');
+const trialStoppedId = fixedId('trial', '2');
+const trialFailedId = fixedId('trial', '3');
+const trialRunningId = fixedId('trial', '4');
+const trialQueuedId = fixedId('trial', '5');
 const prId = fixedId('placement', 'pr1');
+const transcriptId = fixedId('file', 'transcript1');
 
 const hopseshRow = record(productRowSchema, {
   id: hopsesh,
@@ -41,6 +56,27 @@ const answers: Answers<'main'> = {
               systems: [{ system: 'macos-arm64', result: 'passed' }],
             },
           }),
+          rule: 'Requires signed release tags.',
+          gate: {
+            says: 'Needs 100 GitHub stars.',
+            state: 'blocked_on',
+            opens_on: null,
+            needs: '100 GitHub stars',
+          },
+        },
+        {
+          ...record(installPathSchema, {
+            id: pathId2,
+            product_id: hopsesh,
+            kind: 'npm',
+            name: 'hopsesh-cli',
+            install_line: 'npm install -g hopsesh-cli',
+            state: 'gate_not_met',
+            last_test: {
+              at: '2027-01-12T07:00:00.000Z',
+              systems: [{ system: 'linux-x64', result: 'failed' }],
+            },
+          }),
           rule: null,
           gate: null,
         },
@@ -60,13 +96,38 @@ const answers: Answers<'main'> = {
           cost_micros: 450_000,
         }),
         record(trialSchema, {
-          id: fixedId('trial', '2'),
+          id: trialStoppedId,
           product_id: hopsesh,
           agent: 'codex',
           state: 'finished',
           result: 'stopped',
           stopped_at: 'Missing auth flag in docs',
           cost_micros: 520_000,
+        }),
+        record(trialSchema, {
+          id: trialFailedId,
+          product_id: hopsesh,
+          agent: 'cursor',
+          state: 'failed',
+          result: null,
+          failed_reason: 'Sandbox container crashed',
+          cost_micros: 120_000,
+        }),
+        record(trialSchema, {
+          id: trialRunningId,
+          product_id: hopsesh,
+          agent: 'claude-code',
+          state: 'running',
+          result: null,
+          cost_micros: 0,
+        }),
+        record(trialSchema, {
+          id: trialQueuedId,
+          product_id: hopsesh,
+          agent: 'codex',
+          state: 'queued',
+          result: null,
+          cost_micros: 0,
         }),
       ],
       next_cursor: null,
@@ -121,15 +182,74 @@ describe('AgentReadiness', () => {
     answers,
   });
 
-  it('shows trial pass count, install paths, and pull requests', async () => {
+  it('shows trial pass count across all pages, translated labels, unique step anchors, rules, gates, and failed vs stopped distinction', async () => {
     await renderScreen('AgentReadiness', { params: { product: 'hopsesh' }, answers });
     expect(await page.findByRole('heading', { level: 1, name: /1 of 2 coding agents/i })).toBeTruthy();
     expect(page.getByText('codonic/tap/hopsesh')).toBeTruthy();
+    expect(page.getByText('Homebrew tap')).toBeTruthy();
+    expect(page.getByText('Gate not met')).toBeTruthy();
+    expect(page.getByText('Requires signed release tags.')).toBeTruthy();
+    expect(page.getByText('Waiting on: 100 GitHub stars')).toBeTruthy();
+    expect(page.getByTestId(`step-${pathId}-1`)).toBeTruthy();
+    expect(page.getByTestId(`step-${pathId2}-1`)).toBeTruthy();
+    // Distinct failed vs stopped vs running vs queued states
     expect(page.getByText('Missing auth flag in docs')).toBeTruthy();
+    expect(page.getByText('Sandbox container crashed')).toBeTruthy();
+    expect(page.getByText('Failed (platform)')).toBeTruthy();
+    expect(page.getByText('Running')).toBeTruthy();
+    expect(page.getByText('Queued')).toBeTruthy();
     expect(page.getByText('Document auth flag in README')).toBeTruthy();
+    expect(page.getByText('Open')).toBeTruthy();
   });
 
-  it('opens trial drawer on click and shows details', async () => {
+  it('fetches subsequent trial pages via useEveryPage before showing headline count', async () => {
+    let pageCalls = 0;
+    const drawn = await renderScreen('AgentReadiness', {
+      params: { product: 'hopsesh' },
+      answers: {
+        ...answers,
+        'source.trial_list': () => {
+          pageCalls += 1;
+          if (pageCalls === 1) {
+            return ok(
+              sample('source.trial_list', {
+                items: [
+                  record(trialSchema, {
+                    id: trialId,
+                    product_id: hopsesh,
+                    agent: 'claude-code',
+                    state: 'finished',
+                    result: 'succeeded',
+                    cost_micros: 450_000,
+                  }),
+                ],
+                next_cursor: 'page-2',
+              }),
+            );
+          }
+          return ok(
+            sample('source.trial_list', {
+              items: [
+                record(trialSchema, {
+                  id: trialStoppedId,
+                  product_id: hopsesh,
+                  agent: 'codex',
+                  state: 'finished',
+                  result: 'stopped',
+                  cost_micros: 520_000,
+                }),
+              ],
+              next_cursor: null,
+            }),
+          );
+        },
+      },
+    });
+    expect(await page.findByRole('heading', { level: 1, name: /1 of 2 coding agents/i })).toBeTruthy();
+    expect(drawn.api.callsOf('source.trial_list').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('opens trial drawer with model, instruction, check_command, transcript_file_id, and withheld LevelPlaceholder', async () => {
     const drawn = await renderScreen('AgentReadiness', {
       params: { product: 'hopsesh' },
       answers: {
@@ -139,10 +259,17 @@ describe('AgentReadiness', () => {
             id: trialId,
             product_id: hopsesh,
             agent: 'claude-code',
+            model: 'claude-sonnet-4',
+            instruction: 'Install hopsesh using public docs only.',
+            check_command: 'hopsesh --version',
+            transcript_file_id: transcriptId,
             state: 'finished',
             result: 'succeeded',
             cost_micros: 450_000,
           }),
+          {
+            placeholder: [{ subject: 'run_trace', level_needed: 'read' }],
+          },
         ),
       },
     });
@@ -151,14 +278,110 @@ describe('AgentReadiness', () => {
       expect(drawn.api.callsOf('source.trial_get')).toHaveLength(1);
     });
     expect(await page.findByTestId('trial-drawer')).toBeTruthy();
+    expect(page.getByText('claude-sonnet-4')).toBeTruthy();
+    expect(page.getByText('Install hopsesh using public docs only.')).toBeTruthy();
+    expect(page.getByText('hopsesh --version')).toBeTruthy();
+    expect(page.getByText(transcriptId)).toBeTruthy();
+    expect(page.getByTestId('hidden-run_trace')).toBeTruthy();
   });
 
-  it('handles loading state', async () => {
+  it('omits empty check_command on source.trial_start and requires DANGER confirm before sending confirm: true', async () => {
+    let calls = 0;
+    const drawn = await renderScreen('AgentReadiness', {
+      params: { product: 'hopsesh' },
+      answers: {
+        ...answers,
+        'source.trial_start': () => {
+          calls += 1;
+          if (calls === 1) return needsConfirm('Start coding-agent trial', 2_000_000);
+          return ok(
+            record(trialSchema, {
+              id: fixedId('trial', 'new'),
+              product_id: hopsesh,
+              agent: 'claude-code',
+              state: 'queued',
+            }),
+          );
+        },
+      },
+    });
+    fireEvent.click(await page.findByTestId('start-trial'));
+    fireEvent.click(await page.findByTestId('submit-trial'));
+    await waitFor(() => {
+      expect(page.getByTestId('confirm-yes')).toBeTruthy();
+    });
+    const first = drawn.api.callsOf('source.trial_start')[0];
+    expect(first?.confirm).not.toBeTruthy();
+    expect(first?.input).toEqual({
+      product_id: hopsesh,
+      agent: 'claude-code',
+      kind: 'install',
+    });
+    fireEvent.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.trial_start')).toHaveLength(2);
+    });
+    expect(drawn.api.callsOf('source.trial_start')[1]?.confirm).toBe(true);
+    expect(await page.findByText('Agent test queued.')).toBeTruthy();
+  });
+
+  it('saves a new install path via source.install_save', async () => {
+    const drawn = await renderScreen('AgentReadiness', {
+      params: { product: 'hopsesh' },
+      answers: {
+        ...answers,
+        'source.install_save': ok(
+          record(installPathSchema, {
+            id: fixedId('install_path', 'new'),
+            product_id: hopsesh,
+            kind: 'homebrew_tap',
+            name: 'codonic/tap/new',
+            install_line: 'brew install codonic/tap/new',
+            check_command: 'hopsesh --version',
+          }),
+        ),
+      },
+    });
+    fireEvent.click(await page.findByTestId('add-install-path'));
+    fireEvent.change(await page.findByTestId('path-name'), { target: { value: 'codonic/tap/new' } });
+    fireEvent.change(page.getByTestId('path-line'), { target: { value: 'brew install codonic/tap/new' } });
+    fireEvent.change(page.getByTestId('path-check'), { target: { value: 'hopsesh --version' } });
+    fireEvent.click(page.getByTestId('save-path'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.install_save')).toHaveLength(1);
+    });
+    expect(drawn.api.callsOf('source.install_save')[0]?.input).toEqual({
+      product_id: hopsesh,
+      kind: 'homebrew_tap',
+      name: 'codonic/tap/new',
+      install_line: 'brew install codonic/tap/new',
+      check_command: 'hopsesh --version',
+    });
+    expect(await page.findByText('Install path saved.')).toBeTruthy();
+  });
+
+  it('handles loading state without fake zero counts', async () => {
     await renderScreen('AgentReadiness', {
       params: { product: 'hopsesh' },
-      answers: { ...answers, 'source.install_list': stuck },
+      answers: { ...answers, 'source.install_list': stuck, 'source.trial_list': stuck },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(
+      await page.findByRole('heading', { level: 1, name: /Whether a coding agent can install hopsesh/i }),
+    ).toBeTruthy();
+    expect(page.queryByText(/0 of 0/i)).toBeNull();
+  });
+
+  it('handles part state on paginated list', async () => {
+    await renderScreen('AgentReadiness', {
+      params: { product: 'hopsesh' },
+      answers: {
+        ...answers,
+        'source.install_list': ok(sample('source.install_list', { items: [], next_cursor: null }), {
+          part: { n: 1, of: 2, narrow: 'Filter by state.' },
+        }),
+      },
+    });
+    expect(await page.findByTestId('part')).toBeTruthy();
   });
 
   it('handles empty state', async () => {
@@ -180,19 +403,39 @@ describe('AgentReadiness', () => {
     expect(await page.findByText('Paths unavailable.')).toBeTruthy();
   });
 
-  it('handles broken state', async () => {
+  it('handles broken state with fault UI', async () => {
     await renderScreen('AgentReadiness', {
       params: { product: 'hopsesh' },
       answers: { ...answers, 'source.install_list': broken },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(await page.findByTestId('fault')).toBeTruthy();
+    expect(page.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
-  it('handles offline state', async () => {
+  it('handles could not refresh keeping last reading', async () => {
+    const drawn = await renderScreen('AgentReadiness', { params: { product: 'hopsesh' }, answers });
+    expect(await page.findByText('codonic/tap/hopsesh')).toBeTruthy();
+    drawn.api.answer({ 'source.install_list': broken });
+    await drawn.event('run.finished', { kind: 'agent_runs', id: trialId });
+    expect(await page.findByTestId('not-refreshed')).toBeTruthy();
+    expect(page.getByText('codonic/tap/hopsesh')).toBeTruthy();
+  });
+
+  it('handles offline state showing fault UI', async () => {
     await renderScreen('AgentReadiness', {
       params: { product: 'hopsesh' },
       answers: { ...answers, 'source.install_list': away },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(await page.findByTestId('fault')).toBeTruthy();
+  });
+
+  it('refetches trials on run.* event', async () => {
+    const drawn = await renderScreen('AgentReadiness', { params: { product: 'hopsesh' }, answers });
+    await page.findByText('codonic/tap/hopsesh');
+    const before = drawn.api.callsOf('source.trial_list').length;
+    await drawn.event('run.finished', { kind: 'agent_runs', id: trialId });
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.trial_list').length).toBeGreaterThan(before);
+    });
   });
 });

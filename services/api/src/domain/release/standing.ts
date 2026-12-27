@@ -460,7 +460,7 @@ const recheck = (desk: Desk, id: string) =>
   desk.call.enqueue({
     kind: 'release.recheck',
     payload: { standing_approval_id: id },
-    key: `recheck:${id}`,
+    key: `release.recheck:${id}`,
   });
 
 /**

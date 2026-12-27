@@ -1,14 +1,11 @@
 /** Main path end-to-end flow for Agents, Runs, RunDetail, and Diagrams against the real API and sample world. */
-import { sampleIds } from '@superseo/testing/world/sample';
-import { endsWell, expect, test } from './support/index.ts';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
+import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });
 
-test('opens Agents, Runs, RunDetail, and Diagrams with sample records', async ({ page, platform }) => {
-  await platform.signIn('dana');
-
-  // Agents: live map, hierarchy, pause controls, and selected agent panel
-  await page.goto('/agents');
+test('opens Agents, Runs, RunDetail, and Diagrams with sample records', async ({ open, platform }) => {
+  const page = await open(people.dana, { at: '/agents' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByTestId('agent-tree-card')).toBeVisible();
   await expect(page.getByTestId(`agent-${sampleIds.agents.orchestrator}`)).toBeVisible();
@@ -39,5 +36,5 @@ test('opens Agents, Runs, RunDetail, and Diagrams with sample records', async ({
   await expect(page.getByTestId('agents-map-card')).toBeVisible();
   await expect(page.getByTestId('agent-call-card')).toBeVisible();
 
-  await endsWell(platform);
+  await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [] });
 });

@@ -291,18 +291,18 @@ async function catchUp(ctx: JobContext, box: Mailbox): Promise<string> {
   const { history_id } = await askGmail(ctx, box, 'mailbox', {}, pointShape);
   await readOpenThreads(ctx, box);
   const since = new Date((box.last_synced_at ?? box.created_at).getTime() - overlapMs).toISOString();
-  let page: string | null = null;
+  let cursor: string | null = null;
   do {
-    const found: { messages: NewMail[]; next: string | null } = await askGmail(
+    const found: { messages: NewMail[]; next_cursor: string | null } = await askGmail(
       ctx,
       box,
       'received',
-      { since, page },
+      { since, cursor },
       receivedShape,
     );
     await readNew(ctx, box, found.messages);
-    page = found.next;
-  } while (page !== null);
+    cursor = found.next_cursor;
+  } while (cursor !== null);
   return history_id;
 }
 

@@ -9,7 +9,7 @@
 
 import { collector } from '@superseo/api-contract/manifest/collectors';
 import { isConnectorError } from '@superseo/connectors';
-import { addDays, localTime } from '../api.ts';
+import { addDays } from '../api.ts';
 import { type CollectorRun, collectNumbers } from '../collecting/index.ts';
 import {
   chromeMetrics,
@@ -35,15 +35,6 @@ const keptDays = Number(expires_after_days);
 
 const subjectOf = ({ source }: CollectorRun): Subject => ({ dimension: 'item', name: source.target });
 
-/** The days that were open at the last good run are read again, also when none followed for a while. */
-function daysOf({ days: { to }, source }: CollectorRun): { from: string; to: string } {
-  const oldest = addDays(to, 1 - keptDays);
-  if (source.last_ok_at === null) return { from: oldest, to };
-  const open = addDays(localTime(source.last_ok_at, zone).date, -openDays);
-  const [, from = oldest] = [open, oldest].sort();
-  return { from, to };
-}
-
 interface Answer {
   readonly splits: readonly ReadSplit[];
   readonly status: Status;
@@ -55,7 +46,9 @@ export default collectNumbers<Answer>({
   zone,
   async read(run) {
     const item_id = run.source.target;
-    const about = { item_id, ...daysOf(run) };
+    const oldest = addDays(run.days.to, 1 - keptDays);
+    const from = run.days.from === null || run.days.from < oldest ? oldest : run.days.from;
+    const about = { item_id, from, to: run.days.to };
     const splits: ReadSplit[] = [{ dimension: null, found: await run.ask('metrics', about, metricsShape) }];
     for (const dimension of dimensions) {
       try {
@@ -74,7 +67,7 @@ export default collectNumbers<Answer>({
     return { splits, status, kept };
   },
   points: ({ splits, kept }, run) =>
-    chromePoints(subjectOf(run), splits, kept, (day) => day > addDays(run.days.to, -openDays)),
+    chromePoints(subjectOf(run), splits, kept, (day) => day >= addDays(run.days.to, -openDays)),
   async also(call, { status }, run) {
     await putSettings(call, run.source.id, { status });
     await keepStoreFinding(call, run, 'chrome_web_store', standingOf(status));

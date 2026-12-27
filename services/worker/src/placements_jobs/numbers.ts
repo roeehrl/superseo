@@ -14,13 +14,21 @@ export const reactionsOf = (placement: string, numbers: Numbers): Omit<Point, 'd
 /** They are as read, so the day is that of the reading. */
 export async function writeNumbers(
   call: PortCall<Trx>,
-  { product_id }: { readonly product_id: string | null },
+  source: {
+    readonly product_id: string | null;
+    readonly kind: 'collect.post_numbers' | 'placement.check_live';
+    readonly provider: string;
+  },
   points: readonly Omit<Point, 'day'>[],
 ): Promise<void> {
   if (points.length === 0) return;
   const day = call.clock.now().toISOString().slice(0, 10);
-  // The metric has this collector in the manifest, whichever job reads it.
-  const from = { product_id, kind: 'placement.check_live', time_zone: 'UTC' } as const;
+  const from = {
+    product_id: source.product_id,
+    kind: source.kind,
+    provider: source.provider,
+    time_zone: 'UTC',
+  };
   await writePoints(
     call,
     from,

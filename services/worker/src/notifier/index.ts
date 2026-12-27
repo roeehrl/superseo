@@ -5,15 +5,19 @@
  *   consumer.ts            events become notices, and the record's own event ends them
  *   ../jobs/notify.*.ts    what is due is sent, nudged, passed on and put into a digest
  */
+import { busOf, channels } from '@superseo/api/hub';
+import type { Clock } from '@superseo/api-contract/primitives';
+import type { Redis } from 'ioredis';
 import type { EventConsumer } from '../api.ts';
 import type { Services } from '../context.ts';
-import { createResendMailer } from './api.ts';
+import { type CommsTracker, type PushService, processCommsTracker } from '../health/comms.ts';
+import { createResendMailer, type Mailer } from './api.ts';
 import { digest } from './digest.ts';
 import { createNoticeConsumer } from './notices.ts';
 import { nudge } from './nudge.ts';
 import type { NotifierParts, PlatformAlerts } from './parts.ts';
 import { createExpoPush } from './push/expo.ts';
-import { createPush } from './push/port.ts';
+import { createPush, type PushOutcome, type PushPort } from './push/port.ts';
 import { createWebPush } from './push/web.ts';
 import { settle } from './reached.ts';
 import { readReceipts, type SendAsked, send, sendTest } from './send.ts';
@@ -63,6 +67,79 @@ export type NotifierServices = Pick<
   'app' | 'system' | 'clock' | 'ids' | 'log' | 'jobs' | 'ports' | 'config' | 'fetch'
 >;
 
+export function trackMailer(
+  mailer: Mailer,
+  clock: Pick<Clock, 'now'>,
+  tracker: CommsTracker = processCommsTracker,
+): Mailer {
+  return {
+    async send(mail) {
+      try {
+        const sent = await mailer.send(mail);
+        tracker.recordMailSent(sent.message_id, clock.now());
+        return sent;
+      } catch (error) {
+        tracker.recordMailAttempt(false, clock.now());
+        throw error;
+      }
+    },
+  };
+}
+
+const sendSucceeded = (outcomes: readonly PushOutcome[]) =>
+  outcomes.some((outcome) => outcome.state === 'sent' || outcome.state === 'refused');
+
+export function trackPushService(
+  service: PushService,
+  port: Pick<PushPort, 'send'>,
+  clock: Pick<Clock, 'now'>,
+  tracker: CommsTracker = processCommsTracker,
+): Pick<PushPort, 'send'> {
+  return {
+    async send(devices, message) {
+      try {
+        const outcomes = await port.send(devices, message);
+        if (devices.length > 0) tracker.recordPushAttempt(service, sendSucceeded(outcomes), clock.now());
+        return outcomes;
+      } catch (error) {
+        tracker.recordPushAttempt(service, false, clock.now());
+        throw error;
+      }
+    },
+  };
+}
+
+export function trackExpoPush(
+  port: PushPort,
+  clock: Pick<Clock, 'now'>,
+  tracker: CommsTracker = processCommsTracker,
+): PushPort {
+  const tracked = trackPushService('expo', port, clock, tracker);
+  return {
+    send: tracked.send,
+    async receipts(tickets) {
+      try {
+        const found = await port.receipts(tickets);
+        if (tickets.length > 0) tracker.recordPushAttempt('expo', true, clock.now());
+        return found;
+      } catch (error) {
+        tracker.recordPushAttempt('expo', false, clock.now());
+        throw error;
+      }
+    },
+  };
+}
+
+/** Subscribes to Resend webhook delivery reports published by the API process. */
+export function listenMailReports(
+  redis: Redis,
+  tracker: CommsTracker = processCommsTracker,
+): Promise<() => void> {
+  return busOf(redis).subscribe(channels.mailReported(), (messageId) => {
+    if (messageId !== null && messageId !== '') tracker.recordMailReported(messageId);
+  });
+}
+
 function build(services: NotifierServices): Notifier {
   const { app, system, clock, ids, log, jobs, ports, config, fetch } = services;
   const { values } = config.api;
@@ -76,16 +153,23 @@ function build(services: NotifierServices): Notifier {
     log,
     jobs,
     machines: ports.machines,
-    mailer: createResendMailer({ key: config.api.secret('MAIL_KEY_FILE'), from: values.MAIL_FROM, fetch }),
+    mailer: trackMailer(
+      createResendMailer({ key: config.api.secret('MAIL_KEY_FILE'), from: values.MAIL_FROM, fetch }),
+      clock,
+    ),
     push: createPush({
-      expo: createExpoPush({ token: config.secret('PUSH_TOKEN_FILE'), fetch }),
-      web: createWebPush({
-        publicKey: values.WEBPUSH_PUBLIC_KEY,
-        privateKey: config.secret('WEBPUSH_PRIVATE_KEY_FILE'),
-        subject: config.api.appOrigin,
-        fetch,
+      expo: trackExpoPush(createExpoPush({ token: config.secret('PUSH_TOKEN_FILE'), fetch }), clock),
+      web: trackPushService(
+        'web',
+        createWebPush({
+          publicKey: values.WEBPUSH_PUBLIC_KEY,
+          privateKey: config.secret('WEBPUSH_PRIVATE_KEY_FILE'),
+          subject: config.api.appOrigin,
+          fetch,
+          clock,
+        }),
         clock,
-      }),
+      ),
     }),
     alerts: alertsIn(log),
     appOrigin: config.api.appOrigin,

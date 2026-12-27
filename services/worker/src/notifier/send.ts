@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Devices, Trx } from '@superseo/db';
 import type { Selectable } from 'kysely';
+import { processCommsTracker } from '../health/comms.ts';
 import { isWorthRetry } from './api.ts';
 import {
   addressFails,
@@ -319,6 +320,7 @@ async function removeDevices(
   await asPerson(parts, identityId, (trx) =>
     trx.deleteFrom('devices').where('identity_id', '=', identityId).where('id', 'in', ids).execute(),
   );
+  processCommsTracker.recordPushTokenRefused(ids.length, parts.clock.now());
   parts.log.warn({ devices: ids.length }, 'A push service refused a device, and it was removed');
 }
 
@@ -352,6 +354,10 @@ async function pushTo(
   return answered;
 }
 
+/**
+ * Push delivery is at-least-once because push services take no provider idempotency key; a retry after a DB
+ * mark failure relies on the shared `tag` for UI collapse on the device.
+ */
 async function sendPush(parts: NotifierParts, orgId: string, ready: Ready): Promise<Date | null> {
   const { person, push, due } = ready;
   const [first] = due;

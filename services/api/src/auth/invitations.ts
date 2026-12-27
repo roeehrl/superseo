@@ -3,7 +3,7 @@
  * customer.invite, the mail leaves from the job `notify.system_mail`, and the invited person accepts under
  * their own session.
  */
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import type { MainRole } from '@superseo/api-contract/manifest/access';
 import { refuse } from '@superseo/api-contract/ops';
 import type { Clock } from '@superseo/api-contract/primitives';
@@ -141,30 +141,49 @@ export interface MailParts {
   /** APP_ORIGIN and ADMIN_ORIGIN. */
   readonly appOrigin: string;
   readonly adminOrigin: string;
+  /** Server secret used to derive a retry-stable invitation token per `(invitationId, sent_at, expires_at)`. */
+  readonly tokenSecret?: string;
 }
 
 /**
  * For the job `notify.system_mail`. Makes the token, so that it is in the mail alone and in no queue, and
- * sends the invitation. False: it is not open any more. A throw is tried again unless `isWorthRetry` of
- * ./mail/mailer.ts says no.
+ * sends the invitation. Retries for the same send (`sent_at`, `expires_at`) derive the same token and
+ * idempotency key when `tokenSecret` is given. False: it is not open any more. A throw is tried again unless
+ * `isWorthRetry` of ./mail/mailer.ts says no.
  */
 export async function sendInvitation(
   parts: MailParts,
   about: { orgId: string; invitationId: string },
 ): Promise<boolean> {
-  const { database, mailer, clock } = parts;
-  const token = newToken();
+  const { database, mailer, clock, tokenSecret } = parts;
   const found = await database.transaction({ kind: 'job', app: 'app', orgId: about.orgId }, async (trx) => {
-    const row = await trx
-      .updateTable('invitations')
-      .set({ token_hash: hashToken(token) })
+    const existing = await trx
+      .selectFrom('invitations')
+      .select(['email', 'role', 'sent_at', 'expires_at', 'invited_by', 'token_hash'])
       .where('id', '=', about.invitationId)
       .where('org_id', '=', about.orgId)
       .where('state', '=', 'open')
       .where('expires_at', '>', clock.now())
-      .returning(['email', 'role', 'expires_at', 'invited_by'])
+      .forUpdate()
       .executeTakeFirst();
-    if (row === undefined) return undefined;
+    if (existing === undefined) return undefined;
+    const token =
+      tokenSecret === undefined
+        ? newToken()
+        : createHmac('sha256', tokenSecret)
+            .update(
+              `invitation:${about.orgId}:${about.invitationId}:${existing.sent_at.toISOString()}:${existing.expires_at.toISOString()}`,
+            )
+            .digest('base64url');
+    const tokenHash = hashToken(token);
+    if (!existing.token_hash.equals(tokenHash)) {
+      await trx
+        .updateTable('invitations')
+        .set({ token_hash: tokenHash })
+        .where('id', '=', about.invitationId)
+        .where('org_id', '=', about.orgId)
+        .execute();
+    }
     const { name: organization } = await trx
       .selectFrom('organizations')
       .select('name')
@@ -172,20 +191,26 @@ export async function sendInvitation(
       .executeTakeFirstOrThrow();
     const people = await sql<{ membership_id: string; name: string; email: string }>`
       select membership_id, name, email from app.people_of_org()`.execute(trx);
-    const by = people.rows.find(({ membership_id }) => membership_id === row.invited_by);
-    return { ...row, organization, by: by === undefined ? null : by.name || by.email };
+    const by = people.rows.find(({ membership_id }) => membership_id === existing.invited_by);
+    return {
+      ...existing,
+      token,
+      tokenHash,
+      organization,
+      by: by === undefined ? null : by.name || by.email,
+    };
   });
   if (found === undefined) return false;
   await mailer.send(
     invitationMail({
       to: found.email,
-      url: invitationPage(parts.appOrigin, token),
+      url: invitationPage(parts.appOrigin, found.token),
       organization: found.organization,
       invitedBy: found.by,
       role: found.role,
       expiresAt: found.expires_at,
-      // Each token is a mail of its own.
-      key: `invitation-${hashToken(token).toString('hex')}`,
+      // Same token hash on retries for the same invitation send so Resend deduplicates.
+      key: `invitation-${found.tokenHash.toString('hex')}`,
     }),
   );
   return true;

@@ -1,7 +1,8 @@
 /** Shadow run hero card and start-shadow modal (route & playbook). Chapter 18b section 5.10. */
 import { modelTaskSchema } from '@superseo/api-contract/manifest/model-tasks';
 import { ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { useReaches } from '@superseo/screens/data';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -28,7 +29,9 @@ import { Chart } from '@superseo/ui/charts';
 import { useState } from 'react';
 import {
   betterWords,
+  candidateKindWords,
   howEndedWords,
+  outcomeWords,
   type PlaybookType,
   playbookTypes,
   playbookWords,
@@ -39,10 +42,19 @@ import {
   verdictWords,
 } from './evals.ts';
 
+const isPositiveInt = (raw: string): boolean => /^\d+$/.test(raw) && Number.parseInt(raw, 10) > 0;
+const isShareInRange = (raw: string): boolean => {
+  if (!/^\d+(\.\d+)?$/.test(raw)) return false;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) && n >= 0.001 && n <= 1;
+};
+
 const { useRead, useAct, useGo, useParams } = screenHooks('AdminEvaluations');
 
 function ShadowBody({ data }: { data: ShadowRun }) {
   const { t, format } = useWords();
+  const { words } = useEngine();
+  const isOwner = useReaches('owner');
   const go = useGo();
   const { width } = useTheme();
   const [overrideReason, setOverrideReason] = useState('');
@@ -57,8 +69,9 @@ function ShadowBody({ data }: { data: ShadowRun }) {
 
   const candidateVersion = candidate.route?.version ?? null;
   const promoteBlocked = promotion !== null && !promotion.is_met;
-  const canOverride =
-    promotion?.missing.every((m) => m.can_be_overridden) === true && overrideReason.trim().length > 0;
+  const overrideAllowed = promotion?.missing.every((m) => m.can_be_overridden) === true;
+  const canOverride = isOwner && overrideAllowed && overrideReason.trim().length > 0;
+  const ownerReason = words('refused.role', { role: words.role('owner') });
 
   const chartValues = data.by_day.map((point) => ({
     x: new Date(`${point.day}T00:00:00Z`).getTime(),
@@ -107,11 +120,18 @@ function ShadowBody({ data }: { data: ShadowRun }) {
     {
       key: 'outcome',
       head: t('adminEvaluations.shadow.col_outcome'),
-      cell: (row) => (
-        <Text size="small" face="mono">
-          {row.candidate_outcome ?? t('adminEvaluations.shadow.no_value')}
-        </Text>
-      ),
+      cell: (row) => {
+        const key = row.candidate_outcome;
+        const word =
+          key !== null && Object.hasOwn(outcomeWords, key)
+            ? outcomeWords[key as keyof typeof outcomeWords]
+            : undefined;
+        return (
+          <Text size="small">
+            {key === null ? t('adminEvaluations.shadow.no_value') : word === undefined ? key : t(word)}
+          </Text>
+        );
+      },
     },
     {
       key: 'diff',
@@ -196,7 +216,9 @@ function ShadowBody({ data }: { data: ShadowRun }) {
           items={[
             {
               key: 'sides',
-              term: t('adminEvaluations.shadow.candidate_side', { kind: candidate.kind }),
+              term: t('adminEvaluations.shadow.candidate_side', {
+                kind: t(candidateKindWords[candidate.kind]),
+              }),
               value: `${
                 live === null
                   ? t('adminEvaluations.shadow.no_value')
@@ -308,17 +330,27 @@ function ShadowBody({ data }: { data: ShadowRun }) {
               done={t('adminEvaluations.shadow.stop_route_done')}
             />
           ) : null}
-          {candidate.kind === 'route' && candidateVersion !== null ? (
+          {candidate.kind === 'route' && candidateVersion !== null && candidate.route?.state !== 'active' ? (
             <>
-              <Field label={t('adminEvaluations.shadow.promote_override')}>
-                <Input value={overrideReason} anchor="shadow-override-reason" onChange={setOverrideReason} />
+              <Field
+                label={t('adminEvaluations.shadow.promote_override')}
+                hint={isOwner ? undefined : ownerReason}
+              >
+                <Input
+                  value={overrideReason}
+                  anchor="shadow-override-reason"
+                  disabled={!isOwner}
+                  onChange={setOverrideReason}
+                />
               </Field>
               <ActButton
                 act={promote}
                 input={{
                   task: data.task,
                   version: candidateVersion,
-                  ...(overrideReason.trim() === '' ? {} : { override_reason: overrideReason.trim() }),
+                  ...(isOwner && overrideReason.trim() !== ''
+                    ? { override_reason: overrideReason.trim() }
+                    : {}),
                 }}
                 label={t('adminEvaluations.shadow.promote', { version: candidateVersion })}
                 kind="ink"
@@ -327,7 +359,9 @@ function ShadowBody({ data }: { data: ShadowRun }) {
                   comparison.still_needed > 0
                     ? t('adminEvaluations.shadow.still_needed', { count: comparison.still_needed })
                     : promoteBlocked && !canOverride
-                      ? t('adminEvaluations.shadow.promote_blocked')
+                      ? !isOwner && overrideAllowed
+                        ? ownerReason
+                        : t('adminEvaluations.shadow.promote_blocked')
                       : undefined
                 }
                 done={t('adminEvaluations.shadow.promote_done', { version: candidateVersion })}
@@ -365,12 +399,22 @@ function ShadowBody({ data }: { data: ShadowRun }) {
           {data.requests.length === 0 ? (
             <Empty icon="clock">{t('adminEvaluations.shadow.requests_empty')}</Empty>
           ) : (
-            <Table
-              label={t('adminEvaluations.shadow.requests_title')}
-              columns={requestColumns}
-              rows={data.requests.slice(0, 20)}
-              keyOf={(row) => row.id}
-            />
+            <>
+              <Table
+                label={t('adminEvaluations.shadow.requests_title')}
+                columns={requestColumns}
+                rows={data.requests.slice(0, 20)}
+                keyOf={(row) => row.id}
+              />
+              {data.requests.length > 20 ? (
+                <Text size="tiny" tone="faint" anchor="shadow-requests-truncated">
+                  {t('adminEvaluations.shadow.requests_showing', {
+                    shown: 20,
+                    total: data.requests.length,
+                  })}
+                </Text>
+              ) : null}
+            </>
           )}
         </Stack>
       </Stack>
@@ -441,25 +485,22 @@ export function StartShadowModal({
     refresh: refreshShadows,
   });
 
-  const versionNum = Number.parseInt(versionText, 10);
-  const pbVersionNum = Number.parseInt(playbookVersionText, 10);
-  const shareNum = Number.parseFloat(shareText);
-  const ceilingNum = Number.parseInt(ceilingText, 10);
-  const daysNum = Number.parseInt(daysText, 10);
+  const versionNum = Number.parseInt(versionText.trim(), 10);
+  const pbVersionNum = Number.parseInt(playbookVersionText.trim(), 10);
+  const shareNum = Number.parseFloat(shareText.trim());
+  const ceilingNum = Number.parseInt(ceilingText.trim(), 10);
+  const daysNum = Number.parseInt(daysText.trim(), 10);
   const parsedTask = modelTaskSchema.safeParse(task);
 
   const commonValid =
-    Number.isFinite(shareNum) &&
-    shareNum >= 0.001 &&
-    shareNum <= 1 &&
-    Number.isFinite(ceilingNum) &&
-    ceilingNum > 0 &&
-    Number.isFinite(daysNum) &&
+    isShareInRange(shareText.trim()) &&
+    isPositiveInt(ceilingText.trim()) &&
+    isPositiveInt(daysText.trim()) &&
     daysNum >= 1 &&
     daysNum <= 7;
 
-  const routeValid = commonValid && parsedTask.success && Number.isFinite(versionNum) && versionNum >= 1;
-  const pbValid = commonValid && Number.isFinite(pbVersionNum) && pbVersionNum >= 1;
+  const routeValid = commonValid && parsedTask.success && isPositiveInt(versionText.trim());
+  const pbValid = commonValid && isPositiveInt(playbookVersionText.trim());
 
   return (
     <Modal
@@ -498,7 +539,7 @@ export function StartShadowModal({
                 label={t('adminEvaluations.start_shadow.stop_playbook')}
                 anchor="stop-playbook-shadow"
                 reason={
-                  Number.isFinite(pbVersionNum) && pbVersionNum > 0
+                  isPositiveInt(playbookVersionText.trim())
                     ? undefined
                     : t('adminEvaluations.start_shadow.invalid')
                 }

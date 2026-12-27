@@ -82,6 +82,7 @@ interface Answer {
 
 export default collectNumbers<Answer>({
   kind,
+  keeps_repair: true,
   async read(run) {
     const app_id = run.source.target;
     // The days on which Apple made the files, and a file made since the last good run completes what was open then.

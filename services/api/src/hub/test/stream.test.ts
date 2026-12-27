@@ -9,6 +9,7 @@ import { Redis } from 'ioredis';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test } from 'vitest';
 import { createRates } from '../../adapters/rates.ts';
 import { silentLog } from '../../log.ts';
+import { databaseCaller } from '../../pipeline/who.ts';
 import { sessionCookie } from '../../server/security.ts';
 import { createDispatcher, type Dispatcher } from '../dispatcher.ts';
 import { announceProgress } from '../hub.ts';
@@ -429,20 +430,30 @@ test('staffToday keeps scopeOrgIds to the single organization of an open "View a
     started_at: app.clock.now(),
     ends_at: new Date(app.clock.now().getTime() + 30 * 60_000),
   });
+  const adminSession = await buildSession(app.build, `admin-stream-${someId()}`, {
+    identity_id: staff.owner.identityId,
+    app: 'admin',
+    current_org_id: null,
+    signed_in_at: app.clock.now(),
+    last_used_at: app.clock.now(),
+    expires_at: new Date(app.clock.now().getTime() + 60 * 60_000),
+  });
   const supportCaller: ApiCaller = {
     server: 'admin',
     kind: 'support',
+    channel: 'app',
     orgId: codonic.id,
     identityId: staff.owner.identityId,
+    name: staff.owner.name,
+    membershipId: null,
     role: 'owner',
     scopeOrgIds: [codonic.id],
-    sessionId: null,
+    sessionId: adminSession.id,
+    signedInAt: app.clock.now(),
     supportSessionId: session.id,
     mayWrite: false,
-    fresh: true,
-    client: 'browser',
   };
-  const today = await app.database.admin.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+  const today = await app.database.admin.transaction(databaseCaller(supportCaller, null), (trx) =>
     callerToday(trx, supportCaller, app.clock.now()),
   );
   expect(today).toMatchObject({ kind: 'support', orgId: codonic.id, scopeOrgIds: [codonic.id] });

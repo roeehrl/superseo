@@ -1,6 +1,7 @@
 /** Site pages, page drawer, and programmatic page sets. Chapter 18a section 10.1. */
 import { ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -25,6 +26,24 @@ const { useRead, useReadPages, useForm } = screenHooks('ProductSearch');
 
 type SitePage = DataOf<'main', 'source.page_list'>['items'][number];
 type PageSet = DataOf<'main', 'source.page_set_list'>['items'][number];
+type PageSetState = PageSet['state'];
+
+const pageSetStates: readonly PageSetState[] = ['proposed', 'pilot', 'expanding', 'frozen', 'retired'];
+const pageSetStateWords = {
+  proposed: 'productSearch.sets.state_proposed',
+  pilot: 'productSearch.sets.state_pilot',
+  expanding: 'productSearch.sets.state_expanding',
+  frozen: 'productSearch.sets.state_frozen',
+  retired: 'productSearch.sets.state_retired',
+} as const satisfies Record<PageSetState, string>;
+
+const findingResultWords = {
+  pass: 'productSearch.findings.result_pass',
+  fail: 'productSearch.findings.result_fail',
+  warn: 'productSearch.findings.result_warn',
+  not_applicable: 'productSearch.findings.result_not_applicable',
+  could_not_check: 'productSearch.findings.result_could_not_check',
+} as const;
 
 const kindOptions = [
   'home',
@@ -141,6 +160,14 @@ function PageDrawerBody({
       />
       <Stack gap={12}>
         <Text weight={600}>{t('productSearch.pages.edit_title')}</Text>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            kind: t('productSearch.pages.kind'),
+            repo_path: t('productSearch.pages.repo_path'),
+            left_alone: t('productSearch.pages.left_alone'),
+          }}
+        />
         <Field label={t('productSearch.pages.kind')} error={kind.error}>
           <Select
             value={kind.value ?? data.page.kind}
@@ -167,6 +194,47 @@ function PageDrawerBody({
           <ActButton form={form} label={t('productSearch.pages.save')} kind="ink" anchor="save-page" />
         </Row>
       </Stack>
+
+      {data.query_group !== null ? (
+        <Stack gap={4}>
+          <Text weight={600}>{t('productSearch.pages.query_group_title')}</Text>
+          <Text size="small">{data.query_group.label}</Text>
+          <Text size="small" tone="dim">
+            {t('productSearch.pages.query_group_queries', { count: data.query_group.queries })}
+          </Text>
+        </Stack>
+      ) : null}
+
+      {data.findings.length > 0 ? (
+        <Stack gap={8}>
+          <Text weight={600}>{t('productSearch.pages.findings_title')}</Text>
+          {data.findings.map((finding) => (
+            <Row key={finding.id} justify="spread" wrap gap={8}>
+              <Stack gap={2}>
+                <Text size="small" weight={600}>
+                  {finding.check}
+                </Text>
+                <Text size="small" tone="dim">
+                  {finding.what}
+                </Text>
+              </Stack>
+              <Chip
+                state={
+                  finding.result === 'fail'
+                    ? 'foul'
+                    : finding.result === 'warn'
+                      ? 'watch'
+                      : finding.result === 'pass'
+                        ? 'fair'
+                        : 'plain'
+                }
+              >
+                {t(findingResultWords[finding.result])}
+              </Chip>
+            </Row>
+          ))}
+        </Stack>
+      ) : null}
 
       {data.windows.length > 0 ? (
         <Stack gap={8}>
@@ -258,17 +326,22 @@ function PageSetDialog({
   });
   const name = form.field('name');
   const dataset = form.field('dataset_source');
+  const requiredFields = form.field('required_fields');
+  const completeness = form.field('completeness_min');
+  const pilotSize = form.field('pilot_size');
+  const state = form.field('state');
   const intent = form.field('intent');
   const killRule = form.field('kill_rule');
   const review = form.field('review');
 
   const handleFields = (raw: string) => {
     setFieldsText(raw);
+    const parsed = raw
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line !== '');
     form.set({
-      required_fields: raw
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line !== ''),
+      required_fields: parsed.length > 0 ? parsed : undefined,
     });
   };
 
@@ -294,9 +367,49 @@ function PageSetDialog({
       <Field label={t('productSearch.sets.dataset_source')} error={dataset.error}>
         <Input value={dataset.value ?? ''} onChange={dataset.onChange} anchor="set-dataset" />
       </Field>
-      <Field label={t('productSearch.sets.required_fields')}>
+      <Field
+        label={t('productSearch.sets.required_fields')}
+        error={
+          requiredFields.error ??
+          (fieldsText.trim() === '' ? t('productSearch.sets.required_fields_error') : undefined)
+        }
+      >
         <Textarea value={fieldsText} onChange={handleFields} rows={3} anchor="set-fields" />
       </Field>
+      <Row gap={12}>
+        <Field label={t('productSearch.sets.completeness_min')} error={completeness.error}>
+          <Input
+            value={completeness.value === undefined ? '' : String(completeness.value)}
+            onChange={(raw) => {
+              const num = Number(raw);
+              completeness.onChange(raw.trim() === '' || Number.isNaN(num) ? undefined : num);
+            }}
+            anchor="set-completeness"
+          />
+        </Field>
+        {existing === null ? (
+          <Field label={t('productSearch.sets.pilot_size')} error={pilotSize.error}>
+            <Input
+              value={pilotSize.value === undefined ? '' : String(pilotSize.value)}
+              onChange={(raw) => {
+                const num = Number(raw);
+                pilotSize.onChange(raw.trim() === '' || Number.isNaN(num) ? undefined : Math.round(num));
+              }}
+              anchor="set-pilot-size"
+            />
+          </Field>
+        ) : (
+          <Field label={t('productSearch.sets.state')} error={state.error}>
+            <Select
+              value={state.value ?? existing.state}
+              onChange={(next) => state.onChange(next as PageSetState)}
+              options={pageSetStates.map((one) => ({ value: one, label: t(pageSetStateWords[one]) }))}
+              closeLabel={t('productSearch.close')}
+              anchor="set-state"
+            />
+          </Field>
+        )}
+      </Row>
       <Field label={t('productSearch.sets.intent')} error={intent.error}>
         <Input value={intent.value ?? ''} onChange={intent.onChange} anchor="set-intent" />
       </Field>
@@ -304,7 +417,11 @@ function PageSetDialog({
         <Textarea value={killRule.value ?? ''} onChange={killRule.onChange} rows={2} anchor="set-kill-rule" />
       </Field>
       {existing === null ? null : (
-        <Field label={t('productSearch.sets.review')} error={review.error}>
+        <Field
+          label={t('productSearch.sets.review')}
+          hint={t('productSearch.sets.review_hint')}
+          error={review.error}
+        >
           <Textarea value={review.value ?? ''} onChange={review.onChange} rows={3} anchor="set-review" />
         </Field>
       )}
@@ -432,44 +549,53 @@ export function PagesSection({
       >
         <ListReading read={pageSets} empty={<Empty icon="list">{t('productSearch.sets.empty')}</Empty>}>
           {(items) => (
-            <Table
-              label={t('productSearch.sets.title')}
-              rows={items}
-              keyOf={(row) => row.id}
-              anchorOf={(row) => `page-set-${row.id}`}
-              columns={[
-                { key: 'name', head: t('productSearch.sets.name'), cell: (row) => row.name },
-                {
-                  key: 'state',
-                  head: t('productSearch.sets.state'),
-                  cell: (row) => <Chip state="plain">{row.state}</Chip>,
-                },
-                {
-                  key: 'pages',
-                  head: t('productSearch.sets.pages'),
-                  numeric: true,
-                  cell: (row) =>
-                    t('productSearch.sets.pages_summary', {
-                      indexed: format.number(row.pages.indexed),
-                      total: format.number(row.pages.total),
-                    }),
-                },
-                {
-                  key: 'edit',
-                  head: t('productSearch.actions'),
-                  quiet: true,
-                  cell: (row) => (
-                    <Button
-                      label={t('productSearch.sets.edit')}
-                      name={t('productSearch.sets.edit_one', { name: row.name })}
-                      size="small"
-                      onPress={() => setEditingSet(row)}
-                      anchor={`set-edit-${row.id}`}
-                    />
-                  ),
-                },
-              ]}
-            />
+            <Stack gap={8}>
+              <Table
+                label={t('productSearch.sets.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `page-set-${row.id}`}
+                columns={[
+                  { key: 'name', head: t('productSearch.sets.name'), cell: (row) => row.name },
+                  {
+                    key: 'state',
+                    head: t('productSearch.sets.state'),
+                    cell: (row) => <Chip state="plain">{t(pageSetStateWords[row.state])}</Chip>,
+                  },
+                  {
+                    key: 'pages',
+                    head: t('productSearch.sets.pages'),
+                    numeric: true,
+                    cell: (row) =>
+                      t('productSearch.sets.pages_summary', {
+                        indexed: format.number(row.pages.indexed),
+                        total: format.number(row.pages.total),
+                      }),
+                  },
+                  {
+                    key: 'edit',
+                    head: t('productSearch.actions'),
+                    quiet: true,
+                    cell: (row) => (
+                      <Button
+                        label={t('productSearch.sets.edit')}
+                        name={t('productSearch.sets.edit_one', { name: row.name })}
+                        size="small"
+                        onPress={() => setEditingSet(row)}
+                        anchor={`set-edit-${row.id}`}
+                      />
+                    ),
+                  },
+                ]}
+              />
+              {pageSets.hasMore ? (
+                <Button
+                  label={t('productSearch.show_more')}
+                  onPress={pageSets.more}
+                  anchor="page-sets-more"
+                />
+              ) : null}
+            </Stack>
           )}
         </ListReading>
       </Card>

@@ -159,6 +159,28 @@ async function openRevisions(ctx: ReadContext, ids: string[]) {
   return new Map(rows.map(({ campaign_id, open }) => [campaign_id, open]));
 }
 
+async function singleSequences(ctx: ReadContext, ids: string[]) {
+  const rows = await ctx.trx
+    .selectFrom('sequences')
+    .select(['campaign_id', 'id'])
+    .where('org_id', '=', ctx.orgId)
+    .where('campaign_id', 'in', ids)
+    .execute();
+  const byCampaign = new Map<string, string[]>();
+  for (const row of rows) {
+    if (row.campaign_id === null) continue;
+    const list = byCampaign.get(row.campaign_id) ?? [];
+    list.push(row.id);
+    byCampaign.set(row.campaign_id, list);
+  }
+  return new Map(
+    [...byCampaign.entries()].map(([campaignId, sequenceIds]) => [
+      campaignId,
+      sequenceIds.length === 1 ? (sequenceIds[0] ?? null) : null,
+    ]),
+  );
+}
+
 const confirmerOf = (row: CampaignRow): ActorRef => ({
   by: row.confirmed_by,
   via: row.confirmed_via_login_id,
@@ -194,6 +216,7 @@ export async function showCampaigns(ctx: ReadContext, rows: readonly CampaignRow
   const tasks = await tasksOf(ctx, ids);
   const results = await resultsOf(ctx, ids);
   const revisions = await openRevisions(ctx, ids);
+  const sequences = await singleSequences(ctx, ids);
   const named = await actorsOf(
     ctx,
     rows.flatMap((row) => [proposerOf(row), confirmerOf(row), pauserOf(row), discarderOf(row)]),
@@ -219,6 +242,7 @@ export async function showCampaigns(ctx: ReadContext, rows: readonly CampaignRow
         const venue = venues.get(venue_id);
         return venue === undefined ? [] : [refOf(venue)];
       }),
+      sequence_id: sequences.get(row.id) ?? null,
       tasks: counts ?? { total: 0, open: 0, done: 0, needs_person: 0 },
       next_step:
         next === undefined

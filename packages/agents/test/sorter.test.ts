@@ -10,6 +10,9 @@ describe('what code tells before a model', () => {
     ['550 5.1.1 no such user', 'hard'],
     ['452 4.2.2 mailbox full', 'soft'],
     ['550 5.7.26 not accepted by policy', 'policy_block'],
+    ['250 2.0.0 ok', 'soft'],
+    ['2.1.5 ok; 550 5.1.1 no such user', 'hard'],
+    ['2.0.0 ok; 550 5.7.26 not accepted by policy', 'policy_block'],
     ['It could not be delivered', 'soft'],
   ])('sorts the report "%s" as %s', (text, detail) => {
     expect(sortByHeaders(report, text, readAt)).toMatchObject({ kind: 'bounce', detail });

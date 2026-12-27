@@ -16,6 +16,7 @@ import type { ReactNode } from 'react';
 import type { ActState } from '../data/act.ts';
 import { type Act, useActOperation } from '../data/use-act.ts';
 import { useEngine } from '../define/engine.ts';
+import { useHold } from '../define/use-hold.ts';
 import type { Form } from '../form/use-form.ts';
 import { FaultNote, RefusalNote } from './refusal.tsx';
 
@@ -37,6 +38,7 @@ function ConfirmDialog({
   label: string;
 }) {
   const { words } = useEngine();
+  useHold('dialog', true);
   const cost = would.cost_micros;
   return (
     <Modal

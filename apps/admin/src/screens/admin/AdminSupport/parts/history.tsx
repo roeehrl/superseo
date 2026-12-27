@@ -10,13 +10,14 @@ import {
   Drawer,
   Empty,
   Link,
+  Note,
   Row,
   Segments,
   Stack,
   Table,
   Text,
 } from '@superseo/ui';
-import { OpenSessionCard, ScreensOpened, SessionFacts } from './open.tsx';
+import { ScreensOpened, SessionFacts } from './open.tsx';
 import {
   filterWords,
   mainRoleWords,
@@ -206,9 +207,17 @@ export function SessionDrawer({ id, onClose }: { id: string; onClose: () => void
         {(data) => {
           const found: ViewAsSession | undefined = data.items[0] ?? data.open.find((s) => s.id === id);
           if (found === undefined) return <Text>{t('adminSupport.history.gone')}</Text>;
-          if (found.is_open) return <OpenSessionCard session={found} />;
           return (
             <Stack gap={16}>
+              {found.is_open ? (
+                <Note
+                  state={found.writing === null ? 'magenta' : 'watch'}
+                  title={t('adminSupport.history.open_state')}
+                  anchor="drawer-open-note"
+                >
+                  <Text size="small">{t('adminSupport.history.open_note')}</Text>
+                </Note>
+              ) : null}
               <Row wrap gap={8}>
                 <Chip state={found.writing === null ? 'plain' : 'watch'}>
                   {t(

@@ -785,7 +785,47 @@ describe('planChangeOf and planEndOf decision tables', () => {
     });
   });
 
-  test('keepCatalogue refuses switching from live to sandbox while live copies exist', async () => {
+  test('refuses a concurrent plan_change while an active to_pay change exists', async () => {
+    await setBilling({
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000010',
+        does: 'pay',
+        environment: 'sandbox',
+        to: { key: 'solo', name: 'SOLO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at: app.clock.now().toISOString(),
+        key_number: 1,
+        note: null,
+      }),
+    });
+    expect(await app.as.owner.refused('billing.plan_change', { plan: 'studio' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.portal_open' },
+    });
+  });
+
+  test('billing.portal_open refuses a to_pay approved in the other environment', async () => {
+    await setBilling({
+      change: billingChangeSchema.parse({
+        approval_id: '018f3c1e-0000-7000-8000-000000000011',
+        does: 'pay',
+        environment: 'live',
+        to: { key: 'solo', name: 'SOLO', per: 'month' },
+        by_agent: false,
+        state: 'to_pay',
+        at: app.clock.now().toISOString(),
+        key_number: 1,
+        note: null,
+      }),
+    });
+    expect(await app.as.owner.refused('billing.portal_open', {})).toMatchObject({
+      reason: 'state',
+      next: { operation: 'billing.plan_change' },
+    });
+  });
+
+  test('keepCatalogue refuses switching from live to sandbox while live copies or billing_ref exist, and clears stale to_pay on switch', async () => {
     const held = await pool().query('select value from platform_settings where key = $1', [
       billingCatalogueKey,
     ]);
@@ -807,13 +847,58 @@ describe('planChangeOf and planEndOf decision tables', () => {
       method: 'catalogue',
       args: {},
     });
-    await expect(
-      asAdminJob((call) => keepCatalogue(call, { product: product as never, catalogue: catalogue as never })),
-    ).rejects.toThrow('live to sandbox');
-    await pool().query('update platform_settings set value = $2 where key = $1', [
-      billingCatalogueKey,
-      JSON.stringify(held.rows[0].value),
-    ]);
+    try {
+      await expect(
+        asAdminJob((call) =>
+          keepCatalogue(call, { product: product as never, catalogue: catalogue as never }),
+        ),
+      ).rejects.toThrow('live to sandbox');
+
+      // In-flight live checkout with billing_ref set (before first webhook updates billing_state) is also guarded.
+      await setBilling({ ref: 'cus_inflight', state: null });
+      await expect(
+        asAdminJob((call) =>
+          keepCatalogue(call, { product: product as never, catalogue: catalogue as never }),
+        ),
+      ).rejects.toThrow('live to sandbox');
+
+      // Switching sandbox -> live queues billing.read for sandbox `to_pay` orgs even when billing_ref is null.
+      await setBilling({
+        ref: null,
+        state: null,
+        change: billingChangeSchema.parse({
+          approval_id: '018f3c1e-0000-7000-8000-000000000012',
+          does: 'pay',
+          environment: 'sandbox',
+          to: { key: 'solo', name: 'SOLO', per: 'month' },
+          by_agent: false,
+          state: 'to_pay',
+          at: app.clock.now().toISOString(),
+          key_number: 1,
+          note: null,
+        }),
+      });
+      await pool().query('update platform_settings set value = $2 where key = $1', [
+        billingCatalogueKey,
+        JSON.stringify(held.rows[0].value),
+      ]);
+      const readsBefore = app.fakes.jobs.of('billing.read').length;
+      const switched = await asAdminJob((call) =>
+        keepCatalogue(call, {
+          product: { ...(product as object), environment: 'live' } as never,
+          catalogue: { ...(catalogue as object), environment: 'live' } as never,
+        }),
+      );
+      expect(switched).toMatchObject({ environment: 'live', changed_system: true });
+      expect(app.fakes.jobs.of('billing.read').slice(readsBefore)).toContainEqual(
+        expect.objectContaining({ payload: { org_id: codonic.id }, key: `billing.read:${codonic.id}` }),
+      );
+    } finally {
+      await pool().query('update platform_settings set value = $2 where key = $1', [
+        billingCatalogueKey,
+        JSON.stringify(held.rows[0].value),
+      ]);
+    }
   });
 
   test('organizationDeletionOf notes paid plan ends immediately without refund', async () => {

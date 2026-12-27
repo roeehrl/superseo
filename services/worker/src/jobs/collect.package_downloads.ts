@@ -77,6 +77,7 @@ const brought = createBrought();
 
 const collect = collectNumbers<Answer>({
   kind,
+  keeps_repair: true,
   async read(run) {
     const { packages, kept } = await run.ctx.inOrg(run.org_id, async (call) => ({
       packages: await packagesOf(call, run.source),

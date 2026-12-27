@@ -16,33 +16,79 @@ import {
   postEvents,
   type Task,
   unmetGateOf,
+  type Venue,
 } from './parts/post.ts';
 import { RulesCard, TaggedLinkCard } from './parts/rules.tsx';
 import { WriteHereFirst } from './parts/write.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('PhonePostByHand');
 
+function TaskSummary({
+  task,
+  outsideText,
+}: {
+  task: Task;
+  outsideText: Parameters<typeof Outside>[0]['text'] | undefined;
+}) {
+  const { t } = useWords();
+  const go = useGo();
+  const unmet = unmetGateOf(task);
+  return (
+    <Stack gap={12}>
+      {outsideText === undefined ? null : <Outside text={outsideText} anchor="opportunity-outside" />}
+
+      {task.state === 'done' ? (
+        <Note state="fair" icon="check" title={t('phonePostByHand.state.done')} anchor="task-done">
+          <Link size="small" href={go.to('Placements')}>
+            {t('phonePostByHand.state.done_placements')}
+          </Link>
+        </Note>
+      ) : task.state === 'skipped' ? (
+        <Note title={t('phonePostByHand.state.skipped')} anchor="task-skipped">
+          {task.closed_reason ?? undefined}
+        </Note>
+      ) : task.state === 'not_posted' ? (
+        <Note title={t('phonePostByHand.state.not_posted')} anchor="task-not-posted" />
+      ) : task.state === 'cancelled' ? (
+        <Note title={t('phonePostByHand.state.cancelled')} anchor="task-cancelled">
+          {task.closed_reason ?? undefined}
+        </Note>
+      ) : null}
+
+      {unmet === null ? null : (
+        <Note state="watch" anchor="gate-unmet">
+          {t('phonePostByHand.state.gate_unmet', { says: unmet.says })}
+        </Note>
+      )}
+    </Stack>
+  );
+}
+
 function Content({
   draft,
   task,
+  taskRead,
+  outsideText,
+  venueRead,
   isWriting,
   onCloseWrite,
 }: {
   draft: Draft;
   task: Task | null;
+  taskRead: Parameters<typeof Reading<Task>>[0]['read'];
+  outsideText: Parameters<typeof Outside>[0]['text'] | undefined;
+  venueRead: Parameters<typeof Reading<Venue>>[0]['read'];
   isWriting: boolean;
   onCloseWrite: () => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const [savedNotice, setSavedNotice] = useState(false);
-  const venueRead = useRead('venue.get', { venue_id: draft.venue_id }, { events: ['venue.*'] });
   const linkRead = useRead('link.get', draft.link_id === null ? null : { link_id: draft.link_id }, {
     events: [],
   });
   const version = newestOf(draft);
   const points = pointsOf(version);
-  const unmet = task === null ? null : unmetGateOf(task);
   const isBrief = draft.kind === 'brief';
   const tier = task?.text_tier ?? (isBrief ? 'brief_only' : 'assisted_draft');
 
@@ -72,37 +118,19 @@ function Content({
         <Note state="fair" icon="check" title={t('phonePostByHand.write.saved')} anchor="draft-saved" />
       ) : null}
 
-      {task === null ? (
+      {draft.task_id === null ? (
         <Note anchor="no-task">{t('phonePostByHand.state.no_task')}</Note>
-      ) : task.state === 'done' ? (
-        <Note state="fair" icon="check" title={t('phonePostByHand.state.done')} anchor="task-done">
-          <Link size="small" href={go.to('Placements')}>
-            {t('phonePostByHand.state.done_placements')}
-          </Link>
-        </Note>
-      ) : task.state === 'skipped' ? (
-        <Note title={t('phonePostByHand.state.skipped')} anchor="task-skipped">
-          {task.closed_reason ?? undefined}
-        </Note>
-      ) : task.state === 'not_posted' ? (
-        <Note title={t('phonePostByHand.state.not_posted')} anchor="task-not-posted" />
-      ) : task.state === 'cancelled' ? (
-        <Note title={t('phonePostByHand.state.cancelled')} anchor="task-cancelled">
-          {task.closed_reason ?? undefined}
-        </Note>
-      ) : null}
-
-      {unmet === null ? null : (
-        <Note state="watch" anchor="gate-unmet">
-          {t('phonePostByHand.state.gate_unmet', { says: unmet.says })}
-        </Note>
+      ) : (
+        <Reading read={taskRead}>
+          {(loadedTask) => <TaskSummary task={loadedTask} outsideText={outsideText} />}
+        </Reading>
       )}
 
       {isBrief && points.structure.length > 0 ? (
         <Card title={t('phonePostByHand.points.title')} level={2} anchor="brief-points">
           <Stack gap={8}>
             {points.structure.map((point, index) => (
-              <Row key={point} gap={8} align="start">
+              <Row key={`${index}-${point}`} gap={8} align="start">
                 <Badge>{format.number(index + 1)}</Badge>
                 <Text size="small">{point}</Text>
               </Row>
@@ -122,8 +150,8 @@ function Content({
                 <Text size="small" weight={600}>
                   {t('phonePostByHand.points.do_not')}
                 </Text>
-                {points.do_not.map((item) => (
-                  <Text key={item} size="small" tone="dim">
+                {points.do_not.map((item, index) => (
+                  <Text key={`${index}-${item}`} size="small" tone="dim">
                     {item}
                   </Text>
                 ))}
@@ -265,28 +293,15 @@ function PhonePostByHand() {
       ) : null}
       <Reading read={draftRead}>
         {(data) => (
-          <Stack gap={12}>
-            {outsideText === undefined ? null : <Outside text={outsideText} anchor="opportunity-outside" />}
-            {data.task_id === null ? (
-              <Content
-                draft={data}
-                task={null}
-                isWriting={isWriting}
-                onCloseWrite={() => setWriting(false)}
-              />
-            ) : (
-              <Reading read={taskRead}>
-                {(loadedTask) => (
-                  <Content
-                    draft={data}
-                    task={loadedTask}
-                    isWriting={isWriting}
-                    onCloseWrite={() => setWriting(false)}
-                  />
-                )}
-              </Reading>
-            )}
-          </Stack>
+          <Content
+            draft={data}
+            task={task}
+            taskRead={taskRead}
+            outsideText={outsideText}
+            venueRead={venueRead}
+            isWriting={isWriting}
+            onCloseWrite={() => setWriting(false)}
+          />
         )}
       </Reading>
       {isSkipping && task !== null ? (

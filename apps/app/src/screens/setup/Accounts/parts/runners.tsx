@@ -198,7 +198,7 @@ function OpenedRunner({ detail, revoke }: { detail: RunnerFull; revoke: RunnerRe
         items={[
           {
             key: 'health',
-            term: t('accounts.runners.title'),
+            term: t('accounts.runners.col.health'),
             value: <Chip state={runnerColor[detail.health]}>{t(healthWords[detail.health])}</Chip>,
           },
           ...(detail.version === null
@@ -206,13 +206,13 @@ function OpenedRunner({ detail, revoke }: { detail: RunnerFull; revoke: RunnerRe
             : [
                 {
                   key: 'version',
-                  term: t('accounts.runners.version', { version: detail.version }),
+                  term: t('accounts.runners.col.version'),
                   value: detail.version,
                 },
               ]),
           {
             key: 'seen',
-            term: t('accounts.runners.seen', { at: '' }),
+            term: t('accounts.runners.col.last_seen'),
             value:
               detail.last_seen_at === null
                 ? t('accounts.runners.never_seen')
@@ -255,9 +255,7 @@ function OpenedRunner({ detail, revoke }: { detail: RunnerFull; revoke: RunnerRe
       </Card>
       <Card title={t('accounts.runners.accounts')} level={3} body="flush">
         {detail.accounts.length === 0 ? (
-          <Text size="small" tone="faint">
-            {t('accounts.runners.accounts_empty')}
-          </Text>
+          <Empty icon="user">{t('accounts.runners.accounts_empty')}</Empty>
         ) : (
           <List label={t('accounts.runners.accounts')}>
             {detail.accounts.map((account, index) => (
@@ -277,9 +275,7 @@ function OpenedRunner({ detail, revoke }: { detail: RunnerFull; revoke: RunnerRe
       </Card>
       <Card title={t('accounts.runners.queue_title')} level={3} body="flush">
         {detail.queue.length === 0 ? (
-          <Text size="small" tone="faint">
-            {t('accounts.runners.queue_empty')}
-          </Text>
+          <Empty icon="eye">{t('accounts.runners.queue_empty')}</Empty>
         ) : (
           <List label={t('accounts.runners.queue_title')}>
             {detail.queue.map((item, index) => (

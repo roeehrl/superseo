@@ -481,6 +481,7 @@ describe('notification.list', () => {
     });
     const approval = await buildApproval(app.build, of);
     add('approval.requested', 'approval', approval, 'ApprovalDetail', { approval: approval.id });
+    add('approval.void', 'approval', approval, 'ApprovalDetail', { approval: approval.id });
     add('standing.released', 'approval', approval, 'ApprovalDetail', { approval: approval.id });
     add('mailbox.paused_itself', 'mailbox', mailbox, 'Mailboxes', { mailbox: mailbox.id });
     add('mailbox.access_lost', 'mailbox', mailbox, 'Mailboxes', { mailbox: mailbox.id });
@@ -516,6 +517,7 @@ describe('notification.list', () => {
     const profile = await buildProductProfile(app.build, of);
     add('decision.defaulted', 'product_profile', profile, 'ProductProfile', { product: 'pad' });
     add('task.needs_person', 'task', byHand, 'Brief', { draft: brief.id });
+    add('task.send_refused', 'task', task, 'Main', {});
     add('task.due', 'task', task, 'Main', {});
     const placement = await buildPlacement(app.build, { ...of, venue_id: venue });
     add('placement.live', 'placement', placement, 'Placements', { placement: placement.id });

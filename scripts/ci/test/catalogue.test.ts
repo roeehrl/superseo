@@ -113,3 +113,52 @@ describe('the address to cancel a purchase at', () => {
     }
   });
 });
+
+describe('the release reported by the edge', () => {
+  const origins = ['APP', 'API', 'RUNNER', 'ADMIN', 'ADMIN_API'].map((name) => [
+    `${name}_ORIGIN`,
+    'https://a.example',
+  ]);
+  let folder = '';
+  beforeAll(() => {
+    folder = mkdtempSync(join(tmpdir(), 'superseo-edge-release-'));
+    writeFileSync(
+      join(folder, 'caddy'),
+      '#!/bin/sh\nif [ "$1" = adapt ]; then echo \'{"apps":{"http":{"servers":{}}}}\'; else printf "%s\\n" "$RELEASE"; fi\n',
+      { mode: 0o755 },
+    );
+  });
+  afterAll(() => rmSync(folder, { recursive: true, force: true }));
+  const start = (release?: string): string => {
+    const { stdout, stderr } = spawnSync('sh', ['infra/images/web/entry.sh', 'check'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...Object.fromEntries(origins),
+        R2_ACCOUNT: 'a',
+        PRIVATE_NETWORK: 'private_ranges',
+        WEBPUSH_PUBLIC_KEY: 'invented',
+        PATH: `${folder}:${process.env.PATH}`,
+        ...(release === undefined ? {} : { RELEASE: release }),
+      },
+    });
+    return stdout + stderr;
+  };
+
+  test('defaults to development and exports valid release names', () => {
+    expect(start(undefined)).toBe('development\n');
+    expect(start('')).toBe('development\n');
+    for (const release of ['0123456789abcdef', '1.2.3+build.4-rc1']) {
+      expect(start(release)).toBe(`${release}\n`);
+    }
+  });
+  test('refuses release names that would break /config.json', () => {
+    for (const mark of ['"', '`', '{', '}', '\\', ' ', '\n', '<']) {
+      expect(start(`rel${mark}1`)).toContain('has a character that no release name has');
+    }
+  });
+  test('is included in /config.json with a development default', () => {
+    const caddy = readFileSync(`${root}infra/web/web.caddy`, 'utf8');
+    expect(caddy).toContain('"release":"{$RELEASE:development}"');
+  });
+});

@@ -5,6 +5,9 @@ export const outside: Outside = {
   async open(address) {
     await openURL(address);
   },
+  async go(address) {
+    await openURL(address);
+  },
   // The system does not ask an app before it ends it.
   beforeLeaving: () => () => {},
   setTitle: () => {},

@@ -61,10 +61,12 @@ describe('what a definition is given', () => {
     const run = await world.draft();
     await world.work(run);
     const { pieces } = await world.run(run);
-    expect(pieces.find(({ subject }) => subject === 'shared_knowledge')).toMatchObject({
+    const block = pieces.find(({ subject }) => subject === 'shared_knowledge');
+    expect(block).toMatchObject({
       layer: 9,
       content: { text: expect.stringContaining('Tag every release') },
     });
+    expect(String(block?.content.text)).not.toContain('Key:');
     const row = await world.query((trx) =>
       trx
         .selectFrom('runs')
@@ -73,5 +75,40 @@ describe('what a definition is given', () => {
         .executeTakeFirstOrThrow(),
     );
     expect(row.knowledge_item_versions).toEqual([{ item_id: id, version: 3 }]);
+  });
+
+  it('prints a Key line for each knowledge item that carries a key, matching evaluation cases', async () => {
+    const withKey = '0198c0de-0000-7000-8000-000000000002';
+    const withoutKey = '0198c0de-0000-7000-8000-000000000003';
+    world.handlers.set('knowledge.search', () => ({
+      status: 'ok',
+      data: {
+        items: [
+          {
+            id: withKey,
+            version: 2,
+            key: 'base.title',
+            title: 'The title says what the page is',
+            statement: 'Each page has a title of its own.',
+          },
+          {
+            id: withoutKey,
+            version: 1,
+            key: null,
+            title: 'No key item',
+            statement: 'No playbook key is attached.',
+          },
+        ],
+      },
+    }));
+    world.script('drafter.write', { output: { text: 'x' } });
+    const run = await world.draft();
+    await world.work(run);
+    const { pieces } = await world.run(run);
+    const text = String(pieces.find(({ subject }) => subject === 'shared_knowledge')?.content.text ?? '');
+    expect(text).toContain(
+      '## The title says what the page is\nKey: base.title\nEach page has a title of its own.',
+    );
+    expect(text).toContain('## No key item\nNo playbook key is attached.');
   });
 });

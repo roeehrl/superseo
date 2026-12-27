@@ -164,7 +164,7 @@ const fullOne: PlacementFull = {
 const approvalOne: ApprovalData = {
   id: approvalOneId,
   kind: 'item',
-  state: 'used',
+  state: 'approved',
   operation: 'approval.request',
   title: 'Bluesky thread on session hand-off',
   product_id: mrfixId,
@@ -213,6 +213,7 @@ const approvalOne: ApprovalData = {
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: '2027-01-11T08:50:00.000Z',
   payload: {},
   check_results: [],
@@ -455,6 +456,194 @@ describe('Placements', () => {
     await drawn.user.click(confirmBtn);
     await waitFor(() => expect(calls).toBe(2));
     expect(drawn.api.callsOf('placement.send_retry')[1]?.confirm).toBe(true);
+    expect(drawn.api.callsOf('placement.send_retry')[1]?.input).toEqual({ approval_id: approvalOneId });
+
+    const retireBtn = await page.findByTestId(`retire-link-${linkOneId}`);
+    await drawn.user.click(retireBtn);
+    await waitFor(() => expect(drawn.api.callsOf('link.retire').length).toBe(1));
+    expect(drawn.api.callsOf('link.retire')[0]?.confirm).toBe(false);
+    expect((await page.findByRole('alertdialog')).textContent).toContain('Retire short link pl-8f2a.');
+
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('link.retire').length).toBe(2));
+    expect(drawn.api.callsOf('link.retire')[1]?.confirm).toBe(true);
+  });
+
+  it('hides retry when approval is not approved and renders localized enums and evidence passage', async () => {
+    await renderScreen('Placements', {
+      params: { placement: placementOneId },
+      answers: baseAnswers({
+        'approval.get': () => ok({ ...approvalOne, state: 'used' }),
+        'placement.get': () =>
+          ok(
+            {
+              ...fullOne,
+              pull_request: { number: 42, state: 'open', closes_at: null },
+              evidence: { url: 'https://bsky.example/evidence/1', run_id: fixedId('run', 'listener') },
+            },
+            {
+              outside: [
+                {
+                  from: '@mrfix.example',
+                  source: fullOne.url,
+                  read_at: now,
+                  text: 'Live post text on Bluesky.',
+                },
+                {
+                  from: 'Listener',
+                  source: 'https://bsky.example/evidence/1',
+                  read_at: now,
+                  text: 'Captured evidence passage.',
+                },
+              ],
+            },
+          ),
+      }),
+    });
+
+    expect(await page.findByText('State: Used')).not.toBeNull();
+    expect(page.queryByRole('button', { name: 'Try sending again' })).toBeNull();
+    expect(await page.findByText('#42 · Open')).not.toBeNull();
+    expect(await page.findByText('Live text as found')).not.toBeNull();
+    expect(await page.findByText('Live post text on Bluesky.')).not.toBeNull();
+    expect(await page.findByText('Evidence passage')).not.toBeNull();
+    expect(await page.findByText('Captured evidence passage.')).not.toBeNull();
+  });
+
+  it('passes window dates to placement.list, standing list, and placement.export, and keeps anchors unique', async () => {
+    const drawn = await renderScreen('Placements', {
+      params: { window: '2026-12-01..2026-12-28' },
+      answers: baseAnswers({
+        'placement.export': () =>
+          ok({
+            name: 'placements.csv',
+            content_type: 'text/csv',
+            size_bytes: 128,
+            row_count: 2,
+            link: 'https://files.example/placements.csv',
+            link_expires_at: '2027-01-13T09:00:00.000Z',
+          }),
+      }),
+    });
+
+    await waitFor(() => expect(drawn.api.callsOf('placement.list').length).toBeGreaterThanOrEqual(2));
+    for (const call of drawn.api.callsOf('placement.list')) {
+      expect(call.input).toMatchObject({
+        posted_from: '2026-12-01',
+        posted_to: '2026-12-28',
+      });
+    }
+
+    expect(page.getAllByTestId(`placement-${placementStandingId}`)).toHaveLength(1);
+    expect(page.getAllByTestId(`standing-placement-${placementStandingId}`)).toHaveLength(1);
+    expect(page.getByRole('columnheader', { name: 'Short-link clicks' })).not.toBeNull();
+    expect(page.getByRole('columnheader', { name: 'Visits' })).not.toBeNull();
+    expect(page.getByRole('columnheader', { name: 'Installs' })).not.toBeNull();
+    expect(page.getAllByRole('columnheader', { name: 'State' })).toHaveLength(1);
+    expect(page.getByRole('columnheader', { name: 'Actions' })).not.toBeNull();
+
+    await drawn.user.click(await page.findByTestId('export-csv'));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('placement.export')[0]?.input).toMatchObject({
+        posted_from: '2026-12-01',
+        posted_to: '2026-12-28',
+        format: 'csv',
+      }),
+    );
+  });
+
+  it('counts only by-hand tasks and validates snooze timestamp and skip reason length', async () => {
+    const apiTask: TaskRow = {
+      ...handTask,
+      id: fixedId('task', 'api_post'),
+      title: 'Auto API task',
+      route: 'api',
+      group: 'approve',
+    };
+    const { leaves: _leaves, ...handTaskChanged } = handTask;
+    const drawn = await renderScreen('Placements', {
+      answers: baseAnswers({
+        'task.list': () => ok({ items: [handTask, apiTask], next_cursor: null }),
+        'task.skip': () =>
+          ok({ ...handTaskChanged, state: 'skipped', note: null, gates: [], gates_checked_at: null }),
+        'task.snooze': () =>
+          ok({
+            ...handTaskChanged,
+            remind_at: '2027-01-15T09:00:00Z',
+            note: null,
+            gates: [],
+            gates_checked_at: null,
+          }),
+      }),
+    });
+
+    expect(await page.findByText('1 by-hand task is waiting to be confirmed.')).not.toBeNull();
+
+    // Select the by-hand task first.
+    const handCard = page.getByTestId('record-by-hand');
+    await drawn.user.selectOptions(page.getByRole('combobox', { name: 'Which task was it' }), taskOneId);
+
+    // Later (snooze): empty input disables submit instead of sending null.
+    await drawn.user.click(page.getByRole('button', { name: 'Not yet' }));
+    expect((await page.findByTestId('hand-snooze-submit')).getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.type(page.getByTestId('hand-snooze-at'), '2027-01-15T09:00:00Z');
+    await waitFor(() =>
+      expect(page.getByTestId('hand-snooze-submit').getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    await drawn.user.click(page.getByTestId('hand-snooze-submit'));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('task.snooze')[0]?.input).toEqual({
+        task_id: taskOneId,
+        until: '2027-01-15T09:00:00Z',
+      }),
+    );
+
+    // Skip: fewer than 3 chars disables submit; >= 3 chars enables it.
+    await drawn.user.click(page.getByRole('button', { name: 'I decided not to' }));
+    expect((await page.findByTestId('hand-skip-submit')).getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.type(page.getByTestId('hand-skip-reason'), 'no');
+    expect(page.getByTestId('hand-skip-submit').getAttribute('aria-disabled')).toBe('true');
+    expect(handCard.textContent).toContain('Enter at least 3 characters.');
+    await drawn.user.type(page.getByTestId('hand-skip-reason'), 't relevant');
+    await waitFor(() =>
+      expect(page.getByTestId('hand-skip-submit').getAttribute('aria-disabled')).not.toBe('true'),
+    );
+    await drawn.user.click(page.getByTestId('hand-skip-submit'));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('task.skip')[0]?.input).toEqual({
+        task_id: taskOneId,
+        reason: 'not relevant',
+      }),
+    );
+  });
+
+  it('discloses unknown product filter and disables write actions for viewer role', async () => {
+    const unknownDrawn = await renderScreen('Placements', {
+      params: { product: 'ghost' },
+      answers: baseAnswers(),
+    });
+    expect(await page.findByText('Product "ghost" was not found.')).not.toBeNull();
+    expect(unknownDrawn.api.callsOf('placement.list')).toHaveLength(0);
+    unknownDrawn.unmount();
+
+    await renderScreen('Placements', {
+      person: 'viewer',
+      answers: baseAnswers(),
+    });
+    expect((await page.findByTestId('export-csv')).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('shows placeholder state when observability hides content', async () => {
+    await renderScreen('Placements', {
+      answers: baseAnswers({
+        'placement.list': () =>
+          ok(
+            { items: [], next_cursor: null, summary: { ...summary, total: 0, live: 0, routes: [] } },
+            { placeholder: [{ subject: 'Placements', level_needed: 'read' }] },
+          ),
+      }),
+    });
+    expect(await page.findByTestId('hidden-Placements')).not.toBeNull();
   });
 
   it('refetches on placement events and calls placement.check with exact input', async () => {
@@ -473,7 +662,7 @@ describe('Placements', () => {
     });
 
     const before = drawn.api.callsOf('placement.list').length;
-    drawn.event('placement.live');
+    await drawn.event('placement.live');
     await waitFor(() => expect(drawn.api.callsOf('placement.list').length).toBeGreaterThan(before));
 
     const checkBtn = await page.findByRole('button', { name: 'Check now' });

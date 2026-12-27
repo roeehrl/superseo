@@ -331,9 +331,170 @@ describe('Insights', () => {
     const drawn = await renderScreen('Insights', { params: {}, answers });
     await page.findByRole('heading', { level: 1, name: /2 insights shown/i });
     const before = drawn.api.callsOf('insight.list').length;
-    drawn.event('insight.saved', { kind: 'insights', id: insightId });
+    await drawn.event('insight.saved', { kind: 'insights', id: insightId });
     await waitFor(() => {
       expect(drawn.api.callsOf('insight.list').length).toBeGreaterThan(before);
+    });
+  });
+
+  it('keeps anchor="confidence" unique when an insight is selected (finding #8)', async () => {
+    await renderScreen('Insights', { params: { insight: insightId }, answers });
+    await page.findByTestId('insight-detail');
+    expect(page.getAllByTestId('confidence')).toHaveLength(1);
+    expect(page.getAllByTestId(`confidence-${insightId}`)).toHaveLength(1);
+  });
+
+  it('renders experiment outside text safely in InsightDetailCard (finding #6)', async () => {
+    const expId = fixedId('experiment', 'listing_test');
+    await renderScreen('Insights', {
+      params: { insight: insightId },
+      answers: {
+        ...answers,
+        'insight.get': ok(
+          sample('insight.get', {
+            ...insightRow,
+            other_explanations: [],
+            evidence_opened: [
+              {
+                reference: `experiment:${expId}`,
+                kind: 'experiment',
+                value: null,
+                check: null,
+                experiment: {
+                  id: expId,
+                  store: 'app_store',
+                  locale: 'en-US',
+                  element: 'title',
+                  state: 'done',
+                  read_after: '2027-01-10',
+                  has_result: true,
+                },
+              },
+            ],
+            reading: {
+              id: fixedId('reading', 'mrfix2'),
+              block_start: '2026-12-15',
+              block_end: '2027-01-11',
+              state: 'read',
+              missing_metrics: ['search.clicks'],
+            },
+            run_id: null,
+            disputed: null,
+            dismissed: null,
+            superseded_at: null,
+          }),
+          {
+            outside: [
+              {
+                from: 'store_console',
+                source: `The result of experiment ${expId}, as the store states it`,
+                read_at: '2027-01-11T09:00:00.000Z',
+                text: 'Variant B lifted installs by 8%.',
+              },
+            ],
+          },
+        ),
+      },
+    });
+    expect(await page.findByText('Variant B lifted installs by 8%.')).toBeTruthy();
+    expect(page.getByText('Late metrics')).toBeTruthy();
+    expect(page.getByText('search.clicks')).toBeTruthy();
+  });
+
+  it('discloses unknown ?product= query param and resets to all products (finding #12)', async () => {
+    await renderScreen('Insights', { params: { product: 'bogus' }, answers });
+    expect(await page.findByTestId('unknown-product')).toBeTruthy();
+    expect(page.getByText(/Unknown product filter "bogus"/i)).toBeTruthy();
+  });
+
+  it('opens Remind modal from detail card even when insight is not in the loaded list page (finding #11)', async () => {
+    const otherInsightId = fixedId('insight', 'off_page');
+    const drawn = await renderScreen('Insights', {
+      params: { insight: otherInsightId },
+      answers: {
+        ...answers,
+        'insight.list': ok(sample('insight.list', { items: [], next_cursor: null })),
+        'insight.get': ok(
+          sample('insight.get', {
+            ...insightRow,
+            id: otherInsightId,
+            sentence: 'Off-page insight detail',
+            other_explanations: [],
+            evidence_opened: [],
+            reading: null,
+            run_id: null,
+            disputed: null,
+            dismissed: null,
+            superseded_at: null,
+          }),
+        ),
+        'task.create': ok(sample('task.create', { id: taskId, due_date: '2027-01-12' })),
+      },
+    });
+    await page.findByText('Off-page insight detail');
+    const detail = page.getByTestId('insight-detail');
+    const remindBtn = Array.from(detail.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Tell me on that day'),
+    );
+    expect(remindBtn).toBeTruthy();
+    fireEvent.click(remindBtn as HTMLElement);
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    fireEvent.click(await page.findByTestId('remind-submit'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('task.create')).toHaveLength(1);
+    });
+    expect(drawn.api.callsOf('task.create')[0]?.input).toMatchObject({
+      product_id: mrfixId,
+      record: { kind: 'insight', id: otherInsightId },
+    });
+  });
+
+  it('holds dialog and resets dirty state on SaveInsightModal cancel, and submits slots + other_explanations (findings #4, #5, #17)', async () => {
+    const drawn = await renderScreen('Insights', {
+      params: {},
+      answers: {
+        ...answers,
+        'insight.save': ok(insightRow),
+      },
+    });
+    fireEvent.click(await page.findByTestId('record-insight'));
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    fireEvent.change(await page.findByTestId('field-save-sentence'), {
+      target: { value: 'Draft sentence' },
+    });
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    fireEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(drawn.engine.holds.has('dialog')).toBe(false);
+      expect(drawn.engine.holds.has('dirty')).toBe(false);
+    });
+
+    fireEvent.click(page.getByTestId('record-insight'));
+    expect(((await page.findByTestId('field-save-sentence')) as HTMLTextAreaElement).value).toBe('');
+    fireEvent.change(page.getByTestId('field-save-sentence'), {
+      target: { value: 'AI answers cite comparisons now.' },
+    });
+    fireEvent.change(page.getByTestId('field-save-evidence'), {
+      target: { value: 'answers.named?product=mrfix' },
+    });
+    fireEvent.change(page.getByTestId('field-save-reason'), {
+      target: { value: 'Two separate readings agree.' },
+    });
+    fireEvent.click(page.getByTestId('save-slot-add'));
+    fireEvent.change(page.getByTestId('field-save-slot-name-0'), { target: { value: 'visits' } });
+    fireEvent.change(page.getByTestId('field-save-slot-lineage-0'), {
+      target: { value: 'site.sessions_ai?product=mrfix' },
+    });
+    fireEvent.change(page.getByTestId('field-save-other-explanations'), {
+      target: { value: 'Seasonal dip\nBot filter update' },
+    });
+    fireEvent.click(page.getByTestId('save-insight-submit'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('insight.save')).toHaveLength(1);
+    });
+    expect(drawn.api.callsOf('insight.save')[0]?.input).toMatchObject({
+      slots: [{ slot: 'visits', lineage: 'site.sessions_ai?product=mrfix', value: 'now' }],
+      other_explanations: ['Seasonal dip', 'Bot filter update'],
     });
   });
 });

@@ -15,12 +15,13 @@ import { intentWordSchema as words } from '@superseo/api-contract/ops/main/gui';
 import { adminOperation, mainOperation } from '@superseo/api-contract/registry';
 import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import type { BeforeContext } from '../../declare.ts';
 import type { View, Views } from '../../hub/index.ts';
 import { writeAudit } from '../../pipeline/logs.ts';
 import { callerKey } from '../../pipeline/who.ts';
 import { recordView } from './links.ts';
 import { whyNotShown, wrongReport } from './screens.ts';
-import { isLinkOf, openView, personOf, type ShownView, shownView, tabsOf } from './views.ts';
+import { isLinkOf, openTabs, personOf, pickOpenView, type ShownView, shownView } from './views.ts';
 
 type IntentInput = z.output<z.ZodObject<typeof intentFields>>;
 type Word = z.infer<typeof intentWordSchema>;
@@ -43,6 +44,21 @@ interface Asked<Content> {
   readonly content: Content | null;
 }
 
+export interface PreparedIntent<Content> {
+  readonly id: string;
+  readonly asked: Asked<Content>;
+}
+
+export type PreparedSee<Content> =
+  | { readonly kind: 'missing'; readonly view: View; readonly missing: string }
+  | {
+      readonly kind: 'asked';
+      readonly id: string;
+      readonly view: View;
+      readonly asked: Asked<Content>;
+      readonly forNow: boolean;
+    };
+
 const hashed = (text: string): string => createHash('sha256').update(text).digest('hex');
 /** The last part of the ids of an agent's intents. */
 const tagOf = (agent: string): string => hashed(agent).slice(0, 12);
@@ -61,16 +77,14 @@ export const isAskedByLinked = (intentId: string, view: View | null): boolean =>
   view !== null && !view.stopped && view.link !== null && intentId.endsWith(tagOf(view.link.agent));
 
 /**
- * The tabs that are being waited for, of each server's own hub. A call that waits for a page keeps its connection
- * to the database, and the page needs one to answer. So only a few wait at once, whatever the number of tabs that
- * sleep: "the work never waits for the page" (18b section 4.6).
+ * Tabs with an intent currently in flight, per server hub. Because intents wait outside any database
+ * transaction, there is no global cap across tabs; only one intent waits on a given tab at a time.
  */
 const waited = new WeakMap<Views, Set<string>>();
-export const mostWaiting = 3;
 
 /** Asks the page, and reads its answer by the schema of its app: a field that is not in it goes no further. */
 async function ask<Content>(
-  ctx: ReadContext,
+  ctx: BeforeContext,
   id: string,
   intent: { view: View; kind: IntentInput['kind']; body: Readonly<Record<string, unknown>> },
   schema: PageResult<Content>,
@@ -82,13 +96,10 @@ async function ask<Content>(
   if (waiting.has(before.id)) {
     return unasked('timeout', 'The page has not answered the intent before this one.', before);
   }
-  if (waiting.size >= mostWaiting) {
-    return unasked('timeout', 'Too many pages are being asked at this moment.', before);
-  }
   waiting.add(before.id);
-  let given: Awaited<ReturnType<typeof ctx.page.intend>>;
+  let given: Awaited<ReturnType<typeof ctx.page.ask>>;
   try {
-    given = await ctx.page.intend(ctx.port, { id, kind, body });
+    given = await ctx.page.ask(ctx.caller, { id, kind, body });
   } finally {
     waiting.delete(before.id);
   }
@@ -130,7 +141,8 @@ function bodyOf({ kind, screen, params, marks }: IntentInput): Readonly<Record<s
   return {};
 }
 
-const roleOf = ({ caller }: ReadContext): string | null => ('role' in caller ? caller.role : null);
+const roleOf = ({ caller }: Pick<BeforeContext, 'caller'>): string | null =>
+  'role' in caller ? caller.role : null;
 
 const noLink = 'No open page is linked to you. gui.link_set links the one that the person looked at last.';
 const otherTab = 'That tab is closed, or is not the one that is linked to you.';
@@ -143,15 +155,16 @@ export interface SentIntent<Content> {
   readonly content: Content | null;
 }
 
-/** `gui.intent_send`. Each intent leaves its audit row, whatever the page says to it. */
-export async function sendIntent<Content>(
-  ctx: WriteContext,
+/** Pre-transaction half of `gui.intent_send`: validates and asks the page with no DB connection held. */
+export async function prepareIntent<Content>(
+  ctx: BeforeContext,
   input: IntentInput,
   schema: PageResult<Content>,
-): Promise<SentIntent<Content>> {
+): Promise<PreparedIntent<Content>> {
   const body = bodyOf(input);
   const id = intentIdOf(ctx.ids.next(), callerKey(ctx.caller));
-  const linked = (await tabsOf(ctx)).find((view) => isLinkOf(ctx.caller, view));
+  const open = await ctx.read((trx) => openTabs(trx, ctx.page.views, personOf(ctx), ctx.now));
+  const linked = open.find((view) => isLinkOf(ctx.caller, view));
   const closed =
     input.kind === 'show' && input.screen !== undefined
       ? whyNotShown(ctx.server, roleOf(ctx), input.screen, input.params ?? {})
@@ -163,7 +176,15 @@ export async function sendIntent<Content>(
   else if (input.view_id !== undefined && input.view_id !== linked.id) {
     asked = unasked('no_view', otherTab, undefined);
   } else asked = await ask(ctx, id, { view: linked, kind: input.kind, body }, schema);
+  return { id, asked };
+}
 
+/** Transaction half of `gui.intent_send`: records the event, audit row and answer. */
+export function finishIntent<Content>(
+  ctx: WriteContext,
+  input: IntentInput,
+  { id, asked }: PreparedIntent<Content>,
+): SentIntent<Content> {
   const { view } = asked;
   if (view !== null) recordView(ctx, view);
   // A look and an answer that is no yes leave the page as it was.
@@ -229,27 +250,23 @@ function whyNotRead(caller: ReadContext['caller'], view: View, open: readonly Vi
 }
 
 /**
- * `gui.view_state_get`: what the tab last said of itself, and what is on it. The platform keeps nothing that a
- * page shows (02 section 4), so that part is asked of the page now. Without it the rest is still the answer.
+ * Pre-transaction half of `gui.view_state_get`: reads open tabs in a short transaction, then asks the page
+ * with no database connection held.
  *
  * The line is open to a Read only login, which cannot call `gui.link_set`. An agent with no link is therefore
  * linked while it reads and no longer: the bar names it for that time, and Stop and Disconnect hold.
  */
-export async function seeView<Content>(
-  ctx: ReadContext,
+export async function prepareSeeView<Content>(
+  ctx: BeforeContext,
   viewId: string | undefined,
   schema: PageResult<Content>,
-): Promise<SeenView<Content>> {
+): Promise<PreparedSee<Content>> {
   const { caller } = ctx;
   const { views } = ctx.page;
-  const view = await openView(ctx, viewId);
-  const shown = (missing: string): SeenView<Content> => ({
-    view: shownView(caller, view),
-    content: null,
-    content_missing: missing,
-  });
-  const closed = whyNotRead(caller, view, await tabsOf(ctx));
-  if (closed !== undefined) return shown(closed);
+  const open = await ctx.read((trx) => openTabs(trx, views, personOf(ctx), ctx.now));
+  const view = pickOpenView(open, viewId);
+  const closed = whyNotRead(caller, view, open);
+  if (closed !== undefined) return { kind: 'missing', view, missing: closed };
 
   const id = intentIdOf(ctx.ids.next(), callerKey(caller));
   const forNow = !isLinkOf(caller, view);
@@ -257,17 +274,38 @@ export async function seeView<Content>(
   try {
     if (forNow) {
       const linked = await views.link(personOf(ctx), caller);
-      // The person went to another tab in the moment between, and that one was not asked for.
-      if (linked?.id !== view.id || !isLinkOf(caller, linked)) return shown(behind);
+      // The person went to another tab in the moment between, or another agent took it first.
+      if (linked === null || linked.id !== view.id) return { kind: 'missing', view, missing: behind };
+      if (!isLinkOf(caller, linked)) {
+        return { kind: 'missing', view, missing: linked.link !== null ? heldBy(linked.link.name) : behind };
+      }
     }
     asked = await ask(ctx, id, { view, kind: 'look', body: {} }, schema);
   } catch (error) {
     // Over the limit of intents nothing was asked.
-    if (error instanceof RefusedError) return shown(error.message);
+    if (error instanceof RefusedError) return { kind: 'missing', view, missing: error.message };
     throw error;
   } finally {
     if (forNow) await views.unlink(personOf(ctx), { caller });
   }
+  return { kind: 'asked', id, view, asked, forNow };
+}
+
+/** Transaction half of `gui.view_state_get`: writes the audit row when a look was sent and shapes the answer. */
+export async function finishSeeView<Content>(
+  ctx: ReadContext,
+  prepared: PreparedSee<Content>,
+): Promise<SeenView<Content>> {
+  const { caller } = ctx;
+  if (prepared.kind === 'missing') {
+    return { view: shownView(caller, prepared.view), content: null, content_missing: prepared.missing };
+  }
+  const { id, view, asked, forNow } = prepared;
+  const shown = (missing: string): SeenView<Content> => ({
+    view: shownView(caller, view),
+    content: null,
+    content_missing: missing,
+  });
   await writeAudit(ctx.trx, {
     entry: operationOf(ctx),
     caller,

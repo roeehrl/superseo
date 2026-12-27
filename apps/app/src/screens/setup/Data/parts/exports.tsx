@@ -1,6 +1,6 @@
 /** Exports, repeating export schedules, and metric.export. Chapter 18b section 3.5. */
-import type { ExportFormat } from '@superseo/api-contract/ops/main/org';
-import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { type ExportFormat, exportRecords } from '@superseo/api-contract/ops/main/org';
+import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Card, Chip, Col, Field, Input, Row, Select, Stack, Table, Tag, Text } from '@superseo/ui';
 import { useState } from 'react';
@@ -26,11 +26,18 @@ const everyWords = {
   month: 'data.exports.schedules.every.month',
 } as const satisfies Record<ScheduleRow['every'], string>;
 
-const parseRecords = (raw: string): RecordName[] =>
+const formatWords = {
+  csv: 'data.exports.format.csv',
+  json: 'data.exports.format.json',
+} as const satisfies Record<ExportFormat, string>;
+
+const validRecordSet = new Set<string>(exportRecords);
+
+const parseRecords = (raw: string): string[] =>
   raw
     .split(',')
     .map((part) => part.trim())
-    .filter((part) => part.length > 0) as RecordName[];
+    .filter((part) => part.length > 0);
 
 export function ExportsSection() {
   const { t, format } = useWords();
@@ -39,12 +46,12 @@ export function ExportsSection() {
   const exportsList = useReadPages(
     'org.export_list',
     { limit: 20 },
-    { events: [], idOf: (row) => row.file_id },
+    { events: ['org.*', 'file.*'], idOf: (row) => row.file_id },
   );
   const schedulesList = useReadPages(
     'org.export_schedule_list',
     { limit: 20 },
-    { events: [], idOf: (row) => row.schedule_id },
+    { events: ['org.*'], idOf: (row) => row.schedule_id },
   );
 
   const [numbersFormat, setNumbersFormat] = useState<'csv' | 'json'>('csv');
@@ -75,7 +82,10 @@ export function ExportsSection() {
     },
   });
 
-  const records = parseRecords(recordsText);
+  const parsedRecords = parseRecords(recordsText);
+  const invalidRecords = parsedRecords.filter((name) => !validRecordSet.has(name));
+  const records = parsedRecords.filter((name): name is RecordName => validRecordSet.has(name));
+  const recordsValid = records.length > 0 && invalidRecords.length === 0;
 
   return (
     <Card level={2} title={t('data.exports.title')} anchor="exports-card">
@@ -103,24 +113,34 @@ export function ExportsSection() {
             icon="download"
             anchor="metric-export-button"
             call={{ operation: 'metric.export', input: { format: numbersFormat } }}
-            onPress={() => setAskNumbers(true)}
+            onPress={() => {
+              if (askNumbers) numbersRead.retry();
+              else setAskNumbers(true);
+            }}
           />
-          {askNumbers && numbersRead.state === 'ready' ? (
-            <Button
-              label={numbersRead.data.name}
-              size="small"
-              kind="ink"
-              anchor="metric-export-download"
-              onPress={() => {
-                void platform.files.save({
-                  name: numbersRead.data.name,
-                  contentType: numbersRead.data.content_type,
-                  link: numbersRead.data.link,
-                });
-              }}
-            />
-          ) : null}
         </Row>
+        <Reading read={numbersRead}>
+          {(data) => (
+            <Row wrap gap={8} align="center">
+              <Text size="small" tone="dim">
+                {t('data.exports.numbers.done')}
+              </Text>
+              <Button
+                label={data.name}
+                size="small"
+                kind="ink"
+                anchor="metric-export-download"
+                onPress={() => {
+                  void platform.files.save({
+                    name: data.name,
+                    contentType: data.content_type,
+                    link: data.link,
+                  });
+                }}
+              />
+            </Row>
+          )}
+        </Reading>
 
         <ActAnswer act={startAct} label={t('data.exports.form.start')} done={t('data.exports.started')} />
         <ActAnswer act={fileGet} label={t('data.exports.get')} />
@@ -153,7 +173,7 @@ export function ExportsSection() {
                   {
                     key: 'format',
                     head: t('data.exports.col.format'),
-                    cell: (row) => <Tag>{row.format ?? '—'}</Tag>,
+                    cell: (row) => <Tag>{row.format === null ? '—' : t(formatWords[row.format])}</Tag>,
                   },
                   {
                     key: 'when',
@@ -196,11 +216,6 @@ export function ExportsSection() {
                   },
                 ]}
               />
-              {exportsList.more === null ? null : (
-                <Row>
-                  <Button label={t('data.exports.show_more')} size="small" onPress={exportsList.more} />
-                </Row>
-              )}
             </Stack>
           )}
         </ListReading>
@@ -213,7 +228,15 @@ export function ExportsSection() {
             <Field label={t('data.exports.form.name')}>
               <Input value={exportName} onChange={setExportName} anchor="export-name" maxLength={120} />
             </Field>
-            <Field label={t('data.exports.form.records')} hint={t('data.exports.form.records_hint')}>
+            <Field
+              label={t('data.exports.form.records')}
+              hint={t('data.exports.form.records_hint')}
+              error={
+                invalidRecords.length === 0
+                  ? undefined
+                  : t('data.exports.form.records_invalid', { names: invalidRecords.join(', ') })
+              }
+            >
               <Input value={recordsText} onChange={setRecordsText} anchor="export-records" maxLength={500} />
             </Field>
             <Field label={t('data.exports.form.format')}>
@@ -240,21 +263,23 @@ export function ExportsSection() {
               kind="ink"
               size="small"
               anchor="export-start"
-              disabled={records.length === 0}
+              disabled={!recordsValid}
               elsewhere
             />
-            <Select
-              label={t('data.exports.schedules.title')}
-              closeLabel={t('answer.close')}
-              value={scheduleEvery}
-              options={[
-                { value: 'day' as const, label: t('data.exports.schedules.every.day') },
-                { value: 'week' as const, label: t('data.exports.schedules.every.week') },
-                { value: 'month' as const, label: t('data.exports.schedules.every.month') },
-              ]}
-              anchor="export-schedule-every"
-              onChange={setScheduleEvery}
-            />
+            <Field label={t('data.exports.schedules.every')}>
+              <Select
+                label={t('data.exports.schedules.every')}
+                closeLabel={t('answer.close')}
+                value={scheduleEvery}
+                options={[
+                  { value: 'day' as const, label: t('data.exports.schedules.every.day') },
+                  { value: 'week' as const, label: t('data.exports.schedules.every.week') },
+                  { value: 'month' as const, label: t('data.exports.schedules.every.month') },
+                ]}
+                anchor="export-schedule-every"
+                onChange={setScheduleEvery}
+              />
+            </Field>
             <ActButton
               act={scheduleAct}
               input={{
@@ -266,7 +291,7 @@ export function ExportsSection() {
               label={t('data.exports.schedules.add')}
               size="small"
               anchor="export-schedule-add"
-              disabled={records.length === 0}
+              disabled={!recordsValid}
               done={t('data.exports.schedules.saved')}
             />
           </Row>
@@ -300,7 +325,7 @@ export function ExportsSection() {
                           {schedule.name}
                         </Text>
                         <Tag>{t(everyWords[schedule.every])}</Tag>
-                        <Tag>{schedule.format}</Tag>
+                        <Tag>{t(formatWords[schedule.format])}</Tag>
                       </Row>
                       <Text size="tiny" tone="faint">
                         {t('data.exports.schedules.next', { at: format.dateTime(schedule.next_run_at) })}

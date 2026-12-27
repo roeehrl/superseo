@@ -17,7 +17,7 @@ You need these at hand. All of them are in the password manager, or behind an ac
 |---|---|
 | The file `superseo-secrets-<date>.tar.age`, with its passphrase | Password manager. The second copy is offline |
 | The private key of the backup, `backup.key` | Password manager, and `~/.config/superseo/backup.key` on the Mac |
-| The accounts at Hetzner, Cloudflare (R2), the DNS host of `codonic.dev`, Tailscale (the private network) and the registry of the images | Password manager |
+| The accounts at Hetzner, Cloudflare (R2), the DNS host of `<base-domain>`, Tailscale (the private network) and the registry of the images | Password manager |
 
 **Mac.** The programs, the newest state of the repository, and the key of the backup in its place:
 
@@ -266,21 +266,21 @@ then `ssh superseo "sed -i 's/^reconciled no/reconciled yes/' /opt/superseo/rest
 
 ## 6. The names, and the release (20 minutes)
 
-**At the DNS host** of `codonic.dev`. Leave the records of the mail service as they are:
+**At the DNS host** of `<base-domain>`. Leave the records of the mail service as they are:
 
 | Name | Type | Value |
 |---|---|---|
-| `superseo.codonic.dev` | A | `<public address>` |
-| `api.superseo.codonic.dev` | A | `<public address>` |
-| `runner.superseo.codonic.dev` | A | `<public address>` |
-| `admin.superseo.codonic.dev` | A | `<private address>` |
-| `admin-api.superseo.codonic.dev` | A | `<private address>` |
+| `<base-domain>` | A | `<public address>` |
+| `api.<base-domain>` | A | `<public address>` |
+| `runner.<base-domain>` | A | `<public address>` |
+| `admin.<base-domain>` | A | `<private address>` |
+| `admin-api.<base-domain>` | A | `<private address>` |
 
 No AAAA record: the server answers on this one address. **Mac.** Wait until the new address is seen. A few minutes, or as
 long as the old record said it may be kept:
 
 ```
-dig +short superseo.codonic.dev api.superseo.codonic.dev runner.superseo.codonic.dev admin.superseo.codonic.dev
+dig +short <base-domain> api.<base-domain> runner.<base-domain> admin.<base-domain>
 ```
 
 Then the ordinary deploy of the same commit. It finds the database as it is, sets up the nightly backup, gets the
@@ -303,7 +303,7 @@ On a phone, send it the file and trust it in its settings.
 
 ## 7. Looking at it, and sending on (20 minutes)
 
-1. Open `https://superseo.codonic.dev` and `https://admin.superseo.codonic.dev`, and sign in to both.
+1. Open `https://<base-domain>` and `https://admin.<base-domain>`, and sign in to both.
 2. The Mac mini: on Accounts the runner is seen again within some minutes. It needs nothing.
 3. Accounts with a cloud profile: when the volume is new, the profiles are gone. Sign in to each again from Accounts.
    Until then they work on the Mac mini.
@@ -332,7 +332,7 @@ infra/restore-drill.sh
 infra/secrets/secrets.sh save
 ```
 
-- The dashboards, `https://admin.superseo.codonic.dev:3000`: no alert is left. The outside checker sees the names and the heartbeat.
+- The dashboards, `https://admin.<base-domain>:3000`: no alert is left. The outside checker sees the names and the heartbeat.
 - Delete the old server at Hetzner. Delete the old volume only after the drill passed.
 - **If someone was in the old server**, change every key that was on it. At each provider make a new key and end the old
   one: the R2 key, the mail key and its report secret, the Google sign-in secret, the push token, the addresses of the
@@ -357,7 +357,7 @@ age-keygen -o ~/.config/superseo/backup.key
 Make the two buckets at R2, in the account whose id the page shows. The second line asks for an API token of Cloudflare:
 
 - `superseo-files` by hand on the page of R2, with the rule for uploads from the browser (CORS) that lets
-  `https://superseo.codonic.dev` use PUT and GET.
+  `https://<base-domain>` use PUT and GET.
 - The bucket for backups with its lock: `infra/backup/bucket.sh <account id> superseo-backups`
 
 Then an R2 access key for the server: "Object Read & Write", for these two buckets alone.
@@ -385,13 +385,13 @@ infra/secrets/secrets.sh save
 **Part 5** is left out: `infra/deploy.sh` makes the empty database.
 
 **Part 7.** Sending is on from the start, or `OUTBOUND=off` until you want it. After the first deploy nobody is the owner of
-the platform yet. **Server**, in `/opt/superseo/infra`, once. It does nothing when there is an owner:
+the platform yet. **Server**, in `/opt/superseo/infra`, once. It refuses when there is an owner already:
 
 ```
-docker compose exec -T postgres psql --username=postgres --dbname=superseo --command "insert into platform_staff (email, role) select '<your email address>', 'owner' where not exists (select from platform_staff where role = 'owner')"
+docker compose run --rm ops first-owner <your email address>
 ```
 
-Sign in to `https://admin.superseo.codonic.dev` with that address, which makes you the owner. Then the same `infra/deploy.sh`
+Sign in to `https://admin.<base-domain>` with that address, which makes you the owner. Then the same `infra/deploy.sh`
 line again, which now writes the release record. Set a key of each model provider:
 
 ```

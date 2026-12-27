@@ -1,9 +1,10 @@
 /** Versions history, diff, test bench, activate, rollback. Chapter 18b section 2.4. */
 import { ActAnswer, ActButton, isHidden, LevelPlaceholder, ListReading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Chip, Empty, List, ListRow, Note, Row, Stack, Tag, Text } from '@superseo/ui';
 import {
   authorKindWords,
+  judgePrefersWords,
   type TestBenchInfo,
   testStateWords,
   versionStateTone,
@@ -19,11 +20,15 @@ export function VersionsCard({
   testBench,
   onSelectVersion,
   selectedVersion,
+  compareVersion,
+  onClearCompare,
 }: {
   read: ListReadLike<DataOf<'main', 'instruction.version_list'>>;
   testBench: TestBenchInfo | null;
   selectedVersion: string | null;
+  compareVersion?: string | null;
   onSelectVersion: (v: string) => void;
+  onClearCompare?: () => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -37,6 +42,23 @@ export function VersionsCard({
   const runTest = useAct('instruction.test', {
     refresh: ['instruction.version_list'],
   });
+
+  const loadedVersions = read.items;
+  const activateId = (activate.asked() as InputOf<'main', 'instruction.activate'> | null)?.version_id;
+  const rollbackId = (rollback.asked() as InputOf<'main', 'instruction.rollback'> | null)?.version_id;
+  const activateTarget = loadedVersions.find((v) => v.id === activateId) ?? null;
+  const rollbackTarget = loadedVersions.find((v) => v.id === rollbackId) ?? null;
+
+  const compareFrom =
+    compareVersion !== null && compareVersion !== undefined
+      ? (loadedVersions.find((v) => String(v.version) === selectedVersion) ??
+        loadedVersions.find((v) => v.state === 'current') ??
+        null)
+      : null;
+  const compareTo =
+    compareVersion !== null && compareVersion !== undefined
+      ? (loadedVersions.find((v) => String(v.version) === compareVersion) ?? null)
+      : null;
 
   return (
     <Card level={2} title={t('instructions.versions.title')}>
@@ -56,6 +78,40 @@ export function VersionsCard({
           />
         )}
 
+        {compareVersion !== null && compareVersion !== undefined ? (
+          <Note
+            state="magenta"
+            title={
+              compareFrom && compareTo
+                ? t('instructions.versions.comparing', {
+                    from: compareFrom.version,
+                    to: compareTo.version,
+                  })
+                : t('instructions.versions.compare_missing')
+            }
+            actions={
+              onClearCompare ? (
+                <Button
+                  label={t('instructions.versions.compare_clear')}
+                  size="small"
+                  kind="ghost"
+                  onPress={onClearCompare}
+                />
+              ) : null
+            }
+          >
+            {compareTo && !isHidden(compareTo.diff) ? (
+              <Text size="small">
+                {t('instructions.versions.compare_summary', {
+                  added: compareTo.diff.added.length,
+                  rewritten: compareTo.diff.rewritten.length,
+                  retired: compareTo.diff.retired.length,
+                })}
+              </Text>
+            ) : null}
+          </Note>
+        ) : null}
+
         <ListReading read={read} empty={<Empty>{t('instructions.versions.empty')}</Empty>}>
           {(versions) => (
             <Stack gap={12}>
@@ -74,6 +130,9 @@ export function VersionsCard({
                     anchor={`version-${ver.version}`}
                     actions={
                       <Row wrap gap={8}>
+                        {isSelected ? (
+                          <Chip state="magenta">{t('instructions.versions.selected')}</Chip>
+                        ) : null}
                         <Chip state={versionStateTone[ver.state]}>{t(versionStateWords[ver.state])}</Chip>
                         {isDefaultedLesson ? (
                           <Chip state="magenta">{t('instructions.versions.applied_without_you')}</Chip>
@@ -97,7 +156,7 @@ export function VersionsCard({
                             label={t('instructions.versions.open_lesson')}
                             size="small"
                             kind="ghost"
-                            href={go.to('Lessons', {})}
+                            href={go.to('Lessons', { lesson: ver.author.lesson.id })}
                           />
                         ) : null}
                       </Row>
@@ -186,25 +245,73 @@ export function VersionsCard({
                           ) : null}
                           {ver.test.results.length > 0 ? (
                             <List label={t('instructions.versions.test_results')}>
-                              {ver.test.results.map((res) => (
-                                <ListRow
-                                  key={res.case_id}
-                                  title={t('instructions.versions.test_checks', {
-                                    passed: res.version.checks_passed,
-                                    total: res.version.checks,
-                                  })}
-                                  meta={
-                                    res.judge ? (
-                                      <Text size="small" tone="dim">
-                                        {t('instructions.versions.test_prefers', {
-                                          prefers: res.judge.prefers,
-                                          score: format.number(res.judge.score),
-                                        })}
-                                      </Text>
-                                    ) : null
-                                  }
-                                />
-                              ))}
+                              {ver.test.results.map((res) => {
+                                const caseMeta = ver.test?.cases.find((c) => c.id === res.case_id) ?? null;
+                                const checksLabel = t('instructions.versions.test_checks', {
+                                  passed: res.version.checks_passed,
+                                  total: res.version.checks,
+                                });
+                                return (
+                                  <ListRow
+                                    key={res.case_id}
+                                    title={caseMeta ? `${caseMeta.name} · ${checksLabel}` : checksLabel}
+                                    meta={
+                                      <Stack gap={4}>
+                                        {res.judge ? (
+                                          <Text size="small" tone="dim">
+                                            {t('instructions.versions.test_prefers', {
+                                              prefers: t(judgePrefersWords[res.judge.prefers]),
+                                              score: format.number(res.judge.score),
+                                            })}
+                                          </Text>
+                                        ) : null}
+                                        {res.version.failed_checks.length > 0 ? (
+                                          <Text size="small">
+                                            {t('instructions.versions.test_failed_checks', {
+                                              checks: res.version.failed_checks.join(', '),
+                                            })}
+                                          </Text>
+                                        ) : null}
+                                        <Row wrap gap={12}>
+                                          <Stack gap={2}>
+                                            <Text size="small" weight={600}>
+                                              {t('instructions.versions.test_output_version')}
+                                            </Text>
+                                            <Text size="small">{res.version.output}</Text>
+                                            {res.version.duration_ms !== null ? (
+                                              <Text size="small" tone="dim">
+                                                {t('instructions.versions.test_metrics', {
+                                                  duration: format.duration(res.version.duration_ms, 'short'),
+                                                  cost: format.money(res.version.cost_micros),
+                                                })}
+                                              </Text>
+                                            ) : null}
+                                          </Stack>
+                                          {res.against ? (
+                                            <Stack gap={2}>
+                                              <Text size="small" weight={600}>
+                                                {t('instructions.versions.test_output_against')}
+                                              </Text>
+                                              <Text size="small">{res.against.output}</Text>
+                                              {res.against.duration_ms !== null ? (
+                                                <Text size="small" tone="dim">
+                                                  {t('instructions.versions.test_metrics', {
+                                                    duration: format.duration(
+                                                      res.against.duration_ms,
+                                                      'short',
+                                                    ),
+                                                    cost: format.money(res.against.cost_micros),
+                                                  })}
+                                                </Text>
+                                              ) : null}
+                                            </Stack>
+                                          ) : null}
+                                        </Row>
+                                      </Stack>
+                                    }
+                                  />
+                                );
+                              })}
                             </List>
                           ) : null}
                         </Stack>
@@ -273,7 +380,9 @@ export function VersionsCard({
 
               <ActAnswer
                 act={activate}
-                label={t('instructions.versions.activate', { version: '' })}
+                label={t('instructions.versions.activate', {
+                  version: activateTarget ? activateTarget.version : '',
+                })}
                 done={
                   activate.now.state === 'ok'
                     ? t('instructions.versions.activate_done', { version: activate.now.data.version })
@@ -282,7 +391,9 @@ export function VersionsCard({
               />
               <ActAnswer
                 act={rollback}
-                label={t('instructions.versions.rollback', { version: '' })}
+                label={t('instructions.versions.rollback', {
+                  version: rollbackTarget ? rollbackTarget.version : '',
+                })}
                 done={
                   rollback.now.state === 'ok'
                     ? t('instructions.versions.rollback_done', { version: rollback.now.data.version })

@@ -221,7 +221,7 @@ export function DiffCard({
                 columns={[
                   {
                     key: 'title',
-                    head: t('adminInstructions.diff.rules_title'),
+                    head: t('adminInstructions.diff.catalog_col_item'),
                     share: 3,
                     cell: (row) => (
                       <Col gap={2}>
@@ -239,7 +239,7 @@ export function DiffCard({
                   },
                   {
                     key: 'version',
-                    head: t('adminInstructions.open.version_label'),
+                    head: t('adminInstructions.diff.catalog_col_version'),
                     share: 1.5,
                     cell: (row) =>
                       t('adminInstructions.diff.catalog_version', {
@@ -249,7 +249,7 @@ export function DiffCard({
                   },
                   {
                     key: 'change',
-                    head: t('adminInstructions.open.view_label'),
+                    head: t('adminInstructions.diff.catalog_col_change'),
                     share: 1,
                     cell: (row) => (
                       <Tag
@@ -264,7 +264,12 @@ export function DiffCard({
                             : t('adminInstructions.diff.change_same')}
                       </Tag>
                     ),
-                    text: (row) => row.change,
+                    text: (row) =>
+                      row.change === 'added'
+                        ? t('adminInstructions.diff.change_added')
+                        : row.change === 'rewritten'
+                          ? t('adminInstructions.diff.change_rewritten')
+                          : t('adminInstructions.diff.change_same'),
                   },
                 ]}
               />

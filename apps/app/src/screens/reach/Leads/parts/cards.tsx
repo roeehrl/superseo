@@ -1,7 +1,8 @@
 /** The three bottom cards on Leads: How leads are found, Do-not-contact list, Outreach runs. */
 import { ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
-import { useStandingName } from '@superseo/screens/records';
+import type { ReadPages } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { dayIn, midnightOf, plusDays, useStandingName } from '@superseo/screens/records';
 import { Button, Card, Chip, Col, Empty, HBar, List, ListRow, Row, Stack, Text } from '@superseo/ui';
 import { runStateWords, type SuppressionSource, sourceWords, suppressionSourceWords } from './shared.ts';
 
@@ -12,15 +13,25 @@ export function BottomCards({
   audienceId,
   countsBySource,
   totalLeads,
+  suppressions,
 }: {
   productId: string | null;
   audienceId: string | null;
   countsBySource: Readonly<Record<keyof typeof sourceWords, number>> | null;
   totalLeads: number;
+  suppressions: ReadPages<DataOf<'main', 'suppression.list'>>;
 }) {
   const { t, format } = useWords();
+  const { clock, platform } = useEngine();
   const go = useGo();
   const standingName = useStandingName();
+
+  const weekStart = new Date(
+    midnightOf(
+      plusDays(dayIn(clock.now().getTime(), platform.device.timeZone), -6),
+      platform.device.timeZone,
+    ),
+  ).toISOString();
 
   const audience = useRead('audience.get', audienceId === null ? null : { audience_id: audienceId }, {
     events: ['product.*', 'lead.*'],
@@ -35,12 +46,12 @@ export function BottomCards({
     },
     { events: ['standing.*'] },
   );
-  const suppressions = useReadPages('suppression.list', { limit: 1 }, { events: ['lead.*'] });
   const runs = useReadPages(
     'run.list',
     {
       limit: 5,
       agent_types: ['outreach'],
+      started_after: weekStart,
       ...(productId === null ? {} : { product_id: productId }),
     },
     { events: ['run.*'] },
@@ -90,14 +101,14 @@ export function BottomCards({
                     {data.description}
                   </Text>
                   {data.traits.length > 0 ? (
-                    <Text size="small">{`${t('leads.how.traits')}: ${data.traits.join(', ')}`}</Text>
+                    <Text size="small">{t('leads.how.traits', { items: data.traits.join(', ') })}</Text>
                   ) : null}
                   {data.roles.length > 0 ? (
-                    <Text size="small">{`${t('leads.how.roles')}: ${data.roles.join(', ')}`}</Text>
+                    <Text size="small">{t('leads.how.roles', { items: data.roles.join(', ') })}</Text>
                   ) : null}
                   {data.disqualifiers.length > 0 ? (
                     <Text size="small">
-                      {`${t('leads.how.disqualifiers')}: ${data.disqualifiers.join(', ')}`}
+                      {t('leads.how.disqualifiers', { items: data.disqualifiers.join(', ') })}
                     </Text>
                   ) : null}
                 </Col>
@@ -161,10 +172,10 @@ export function BottomCards({
             </Text>
             <Row wrap gap={16}>
               <Text size="small" tone="dim">
-                {`${t('leads.dnc.addresses')}: ${format.number(dncCounts.addresses)}`}
+                {t('leads.dnc.addresses', { count: dncCounts.addresses })}
               </Text>
               <Text size="small" tone="dim">
-                {`${t('leads.dnc.domains')}: ${format.number(dncCounts.domains)}`}
+                {t('leads.dnc.domains', { count: dncCounts.domains })}
               </Text>
             </Row>
             <Col gap={4}>

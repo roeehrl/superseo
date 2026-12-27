@@ -44,11 +44,11 @@ x-healthy: &healthy
 # What the API, the admin API and the worker have in common. A program refuses a variable it does not know, so each
 # is given its own and no other. RELEASE is in the image.
 x-shared: &shared
-  APP_ORIGIN: ${APP_ORIGIN:?}
-  API_ORIGIN: ${API_ORIGIN:?}
-  ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
-  ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
-  RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+  APP_ORIGIN: ${APP_ORIGIN:-https://${BASE_DOMAIN:?}}
+  API_ORIGIN: ${API_ORIGIN:-https://api.${BASE_DOMAIN:?}}
+  ADMIN_ORIGIN: ${ADMIN_ORIGIN:-https://admin.${BASE_DOMAIN:?}}
+  ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:-https://admin-api.${BASE_DOMAIN:?}}
+  RUNNER_ORIGIN: ${RUNNER_ORIGIN:-https://runner.${BASE_DOMAIN:?}}
   # What this machine is. The live key of the payment provider is taken in production alone.
   DEPLOYMENT: ${DEPLOYMENT:?}
   REDIS_URL_FILE: /run/secrets/redis_url
@@ -92,11 +92,11 @@ services:
       - '${PRIVATE_ADDRESS:?}:443:9443'
       - '${PRIVATE_ADDRESS:?}:3000:9300'
     environment:
-      APP_ORIGIN: ${APP_ORIGIN:?}
-      API_ORIGIN: ${API_ORIGIN:?}
-      RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
-      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
-      ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
+      APP_ORIGIN: ${APP_ORIGIN:-https://${BASE_DOMAIN:?}}
+      API_ORIGIN: ${API_ORIGIN:-https://api.${BASE_DOMAIN:?}}
+      RUNNER_ORIGIN: ${RUNNER_ORIGIN:-https://runner.${BASE_DOMAIN:?}}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:-https://admin.${BASE_DOMAIN:?}}
+      ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:-https://admin-api.${BASE_DOMAIN:?}}
       R2_ACCOUNT: ${R2_ACCOUNT:?}
       # Where a customer cancels a purchase, for the link on the sign-in page. Empty: nothing is sold yet.
       CANCEL_URL: ${CANCEL_URL:-}
@@ -177,6 +177,10 @@ services:
       HEARTBEAT_URL_FILE: /run/secrets/heartbeat_url
       PUSH_TOKEN_FILE: /run/secrets/push_token
       WEBPUSH_PRIVATE_KEY_FILE: /run/secrets/webpush_private_key
+      METRICS_BIND: ${METRICS_BIND:-}
+      TRIALS_ENGINE: ${TRIALS_ENGINE:-off}
+      TRIALS_CONTAINER: ${TRIALS_CONTAINER:-}
+      TRIAL_KEYS_FILE: /run/secrets/trial_keys
     secrets:
       - database_url_worker
       - redis_url
@@ -190,6 +194,7 @@ services:
       - heartbeat_url
       - push_token
       - webpush_private_key
+      - trial_keys
     depends_on: *stores
     # A demo video is written here to be looked at. It is too large for memory, so it lies on the disk of the server
     # until the check is over. A start empties the folder.
@@ -438,4 +443,5 @@ secrets:
   backup_heartbeat_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/backup_heartbeat_url' }
   broker_identity_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_identity_key' }
   broker_sealing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_sealing_key' }
+  trial_keys: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/trial_keys' }
   dns_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/dns_token' }

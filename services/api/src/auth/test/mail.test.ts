@@ -5,7 +5,8 @@ import { minutes } from '@superseo/testing';
 import { buildNotification, buildNotificationDelivery } from '@superseo/testing/builders/tenancy';
 import type { FakeMailReport } from '@superseo/testing/fakes/platform-mail';
 import { sql } from 'kysely';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { busOf, channels } from '../../hub/bus.ts';
 import { isWorthRetry, type Mail } from '../mail/mailer.ts';
 import { invitationMail } from '../mail/messages.ts';
 import { endsMailTo } from '../mail/report.ts';
@@ -135,9 +136,18 @@ describe('a report of the mail service', () => {
   }
 
   test('is written on the delivery it is about', async () => {
-    const { sent, now } = await delivery();
-    expect((await post(world.mail.report('email.delivered', sent))).statusCode).toBe(204);
-    expect(await now()).toEqual({ sent_at: world.app.clock.now(), failed_reason: null });
+    const reported: string[] = [];
+    const stop = await busOf(world.app.main.api.redis).subscribe(channels.mailReported(), (id) => {
+      if (id !== null) reported.push(id);
+    });
+    try {
+      const { sent, now } = await delivery();
+      expect((await post(world.mail.report('email.delivered', sent))).statusCode).toBe(204);
+      expect(await now()).toEqual({ sent_at: world.app.clock.now(), failed_reason: null });
+      await vi.waitFor(() => expect(reported).toContain(sent.message_id));
+    } finally {
+      stop();
+    }
 
     for (const [type, more, reason, ends] of [
       ['email.bounced', { bounce: { type: 'Transient' } }, 'soft_bounce', false],

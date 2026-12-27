@@ -207,3 +207,76 @@ it('writes the hash of each day’s logs once beside the backup, and makes up fo
   await worker.work();
   expect(text()).toBe(before);
 });
+
+describe('upkeep failure handling', () => {
+  it('retention.purge purges healthy orgs, reports failure when one org fails, and retries', async () => {
+    const { files } = app.fakes.ports;
+    const badKey = await put(`org/${codonic.id}/upload/${app.main.api.ids.next()}`);
+    const goodKey = await put(`org/${tidewater.id}/upload/${app.main.api.ids.next()}`);
+    await app.build.row('files', {
+      org_id: codonic.id,
+      kind: 'upload',
+      name: 'Bad',
+      r2_key: badKey,
+      content_type: 'text/plain',
+      state: 'deleted',
+      deleted_at: ago(1),
+    });
+    await app.build.row('files', {
+      org_id: tidewater.id,
+      kind: 'upload',
+      name: 'Good',
+      r2_key: goodKey,
+      content_type: 'text/plain',
+      state: 'deleted',
+      deleted_at: ago(1),
+    });
+    const originalRemove = files.remove.bind(files);
+    files.remove = async (key: string) => {
+      if (key === badKey) throw new Error('R2 down for codonic');
+      return originalRemove(key);
+    };
+    try {
+      await worker.add('retention.purge');
+      const [end] = await worker.work();
+      expect(['tried_again', 'failed']).toContain(end?.outcome);
+      expect(there(goodKey)).toBe(false);
+      expect(there(badKey)).toBe(true);
+    } finally {
+      files.remove = originalRemove;
+    }
+  });
+
+  it('db.create_partitions propagates database errors', async () => {
+    const { system } = worker.worker.services;
+    const original = system.transaction.bind(system);
+    system.transaction = (() =>
+      Promise.reject(new Error('partition DDL failed'))) as typeof system.transaction;
+    try {
+      await worker.add('db.create_partitions');
+      const [end] = await worker.work();
+      expect(['tried_again', 'failed']).toContain(end?.outcome);
+    } finally {
+      system.transaction = original;
+    }
+  });
+
+  it('audit.hash_day propagates backup storage failures', async () => {
+    app.clock.set(new Date('2027-02-15T00:20:00Z'));
+    const { backups } = worker.worker.services;
+    const originalPut = backups.put;
+    Object.assign(backups, {
+      put: async () => {
+        throw new Error('backup bucket unreachable');
+      },
+    });
+    try {
+      await worker.add('audit.hash_day');
+      const ends = await worker.work();
+      const end = ends.find((one) => one.kind === 'audit.hash_day');
+      expect(['tried_again', 'failed']).toContain(end?.outcome);
+    } finally {
+      Object.assign(backups, { put: originalPut });
+    }
+  });
+});

@@ -26,12 +26,16 @@ import { QueueImpactCard } from './parts/queue.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('Revision');
 
-const confidenceWords = {
-  fact: 'revision.confidence.fact',
-  measured: 'revision.confidence.measured',
-  likely: 'revision.confidence.likely',
-  possible: 'revision.confidence.possible',
-  too_few_to_tell: 'revision.confidence.too_few_to_tell',
+const rungWords = {
+  Counted: 'revision.rung.Counted',
+  Direction: 'revision.rung.Direction',
+  Holds: 'revision.rung.Holds',
+} as const;
+
+const rungChipState = {
+  Counted: 'plain',
+  Direction: 'watch',
+  Holds: 'fair',
 } as const;
 
 const originWords = {
@@ -66,7 +70,7 @@ function RevisionScreen() {
   if (read.state === 'refused' && read.refusal.reason === 'not_found') {
     return (
       <Stack gap={16}>
-        <PageHead title={t('revision.title.loading')} />
+        <PageHead title={t('revision.not_found')} />
         <Note
           state="foul"
           title={t('revision.not_found')}
@@ -206,37 +210,46 @@ function RevisionScreen() {
                     <Text size="body" tone={rev.reasoning === '' ? 'dim' : 'ink'}>
                       {rev.reasoning === '' ? t('revision.reasoning.empty') : rev.reasoning}
                     </Text>
-                    {insightRead.state === 'ready' ? (
-                      <Note
-                        state="plain"
-                        icon="bulb"
-                        title={t('revision.reasoning.from_insight')}
-                        actions={
-                          <RecordLink kind="insights" id={insightRead.data.id}>
-                            {t('revision.reasoning.read_it')}
-                          </RecordLink>
-                        }
-                      >
-                        {insightRead.data.sentence}
-                      </Note>
-                    ) : null}
-                    {rev.insights.length === 0 ? null : (
-                      <List label={t('revision.reasoning.from_insight')}>
-                        {rev.insights.map((ins) => (
-                          <ListRow
-                            key={ins.id}
-                            title={ins.sentence}
-                            trail={
-                              <Chip state={ins.rung === 'Holds' ? 'fair' : 'watch'}>
-                                {t(confidenceWords[ins.confidence])}
-                              </Chip>
-                            }
-                          >
-                            <RecordLink kind="insights" id={ins.id}>
+                    {rev.insights.length === 0 ? (
+                      insightRead.state === 'ready' ? (
+                        <Note
+                          state="plain"
+                          icon="bulb"
+                          title={t('revision.reasoning.from_insight')}
+                          actions={
+                            <RecordLink kind="insights" id={insightRead.data.id}>
                               {t('revision.reasoning.read_it')}
                             </RecordLink>
-                          </ListRow>
-                        ))}
+                          }
+                        >
+                          {insightRead.data.sentence}
+                        </Note>
+                      ) : null
+                    ) : (
+                      <List label={t('revision.reasoning.from_insight')}>
+                        {rev.insights.map((ins) => {
+                          const live =
+                            ins.id === firstInsightId && insightRead.state === 'ready'
+                              ? insightRead.data
+                              : ins;
+                          return (
+                            <ListRow
+                              key={ins.id}
+                              title={live.sentence}
+                              trail={
+                                live.rung === null ? (
+                                  <Chip state="plain">{t('revision.confidence.fact')}</Chip>
+                                ) : (
+                                  <Chip state={rungChipState[live.rung]}>{t(rungWords[live.rung])}</Chip>
+                                )
+                              }
+                            >
+                              <RecordLink kind="insights" id={ins.id}>
+                                {t('revision.reasoning.read_it')}
+                              </RecordLink>
+                            </ListRow>
+                          );
+                        })}
                       </List>
                     )}
                   </Stack>

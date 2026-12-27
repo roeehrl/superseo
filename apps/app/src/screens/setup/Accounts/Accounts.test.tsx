@@ -12,7 +12,7 @@ import {
   signedInJustNow,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
+import { screen as page, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -362,8 +362,24 @@ const settingsData: DataOf<'main', 'settings.get'> = {
   route_overrides: [],
 };
 
+const danaMember: DataOf<'main', 'member.list'>['items'][number] = {
+  membership_id: dana.id,
+  name: 'Dana Reyes',
+  email: 'dana@codonic.dev',
+  role: 'owner',
+  state: 'active',
+  is_disabled: false,
+  is_you: true,
+  approves: 'everything',
+  signs_in_with: 'google',
+  last_sign_in_at: now,
+  last_active_at: now,
+  joined_at: '2026-01-01T00:00:00.000Z',
+};
+
 const answers: Answers<'main'> = {
   'account.list': ok({ items: [playAccount, redditAccount], next_cursor: null }),
+  'member.list': ok({ items: [danaMember], invitations: [], next_cursor: null }),
   'account.get': ({ account_id }) => {
     const found = [playAccount, redditAccount].find((a) => a.id === account_id);
     return found === undefined ? refused('not_found', 'There is no such account.') : ok(accountFullOf(found));
@@ -439,7 +455,7 @@ describe('Accounts page', () => {
   it('renders headline, KPIs, marks, challenge suggestion and links', async () => {
     await draw();
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
-      '1 sign-in codes went in by themselves. One session waits for you.',
+      'One sign-in code went in by itself. One session waits for you.',
     );
     expect(page.getByTestId(`account-${playId}`)).not.toBeNull();
     expect(page.getByTestId(`session-${sessionHandoffId}`)).not.toBeNull();
@@ -669,8 +685,8 @@ describe('Vault, sign-in switch, profiles and runners', () => {
     await type(drawn, 'vault-secret', plain);
     expect(JSON.stringify(drawn.anchors.read())).not.toContain(plain);
     await click(drawn, 'vault-submit');
+    await waitFor(() => expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(1));
     const calls = drawn.api.callsOf('browser.vault_set');
-    expect(calls).toHaveLength(1);
     const firstCall = calls[0];
     expect(firstCall).toBeDefined();
     const sealed = (firstCall?.input as { sealed: string } | undefined)?.sealed ?? '';
@@ -752,5 +768,156 @@ describe('Vault, sign-in switch, profiles and runners', () => {
     await click(drawer, 'confirm-yes');
     expect(drawer.api.callsOf('runner.revoke').map((c) => c.confirm)).toEqual([false, true]);
     expect(page.getByText(/can no longer be reached/)).not.toBeNull();
+  });
+
+  it('redirects to fresh sign-in before browser.vault_set when sign-in is stale', async () => {
+    const drawn = await draw({ 'browser.vault_set': ok(vaultPass) });
+    await drawn.press('Store a secret');
+    await type(drawn, 'vault-label', 'Login');
+    await type(drawn, 'vault-origin', 'https://accounts.google.com');
+    await type(drawn, 'vault-secret', 'secret-value');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    await click(drawn, 'vault-submit');
+    // VaultModal holds dirty, so LeaveDialog asks before redirecting to fresh sign-in.
+    expect(page.getByTestId('leave')).not.toBeNull();
+    expect(drawn.api.callsOf('browser.vault_set')).toHaveLength(0);
+    await drawn.press('Leave without saving');
+    await waitFor(() =>
+      expect(drawn.address()).toBe(`/sign-in?${new URLSearchParams({ fresh: 'true', next: '/accounts' })}`),
+    );
+  });
+
+  it('guards VaultModal for runner_only accounts, off runners, invalid origin, and keyRead errors', async () => {
+    const runnerOnlyAccount: AccountRow = { ...playAccount, runs_on: 'runner_only' };
+    const offRunner: RunnerRow = { ...runnerRow, health: 'off', last_seen_at: '2027-01-12T07:00:00.000Z' };
+    const noOnline = await draw(
+      {
+        'account.list': ok({ items: [runnerOnlyAccount], next_cursor: null }),
+        'runner.list': ok({ items: [offRunner], next_cursor: null }),
+      },
+      {},
+      freshOwner,
+    );
+    await noOnline.press('Store a secret');
+    expect(
+      page.getAllByText('No online runner is available for this runner-only account.').length,
+    ).toBeGreaterThanOrEqual(1);
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).toBe('true');
+    noOnline.unmount();
+
+    const keyFail = await draw({ 'browser.vault_list': broken }, {}, freshOwner);
+    await keyFail.press('Store a secret');
+    expect(page.getByText('Could not load the sealing key for this place.')).not.toBeNull();
+    expect(page.getByTestId('vault-submit').getAttribute('aria-disabled')).toBe('true');
+    await type(keyFail, 'vault-origin', 'https://accounts.google.com/path');
+    expect(
+      page.getAllByText(
+        'Enter a pure http or https origin with no path, such as https://accounts.google.com.',
+      ).length,
+    ).toBeGreaterThanOrEqual(1);
+    keyFail.unmount();
+  });
+});
+
+describe('S15 regression checks for Accounts', () => {
+  it('keeps waitingCount nonzero when session filter is finished, and handles missed events', async () => {
+    const drawn = await draw(
+      {
+        'event.list': ok({
+          missed: true,
+          text: 'Older events expired.',
+          events: [],
+          cursor: 0,
+          newest: 100,
+          more: false,
+        }),
+      },
+      { sessions: 'finished' },
+    );
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('One browser session waits for you.');
+    expect(
+      page.getByText(
+        'Events older than 14 days have aged out. The 14-day total cannot be read from this cursor.',
+      ),
+    ).not.toBeNull();
+    drawn.unmount();
+  });
+
+  it('finds offline runner when cloud sign-in precedes offline runner sign-in', async () => {
+    const firstSignIn = playAccount.sign_ins[0];
+    if (firstSignIn === undefined) throw new Error('Expected sign_in fixture');
+    const offlineAccount: AccountRow = {
+      ...playAccount,
+      sign_ins: [
+        {
+          ...firstSignIn,
+          place: 'cloud',
+          runner: null,
+        },
+        {
+          ...firstSignIn,
+          id: fixedId('profile', 'play_runner'),
+          place: 'runner',
+          runner: {
+            id: runnerId,
+            label: 'Mac mini, office',
+            offline_since: '2027-01-12T06:00:00.000Z',
+          },
+        },
+      ],
+    };
+    await draw({ 'account.list': ok({ items: [offlineAccount], next_cursor: null }) });
+    expect(page.getByText(/^In the cloud: runner offline since /)).not.toBeNull();
+  });
+
+  it('submits standing_report, opens sign-in session, and does not leak dialog hold on CodeSourceCard', async () => {
+    const drawn = await draw(
+      {
+        'account.standing_report': ok({ ...playAccount, standing_approvals_paused: [], tasks_held: 0 }),
+        'browser.session_open': ok(sessionFull),
+      },
+      { account: playId },
+    );
+    expect(drawn.engine.holds.has('dialog')).toBe(false);
+    await click(drawn, 'code-source-none');
+    expect(drawn.engine.holds.has('dialog')).toBe(false);
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+
+    await type(drawn, 'report-note', 'Warning banner appeared');
+    await click(drawn, 'report-submit');
+    expect(drawn.api.callsOf('account.standing_report')).toMatchObject([
+      { input: { account_id: playId, saw: 'warning', note: 'Warning banner appeared' } },
+    ]);
+
+    await click(drawn, 'sign-in-cloud');
+    expect(drawn.api.callsOf('browser.session_open')).toMatchObject([
+      { input: { account_id: playId, sign_in_at: { place: 'cloud' } } },
+    ]);
+  });
+
+  it('localizes waits_for, handoff reason, action.what and action.outcome', async () => {
+    const queuedSession: SessionRow = {
+      ...sessionHandoff,
+      state: 'queued',
+      waits_for: 'cloud_slot',
+    };
+    const drawn = await draw(
+      {
+        'browser.session_list': ok({ items: [queuedSession], next_cursor: null }),
+        'account.get': ok({
+          ...accountFullOf(playAccount),
+          codes_28_days: {
+            from_authenticator: 1,
+            from_mailbox: 0,
+            handoffs: [{ reason: 'sms_code', count: 2 }],
+          },
+        }),
+      },
+      { account: playId },
+    );
+    expect(page.getByText(/Waiting for a cloud browser slot|a cloud browser slot/)).not.toBeNull();
+    expect(page.getByText('SMS code: 2')).not.toBeNull();
+    await click(drawn, `replay-recording-${recordingId}`);
+    expect(page.getByText(/A code was entered from the authenticator|Opened a page/)).not.toBeNull();
   });
 });

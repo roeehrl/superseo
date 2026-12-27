@@ -259,7 +259,9 @@ async function sendByRoute(approval: Row, about: RunAbout, kit: RunKit) {
   };
   const session = await hand.call('browser.session_open', { product_id: about.productId, ...at });
   if (textOf(session, 'id') === null) return 'model' as const;
-  const venue = (await read(kit, 'venue.get', { venue_id: approval.venue_id }))?.data ?? null;
+  const venueId = textOf(approval, 'venue_id');
+  const venue =
+    venueId === null ? null : ((await read(kit, 'venue.get', { venue_id: venueId }))?.data ?? null);
   await hand.call(
     'run.start',
     start(
@@ -596,10 +598,15 @@ export const daily = async (_schedule: string, about: RunAbout, kit: RunKit) => 
     // Once for one directive.
     if (Date.parse(textOf(row, 'tightened_at') ?? textOf(row, 'given_at') ?? '') >= setAt) continue;
     const caps = rowOf(row, 'caps');
-    const lower = (name: string) => Math.max(1, Math.floor(((numberOf(caps, name) ?? 1) * now) / before));
+    const nextCaps: Record<string, number> = {};
+    for (const name of ['per_day', 'per_week'] as const) {
+      const held = numberOf(caps, name);
+      if (held !== null) nextCaps[name] = Math.max(1, Math.floor((held * now) / before));
+    }
+    if (Object.keys(nextCaps).length === 0) continue;
     await kit.call('standing.tighten', {
       standing_approval_id: row.id,
-      caps: { per_day: lower('per_day'), per_week: lower('per_week') },
+      caps: nextCaps,
       reason: "The product's share of the budget was lowered.",
     });
   }

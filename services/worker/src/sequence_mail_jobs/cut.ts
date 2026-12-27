@@ -11,7 +11,7 @@ import { type ApprovalRow, deskOf } from '@superseo/api/release';
 import type { sequencePayloadSchema } from '@superseo/api-contract/ops/main/outreach';
 import { sql } from 'kysely';
 import type { z } from 'zod';
-import { markRefused, markSent, type WriteContext } from '../api.ts';
+import { clearSending, markSent, type WriteContext } from '../api.ts';
 import { type DueMessage, stepCarrier } from '../approved_sends_jobs/sequence-messages.ts';
 import type { JobContext } from '../context.ts';
 import { type Later, later } from '../define.ts';
@@ -168,8 +168,8 @@ export async function settleCut(ctx: JobContext, payload: Payload, cut: Cut): Pr
   if (held !== undefined) return held;
   const [left] = there;
   if (left === undefined) {
-    // A try that was cut left its mark, and the approval of everybody in the sequence with it.
-    await inCtx((own) => markRefused(deskOf(own), row.id, 'It was looked up at Gmail, and did not leave'));
+    // A single cut send was looked up and did not leave; clear `sending_since` without poisoning the sequence approval.
+    await inCtx((own) => clearSending(deskOf(own), row.id));
     return null;
   }
   await inCtx(async (own) => {

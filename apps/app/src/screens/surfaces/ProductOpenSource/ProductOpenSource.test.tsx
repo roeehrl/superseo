@@ -1,4 +1,5 @@
 import { draftSchema } from '@superseo/api-contract/ops/main/draft';
+import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { auditSchema, findingSchema, installPathSchema } from '@superseo/api-contract/ops/main/source';
 import { taskListedSchema } from '@superseo/api-contract/ops/main/task';
@@ -200,7 +201,241 @@ describe('ProductOpenSource', () => {
       answers: baseAnswers,
     });
     const before = live.api.callsOf('task.list').length;
-    live.event('task.done', { kind: 'tasks', id: taskId });
+    await live.event('task.done', { kind: 'tasks', id: taskId });
     await waitFor(() => expect(live.api.callsOf('task.list').length).toBeGreaterThan(before));
+    await live.settle();
+  });
+
+  it('confirms PR open through confirm: true, renders outside blocks, package installs & views/referrers', async () => {
+    const drawn = await renderScreen('ProductOpenSource', {
+      address: '/p/hopsesh/oss',
+      answers: {
+        ...baseAnswers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [
+              {
+                ...record(metricValueSchema, { metric: 'github.views', value: 420, state: 'ok' }),
+                series: null,
+              },
+              {
+                ...record(metricValueSchema, { metric: 'pkg.downloads', value: 980, state: 'ok' }),
+                series: null,
+              },
+              {
+                ...record(metricValueSchema, { metric: 'github.referrers', value: 7, state: 'ok' }),
+                series: null,
+              },
+            ],
+            next_cursor: null,
+          }),
+        ),
+        'source.finding_list': ok(
+          sample('source.finding_list', {
+            items: [
+              record(findingSchema, {
+                id: findingId,
+                product_id: hopseshId,
+                audit_id: auditId,
+                engine: 'oss',
+                result: 'fail',
+                what: 'Missing social preview image',
+                task_id: taskId,
+              }),
+            ],
+            next_cursor: null,
+          }),
+          {
+            outside: [
+              {
+                from: 'GitHub',
+                source: `finding ${findingId}, README.md`,
+                read_at: '2027-01-12T09:00:00.000Z',
+                text: 'og:image meta tag absent',
+              },
+            ],
+          },
+        ),
+        'venue.listing_list': ok(
+          sample('venue.listing_list', {
+            items: [
+              {
+                ...record(listingSchema, {
+                  id: listingId,
+                  product_id: hopseshId,
+                  venue: {
+                    id: fixedId('venue', 'aw'),
+                    name: 'Awesome AI Tools',
+                    network: 'github',
+                    community: null,
+                  },
+                  state: 'listed',
+                }),
+                rule: 'Requires 100 stars',
+                gate: { says: '100 stars', state: 'blocked_on', opens_on: null, needs: '77 more stars' },
+              },
+            ],
+            next_cursor: null,
+          }),
+          {
+            outside: [
+              {
+                from: 'Awesome AI Tools',
+                source: `venue_listing:${listingId}#description`,
+                read_at: '2027-01-12T09:00:00.000Z',
+                text: 'Excerpt from curated list',
+              },
+            ],
+          },
+        ),
+        'source.install_list': ok(
+          sample('source.install_list', {
+            items: [
+              {
+                ...record(installPathSchema, {
+                  id: installId,
+                  product_id: hopseshId,
+                  kind: 'homebrew_core',
+                  name: 'Homebrew core',
+                  install_line: 'brew install hopsesh',
+                  state: 'broken',
+                }),
+                rule: 'Needs 225 stars',
+                gate: { says: '225 stars', state: 'blocked_on', opens_on: null, needs: '202 more stars' },
+              },
+            ],
+            next_cursor: null,
+          }),
+          {
+            outside: [
+              {
+                from: 'The install test',
+                source: `Install path ${installId} on macos`,
+                read_at: '2027-01-12T09:00:00.000Z',
+                text: 'Error: formula not found',
+              },
+            ],
+          },
+        ),
+        'source.pull_request_open': (_input: unknown, opts?: { confirm?: boolean }) =>
+          opts?.confirm === true
+            ? ok(sample('source.pull_request_open', { number: 42 }))
+            : needsConfirm('Open a pull request', 0),
+      },
+    });
+    expect(await page.findByText('og:image meta tag absent')).toBeTruthy();
+    expect(page.getByText('Excerpt from curated list')).toBeTruthy();
+    expect(page.getByText('Error: formula not found')).toBeTruthy();
+    expect(page.getByText('420')).toBeTruthy();
+    expect(page.getByText('980')).toBeTruthy();
+    expect(page.getByText('Top referrers count: 7')).toBeTruthy();
+
+    fireEvent.click(page.getByTestId(`open-pr-${findingId}`));
+    fireEvent.click(await page.findByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('source.pull_request_open')).toHaveLength(2));
+    expect(drawn.api.callsOf('source.pull_request_open')[1]?.confirm).toBe(true);
+  });
+
+  it('paginates draft.list, classifies release tasks by kind, supports LabelsDialog multi-issue & DANGER confirm, and gates Viewer', async () => {
+    const releaseTaskId = fixedId('task', 'rel1');
+    const trickyIssueId = fixedId('task', 'tricky');
+    const drawn = await renderScreen('ProductOpenSource', {
+      address: '/p/hopsesh/oss',
+      answers: {
+        ...baseAnswers,
+        'task.list': ok(
+          sample('task.list', {
+            items: [
+              record(taskListedSchema, {
+                id: taskId,
+                product_id: hopseshId,
+                kind: 'oss.first_issues',
+                title: 'Label good first issues',
+                state: 'needs_person',
+              }),
+              record(taskListedSchema, {
+                id: trickyIssueId,
+                product_id: hopseshId,
+                kind: 'oss.issue_reply',
+                title: 'Question about release timeline',
+                state: 'needs_person',
+              }),
+              record(taskListedSchema, {
+                id: releaseTaskId,
+                product_id: hopseshId,
+                kind: 'oss.release_notes',
+                title: 'Draft v0.9 notes',
+                state: 'needs_person',
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+        'draft.list': (input: { cursor?: string }) =>
+          input.cursor
+            ? ok(
+                sample('draft.list', {
+                  items: [
+                    record(draftSchema, {
+                      id: draftId,
+                      product_id: hopseshId,
+                      task_id: taskId,
+                      kind: 'text',
+                      title: 'Update README',
+                    }),
+                  ],
+                  next_cursor: null,
+                }),
+              )
+            : ok(
+                sample('draft.list', {
+                  items: [
+                    record(draftSchema, {
+                      id: fixedId('draft', 'page1'),
+                      product_id: hopseshId,
+                      task_id: releaseTaskId,
+                      kind: 'text',
+                      title: 'Release notes',
+                    }),
+                  ],
+                  next_cursor: 'cur-2',
+                }),
+              ),
+        'source.label_set': (_input: unknown, opts?: { confirm?: boolean }) =>
+          opts?.confirm === true
+            ? ok(
+                sample('source.label_set', { task_id: taskId, repository: 'o/r', state: 'done', issues: [] }),
+              )
+            : needsConfirm('Set labels on GitHub', 0),
+      },
+    });
+    // Release task card holds only oss.release_notes; tricky issue stays in issues table
+    const releaseCard = await page.findByTestId('release');
+    expect(releaseCard.textContent).toContain('Draft v0.9 notes');
+    expect(releaseCard.textContent).not.toContain('Question about release timeline');
+    // Page-2 draft still links open-pr button
+    expect(await page.findByTestId(`open-pr-${findingId}`)).toBeTruthy();
+
+    fireEvent.click(page.getByTestId(`set-labels-${taskId}`));
+    const numInput = (await page.findByTestId('labels-issue-number')) as HTMLInputElement;
+    expect(numInput.value).toBe('');
+    fireEvent.change(numInput, { target: { value: '12' } });
+    fireEvent.change(page.getByTestId('labels-add'), { target: { value: 'help wanted' } });
+    fireEvent.click(page.getByTestId('labels-submit'));
+    await waitFor(() => expect(drawn.api.callsOf('source.label_set')).toHaveLength(1));
+    expect(drawn.api.callsOf('source.label_set')[0]?.confirm).toBe(false);
+    fireEvent.click(await page.findByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('source.label_set')).toHaveLength(2));
+    expect(drawn.api.callsOf('source.label_set')[1]?.confirm).toBe(true);
+    cleanup();
+
+    await renderScreen('ProductOpenSource', {
+      address: '/p/hopsesh/oss',
+      person: 'viewer',
+      answers: baseAnswers,
+    });
+    expect((await page.findByTestId('open-release-draft')).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('add-install').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
   });
 });

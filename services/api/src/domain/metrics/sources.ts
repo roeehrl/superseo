@@ -231,6 +231,7 @@ interface ProductFacts {
 const numbers = [
   'search_console',
   'search_console_inspection',
+  'search_console_sitemaps',
   'bing_webmaster',
   'crux',
   'pagespeed',
@@ -239,6 +240,7 @@ const numbers = [
   'site_logs',
   'appstore_reports',
   'play_reports',
+  'android_vitals',
   'chrome_web_store',
   'store_reviews',
   'store_ratings',
@@ -251,6 +253,7 @@ const numbers = [
 const storeOf: Readonly<Record<string, string>> = {
   appstore_reports: 'app_store',
   play_reports: 'google_play',
+  android_vitals: 'google_play',
   chrome_web_store: 'chrome_web_store',
 };
 /** The provider that a store is read through. The other stores have no number to read. */
@@ -348,6 +351,7 @@ const screens = [
   { metrics: 'search.', provider: 'google_search_console', store: null },
   { metrics: 'bing.', provider: 'bing_webmaster', store: null },
   { metrics: 'play.', provider: 'google_play', store: 'google_play' },
+  { metrics: 'appstore.', provider: 'app_store_connect', store: 'app_store' },
 ] as const;
 
 /** A number on a screen needs somebody's session there: an account, and no connection. 15 section 4.2. */

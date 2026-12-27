@@ -24,7 +24,9 @@ import {
   freshnessDot,
   freshnessWords,
   kindWords,
+  lookupOf,
   reasonWords,
+  standingStateWords,
   stateTone,
   stateWords,
 } from './types.ts';
@@ -166,24 +168,10 @@ export function OpportunityDetail({
                     />
                   ))
                 ) : (
-                  <Outside
-                    text={{
-                      from: data.venue.name,
-                      source: data.url,
-                      read_at: data.seen_at,
-                      text: data.url,
-                    }}
-                    anchor="post"
-                  />
+                  <Text size="small" tone="dim" anchor="post">
+                    {t('opportunities.detail.no_post_text')}
+                  </Text>
                 )}
-                {otherOutside.map((entry, idx) => (
-                  <Outside
-                    key={`quote-${entry.source}-${idx}`}
-                    text={entry}
-                    language={data.language ?? undefined}
-                    short
-                  />
-                ))}
               </Stack>
 
               {data.missing_fact !== null ? (
@@ -238,11 +226,20 @@ export function OpportunityDetail({
                   ) : null}
                   {data.reasons.length > 0 ? (
                     <Stack gap={6}>
-                      {data.reasons.map((one, idx) => (
-                        <Text key={`${one.reason}-${idx}`} size="small">
-                          {one.reason}
-                        </Text>
-                      ))}
+                      {data.reasons.map((one, idx) => {
+                        const matched =
+                          one.evidence === null
+                            ? undefined
+                            : otherOutside.find((entry) => entry.source === one.evidence?.source);
+                        return (
+                          <Stack key={`${one.reason}-${idx}`} gap={4}>
+                            <Text size="small">{one.reason}</Text>
+                            {matched !== undefined ? (
+                              <Outside text={matched} language={data.language ?? undefined} short />
+                            ) : null}
+                          </Stack>
+                        );
+                      })}
                     </Stack>
                   ) : null}
                   <Text size="small" tone="dim">
@@ -334,7 +331,10 @@ export function OpportunityDetail({
                       {data.account_standing !== null ? (
                         <Chip state={data.account_standing.is_paused ? 'watch' : 'fair'}>
                           {t('opportunities.detail.account_standing', {
-                            standing: data.account_standing.standing,
+                            standing: (() => {
+                              const w = lookupOf(standingStateWords, data.account_standing.standing);
+                              return w !== undefined ? t(w) : data.account_standing.standing;
+                            })(),
                           })}
                         </Chip>
                       ) : null}
@@ -347,7 +347,7 @@ export function OpportunityDetail({
                         items={[
                           {
                             key: 'pace',
-                            term: t('opportunities.detail.standing_title'),
+                            term: t('opportunities.detail.term_pacing'),
                             value: t('opportunities.detail.account_pace', {
                               day: account.data.pacing.day.used,
                               dayMost: account.data.pacing.day.most,
@@ -360,7 +360,7 @@ export function OpportunityDetail({
                             : [
                                 {
                                   key: 'promo',
-                                  term: t('opportunities.detail.rules_title'),
+                                  term: t('opportunities.detail.term_promo'),
                                   value: t('opportunities.detail.account_promo', {
                                     used: Math.round(account.data.promotional_share * 100),
                                     limit: account.data.promotional_limit.percent,

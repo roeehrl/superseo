@@ -310,7 +310,7 @@ describe('source.pull_request_open', () => {
       from: { product_id: repository.product_id, route: 'pull_request' },
       write: {
         connection_id: repository.connection_id,
-        method: 'pull_request.open',
+        method: 'open_pull_request',
         key: version_id,
         args: {
           repository: repository.repository,

@@ -1,5 +1,6 @@
 /** Connect what the plan needs: `/p/[product]/setup/connect`. Chapter 18a section 7.6, section 14 rows 3, 27, 38. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
@@ -40,10 +41,11 @@ function Onboard5Connect() {
   const connections = useReadPages('connection.list', productRow === null ? null : { limit: 100 }, {
     events: ['connection.*'],
   });
+  const connectionsAll = useEveryPage(connections);
   const planRead = useRead('plan.get', productRow === null ? null : { product_id: productRow.id }, {
     events: ['plan_item.*'],
   });
-  const runners = useReadPages('runner.list', { limit: 50 }, { events: ['session.*'] });
+  const runners = useReadPages('runner.list', { limit: 50 }, { events: [] });
   const accounts = useReadPages(
     'account.list',
     productRow === null ? null : { product_id: productRow.id, limit: 50 },
@@ -66,11 +68,12 @@ function Onboard5Connect() {
   const productsWay = go.way('Products');
   const overviewWay = go.way('ProductOverview', { product: params.product });
 
-  if (products.state === 'loading') {
+  if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard5Connect')} />
         <ConnectSteps />
+        <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
   }
@@ -86,16 +89,13 @@ function Onboard5Connect() {
     );
   }
 
-  const providers = catalogRead.state === 'ready' ? catalogRead.data.providers : [];
-  const connItems = connections.state === 'ready' ? connections.items : [];
-  const connectedCount = providers.filter((p) =>
-    connItems.some((c) => c.provider === p.provider && c.state === 'healthy'),
-  ).length;
-  const acceptedCount = planRead.state === 'ready' ? (planRead.data.counts.by_state.accepted ?? 0) : 0;
-  const gatedItems =
-    planRead.state === 'ready'
-      ? planRead.data.items.filter((item) => item.state === 'accepted' && item.gate_state !== 'open')
-      : [];
+  const providers = catalogRead.state === 'ready' ? catalogRead.data.providers : null;
+  const connectedCount =
+    providers !== null && connectionsAll
+      ? providers.filter((p) =>
+          connections.items.some((c) => c.provider === p.provider && c.state === 'healthy'),
+        ).length
+      : null;
 
   const upcomingDays =
     calendarRead.state === 'ready'
@@ -104,7 +104,7 @@ function Onboard5Connect() {
   const firstGatedTask = upcomingDays.flatMap((day) => day.gates)[0] ?? null;
 
   const title =
-    providers.length > 0
+    providers !== null && providers.length > 0 && connectedCount !== null
       ? t('onboard5Connect.title', { connected: connectedCount, total: providers.length })
       : t('onboard5Connect.title_none');
 
@@ -129,12 +129,22 @@ function Onboard5Connect() {
           <Stack>
             <Card title={t('onboard5Connect.ready.title')} level={2} anchor="ready">
               <Stack gap={12}>
-                <Text weight={600}>
-                  {t('onboard5Connect.ready.summary', {
-                    open: acceptedCount,
-                    gated: gatedItems.length,
-                  })}
-                </Text>
+                <Reading read={planRead}>
+                  {(plan) => {
+                    const acceptedCount = plan.counts.by_state.accepted ?? 0;
+                    const gatedCount = plan.items.filter(
+                      (item) => item.state === 'accepted' && item.gate_state !== 'open',
+                    ).length;
+                    return (
+                      <Text weight={600}>
+                        {t('onboard5Connect.ready.summary', {
+                          open: acceptedCount,
+                          gated: gatedCount,
+                        })}
+                      </Text>
+                    );
+                  }}
+                </Reading>
                 <Reading read={runwayRead}>
                   {(runway) => <RunsAloneUntil data={runway} product={productRow.id} />}
                 </Reading>
@@ -168,19 +178,28 @@ function Onboard5Connect() {
             </Card>
 
             <Card title={t('onboard5Connect.next.title')} level={2}>
-              {upcomingDays.length === 0 ? (
-                <Empty icon="calendar">{t('onboard5Connect.next.empty')}</Empty>
-              ) : (
-                <Timeline
-                  label={t('onboard5Connect.next.title')}
-                  items={upcomingDays.map((day) => ({
-                    key: day.date,
-                    when: format.day(day.date),
-                    title: day.tasks[0]?.title ?? day.gates[0]?.says ?? format.day(day.date),
-                    ...(day.tasks.length > 1 ? { detail: String(day.tasks.length) } : {}),
-                  }))}
-                />
-              )}
+              <Reading read={calendarRead}>
+                {(calendar) => {
+                  const days = calendar.days
+                    .filter((day) => day.tasks.length > 0 || day.gates.length > 0)
+                    .slice(0, 5);
+                  return days.length === 0 ? (
+                    <Empty icon="calendar">{t('onboard5Connect.next.empty')}</Empty>
+                  ) : (
+                    <Timeline
+                      label={t('onboard5Connect.next.title')}
+                      items={days.map((day) => ({
+                        key: day.date,
+                        when: format.day(day.date),
+                        title: day.tasks[0]?.title ?? day.gates[0]?.says ?? format.day(day.date),
+                        ...(day.tasks.length > 1
+                          ? { detail: t('onboard5Connect.next.tasks_count', { count: day.tasks.length }) }
+                          : {}),
+                      }))}
+                    />
+                  );
+                }}
+              </Reading>
             </Card>
 
             <Note state="sea" title={t('onboard5Connect.alone_note.title')}>
@@ -190,7 +209,13 @@ function Onboard5Connect() {
         }
       >
         <Reading read={catalogRead}>
-          {(catalog) => <ConnectionsCard providers={catalog.providers} connections={connItems} />}
+          {(catalog) => (
+            <ConnectionsCard
+              providers={catalog.providers}
+              connectionsRead={connections}
+              connectionsAll={connectionsAll}
+            />
+          )}
         </Reading>
         <RunnerCard runners={runners} />
         <CodeSourcesCard accounts={accounts} />

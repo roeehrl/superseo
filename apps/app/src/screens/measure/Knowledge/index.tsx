@@ -1,6 +1,7 @@
 /** Knowledge browser: `/knowledge`, `/knowledge/:item`. Chapter 18a §12.5, §14 row 21 (Power mode). */
 import { isHidden, LevelPlaceholder, ListReading, Reading } from '@superseo/screens/answer';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { dayIn, midnightOf } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import {
   Announce,
@@ -8,6 +9,7 @@ import {
   Card,
   Chip,
   Cols,
+  type Column,
   Empty,
   Input,
   List,
@@ -22,13 +24,14 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { KnowledgeDetailCard } from './parts/detail.tsx';
 import {
   changeHowChip,
   changeHowWords,
   evidenceWords,
   type KnowledgeProductType,
+  type KnowledgeRow,
   type KnowledgeSurface,
   productTypes,
   productTypeWords,
@@ -38,15 +41,19 @@ import {
 
 const { useRead, useReadPages, useParams, useGo } = screenHooks('Knowledge');
 
-/** 30 days before the sample clock date, or fallback relative to now in list items. */
 const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
 
 function KnowledgeScreen() {
   const { t, format } = useWords();
+  const { clock, platform } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const [told, setTold] = useState<string | null>(null);
   const [searchDraft, setSearchDraft] = useState(params.q ?? '');
+
+  useEffect(() => {
+    setSearchDraft(params.q ?? '');
+  }, [params.q]);
 
   const productsRead = useProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
@@ -81,13 +88,13 @@ function KnowledgeScreen() {
     { events: ['knowledge.*'] },
   );
 
-  const changedSince = useMemo(() => {
-    const firstAt = list.items.find((one) => !isHidden(one.change) && one.change.at !== undefined) ?? null;
-    if (firstAt !== null && !isHidden(firstAt.change)) {
-      return new Date(Date.parse(firstAt.change.at) - thirtyDaysMs).toISOString();
-    }
-    return '2026-12-13T00:00:00.000Z';
-  }, [list.items]);
+  const isFiltered = activeSurface !== null || activeType !== null || isMine;
+  const zone = platform.device.timeZone;
+  const today = dayIn(clock.now().getTime(), zone);
+  const changedSince = useMemo(
+    () => new Date(midnightOf(today, zone) - thirtyDaysMs).toISOString(),
+    [today, zone],
+  );
 
   const changed = useRead(
     'knowledge.list',
@@ -95,7 +102,118 @@ function KnowledgeScreen() {
     { events: ['knowledge.*'] },
   );
 
-  const ownSay = useRead('knowledge.list', { mine: true, limit: 20 }, { events: ['knowledge.*'] });
+  const ownSay = useReadPages('knowledge.list', { mine: true, limit: 20 }, { events: ['knowledge.*'] });
+
+  const columns: readonly Column<KnowledgeRow>[] = [
+    {
+      key: 'tactic',
+      head: t('knowledge.table.col_tactic'),
+      share: 2.4,
+      cell: (row) => (
+        <Stack gap={4}>
+          {isHidden(row.title) ? (
+            <LevelPlaceholder hidden={row.title} height={24} />
+          ) : (
+            <Text size="small" weight={600}>
+              {row.title}
+            </Text>
+          )}
+          <Row wrap gap={6}>
+            <Tag>{t(surfaceWords[row.surface])}</Tag>
+            {row.product_types.slice(0, 2).map((pt) => (
+              <Text key={pt} size="tiny" tone="faint">
+                {t(productTypeWords[pt])}
+              </Text>
+            ))}
+          </Row>
+        </Stack>
+      ),
+      text: (row) => (isHidden(row.title) ? '' : row.title),
+    },
+    {
+      key: 'evidence',
+      head: t('knowledge.table.col_evidence'),
+      cell: (row) =>
+        isHidden(row.evidence_strength) ? (
+          <LevelPlaceholder hidden={row.evidence_strength} height={24} />
+        ) : (
+          <Stack gap={2}>
+            <Text size="small" weight={600}>
+              {t(evidenceWords[row.evidence_strength])}
+            </Text>
+            {isHidden(row.sources) ? null : (
+              <Text size="tiny" tone="faint">
+                {t('knowledge.table.sources_count', { count: row.sources })}
+              </Text>
+            )}
+          </Stack>
+        ),
+      text: (row) => (isHidden(row.evidence_strength) ? '' : t(evidenceWords[row.evidence_strength])),
+    },
+    {
+      key: 'checked',
+      head: t('knowledge.table.col_checked'),
+      cell: (row) =>
+        isHidden(row.last_verified_at) ? (
+          <LevelPlaceholder hidden={row.last_verified_at} height={24} />
+        ) : (
+          <Stack gap={2}>
+            <Text size="small" face="mono">
+              {row.last_verified_at === null ? t('knowledge.table.none') : format.date(row.last_verified_at)}
+            </Text>
+            {!isHidden(row.stale) && row.stale ? (
+              <Text size="tiny" tone="watch">
+                {t('knowledge.table.overdue')}
+              </Text>
+            ) : null}
+          </Stack>
+        ),
+      text: (row) =>
+        isHidden(row.last_verified_at) || row.last_verified_at === null
+          ? t('knowledge.table.none')
+          : format.date(row.last_verified_at),
+    },
+    {
+      key: 'plans',
+      head: t('knowledge.table.col_plans'),
+      numeric: true,
+      cell: (row) => format.number(row.used_by.plan_items),
+      text: (row) => format.number(row.used_by.plan_items),
+    },
+    {
+      key: 'say',
+      head: t('knowledge.table.col_say'),
+      cell: (row) => {
+        const hasPin = row.say.some((s) => s.kind === 'pin');
+        const hasVeto = row.say.some((s) => s.kind === 'veto');
+        if (hasVeto) {
+          return (
+            <Chip state="foul" plain>
+              {t('knowledge.table.say_veto')}
+            </Chip>
+          );
+        }
+        if (hasPin) {
+          return (
+            <Chip state="fair" plain>
+              {t('knowledge.table.say_pin')}
+            </Chip>
+          );
+        }
+        return (
+          <Text size="small" tone="faint">
+            {t('knowledge.table.none')}
+          </Text>
+        );
+      },
+      text: (row) =>
+        row.say.some((s) => s.kind === 'veto')
+          ? t('knowledge.table.say_veto')
+          : row.say.some((s) => s.kind === 'pin')
+            ? t('knowledge.table.say_pin')
+            : t('knowledge.table.none'),
+    },
+  ];
 
   const numbers = list.beside?.numbers ?? null;
   const title =
@@ -157,6 +275,7 @@ function KnowledgeScreen() {
                     moderate: format.number(
                       (numbers.by_evidence.vendor_published ?? 0) + (numbers.by_evidence.practitioner ?? 0),
                     ),
+                    own: format.number(numbers.by_evidence.own_results ?? 0),
                   })}
                 </Text>
               </Stack>
@@ -289,37 +408,23 @@ function KnowledgeScreen() {
                       selected={selectedId ?? undefined}
                       onOpen={(row) => setParams({ item: row.id })}
                       empty={
-                        <Empty icon="search">
+                        <Empty
+                          icon="search"
+                          anchor="search-empty"
+                          action={
+                            <Button
+                              label={t('knowledge.filter.search_clear')}
+                              onPress={() => {
+                                setSearchDraft('');
+                                setParams({ q: null, surface: null, type: null, mine: null });
+                              }}
+                            />
+                          }
+                        >
                           {`${t('knowledge.table.empty_search')} ${t('knowledge.table.empty_next')}`}
                         </Empty>
                       }
-                      columns={[
-                        {
-                          key: 'tactic',
-                          head: t('knowledge.table.col_tactic'),
-                          share: 2.4,
-                          cell: (row) => (
-                            <Stack gap={4}>
-                              {isHidden(row.title) ? (
-                                <LevelPlaceholder hidden={row.title} height={24} />
-                              ) : (
-                                <Text size="small" weight={600}>
-                                  {row.title}
-                                </Text>
-                              )}
-                              <Tag>{t(surfaceWords[row.surface])}</Tag>
-                            </Stack>
-                          ),
-                          text: (row) => (isHidden(row.title) ? '' : row.title),
-                        },
-                        {
-                          key: 'plans',
-                          head: t('knowledge.table.col_plans'),
-                          numeric: true,
-                          cell: (row) => format.number(row.used_by.plan_items),
-                          text: (row) => format.number(row.used_by.plan_items),
-                        },
-                      ]}
+                      columns={columns}
                     />
                   </Stack>
                 )}
@@ -332,10 +437,15 @@ function KnowledgeScreen() {
               note={
                 numbers === null
                   ? undefined
-                  : t('knowledge.table.showing_of', {
-                      shown: format.number(list.items.length),
-                      total: format.number(numbers.total),
-                    })
+                  : isFiltered
+                    ? t('knowledge.table.showing_filtered', {
+                        shown: format.number(list.items.length),
+                        total: format.number(numbers.total),
+                      })
+                    : t('knowledge.table.showing_of', {
+                        shown: format.number(list.items.length),
+                        total: format.number(numbers.total),
+                      })
               }
               body="flush"
               footer={
@@ -347,7 +457,18 @@ function KnowledgeScreen() {
               <ListReading
                 read={list}
                 empty={
-                  <Empty icon="book" anchor="empty">
+                  <Empty
+                    icon="book"
+                    anchor="empty"
+                    action={
+                      isFiltered ? (
+                        <Button
+                          label={t('knowledge.table.clear_filters')}
+                          onPress={() => setParams({ surface: null, type: null, mine: null })}
+                        />
+                      ) : undefined
+                    }
+                  >
                     {`${t('knowledge.table.empty')} ${t('knowledge.table.empty_next')}`}
                   </Empty>
                 }
@@ -361,119 +482,7 @@ function KnowledgeScreen() {
                       anchorOf={(row) => `item-${row.id}`}
                       selected={selectedId ?? undefined}
                       onOpen={(row) => setParams({ item: row.id })}
-                      columns={[
-                        {
-                          key: 'tactic',
-                          head: t('knowledge.table.col_tactic'),
-                          share: 2.4,
-                          cell: (row) => (
-                            <Stack gap={4}>
-                              {isHidden(row.title) ? (
-                                <LevelPlaceholder hidden={row.title} height={24} />
-                              ) : (
-                                <Text size="small" weight={600}>
-                                  {row.title}
-                                </Text>
-                              )}
-                              <Row wrap gap={6}>
-                                <Tag>{t(surfaceWords[row.surface])}</Tag>
-                                {row.product_types.slice(0, 2).map((pt) => (
-                                  <Text key={pt} size="tiny" tone="faint">
-                                    {t(productTypeWords[pt])}
-                                  </Text>
-                                ))}
-                              </Row>
-                            </Stack>
-                          ),
-                          text: (row) => (isHidden(row.title) ? '' : row.title),
-                        },
-                        {
-                          key: 'evidence',
-                          head: t('knowledge.table.col_evidence'),
-                          cell: (row) =>
-                            isHidden(row.evidence_strength) ? (
-                              <LevelPlaceholder hidden={row.evidence_strength} height={24} />
-                            ) : (
-                              <Stack gap={2}>
-                                <Text size="small" weight={600}>
-                                  {t(evidenceWords[row.evidence_strength])}
-                                </Text>
-                                {isHidden(row.sources) ? null : (
-                                  <Text size="tiny" tone="faint">
-                                    {t('knowledge.table.sources_count', { count: row.sources })}
-                                  </Text>
-                                )}
-                              </Stack>
-                            ),
-                          text: (row) =>
-                            isHidden(row.evidence_strength) ? '' : t(evidenceWords[row.evidence_strength]),
-                        },
-                        {
-                          key: 'checked',
-                          head: t('knowledge.table.col_checked'),
-                          cell: (row) =>
-                            isHidden(row.last_verified_at) ? (
-                              <LevelPlaceholder hidden={row.last_verified_at} height={24} />
-                            ) : (
-                              <Stack gap={2}>
-                                <Text size="small" face="mono">
-                                  {row.last_verified_at === null
-                                    ? t('knowledge.table.none')
-                                    : format.date(row.last_verified_at)}
-                                </Text>
-                                {!isHidden(row.stale) && row.stale ? (
-                                  <Text size="tiny" tone="watch">
-                                    {t('knowledge.table.overdue')}
-                                  </Text>
-                                ) : null}
-                              </Stack>
-                            ),
-                          text: (row) =>
-                            isHidden(row.last_verified_at) || row.last_verified_at === null
-                              ? t('knowledge.table.none')
-                              : format.date(row.last_verified_at),
-                        },
-                        {
-                          key: 'plans',
-                          head: t('knowledge.table.col_plans'),
-                          numeric: true,
-                          cell: (row) => format.number(row.used_by.plan_items),
-                          text: (row) => format.number(row.used_by.plan_items),
-                        },
-                        {
-                          key: 'say',
-                          head: t('knowledge.table.col_say'),
-                          cell: (row) => {
-                            const hasPin = row.say.some((s) => s.kind === 'pin');
-                            const hasVeto = row.say.some((s) => s.kind === 'veto');
-                            if (hasVeto) {
-                              return (
-                                <Chip state="foul" plain>
-                                  {t('knowledge.table.say_veto')}
-                                </Chip>
-                              );
-                            }
-                            if (hasPin) {
-                              return (
-                                <Chip state="fair" plain>
-                                  {t('knowledge.table.say_pin')}
-                                </Chip>
-                              );
-                            }
-                            return (
-                              <Text size="small" tone="faint">
-                                {t('knowledge.table.none')}
-                              </Text>
-                            );
-                          },
-                          text: (row) =>
-                            row.say.some((s) => s.kind === 'veto')
-                              ? t('knowledge.table.say_veto')
-                              : row.say.some((s) => s.kind === 'pin')
-                                ? t('knowledge.table.say_pin')
-                                : t('knowledge.table.none'),
-                        },
-                      ]}
+                      columns={columns}
                     />
                     {list.hasMore ? (
                       <Row>
@@ -533,13 +542,16 @@ function KnowledgeScreen() {
               </Text>
             }
           >
-            <Reading read={ownSay}>
-              {({ items }) =>
-                items.length === 0 ? (
-                  <Text size="small" tone="dim">
-                    {t('knowledge.say.empty')}
-                  </Text>
-                ) : (
+            <ListReading
+              read={ownSay}
+              empty={
+                <Text size="small" tone="dim">
+                  {t('knowledge.say.empty')}
+                </Text>
+              }
+            >
+              {(items) => (
+                <Stack gap={8}>
                   <List label={t('knowledge.say.title')}>
                     {items.flatMap((row) =>
                       row.say.map((say) => (
@@ -568,9 +580,19 @@ function KnowledgeScreen() {
                       )),
                     )}
                   </List>
-                )
-              }
-            </Reading>
+                  {ownSay.hasMore ? (
+                    <Row>
+                      <Button
+                        label={t('knowledge.say.show_more')}
+                        size="small"
+                        busy={ownSay.isReadingMore}
+                        onPress={ownSay.more}
+                      />
+                    </Row>
+                  ) : null}
+                </Stack>
+              )}
+            </ListReading>
           </Card>
         </Stack>
       </MainAside>

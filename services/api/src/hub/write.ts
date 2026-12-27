@@ -23,27 +23,45 @@ export interface EventWriter {
   readonly jobs: JobPort<Trx>;
 }
 
+async function insertEvent(
+  writer: EventWriter,
+  event: WrittenEvent,
+  withNumber: boolean,
+): Promise<number | null> {
+  const { trx, caller, operation, orgId, jobs } = writer;
+  const insert = trx.insertInto('events').values({
+    org_id: orgId,
+    name: event.name,
+    record_kind: event.record.kind,
+    record_id: event.record.id,
+    product_id: event.product_id ?? null,
+    state_before: event.state_before ?? null,
+    state_after: event.state_after ?? null,
+    operation,
+    params: json((event.params ?? {}) as JsonObject),
+    ...causedBy(caller),
+  });
+  const number = withNumber ? (await insert.returning('number').executeTakeFirstOrThrow()).number : null;
+  if (!withNumber) await insert.execute();
+  await queueDispatch(trx, jobs, orgId);
+  return number;
+}
+
+/**
+ * Writes the row and queues the dispatcher in the same transaction, returning the event's number when the
+ * caller may read it back. A platform event (`orgId === null`) written by the main server (`superseo_api`)
+ * is hidden by row-level security, so it is inserted without `returning('number')` and returns `null`.
+ */
+export function writeEventOptionalNumber(writer: EventWriter, event: WrittenEvent): Promise<number | null> {
+  const canRead = writer.orgId !== null || writer.caller.server === 'admin';
+  return insertEvent(writer, event, canRead);
+}
+
 /** Writes the row, queues the dispatcher in the same transaction, and answers the event's number. */
 export async function writeEvent(writer: EventWriter, event: WrittenEvent): Promise<number> {
-  const { trx, caller, operation, orgId, jobs } = writer;
-  const row = await trx
-    .insertInto('events')
-    .values({
-      org_id: orgId,
-      name: event.name,
-      record_kind: event.record.kind,
-      record_id: event.record.id,
-      product_id: event.product_id ?? null,
-      state_before: event.state_before ?? null,
-      state_after: event.state_after ?? null,
-      operation,
-      params: json((event.params ?? {}) as JsonObject),
-      ...causedBy(caller),
-    })
-    .returning('number')
-    .executeTakeFirstOrThrow();
-  await queueDispatch(trx, jobs, orgId);
-  return row.number;
+  const number = await insertEvent(writer, event, true);
+  if (number === null) throw new Error('Event number was not returned');
+  return number;
 }
 
 /**

@@ -1,6 +1,8 @@
 /** Dialogs to add a conversation manually and edit listening terms or run a live search. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
+import { Outside } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -17,9 +19,9 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { healthWords } from './types.ts';
+import { healthWords, lookupOf, resultKindWords, sourceStateWords } from './types.ts';
 
-const { useRead, useAct, useForm } = screenHooks('Opportunities');
+const { useRead, useForm } = screenHooks('Opportunities');
 
 export function AddOpportunityDialog({
   products,
@@ -68,6 +70,15 @@ export function AddOpportunityDialog({
       onClose={onClose}
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            product_id: t('opportunities.add.product'),
+            url: t('opportunities.add.url'),
+            title: t('opportunities.add.title_field'),
+            text: t('opportunities.add.text_field'),
+          }}
+        />
         <Text size="small" tone="dim">
           {t('opportunities.add.about')}
         </Text>
@@ -117,12 +128,6 @@ export function AddOpportunityDialog({
   );
 }
 
-interface QueryDraft {
-  query: string;
-  language: string;
-  state: 'active' | 'paused';
-}
-
 export function ListeningTermsDialog({
   products,
   venues,
@@ -142,30 +147,44 @@ export function ListeningTermsDialog({
   const [venueId, setVenueId] = useState(defaultVenueId ?? venues[0]?.id ?? '');
   const [newQuery, setNewQuery] = useState('');
   const [newLang, setNewLang] = useState('en');
-  const [edited, setEdited] = useState<QueryDraft[] | null>(null);
   const [searchText, setSearchText] = useState('');
+  const [submittedSearch, setSubmittedSearch] = useState<{ venueId: string; query: string } | null>(null);
 
   const listen = useRead(
     'venue.listen_get',
     productId !== '' && venueId !== '' ? { product_id: productId, venue_id: venueId } : null,
     { events: ['venue.*', 'connection.*'] },
   );
-  const save = useAct('venue.listen_set', {
-    refresh: ['venue.listen_get', 'venue.opportunity_list'],
-    onDone: () => setEdited(null),
-  });
-  const search = useAct('venue.search');
-
-  const currentQueries: QueryDraft[] =
-    edited ??
-    (listen.state === 'ready'
+  const serverQueries =
+    listen.state === 'ready'
       ? listen.data.queries.map((q) => ({ query: q.query, language: q.language, state: q.state }))
-      : []);
+      : undefined;
+
+  const form = useForm('venue.listen_set', {
+    record: `${productId}:${venueId}`,
+    initial: {
+      product_id: productId,
+      venue_id: venueId,
+      queries: serverQueries ?? [],
+    },
+    source: serverQueries === undefined ? undefined : { queries: serverQueries },
+    refresh: ['venue.listen_get', 'venue.opportunity_list'],
+  });
+  const searchRead = useRead(
+    'venue.search',
+    submittedSearch !== null
+      ? { venue_id: submittedSearch.venueId, query: submittedSearch.query, limit: 10 }
+      : null,
+    { events: [] },
+  );
+
+  const queriesField = form.field('queries');
+  const currentQueries = queriesField.value ?? [];
 
   const addTerm = () => {
     const trimmed = newQuery.trim();
     if (trimmed.length < 2) return;
-    setEdited([
+    queriesField.onChange([
       ...currentQueries,
       { query: trimmed, language: newLang.trim().toLowerCase() || 'en', state: 'active' },
     ]);
@@ -187,10 +206,7 @@ export function ListeningTermsDialog({
           <Field label={t('opportunities.terms.product')}>
             <Select
               value={productId}
-              onChange={(next) => {
-                setProductId(next);
-                setEdited(null);
-              }}
+              onChange={(next) => setProductId(next)}
               options={products.map((item) => ({ value: item.id, label: item.name }))}
               closeLabel={t('opportunities.action.close')}
               anchor="terms-product"
@@ -200,10 +216,7 @@ export function ListeningTermsDialog({
             <Field label={t('opportunities.terms.venue')}>
               <Select
                 value={venueId}
-                onChange={(next) => {
-                  setVenueId(next);
-                  setEdited(null);
-                }}
+                onChange={(next) => setVenueId(next)}
                 options={venues.map((item) => ({ value: item.id, label: item.name }))}
                 closeLabel={t('opportunities.action.close')}
                 anchor="terms-venue"
@@ -216,6 +229,7 @@ export function ListeningTermsDialog({
           <Reading read={listen}>
             {(data) => (
               <Stack gap={12}>
+                <ChangedNote changed={form.changed} labels={{ queries: t('opportunities.terms.queries') }} />
                 {data.paid_reads !== null ? (
                   <Note
                     state={data.paid_reads.is_spent ? 'watch' : 'plain'}
@@ -252,7 +266,12 @@ export function ListeningTermsDialog({
                         <Text size="small" weight={600}>
                           {src.name}
                         </Text>
-                        <Chip state={src.state === 'healthy' ? 'fair' : 'watch'}>{src.state}</Chip>
+                        <Chip state={src.state === 'healthy' ? 'fair' : 'watch'}>
+                          {(() => {
+                            const w = lookupOf(sourceStateWords, src.state);
+                            return w !== undefined ? t(w) : src.state;
+                          })()}
+                        </Chip>
                         {src.last_ok_at !== null ? (
                           <Text size="small" tone="dim">
                             {format.dateTime(src.last_ok_at)}
@@ -274,37 +293,48 @@ export function ListeningTermsDialog({
                   ) : (
                     currentQueries.map((item, idx) => {
                       const stored = data.queries[idx];
+                      const queryOutside =
+                        stored === undefined
+                          ? []
+                          : listen.outside.filter((entry) => entry.source === `listening_query:${stored.id}`);
                       return (
-                        <Row key={`${item.query}-${idx}`} wrap gap={8}>
-                          <Text size="small" face="mono">
-                            {item.query}
-                          </Text>
-                          <Chip state="plain">{item.language}</Chip>
-                          {stored !== undefined ? (
-                            <Chip state={stored.health === 'healthy' ? 'fair' : 'watch'}>
-                              {t(healthWords[stored.health])}
-                            </Chip>
-                          ) : null}
-                          <Checkbox
-                            label={t('opportunities.terms.query_state')}
-                            checked={item.state === 'active'}
-                            onChange={(checked) =>
-                              setEdited(
-                                currentQueries.map((q, i) =>
-                                  i === idx ? { ...q, state: checked ? 'active' : 'paused' } : q,
-                                ),
-                              )
-                            }
-                            anchor={`terms-active-${idx}`}
-                          />
-                          <Button
-                            label={t('opportunities.action.remove_term')}
-                            size="small"
-                            kind="ghost"
-                            onPress={() => setEdited(currentQueries.filter((_, i) => i !== idx))}
-                            anchor={`terms-remove-${idx}`}
-                          />
-                        </Row>
+                        <Stack key={`${item.query}-${idx}`} gap={4}>
+                          <Row wrap gap={8}>
+                            <Text size="small" face="mono">
+                              {item.query}
+                            </Text>
+                            <Chip state="plain">{item.language ?? ''}</Chip>
+                            {stored !== undefined ? (
+                              <Chip state={stored.health === 'healthy' ? 'fair' : 'watch'}>
+                                {t(healthWords[stored.health])}
+                              </Chip>
+                            ) : null}
+                            <Checkbox
+                              label={t('opportunities.terms.query_state')}
+                              checked={item.state === 'active'}
+                              onChange={(checked) =>
+                                queriesField.onChange(
+                                  currentQueries.map((q, i) =>
+                                    i === idx ? { ...q, state: checked ? 'active' : 'paused' } : q,
+                                  ),
+                                )
+                              }
+                              anchor={`terms-active-${idx}`}
+                            />
+                            <Button
+                              label={t('opportunities.action.remove_term')}
+                              size="small"
+                              kind="ghost"
+                              onPress={() =>
+                                queriesField.onChange(currentQueries.filter((_, i) => i !== idx))
+                              }
+                              anchor={`terms-remove-${idx}`}
+                            />
+                          </Row>
+                          {queryOutside.map((entry, oIdx) => (
+                            <Outside key={`${entry.source}-${oIdx}`} text={entry} short />
+                          ))}
+                        </Stack>
                       );
                     })
                   )}
@@ -331,13 +361,13 @@ export function ListeningTermsDialog({
                 </Stack>
 
                 <ActAnswer
-                  act={save}
+                  act={form.act}
                   label={t('opportunities.action.save_terms')}
                   done={t('opportunities.terms.saved')}
                 />
                 <Row justify="end" gap={8}>
                   <ActButton
-                    act={save}
+                    act={form.act}
                     input={{ product_id: productId, venue_id: venueId, queries: currentQueries }}
                     label={t('opportunities.action.save_terms')}
                     kind="ink"
@@ -354,39 +384,52 @@ export function ListeningTermsDialog({
                     <Field label={t('opportunities.terms.search_query')}>
                       <Input value={searchText} onChange={setSearchText} anchor="terms-search-input" />
                     </Field>
-                    <ActButton
-                      act={search}
-                      input={{ venue_id: venueId, query: searchText.trim(), limit: 10 }}
+                    <Button
                       label={t('opportunities.action.search')}
+                      busy={searchRead.state === 'loading'}
                       disabled={searchText.trim().length < 2}
+                      onPress={() => setSubmittedSearch({ venueId, query: searchText.trim() })}
                       anchor="terms-search-btn"
                     />
                   </Row>
-                  {search.now.state === 'ok' ? (
-                    <Stack gap={6}>
-                      {search.now.data.results.length === 0 ? (
-                        <Text size="small" tone="dim">
-                          {t('opportunities.terms.search_empty')}
-                        </Text>
-                      ) : (
-                        search.now.data.results.map((res) => (
-                          <Row key={res.url} wrap gap={8}>
-                            <Text size="small" face="mono">
-                              {`#${res.position}`}
+                  {submittedSearch !== null ? (
+                    <Reading read={searchRead}>
+                      {(searchData) => (
+                        <Stack gap={8}>
+                          {searchData.results.length === 0 ? (
+                            <Text size="small" tone="dim">
+                              {t('opportunities.terms.search_empty')}
                             </Text>
-                            <Text size="small" face="mono">
-                              {res.url}
+                          ) : (
+                            searchData.results.map((res, rIdx) => {
+                              const resOutside = searchRead.outside[rIdx];
+                              const kindWord = lookupOf(resultKindWords, res.kind);
+                              return (
+                                <Stack key={res.url} gap={4}>
+                                  <Row wrap gap={8}>
+                                    <Text size="small" face="mono">
+                                      {`#${res.position}`}
+                                    </Text>
+                                    <Text size="small" face="mono">
+                                      {res.url}
+                                    </Text>
+                                    <Chip state="plain">
+                                      {kindWord !== undefined ? t(kindWord) : res.kind}
+                                    </Chip>
+                                  </Row>
+                                  {resOutside !== undefined ? <Outside text={resOutside} short /> : null}
+                                </Stack>
+                              );
+                            })
+                          )}
+                          {searchData.has_more ? (
+                            <Text size="small" tone="dim">
+                              {t('opportunities.terms.search_more')}
                             </Text>
-                            <Chip state="plain">{res.kind}</Chip>
-                          </Row>
-                        ))
+                          ) : null}
+                        </Stack>
                       )}
-                      {search.now.data.has_more ? (
-                        <Text size="small" tone="dim">
-                          {t('opportunities.terms.search_more')}
-                        </Text>
-                      ) : null}
-                    </Stack>
+                    </Reading>
                   ) : null}
                 </Stack>
               </Stack>

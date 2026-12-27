@@ -60,6 +60,7 @@ export const waitingStates: Readonly<Partial<Record<NoticeEventName, readonly st
   'revision.proposed': ['proposed', 'in_discussion'],
   'lesson.proposed': ['proposed', 'waiting_review'],
   'task.needs_person': ['needs_person'],
+  'task.send_refused': ['needs_person'],
   'task.due': ['needs_person'],
 };
 
@@ -614,12 +615,65 @@ const experiment: Read = async (trx, about): Promise<Thing | null> => {
   };
 };
 
+const approvalVoid: Read = async (trx, about): Promise<Thing | null> => {
+  const row = await find(trx, 'approvals', about.record_id);
+  if (row === undefined) return null;
+  const product = await productOf(trx, row.product_id);
+  const { place, from } = await placeName(trx, row);
+  return {
+    waits: row.state === 'void',
+    owner: ownerOfYes(row, await ownerOf(trx, row)),
+    needs: null,
+    ends_at: null,
+    values: {
+      name: await approvalName(trx, row),
+      product: product?.name,
+      place: place ?? from,
+    },
+    page: { name: 'ApprovalDetail', params: { approval: row.id } },
+  };
+};
+
+const taskRefused: Read = async (trx, about): Promise<Thing | null> => {
+  const row = await find(trx, 'tasks', about.record_id);
+  if (row === undefined) return null;
+  const product = await productOf(trx, row.product_id);
+  const { place, from } = await placeName(trx, { ...row, mailbox_id: null });
+  const latest = await trx
+    .selectFrom('approvals')
+    .select('refused_reason')
+    .where('org_id', '=', row.org_id)
+    .where((eb) =>
+      row.record_kind === 'approval' && row.record_id !== null
+        ? eb.or([eb('task_id', '=', row.id), eb('id', '=', row.record_id)])
+        : eb('task_id', '=', row.id),
+    )
+    .where('refused_reason', 'is not', null)
+    .orderBy('refused_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return {
+    waits: waitsIn(about.event, row.state),
+    owner: row.owner_id ?? (await ownerOf(trx, { account_id: row.account_id, mailbox_id: null })),
+    needs: { account_id: row.account_id, mailbox_id: null },
+    ends_at: row.window_ends_at,
+    values: {
+      name: oneLine(row.title),
+      product: product?.name,
+      place: place ?? from ?? null,
+      cause: latest?.refused_reason ?? row.reason,
+    },
+    page: { name: 'Main', params: {} },
+  };
+};
+
 const readers: Readonly<Record<NoticeEventName, Read>> = {
   'standing.paused': standing,
   'standing.proposed': standing,
   'standing.ending_soon': standing,
   'standing.released': approval,
   'approval.requested': approval,
+  'approval.void': approvalVoid,
   'mailbox.paused_itself': mailbox,
   'mailbox.access_lost': mailbox,
   'sequence.paused_itself': sequence,
@@ -638,6 +692,7 @@ const readers: Readonly<Record<NoticeEventName, Read>> = {
   'lesson.proposed': decided,
   'decision.defaulted': decided,
   'task.needs_person': task,
+  'task.send_refused': taskRefused,
   'task.due': task,
   'placement.live': placement,
   'insight.saved': insight,

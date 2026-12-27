@@ -1,11 +1,15 @@
 /** Layer editor (instruction.save saves a draft; never alters live runs until activated). 18b §2.4 & §8 row 10. */
 import { ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Field, Input, Note, Row, Segments, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
 import { isOwnLayer, type LayerRow } from './shared.ts';
 
+type ItemChange = InputOf<'main', 'instruction.save'>['items'][number];
+
 const { useForm } = screenHooks('Instructions');
+
+type EditMode = 'add' | 'rewrite' | 'retire';
 
 export function LayerEditorCard({
   layer,
@@ -21,24 +25,31 @@ export function LayerEditorCard({
   existingItems: readonly { id: string; text: string }[];
 }) {
   const { t } = useWords();
-  const [mode, setMode] = useState<'add' | 'rewrite' | 'retire'>('add');
-  const [ruleId, setRuleId] = useState<string>(existingItems[0]?.id ?? '');
-  const [ruleText, setRuleText] = useState('');
-  const [note, setNote] = useState('');
+  const [savedVersion, setSavedVersion] = useState<number | null>(null);
 
   const ownKind = layer === null ? null : isOwnLayer(layer);
-  const targetRuleId = ruleId || existingItems[0]?.id || '';
+  const canEditExisting = existingItems.length > 0;
+  const isCampaignMissing = ownKind === 'campaign';
+
+  const makeInitial = () => ({
+    layer: ownKind ?? 'role',
+    ...(ownKind === 'product' && productId ? { product_id: productId } : {}),
+    ...(ownKind === 'role' && agentId ? { agent_id: agentId } : {}),
+    ...(ownKind === 'role' && !agentId && agentType ? { agent_type: agentType as 'drafter' } : {}),
+    items: [{ do: 'add' as const, text: '' }],
+    note: '',
+  });
 
   const form = useForm('instruction.save', {
-    initial: {
-      layer: ownKind ?? 'role',
-      ...(ownKind === 'product' && productId ? { product_id: productId } : {}),
-      ...(ownKind === 'role' && agentId ? { agent_id: agentId } : {}),
-      ...(ownKind === 'role' && !agentId && agentType ? { agent_type: agentType as 'drafter' } : {}),
-      items: [{ do: 'add', text: '' }],
-      note: '',
-    },
+    initial: makeInitial(),
     refresh: ['instruction.get', 'instruction.list', 'instruction.version_list'],
+    onDone: (data) => {
+      setSavedVersion(data.version);
+      form.set({
+        items: [{ do: 'add', text: '' }],
+        note: '',
+      });
+    },
   });
 
   if (layer === null) {
@@ -59,26 +70,51 @@ export function LayerEditorCard({
     );
   }
 
-  const syncForm = (
-    nextMode: 'add' | 'rewrite' | 'retire',
-    nextId: string,
-    nextText: string,
-    nextNote: string,
-  ) => {
-    const change =
-      nextMode === 'add'
-        ? { do: 'add' as const, text: nextText }
-        : nextMode === 'rewrite'
-          ? { do: 'rewrite' as const, id: nextId, text: nextText }
-          : { do: 'retire' as const, id: nextId };
-    form.field('items').onChange([change]);
-    form.field('note').onChange(nextNote);
-    form.field('layer').onChange(ownKind);
-    if (ownKind === 'product' && productId) form.field('product_id').onChange(productId);
-    if (ownKind === 'role' && agentId) form.field('agent_id').onChange(agentId);
-    if (ownKind === 'role' && !agentId && agentType)
-      form.field('agent_type').onChange(agentType as 'drafter');
+  if (isCampaignMissing) {
+    return (
+      <Card
+        level={2}
+        title={`${t('instructions.editor.title')} · ${layer.name}`}
+        note={t('instructions.editor.sub')}
+      >
+        <Note state="watch" title={t('instructions.editor.campaign_required')} />
+      </Card>
+    );
+  }
+
+  const itemsField = form.field('items');
+  const noteField = form.field('note');
+  const currentItem: ItemChange = itemsField.value?.[0] ?? { do: 'add', text: '' };
+  const mode: EditMode = currentItem.do;
+  const selectedRuleId =
+    currentItem.do === 'add' ? (existingItems[0]?.id ?? '') : currentItem.id || (existingItems[0]?.id ?? '');
+  const ruleText = currentItem.do === 'retire' ? '' : currentItem.text;
+  const noteText = noteField.value ?? '';
+
+  const setItem = (next: ItemChange) => {
+    setSavedVersion(null);
+    itemsField.onChange([next]);
   };
+
+  const handleModeChange = (next: EditMode) => {
+    if (next === 'add') {
+      setItem({ do: 'add', text: '' });
+      return;
+    }
+    if (!canEditExisting) return;
+    const target = existingItems.find((i) => i.id === selectedRuleId) ?? existingItems[0];
+    if (!target) return;
+    if (next === 'rewrite') {
+      setItem({ do: 'rewrite', id: target.id, text: target.text });
+    } else {
+      setItem({ do: 'retire', id: target.id });
+    }
+  };
+
+  const isInvalid =
+    (mode === 'add' && ruleText.trim().length < 3) ||
+    (mode === 'rewrite' && (selectedRuleId === '' || ruleText.trim().length < 3)) ||
+    (mode === 'retire' && selectedRuleId === '');
 
   return (
     <Card
@@ -91,33 +127,37 @@ export function LayerEditorCard({
           <Note state="watch" title={t('instructions.editor.admin_only')} />
         ) : null}
 
-        <Segments<'add' | 'rewrite' | 'retire'>
+        {!canEditExisting ? (
+          <Text size="small" tone="dim">
+            {t('instructions.editor.no_rules_to_change')}
+          </Text>
+        ) : null}
+
+        <Segments<EditMode>
           label={t('instructions.editor.mode')}
           value={mode}
           anchor="editor-mode"
-          onChange={(next) => {
-            setMode(next);
-            syncForm(next, targetRuleId, ruleText, note);
-          }}
+          onChange={handleModeChange}
           options={[
             { value: 'add', label: t('instructions.editor.mode.add') },
-            { value: 'rewrite', label: t('instructions.editor.mode.rewrite') },
-            { value: 'retire', label: t('instructions.editor.mode.retire') },
+            { value: 'rewrite', label: t('instructions.editor.mode.rewrite'), disabled: !canEditExisting },
+            { value: 'retire', label: t('instructions.editor.mode.retire'), disabled: !canEditExisting },
           ]}
         />
 
-        {mode !== 'add' && existingItems.length > 0 ? (
+        {mode !== 'add' && canEditExisting ? (
           <Select
             label={t('instructions.editor.rule_id')}
-            value={targetRuleId}
+            value={selectedRuleId}
             closeLabel={t('instructions.picker.close')}
             anchor="editor-rule-id"
-            onChange={(next) => {
-              setRuleId(next);
-              const existing = existingItems.find((i) => i.id === next);
-              const text = mode === 'rewrite' && existing ? existing.text : ruleText;
-              setRuleText(text);
-              syncForm(mode, next, text, note);
+            onChange={(nextId) => {
+              const existing = existingItems.find((i) => i.id === nextId);
+              if (mode === 'rewrite') {
+                setItem({ do: 'rewrite', id: nextId, text: existing?.text ?? '' });
+              } else {
+                setItem({ do: 'retire', id: nextId });
+              }
             }}
             options={existingItems.map((i) => ({
               value: i.id,
@@ -127,12 +167,15 @@ export function LayerEditorCard({
         ) : null}
 
         {mode === 'retire' ? null : (
-          <Field label={t('instructions.editor.rule_text')}>
+          <Field label={t('instructions.editor.rule_text')} error={itemsField.error}>
             <Textarea
               value={ruleText}
-              onChange={(next) => {
-                setRuleText(next);
-                syncForm(mode, targetRuleId, next, note);
+              onChange={(nextText) => {
+                if (mode === 'add') {
+                  setItem({ do: 'add', text: nextText });
+                } else {
+                  setItem({ do: 'rewrite', id: selectedRuleId, text: nextText });
+                }
               }}
               placeholder={t('instructions.editor.rule_text_placeholder')}
               anchor="editor-rule-text"
@@ -140,12 +183,12 @@ export function LayerEditorCard({
           </Field>
         )}
 
-        <Field label={t('instructions.editor.note')}>
+        <Field label={t('instructions.editor.note')} error={noteField.error}>
           <Input
-            value={note}
-            onChange={(next) => {
-              setNote(next);
-              syncForm(mode, targetRuleId, ruleText, next);
+            value={noteText}
+            onChange={(nextNote) => {
+              setSavedVersion(null);
+              noteField.onChange(nextNote);
             }}
             placeholder={t('instructions.editor.note_placeholder')}
             anchor="editor-note"
@@ -158,11 +201,9 @@ export function LayerEditorCard({
             label={t('instructions.editor.save')}
             kind="ink"
             anchor="editor-save"
-            disabled={mode !== 'retire' && ruleText.trim().length < 3}
+            disabled={isInvalid}
             done={
-              form.act.now.state === 'ok'
-                ? t('instructions.editor.saved', { version: form.act.now.data.version })
-                : undefined
+              savedVersion !== null ? t('instructions.editor.saved', { version: savedVersion }) : undefined
             }
           />
         </Row>

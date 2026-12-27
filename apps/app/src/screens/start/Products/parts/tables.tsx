@@ -1,4 +1,5 @@
 /** Summary table and six playbooks reference table for Products (18a §7.7). */
+import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import {
@@ -18,7 +19,8 @@ import { productColor } from '@superseo/ui/tokens';
 
 const { useGo } = screenHooks('Products');
 
-type AgentRow = DataOf<'main', 'agent.list'>['items'][number];
+type AgentList = DataOf<'main', 'agent.list'>;
+type AgentRow = AgentList['items'][number];
 
 const typeKey = {
   store_app: 'products.type.store_app',
@@ -92,17 +94,28 @@ const playbooks = [
 
 export function ProductsSummaryTable({
   products,
-  agents,
+  agentsRead,
 }: {
   products: readonly Product[];
-  agents: readonly AgentRow[];
+  agentsRead: Read<AgentList>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const byProduct = new Map<string, AgentRow>();
-  for (const agent of agents) {
-    if (agent.product_id !== null) byProduct.set(agent.product_id, agent);
+  if (agentsRead.state === 'ready') {
+    for (const agent of agentsRead.data.items) {
+      if (agent.product_id !== null) byProduct.set(agent.product_id, agent);
+    }
   }
+
+  const hrefOf = (item: Product) =>
+    item.onboarding === 'learning'
+      ? go.way('Onboard2Learning', { product: item.key }).href
+      : item.onboarding === 'profile'
+        ? go.way('Onboard3Profile', { product: item.key }).href
+        : item.onboarding === 'plan'
+          ? go.way('Onboard4Plan', { product: item.key }).href
+          : go.way('ProductOverview', { product: item.key }).href;
 
   return (
     <Card title={t('products.table.title')} level={2} note={t('products.table.note')} body="flush">
@@ -111,7 +124,7 @@ export function ProductsSummaryTable({
         rows={products}
         keyOf={(item) => item.id}
         minWidth={720}
-        hrefOf={(item) => go.way('ProductOverview', { product: item.key }).href}
+        hrefOf={hrefOf}
         columns={[
           {
             key: 'name',
@@ -158,8 +171,11 @@ export function ProductsSummaryTable({
             share: 1.2,
             numeric: true,
             cell: (item) => {
+              if (agentsRead.state !== 'ready') return null;
               const agent = byProduct.get(item.id);
-              return agent !== undefined ? format.money(agent.today.cost_micros) : '–';
+              return agent !== undefined
+                ? format.money(agent.today.cost_micros)
+                : t('products.table.no_spend');
             },
           },
         ]}

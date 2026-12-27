@@ -8,6 +8,14 @@ export type NumbersWindow = ParamsOf<'Numbers'>['window'];
 
 export const askedWindow = (window: NumbersWindow): string => window.replace('..', '_');
 
+/** Number of inclusive calendar days in a `{ from, to }` day window. */
+export function daysInWindow(window: { readonly from: string; readonly to: string }): number {
+  const from = Date.parse(`${window.from}T00:00:00.000Z`);
+  const to = Date.parse(`${window.to}T00:00:00.000Z`);
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to < from) return 0;
+  return Math.round((to - from) / 86_400_000) + 1;
+}
+
 /** Convert a Numbers window to a screen window that supports 28d/prev/6w only. */
 export const narrowWindow = (window: NumbersWindow): '28d' | 'prev' | '6w' | `${string}..${string}` =>
   window === '12w' ? '6w' : window;
@@ -122,7 +130,9 @@ export function rungOf(item: MetricQueried): Rung {
     if (item.unit === 'share' || item.unit === 'rate') {
       return item.base !== null && item.base >= 100 ? 'direction' : 'counted';
     }
-    if (item.value !== null && item.value < 30) return 'counted';
+    if ((item.value !== null && item.value < 30) || (item.previous !== null && item.previous < 30)) {
+      return 'counted';
+    }
     return 'direction';
   }
   return 'counted';

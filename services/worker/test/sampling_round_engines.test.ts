@@ -1,13 +1,52 @@
 /** The adapters of the answer engines. Chapter 10 sections 4.1 to 4.3. */
 import { answerEngines } from '@superseo/api-contract/manifest/metrics';
+import { createContext, createMintCache, loadConnectors } from '@superseo/connectors';
+import { drive } from '@superseo/connectors/suite';
+import { createTestClock, createTestIds } from '@superseo/testing';
 import { describe, expect, test } from 'vitest';
 import type { Question } from '../src/sampling/index.ts';
 import { loadEngines } from '../src/sampling/index.ts';
-import { askOverPages, describeEngine } from '../src/sampling/suite.ts';
 import { linesOf, sourceAddress, sourcesOf, textOfAnswer } from '../src/sampling_round_jobs/page-lines.ts';
+import { askOverPages, describeEngine } from './helpers/sampling-suite.ts';
 import { chatgpt, claude, gemini, perplexity, results } from './sampling_round/pages.ts';
 
 const engines = await loadEngines();
+const connectors = await loadConnectors();
+async function askThroughConnector(
+  provider: 'chatgpt' | 'claude' | 'gemini' | 'perplexity',
+  url: string,
+  responseBody: unknown,
+): Promise<unknown> {
+  const connector = connectors.find((one) => one.provider === provider);
+  const ask = connector?.reads.ask;
+  if (connector === undefined || ask === undefined) throw new Error(`${provider} has no ask connector`);
+  const seen: string[] = [];
+  const fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+    const request = new Request(input, init);
+    seen.push(`${request.method} ${request.url}`);
+    expect(request.method).toBe('POST');
+    expect(request.url).toBe(url);
+    return Response.json(responseBody);
+  }) as typeof globalThis.fetch;
+  const clock = createTestClock('2026-12-27T12:00:00Z');
+  const made = createContext(
+    {
+      fetch,
+      rates: { take: async () => ({ ok: true }) },
+      clock,
+      ids: createTestIds(),
+      mints: createMintCache(),
+    },
+    connector,
+    { orgId: 'a0000000-0000-4000-8000-000000000000', credential: { api_key: 'sk-fixture-key' } },
+  );
+  const got = await drive(
+    clock,
+    ask.run(made.context, { prompt: question.prompt, country: 'US', language: 'en' }),
+  );
+  expect(seen).toEqual([`POST ${url}`]);
+  return got;
+}
 const engineOf = (key: Parameters<typeof engines.get>[0], access: 'browser' | 'api') => {
   const engine = engines.get(key, access);
   if (engine === null) throw new Error(`${key} has no adapter by the ${access}`);
@@ -140,7 +179,7 @@ describeEngine(engineOf('chatgpt', 'api'), {
   by: 'api',
   question,
   request,
-  came: {
+  came: await askThroughConnector('chatgpt', 'https://api.openai.com/v1/responses', {
     id: 'resp_1',
     model: 'model-a',
     output: [
@@ -166,18 +205,18 @@ describeEngine(engineOf('chatgpt', 'api'), {
         ],
       },
     ],
-  },
+  }),
   answer: { ...answer, model_name: 'model-a', fanout_queries: ['plan set checker'] },
 });
 describeEngine(engineOf('perplexity', 'api'), {
   by: 'api',
   question,
   request,
-  came: {
+  came: await askThroughConnector('perplexity', 'https://api.perplexity.ai/chat/completions', {
     model: 'sonar',
     choices: [{ index: 0, message: { role: 'assistant', content: 'Sheetwise [1] and Draftline.' } }],
     search_results: cited.map((one) => ({ ...one, date: null })),
-  },
+  }),
   answer: {
     text: 'Sheetwise [1] and Draftline.',
     model_name: 'sonar',
@@ -189,26 +228,33 @@ describeEngine(engineOf('gemini', 'api'), {
   by: 'api',
   question,
   request,
-  came: {
-    modelVersion: 'model-g',
-    candidates: [
-      {
-        content: { role: 'model', parts: [{ text: 'a thought', thought: true }, { text: text.join('\n') }] },
-        groundingMetadata: {
-          webSearchQueries: ['plan set checker'],
-          groundingChunks: cited.map(({ url, title }) => ({ web: { uri: url, title } })),
-          groundingSupports: [{ segment: { endIndex: 5 }, groundingChunkIndices: [0, 1] }],
+  came: await askThroughConnector(
+    'gemini',
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    {
+      modelVersion: 'model-g',
+      candidates: [
+        {
+          content: {
+            role: 'model',
+            parts: [{ text: 'a thought', thought: true }, { text: text.join('\n') }],
+          },
+          groundingMetadata: {
+            webSearchQueries: ['plan set checker'],
+            groundingChunks: cited.map(({ url, title }) => ({ web: { uri: url, title } })),
+            groundingSupports: [{ segment: { endIndex: 5 }, groundingChunkIndices: [0, 1] }],
+          },
         },
-      },
-    ],
-  },
+      ],
+    },
+  ),
   answer: { ...answer, model_name: 'model-g', fanout_queries: ['plan set checker'] },
 });
 describeEngine(engineOf('claude', 'api'), {
   by: 'api',
   question,
   request,
-  came: {
+  came: await askThroughConnector('claude', 'https://api.anthropic.com/v1/messages', {
     model: 'model-c',
     content: [
       { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'plan set checker' } },
@@ -226,7 +272,7 @@ describeEngine(engineOf('claude', 'api'), {
         citations: cited.map((one) => ({ type: 'web_search_result_location', cited_text: 'x', ...one })),
       },
     ],
-  },
+  }),
   answer: { ...answer, model_name: 'model-c', fanout_queries: ['plan set checker'] },
 });
 

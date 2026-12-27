@@ -3,7 +3,9 @@ import { ConfigFault, type RunConfig, readOrigin } from '../types.ts';
 function readHttpsUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value === '' || !URL.canParse(value)) return null;
   const parsed = new URL(value);
-  return parsed.protocol === 'https:' ? parsed.href : null;
+  return parsed.protocol === 'https:' && parsed.username === '' && parsed.password === ''
+    ? parsed.href
+    : null;
 }
 
 /** One build serves every deployment, so the page asks its own host where the API is. */

@@ -207,6 +207,22 @@ describe('the Auditor', () => {
     expect(types.shown('auditor.check')).toContain('It shows version 1.4.');
     expect(types.shown('auditor.check')).toContain('names an asset that is not listed');
   });
+  it('strips an unknown asset_id when the model repeats it on the second attempt', async () => {
+    const [shot, unknown] = [id(), id()];
+    types.answers({
+      ...pages(good),
+      'asset.list': {
+        items: [
+          { id: shot, kind: 'social_preview', name: 'The home page', locale: null, shows_version: '1.4' },
+        ],
+      },
+    });
+    const old = { ...own, check: 'assets_current', what: 'Version 1.5 has another menu.' };
+    types.world.script('auditor.check', { output: { findings: [{ ...old, asset_id: unknown }] } });
+    const run = await types.run('auditor', brief);
+    expect(types.world.asked('auditor.check')).toHaveLength(2);
+    expect(found(run).at(-1)).not.toHaveProperty('asset_id');
+  });
   it('finds no defect on a clean surface', async () => {
     types.answers(pages(good));
     types.world.script('auditor.check', { output: { findings: [] } });

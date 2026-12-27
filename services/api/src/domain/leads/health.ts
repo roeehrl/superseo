@@ -165,6 +165,16 @@ export async function judgeMailbox(
   arrived: MailSignal,
   day: string,
 ): Promise<{ readonly paused: boolean; readonly standing: readonly string[] }> {
+  const none = { paused: false, standing: [] };
+  const row = await ctx.trx
+    .selectFrom('mailboxes')
+    .select(['id', 'state', 'cap_today', 'pause_history'])
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', mailboxId)
+    .where('state', 'in', ['ramping', 'sending'])
+    .forUpdate()
+    .executeTakeFirst();
+  if (row === undefined) return none;
   const levels = await readSendingLevels(ctx);
   const window = Math.max(
     levels.hard_bounce.pause_in_days.days,
@@ -185,6 +195,7 @@ export async function judgeMailbox(
     .where('mailbox_id', '=', mailboxId)
     .where(sql<boolean>`day between ${firstDay(day, window)}::date and ${day}::date`)
     .execute();
+  const limitPause = pausesOf(row.pause_history).findLast(({ signal }) => signal === 'provider_limit');
   const { causes } = mailboxLevel({
     now: ctx.now,
     today: day,
@@ -192,22 +203,12 @@ export async function judgeMailbox(
     health,
     failing_checks: [],
     has_access: true,
-    provider_limit_at: null,
+    provider_limit_at: limitPause === undefined ? null : new Date(limitPause.at),
     last_synced_at: ctx.now,
     counts: { ...levels, source: '23 §18' },
   });
   const cause = causes.find(({ signal, level }) => signal === arrived && level === 3);
-  const none = { paused: false, standing: [] };
   if (cause === undefined) return none;
-  const row = await ctx.trx
-    .selectFrom('mailboxes')
-    .select(['id', 'state', 'cap_today', 'pause_history'])
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', mailboxId)
-    .where('state', 'in', ['ramping', 'sending'])
-    .forUpdate()
-    .executeTakeFirst();
-  if (row === undefined) return none;
   const desk = deskOf(ctx);
   const people_held = await holdPeople(desk, row.id, 'mailbox_stopped');
   const pause = storedPauseShape.parse({

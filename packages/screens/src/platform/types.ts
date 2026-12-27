@@ -1,3 +1,14 @@
+/** Minimal socket interface returned by `platform.openSocket`. */
+export interface LiveSocket {
+  readonly readyState: number;
+  send(data: string): void;
+  close(): void;
+  addEventListener(type: 'open' | 'error' | 'close', listener: () => void): void;
+  addEventListener(type: 'message', listener: (event: { readonly data: unknown }) => void): void;
+}
+
+export type OpenSocket = (url: string, protocol: string) => LiveSocket;
+
 /** What each platform module gives. The file of the same name in `web/` and in `native/` gives exactly this. */
 
 /** `GET /config.json` on the web, and the build's own `extra` on a phone. */
@@ -148,6 +159,8 @@ export interface Device {
 export interface Outside {
   /** Opens an address that is not ours, without telling it where the person came from. */
   open(address: string): Promise<void>;
+  /** Leaves this page for an external address in the same tab on web, or the system browser on native. */
+  go(address: string): Promise<void>;
   /** Asks before the tab closes, while `ask` answers true. */
   beforeLeaving(ask: () => boolean): () => void;
   /** The name of the page in the tab and in the history. A phone shows it in its own header. */

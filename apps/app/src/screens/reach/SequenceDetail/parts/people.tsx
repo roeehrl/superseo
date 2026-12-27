@@ -1,7 +1,8 @@
 /** Steps and people sections for SequenceDetail. */
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { dayIn } from '@superseo/screens/records';
 import {
   Button,
   Card,
@@ -113,6 +114,8 @@ export function PeopleSection({
   onAddPeople: () => void;
 }) {
   const { t, format, locale } = useWords();
+  const { platform } = useEngine();
+  const zone = platform.device.timeZone;
   const go = useGo();
   const remove = useAct('outreach.sequence_remove', {
     refresh: ['outreach.sequence_get', 'outreach.sequence_preview'],
@@ -120,10 +123,10 @@ export function PeopleSection({
 
   const heldBeforeFirst = sequence.people_in_it.filter((p) => p.state === 'held' && p.first_sent_at === null);
 
-  // Group people by their start day (or "Not started yet").
+  // Group people by their start day in the device time zone (or "Not started yet").
   const groups = new Map<string, SequencePerson[]>();
   for (const person of sequence.people_in_it) {
-    const key = person.first_sent_at ? person.first_sent_at.slice(0, 10) : 'waiting';
+    const key = person.first_sent_at ? dayIn(person.first_sent_at, zone) : 'waiting';
     const current = groups.get(key) ?? [];
     current.push(person);
     groups.set(key, current);
@@ -206,6 +209,19 @@ export function PeopleSection({
               {row.fit_summary}
             </Text>
           ) : null}
+          {row.personal_line ? (
+            <Text size="tiny" tone="ink">
+              {t('sequenceDetail.people.personal_line', { line: row.personal_line })}
+            </Text>
+          ) : null}
+          {row.lead_fact ? (
+            <Text size="tiny" tone="faint">
+              {t('sequenceDetail.people.lead_fact', {
+                day: format.day(row.lead_fact.read_at),
+                claim: row.lead_fact.claim,
+              })}
+            </Text>
+          ) : null}
           {row.qualified_by.map((fact) => (
             <Text key={fact.id} size="tiny" tone="faint">
               {fact.criterion ? `${fact.criterion}: ${fact.claim}` : fact.claim}
@@ -241,18 +257,36 @@ export function PeopleSection({
       <SectionHead
         title={`${t('sequenceDetail.people.title')} · ${t('sequenceDetail.people.note', { count: sequence.people.all })}`}
         actions={
-          sequence.state === 'draft' ? (
+          <Row wrap gap={8}>
             <Button
-              label={t('sequenceDetail.add_people')}
+              label={t('sequenceDetail.open_leads')}
               size="small"
-              icon="plus"
-              onPress={onAddPeople}
-              anchor="add-people"
+              kind="ghost"
+              href={go.to('Leads', {})}
+              anchor="open-leads"
             />
-          ) : undefined
+            {sequence.state === 'draft' ? (
+              <Button
+                label={t('sequenceDetail.add_people')}
+                size="small"
+                icon="plus"
+                onPress={onAddPeople}
+                anchor="add-people"
+              />
+            ) : null}
+          </Row>
         }
       />
       <ActAnswer act={remove} label={t('sequenceDetail.remove_person')} />
+      {sequence.people.all > sequence.people_in_it.length ? (
+        <Note
+          title={t('sequenceDetail.people.showing', {
+            shown: format.number(sequence.people_in_it.length),
+            total: format.number(sequence.people.all),
+          })}
+          anchor="people-part"
+        />
+      ) : null}
       {sequence.people_in_it.length === 0 ? (
         <Empty
           icon="people"
@@ -274,7 +308,11 @@ export function PeopleSection({
               body="flush"
             >
               <Table
-                label={dayKey === 'waiting' ? t('sequenceDetail.people.group_waiting') : dayKey}
+                label={
+                  dayKey === 'waiting'
+                    ? t('sequenceDetail.people.group_waiting')
+                    : t('sequenceDetail.people.group_day', { day: format.day(dayKey) })
+                }
                 columns={columns}
                 rows={people}
                 keyOf={(row) => row.enrollment_id}
@@ -302,7 +340,7 @@ export function PeopleSection({
                   label={t('sequenceDetail.open_mailboxes')}
                   size="small"
                   kind="ghost"
-                  href={go.to('Mailboxes', {})}
+                  href={go.to('Mailboxes', sequence.mailbox ? { mailbox: sequence.mailbox.id } : {})}
                 />
               </Row>
             ))}

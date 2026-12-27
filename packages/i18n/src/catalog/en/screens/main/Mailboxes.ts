@@ -25,6 +25,8 @@ export default screenWords('Mailboxes', {
   resume_one: 'Resume {address} at {cap} a day',
   settings: 'Settings',
   settings_one: 'Settings for {address}',
+  inspect: 'Show details',
+  inspect_one: 'Show details for {address}',
   cancel: 'Cancel',
   close: 'Close',
   save: 'Save settings',
@@ -33,12 +35,10 @@ export default screenWords('Mailboxes', {
   lift: 'Lift',
   lift_one: 'Lift {value}',
   open_connections: 'Connections',
-  open_standing: 'Standing approvals',
   open_leads: 'Leads',
   open_chats: 'Ask in Chats',
 
   // Empty state
-  'empty.title': 'No mailboxes connected',
   'empty.body': 'Connect a Gmail mailbox in Connections to run sending checks and start sequences.',
 
   // Sending checks card
@@ -58,7 +58,6 @@ export default screenWords('Mailboxes', {
   'checks.result.failed': 'Failed',
   'checks.result.warning': 'Warning',
   'checks.result.not_run': 'Not run',
-  'checks.gated': 'Blocks sending',
   'checks.record_to_add': 'DNS record to add',
   'checks.checked_at': 'Checked {at}',
   'checks.opt_out_host': 'Opt-out link host',
@@ -72,9 +71,7 @@ export default screenWords('Mailboxes', {
   'box.today_paused': '0 sent · nothing leaves while paused',
   'box.cap_today': 'cap today: {cap} a day',
   'box.ramp_step': 'Warm-up, step {step} of {of}: {cap} a day',
-  'box.ramp_steps': 'Ramp: {steps} a day (one step up after each clean week of real sending).',
   'box.ramp_next': 'Next step: {cap} a day on {day} if this week stays clean.',
-  'box.ceiling': 'Ceiling: {ceiling} a day (max {max} today).',
   'box.bounces': 'Bounces · 28 days',
   'box.bounces_value': '{bounces} of {sent}',
   'box.bounces_rate': '{bounces} of {sent} · {rate}',
@@ -82,6 +79,7 @@ export default screenWords('Mailboxes', {
   'box.complaints': 'Complaints · 28 days',
   'box.complaints_limit': '1 pauses its sequence; 2 in 30 days pauses the mailbox.',
   'box.carries': 'What it carries',
+  'box.seq_cap_day': '{cap} a day',
   'box.no_sequences': 'No active sequences on this mailbox.',
   'box.standing_title': 'Standing approvals on this mailbox',
   'box.paused_itself_note':
@@ -95,10 +93,8 @@ export default screenWords('Mailboxes', {
   'box.platform_hold': 'Held by the platform since {at}.',
 
   // Chart
-  'chart.title': 'The daily cap, and what was really sent',
   'chart.cap': 'Daily cap',
   'chart.sent': 'Sent',
-  'chart.bounces': 'Hard bounces',
   'chart.at': 'Day',
   'chart.gap': 'Not recorded',
   'chart.label': 'Daily sending cap and messages sent for {address}.',
@@ -167,10 +163,8 @@ export default screenWords('Mailboxes', {
   'dnc.from_sequence': '{name} · step {step}',
   'dnc.empty': 'The do-not-contact list is empty.',
   'dnc.empty_filtered': 'No entries match this filter.',
-  'dnc.showing': 'Showing {shown} of {total}',
   'dnc.footer':
-    'Anyone can add an entry. Only an Admin or Owner can lift one, with a typed reason. No agent can.',
-  'dnc.show_more': 'Show more',
+    'A Member or above can add an entry. Only an Admin or Owner can lift one, with a typed reason. No agent can.',
 
   // Aside: how unsubscribing works + counts
   'unsub.title': 'How unsubscribing works',
@@ -194,6 +188,15 @@ export default screenWords('Mailboxes', {
   'settings_modal.title': 'Mailbox settings · {address}',
   'settings_modal.sender_name': 'Sender name',
   'settings_modal.ceiling': 'Daily ceiling (max {max})',
+  'settings_modal.ceiling_invalid': 'Enter a whole number greater than 0.',
+  'settings_modal.days': 'Sending days',
+  'settings_modal.day.1': 'Mon',
+  'settings_modal.day.2': 'Tue',
+  'settings_modal.day.3': 'Wed',
+  'settings_modal.day.4': 'Thu',
+  'settings_modal.day.5': 'Fri',
+  'settings_modal.day.6': 'Sat',
+  'settings_modal.day.7': 'Sun',
   'settings_modal.from': 'Sending hours start (HH:MM)',
   'settings_modal.to': 'Sending hours end (HH:MM)',
   'settings_modal.header_unsub': 'Include one-click unsubscribe header',
@@ -211,6 +214,9 @@ export default screenWords('Mailboxes', {
   'import_modal.reason': 'Reason for this import',
   'import_modal.submit': 'Import entries',
   'import_modal.done': 'Added {added}, already listed {were_there}, left out {left_out}.',
+  'import_modal.stopped': 'Stopped {people} people and {messages} queued messages.',
+  'import_modal.left_out_row': 'Row {row} ({value}): {why}',
+  'import_modal.done_button': 'Done',
   'lift_modal.title': 'Lift {value}',
   'lift_modal.reason': 'Reason for lifting (required)',
   'lift_modal.reason_placeholder': 'Explain why this entry may be written to again.',

@@ -439,7 +439,7 @@ describe('source.read', () => {
     expect(app.fakes.connectors.asked.at(-1)).toEqual({
       provider: 'github',
       connection_id: github,
-      method: 'repository.file',
+      method: 'repository_file',
       args: { repository: 'codonic/pad', path: 'README.md' },
     });
     const log = await logged();

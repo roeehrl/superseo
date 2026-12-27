@@ -2,6 +2,7 @@
 import { refuse } from '@superseo/api-contract/ops';
 import { sql } from 'kysely';
 import { keepNotice } from '../../domain/controls/provider-notice.ts';
+import { busOf, channels } from '../../hub/bus.ts';
 import { refused, sendAnswer } from '../../server/operations.ts';
 import { definePlugin } from '../../wiring/define.ts';
 import { isSigned, type MailReport, readReport } from './report.ts';
@@ -60,6 +61,12 @@ export default definePlugin({
       return true;
     }
 
+    const announceReported = (messageId: string) => {
+      busOf(api.redis)
+        .publish(channels.mailReported(), messageId)
+        .catch(() => {});
+    };
+
     app.post('/hooks/resend', { bodyLimit: 256 * 1024 }, async (request, reply) => {
       const header = (name: string) => {
         const value = request.headers[name];
@@ -88,17 +95,22 @@ export default definePlugin({
         return sendAnswer(reply, refused(refuse.invalid('body', 'This is not a report of a mail.')));
       }
       if (report === undefined) return reply.code(204).send();
-      if (await keep(report)) return reply.code(204).send();
+      if (await keep(report)) {
+        announceReported(report.message_id);
+        return reply.code(204).send();
+      }
       if (report.kind === 'notice') {
         // A code other than 2xx makes the service send the report again.
         const early = api.clock.now().getTime() - report.at.getTime() < waitsForRowMs;
         api.log.warn({ message_id: report.message_id, early }, 'A mail report is about no delivery');
         if (early) return reply.code(503).send();
         await tellPlatform(report, null);
+        announceReported(report.message_id);
         return reply.code(204).send();
       }
       // A sign-in link and an invitation have no delivery row: the person asks again, or the admin does.
       await tellPlatform(report, null);
+      announceReported(report.message_id);
       if (report.failure !== null) {
         api.log.warn(
           { message_id: report.message_id, mail: report.kind, failure: report.failure },

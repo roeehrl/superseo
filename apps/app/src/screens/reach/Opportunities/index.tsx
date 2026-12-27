@@ -1,5 +1,6 @@
 /** Opportunities: `/opportunities` and `/opportunities/:opportunity`. Chapter 18a section 11.1. */
 import { ListReading, Reading } from '@superseo/screens/answer';
+import { useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside, RouteMark, TierMark } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
@@ -9,7 +10,6 @@ import {
   Chip,
   Dot,
   Empty,
-  Grow,
   Kpis,
   List,
   ListRow,
@@ -29,6 +29,8 @@ import {
   freshnessDot,
   freshnessWords,
   kindWords,
+  lessonStateWords,
+  lookupOf,
   type OpportunityKind,
   type OpportunityState,
   stateTone,
@@ -44,6 +46,8 @@ function Opportunities() {
   const products = useProducts();
   const [showAdd, setShowAdd] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
+  const whyNotAdd = useWhyNot('venue.opportunity_add');
+  const whyNotListen = useWhyNot('venue.listen_set');
 
   const productList = products.data?.items ?? [];
   const chosenProduct =
@@ -127,6 +131,8 @@ function Opportunities() {
             <Button
               label={t('opportunities.action.listening')}
               icon="sliders"
+              disabled={whyNotListen !== null}
+              reason={whyNotListen ?? undefined}
               onPress={() => setShowTerms(true)}
               anchor="open-listening"
             />
@@ -134,6 +140,8 @@ function Opportunities() {
               label={t('opportunities.action.add')}
               kind="ink"
               icon="plus"
+              disabled={whyNotAdd !== null}
+              reason={whyNotAdd ?? undefined}
               onPress={() => setShowAdd(true)}
               anchor="open-add"
             />
@@ -286,18 +294,10 @@ function Opportunities() {
               footer={
                 <Row wrap gap={8}>
                   <Text size="small" tone="dim">
-                    {t('opportunities.list.showing', { shown: items.length, total: items.length })}
+                    {list.hasMore
+                      ? t('opportunities.list.showing_more', { shown: items.length })
+                      : t('opportunities.list.showing_count', { shown: items.length })}
                   </Text>
-                  <Grow />
-                  {list.hasMore ? (
-                    <Button
-                      label={t('opportunities.list.show_more')}
-                      size="small"
-                      kind="ghost"
-                      onPress={list.more}
-                      anchor="show-more"
-                    />
-                  ) : null}
                 </Row>
               }
             >
@@ -326,6 +326,8 @@ function Opportunities() {
                       ) : (
                         <Button
                           label={t('opportunities.action.add')}
+                          disabled={whyNotAdd !== null}
+                          reason={whyNotAdd ?? undefined}
                           onPress={() => setShowAdd(true)}
                           anchor="empty-add"
                         />
@@ -413,7 +415,10 @@ function Opportunities() {
                             {lesson.statement}
                           </Text>
                           <Text size="small" tone="dim">
-                            {lesson.state}
+                            {(() => {
+                              const w = lookupOf(lessonStateWords, lesson.state);
+                              return w !== undefined ? t(w) : lesson.state;
+                            })()}
                           </Text>
                         </Stack>
                       ))}

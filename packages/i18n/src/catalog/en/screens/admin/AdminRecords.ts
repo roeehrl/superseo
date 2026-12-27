@@ -20,6 +20,7 @@ export default screenWords('AdminRecords', {
   'part.releases': 'Releases',
   'effect.label': 'Effect',
   'effect.all': 'All',
+  'effect.READ': 'READ',
   'effect.WRITE': 'WRITE',
   'effect.DANGER': 'DANGER',
   'server.label': 'Server',
@@ -28,6 +29,7 @@ export default screenWords('AdminRecords', {
   'server.admin': 'Admin',
 
   // Counts
+  needs_admin: 'Needs Admin',
   'counts.audit': 'Audit rows',
   'counts.audit_named': '{count} name an organization',
   'counts.calls': 'Calls by agents',
@@ -41,11 +43,14 @@ export default screenWords('AdminRecords', {
   'export.button': 'Export',
   'export.title': 'Export audit log',
   'export.about': 'Exports the audit rows in the current range as a file kept for 7 days. Requires Admin.',
+  'export.range_days': 'Range: {from} to {to}',
+  'export.range_all': 'Range: all kept rows',
   'export.format': 'Format',
   'export.format_csv': 'CSV',
   'export.format_json': 'JSON',
   'export.submit': 'Prepare export',
   'export.done': 'Export “{name}” is preparing ({count} rows).',
+  'export.download_path': 'Download path once ready:',
 
   // Filters
   'filter.search': 'Search operation, actor or reason',
@@ -53,6 +58,7 @@ export default screenWords('AdminRecords', {
   'filter.group_hint': 'e.g. switch, runner, provider',
   'filter.org': 'Organization id',
   'filter.by': 'Actor id',
+  'filter.bad_uuid': 'Enter a full UUID. This filter is not applied yet.',
   'filter.clear': 'Clear filters',
 
   // Audit log
@@ -74,7 +80,7 @@ export default screenWords('AdminRecords', {
   'audit.outcome_waiting': 'waiting',
   'audit.outcome_needs_confirm': 'needs confirm',
   'audit.outcome_released': 'released',
-  'audit.outcome_error': 'error',
+  'audit.outcome_failed': 'failed',
 
   // Switch history
   'switches.title': 'Feature switch history',
@@ -91,6 +97,7 @@ export default screenWords('AdminRecords', {
   // Security events
   'security.title': 'Security events',
   'security.sub': 'Ids only, never content. Requires Admin.',
+  'security.needs_admin': 'Needs Admin to read security events.',
   'security.empty': 'No security event was recorded in this range.',
   'security.when': 'When',
   'security.kind': 'Kind',
@@ -110,23 +117,26 @@ export default screenWords('AdminRecords', {
 
   // Agent logins & calls
   'logins.title': 'Agent logins',
+  'logins.not_range_filtered': 'Not filtered by the time range above.',
   'logins.empty': 'No agent login matches these filters.',
   'logins.client': 'Client',
   'logins.server': 'Server',
   'logins.level': 'Level',
+  'logins.level_read_only': 'Read only',
+  'logins.level_operate': 'Operate',
+  'logins.level_administer': 'Administer',
   'logins.org': 'Organization',
   'logins.expires': 'Expires',
   'logins.state': 'State',
   'logins.end': 'End',
   'logins.end_one': 'End login for {client}',
+  'logins.end_needs_owner': 'Needs Owner to end another person’s admin login.',
   'logins.ended': 'The agent login has ended.',
   'logins.mine_title': 'My logins on the admin server',
   'logins.mine_empty': 'You have no active login on the admin server.',
-  'logins.state_pending': 'Pending',
   'logins.state_active': 'Active',
   'logins.state_expired': 'Expired',
   'logins.state_ended': 'Ended',
-  'logins.state_refused': 'Refused',
   'calls.title': 'Connector calls',
   'calls.empty': 'No connector call was recorded in this range.',
   'calls.when': 'When',
@@ -145,7 +155,6 @@ export default screenWords('AdminRecords', {
   'requests.by': 'Asked by',
   'requests.reason': 'Reason',
   'requests.state': 'State',
-  'requests.open_customer': 'Open customer',
   'requests.state_pending': 'Pending',
   'requests.state_approved': 'Approved',
   'requests.state_rejected': 'Rejected',
@@ -154,6 +163,7 @@ export default screenWords('AdminRecords', {
 
   // View as sessions
   'viewas.title': 'Support “view as” sessions',
+  'viewas.needs_admin': 'Needs Admin to read “view as” sessions.',
   'viewas.empty': 'No “view as” session has been recorded.',
   'viewas.open_support': 'Manage in Support',
   'viewas.started': 'Started',

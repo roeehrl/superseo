@@ -146,6 +146,7 @@ const designed: Readonly<Record<string, readonly string[]>> = {
  */
 const beyond: Readonly<Record<string, readonly string[]>> = {
   wait: ['browser.session_get', 'file.get'],
+  file: ['metric.export', 'placement.export', 'sample.source_export'],
   gui_state: ['gui.link_set'],
   gui_mark: ['gui.link_set'],
 };

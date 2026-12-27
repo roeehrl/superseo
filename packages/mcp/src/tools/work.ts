@@ -244,14 +244,27 @@ const productRegister = defineTool({
       .min(1)
       .max(10)
       .describe('Its public links. The first is the main one, usually the site.'),
+    note: z
+      .string()
+      .trim()
+      .min(1)
+      .max(4000)
+      .optional()
+      .describe(
+        "What the links do not say, for the Learner. It is taken as the person's word, and no fact rests on it.",
+      ),
     ...keyField,
     ...sizeFields,
   }),
-  async run(run, { name, links }) {
+  async run(run, { name, links, note }) {
     const [first, ...others] = links;
     // The input has at least one.
     if (first === undefined) throw new Error('A product is registered from a link');
-    const registered = await run.main('product.register', { name, links: [first] });
+    const registered = await run.main('product.register', {
+      name,
+      links: [first],
+      ...(note === undefined ? {} : { note }),
+    });
     const productId = textAt(dataOf(registered), 'product_id', 'id', 'product.id');
     if (registered.status !== 'ok' || productId === undefined) return { answer: registered };
     const added: { url: string; source?: unknown; refusal?: unknown }[] = [];

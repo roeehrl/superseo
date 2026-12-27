@@ -14,7 +14,6 @@ export default screenWords('SequenceDetail', {
   cancel: 'Cancel',
   close: 'Close',
   save: 'Save changes',
-  save_draft: 'Save draft',
 
   // Actions
   pause: 'Pause',
@@ -30,7 +29,6 @@ export default screenWords('SequenceDetail', {
   open_mailboxes: 'Mailboxes and do-not-contact',
   open_inbox: 'Inbox',
   open_leads: 'Leads',
-  open_lead: 'Open {name}',
   open_run: 'Show work',
   add_step: 'Add step',
   remove_step: 'Remove step',
@@ -56,7 +54,6 @@ export default screenWords('SequenceDetail', {
   'banner.standing_paused':
     'Its standing approval is paused. No new emails leave under it until a person resumes it.',
   'banner.standing_ended': 'Its standing approval has ended. Unsent steps wait for a person.',
-  'banner.missing': 'This sequence could not be found.',
 
   // Sending plan chart
   'plan.title': 'The sending plan',
@@ -128,8 +125,12 @@ export default screenWords('SequenceDetail', {
   'guards.standing_title': 'Standing approval guards',
   'guards.second_reader': 'Second reader runs on each draft under a standing approval.',
   'guards.trips': 'Trips that pause it',
-  'guards.trips_value': 'mail_health, complaint, check failures, and budget limit.',
+  'guards.trips_value': 'mailbox health, complaints, check failures, and budget limit.',
   'guards.lines_check': 'Personal lines check',
+  'guards.check_state.pass': 'Passed',
+  'guards.check_state.warn': 'Warning',
+  'guards.check_state.fail': 'Failed',
+  'guards.check_state.not_run': 'Not run',
 
   // Replies and outcomes card
   'results.title': 'What came back',
@@ -139,7 +140,6 @@ export default screenWords('SequenceDetail', {
   'results.not_now': 'Not now',
   'results.out_of_office': 'Out of office',
   'results.unsubscribe': 'Unsubscribe',
-  'results.bounce': 'Bounce',
   'results.outcomes': 'Outcomes',
   'results.outcome_demo_booked': 'Demo booked',
   'results.outcome_trial_started': 'Trial started',
@@ -150,9 +150,15 @@ export default screenWords('SequenceDetail', {
   'results.outcome_listing_placed': 'Listing placed',
   'results.outcome_sponsorship_booked': 'Sponsorship booked',
   'results.outcome_partner_active': 'Partner active',
+  'lead_kind.buyer': 'Buyers',
+  'lead_kind.partner': 'Partners',
+  'lead_kind.editor': 'Editors',
+  'lead_kind.creator': 'Creators',
+  'lead_kind.reviewer': 'Reviewers',
+  'lead_kind.curator': 'Curators',
+  'results.outcome_chip': '{label} · {count} (last {day})',
   'results.footer':
     'Opens are not measured: no tracking pixel is sent. Replies are sorted and answered by a person.',
-  'results.outside_label': 'Reply from {lead}',
   'results.empty': 'No replies yet.',
 
   // Steps section
@@ -172,7 +178,6 @@ export default screenWords('SequenceDetail', {
   'steps.author_person_agent': 'Written by a coding agent',
   'steps.author_platform_agent': 'Written by Outreach',
   'steps.opt_out_line': 'Footer: {line}',
-  'steps.checks_label': 'Checks',
 
   // People section
   'people.title': 'The people',
@@ -187,6 +192,9 @@ export default screenWords('SequenceDetail', {
   'people.col.facts': 'Match and standing approval',
   'people.col.actions': 'Actions',
   'people.standing_chip': 'Entered under standing approval',
+  'people.personal_line': 'Personal line: {line}',
+  'people.lead_fact': 'Fact ({day}): {claim}',
+  'people.showing': 'Showing {shown} of {total} people.',
   'people.no_address': 'No public address',
   'people.held_title': 'Held before their first send',
   'people.held_note': 'Read against do-not-contact and address checks before every send',
@@ -205,7 +213,6 @@ export default screenWords('SequenceDetail', {
   'people.stopped_reason.suppressed': 'On do-not-contact list',
   'people.stopped_reason.sequence_stopped': 'Sequence stopped',
   'people.stopped_reason.not_after': 'Past end date',
-  'people.match_source': 'Source',
   'people.stop_rules_title': 'It stops for an organization when',
   'people.stop_rule.1': 'Anyone there replies',
   'people.stop_rule.2': 'They unsubscribe by link or reply',
@@ -216,15 +223,32 @@ export default screenWords('SequenceDetail', {
   // Edit draft form
   'edit.title': 'Edit sequence',
   'edit.name': 'Name',
+  'edit.mailbox_id': 'Mailbox ID (optional)',
+  'edit.mailbox_note': 'Leave empty for a draft without a mailbox. Release requires one.',
   'edit.cap': 'New people per day',
+  'edit.invalid_number': 'Enter a whole number greater than 0.',
   'edit.not_before': 'Not before (ISO timestamp)',
   'edit.not_after': 'Not after (ISO timestamp)',
+  'edit.sending_hours': 'Custom sending hours',
+  'edit.sending_hours_custom': 'Override mailbox sending hours for this sequence',
+  'edit.sending_hours_days': 'Sending days',
+  'edit.sending_hours_from': 'Start (HH:MM)',
+  'edit.sending_hours_to': 'End (HH:MM)',
+  'edit.day.1': 'Mon',
+  'edit.day.2': 'Tue',
+  'edit.day.3': 'Wed',
+  'edit.day.4': 'Thu',
+  'edit.day.5': 'Fri',
+  'edit.day.6': 'Sat',
+  'edit.day.7': 'Sun',
   'edit.opt_out': 'Unsubscribe line',
   'edit.note': 'Note for reviewers',
+  'edit.steps_title': 'Steps',
+  'edit.step_label': 'Step {n}',
   'edit.step_subject': 'Subject',
   'edit.step_body': 'Body',
   'edit.step_wait': 'Wait days after previous step',
-  'edit.dirty_warning': 'Saving changes on a waiting or running sequence requires a new approval.',
+  'edit.step_wait_invalid': 'Enter a whole number from 0 to 60.',
 
   // Enroll modal
   'enroll.title': 'Add people',
@@ -232,14 +256,23 @@ export default screenWords('SequenceDetail', {
   'enroll.person_id': 'Person ID (optional)',
   'enroll.personal_line': 'Personal line (optional)',
   'enroll.lead_fact_id': 'Public fact ID for personal line (optional)',
+  'enroll.batch_label': 'Or enroll several leads (one Lead ID per line)',
+  'enroll.leads_hint': 'Pick leads on the Leads page, or paste their IDs here.',
   'enroll.note': 'Every person is checked against the do-not-contact list before joining.',
   'enroll.added': { one: 'Added 1 person.', other: 'Added {count} people.' },
   'enroll.left_out': { one: '1 left out.', other: '{count} left out.' },
+  'enroll.left_out_row': '{who}: {why}',
+  'enroll.done_button': 'Done',
 
   // Start / ask for release modal
   'start.title': 'Ask for release',
   'start.note':
     'If an active email_first standing approval covers every person and fits the caps, it releases right away. Otherwise a request goes to Approvals.',
   'start.request_note': 'Note for the approver (optional)',
+  'start.preview_loading': 'Preview is loading. Wait before sending for release.',
+  'start.preview_missing': 'Preview is unavailable. Resolve preview issues before sending for release.',
+  'start.blocked': 'Cannot start yet. Resolve the problems listed below before sending for release.',
+  'start.fingerprint_changed': 'The preview changed while this dialog was open.',
+  'start.fingerprint_refresh': 'Use latest preview',
   'start.submit': 'Send for release',
 });

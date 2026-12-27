@@ -167,8 +167,9 @@ describe('PhonePostByHand', () => {
     expect(page.getByTestId('tagged-link').textContent).toContain('codonic.dev/pad?via=r-ipad-0112');
   });
 
-  it('opens the thread, disables it when gate unmet or pace full', async () => {
+  it('opens the thread, disables it when gate unmet or pace full (including links and accounts)', async () => {
     const drawn = await draw();
+    expect(drawn.api.callsOf('venue.get')).toHaveLength(1);
     await drawn.press('Open the thread');
     expect(drawn.platform.seen.opened).toEqual([threadUrl]);
     drawn.unmount();
@@ -196,9 +197,11 @@ describe('PhonePostByHand', () => {
     });
     expect(page.getByTestId('gate-unmet').textContent).toContain('Account must be 30 days old');
     expect(page.getByTestId('open-thread').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('open-thread').getAttribute('aria-describedby')).not.toBeNull();
+    expect(page.getByText(/Blocked until .*Account must be 30 days old/)).not.toBeNull();
     gated.unmount();
 
-    await draw({
+    const communityFull = await draw({
       'venue.get': ok(
         makeVenue({
           pace_left: {
@@ -210,6 +213,76 @@ describe('PhonePostByHand', () => {
       ),
     });
     expect(page.getByTestId('open-thread').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByText(/Pace limit used up until/)).not.toBeNull();
+    communityFull.unmount();
+
+    const linksFull = await draw({
+      'venue.get': ok(
+        makeVenue({
+          pace_left: {
+            community: { most: 2, days: 7, used: 1, left: 1, free_at: null },
+            community_links: { most: 1, days: 14, used: 1, left: 0, free_at: '2027-01-19T10:00:00.000Z' },
+            accounts: [],
+          },
+        }),
+      ),
+    });
+    expect(page.getByTestId('open-thread').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByText(/Link pace limit used up until/)).not.toBeNull();
+    linksFull.unmount();
+
+    const accountId = fixedId('account', 'dana');
+    await draw({
+      'draft.get': ok(makeDraft({ account_id: accountId })),
+      'task.get': ok(makeTask({ account_id: accountId })),
+      'venue.get': ok(
+        makeVenue({
+          pace_left: {
+            community: { most: 5, days: 7, used: 1, left: 4, free_at: null },
+            community_links: null,
+            accounts: [
+              {
+                account: { id: accountId, handle: '@dana', label: 'Dana' },
+                per_day: { most: 1, days: 1, used: 1, left: 0, free_at: '2027-01-13T09:00:00.000Z' },
+                per_week: { most: 5, days: 7, used: 1, left: 4, free_at: null },
+                community: null,
+                community_links: null,
+                posts_as_you: null,
+                gap_until: null,
+                share_percent: 10,
+                share_percent_most: 20,
+              },
+            ],
+          },
+        }),
+      ),
+    });
+    expect(page.getByTestId('open-thread').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByText(/Account pace limit used up until/)).not.toBeNull();
+  });
+
+  it('keeps draft content visible when task.get is loading, supports task_id null, and counts extra rules', async () => {
+    const taskStuck = await draw({
+      'task.get': stuck,
+      'venue.get': ok(
+        makeVenue({
+          rules: [
+            { text: 'Rule one.', source_url: null },
+            { text: 'Rule two.', source_url: null },
+            { text: 'Rule three.', source_url: null },
+          ],
+        }),
+      ),
+    });
+    expect(page.getByTestId('brief-points')).not.toBeNull();
+    expect(page.getByTestId('rules-more').textContent).toContain('+1 more rule');
+    taskStuck.unmount();
+
+    await draw({
+      'draft.get': ok(makeDraft({ task_id: null })),
+    });
+    expect(page.getByTestId('no-task')).not.toBeNull();
+    expect(page.getByTestId('brief-points')).not.toBeNull();
   });
 
   it('checks and saves own words, and preserves dirty edits on live events', async () => {

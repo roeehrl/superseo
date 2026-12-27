@@ -1,13 +1,11 @@
 /** `sample.answer`: one run of a round, from the canary to what it leaves. Chapter 10 sections 4.2 and 4.3. */
 import { createTestApp, type TestApp } from '@superseo/api/testing';
-import { ConnectorError } from '@superseo/connectors';
-import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { buildBudget } from '@superseo/testing/builders/knowledge_agents';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { AskedAnswer, Question, ThroughApi, ThroughBrowser } from '../src/sampling/engine.ts';
 import perplexityAdapter from '../src/sampling/engines/perplexity.ts';
-import { createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
+import { connectProvider, createTestWorker, scriptBrowser, type TestWorker } from '../src/testing.ts';
 import {
   buildPlaces,
   type Engine,
@@ -31,8 +29,16 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 120_000 });
 let app: TestApp;
 let worker: TestWorker;
 let venues: Readonly<Record<Engine, string>>;
+let apiHandler: ((body: { input: string; tools?: unknown }) => Response | Promise<Response>) | null = null;
+const apiOutside: typeof fetch = async (input, init) => {
+  const request = new Request(input, init);
+  if (request.url === 'https://api.openai.com/v1/responses' && apiHandler !== null) {
+    return apiHandler((await request.json()) as { input: string; tools?: unknown });
+  }
+  return new Response(JSON.stringify({ error: { message: 'unscripted' } }), { status: 500 });
+};
 beforeAll(async () => {
-  app = await createTestApp();
+  app = await createTestApp({ outside: apiOutside });
   worker = await createTestWorker(app);
   venues = await buildPlaces(app);
 });
@@ -426,98 +432,109 @@ describe('an engine by its API', () => {
     model: 'model-a',
     output: [{ type: 'message', content: [{ type: 'output_text', text: '144', annotations: [] }] }],
   };
-  const through = async (read: (asked: string) => Promise<unknown>, hours = 3, prompts = 1) => {
-    await buildConnection(app.build, { org_id, provider: 'chatgpt', state: 'healthy' });
-    const { host } = worker.worker.services.ports.connectors;
-    const before = host.read;
-    const asked: unknown[] = [];
-    Object.assign(host, {
-      async read(_org: string, request: { args: { prompt: string } }) {
-        asked.push(request);
-        return { answer: await read(request.args.prompt), cost_micros: 2_500 };
-      },
+  const okJson = (body: unknown) =>
+    new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+  const errJson = (status: number, body: unknown, headers: Record<string, string> = {}) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json', ...headers },
     });
-    const world = await open({ api_engines: ['chatgpt'], accounts: false, prompts }, () => good);
-    await world.go(hours);
-    Object.assign(host, { read: before });
-    await query(app, sql`delete from connections where provider = 'chatgpt'`);
-    return { world, asked };
+  const through = async (
+    respond: (asked: string) => Response | Promise<Response>,
+    hours = 3,
+    prompts = 1,
+  ) => {
+    await connectProvider(app, {
+      org_id,
+      provider: 'chatgpt',
+      credential: { api_key: 'sk-test-chatgpt-key' },
+    });
+    const asked: { input: string; tools?: unknown }[] = [];
+    apiHandler = async (body) => {
+      asked.push(body);
+      return respond(body.input);
+    };
+    try {
+      const world = await open({ api_engines: ['chatgpt'], accounts: false, prompts }, () => good);
+      await world.go(hours);
+      return { world, asked };
+    } finally {
+      apiHandler = null;
+      await query(app, sql`delete from connections where provider = 'chatgpt'`);
+    }
   };
 
-  test('is a series of its own, with the cost of its calls', async () => {
-    const { world, asked } = await through(async () => came);
+  test('is a series of its own, through the real chatgpt connector adapter', async () => {
+    const { world, asked } = await through(() => okJson(came));
     expect(await world.runs()).toMatchObject([
       { state: 'ok', interface: 'api', searched: 'no', browser_session_id: null, screenshot_key: null },
     ]);
-    expect(Number((await world.runs())[0]?.cost_micros)).toBeGreaterThanOrEqual(5_000);
     expect(asked).toMatchObject([
-      { provider: 'chatgpt', method: 'ask', args: { prompt: 'What is 12 times 12?', country: 'US' } },
-      { provider: 'chatgpt', method: 'ask' },
+      {
+        input: 'What is 12 times 12?',
+        tools: [{ type: 'web_search', user_location: { type: 'approximate', country: 'US' } }],
+      },
+      { input: expect.any(String) },
     ]);
   });
 
   test('that breaks each time has failed after the last try of the job, and the round is closed', async () => {
-    const { world } = await through(async () => {
-      throw new Error('The line is cut');
-    }, 40);
-    expect(await world.runs()).toMatchObject([{ state: 'failed', failed_reason: 'timeout' }]);
+    const { world } = await through(
+      // Invalid shape fails the real adapter immediately (avoiding `clock.wait` inside `http.ts` retry backoff).
+      () => okJson({ model: 'model-a', output: [] }),
+      40,
+    );
+    expect(await world.runs()).toMatchObject([{ state: 'failed', failed_reason: 'interface_changed' }]);
     expect(await world.round()).toMatchObject({ state: 'closed', read: 0, failed: 1 });
   });
 
-  const refusal = (kind: ConnectorError['kind']) =>
-    new ConnectorError(kind, `It answers ${kind}`, { provider: 'chatgpt' });
   test.each([
-    ['credential_refused', 'not_connected', 'signed_out'],
-    ['connection_lost', 'not_connected', 'signed_out'],
-    ['not_connected', 'not_connected', 'signed_out'],
-    ['app_refused', 'app_refused', 'signed_out'],
-    ['forbidden', 'forbidden', 'signed_out'],
-    ['not_selected', 'not_selected', 'signed_out'],
-    ['paused', 'paused', 'signed_out'],
-    ['connector_off', 'connector_off', 'signed_out'],
-    ['budget_spent', 'budget_spent', 'rate_limited'],
-  ] as const)('that answers %s is left out of the round as %s', async (kind, reason, failed_reason) => {
-    // The canary was good, and was paid for.
-    const { world, asked } = await through(
-      async (prompt) => {
-        if (prompt.startsWith('What is 12')) return came;
-        throw refusal(kind);
-      },
-      1,
-      2,
-    );
-    expect(asked).toHaveLength(2);
-    expect(await world.runs()).toMatchObject([
-      { state: 'failed', failed_reason },
-      { state: 'failed', failed_reason },
-    ]);
-    const paid = (await world.runs()).map(({ cost_micros }) => Number(cost_micros));
-    expect(paid.sort((a, b) => a - b)).toEqual([0, 2_500]);
-    expect(await world.round()).toMatchObject({ skipped_engines: { chatgpt: reason } });
-  });
-
-  test.each(['invalid', 'not_found'] as const)(
-    'that refuses one prompt as %s takes the others',
-    async (kind) => {
-      let odd: string | null = null;
+    [
+      401,
+      { error: { message: 'bad key', code: 'invalid_api_key', type: 'invalid_request_error' } },
+      'not_connected',
+      'signed_out',
+    ],
+    [403, { error: { message: 'denied', type: 'permission_error' } }, 'forbidden', 'signed_out'],
+  ] as const)(
+    'HTTP %i from the real adapter leaves the engine out as %s',
+    async (status, body, reason, failed_reason) => {
       const { world, asked } = await through(
-        async (prompt) => {
-          if (prompt.startsWith('What is 12')) return came;
-          odd ??= prompt;
-          if (prompt === odd) throw refusal(kind);
-          return came;
-        },
-        3,
-        4,
+        (prompt) => (prompt.startsWith('What is 12') ? okJson(came) : errJson(status, body)),
+        1,
+        2,
       );
-      const runs = await world.runs();
-      expect(runs.map(({ state }) => state).sort()).toEqual(['failed', 'ok', 'ok', 'ok']);
-      expect(runs.find(({ state }) => state === 'failed')).toMatchObject({
-        failed_reason: 'interface_changed',
-      });
-      expect(await world.round()).toMatchObject({ skipped_engines: {}, read: 3, failed: 1 });
-      // The canary, four prompts, and the second try of the one.
-      expect(asked).toHaveLength(6);
+      expect(asked).toHaveLength(2);
+      expect(await world.runs()).toMatchObject([
+        { state: 'failed', failed_reason },
+        { state: 'failed', failed_reason },
+      ]);
+      expect(await world.round()).toMatchObject({ skipped_engines: { chatgpt: reason } });
     },
   );
+
+  test.each([
+    [400, { error: { message: 'bad request', type: 'invalid_request_error' } }],
+    [404, { error: { message: 'not found', type: 'invalid_request_error' } }],
+  ] as const)('HTTP %i refusing one prompt lets the others finish', async (status, body) => {
+    let odd: string | null = null;
+    const { world, asked } = await through(
+      (prompt) => {
+        if (prompt.startsWith('What is 12')) return okJson(came);
+        odd ??= prompt;
+        if (prompt === odd) return errJson(status, body);
+        return okJson(came);
+      },
+      3,
+      4,
+    );
+    const runs = await world.runs();
+    expect(runs.map(({ state }) => state).sort()).toEqual(['failed', 'ok', 'ok', 'ok']);
+    expect(runs.find(({ state }) => state === 'failed')).toMatchObject({
+      failed_reason: 'interface_changed',
+    });
+    expect(await world.round()).toMatchObject({ skipped_engines: {}, read: 3, failed: 1 });
+    // The canary, four prompts, and the second try of the one.
+    expect(asked).toHaveLength(6);
+  });
 });

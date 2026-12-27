@@ -1,5 +1,6 @@
 /** Foot controls for PhoneHandoff: take over, hand back, ask another member, stop session. Chapter 18b section 6.3. */
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Announce,
@@ -11,6 +12,7 @@ import {
   Note,
   Row,
   Segments,
+  Select,
   Stack,
   Text,
   Textarea,
@@ -18,7 +20,7 @@ import {
 import { useState } from 'react';
 import { type Handoff, handoffRefresh, isSessionOver, type Session } from './handoff.ts';
 
-const { useAct, useForm } = screenHooks('PhoneHandoff');
+const { useReadPages, useAct, useForm } = screenHooks('PhoneHandoff');
 
 function ReturnModal({
   handoff,
@@ -100,6 +102,12 @@ function AssignModal({
 }) {
   const { t } = useWords();
   const { words } = useEngine();
+  const members = useReadPages(
+    'member.list',
+    { include_removed: false, limit: 100 },
+    { events: ['member.*'], idOf: ({ membership_id }) => membership_id },
+  );
+  useEveryPage(members);
   const form = useForm('browser.handoff_assign', {
     record: handoff.id,
     initial: { handoff_id: handoff.id, membership_id: '' },
@@ -107,7 +115,7 @@ function AssignModal({
     onDone,
   });
   const member = form.field('membership_id');
-  const ready = (member.value ?? '').trim() !== '';
+  const ready = (member.value ?? '').trim() !== '' && members.state === 'ready';
   useHold('dialog', true);
   return (
     <Modal
@@ -120,13 +128,41 @@ function AssignModal({
     >
       <Stack gap={12}>
         <Text>{t('phoneHandoff.act.assign.about')}</Text>
-        <Field
-          label={t('phoneHandoff.act.assign.member')}
-          hint={t('phoneHandoff.act.assign.member_hint')}
-          error={member.error}
+        <ListReading
+          read={members}
+          empty={
+            <Text size="small" tone="faint" anchor="assign-empty">
+              {t('phoneHandoff.act.assign.empty')}
+            </Text>
+          }
         >
-          <Input value={member.value ?? ''} onChange={member.onChange} mono anchor="assign-member-id" />
-        </Field>
+          {(items) => {
+            const active = items.filter((one) => one.state === 'active');
+            if (active.length === 0) {
+              return (
+                <Text size="small" tone="faint" anchor="assign-empty">
+                  {t('phoneHandoff.act.assign.empty')}
+                </Text>
+              );
+            }
+            return (
+              <Field
+                label={t('phoneHandoff.act.assign.member')}
+                hint={t('phoneHandoff.act.assign.member_hint')}
+                error={member.error}
+              >
+                <Select
+                  options={active.map((one) => ({ value: one.membership_id, label: one.name }))}
+                  value={(member.value ?? '') === '' ? null : (member.value ?? null)}
+                  onChange={member.onChange}
+                  empty={t('phoneHandoff.act.assign.placeholder')}
+                  closeLabel={words('answer.close')}
+                  anchor="assign-member-id"
+                />
+              </Field>
+            );
+          }}
+        </ListReading>
         <Row gap={8}>
           <Button
             label={t('phoneHandoff.act.cancel')}

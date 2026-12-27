@@ -113,6 +113,10 @@ export interface Gathered {
 export interface Called {
   readonly operation: string;
   readonly input: Readonly<Record<string, unknown>>;
+  /** The data of the ok answer, where a check needs what the route returned (such as a redirect address). */
+  readonly data?: unknown;
+  /** What the model read of the answer, fenced. */
+  readonly text?: string;
 }
 
 export interface Checked {

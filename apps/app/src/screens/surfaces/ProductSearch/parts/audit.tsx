@@ -1,5 +1,6 @@
 /** Technical audit, Core Web Vitals field speed, and findings. Chapter 18a section 10.1. */
 import { ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import {
@@ -20,7 +21,7 @@ import {
 import { useState } from 'react';
 import { Asking } from './shared.tsx';
 
-const { useRead, useReadPages, useForm, useGo } = screenHooks('ProductSearch');
+const { useReadPages, useForm, useGo } = screenHooks('ProductSearch');
 
 type AuditData = DataOf<'main', 'source.audit_get'>;
 type Finding = DataOf<'main', 'source.finding_list'>['items'][number];
@@ -37,6 +38,14 @@ const fixWords = {
   person: 'productSearch.findings.fix_person',
   listing_edit: 'productSearch.findings.fix_listing_edit',
 } as const;
+
+const resultWords = {
+  pass: 'productSearch.findings.result_pass',
+  fail: 'productSearch.findings.result_fail',
+  warn: 'productSearch.findings.result_warn',
+  not_applicable: 'productSearch.findings.result_not_applicable',
+  could_not_check: 'productSearch.findings.result_could_not_check',
+} as const satisfies Record<Finding['result'], string>;
 
 function FindingDialog({
   finding,
@@ -161,8 +170,8 @@ function SpeedCard({ speed, productKey }: { speed: AuditData['speed']; productKe
               key: 'lineage',
               head: t('productSearch.origin'),
               quiet: true,
-              cell: (item) => (
-                <Link href={go.to('NumberLineage', { product: productKey, metric: item.measure })}>
+              cell: () => (
+                <Link href={go.to('NumberLineage', { product: productKey, metric: 'site.speed_field' })}>
                   {t('productSearch.origin')}
                 </Link>
               ),
@@ -177,10 +186,12 @@ function SpeedCard({ speed, productKey }: { speed: AuditData['speed']; productKe
 export function AuditSection({
   productId,
   productKey,
+  audit,
   onDone,
 }: {
   productId: string;
   productKey: string;
+  audit: Read<AuditData>;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
@@ -188,11 +199,6 @@ export function AuditSection({
   const [filter, setFilter] = useState<FindingFilter>('open');
   const [editing, setEditing] = useState<{ finding: Finding; action: 'dismiss' | 'reopen' } | null>(null);
 
-  const audit = useRead(
-    'source.audit_get',
-    { product_id: productId, engine: 'search' },
-    { events: ['run.*', 'placement.*'] },
-  );
   const states =
     filter === 'open'
       ? (['open', 'task_queued'] as const)
@@ -341,11 +347,15 @@ export function AuditSection({
                       key: 'what',
                       head: t('productSearch.findings.what'),
                       cell: (row) => {
-                        const passage = findings.outside.find((o) => o.source === `finding:${row.id}`);
+                        const passages = findings.outside.filter((o) =>
+                          o.source.startsWith(`finding ${row.id},`),
+                        );
                         return (
                           <Stack gap={4}>
                             <Text>{row.what}</Text>
-                            {passage === undefined ? null : <Outside text={passage} short />}
+                            {passages.map((passage) => (
+                              <Outside key={passage.source} text={passage} short />
+                            ))}
                           </Stack>
                         );
                       },
@@ -365,7 +375,7 @@ export function AuditSection({
                                   : 'plain'
                           }
                         >
-                          {row.result}
+                          {t(resultWords[row.result])}
                         </Chip>
                       ),
                     },

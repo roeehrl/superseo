@@ -363,6 +363,12 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
         if (stream.refuses) throw new TypeError('Failed to fetch');
         return openStream(url, init);
       }
+      if (/^\/v1\/browser-sessions\/[^/]+\/live$/.test(url.pathname)) {
+        return json(refused('not_found', 'Live view is not configured in this test.'), 404);
+      }
+      if (/^\/v1\/chat-runs\/[^/]+\/stream$/.test(url.pathname)) {
+        return json(refused('not_found', 'Chat stream is not configured in this test.'), 404);
+      }
       const isAuth = url.pathname.startsWith('/auth/');
       onTheirWay += 1;
       try {

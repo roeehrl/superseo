@@ -3,18 +3,15 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('PhoneHandoff', {
   eyebrow: 'Hand-off · {product}',
-  'eyebrow.plain': 'Hand-off',
   'meta.cloud': 'Session {id} · cloud browser',
   'meta.runner': 'Session {id} · {runner}',
   'meta.short': 'Session {id}',
-  close: 'Back to Today',
   'chip.held': 'Held {minutes} min',
   'chip.open': 'Waiting for you',
   'chip.taken': 'You have it',
   'chip.returned': 'Returned',
   'chip.lapsed': 'Lapsed',
   'chip.cancelled': 'Cancelled',
-  'chip.ended': 'Ended',
 
   // Titles by reason
   'title.sign_in': '{place} is asking to sign in.',
@@ -25,25 +22,25 @@ export default screenWords('PhoneHandoff', {
   'title.code_without_source': '{place} is asking for a sign-in code.',
   'title.code_refused': '{place} refused the code that was entered.',
   'title.outside_payload': '{place} asked for something unexpected.',
-  'title.default': 'This browser session needs you.',
   'title.ended': 'This session has ended.',
   'title.no_handoff': 'This session is running.',
   'place.default': 'The site',
 
   // What happened timeline
   'timeline.label': 'What the Operator did',
-  'timeline.opened': 'The Operator opened {place} for this task.',
+  'timeline.held_title': 'Session held for a person',
   'timeline.held': 'It stopped and locked its own input. The session is held until {until}.',
   'timeline.try': 'Try {n} of {of}.',
   'timeline.tries_over': 'This was the last try ({n} of {of}). The task now waits for a person.',
   'timeline.assigned': 'Asked {name} to take it. Any member who may take it still can.',
   'timeline.taken': '{name} took the keyboard at {at}.',
-  'timeline.returned': 'Handed back to the Operator.',
   'timeline.step_by.agent': 'Operator',
   'timeline.step_by.broker': 'Broker',
   'timeline.step_by.person': 'Person',
   'timeline.blocked': 'Blocked: {reason}',
+  'timeline.blocked_plain': 'Blocked',
   'timeline.failed': 'Failed: {reason}',
+  'timeline.failed_plain': 'Failed',
 
   // Action names (plain words)
   'action.open': 'Opened {target}',
@@ -74,11 +71,15 @@ export default screenWords('PhoneHandoff', {
   'state.ended.reason': 'Reason: {reason}',
   'state.ended.finished': 'finished',
   'state.ended.stopped': 'stopped',
+  'state.ended.failed': 'failed',
   'state.runner_offline': 'The runner has not answered since {since}. The live view cannot be reached.',
+  'state.runner_cloud_fallback':
+    'The runner has not answered since {since}. This session is running in the cloud instead.',
   'state.no_handoff': 'No hand-off is waiting on this session right now.',
-  'state.open_task': 'Open the task',
   'state.open_today': 'Back to Today',
   'state.open_notifications': 'Open notifications',
+  'task.title': 'Task: {title}',
+  'task.goal': 'Goal: {goal}',
 
   // Live view
   'live.title': 'Live view',
@@ -96,7 +97,7 @@ export default screenWords('PhoneHandoff', {
   'live.code_hint': 'Sent straight to the focused field and kept nowhere.',
   'live.code_placeholder': 'One-time code',
   'live.code_send': 'Send code',
-  'live.code_cleared': 'Cleared from this device. Not stored, logged, or traced.',
+  'live.code_sent': 'Code sent to the focused field and cleared here.',
   'live.code_not_connected':
     'Code cleared. This view has no live browser channel attached yet, so open the full live view on a computer to type it directly.',
   'live.note.title': 'Only you can read an SMS.',
@@ -119,8 +120,10 @@ export default screenWords('PhoneHandoff', {
   'act.assign': 'Ask another member',
   'act.assign.title': 'Ask another member to take it',
   'act.assign.about': 'They are told right away. Any member who may take it still can.',
-  'act.assign.member': 'Member id',
-  'act.assign.member_hint': 'The membership id of the colleague to notify.',
+  'act.assign.member': 'Member',
+  'act.assign.member_hint': 'Choose a colleague to notify.',
+  'act.assign.placeholder': 'Choose a member',
+  'act.assign.empty': 'No active members are available.',
   'act.assign.send': 'Send request',
   'act.assign.done': 'Asked that member to take it.',
   'act.stop': 'Stop the session',

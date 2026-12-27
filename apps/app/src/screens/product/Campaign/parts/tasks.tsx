@@ -1,5 +1,5 @@
 /** Tasks of one campaign with open / done / all filtering and route/autonomy summary. Chapter 18a §9.4. */
-import { stateWord } from '@superseo/i18n';
+import { routeWord, stateWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
@@ -196,7 +196,8 @@ export function TasksCard({ product, campaign }: { product: Product; campaign: C
                     key: 'route',
                     head: t('campaign.task.col_route'),
                     share: 1.1,
-                    text: ({ route }) => route ?? t('campaign.task.no_post'),
+                    text: ({ route }) =>
+                      route === null ? t('campaign.task.no_post') : routeWord(locale, route),
                     cell: ({ route }) =>
                       route === null ? (
                         <Text size="small" tone="faint">

@@ -461,24 +461,22 @@ test('each message of a sequence leaves once under the one approval of all', asy
     };
     const [one, two] = planned;
     if (one === undefined || two === undefined) throw new Error('It has two people');
-    await run(one.id, { to: 'x' });
-    expect(ends.pop()).toMatchObject({ end: 'never', reason: expect.stringContaining('not part of') });
     await run(one.id);
+    await run(one.id);
+    // A message whose hash differs from the approved sequence payload voids the approval and stops further sends.
+    await run(two.id, { to: 'x' });
+    expect(ends.pop()).toMatchObject({ end: 'never', reason: 'What would be sent is not what was approved' });
+    expect(await approval(approval_id)).toMatchObject({ state: 'void' });
     await run(two.id);
     expect({ results, ends }).toEqual({
-      results: ['done', 'done', 'done'],
-      ends: [{ end: 'sent' }, { end: 'sent' }],
+      results: ['done', 'done', 'done', 'done'],
+      ends: [{ end: 'sent' }, { end: 'sent' }, { end: 'never', reason: 'Its approval is void' }],
     });
-    expect(outside.sends).toBe(2);
-    expect(await approval(approval_id)).toMatchObject({
-      state: 'approved',
-      sends_done: 2,
-      sending_since: null,
-    });
+    expect(outside.sends).toBe(1);
     expect(
       await query(sql`select sequence_message_id as id from mail_messages m join mail_threads t on t.id = m.thread_id
         where t.sequence_id = ${sequence_id} order by 1`),
-    ).toEqual([one, two].map(({ id }) => ({ id })).sort((a, b) => a.id.localeCompare(b.id)));
+    ).toEqual([{ id: one.id }]);
   } finally {
     await messages.close();
   }

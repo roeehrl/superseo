@@ -67,7 +67,7 @@ function OneProductAssets({ product }: { product: Product }) {
   const captureRead = useRead('asset.capture_plan_get', { product_id: product.id }, { events: ['run.*'] });
   const planRead = useRead('plan.get', { product_id: product.id }, { events: ['decision.*'] });
 
-  const counts = listRead.beside?.counts ?? { current: 0, needs_update: 0, missing: 0 };
+  const counts = listRead.beside?.counts ?? null;
   const frozenByStore = new Map<string, { element: string; read_after: string | null }>();
   if (experimentsRead.state === 'ready') {
     for (const exp of experimentsRead.data.items) {
@@ -92,7 +92,7 @@ function OneProductAssets({ product }: { product: Product }) {
   };
 
   const title =
-    listRead.state === 'loading'
+    counts === null
       ? t('productAssets.title.loading', { product: product.name })
       : counts.current + counts.needs_update + counts.missing === 0
         ? t('productAssets.title.empty', { product: product.name })
@@ -149,24 +149,24 @@ function OneProductAssets({ product }: { product: Product }) {
             key: 'current',
             anchor: 'kpi-current',
             label: t('productAssets.kpi.current'),
-            value: listRead.state === 'loading' ? '' : format.number(counts.current),
-            gap: listRead.state === 'loading' ? '–' : undefined,
+            value: counts === null ? '' : format.number(counts.current),
+            gap: counts === null ? '–' : undefined,
             source: t('productAssets.kpi.current_note'),
           },
           {
             key: 'needs_update',
             anchor: 'kpi-needs-update',
             label: t('productAssets.kpi.needs_update'),
-            value: listRead.state === 'loading' ? '' : format.number(counts.needs_update),
-            gap: listRead.state === 'loading' ? '–' : undefined,
+            value: counts === null ? '' : format.number(counts.needs_update),
+            gap: counts === null ? '–' : undefined,
             source: t('productAssets.kpi.needs_update_note'),
           },
           {
             key: 'missing',
             anchor: 'kpi-missing',
             label: t('productAssets.kpi.missing'),
-            value: listRead.state === 'loading' ? '' : format.number(counts.missing),
-            gap: listRead.state === 'loading' ? '–' : undefined,
+            value: counts === null ? '' : format.number(counts.missing),
+            gap: counts === null ? '–' : undefined,
             source: t('productAssets.kpi.missing_note'),
           },
           {
@@ -184,7 +184,12 @@ function OneProductAssets({ product }: { product: Product }) {
           <Stack gap={16}>
             <CapturePlanCard product={product} captureRead={captureRead} onDone={(msg) => setTold(msg)} />
             <WhereUsedCard assets={allAssetsRead.items} complete={allAssetsLoaded} />
-            <NeedsWorkCard product={product} assets={allAssetsRead.items} planRead={planRead} />
+            <NeedsWorkCard
+              product={product}
+              assets={allAssetsRead.items}
+              complete={allAssetsLoaded}
+              planRead={planRead}
+            />
           </Stack>
         }
       >
@@ -197,7 +202,9 @@ function OneProductAssets({ product }: { product: Product }) {
                 <Button label={t('productAssets.upload')} icon="upload" onPress={() => setUploadOpen(true)} />
               }
             >
-              {t('productAssets.group.empty')}
+              {state === null
+                ? `${t('productAssets.group.empty_all')} ${t('productAssets.group.empty_next')}`
+                : t('productAssets.group.empty')}
             </Empty>
           }
         >
@@ -298,14 +305,6 @@ function OneProductAssets({ product }: { product: Product }) {
                   </Card>
                 );
               })}
-              {listRead.hasMore ? (
-                <Button
-                  label={t('productAssets.filter.all')}
-                  size="small"
-                  busy={listRead.isReadingMore}
-                  onPress={listRead.more}
-                />
-              ) : null}
             </Stack>
           )}
         </ListReading>

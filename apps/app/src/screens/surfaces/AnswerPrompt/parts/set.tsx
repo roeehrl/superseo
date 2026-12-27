@@ -23,6 +23,24 @@ import { Asking } from './shared.tsx';
 const { useRead, useReadPages, useAct, useForm, useGo } = screenHooks('AnswerPrompt');
 
 type PromptKind = DataOf<'main', 'sample.prompt_list'>['items'][number]['kind'];
+type PromptState = DataOf<'main', 'sample.prompt_list'>['items'][number]['state'];
+
+const stateWords = {
+  pilot: 'answerPrompt.state.pilot',
+  active: 'answerPrompt.state.active',
+  retired: 'answerPrompt.state.retired',
+} as const satisfies Record<PromptState, string>;
+
+const originWords = {
+  search_query: 'answerPrompt.origin.search_query',
+  bing_grounding: 'answerPrompt.origin.bing_grounding',
+  ai_query_group: 'answerPrompt.origin.ai_query_group',
+  engine_search: 'answerPrompt.origin.engine_search',
+  customer_words: 'answerPrompt.origin.customer_words',
+  community_question: 'answerPrompt.origin.community_question',
+  named_product: 'answerPrompt.origin.named_product',
+  person: 'answerPrompt.origin.person',
+} as const;
 
 const kindOptions: readonly PromptKind[] = [
   'best_of',
@@ -204,26 +222,33 @@ export function PromptSetSection({
                     <Note
                       state="sea"
                       anchor="draft-version"
-                      title={t('answerPrompt.set.draft_title', { version: next.version })}
+                      title={
+                        next.state === 'waiting_release'
+                          ? t('answerPrompt.set.draft_waiting_title', { version: next.version })
+                          : t('answerPrompt.set.draft_title', { version: next.version })
+                      }
                       actions={
                         <Row wrap gap={8}>
                           {next.release.approval_id !== null ? (
                             <Button
-                              label={t('answerPrompt.open_approvals')}
+                              label={t('answerPrompt.set.open_approval')}
                               size="small"
                               kind="ghost"
-                              href={go.to('Approvals', { product: productKey })}
+                              href={go.to('ApprovalDetail', { approval: next.release.approval_id })}
+                              anchor="open-approval-detail"
                             />
                           ) : null}
-                          <ActButton
-                            act={releaseAct}
-                            input={{ product_id: productId, prompt_set_id: next.id }}
-                            label={t('answerPrompt.set.release', { version: next.version })}
-                            size="small"
-                            kind="ink"
-                            elsewhere
-                            anchor="release-set"
-                          />
+                          {next.state === 'draft' ? (
+                            <ActButton
+                              act={releaseAct}
+                              input={{ product_id: productId, prompt_set_id: next.id }}
+                              label={t('answerPrompt.set.release', { version: next.version })}
+                              size="small"
+                              kind="ink"
+                              elsewhere
+                              anchor="release-set"
+                            />
+                          ) : null}
                         </Row>
                       }
                     >
@@ -235,6 +260,30 @@ export function PromptSetSection({
                             cost: format.money(next.changes.cost_change_micros),
                           })}
                         </Text>
+                        {next.changes.added.length > 0 ? (
+                          <Stack gap={2}>
+                            <Text size="small" weight={600}>
+                              {t('answerPrompt.set.draft_added')}
+                            </Text>
+                            {next.changes.added.map((added) => (
+                              <Text key={added.id} size="small">
+                                {`+ ${added.text}`}
+                              </Text>
+                            ))}
+                          </Stack>
+                        ) : null}
+                        {next.changes.retired.length > 0 ? (
+                          <Stack gap={2}>
+                            <Text size="small" weight={600}>
+                              {t('answerPrompt.set.draft_retired')}
+                            </Text>
+                            {next.changes.retired.map((retired) => (
+                              <Text key={retired.id} size="small">
+                                {`− ${retired.text}`}
+                              </Text>
+                            ))}
+                          </Stack>
+                        ) : null}
                         <Text size="small" tone="dim">
                           {next.release.default_action === 'release' && next.release.answer_by !== null
                             ? t('answerPrompt.set.wait_default', {
@@ -282,12 +331,15 @@ export function PromptSetSection({
                   {
                     key: 'origin',
                     head: t('answerPrompt.set.col_origin'),
-                    cell: (row) => row.origin,
+                    cell: (row) =>
+                      row.origin in originWords
+                        ? t(originWords[row.origin as keyof typeof originWords])
+                        : row.origin,
                   },
                   {
                     key: 'state',
                     head: t('answerPrompt.set.col_state'),
-                    cell: (row) => <Chip state="plain">{row.state}</Chip>,
+                    cell: (row) => <Chip state="plain">{t(stateWords[row.state])}</Chip>,
                   },
                   {
                     key: 'share',

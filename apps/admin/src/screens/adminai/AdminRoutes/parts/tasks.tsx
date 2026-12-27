@@ -167,7 +167,9 @@ export function TasksCard({
           )}
           {entry.shadow === null ? null : (
             <Link href={go.to('AdminEvaluations', { task: entry.task, shadow: entry.shadow.id })}>
-              {t('adminRoutes.state.in_shadow', { version: entry.shadow.candidate_version ?? 0 })}
+              {entry.shadow.candidate_version === null
+                ? t('adminRoutes.state.in_shadow_other')
+                : t('adminRoutes.state.in_shadow', { version: entry.shadow.candidate_version })}
             </Link>
           )}
           {entry.last_24_hours.fallbacks > 0 ? (

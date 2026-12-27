@@ -1,5 +1,6 @@
 /** The first plan: `/p/[product]/setup/plan`. Chapter 18a section 7.5, section 14 row 38. */
 import { Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, Col, Empty, Note, PageHead, ProductMark, Row, Stack, Text } from '@superseo/ui';
@@ -41,17 +42,19 @@ function Onboard4Plan() {
     productRow === null ? null : { product_id: productRow.id, limit: 100 },
     { events: ['decision.*', 'plan_item.*'] },
   );
+  useEveryPage(decisions);
 
   const productsWay = go.way('Products');
   const connectWay = go.way('Onboard5Connect', { product: params.product });
   const chatsWay = go.way('Chats');
   const fullPlanWay = go.way('ProductPlan', { product: params.product });
 
-  if (products.state === 'loading') {
+  if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard4Plan')} />
         <PlanSteps isPlanned={false} isFailed={false} />
+        <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
   }
@@ -124,8 +127,9 @@ function Onboard4Plan() {
               <>
                 <PlanHero
                   productId={productRow.id}
+                  productKey={params.product}
                   plan={data}
-                  budget={budgetRead.state === 'ready' ? budgetRead.data : null}
+                  budgetRead={budgetRead}
                   initialMinutes={data.totals.weekly_minutes}
                 />
 
@@ -137,17 +141,7 @@ function Onboard4Plan() {
                 <LeftOutAndDefaults
                   productId={productRow.id}
                   leftOut={data.left_out}
-                  decisions={
-                    decisions.state === 'ready' && decisions.beside !== null
-                      ? {
-                          items: [...decisions.items],
-                          next_cursor: decisions.hasMore ? 'more' : null,
-                          waiting: decisions.beside.waiting,
-                          decided_by_default: decisions.beside.decided_by_default,
-                          default_wait_hours: decisions.beside.default_wait_hours,
-                        }
-                      : null
-                  }
+                  decisionsRead={decisions}
                 />
               </>
             )}
@@ -158,13 +152,15 @@ function Onboard4Plan() {
       <Card body="tight">
         <Row gap={16} wrap>
           <Col gap={2} grow>
-            <Text weight={600}>
-              {t('onboard4Plan.footer.totals', {
-                accepted: acceptedCount,
-                disputed: disputedCount,
-                open: openCount,
-              })}
-            </Text>
+            {plan !== null ? (
+              <Text weight={600}>
+                {t('onboard4Plan.footer.totals', {
+                  accepted: acceptedCount,
+                  disputed: disputedCount,
+                  open: openCount,
+                })}
+              </Text>
+            ) : null}
             <Text size="small" tone="dim">
               {t('onboard4Plan.footer.note')}
             </Text>

@@ -88,4 +88,14 @@ describe('the Learner', () => {
     expect(types.world.asked('learner.profile')).toHaveLength(2);
     expect(types.inputs('product.profile_save')).toHaveLength(1);
   });
+
+  it('reports and filters unknown source ids from sources_read when a known source remains', async () => {
+    const unknown = id();
+    types.world.script('learner.read', { text: 'Read.' });
+    types.world.script('learner.profile', { output: { ...profile, sources_read: [source, unknown] } });
+    await types.run('learner', {});
+    expect(types.world.asked('learner.profile')).toHaveLength(2);
+    expect(types.shown('learner.profile')).toContain(`${unknown} is no source of the product.`);
+    expect(types.inputs('product.profile_save')).toMatchObject([{ sources_read: [source] }]);
+  });
 });

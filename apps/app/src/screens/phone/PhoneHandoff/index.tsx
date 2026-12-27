@@ -10,8 +10,10 @@ import {
   type Handoff,
   handoffEvents,
   heldMinutes,
+  isRunnerOffline,
   isSessionOver,
   reasonTitles,
+  runnerOfflineSince,
   type Session,
 } from './parts/handoff.ts';
 import { LiveView } from './parts/live.tsx';
@@ -41,25 +43,37 @@ function titleOf(session: Session, t: ReturnType<typeof useWords>['t']): string 
 function StatusNote({ session, handoff }: { session: Session; handoff: Handoff | null }) {
   const { t, format } = useWords();
   const go = useGo();
-  const runnerOffline = session.runner !== null && session.runner.offline_since !== null;
+  const offline = isRunnerOffline(session);
+  const offlineSince = runnerOfflineSince(session);
+  const cloudFallback = !offline && session.place === 'cloud' && session.runner_offline_since !== null;
+  const endStateKey =
+    session.state === 'failed'
+      ? 'phoneHandoff.state.ended.failed'
+      : session.ends_as === 'finished'
+        ? 'phoneHandoff.state.ended.finished'
+        : 'phoneHandoff.state.ended.stopped';
 
   return (
     <Stack gap={8}>
-      {runnerOffline && session.runner?.offline_since != null ? (
+      {offline && offlineSince !== null ? (
         <Note state="foul" anchor="runner-offline">
-          {t('phoneHandoff.state.runner_offline', { since: format.dateTime(session.runner.offline_since) })}
+          {t('phoneHandoff.state.runner_offline', { since: format.dateTime(offlineSince) })}
+        </Note>
+      ) : null}
+
+      {cloudFallback && session.runner_offline_since !== null ? (
+        <Note state="sea" anchor="runner-cloud-fallback">
+          {t('phoneHandoff.state.runner_cloud_fallback', {
+            since: format.dateTime(session.runner_offline_since),
+          })}
         </Note>
       ) : null}
 
       {isSessionOver(session) ? (
         <Note
-          state={session.ends_as === 'finished' ? 'fair' : 'watch'}
+          state={session.state === 'failed' ? 'foul' : session.ends_as === 'finished' ? 'fair' : 'watch'}
           title={t('phoneHandoff.state.ended.title', {
-            state: t(
-              session.ends_as === 'finished'
-                ? 'phoneHandoff.state.ended.finished'
-                : 'phoneHandoff.state.ended.stopped',
-            ),
+            state: t(endStateKey),
           })}
           anchor="session-ended"
         >
@@ -134,18 +148,23 @@ function Steps({ session, handoff }: { session: Session; handoff: Handoff | null
           : null,
     ].filter((part): part is string => part !== null);
     if (step.outcome === 'blocked' || step.outcome === 'failed') {
+      const stateLabel =
+        step.reason === null
+          ? t(
+              step.outcome === 'failed'
+                ? 'phoneHandoff.timeline.failed_plain'
+                : 'phoneHandoff.timeline.blocked_plain',
+            )
+          : t(step.outcome === 'failed' ? 'phoneHandoff.timeline.failed' : 'phoneHandoff.timeline.blocked', {
+              reason: step.reason,
+            });
       return {
         key: `action-${step.n}`,
         when: format.time(step.at),
         title: label,
         detail: detailParts.join(' · '),
         state: step.outcome === 'failed' ? 'foul' : 'watch',
-        stateLabel: t(
-          step.outcome === 'failed' ? 'phoneHandoff.timeline.failed' : 'phoneHandoff.timeline.blocked',
-          {
-            reason: step.reason ?? '',
-          },
-        ),
+        stateLabel,
       };
     }
     return {
@@ -161,10 +180,7 @@ function Steps({ session, handoff }: { session: Session; handoff: Handoff | null
     items.push({
       key: 'handoff-held',
       when: format.time(handoff.opened_at),
-      title:
-        handoff.detail !== ''
-          ? handoff.detail
-          : t('phoneHandoff.timeline.held', { until: format.time(handoff.lapses_at) }),
+      title: handoff.detail !== '' ? handoff.detail : t('phoneHandoff.timeline.held_title'),
       detail: [
         t('phoneHandoff.timeline.held', { until: format.dateTime(handoff.lapses_at) }),
         t(
@@ -259,6 +275,15 @@ function PhoneHandoff() {
         {(data) => (
           <Stack gap={12}>
             <StatusNote session={data} handoff={data.handoff} />
+            {data.task !== null || data.goal.trim() !== '' ? (
+              <Card level={2} body="tight" anchor="session-task">
+                <Text size="small" tone="dim">
+                  {data.task !== null
+                    ? t('phoneHandoff.task.title', { title: data.task.title })
+                    : t('phoneHandoff.task.goal', { goal: data.goal })}
+                </Text>
+              </Card>
+            ) : null}
             <Steps session={data} handoff={data.handoff} />
             {isSessionOver(data) ? null : <LiveView session={data} handoff={data.handoff} />}
           </Stack>

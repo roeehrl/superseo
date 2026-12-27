@@ -236,7 +236,7 @@ export async function showPlans(ctx: ReadContext, only?: string): Promise<PlanSh
   const level = await startingLevels(ctx);
   return plans.map(({ limits, changed_by, ...plan }) => {
     const sold = soldPlanOf(catalogue, plan.key);
-    const is_sold = sold !== null && !sold.archived && sold.prices.length > 0;
+    const is_sold = isSoldPlan(catalogue, plan.key);
     const prices = sold !== null && !sold.archived ? sold.prices.map(priceOf) : [];
     return {
       ...plan,
@@ -390,13 +390,16 @@ export async function keepCatalogue(
   ) {
     const { rows } = await sql<{ any_live: boolean }>`
       select exists (
-        select 1 from organizations where billing_state ->> 'environment' = 'live'
+        select 1 from organizations
+        where billing_state ->> 'environment' = 'live'
+          or billing_ref is not null
+          or (billing_change is not null and billing_change ->> 'environment' = 'live')
       ) as any_live`.execute(call.trx);
     if (rows[0]?.any_live === true) {
       const reason =
         held.product !== next.product
-          ? `Refused to switch billing catalogue from product "${held.product}" to "${next.product}" while live customer copies exist.`
-          : 'Refused to switch billing catalogue from live to sandbox while live customer copies exist.';
+          ? `Refused to switch billing catalogue from product "${held.product}" to "${next.product}" while live customer copies or active checkouts exist.`
+          : 'Refused to switch billing catalogue from live to sandbox while live customer copies or active checkouts exist.';
       throw new Error(reason);
     }
   }
@@ -422,11 +425,16 @@ export async function keepCatalogue(
   const changed_system = held !== null && held.environment !== next.environment;
   let queued = 0;
   if (changed_system) {
-    const orgs = await call.trx
-      .selectFrom('organizations')
-      .select('id')
-      .where('billing_ref', 'is not', null)
-      .execute();
+    // Include orgs with a `to_pay` approval from the previous environment (even when billing_ref is still null)
+    // so `billing.read` clears the stale approval under the organization's own transaction.
+    const { rows: orgs } = await sql<{ id: string }>`
+      select id from organizations
+      where billing_ref is not null
+        or (
+          billing_change is not null
+          and billing_change ->> 'does' = 'pay'
+          and (billing_change ->> 'environment' is null or billing_change ->> 'environment' <> ${next.environment})
+        )`.execute(call.trx);
     for (const { id } of orgs) {
       await call.enqueue({
         kind: 'billing.read',

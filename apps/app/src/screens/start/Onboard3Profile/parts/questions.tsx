@@ -40,7 +40,7 @@ export function QuestionsCard({
   productId: string;
   questions: readonly Question[];
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const [drafts, setDrafts] = useState<Readonly<Record<string, string>>>({});
   const answer = useAct('product.question_answer', {
     refresh: ['product.profile_get', 'fact.list'],
@@ -72,7 +72,21 @@ export function QuestionsCard({
         ) : (
           <List label={t('onboard3Profile.questions.title')}>
             {questions.map((question, index) => {
+              const isAnswered = question.state === 'answered';
               const typed = drafts[question.id] ?? question.answer ?? '';
+              const metaParts = [
+                ...(question.claim !== null
+                  ? [t('onboard3Profile.questions.claim_label', { claim: question.claim })]
+                  : []),
+                ...(question.answer_by !== null && !isAnswered
+                  ? [
+                      t('onboard3Profile.questions.answer_by', {
+                        at: format.dateTime(question.answer_by),
+                      }),
+                    ]
+                  : []),
+                ...(question.place !== null ? [question.place] : []),
+              ];
               return (
                 <ListRow
                   key={question.id}
@@ -81,55 +95,61 @@ export function QuestionsCard({
                   last={index === questions.length - 1}
                   title={question.question}
                   meta={
-                    question.place !== null ? (
+                    metaParts.length > 0 ? (
                       <Text size="tiny" face="mono" tone="faint">
-                        {question.place}
+                        {metaParts.join(' · ')}
                       </Text>
                     ) : undefined
                   }
                   trail={<Chip state={stateTone[question.state]}>{t(stateKey[question.state])}</Chip>}
                 >
-                  <Stack gap={8}>
-                    {question.choices.length > 0 ? (
-                      <Segments
-                        label={question.question}
-                        value={typed}
-                        onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
-                        options={question.choices.map((choice) => ({
-                          value: choice,
-                          label: choice,
-                        }))}
-                      />
-                    ) : null}
-                    <Field label={t('onboard3Profile.questions.answer_label')}>
-                      <Textarea
-                        anchor={`question-input-${question.id}`}
-                        value={typed}
-                        onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
-                        rows={2}
-                        placeholder={t('onboard3Profile.questions.answer_placeholder')}
-                      />
-                    </Field>
-                    <Row gap={8} wrap>
-                      <ActButton
-                        act={answer}
-                        input={{
-                          product_id: productId,
-                          question_id: question.id,
-                          answer: typed.trim(),
-                        }}
-                        label={t('onboard3Profile.questions.submit')}
-                        size="small"
-                        kind="ink"
-                        anchor={`question-submit-${question.id}`}
-                        disabled={typed.trim() === ''}
-                        elsewhere
-                      />
-                      <Text size="tiny" tone="faint">
-                        {t('onboard3Profile.questions.claim_note')}
-                      </Text>
-                    </Row>
-                  </Stack>
+                  {isAnswered ? (
+                    <Text size="small" tone="dim">
+                      {question.answer ?? ''}
+                    </Text>
+                  ) : (
+                    <Stack gap={8}>
+                      {question.choices.length > 0 ? (
+                        <Segments
+                          label={question.question}
+                          value={typed}
+                          onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
+                          options={question.choices.map((choice) => ({
+                            value: choice,
+                            label: choice,
+                          }))}
+                        />
+                      ) : null}
+                      <Field label={t('onboard3Profile.questions.answer_label')}>
+                        <Textarea
+                          anchor={`question-input-${question.id}`}
+                          value={typed}
+                          onChange={(next) => setDrafts((prev) => ({ ...prev, [question.id]: next }))}
+                          rows={2}
+                          placeholder={t('onboard3Profile.questions.answer_placeholder')}
+                        />
+                      </Field>
+                      <Row gap={8} wrap>
+                        <ActButton
+                          act={answer}
+                          input={{
+                            product_id: productId,
+                            question_id: question.id,
+                            answer: typed.trim(),
+                          }}
+                          label={t('onboard3Profile.questions.submit')}
+                          size="small"
+                          kind="ink"
+                          anchor={`question-submit-${question.id}`}
+                          disabled={typed.trim() === ''}
+                          elsewhere
+                        />
+                        <Text size="tiny" tone="faint">
+                          {t('onboard3Profile.questions.claim_note')}
+                        </Text>
+                      </Row>
+                    </Stack>
+                  )}
                 </ListRow>
               );
             })}

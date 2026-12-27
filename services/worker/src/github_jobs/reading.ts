@@ -38,7 +38,7 @@ export function asksOf(
   ctx: JobContext,
   orgId: string,
   {
-    keep_raw = true,
+    keep_raw = false,
     ...from
   }: { readonly provider: string; readonly connection_id: string | null; readonly keep_raw?: boolean },
 ): Asks {
@@ -88,7 +88,12 @@ export async function orWait(
   } catch (error) {
     if (!isConnectorError(error)) throw error;
     if (lost.has(error.kind)) throw new GiveUpError(error.message);
-    if (error.retry_at === null) throw error;
+    if (error.retry_at === null) {
+      if (error.kind === 'rate_limited' || error.kind === 'quota_spent') {
+        return later(new Date(ctx.clock.now().getTime() + 10 * 60_000), error.message);
+      }
+      throw error;
+    }
     if (error.retry_at.getTime() - ctx.clock.now().getTime() <= waitsAtMostMs) {
       return later(error.retry_at, error.message);
     }

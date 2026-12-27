@@ -25,8 +25,8 @@ describe('the pseudo-locale', () => {
   });
 
   test('is made from English, with its values and plural forms', () => {
-    expect(t('ui.close')).toBe('⟦אב Çłóšé⟧');
-    expect(t('ui.selected', { count: 1200 })).toMatch(/^⟦[א-ת]+ 1,200 šéłéçţéđ⟧$/u);
+    expect(t('ui.optional')).toMatch(/^⟦[א-ת]+ Ópţíóñáł⟧$/u);
+    expect(t('shell.count.approvals', { count: 1200 })).toMatch(/^⟦[א-ת]+ 1,200 ŵáíţ fóř ýóúř ýéš⟧$/u);
     expect(stateWord('pseudo', 'tasks', 'done')).toBe('⟦אב Đóñé⟧');
   });
 
@@ -50,12 +50,12 @@ describe('untranslated', () => {
   const t = createTranslator('pseudo');
 
   test('finds what a component wrote itself', () => {
-    expect(untranslated(`${t('ui.close')} Send it now · 12`)).toBe('Send it now');
-    expect(untranslated(t('ui.close'))).toBe('');
+    expect(untranslated(`${t('ui.optional')} Send it now · 12`)).toBe('Send it now');
+    expect(untranslated(t('ui.optional'))).toBe('');
   });
 
   test('takes out what came from outside, what the test gave, and a text inside a text', () => {
-    const inside = t('request.newer', { who: t('shell.pause.by_platform') });
+    const inside = t('shell.pause.platform_always', { what: t('shell.pause.open') });
     expect(untranslated(`${inside} ${isolate('Is it free?')} MrFix Pro`, ['MrFix', 'MrFix Pro'])).toBe('');
   });
 });

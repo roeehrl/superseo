@@ -1,7 +1,7 @@
 /** Suggested next step and mail thread cards on LeadDetail. Chapter 18a section 11.4. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import {
   Button,
@@ -15,6 +15,7 @@ import {
   ListRow,
   Note,
   Row,
+  Select,
   Stack,
   Tag,
   Text,
@@ -29,16 +30,20 @@ export function NextStepAndThread({
   lead,
   threadId,
   threadRead,
+  onSelectThread,
 }: {
   lead: LeadFull;
   threadId: string | null;
   threadRead: Read<MailThreadFull>;
+  onSelectThread?: (id: string) => void;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const [editing, setEditing] = useState(false);
   const [draftBody, setDraftBody] = useState('');
   const [draftNote, setDraftNote] = useState('');
+
+  useHold('dirty', editing && (draftBody.trim() !== '' || draftNote.trim() !== ''));
 
   const draftAct = useAct('thread.reply_draft', {
     refresh: ['thread.get', 'lead.get'],
@@ -49,6 +54,26 @@ export function NextStepAndThread({
   });
 
   const draftData = draftAct.now.state === 'ok' ? draftAct.now.data : null;
+  const activeThread = threadRead.state === 'ready' ? threadRead.data : null;
+  const standingApprovalId = activeThread?.answer?.request?.standing_approval_id ?? null;
+  const waitsForPerson = lead.waits !== null || activeThread?.answer?.request?.state === 'pending';
+
+  const headerChip = lead.do_not_contact ? (
+    <Chip state="foul">{t('leadDetail.next.dnc')}</Chip>
+  ) : standingApprovalId !== null ? (
+    <Button
+      label={t('leadDetail.next.standing')}
+      size="small"
+      kind="ghost"
+      href={go.to('StandingApprovalDetail', { standing: standingApprovalId })}
+    />
+  ) : waitsForPerson ? (
+    <Chip state="magenta">{t('leadDetail.next.waits')}</Chip>
+  ) : activeThread?.answer != null ? (
+    <Chip state="plain">{t('leadDetail.next.draft_ready')}</Chip>
+  ) : (
+    <Chip state="plain">{t('leadDetail.next.idle')}</Chip>
+  );
 
   return (
     <Stack gap={16}>
@@ -56,10 +81,23 @@ export function NextStepAndThread({
         level={2}
         title={t('leadDetail.next.title')}
         anchor="next-step"
-        actions={<Chip state={lead.do_not_contact ? 'foul' : 'magenta'}>{t('leadDetail.next.waits')}</Chip>}
+        actions={headerChip}
         footer={t('leadDetail.next.footer')}
       >
         <Stack gap={12}>
+          {lead.threads.length > 1 && threadId !== null && onSelectThread !== undefined ? (
+            <Field label={t('leadDetail.next.thread_picker')}>
+              <Select
+                value={threadId}
+                onChange={onSelectThread}
+                options={lead.threads.map((th) => ({
+                  value: th.id,
+                  label: th.subject ?? t('leadDetail.next.thread_untitled', { count: th.messages }),
+                }))}
+                closeLabel={t('leadDetail.cancel')}
+              />
+            </Field>
+          ) : null}
           {lead.next_step === null ? null : (
             <Row wrap gap={8}>
               <Text weight={600}>{t('leadDetail.next.planned', { text: lead.next_step.text })}</Text>
@@ -81,11 +119,18 @@ export function NextStepAndThread({
                   {thread.answer !== null ? (
                     <Stack gap={8}>
                       <Row wrap gap={8}>
-                        <Chip state={thread.answer.request?.standing_approval_id != null ? 'sea' : 'magenta'}>
-                          {thread.answer.request?.standing_approval_id != null
-                            ? t('leadDetail.next.standing')
-                            : t('leadDetail.next.waits')}
-                        </Chip>
+                        {thread.answer.request?.standing_approval_id != null ? (
+                          <Button
+                            label={t('leadDetail.next.standing')}
+                            size="small"
+                            kind="ghost"
+                            href={go.to('StandingApprovalDetail', {
+                              standing: thread.answer.request.standing_approval_id,
+                            })}
+                          />
+                        ) : (
+                          <Chip state="magenta">{t('leadDetail.next.waits')}</Chip>
+                        )}
                         <Text size="small" tone="dim">
                           {t('leadDetail.next.words', { count: thread.answer.words })}
                         </Text>
@@ -142,8 +187,6 @@ export function NextStepAndThread({
                             thread_id: thread.id,
                             ...(draftBody.trim() === '' ? {} : { body: draftBody.trim() }),
                             ...(draftNote.trim() === '' ? {} : { note: draftNote.trim() }),
-                            facts_used: [],
-                            claims_left_out: [],
                           }}
                           label={t('leadDetail.next.reply_submit')}
                           kind="ink"
@@ -202,7 +245,7 @@ export function NextStepAndThread({
               ) : (
                 <List label={t('leadDetail.thread.title')}>
                   {thread.messages.map((msg, idx) => {
-                    const outside = threadRead.outside.find((entry) => entry.source.includes(msg.id));
+                    const outside = threadRead.outside.find((entry) => entry.source === `mail ${msg.id}`);
                     return (
                       <ListRow
                         key={msg.id}

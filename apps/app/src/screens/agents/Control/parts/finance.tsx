@@ -1,6 +1,6 @@
 /** Directives, Budgets, Cost ledger, Queues/Quotas, and Showing level cards for Control. 18b §2.5. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -11,6 +11,7 @@ import {
   Input,
   List,
   ListRow,
+  Note,
   Row,
   Segments,
   Select,
@@ -25,6 +26,7 @@ import {
   type BudgetData,
   budgetPeriodWords,
   budgetSubjectWords,
+  directiveKindWords,
   type LedgerData,
   type LedgerGroup,
   ledgerGroupValues,
@@ -41,6 +43,8 @@ const { useAct, useGo } = screenHooks('Control');
 
 type ReadLike<T> = Parameters<typeof Reading<T>>[0]['read'];
 
+type BudgetSubject = 'organization' | 'product' | 'campaign' | 'agent' | 'connection';
+
 export function DirectivesCard({
   products,
   selectedProductId,
@@ -56,7 +60,11 @@ export function DirectivesCard({
   const [kind, setKind] = useState<'budget_share' | 'focus' | 'hold' | 'ask'>('focus');
   const [text, setText] = useState('');
   const [share, setShare] = useState('40');
-  const setDirective = useAct('agent.directive_set', { refresh: ['agent.get'] });
+  const setDirective = useAct('agent.directive_set', {
+    refresh: ['agent.get'],
+    onDone: () => setText(''),
+  });
+  const liftDirective = useAct('agent.directive_set', { refresh: ['agent.get'] });
 
   const prodId = selectedProductId ?? products[0]?.id ?? null;
 
@@ -80,19 +88,47 @@ export function DirectivesCard({
             return directives.length === 0 ? (
               <Empty>{t('control.directives.empty')}</Empty>
             ) : (
-              <List label={t('control.directives.title')}>
-                {directives.map((d) => (
-                  <ListRow
-                    key={d.id}
-                    title={d.kind}
-                    meta={
-                      <Text size="small" tone="dim">
-                        {String(d.payload.text ?? d.payload.share ?? '')}
-                      </Text>
-                    }
-                  />
-                ))}
-              </List>
+              <Stack gap={8}>
+                <List label={t('control.directives.title')}>
+                  {directives.map((d) => {
+                    const kindLabel = t(directiveKindWords[d.kind]);
+                    const needsReplaces = d.kind === 'hold' || d.kind === 'ask';
+                    return (
+                      <ListRow
+                        key={d.id}
+                        title={kindLabel}
+                        meta={
+                          <Text size="small" tone="dim">
+                            {String(d.payload.text ?? d.payload.share ?? '')}
+                          </Text>
+                        }
+                        trail={
+                          <ActButton
+                            act={liftDirective}
+                            input={{
+                              product_id: d.product_id,
+                              kind: d.kind,
+                              lift: true,
+                              ...(needsReplaces ? { replaces: d.id } : {}),
+                            }}
+                            label={t('control.directives.lift')}
+                            name={t('control.directives.lift_named', { kind: kindLabel })}
+                            kind="ghost"
+                            size="small"
+                            anchor={`directive-lift-${d.id}`}
+                            elsewhere
+                          />
+                        }
+                      />
+                    );
+                  })}
+                </List>
+                <ActAnswer
+                  act={liftDirective}
+                  label={t('control.directives.lift')}
+                  done={t('control.directives.lifted')}
+                />
+              </Stack>
             );
           }}
         </Reading>
@@ -105,10 +141,10 @@ export function DirectivesCard({
             closeLabel={t('control.directives.close')}
             anchor="directive-kind"
             options={[
-              { value: 'budget_share', label: t('control.directives.kind.budget_share') },
-              { value: 'focus', label: t('control.directives.kind.focus') },
-              { value: 'hold', label: t('control.directives.kind.hold') },
-              { value: 'ask', label: t('control.directives.kind.ask') },
+              { value: 'budget_share', label: t(directiveKindWords.budget_share) },
+              { value: 'focus', label: t(directiveKindWords.focus) },
+              { value: 'hold', label: t(directiveKindWords.hold) },
+              { value: 'ask', label: t(directiveKindWords.ask) },
             ]}
           />
           {kind === 'budget_share' ? (
@@ -140,16 +176,70 @@ export function DirectivesCard({
   );
 }
 
-export function BudgetsCard({ read }: { read: ReadLike<BudgetData> }) {
+export function BudgetsCard({
+  read,
+  products,
+}: {
+  read: ReadLike<BudgetData>;
+  products: readonly ProductRow[];
+}) {
   const { t, format } = useWords();
   const setBudget = useAct('budget.set', { refresh: ['budget.get', 'run.list'] });
-  const [subject, setSubject] = useState<'organization' | 'product' | 'campaign' | 'agent' | 'connection'>(
-    'organization',
-  );
+  const removeBudget = useAct('budget.set', { refresh: ['budget.get', 'run.list'] });
+  const [subject, setSubject] = useState<BudgetSubject>('organization');
+  const [subjectId, setSubjectId] = useState<string | null>(null);
   const [period, setPeriod] = useState<'day' | 'month'>('day');
   const [amount, setAmount] = useState('25');
 
   const parsed = parseUsdToMicros(amount);
+  const budgets = read.state === 'ready' ? read.data.budgets : [];
+
+  const targetOptionsFor = (targetSubject: BudgetSubject): { value: string; label: string }[] => {
+    if (targetSubject === 'organization') return [];
+    if (targetSubject === 'product') return products.map((p) => ({ value: p.id, label: p.name }));
+    const seen = new Map<string, string>();
+    for (const b of budgets) {
+      if (b.subject === targetSubject && b.subject_id !== null && !seen.has(b.subject_id)) {
+        seen.set(b.subject_id, b.name);
+      }
+    }
+    return [...seen.entries()].map(([value, label]) => ({ value, label }));
+  };
+
+  const subjectOptions: { value: BudgetSubject; label: string }[] = [
+    { value: 'organization', label: t(budgetSubjectWords.organization) },
+    ...(products.length > 0 ? [{ value: 'product' as const, label: t(budgetSubjectWords.product) }] : []),
+    ...(['campaign', 'agent', 'connection'] as const)
+      .filter((s) => targetOptionsFor(s).length > 0)
+      .map((s) => ({ value: s, label: t(budgetSubjectWords[s]) })),
+  ];
+
+  const targetOptions = targetOptionsFor(subject);
+  const chosenSubjectId =
+    subject === 'organization'
+      ? null
+      : subjectId !== null && targetOptions.some((o) => o.value === subjectId)
+        ? subjectId
+        : (targetOptions[0]?.value ?? null);
+  const effectivePeriod: 'day' | 'month' = subject === 'connection' ? 'month' : period;
+  const needsTarget = subject !== 'organization';
+  const canSubmit = parsed !== null && (!needsTarget || chosenSubjectId !== null);
+
+  const removingInput = removeBudget.asked() as InputOf<'main', 'budget.set'> | null;
+  const removingBudget =
+    removingInput === null
+      ? null
+      : (budgets.find(
+          (b) =>
+            b.subject === removingInput.subject &&
+            (b.subject_id ?? undefined) === removingInput.subject_id &&
+            b.period === removingInput.period,
+        ) ?? null);
+
+  const subjectCounts = new Map<string, number>();
+  for (const b of budgets) {
+    subjectCounts.set(b.subject, (subjectCounts.get(b.subject) ?? 0) + 1);
+  }
 
   return (
     <Card level={2} title={t('control.budgets.title')} note={t('control.budgets.sub')}>
@@ -159,31 +249,65 @@ export function BudgetsCard({ read }: { read: ReadLike<BudgetData> }) {
             data.budgets.length === 0 ? (
               <Empty>{t('control.budgets.empty')}</Empty>
             ) : (
-              <List label={t('control.budgets.title')}>
-                {data.budgets.map((b) => (
-                  <ListRow
-                    key={b.id}
-                    title={`${b.name} (${t(budgetPeriodWords[b.period])})`}
-                    anchor={`budget-${b.subject}`}
-                    meta={
-                      <Text size="small" tone="dim">
-                        {t('control.budgets.usage', {
-                          spent: format.money(b.spent_micros),
-                          amount: format.money(b.amount_micros),
-                          percent: format.number(Math.round(b.percent)),
-                        })}
-                      </Text>
-                    }
-                    trail={
-                      b.state === 'spent' ? (
-                        <Chip state="foul">{t('control.budgets.spent')}</Chip>
-                      ) : b.state === 'warned' ? (
-                        <Chip state="watch">{t('control.budgets.warn')}</Chip>
-                      ) : null
-                    }
-                  />
-                ))}
-              </List>
+              <Stack gap={8}>
+                <List label={t('control.budgets.title')}>
+                  {data.budgets.map((b) => {
+                    const anchor =
+                      (subjectCounts.get(b.subject) ?? 0) > 1
+                        ? `budget-${b.subject}-${b.id}`
+                        : `budget-${b.subject}`;
+                    return (
+                      <ListRow
+                        key={b.id}
+                        title={`${b.name} (${t(budgetPeriodWords[b.period])})`}
+                        anchor={anchor}
+                        meta={
+                          <Text size="small" tone="dim">
+                            {t('control.budgets.usage', {
+                              spent: format.money(b.spent_micros),
+                              amount: format.money(b.amount_micros),
+                              percent: format.number(Math.round(b.percent)),
+                            })}
+                          </Text>
+                        }
+                        trail={
+                          <Row wrap gap={8}>
+                            {b.state === 'spent' ? (
+                              <Chip state="foul">{t('control.budgets.spent')}</Chip>
+                            ) : b.state === 'warned' ? (
+                              <Chip state="watch">{t('control.budgets.warn')}</Chip>
+                            ) : null}
+                            <ActButton
+                              act={removeBudget}
+                              input={{
+                                subject: b.subject,
+                                ...(b.subject_id ? { subject_id: b.subject_id } : {}),
+                                period: b.period,
+                                amount_micros: null,
+                              }}
+                              label={t('control.budgets.remove')}
+                              name={t('control.budgets.remove_named', { name: b.name })}
+                              kind="ghost"
+                              size="small"
+                              anchor={`budget-remove-${b.id}`}
+                              elsewhere
+                            />
+                          </Row>
+                        }
+                      />
+                    );
+                  })}
+                </List>
+                <ActAnswer
+                  act={removeBudget}
+                  label={
+                    removingBudget
+                      ? t('control.budgets.remove_named', { name: removingBudget.name })
+                      : t('control.budgets.remove')
+                  }
+                  done={t('control.budgets.removed')}
+                />
+              </Stack>
             )
           }
         </Reading>
@@ -192,26 +316,40 @@ export function BudgetsCard({ read }: { read: ReadLike<BudgetData> }) {
           <Select
             label={t('control.budgets.subject')}
             value={subject}
-            onChange={(next) => setSubject(next as typeof subject)}
+            onChange={(next) => {
+              const nextSubject = next as BudgetSubject;
+              setSubject(nextSubject);
+              const nextTargets = targetOptionsFor(nextSubject);
+              setSubjectId(nextTargets[0]?.value ?? null);
+              if (nextSubject === 'connection') setPeriod('month');
+            }}
             closeLabel={t('control.directives.close')}
-            options={[
-              { value: 'organization', label: t(budgetSubjectWords.organization) },
-              { value: 'product', label: t(budgetSubjectWords.product) },
-              { value: 'campaign', label: t(budgetSubjectWords.campaign) },
-              { value: 'agent', label: t(budgetSubjectWords.agent) },
-              { value: 'connection', label: t(budgetSubjectWords.connection) },
-            ]}
+            options={subjectOptions}
             anchor="budget-subject"
           />
+          {needsTarget ? (
+            <Select
+              label={t('control.budgets.subject_id')}
+              value={chosenSubjectId}
+              onChange={setSubjectId}
+              closeLabel={t('control.directives.close')}
+              options={targetOptions}
+              anchor="budget-subject-id"
+            />
+          ) : null}
           <Select
             label={t('control.budgets.period')}
-            value={period}
+            value={effectivePeriod}
             onChange={(next) => setPeriod(next as typeof period)}
             closeLabel={t('control.directives.close')}
-            options={[
-              { value: 'day', label: t(budgetPeriodWords.day) },
-              { value: 'month', label: t(budgetPeriodWords.month) },
-            ]}
+            options={
+              subject === 'connection'
+                ? [{ value: 'month', label: t(budgetPeriodWords.month) }]
+                : [
+                    { value: 'day', label: t(budgetPeriodWords.day) },
+                    { value: 'month', label: t(budgetPeriodWords.month) },
+                  ]
+            }
             anchor="budget-period"
           />
           <Field label={t('control.budgets.amount')}>
@@ -222,12 +360,13 @@ export function BudgetsCard({ read }: { read: ReadLike<BudgetData> }) {
           act={setBudget}
           input={{
             subject,
-            period,
+            ...(needsTarget && chosenSubjectId ? { subject_id: chosenSubjectId } : {}),
+            period: effectivePeriod,
             amount_micros: parsed,
           }}
           label={t('control.budgets.submit')}
           kind="danger"
-          disabled={parsed === null}
+          disabled={!canSubmit}
           anchor="budget-submit"
           done={t('control.budgets.done')}
         />
@@ -320,6 +459,7 @@ export function LedgerCard({
         <Reading read={read}>
           {(data) => (
             <Stack gap={12}>
+              {data.cut ? <Note state="watch" title={t('control.ledger.cut')} /> : null}
               <Row wrap gap={16}>
                 <Text size="small" weight={600}>
                   {t('control.ledger.total', {
@@ -366,79 +506,101 @@ export function LedgerCard({
   );
 }
 
+function formatQuotaValue(
+  value: number,
+  unit: QuotaData['quotas'][number]['unit'],
+  format: ReturnType<typeof useWords>['format'],
+): string {
+  if (unit === 'micros') return format.money(value);
+  if (unit === 'of_whole') return format.percent(value);
+  return format.number(value);
+}
+
 export function QuotasCard({ read }: { read: ReadLike<QuotaData> }) {
   const { t, format } = useWords();
   return (
     <Card level={2} title={t('control.quotas.title')}>
       <Reading read={read}>
-        {(data) => (
-          <Stack gap={12}>
-            <Stack gap={4}>
-              <Text size="small">
-                {t('control.quotas.queue.runs', {
-                  running: data.queues.runs.running,
-                  queued: data.queues.runs.queued,
-                  places: data.queues.runs.places,
-                })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.waits', {
-                  person: data.queues.waits.for_a_person,
-                  timer: data.queues.waits.for_a_timer,
-                })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.browser', {
-                  held: data.queues.browser_sessions.held,
-                  queued: data.queues.browser_sessions.queued,
-                })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.mail', {
-                  queued: data.queues.outbound_mail.queued,
-                  sent: data.queues.outbound_mail.sent_today,
-                  cap: data.queues.outbound_mail.cap_today,
-                })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.releases', { queued: data.queues.releases.queued })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.collectors', {
-                  queued: data.queues.collectors.queued,
-                  today: data.queues.collectors.today,
-                  failed: data.queues.collectors.failed_today,
-                })}
-              </Text>
-              <Text size="small">
-                {t('control.quotas.queue.samples', { open: data.queues.answer_samples.open })}
-              </Text>
-            </Stack>
+        {(data) => {
+          const providerCounts = new Map<string, number>();
+          for (const q of data.quotas) {
+            providerCounts.set(q.provider, (providerCounts.get(q.provider) ?? 0) + 1);
+          }
+          return (
+            <Stack gap={12}>
+              <Stack gap={4}>
+                <Text size="small">
+                  {t('control.quotas.queue.runs', {
+                    running: data.queues.runs.running,
+                    queued: data.queues.runs.queued,
+                    places: data.queues.runs.places,
+                  })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.waits', {
+                    person: data.queues.waits.for_a_person,
+                    timer: data.queues.waits.for_a_timer,
+                  })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.browser', {
+                    held: data.queues.browser_sessions.held,
+                    queued: data.queues.browser_sessions.queued,
+                  })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.mail', {
+                    queued: data.queues.outbound_mail.queued,
+                    sent: data.queues.outbound_mail.sent_today,
+                    cap: data.queues.outbound_mail.cap_today,
+                  })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.releases', { queued: data.queues.releases.queued })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.collectors', {
+                    queued: data.queues.collectors.queued,
+                    today: data.queues.collectors.today,
+                    failed: data.queues.collectors.failed_today,
+                  })}
+                </Text>
+                <Text size="small">
+                  {t('control.quotas.queue.samples', { open: data.queues.answer_samples.open })}
+                </Text>
+              </Stack>
 
-            {data.quotas.length === 0 ? (
-              <Empty>{t('control.quotas.empty')}</Empty>
-            ) : (
-              <List label={t('control.quotas.title')}>
-                {data.quotas.map((q) => (
-                  <ListRow
-                    key={`${q.provider}-${q.what}-${q.connection_id ?? 'org'}`}
-                    title={`${q.name} · ${q.what}`}
-                    anchor={`quota-${q.provider}`}
-                    trail={
-                      <Text size="small" tone={q.used === null ? 'dim' : 'ink'}>
-                        {q.used === null
-                          ? t('control.quotas.not_reported')
-                          : q.limit === null
-                            ? format.number(q.used)
-                            : `${format.number(q.used)} / ${format.number(q.limit)}`}
-                      </Text>
-                    }
-                  />
-                ))}
-              </List>
-            )}
-          </Stack>
-        )}
+              {data.quotas.length === 0 ? (
+                <Empty>{t('control.quotas.empty')}</Empty>
+              ) : (
+                <List label={t('control.quotas.title')}>
+                  {data.quotas.map((q, index) => {
+                    const anchor =
+                      (providerCounts.get(q.provider) ?? 0) > 1
+                        ? `quota-${q.provider}-${index + 1}`
+                        : `quota-${q.provider}`;
+                    return (
+                      <ListRow
+                        key={`${q.provider}-${q.what}-${q.connection_id ?? 'org'}`}
+                        title={`${q.name} · ${q.what}`}
+                        anchor={anchor}
+                        trail={
+                          <Text size="small" tone={q.used === null ? 'dim' : 'ink'}>
+                            {q.used === null
+                              ? t('control.quotas.not_reported')
+                              : q.limit === null
+                                ? formatQuotaValue(q.used, q.unit, format)
+                                : `${formatQuotaValue(q.used, q.unit, format)} / ${formatQuotaValue(q.limit, q.unit, format)}`}
+                          </Text>
+                        }
+                      />
+                    );
+                  })}
+                </List>
+              )}
+            </Stack>
+          );
+        }}
       </Reading>
     </Card>
   );

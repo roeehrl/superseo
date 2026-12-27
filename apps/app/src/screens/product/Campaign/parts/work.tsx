@@ -47,21 +47,40 @@ export function WorkCard({ product, campaign }: { product: Product; campaign: Ca
       }
     >
       <Stack gap={12}>
+        <Text size="tiny" tone="faint">
+          {t('campaign.work.product_wide_note')}
+        </Text>
         <ListReading read={runs} empty={<Empty icon="bot">{t('campaign.work.none')}</Empty>}>
           {() => (
-            <Row wrap gap={12}>
-              {uniqueAgents.map((agent) => (
-                <Row key={agent.key} gap={6}>
-                  <AgentBadge name={agent.name} size="small" live={agent.isLive} />
-                  <Stack gap={0}>
-                    <Text size="small">{agent.name}</Text>
-                    <Text size="tiny" tone="faint">
-                      {t('campaign.work.last_run', { at: format.dateTime(agent.lastAt) })}
-                    </Text>
-                  </Stack>
+            <Stack gap={8}>
+              <Row wrap gap={12}>
+                {uniqueAgents.map((agent) => (
+                  <Row key={agent.key} gap={6}>
+                    <AgentBadge name={agent.name} size="small" live={agent.isLive} />
+                    <Stack gap={0}>
+                      <Text size="small">{agent.name}</Text>
+                      <Text size="tiny" tone="faint">
+                        {t('campaign.work.last_run', { at: format.dateTime(agent.lastAt) })}
+                      </Text>
+                    </Stack>
+                  </Row>
+                ))}
+              </Row>
+              {runs.hasMore ? (
+                <Row wrap gap={12} align="center">
+                  <Text size="small" tone="dim">
+                    {t('campaign.work.showing', { count: runs.items.length })}
+                  </Text>
+                  <Button
+                    label={t('campaign.work.show_more')}
+                    size="small"
+                    busy={runs.isReadingMore}
+                    onPress={runs.more}
+                    anchor="runs-show-more"
+                  />
                 </Row>
-              ))}
-            </Row>
+              ) : null}
+            </Stack>
           )}
         </ListReading>
         <Stack gap={6}>

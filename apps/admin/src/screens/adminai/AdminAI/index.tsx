@@ -5,7 +5,7 @@ import { Link, PageHead, Row, Segments, Stack } from '@superseo/ui';
 import { rangeWords } from './parts/ai.ts';
 import { OneProvider } from './parts/one.tsx';
 import { PricesCard } from './parts/prices.tsx';
-import { AddProviderButton, ProvidersCard } from './parts/providers.tsx';
+import { AddProviderButton, ModelsCatalogCard, ProvidersCard } from './parts/providers.tsx';
 import { ChangesCard, SpendCard } from './parts/spend.tsx';
 
 const { useRead, useParams, useGo } = screenHooks('AdminAI');
@@ -15,9 +15,7 @@ function AdminAI() {
   const [params, setParams] = useParams();
   const go = useGo();
   const list = useRead('provider.list', {}, { events: [] });
-  // Load models catalog on the page to keep the operation wired and available.
   const models = useRead('model.list', {}, { events: [] });
-  void models;
 
   const providers = list.data?.providers ?? [];
   const answering = providers.filter(({ state }) => state === 'answering').length;
@@ -73,12 +71,14 @@ function AdminAI() {
         )}
       </Reading>
       <SpendCard range={params.range} />
+      <ModelsCatalogCard read={models} />
       <PricesCard />
       <ChangesCard />
       {params.provider === null ? null : (
         <OneProvider
           key={params.provider}
           provider={selectedProvider}
+          listState={list.state}
           onClose={() => setParams({ provider: null })}
         />
       )}

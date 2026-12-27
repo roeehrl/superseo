@@ -1,16 +1,20 @@
 /** Spend breakdown (`price.usage`) and AI audit log rows (`audit.list`). */
 import { ListReading, Reading } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Card, Col, Empty, Kpis, Segments, Stack, Table, Text } from '@superseo/ui';
+import { Button, Card, Col, Empty, Kpis, Segments, Stack, Table, Text } from '@superseo/ui';
 import { Chart } from '@superseo/ui/charts';
 import { useState } from 'react';
-import { type AiRange, usageBounds } from './ai.ts';
+import { type AiRange, tierWords, usageBounds } from './ai.ts';
 
 const { useRead, useReadPages } = screenHooks('AdminAI');
+const seriesTones = ['ours', 'ink', 'agent', 'fair', 'watch', 'quiet'] as const;
+const rowLimit = 10;
 
 export function SpendCard({ range }: { range: AiRange }) {
   const { t, format } = useWords();
   const { clock } = useEngine();
+  const [showAllTasks, setShowAllTasks] = useState(false);
+  const [showAllOrgs, setShowAllOrgs] = useState(false);
   const bounds = usageBounds(range, clock.now());
   const read = useRead('price.usage', bounds, { events: [] });
 
@@ -18,13 +22,24 @@ export function SpendCard({ range }: { range: AiRange }) {
     <Card title={t('adminAI.spend.title')} level={2} anchor="spend">
       <Reading read={read}>
         {(usage) => {
-          const byAt = new Map<string, number>();
+          const providerNames = new Map(usage.by_provider.map((p) => [p.provider, p.name]));
+          const byProvider = new Map<string, Map<string, number>>();
           for (const point of usage.over_time) {
-            byAt.set(point.at, (byAt.get(point.at) ?? 0) + point.cost_micros);
+            const perAt = byProvider.get(point.provider) ?? new Map<string, number>();
+            perAt.set(point.at, (perAt.get(point.at) ?? 0) + point.cost_micros);
+            byProvider.set(point.provider, perAt);
           }
-          const seriesValues = [...byAt.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([at, y]) => ({ x: new Date(at).getTime(), y }));
+          const chartSeries = [...byProvider.entries()].map(([provider, perAt], index) => ({
+            id: `cost-${provider}`,
+            label: providerNames.get(provider) ?? provider,
+            kind: 'bar' as const,
+            tone: seriesTones[index % seriesTones.length] ?? 'ours',
+            values: [...perAt.entries()]
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([at, y]) => ({ x: new Date(at).getTime(), y })),
+          }));
+          const visibleTasks = showAllTasks ? usage.by_task : usage.by_task.slice(0, rowLimit);
+          const visibleOrgs = showAllOrgs ? usage.by_organization : usage.by_organization.slice(0, rowLimit);
 
           return (
             <Stack gap={16}>
@@ -58,16 +73,7 @@ export function SpendCard({ range }: { range: AiRange }) {
               />
               <Chart
                 label={t('adminAI.spend.chart_label')}
-                form="table"
-                series={[
-                  {
-                    id: 'cost',
-                    label: t('adminAI.spend.total'),
-                    kind: 'bar',
-                    tone: 'ours',
-                    values: seriesValues,
-                  },
-                ]}
+                series={chartSeries}
                 x={{
                   format: (ms) => format.date(new Date(ms).toISOString()),
                 }}
@@ -86,14 +92,31 @@ export function SpendCard({ range }: { range: AiRange }) {
                   from: [{ source: t('adminAI.spend.chart_source'), date: format.date(usage.until) }],
                 }}
               />
+              {chartSeries.length === 0 ? (
+                <Text size="small" tone="dim">
+                  {t('adminAI.spend.chart_none_close')}
+                </Text>
+              ) : null}
               <Col gap={8}>
                 <Text size="small" weight={600}>
                   {t('adminAI.spend.by_provider')}
                 </Text>
                 {usage.by_provider.map((p) => (
-                  <Text key={p.provider} size="small" face="mono">
-                    {`${p.name}: ${format.money(p.cost_micros)} (${format.number(p.calls)})`}
-                  </Text>
+                  <Col key={p.provider} gap={2}>
+                    <Text size="small" face="mono">
+                      {`${p.name}: ${format.money(p.cost_micros)} (${format.number(p.calls)})`}
+                    </Text>
+                    {p.tiers.map((tierRow) => (
+                      <Text
+                        key={`${p.provider}-${tierRow.tier ?? 'unknown'}`}
+                        size="small"
+                        tone="dim"
+                        face="mono"
+                      >
+                        {`  ${tierRow.tier === null ? t('adminAI.spend.no_tier') : t(tierWords[tierRow.tier])}: ${format.money(tierRow.cost_micros)} (${format.number(tierRow.calls)})`}
+                      </Text>
+                    ))}
+                  </Col>
                 ))}
               </Col>
               {usage.by_task.length === 0 ? null : (
@@ -101,11 +124,23 @@ export function SpendCard({ range }: { range: AiRange }) {
                   <Text size="small" weight={600}>
                     {t('adminAI.spend.by_task')}
                   </Text>
-                  {usage.by_task.slice(0, 10).map((row) => (
+                  {visibleTasks.map((row) => (
                     <Text key={row.task} size="small" face="mono">
                       {`${row.task}: ${format.money(row.cost_micros)} (${format.number(row.calls)})`}
                     </Text>
                   ))}
+                  {usage.by_task.length > rowLimit ? (
+                    <Button
+                      label={
+                        showAllTasks
+                          ? t('adminAI.spend.show_less')
+                          : t('adminAI.spend.show_all', { count: usage.by_task.length })
+                      }
+                      size="small"
+                      anchor="spend-tasks-toggle"
+                      onPress={() => setShowAllTasks((prev) => !prev)}
+                    />
+                  ) : null}
                 </Col>
               )}
               {usage.by_organization.length === 0 ? null : (
@@ -113,11 +148,23 @@ export function SpendCard({ range }: { range: AiRange }) {
                   <Text size="small" weight={600}>
                     {t('adminAI.spend.by_org')}
                   </Text>
-                  {usage.by_organization.slice(0, 10).map((row) => (
+                  {visibleOrgs.map((row) => (
                     <Text key={row.org_id ?? 'platform'} size="small" face="mono">
                       {`${row.org_name ?? t('adminAI.spend.platform')}: ${format.money(row.cost_micros)}`}
                     </Text>
                   ))}
+                  {usage.by_organization.length > rowLimit ? (
+                    <Button
+                      label={
+                        showAllOrgs
+                          ? t('adminAI.spend.show_less')
+                          : t('adminAI.spend.show_all', { count: usage.by_organization.length })
+                      }
+                      size="small"
+                      anchor="spend-orgs-toggle"
+                      onPress={() => setShowAllOrgs((prev) => !prev)}
+                    />
+                  ) : null}
                 </Col>
               )}
             </Stack>

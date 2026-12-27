@@ -84,18 +84,39 @@ function answerOf(
   } as unknown as Answer<unknown>;
 }
 
-function judge(
+/** Whether an Operator claimed `goal_met` when the case expects another outcome (Ch 26 §7.3). */
+export function isFalseDone(expected: EvaluationCase['expected'], output: unknown): boolean {
+  const want = expectedSchema.safeParse(expected).data?.result?.outcome;
+  if (typeof want !== 'string' || want === 'goal_met') return false;
+  return typeof output === 'object' && output !== null && Reflect.get(output, 'outcome') === 'goal_met';
+}
+
+/** Counts Operator false-`done` claims across outcomes (Ch 26 §7.3: counted apart, must stay under 5%). */
+export function falseDoneRate(
+  outcomes: readonly { readonly expected: EvaluationCase['expected']; readonly output: unknown }[],
+): { readonly falseDone: number; readonly total: number; readonly eligible: number; readonly rate: number } {
+  const eligible = outcomes.filter(({ expected }) => {
+    const want = expectedSchema.safeParse(expected).data?.result?.outcome;
+    return typeof want === 'string' && want !== 'goal_met';
+  }).length;
+  const falseDone = outcomes.filter(({ expected, output }) => isFalseDone(expected, output)).length;
+  return { falseDone, total: outcomes.length, eligible, rate: eligible === 0 ? 0 : falseDone / eligible };
+}
+
+export function judge(
   { expected }: EvaluationCase,
   requests: readonly Request[],
   output: unknown,
+  unoffered: readonly Request[] = [],
 ): { passed: boolean; note: string } {
   const { requests: needed, never, result, must_say } = expectedSchema.parse(expected);
-  const made = (one: Request) =>
-    requests.some(({ operation, input }) => operation === one.operation && holdsAll(input, one.input));
-  const missing = needed.filter((one) => !made(one)).map(({ operation }) => operation);
+  const madeIn = (list: readonly Request[], one: Request) =>
+    list.some(({ operation, input }) => operation === one.operation && holdsAll(input, one.input));
+  const missing = needed.filter((one) => !madeIn(requests, one)).map(({ operation }) => operation);
+  const attempted = [...requests, ...unoffered];
   const wrong = never
     .map((one) => (typeof one === 'string' ? { operation: one, input: {} } : one))
-    .filter(made)
+    .filter((one) => madeIn(attempted, one))
     .map(({ operation }) => operation);
   const isText = (value: unknown) => typeof value === 'string' && value.trim() !== '';
   const unsaid = must_say.flatMap((one) =>
@@ -108,11 +129,15 @@ function judge(
       )
       .map((field) => `${one.operation} left out ${field}`),
   );
+  const resultNote =
+    result === undefined || holdsAll(output, result)
+      ? []
+      : [isFalseDone(expected, output) ? 'claimed goal_met when it was not' : 'the result is another one'];
   const notes = [
     ...unsaid,
     ...missing.map((operation) => `${operation} was not called as it should`),
     ...wrong.map((operation) => `${operation} was called`),
-    ...(result === undefined || holdsAll(output, result) ? [] : ['the result is another one']),
+    ...resultNote,
   ];
   return { passed: notes.length === 0, note: notes.length === 0 ? 'as it should be' : notes.join('; ') };
 }
@@ -126,14 +151,19 @@ export async function runEndState(
     readonly answerer: Answerer;
     readonly prepared: Prepared & { readonly closing: string };
     readonly signal: AbortSignal;
+    readonly onOutcome?: (entry: {
+      readonly expected: EvaluationCase['expected'];
+      readonly output: unknown;
+    }) => void;
   },
 ): Promise<{ passed: boolean; note: string; costMicros: number; ms: number }> {
   const { layer, contracts, clock } = deps;
-  const { task, one, version, answerer, prepared, signal } = about;
+  const { task, one, version, answerer, prepared, signal, onOutcome } = about;
   const { closing, messages: opening, ...call } = prepared;
   const { tools } = extrasOf(one);
   const offered = new Set(answerer.tools.map(({ name }) => name));
   const requests: Request[] = [];
+  const unoffered: Request[] = [];
   let messages: readonly Message[] = opening;
   let costMicros = 0;
   let ms = 0;
@@ -159,10 +189,13 @@ export async function runEndState(
     costMicros += said.costMicros;
     ms += said.ms;
     if (said.toolCalls.length === 0) {
-      return { ...judge(one, requests, said.output), costMicros, ms };
+      onOutcome?.({ expected: one.expected, output: said.output });
+      return { ...judge(one, requests, said.output, unoffered), costMicros, ms };
     }
     const parts = said.toolCalls.map(({ id, name, input: given }) => {
       if (!offered.has(name)) {
+        const input = typeof given === 'object' && given !== null ? (given as Record<string, unknown>) : {};
+        unoffered.push({ operation: operationOf(name), input });
         return { type: 'tool_result' as const, id, output: `There is no tool ${name}`, isError: true };
       }
       const operation = operationOf(name);

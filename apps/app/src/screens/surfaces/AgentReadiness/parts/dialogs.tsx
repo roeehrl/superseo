@@ -1,12 +1,10 @@
 /** Dialogs for AgentReadiness: adding an install path and starting a coding-agent trial. */
 import { ActButton } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Field, Input, Select, Textarea } from '@superseo/ui';
-import { Asking } from './shared.tsx';
+import { Asking, type InstallKind, installKindWords } from './shared.tsx';
 
 const { useForm } = screenHooks('AgentReadiness');
-
-type InstallKind = DataOf<'main', 'source.install_list'>['items'][number]['kind'];
 
 const installKinds: readonly InstallKind[] = [
   'homebrew_tap',
@@ -21,18 +19,11 @@ const installKinds: readonly InstallKind[] = [
   'docker',
 ];
 
-const installKindWords = {
-  homebrew_tap: 'agentReadiness.paths.kind_homebrew_tap',
-  homebrew_core: 'agentReadiness.paths.kind_homebrew_core',
-  scoop_bucket: 'agentReadiness.paths.kind_scoop_bucket',
-  scoop_main: 'agentReadiness.paths.kind_scoop_main',
-  winget: 'agentReadiness.paths.kind_winget',
-  npm: 'agentReadiness.paths.kind_npm',
-  pypi: 'agentReadiness.paths.kind_pypi',
-  crates: 'agentReadiness.paths.kind_crates',
-  github_release: 'agentReadiness.paths.kind_github_release',
-  docker: 'agentReadiness.paths.kind_docker',
-} as const;
+const trialAgentOptions = [
+  { value: 'claude-code', label: 'agentReadiness.trials.agent_claude_code' },
+  { value: 'codex', label: 'agentReadiness.trials.agent_codex' },
+  { value: 'cursor', label: 'agentReadiness.trials.agent_cursor' },
+] as const;
 
 export function AddInstallPathDialog({
   productId,
@@ -111,7 +102,6 @@ export function StartTrialDialog({
       product_id: productId,
       agent: 'claude-code',
       kind: 'install',
-      check_command: '',
     },
     onDone: () => {
       onDone(t('agentReadiness.run_test_started'));
@@ -141,12 +131,24 @@ export function StartTrialDialog({
       }
     >
       <Field label={t('agentReadiness.trials.agent_key')} error={agent.error}>
-        <Input value={agent.value ?? ''} onChange={agent.onChange} anchor="trial-agent" />
+        <Select
+          value={agent.value ?? 'claude-code'}
+          onChange={(next) => agent.onChange(next)}
+          options={trialAgentOptions.map((one) => ({ value: one.value, label: t(one.label) }))}
+          closeLabel={t('agentReadiness.close')}
+          anchor="trial-agent"
+        />
       </Field>
       <Field label={t('agentReadiness.trials.kind')} error={kind.error}>
         <Select
           value={kind.value ?? 'install'}
-          onChange={(next) => kind.onChange(next === 'pick' ? 'pick' : 'install')}
+          onChange={(next) => {
+            const nextKind = next === 'pick' ? 'pick' : 'install';
+            form.set({
+              kind: nextKind,
+              ...(nextKind === 'pick' ? { check_command: undefined } : { task: undefined }),
+            });
+          }}
           options={[
             { value: 'install', label: t('agentReadiness.trials.kind_install') },
             { value: 'pick', label: t('agentReadiness.trials.kind_pick') },
@@ -157,11 +159,24 @@ export function StartTrialDialog({
       </Field>
       {kind.value === 'pick' ? (
         <Field label={t('agentReadiness.trials.task_field')} error={task.error}>
-          <Textarea value={task.value ?? ''} onChange={task.onChange} rows={2} anchor="trial-task" />
+          <Textarea
+            value={task.value ?? ''}
+            onChange={(next) => task.onChange(next.trim() === '' ? undefined : next)}
+            rows={2}
+            anchor="trial-task"
+          />
         </Field>
       ) : (
-        <Field label={t('agentReadiness.trials.check_command')} error={check.error}>
-          <Input value={check.value ?? ''} onChange={check.onChange} anchor="trial-check" />
+        <Field
+          label={t('agentReadiness.trials.check_command')}
+          hint={t('agentReadiness.trials.check_command_hint')}
+          error={check.error}
+        >
+          <Input
+            value={check.value ?? ''}
+            onChange={(next) => check.onChange(next.trim() === '' ? undefined : next)}
+            anchor="trial-check"
+          />
         </Field>
       )}
     </Asking>

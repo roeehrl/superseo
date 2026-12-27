@@ -72,6 +72,8 @@ async function fileResult(run: ToolRun, answers: readonly Answer<unknown>[]): Pr
   };
 }
 
+const exportOperations = ['metric.export', 'placement.export', 'sample.source_export'] as const;
+
 const mainFields = {
   file_id: z
     .uuid()
@@ -86,6 +88,18 @@ const mainFields = {
     .uuid()
     .optional()
     .describe('The recording of a browser session. Reading one is written to the access log.'),
+  export: z
+    .strictObject({
+      operation: z.enum(exportOperations).describe('The export operation to run.'),
+      input: z
+        .record(z.string(), z.unknown())
+        .default({})
+        .describe('The input of the export operation, by its schema.'),
+    })
+    .optional()
+    .describe(
+      'A rows file with no file_id, made by metric.export, placement.export or sample.source_export.',
+    ),
 };
 
 export function fileTools(server: Server): readonly Tool[] {
@@ -137,21 +151,32 @@ export function fileTools(server: Server): readonly Tool[] {
       title: 'Get a file or an image',
       effect: 'read',
       outward: false,
-      operations: ['file.get', 'asset.get', 'browser.frame_get', 'browser.recording_get'],
+      operations: [
+        'file.get',
+        'asset.get',
+        'browser.frame_get',
+        'browser.recording_get',
+        ...exportOperations,
+      ],
       description:
-        'Returns a file, an asset, the current picture of a browser session, or a recording. A picture comes back as an image. Anything else comes back as a short-lived link. Give exactly one of the four ids.',
+        'Returns a file, an asset, the current picture of a browser session, a recording, or a rows export with no file_id. A picture comes back as an image. Anything else comes back as a short-lived link. Give exactly one of the five fields.',
       input: z.strictObject({ ...mainFields, ...sizeFields }),
-      async run(run, { file_id, asset_id, session_id, recording_id }) {
-        const ids = [file_id, asset_id, session_id, recording_id].filter((id) => id !== undefined);
-        if (ids.length !== 1) {
+      async run(run, { file_id, asset_id, session_id, recording_id, export: exportCall }) {
+        const chosen = [file_id, asset_id, session_id, recording_id, exportCall].filter(
+          (value) => value !== undefined,
+        );
+        if (chosen.length !== 1) {
           return {
             answer: refusedWith(
               refuse.invalid(
                 'file_id',
-                'Give exactly one of file_id, asset_id, session_id and recording_id.',
+                'Give exactly one of file_id, asset_id, session_id, recording_id and export.',
               ),
             ),
           };
+        }
+        if (exportCall !== undefined) {
+          return fileResult(run, [await run.call(exportCall.operation, exportCall.input)]);
         }
         if (session_id !== undefined) {
           return fileResult(run, [await run.main('browser.frame_get', { session_id })]);

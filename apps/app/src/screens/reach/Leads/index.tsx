@@ -1,7 +1,7 @@
 /** Leads: `/leads`. Chapter 18a section 11.3, chapter 21 section 10. */
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Card, PageHead, Row, Segments, Select, Stack } from '@superseo/ui';
+import { Button, Card, Input, Note, PageHead, Row, Segments, Select, Stack, Tag } from '@superseo/ui';
 import { useState } from 'react';
 import { BottomCards } from './parts/cards.tsx';
 import { AddLeadModal, FindLeadsModal, ImportLeadsModal, MergeLeadsModal } from './parts/modals.tsx';
@@ -22,27 +22,39 @@ function Leads() {
   const [importOpen, setImportOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [mergeOpen, setMergeOpen] = useState(false);
+  const [tableModalOpen, setTableModalOpen] = useState(false);
+  const [sequenceDraft, setSequenceDraft] = useState(params.sequence ?? '');
 
   const chosenProduct =
     params.product === null ? null : (products.find((p) => p.key === params.product) ?? null);
+  const waitingForProducts = params.product !== null && productsRead.state === 'loading';
+  const unknownProduct = params.product !== null && productsRead.state === 'ready' && chosenProduct === null;
+  const blockReads = waitingForProducts || unknownProduct;
+
+  const hold = addOpen || importOpen || findOpen || mergeOpen || tableModalOpen;
 
   const list = useReadPages(
     'lead.list',
-    {
-      limit: 50,
-      ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
-      ...(params.stage === null ? {} : { stages: [params.stage] }),
-      ...(params.kind === null ? {} : { kinds: [params.kind] }),
-      ...(params.sequence === null ? {} : { sequence_id: params.sequence }),
-      ...(params.country === null ? {} : { country: params.country }),
-    },
-    { events: ['lead.*', 'sequence.*', 'run.*'] },
+    blockReads
+      ? null
+      : {
+          limit: 50,
+          ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
+          ...(params.stage === null ? {} : { stages: [params.stage] }),
+          ...(params.kind === null ? {} : { kinds: [params.kind] }),
+          ...(params.sequence === null ? {} : { sequence_id: params.sequence }),
+          ...(params.country === null ? {} : { country: params.country }),
+        },
+    { events: ['lead.*', 'sequence.*', 'run.*'], hold },
   );
-  const suppressions = useReadPages('suppression.list', { limit: 1 }, { events: ['lead.*'] });
+  const suppressions = useReadPages('suppression.list', { limit: 1 }, { events: ['lead.*'], hold });
 
   const counts = list.beside?.counts ?? null;
   const dncTotal = suppressions.beside?.counts.all ?? null;
-  const firstAudienceId = list.items.find((lead) => lead.audience !== null)?.audience?.id ?? null;
+  const firstAudienceId =
+    list.items.find(
+      (lead) => lead.audience !== null && (chosenProduct === null || lead.product_id === chosenProduct.id),
+    )?.audience?.id ?? null;
 
   const title =
     counts === null
@@ -79,9 +91,7 @@ function Leads() {
           <Row wrap gap={8}>
             <Button
               label={
-                dncTotal === null
-                  ? t('leads.dnc_button')
-                  : `${t('leads.dnc_button')} (${format.number(dncTotal)})`
+                dncTotal === null ? t('leads.dnc_button') : t('leads.dnc_button_count', { count: dncTotal })
               }
               icon="shield"
               href={go.to('Mailboxes', {})}
@@ -124,6 +134,21 @@ function Leads() {
           onSelect={(stage) => setParams({ stage })}
         />
       )}
+
+      {unknownProduct && params.product !== null ? (
+        <Note
+          state="watch"
+          actions={
+            <Button
+              label={t('leads.table.filter.clear')}
+              size="small"
+              onPress={() => setParams({ product: null })}
+            />
+          }
+        >
+          {t('leads.table.filter.product_unknown', { product: params.product })}
+        </Note>
+      ) : null}
 
       <Card level={2} title={t('leads.table.title')} body="flush">
         <Stack gap={12}>
@@ -169,18 +194,66 @@ function Leads() {
                 { value: 'all', label: t('leads.table.filter.all_countries') },
                 ...(counts?.countries ?? []).map((entry) => ({
                   value: entry.country,
-                  label: `${entry.country} (${format.number(entry.leads)})`,
+                  label: t('leads.table.filter.country_option', {
+                    country: entry.country,
+                    count: entry.leads,
+                  }),
                 })),
               ]}
               closeLabel={t('leads.cancel')}
             />
+            <Input
+              value={sequenceDraft}
+              onChange={(next) => {
+                setSequenceDraft(next);
+                const trimmed = next.trim();
+                if (trimmed === '') setParams({ sequence: null });
+              }}
+              placeholder={t('leads.table.filter.sequence_placeholder')}
+              anchor="filter-sequence"
+            />
+            <Button
+              label={t('leads.table.filter.sequence')}
+              size="small"
+              kind="ghost"
+              disabled={sequenceDraft.trim() === ''}
+              onPress={() => setParams({ sequence: sequenceDraft.trim() || null })}
+              anchor="apply-sequence-filter"
+            />
           </Row>
+          {params.sequence === null ? null : (
+            <Row wrap gap={8}>
+              <Tag>{t('leads.table.filter.sequence_active', { id: params.sequence })}</Tag>
+              <Button
+                label={t('leads.table.filter.sequence_clear')}
+                size="small"
+                kind="ghost"
+                anchor="clear-sequence-filter"
+                onPress={() => {
+                  setSequenceDraft('');
+                  setParams({ sequence: null });
+                }}
+              />
+            </Row>
+          )}
+          {list.waiting > 0 ? (
+            <Row>
+              <Button
+                label={t('leads.table.new_waiting', { count: list.waiting })}
+                size="small"
+                kind="sea"
+                onPress={list.showWaiting}
+              />
+            </Row>
+          ) : null}
           <LeadsTable
             list={list}
             hasFilters={hasFilters}
-            onClearFilters={() =>
-              setParams({ product: null, stage: null, kind: null, sequence: null, country: null })
-            }
+            onDialogChange={setTableModalOpen}
+            onClearFilters={() => {
+              setSequenceDraft('');
+              setParams({ product: null, stage: null, kind: null, sequence: null, country: null });
+            }}
           />
         </Stack>
       </Card>
@@ -190,6 +263,7 @@ function Leads() {
         audienceId={firstAudienceId}
         countsBySource={counts?.by_source ?? null}
         totalLeads={counts?.all ?? 0}
+        suppressions={suppressions}
       />
 
       <AddLeadModal open={addOpen} defaultProductId={defaultProductId} onClose={() => setAddOpen(false)} />
@@ -202,6 +276,7 @@ function Leads() {
         open={findOpen}
         defaultProductId={defaultProductId}
         defaultProductKey={defaultProductKey}
+        leads={list.items}
         onClose={() => setFindOpen(false)}
       />
       <MergeLeadsModal open={mergeOpen} leads={list.items} onClose={() => setMergeOpen(false)} />

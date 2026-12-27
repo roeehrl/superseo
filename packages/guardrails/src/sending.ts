@@ -529,8 +529,14 @@ export function resumeRefused(given: {
     return waits.ends === 'reconnect'
       ? 'This mailbox starts again when it is reconnected.'
       : 'This mailbox starts again when its sending checks pass.';
-  if (mailbox.resume_not_before !== null && mailbox.resume_not_before > now)
-    return `This mailbox can start again from ${mailbox.resume_not_before.toISOString().slice(0, 16)}Z.`;
+  const notBefore = [
+    mailbox.resume_not_before,
+    ...mailbox.causes.filter(({ level }) => level === 3).map((cause) => cause.not_before ?? null),
+  ]
+    .filter((at): at is Date => at !== null && at > now)
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+  if (notBefore !== undefined)
+    return `This mailbox can start again from ${notBefore.toISOString().slice(0, 16)}Z.`;
   // One that a person paused by hand is started again by any member.
   if (!mailbox.paused_itself) return null;
   return caller.member_id === mailbox.owner_member_id || caller.role === 'owner'

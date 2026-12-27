@@ -81,7 +81,12 @@ export function FactsCard({
                 key: 'keep',
                 head: t('onboard3Profile.facts.col.keep'),
                 share: 0.8,
-                text: (fact) => (excludedIds.has(fact.id) ? 'no' : 'yes'),
+                text: (fact) =>
+                  t(
+                    excludedIds.has(fact.id)
+                      ? 'onboard3Profile.facts.keep_no'
+                      : 'onboard3Profile.facts.keep_yes',
+                  ),
                 cell: (fact) => (
                   <Checkbox
                     bare

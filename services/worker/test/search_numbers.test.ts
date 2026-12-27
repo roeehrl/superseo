@@ -322,6 +322,32 @@ describe('collect.search_console', () => {
     expect(await world.runs(id)).toEqual([]);
   });
 
+  test('after an outage longer than the re-read window, days open at the last good run are re-read', async () => {
+    const { app } = world;
+    const { id, product_id } = await google('search_console');
+    world.answer(searchConsole(numbers));
+    await world.collect(kind, id);
+    app.clock.advance(10 * day);
+    const revised: SiteNumbers = {
+      'web overall': {
+        '2027-01-10': { total: [9, 120, 6] },
+        '2027-01-11': { total: [6, 80, 7] },
+      },
+    };
+    world.answer(searchConsole(revised, { open: '2027-01-21' }));
+    expect(await world.collect(kind, id)).toMatchObject([{ outcome: 'done' }]);
+    expect(world.asked[0]?.body).toMatchObject({ startDate: '2027-01-08', endDate: '2027-01-22' });
+    const clicks = await world.values(product_id, 'search.clicks');
+    expect(clicks.find((row) => row.day === '2027-01-10')).toMatchObject({
+      value: '9',
+      provisional: false,
+    });
+    expect(clicks.find((row) => row.day === '2027-01-11')).toMatchObject({
+      value: '6',
+      provisional: false,
+    });
+  });
+
   test('a name is found as a whole, in any writing', () => {
     expect(patternOf(['Shape Pad', 'shape_pad'])).toBe(
       '(^|[^[:alnum:]])(shape[^[:alnum:]]*pad)([^[:alnum:]]|$)',

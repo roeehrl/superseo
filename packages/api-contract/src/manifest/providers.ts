@@ -805,8 +805,8 @@ export const providers = [
   {
     key: 'keyword_data',
     name: 'Keyword data source',
-    role: 'public_source',
-    connection_kind: null,
+    role: 'customer_connection',
+    connection_kind: 'numbers',
     connect: {
       credential: 'api_key',
       steps: 'Bing’s free methods, or a paid source whose start is a `confirm` release',
@@ -1174,9 +1174,13 @@ export const providers = [
   {
     key: 'google_postmaster',
     name: 'Google Postmaster Tools',
-    role: 'public_source',
-    connection_kind: null,
-    connect: { credential: 'oauth', steps: 'No chapter states the steps', scopes: [] },
+    role: 'customer_connection',
+    connection_kind: 'numbers',
+    connect: {
+      credential: 'oauth',
+      steps: 'Google sign-in and consent by a person who verified the sending domain in Postmaster Tools',
+      scopes: ['postmaster.traffic.readonly'],
+    },
     platform_credential: null,
     reads: ['Google’s own reported spam rate for the sending domain'],
     writes: [],
@@ -1387,20 +1391,23 @@ export const providers = [
     source: '13 §5.4 and §6',
   },
 
-  // AI engines, sampled through their consumer interfaces
+  // AI engines, sampled through their consumer interfaces (with optional API key stand-in)
   {
     key: 'chatgpt',
     name: 'ChatGPT',
     role: 'sampling_account',
-    connection_kind: null,
+    connection_kind: 'numbers',
     connect: {
-      credential: 'none',
+      credential: 'api_key',
       steps:
-        'A sampling account, one per organization, signed in by a person in its own browser profile. Memory off, no custom instructions',
+        'A sampling account, one per organization, signed in by a person in its own browser profile. Memory off, no custom instructions. Optionally, an OpenAI API key may be connected as the API stand-in (`interface` = `api`)',
       scopes: [],
     },
     platform_credential: null,
-    reads: ['The web app’s answer and sources, a new conversation for each run'],
+    reads: [
+      'The web app’s answer and sources, a new conversation for each run',
+      'Optional API stand-in reading with web search enabled (`ask`)',
+    ],
     writes: [],
     gaps: 'A code by SMS, a CAPTCHA, a device approval or a passkey is a hand-off',
     posting: null,
@@ -1415,10 +1422,18 @@ export const providers = [
     key: 'perplexity',
     name: 'Perplexity',
     role: 'public_source',
-    connection_kind: null,
-    connect: none,
+    connection_kind: 'numbers',
+    connect: {
+      credential: 'api_key',
+      steps:
+        'None for the public web app. Optionally, a Perplexity API key may be connected for the Sonar API stand-in (`interface` = `api`)',
+      scopes: [],
+    },
     platform_credential: null,
-    reads: ['The web app’s answer and sources'],
+    reads: [
+      'The web app’s answer and sources',
+      'Optional Sonar API stand-in reading with search enabled (`ask`)',
+    ],
     writes: [],
     gaps: null,
     posting: null,
@@ -1433,14 +1448,18 @@ export const providers = [
     key: 'gemini',
     name: 'Gemini',
     role: 'sampling_account',
-    connection_kind: null,
+    connection_kind: 'numbers',
     connect: {
-      credential: 'none',
-      steps: 'A sampling account. Google sign-in is a person’s hand-off by default',
+      credential: 'api_key',
+      steps:
+        'A sampling account. Google sign-in is a person’s hand-off by default. Optionally, a Gemini API key may be connected as the API stand-in (`interface` = `api`)',
       scopes: [],
     },
     platform_credential: null,
-    reads: ['The web app’s answer and sources'],
+    reads: [
+      'The web app’s answer and sources',
+      'Optional API stand-in reading with Google Search grounding (`ask`)',
+    ],
     writes: [],
     gaps: null,
     posting: null,
@@ -1455,10 +1474,18 @@ export const providers = [
     key: 'claude',
     name: 'Claude',
     role: 'sampling_account',
-    connection_kind: null,
-    connect: { credential: 'none', steps: 'A sampling account', scopes: [] },
+    connection_kind: 'numbers',
+    connect: {
+      credential: 'api_key',
+      steps:
+        'A sampling account. Optionally, an Anthropic API key may be connected as the API stand-in (`interface` = `api`)',
+      scopes: [],
+    },
     platform_credential: null,
-    reads: ['The web app’s answer and sources'],
+    reads: [
+      'The web app’s answer and sources',
+      'Optional API stand-in reading with web search enabled (`ask`)',
+    ],
     writes: [],
     gaps: null,
     posting: null,

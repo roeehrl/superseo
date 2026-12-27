@@ -1,6 +1,6 @@
 /** Aside cards for Numbers: small-number rule, source retention, metric catalog, value lookup, and manual entries. */
 import { ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -158,6 +158,7 @@ export function CatalogAndActionsCard({
 
 function CatalogModal({ onClose, window }: { onClose: () => void; window: NumbersWindow }) {
   const { t } = useWords();
+  useHold('dialog', true);
   const go = useGo();
   const list = useReadPages('metric.list', { limit: 20 }, { events: [], idOf: ({ key }) => key });
 
@@ -192,14 +193,6 @@ function CatalogModal({ onClose, window }: { onClose: () => void; window: Number
                   </Link>
                 </Row>
               ))}
-              {list.hasMore ? (
-                <Button
-                  label={t('numbers.catalog.show_more')}
-                  size="small"
-                  busy={list.isReadingMore}
-                  onPress={list.more}
-                />
-              ) : null}
             </Stack>
           )}
         </ListReading>
@@ -218,6 +211,7 @@ function LookupModal({
   window: NumbersWindow;
 }) {
   const { t, format } = useWords();
+  useHold('dialog', true);
   const go = useGo();
   const [metricKey, setMetricKey] = useState('search.clicks');
   const [productId, setProductId] = useState(products[0]?.id ?? '');
@@ -318,6 +312,9 @@ function ValueRecordModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  useHold('dialog', true);
+  const [countText, setCountText] = useState('1');
+  const countInvalid = countText.trim() === '' || !/^\d+$/.test(countText.trim());
   const form = useForm('metric.value_record', {
     initial: {
       product_id: products[0]?.id,
@@ -372,10 +369,17 @@ function ValueRecordModal({
             anchor="value-type"
           />
         </Field>
-        <Field label={t('numbers.value.count')} error={form.field('value').error}>
+        <Field
+          label={t('numbers.value.count')}
+          error={form.field('value').error ?? (countInvalid ? t('numbers.value.invalid_count') : undefined)}
+        >
           <Input
-            value={String(form.field('value').value ?? 1)}
-            onChange={(text) => form.field('value').onChange(Number(text) || 0)}
+            value={countText}
+            onChange={(text) => {
+              setCountText(text);
+              const trimmed = text.trim();
+              form.field('value').onChange(/^\d+$/.test(trimmed) ? Number(trimmed) : Number.NaN);
+            }}
             anchor="value-count"
           />
         </Field>
@@ -383,7 +387,7 @@ function ValueRecordModal({
           <Input
             value={String(form.field('day').value ?? '')}
             onChange={(text) => form.field('day').onChange(text.trim() || undefined)}
-            placeholder="2027-01-11"
+            placeholder={t('numbers.value.day_placeholder')}
             anchor="value-day"
           />
         </Field>
@@ -410,6 +414,7 @@ function AnswerRecordModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  useHold('dialog', true);
   const form = useForm('metric.answer_record', {
     initial: {
       product_id: products[0]?.id ?? '',
@@ -462,7 +467,7 @@ function AnswerRecordModal({
           <Input
             value={String(form.field('day').value ?? '')}
             onChange={(text) => form.field('day').onChange(text.trim() || undefined)}
-            placeholder="2027-01-11"
+            placeholder={t('numbers.value.day_placeholder')}
             anchor="answer-day"
           />
         </Field>

@@ -13,7 +13,15 @@ export interface FunnelStep {
   readonly key: keyof typeof stepLabelKeys;
   readonly primaryMetric: string;
   readonly metrics: readonly string[];
+  /** No metric exists yet in the platform metric catalog for this funnel step. */
+  readonly unmeasured?: true;
 }
+
+export const storeComparisonRows = [
+  { key: 'impressions', apple: 'appstore.impressions', play: null },
+  { key: 'page_views', apple: 'appstore.page_views', play: 'play.listing_visitors' },
+  { key: 'installs', apple: 'appstore.first_downloads', play: 'play.installs' },
+] as const;
 
 export const stepLabelKeys = {
   impressions: 'productNumbers.step.impressions',
@@ -63,7 +71,8 @@ export const funnels: Readonly<Record<ProductType, readonly FunnelStep[]>> = {
   desktop_plugin: [
     { key: 'visits', primaryMetric: 'site.sessions', metrics: ['site.sessions'] },
     { key: 'downloads', primaryMetric: 'site.key_events', metrics: ['site.key_events'] },
-    { key: 'first_runs', primaryMetric: 'site.first_runs', metrics: [] },
+    // `site.first_runs` is not defined in `packages/api-contract/src/manifest/metrics.ts`.
+    { key: 'first_runs', primaryMetric: 'site.first_runs', metrics: [], unmeasured: true },
   ],
   open_source: [
     { key: 'visitors', primaryMetric: 'github.visitors', metrics: ['github.visitors'] },

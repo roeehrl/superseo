@@ -45,6 +45,34 @@ test('the frame of a session is an image, whose bytes stand once', async () => {
   expect(texts.join()).not.toContain('AAAA');
 });
 
+test('a rows export with no file_id comes back with its short-lived link', async () => {
+  const platform = createPlatform();
+  platform.answers({
+    'metric.export': {
+      name: 'metrics-2027-01-12.csv',
+      content_type: 'text/csv; charset=utf-8',
+      size_bytes: 120,
+      row_count: 3,
+      link,
+      link_expires_at: '2027-01-12T09:05:00.000Z',
+    },
+  });
+  const { use } = await connect(platform);
+  const exported = await use('superseo_file', {
+    export: { operation: 'metric.export', input: { format: 'csv' } },
+  });
+  expect(exported.images).toEqual([]);
+  expect(exported.answer.data).toMatchObject({
+    name: 'metrics-2027-01-12.csv',
+    content_type: 'text/csv; charset=utf-8',
+    size_bytes: 120,
+    row_count: 3,
+    link,
+  });
+  expect(exported.answer.data.text).toContain('Download it now');
+  expect(platform.calls[0]).toMatchObject({ operation: 'metric.export', input: { format: 'csv' } });
+});
+
 test('exactly one id is asked for', async () => {
   const { use } = await connect(createPlatform());
   expect((await use('superseo_file')).answer.refusal.reason).toBe('invalid');

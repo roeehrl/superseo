@@ -6,9 +6,12 @@
  */
 import type { ObservabilitySubject } from '@superseo/api-contract/manifest/guardrails';
 import type { Trx } from '@superseo/db';
+import { sql } from 'kysely';
+import { isWithheld, rewriteKey } from '../api.ts';
 import { readLevel } from './level.ts';
 
 const schemaUrl = 'https://opentelemetry.io/schemas/1.37.0';
+const hiddenText = ['base_instructions', 'playbooks', 'shared_knowledge'] as const;
 
 type Value = { stringValue: string } | { intValue: string } | { boolValue: boolean };
 interface Attribute {
@@ -24,6 +27,46 @@ function attributes(fields: Fields): Attribute[] {
     if (typeof value === 'string') return [{ key, value: { stringValue: value } }];
     return [{ key, value: { intValue: String(value) } }];
   });
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Removes exact model identifiers from `model_routes` payloads (16 section 13.2). */
+function redactRoute(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const { model: _model, changed_from, failed_tries, ...rest } = value;
+  const out: Record<string, unknown> = { ...rest };
+  if (changed_from !== undefined) {
+    out.changed_from = isRecord(changed_from)
+      ? Object.fromEntries(Object.entries(changed_from).filter(([key]) => key !== 'model'))
+      : changed_from;
+  }
+  if (Array.isArray(failed_tries)) {
+    out.failed_tries = failed_tries.map((entry) =>
+      isRecord(entry) ? Object.fromEntries(Object.entries(entry).filter(([key]) => key !== 'model')) : entry,
+    );
+  }
+  return out;
+}
+
+/** Strips provider reasoning parts from message arrays and model outputs. */
+function withoutReasoning(value: unknown): unknown {
+  if (!isRecord(value)) return value;
+  const out: Record<string, unknown> = { ...value };
+  if (Array.isArray(out.messages)) {
+    out.messages = out.messages.map((message) => {
+      if (!isRecord(message) || !Array.isArray(message.parts)) return message;
+      return {
+        ...message,
+        parts: message.parts.filter((part) => !isRecord(part) || part.type !== 'reasoning'),
+      };
+    });
+  }
+  if (Array.isArray(out.parts)) {
+    out.parts = out.parts.filter((part) => !isRecord(part) || part.type !== 'reasoning');
+  }
+  return out;
 }
 
 const nanos = (at: Date): string => `${at.getTime()}000000`;
@@ -55,6 +98,35 @@ export async function readTrace(
     .orderBy('attempt')
     .execute();
   const shows = await readLevel(trx, orgId);
+  const showsTrace = carries === 'content' && shows('run_trace');
+  const hidden = hiddenText.find((subject) => !shows(subject));
+  const modelRows = await trx
+    .selectFrom('model_calls')
+    .select('model')
+    .distinct()
+    .where('org_id', '=', orgId)
+    .where('run_id', '=', runId)
+    .execute();
+  const modelNames = modelRows
+    .map(({ model }) => model)
+    .filter((name) => name !== '')
+    .sort((a, b) => b.length - a.length);
+  const clean = (text: string): string =>
+    modelNames.reduce((left, name) => left.replaceAll(name, 'the model'), text);
+
+  const rewritten =
+    carries === 'time_and_cost'
+      ? false
+      : (
+          await sql<{ found: boolean }>`
+            select exists (
+              select 1 from run_content
+              where org_id = ${orgId} and run_id = ${runId} and kind = 'message'
+                and content->>'key' = ${rewriteKey}
+            ) as found`.execute(trx)
+        ).rows[0]?.found === true;
+  const stepsById = new Map(steps.map((step) => [step.id, step]));
+
   const content =
     carries === 'time_and_cost'
       ? []
@@ -69,24 +141,36 @@ export async function readTrace(
   const events = (stepId: string | null) =>
     content
       .filter(({ step_id }) => step_id === stepId)
-      .map((row) => ({
-        timeUnixNano: nanos(row.created_at),
-        name: row.direction === 'input' ? 'superseo.input' : 'superseo.output',
-        attributes: attributes({
-          'superseo.kind': row.kind,
-          // A block above the level stays in its place, as a placeholder that names its subject.
-          ...(row.subject === null || shows(row.subject as ObservabilitySubject)
-            ? { 'superseo.content': JSON.stringify(row.content) }
-            : { 'superseo.hidden': row.subject }),
-        }),
-      }));
+      .map((row) => {
+        const step = row.step_id === null ? undefined : stepsById.get(row.step_id);
+        const withheld =
+          hidden !== undefined &&
+          step !== undefined &&
+          isWithheld(step, rewritten) &&
+          (step.task === 'guard.leak' || row.direction === 'output');
+        const aboveLevel = row.subject !== null && !shows(row.subject as ObservabilitySubject);
+        const hiddenAs = aboveLevel ? row.subject : withheld ? hidden : null;
+        const body =
+          row.subject === 'model_routes' ? redactRoute(row.content) : withoutReasoning(row.content);
+        return {
+          timeUnixNano: nanos(row.created_at),
+          name: row.direction === 'input' ? 'superseo.input' : 'superseo.output',
+          attributes: attributes({
+            'superseo.kind': row.kind,
+            // A block above the level or withheld for hidden instructions stays as a placeholder.
+            ...(hiddenAs === null
+              ? { 'superseo.content': clean(JSON.stringify(body)) }
+              : { 'superseo.hidden': hiddenAs }),
+          }),
+        };
+      });
 
   // A coding agent's own trace goes on into the run that it started.
   const joined = /^[0-9a-f]{2}-([0-9a-f]{32})-([0-9a-f]{16})-/.exec(run.trace_context ?? '');
   const traceId = joined?.[1] ?? hex(run.id);
   const started = run.started_at ?? run.created_at;
   const status = (state: string, message: string | null) =>
-    state === 'failed' ? { code: 2, ...(message === null ? {} : { message }) } : { code: 0 };
+    state === 'failed' ? { code: 2, ...(message === null ? {} : { message: clean(message) }) } : { code: 0 };
   const operations: Readonly<Record<string, string>> = { model_call: 'chat', tool_call: 'execute_tool' };
 
   const spans = [
@@ -110,7 +194,7 @@ export async function readTrace(
         'superseo.cost_micros': run.spent_micros,
       }),
       events: events(null),
-      status: status(run.state, run.state_reason),
+      status: status(run.state, showsTrace ? run.state_reason : null),
     },
     ...steps.map((step) => ({
       traceId,
@@ -138,7 +222,7 @@ export async function readTrace(
         'superseo.child_run.id': step.child_run_id,
       }),
       events: events(step.id),
-      status: status(step.state, shows('run_trace') ? step.failed_reason : null),
+      status: status(step.state, showsTrace ? step.failed_reason : null),
     })),
   ];
   return JSON.stringify({

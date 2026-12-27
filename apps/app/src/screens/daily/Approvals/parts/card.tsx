@@ -2,7 +2,7 @@
 import { ActButton } from '@superseo/screens/answer';
 import type { Act } from '@superseo/screens/data';
 import { type DataOf, type InputOf, screenHooks, useWords } from '@superseo/screens/define';
-import { ActorName, RouteMark, TierMark, useLeftWords } from '@superseo/screens/records';
+import { ActorName, RouteMark, TierMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -23,6 +23,7 @@ import {
 } from '@superseo/ui';
 import { useState } from 'react';
 import { type Proposal, ProposeFields, proposalOf, useMade } from '../../ApprovalDetail/parts/propose.tsx';
+import { LeaveUntil } from '../../StandingApprovals/parts/leave.tsx';
 import { type Listed, refresh } from './request.ts';
 import { Start } from './start.tsx';
 
@@ -203,13 +204,22 @@ export interface CardProps {
   readonly draft: Draft | undefined;
   readonly give: Act<unknown, InputOf<'main', 'approval.give'>>;
   readonly withdraw: Act<unknown, InputOf<'main', 'approval.cancel'>>;
+  readonly snooze: Act<unknown, InputOf<'main', 'notification.snooze'>>;
   readonly onSentBack: (request: Listed) => void;
 }
 
-export function RequestCard({ request, product, proposed, draft, give, withdraw, onSentBack }: CardProps) {
+export function RequestCard({
+  request,
+  product,
+  proposed,
+  draft,
+  give,
+  withdraw,
+  snooze,
+  onSentBack,
+}: CardProps) {
   const { t, format } = useWords();
   const go = useGo();
-  const leftWords = useLeftWords();
   const [isSending, setSending] = useState(false);
   const read = useRead('approval.get', { approval_id: request.id }, { events: ['approval.*', 'pause.*'] });
   const { id, title, asked, expires_at, may_approve: may, checks, second_reader: reader } = request;
@@ -371,10 +381,28 @@ export function RequestCard({ request, product, proposed, draft, give, withdraw,
           </Note>
         ) : null}
         <StandingLine request={request} proposed={proposed} />
-        {request.left_until === null ? null : (
-          <Text size="small" tone="dim">
-            {leftWords({ by: request.left_until.by, until: request.left_until.until, is_on: true })}
-          </Text>
+        {request.notice === null && request.left_until === null ? null : (
+          <LeaveUntil
+            id={id}
+            notice={request.notice}
+            leftUntil={request.left_until}
+            title={title}
+            snooze={snooze}
+            showHint={false}
+            words={{
+              open: t('approvals.leave.open'),
+              open_of: t('approvals.leave.open_of', { title }),
+              end: t('approvals.leave.end'),
+              end_of: t('approvals.leave.end_of', { title }),
+              day: t('approvals.leave.day'),
+              about: t('approvals.leave.about'),
+              needs_day: t('approvals.leave.needs_day'),
+              send: t('approvals.leave.do'),
+              done: (day) => t('approvals.leave.done', { day }),
+              ended: t('approvals.leave.ended'),
+              hint: t('approvals.leave.hint'),
+            }}
+          />
         )}
         <Row wrap gap={16}>
           {request.draft_id === null ? null : (

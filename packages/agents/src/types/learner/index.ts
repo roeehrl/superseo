@@ -118,7 +118,7 @@ export default defineAgentType({
       ],
       check(_name, value) {
         const given = profileSchema.parse(value);
-        const { audiences, claims, one_line_from, description_from } = given;
+        const { audiences, claims, one_line_from, description_from, sources_read } = given;
         const isKnown = ({ source_id }: { source_id: string }) => known.has(source_id);
         const places = [
           ...one_line_from,
@@ -126,7 +126,13 @@ export default defineAgentType({
           ...audiences.flatMap(({ written_from }) => written_from),
           ...claims,
         ];
-        const strange = [...new Set(places.filter((one) => !isKnown(one)).map(({ source_id }) => source_id))];
+        const strange = [
+          ...new Set([
+            ...places.filter((one) => !isKnown(one)).map(({ source_id }) => source_id),
+            ...sources_read.filter((id) => !known.has(id)),
+          ]),
+        ];
+        const knownRead = sources_read.filter((id) => known.has(id));
         return {
           problems: strange.map((id) => `${id} is no source of the product.`),
           value: {
@@ -135,6 +141,7 @@ export default defineAgentType({
             description_from: description_from.filter(isKnown),
             audiences: audiences.map((one) => ({ ...one, written_from: one.written_from.filter(isKnown) })),
             claims: claims.filter(isKnown),
+            sources_read: knownRead.length > 0 ? knownRead : sources_read,
           },
         };
       },

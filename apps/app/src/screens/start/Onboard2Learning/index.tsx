@@ -1,5 +1,6 @@
 /** The Learner reads the product: `/p/[product]/setup/learn`. Chapter 18a section 7.3. */
 import { ActAnswer, ActButton, LevelPlaceholder, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { type DataOf, defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
@@ -67,22 +68,29 @@ function Onboard2Learning() {
     product === null ? null : { product_id: product.id, limit: 50 },
     { events: ['product.*'] },
   );
+  const sourcesAll = useEveryPage(sources);
   const facts = useReadPages(
     'fact.list',
     product === null ? null : { product_id: product.id, states: ['proposed'], limit: 50 },
     { events: ['product.*'] },
   );
-  // Look up the run id from product via `source.list`? Wait: `product.list` returns `ProductRow` which has no `learner_run`.
-  // `product.learn` returns `run_id`, and `Onboard2Learning` gets `run.get` when a run id is present.
-  // We also allow starting/reading again via `product.learn` and keep the returned `run_id`.
+  const factsAll = useEveryPage(facts);
+  const productRead = useRead('product.get', product === null ? null : { product_id: product.id }, {
+    events: ['product.*', 'run.*'],
+  });
   const learn = useAct('product.learn', {
-    refresh: ['source.list', 'fact.list', 'product.list'],
+    refresh: ['product.get', 'source.list', 'fact.list', 'product.list'],
   });
   const stop = useAct('run.stop', {
-    refresh: ['run.get', 'source.list', 'fact.list'],
+    refresh: ['run.get', 'product.get', 'source.list', 'fact.list'],
   });
 
-  const activeRunId = learn.now.state === 'ok' ? learn.now.data.run_id : null;
+  const activeRunId =
+    learn.now.state === 'ok'
+      ? learn.now.data.run_id
+      : productRead.state === 'ready'
+        ? (productRead.data.learner_run?.id ?? null)
+        : null;
   const runRead = useRead('run.get', activeRunId === null ? null : { run_id: activeRunId }, {
     events: ['run.*', 'product.*'],
   });
@@ -90,11 +98,12 @@ function Onboard2Learning() {
   const productsWay = go.way('Products');
   const profileWay = go.way('Onboard3Profile', { product: params.product });
 
-  if (products.state === 'loading') {
+  if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard2Learning')} />
         <LearnSteps factsCount={null} isDone={false} isFailed={false} />
+        <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
   }
@@ -126,9 +135,8 @@ function Onboard2Learning() {
         ? t('onboard2Learning.title_learning', { name: product.name })
         : t('onboard2Learning.title_idle', { name: product.name });
 
-  const factsCount = facts.state === 'ready' ? facts.items.length : null;
-  const sourcesReadCount =
-    sources.state === 'ready' ? sources.items.reduce((sum, item) => sum + item.read_count, 0) : null;
+  const factsCount = factsAll ? facts.items.length : null;
+  const sourcesReadCount = sourcesAll ? sources.items.reduce((sum, item) => sum + item.read_count, 0) : null;
   const runDetailWay = run !== null ? go.way('RunDetail', { run: run.id }) : null;
 
   const traceHidden =
@@ -224,9 +232,23 @@ function Onboard2Learning() {
                           <Text size="tiny" tone="faint">
                             {t('onboard2Learning.run.read')}
                           </Text>
-                          <Text size="title" face="mono">
-                            {sourcesReadCount !== null ? format.number(sourcesReadCount) : '–'}
-                          </Text>
+                          {sourcesReadCount !== null ? (
+                            <Text size="title" face="mono">
+                              {format.number(sourcesReadCount)}
+                            </Text>
+                          ) : sources.state === 'failed' ? (
+                            <Text size="small" tone="foul">
+                              {t('onboard2Learning.run.read_failed')}
+                            </Text>
+                          ) : sources.state === 'refused' ? (
+                            <Text size="small" tone="dim">
+                              {t('onboard2Learning.run.read_refused')}
+                            </Text>
+                          ) : (
+                            <Text size="small" tone="dim">
+                              {t('onboard2Learning.run.read_loading')}
+                            </Text>
+                          )}
                         </Col>
                       </Cols>
                     </Row>
@@ -316,7 +338,7 @@ function Onboard2Learning() {
         width="normal"
         aside={
           <Stack>
-            <Card title={t('onboard2Learning.who.title')}>
+            <Card title={t('onboard2Learning.who.title')} level={2}>
               <Stack gap={8}>
                 <AgentCard
                   name={`${product.name} ${t('onboard2Learning.who.supervisor')}`}
@@ -338,7 +360,7 @@ function Onboard2Learning() {
             </Card>
 
             {run !== null ? (
-              <Card title={t('onboard2Learning.details.title')}>
+              <Card title={t('onboard2Learning.details.title')} level={2}>
                 <Facts
                   items={[
                     {
@@ -368,7 +390,7 @@ function Onboard2Learning() {
               </Card>
             ) : null}
 
-            <Card title={t('onboard2Learning.leave.title')}>
+            <Card title={t('onboard2Learning.leave.title')} level={2}>
               <Text size="small" tone="dim">
                 {t('onboard2Learning.leave.body')}
               </Text>

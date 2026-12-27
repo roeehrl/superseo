@@ -9,6 +9,7 @@ import {
 } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
+  Button,
   Card,
   Chip,
   Empty,
@@ -23,10 +24,16 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
+import { useState } from 'react';
 import {
   agentKindWords,
   agentStateWords,
   noteSourceWords,
+  outsideTextWords,
+  outwardReachWords,
+  pauseScopeWords,
+  privateDataWords,
+  routeKindWords,
   runChipState,
   runStateWords,
   shortId,
@@ -37,6 +44,8 @@ const { useRead, useReadPages, useAct, useGo } = screenHooks('Agents');
 export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
   const { t, format } = useWords();
   const go = useGo();
+  const [showAllOps, setShowAllOps] = useState(false);
+  const [showAllRuns, setShowAllRuns] = useState(false);
 
   const detailRead = useRead('agent.get', agentId === null ? null : { agent_id: agentId }, {
     events: ['run.*', 'pause.*'],
@@ -86,7 +95,7 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
           );
 
           const openChatInput = {
-            agent_id: agent.id ?? undefined,
+            ...(agent.id === null ? {} : { agent_id: agent.id }),
             ...(agent.product === null ? {} : { product_id: agent.product.id }),
           };
 
@@ -205,6 +214,17 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
                       anchor="panel-resume"
                       elsewhere
                     />
+                  ) : isPaused && live?.paused_by !== null && live?.paused_by !== undefined ? (
+                    <Button
+                      size="small"
+                      icon="play"
+                      label={t('agents.panel.resume', { name: agent.name })}
+                      disabled
+                      reason={t('agents.pause.held_by_scope', {
+                        scope: t(pauseScopeWords[live.paused_by]),
+                      })}
+                      anchor="panel-resume"
+                    />
                   ) : (
                     <ActButton
                       act={pauseAct}
@@ -244,11 +264,25 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
                     {t('agents.panel.operations.empty')}
                   </Text>
                 ) : (
-                  <Row wrap gap={4}>
-                    {agent.type.operations.slice(0, 18).map((op) => (
-                      <Tag key={op.name}>{`${op.name} · ${op.effect}`}</Tag>
-                    ))}
-                  </Row>
+                  <Stack gap={4}>
+                    <Row wrap gap={4}>
+                      {(showAllOps ? agent.type.operations : agent.type.operations.slice(0, 18)).map((op) => (
+                        <Tag key={op.name}>{`${op.name} · ${op.effect}`}</Tag>
+                      ))}
+                    </Row>
+                    {agent.type.operations.length > 18 ? (
+                      <Button
+                        size="small"
+                        kind="ghost"
+                        label={
+                          showAllOps
+                            ? t('agents.panel.operations.show_less')
+                            : t('agents.panel.operations.more', { count: agent.type.operations.length - 18 })
+                        }
+                        onPress={() => setShowAllOps((prev) => !prev)}
+                      />
+                    ) : null}
+                  </Stack>
                 )}
               </Stack>
 
@@ -257,13 +291,19 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
                   {t('agents.panel.safety')}
                 </Text>
                 <Text size="small" tone="dim">
-                  {t('agents.panel.safety.outside', { value: agent.type.safety.outside_text })}
+                  {t('agents.panel.safety.outside', {
+                    value: t(outsideTextWords[agent.type.safety.outside_text]),
+                  })}
                 </Text>
                 <Text size="small" tone="dim">
-                  {t('agents.panel.safety.private', { value: agent.type.safety.private_data })}
+                  {t('agents.panel.safety.private', {
+                    value: t(privateDataWords[agent.type.safety.private_data]),
+                  })}
                 </Text>
                 <Text size="small" tone="dim">
-                  {t('agents.panel.safety.outward', { value: agent.type.safety.outward_reach })}
+                  {t('agents.panel.safety.outward', {
+                    value: t(outwardReachWords[agent.type.safety.outward_reach]),
+                  })}
                 </Text>
                 <Text size="small" tone="faint">
                   {agent.type.safety.kept_to_two_by}
@@ -307,7 +347,10 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
                                 <Stack gap={4}>
                                   <Text size="small" tone="dim">
                                     {t('agents.panel.routes.kind', {
-                                      kind: task.route.kind,
+                                      kind:
+                                        task.route.kind in routeKindWords
+                                          ? t(routeKindWords[task.route.kind as keyof typeof routeKindWords])
+                                          : task.route.kind,
                                       version: task.route.version,
                                     })}
                                   </Text>
@@ -454,28 +497,42 @@ export function AgentDetailPanel({ agentId }: { agentId: string | null }) {
                     {t('agents.panel.recent.empty')}
                   </Text>
                 ) : (
-                  <List label={t('agents.panel.recent')}>
-                    {agent.recent_runs.slice(0, 6).map((run) => (
-                      <ListRow
-                        key={run.id}
-                        title={run.what ?? shortId(run.id)}
-                        href={go.to('RunDetail', { run: run.id })}
-                        meta={
-                          <Row wrap gap={8}>
-                            <Chip state={runChipState[run.state]}>{t(runStateWords[run.state])}</Chip>
-                            <Text size="small" face="mono" tone="faint">
-                              {shortId(run.id)}
+                  <Stack gap={4}>
+                    <List label={t('agents.panel.recent')}>
+                      {(showAllRuns ? agent.recent_runs : agent.recent_runs.slice(0, 6)).map((run) => (
+                        <ListRow
+                          key={run.id}
+                          title={run.what ?? shortId(run.id)}
+                          href={go.to('RunDetail', { run: run.id })}
+                          meta={
+                            <Row wrap gap={8}>
+                              <Chip state={runChipState[run.state]}>{t(runStateWords[run.state])}</Chip>
+                              <Text size="small" face="mono" tone="faint">
+                                {shortId(run.id)}
+                              </Text>
+                            </Row>
+                          }
+                          trail={
+                            <Text size="small" face="mono">
+                              {format.money(run.cost_with_subagents_micros)}
                             </Text>
-                          </Row>
+                          }
+                        />
+                      ))}
+                    </List>
+                    {agent.recent_runs.length > 6 ? (
+                      <Button
+                        size="small"
+                        kind="ghost"
+                        label={
+                          showAllRuns
+                            ? t('agents.panel.recent.show_less')
+                            : t('agents.panel.recent.more', { count: agent.recent_runs.length - 6 })
                         }
-                        trail={
-                          <Text size="small" face="mono">
-                            {format.money(run.cost_with_subagents_micros)}
-                          </Text>
-                        }
+                        onPress={() => setShowAllRuns((prev) => !prev)}
                       />
-                    ))}
-                  </List>
+                    ) : null}
+                  </Stack>
                 )}
               </Stack>
             </Stack>

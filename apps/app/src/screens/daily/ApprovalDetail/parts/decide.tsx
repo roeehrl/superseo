@@ -2,7 +2,7 @@
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { RouteMark, useLeftWords, WentOutByItself } from '@superseo/screens/records';
+import { RouteMark, WentOutByItself } from '@superseo/screens/records';
 import { usePerson } from '@superseo/screens/session';
 import {
   Card,
@@ -20,6 +20,7 @@ import {
   Text,
   Textarea,
 } from '@superseo/ui';
+import { LeaveUntil } from '../../StandingApprovals/parts/leave.tsx';
 import { Overridden } from './checks.tsx';
 import { readPayload } from './payload.ts';
 import { type Request, refresh, stateColour } from './request.ts';
@@ -108,7 +109,7 @@ function Withdraw({ request }: { request: Request }) {
 export function Decide({ request, yes }: { request: Request; yes: Yes }) {
   const { t, format } = useWords();
   const person = usePerson();
-  const leftWords = useLeftWords();
+  const snooze = useAct('notification.snooze', { refresh: [...refresh] });
   const { left_until: left, approver } = request;
   return (
     <Card title={t('approvalDetail.decide.title')} level={2} edge="magenta" anchor="decide">
@@ -122,10 +123,28 @@ export function Decide({ request, yes }: { request: Request; yes: Yes }) {
             {t('approvalDetail.decide.who', { names: format.list(approver.members.map(({ name }) => name)) })}
           </Text>
         )}
-        {left === null ? null : (
-          <Text size="small" tone="dim">
-            {leftWords({ by: left.by, until: left.until, is_on: true })}
-          </Text>
+        {request.notice === null && left === null ? null : (
+          <LeaveUntil
+            id={request.id}
+            notice={request.notice}
+            leftUntil={left}
+            title={request.title}
+            snooze={snooze}
+            showHint={false}
+            words={{
+              open: t('approvalDetail.leave.open'),
+              open_of: t('approvalDetail.leave.open_of', { title: request.title }),
+              end: t('approvalDetail.leave.end'),
+              end_of: t('approvalDetail.leave.end_of', { title: request.title }),
+              day: t('approvalDetail.leave.day'),
+              about: t('approvalDetail.leave.about'),
+              needs_day: t('approvalDetail.leave.needs_day'),
+              send: t('approvalDetail.leave.do'),
+              done: (day) => t('approvalDetail.leave.done', { day }),
+              ended: t('approvalDetail.leave.ended'),
+              hint: t('approvalDetail.leave.hint'),
+            }}
+          />
         )}
         <Row wrap gap={12} align="start">
           <ActButton

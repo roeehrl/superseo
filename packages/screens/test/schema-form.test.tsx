@@ -212,6 +212,30 @@ describe('a form', () => {
     expect(held).toEqual({});
   });
 
+  it('bounds a fixed-length tuple list and guides the person', async () => {
+    const drawn = await show(
+      object(
+        {
+          versions: {
+            type: 'array',
+            prefixItems: [{ type: 'integer' }, { type: 'integer' }],
+            items: false,
+          },
+        },
+        ['versions'],
+      ),
+    );
+    expect(page.getByText('Needs exactly 2 items.')).not.toBeNull();
+    const add = page.getByRole('button', { name: 'Add Versions' });
+    expect(add.getAttribute('aria-disabled')).not.toBe('true');
+    await drawn.press('Add Versions');
+    await drawn.press('Add Versions');
+    expect(page.getByRole('button', { name: 'Add Versions' }).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByRole('button', { name: 'Remove Versions 1' }).getAttribute('aria-disabled')).toBe(
+      'true',
+    );
+  });
+
   it('holds text that is not JSON yet, so that nothing is sent', async () => {
     const drawn = await show(object({ value: {} }));
     await drawn.user.type(page.getByLabelText(/Value/), '1');

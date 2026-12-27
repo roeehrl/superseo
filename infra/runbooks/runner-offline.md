@@ -34,7 +34,7 @@ Nothing at once, for accounts that work in the cloud. Then, **on the Mac mini**:
    ```
 
    After an update that did not stay: `limactl shell superseo sudo superseo-runner retry`.
-4. Every runner is offline at once: then it is the server. `curl -sS https://runner.superseo.codonic.dev/readyz` has to answer 200.
+4. Every runner is offline at once: then it is the server. `curl -sS <RUNNER_ORIGIN>/readyz` (`https://runner.<base-domain>/readyz` by default) has to answer 200.
 5. **An account waits that may not wait**: sign it in in the cloud, on Accounts. **The machine is gone for long**: revoke it on Accounts, set up another
    by part 14 of [FIRST-SETUP.md](../FIRST-SETUP.md), and sign in to each account there again.
 6. Meanwhile look at the challenges of the cloud profiles on Accounts. A site that asks for a proof at each visit does not like the address of

@@ -3,7 +3,6 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('Revision', {
   eyebrow: 'Revision · {campaign}',
-  'title.loading': 'Proposed revision',
   sub: 'The campaign stays as it is until this revision is answered.',
   sub_default: 'If nobody answers by {at}, it is accepted, and can be undone afterwards.',
   sub_discards:
@@ -14,7 +13,6 @@ export default screenWords('Revision', {
   open_insight: 'The insight',
   open_campaign: 'The campaign',
   open_profile: 'Product profile',
-  show_work: 'Show work',
   propose_alternative: 'Propose alternative',
 
   // States
@@ -59,7 +57,6 @@ export default screenWords('Revision', {
   'diff.col_what': 'What',
   'diff.col_from': 'Now',
   'diff.col_to': 'If accepted',
-  'diff.col_route': 'Route and tier',
   'diff.col_due': 'Due',
   'diff.col_minutes': 'Yours',
   'diff.part.setting': 'Setting',
@@ -84,11 +81,11 @@ export default screenWords('Revision', {
   'answer.reject_done': 'Revision rejected.',
   'answer.reject_reason': 'Reason for rejecting',
   'answer.reject_placeholder': 'For example: keep the checklist article, studios ask for it',
-  'answer.reject_required': 'Enter a reason before rejecting.',
   'answer.discuss': 'Discuss',
   'answer.discuss_done': 'Thread opened for discussion.',
-  'answer.open_thread': 'Open the thread',
+  'answer.open_replacement': 'Open newer revision',
   'answer.undo_label': 'Undo',
+  'answer.undo_done': 'Decision undone. The revision waits for your answer again.',
   'answer.if_nobody': 'If nobody answers',
   'answer.if_nobody_auto':
     'Accepted on {at}, and marked as decided without you. Undo is available afterwards.',
@@ -100,7 +97,6 @@ export default screenWords('Revision', {
   'answer.replaced_by': 'Replaced by a newer revision.',
   'answer.undone_note':
     'Undone on {at}. The campaign is as it was before, and the revision waits for a person.',
-  'answer.replaces': 'Replaces an earlier open revision.',
 
   // Expected effect & Risk
   'effect.title': 'The expected effect',
@@ -149,6 +145,8 @@ export default screenWords('Revision', {
   'propose.risk': 'Risk (optional)',
   'propose.diff_what': 'Change description',
   'propose.diff_to': 'New value',
+  'propose.close': 'Close',
+  'propose.cancel': 'Cancel',
   'propose.submit': 'Propose revision',
   'propose.done': 'Alternative revision proposed.',
 
@@ -156,10 +154,9 @@ export default screenWords('Revision', {
   not_found: 'This revision was not found.',
   back_to_insights: 'Back to insights',
 
-  // Confidence
+  // Confidence & rungs
   'confidence.fact': 'Fact',
-  'confidence.measured': 'Measured',
-  'confidence.likely': 'Likely',
-  'confidence.possible': 'Possible',
-  'confidence.too_few_to_tell': 'Too few to tell',
+  'rung.Counted': 'Counted',
+  'rung.Direction': 'Direction',
+  'rung.Holds': 'Holds',
 });

@@ -1,5 +1,14 @@
 import type { DataOf } from '@superseo/screens/define';
-import { type Answers, fixedId, needsConfirm, ok } from '@superseo/screens/testing';
+import {
+  type Answers,
+  away,
+  fixedId,
+  needsConfirm,
+  ok,
+  personOf,
+  refused,
+  signedInJustNow,
+} from '@superseo/screens/testing';
 import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -32,31 +41,31 @@ const hopsesh: ProductRow = {
   created_at: at,
 };
 
+const githubProvider: CatalogData['providers'][number] = {
+  provider: 'github',
+  name: 'GitHub',
+  kind: 'source',
+  gives: {
+    reads: ['Repository'],
+    writes: [{ what: 'Pull requests', route: 'pull_request', when: null }],
+    gaps: null,
+  },
+  asks: {
+    credential: 'app_installation',
+    steps: 'Install app',
+    scopes: ['contents:read'],
+    how: 'app_install',
+    fields: [],
+    needs_host: false,
+  },
+  limits: [],
+  connections: [{ id: connId, label: 'Codonic GitHub', state: 'healthy' }],
+  unavailable: null,
+  dated_changes: [],
+};
+
 const catalog: CatalogData = {
-  providers: [
-    {
-      provider: 'github',
-      name: 'GitHub',
-      kind: 'source',
-      gives: {
-        reads: ['Repository'],
-        writes: [{ what: 'Pull requests', route: 'pull_request', when: null }],
-        gaps: null,
-      },
-      asks: {
-        credential: 'app_installation',
-        steps: 'Install app',
-        scopes: ['contents:read'],
-        how: 'app_install',
-        fields: [],
-        needs_host: false,
-      },
-      limits: [],
-      connections: [{ id: connId, label: 'Codonic GitHub', state: 'healthy' }],
-      unavailable: null,
-      dated_changes: [],
-    },
-  ],
+  providers: [githubProvider],
 };
 
 const connection: Connection = {
@@ -262,6 +271,44 @@ const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
     days: [],
   }),
   'standing.decline': ok({ ...standing, state: 'declined' }),
+  'runner.enroll_start': ok({
+    runner: {
+      id: fixedId('runner', 'mac'),
+      label: 'Mac mini',
+      health: 'enrolling',
+      gets_work: false,
+      no_work: { reason: 'enrolling', text: 'Waiting for code.' },
+      image_kind: null,
+      version: null,
+      newest_version: null,
+      is_current: null,
+      update_channel: 'stable',
+      release: {
+        digest: null,
+        signing_key_id: null,
+        signature_ok: null,
+        released_at: null,
+        installed_at: null,
+      },
+      last_update: null,
+      last_seen_at: null,
+      online_since: null,
+      offline_since: null,
+      round_trip_ms: null,
+      reported: {},
+      key_fingerprint: null,
+      enrolled_at: null,
+      enrolled: null,
+      code_expires_at: '2027-01-12T10:00:00.000Z',
+      revoked: null,
+      online_percent_7d: 100,
+      holds: { profiles: 0, vault_entries: 0, recordings: 0 },
+      sessions_live: 0,
+      sessions_waiting: 0,
+    },
+    code: 'ONE-TIME-CODE-123',
+    expires_at: '2027-01-12T10:00:00.000Z',
+  }),
   'account.code_source_set': (input, { confirm }) =>
     confirm ? ok({ ...account, code_source: input.code_source }) : needsConfirm('Set code source?'),
   ...more,
@@ -309,5 +356,223 @@ describe('Onboard5Connect', () => {
       answers: answers(),
     });
     expect(page.getByTestId('runner-enroll').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId(`code-source-save-${accountId}`).getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('clears only the succeeded provider secrets and keeps secrets on refusal', async () => {
+    const keyCatalog: CatalogData = {
+      providers: [
+        {
+          ...githubProvider,
+          provider: 'keyword_data',
+          name: 'Keyword data',
+          asks: {
+            credential: 'api_key',
+            steps: 'Paste API key',
+            scopes: [],
+            how: 'values',
+            fields: [{ name: 'api_key', label: 'API key', secret: true, required: true }],
+            needs_host: false,
+          },
+          connections: [],
+        },
+        {
+          ...githubProvider,
+          provider: 'mastodon',
+          name: 'Mastodon',
+          asks: {
+            credential: 'api_key',
+            steps: 'Paste token',
+            scopes: [],
+            how: 'values',
+            fields: [{ name: 'token', label: 'Access token', secret: true, required: true }],
+            needs_host: true,
+          },
+          connections: [],
+        },
+      ],
+    };
+    const drawn = await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      person: 'admin',
+      answers: answers({
+        'connection.catalog': ok(keyCatalog),
+        'connection.list': ok({ items: [], next_cursor: null }),
+        'connection.connect': (input) =>
+          input.provider === 'keyword_data'
+            ? ok({
+                connection: { ...connection, provider: 'keyword_data', provider_name: 'Keyword data' },
+                consent: null,
+              })
+            : refused('invalid', 'Bad token for Mastodon'),
+      }),
+    });
+
+    await drawn.user.type(page.getByTestId('connect-field-keyword_data-api_key'), 'secret-a');
+    await drawn.user.type(page.getByTestId('connect-host-mastodon'), 'social.example');
+    await drawn.user.type(page.getByTestId('connect-field-mastodon-token'), 'secret-m');
+
+    await drawn.press('Connect Keyword data');
+    await drawn.settle();
+    expect((page.getByTestId('connect-field-keyword_data-api_key') as HTMLInputElement).value).toBe('');
+    expect((page.getByTestId('connect-field-mastodon-token') as HTMLInputElement).value).toBe('secret-m');
+
+    await drawn.press('Continue on your server');
+    await drawn.settle();
+    expect(page.getByText('Bad token for Mastodon')).not.toBeNull();
+    expect((page.getByTestId('connect-field-mastodon-token') as HTMLInputElement).value).toBe('secret-m');
+  });
+
+  it('shows connections.outside, existing.needs, detail.outside, and unavailable note', async () => {
+    await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'connection.catalog': ok({
+          providers: [
+            ...catalog.providers,
+            {
+              ...githubProvider,
+              provider: 'bluesky',
+              name: 'Bluesky',
+              unavailable: 'App not enabled by platform.',
+              connections: [],
+            },
+          ],
+        }),
+        'connection.list': ok(
+          {
+            items: [{ ...connection, state: 'degraded', needs: 'reconnect' }],
+            next_cursor: null,
+          },
+          {
+            outside: [
+              {
+                from: 'GitHub',
+                source: connId,
+                read_at: at,
+                text: 'Token revoked by organization admin.',
+              },
+            ],
+          },
+        ),
+        'standing.get': ok(
+          {
+            ...standing,
+            covers: 'Weekly notes',
+            never_covers: ['First post'],
+            cap_ceiling: null,
+            examples: [
+              {
+                id: fixedId('draft_version', 'ex1'),
+                draft_id: fixedId('draft', 'ex1'),
+                version: 1,
+                title: 'Reply example',
+                language: 'en',
+                body: 'Happy to help!',
+                fields: null,
+                to: null,
+                subject: null,
+                answers: {
+                  what: 'post',
+                  source: 'post-1',
+                  url: null,
+                  record: null,
+                  stars: null,
+                  app_version: null,
+                },
+                checks: [{ check: 'mechanical', stands: 'pass' }],
+                second_reader: null,
+              },
+            ],
+            place_rule: null,
+            runs_alone: null,
+            trips: [],
+            approved_like_it: [],
+            history: [],
+            approver: { rule: 'any_member', members: [] },
+          },
+          {
+            outside: [{ from: 'Bluesky', source: 'post-1', read_at: at, text: 'External post text' }],
+          },
+        ),
+      }),
+    });
+    expect(page.getByTestId('connection-github').textContent).toContain(
+      'Reconnect this provider to resume work.',
+    );
+    expect(page.getByTestId('connection-github').textContent).toContain(
+      'Token revoked by organization admin.',
+    );
+    expect(page.getByTestId('connection-bluesky').textContent).toContain('App not enabled by platform.');
+    expect(page.getByTestId(`standing-${standingId}`).textContent).toContain('External post text');
+    expect(page.getByTestId(`standing-${standingId}`).textContent).toContain('1 of 1 checks passed');
+  });
+
+  it('does not show 0 of N connected or Needs you when connection.list fails, nor 0 accepted when plan.get fails', async () => {
+    await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'connection.list': away,
+        'plan.get': refused('role', 'Plan withheld'),
+      }),
+    });
+    expect(page.queryByText(/0 of 1 connected/)).toBeNull();
+    expect(page.queryByText('Needs you')).toBeNull();
+    expect(page.queryByText(/0 accepted items/)).toBeNull();
+    expect(page.getByText('Plan withheld')).not.toBeNull();
+  });
+
+  it('enrolls runner, gates standing.decline on may_approve, shows vault hint for authenticator, and confirms code_source_set', async () => {
+    const drawn = await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      person: personOf('main', 'admin', signedInJustNow),
+      answers: answers({
+        'standing.list': ok({
+          items: [{ ...standing, may_approve: { allowed: false, why: 'Admins only' } }],
+          next_cursor: null,
+          counts: { proposed: 1, active: 0, paused: 0, ended: 0, declined: 0 },
+          approver: { rule: 'admins', members: [] },
+          choices: null,
+        }),
+      }),
+    });
+    expect(page.getByTestId(`standing-decline-${standingId}`).getAttribute('aria-disabled')).toBe('true');
+
+    await drawn.user.type(page.getByTestId('runner-label'), 'Mac mini');
+    await drawn.press('Make a code');
+    await drawn.settle();
+    expect(page.getByText('ONE-TIME-CODE-123')).not.toBeNull();
+
+    await drawn.press('Authenticator');
+    expect(page.getByText(/write-only authenticator secret/)).not.toBeNull();
+    await drawn.press('Set code source');
+    await drawn.settle();
+    await within(page.getByTestId('confirm')).getByTestId('confirm-yes').click();
+    await drawn.settle();
+    expect(drawn.api.callsOf('account.code_source_set').some((c) => c.confirm === true)).toBe(true);
+  });
+
+  it('handles products refused state without claiming not found', async () => {
+    await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'product.list': refused('role', 'Products denied') }),
+    });
+    expect(page.getByText('Products denied')).not.toBeNull();
+    expect(page.queryByText('This product could not be found.')).toBeNull();
+  });
+
+  it('reconnects degraded connections via connection.reconnect', async () => {
+    const brokenConn: Connection = { ...connection, state: 'lost', needs: 'reconnect' };
+    const drawn = await renderScreen('Onboard5Connect', {
+      params: { product: 'hopsesh' },
+      person: personOf('main', 'admin', signedInJustNow),
+      answers: answers({
+        'connection.list': ok({ items: [brokenConn], next_cursor: null }),
+        'connection.reconnect': ok({ connection: brokenConn, consent: null }),
+      }),
+    });
+    await drawn.user.click(page.getByTestId('reconnect-btn-github'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('connection.reconnect')[0]?.input).toEqual({ connection_id: connId });
   });
 });

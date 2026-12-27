@@ -36,13 +36,17 @@ describe('the configuration', () => {
       cancelUrl: null,
     });
   });
-  it.each(['', 'http://billing.test/cancel', 'javascript:x', 'not-a-url'])(
-    'ignores cancel_url %s that is not https',
-    async (cancel_url) => {
-      answering(JSON.stringify({ api_origin: 'https://api.superseo.test', cancel_url }));
-      expect((await readConfig()).cancelUrl).toBeNull();
-    },
-  );
+  it.each([
+    '',
+    'http://billing.test/cancel',
+    'https://user:pass@billing.test/cancel',
+    'https://user@billing.test/cancel',
+    'javascript:x',
+    'not-a-url',
+  ])('ignores cancel_url %s that is not https or has userinfo', async (cancel_url) => {
+    answering(JSON.stringify({ api_origin: 'https://api.superseo.test', cancel_url }));
+    expect((await readConfig()).cancelUrl).toBeNull();
+  });
   it.each(['<html>', 'null', '{}', '{"api_origin":"javascript:x"}'])('is refused as %s', async (body) => {
     answering(body);
     await expect(readConfig()).rejects.toThrow('address of the API');
@@ -143,6 +147,12 @@ describe('the page', () => {
     expect(document.activeElement?.id).toBe('it');
     document.body.innerHTML = '';
     outside.focusTitle();
+  });
+  it('navigates in the same tab for outside.go', async () => {
+    const assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign });
+    await outside.go('https://sandbox.checkout.codonic.dev/pay/session-1');
+    expect(assign).toHaveBeenCalledWith('https://sandbox.checkout.codonic.dev/pay/session-1');
   });
 });
 

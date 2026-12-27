@@ -1,7 +1,22 @@
 /** Sending plan chart and release card for SequenceDetail. */
+import { FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
+import type { Read } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { ActorName, useStandingName } from '@superseo/screens/records';
-import { Button, Card, Chip, Facts, Link, Note, Row, Stack, Tag, Text, useTheme } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  Chip,
+  Facts,
+  Link,
+  Note,
+  Row,
+  Stack,
+  Tag,
+  Text,
+  useTheme,
+  Waiting,
+} from '@superseo/ui';
 import { Chart } from '@superseo/ui/charts';
 import type {
   SequenceApprovalData,
@@ -14,15 +29,16 @@ const { useGo } = screenHooks('SequenceDetail');
 
 export function SendingPlanCard({
   sequence,
-  preview,
+  previewRead,
   onEdit,
 }: {
   sequence: SequenceDetailData;
-  preview: SequencePreviewData | null;
+  previewRead: Read<SequencePreviewData>;
   onEdit: () => void;
 }) {
   const { t, format } = useWords();
   const { width } = useTheme();
+  const preview = previewRead.state === 'ready' ? previewRead.data : null;
 
   const dayRows =
     sequence.days.length > 0
@@ -93,6 +109,13 @@ export function SendingPlanCard({
       }
     >
       <Stack gap={12}>
+        {previewRead.state === 'refused' && previewRead.refusal !== null ? (
+          <RefusalNote refusal={previewRead.refusal} />
+        ) : previewRead.state === 'failed' && previewRead.fault !== null ? (
+          <FaultNote fault={previewRead.fault} onRetry={previewRead.retry} />
+        ) : (
+          <NotRefreshed read={previewRead} />
+        )}
         {preview && preview.problems.length > 0 && sequence.state === 'draft' ? (
           <Note title={t('sequenceDetail.plan.problem')} state="watch">
             <Stack gap={4}>
@@ -158,19 +181,22 @@ export function SendingPlanCard({
 
 export function ReleaseCard({
   sequence,
-  preview,
-  approval,
-  standing,
+  previewRead,
+  approvalRead,
+  standingRead,
 }: {
   sequence: SequenceDetailData;
-  preview: SequencePreviewData | null;
-  approval: SequenceApprovalData | null;
-  standing: SequenceStandingData | null;
+  previewRead: Read<SequencePreviewData>;
+  approvalRead: Read<SequenceApprovalData>;
+  standingRead: Read<SequenceStandingData>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const standingName = useStandingName();
   const release = sequence.release;
+  const preview = previewRead.state === 'ready' ? previewRead.data : null;
+  const approval = approvalRead.state === 'ready' ? approvalRead.data : null;
+  const standing = standingRead.state === 'ready' ? standingRead.data : null;
 
   const isStanding = release?.kind === 'standing' && release.standing_approval !== null;
   const title = !release
@@ -215,6 +241,15 @@ export function ReleaseCard({
     >
       {!release ? (
         <Stack gap={12}>
+          {previewRead.state === 'loading' ? (
+            <Waiting label={t('sequenceDetail.release.title_draft')} />
+          ) : previewRead.state === 'refused' && previewRead.refusal !== null ? (
+            <RefusalNote refusal={previewRead.refusal} />
+          ) : previewRead.state === 'failed' && previewRead.fault !== null ? (
+            <FaultNote fault={previewRead.fault} onRetry={previewRead.retry} />
+          ) : (
+            <NotRefreshed read={previewRead} />
+          )}
           <Text size="small" tone="dim">
             {t('sequenceDetail.release.draft_note')}
           </Text>
@@ -237,6 +272,15 @@ export function ReleaseCard({
         </Stack>
       ) : isStanding && release.standing_approval ? (
         <Stack gap={12}>
+          {standingRead.state === 'loading' ? (
+            <Waiting label={t('sequenceDetail.release.standing_label')} />
+          ) : standingRead.state === 'refused' && standingRead.refusal !== null ? (
+            <RefusalNote refusal={standingRead.refusal} />
+          ) : standingRead.state === 'failed' && standingRead.fault !== null ? (
+            <FaultNote fault={standingRead.fault} onRetry={standingRead.retry} />
+          ) : (
+            <NotRefreshed read={standingRead} />
+          )}
           <Row wrap gap={8}>
             <Chip state="sea">{t('sequenceDetail.release.standing_label')}</Chip>
             <Tag>
@@ -320,6 +364,15 @@ export function ReleaseCard({
         </Stack>
       ) : (
         <Stack gap={12}>
+          {approvalRead.state === 'loading' ? (
+            <Waiting label={t('sequenceDetail.release.title_waiting')} />
+          ) : approvalRead.state === 'refused' && approvalRead.refusal !== null ? (
+            <RefusalNote refusal={approvalRead.refusal} />
+          ) : approvalRead.state === 'failed' && approvalRead.fault !== null ? (
+            <FaultNote fault={approvalRead.fault} onRetry={approvalRead.retry} />
+          ) : (
+            <NotRefreshed read={approvalRead} />
+          )}
           {release.approved ? (
             <Stack gap={2}>
               <Text size="body" weight={600}>

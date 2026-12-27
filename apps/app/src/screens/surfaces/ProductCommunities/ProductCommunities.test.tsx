@@ -1,5 +1,6 @@
 import { accountSchema } from '@superseo/api-contract/ops/main/account';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
+import { standingApprovalSchema } from '@superseo/api-contract/ops/main/standing';
 import { opportunityRowSchema, venueRowSchema } from '@superseo/api-contract/ops/main/venue';
 import { type Answers, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
 import { cleanup, fireEvent, screen as page, waitFor } from '@testing-library/react';
@@ -187,8 +188,134 @@ describe('ProductCommunities', () => {
       answers: baseAnswers,
     });
     const before = live.api.callsOf('venue.list').length;
-    live.event('venue.verified', { kind: 'venues', id: venueId });
+    await live.event('venue.verified', { kind: 'venues', id: venueId });
     await waitFor(() => expect(live.api.callsOf('venue.list').length).toBeGreaterThan(before));
-    void oppId;
+    await live.settle();
+  });
+
+  it('surfaces paused standing approval distinctly, shows truncated KPIs, and preserves product filter on opportunity link', async () => {
+    const pausedStandingId = fixedId('standing', 'paused1');
+    await renderScreen('ProductCommunities', {
+      address: '/p/hopsesh/communities',
+      answers: {
+        ...baseAnswers,
+        'standing.list': ok(
+          sample('standing.list', {
+            items: [
+              record(standingApprovalSchema, {
+                id: pausedStandingId,
+                venue_id: venueId,
+                product_id: hopseshId,
+                state: 'paused',
+                paused: {
+                  at: '2027-01-11T09:00:00.000Z',
+                  by: null,
+                  reason: null,
+                  trip: 'account_warning',
+                  says: 'Account warned',
+                  record: null,
+                  resume_refused_while: null,
+                  rule_read_at: null,
+                },
+                ends_at: '2027-02-01T09:00:00.000Z',
+              }),
+            ],
+            next_cursor: null,
+            choices: null,
+          }),
+        ),
+        'venue.opportunity_list': ok(
+          sample('venue.opportunity_list', {
+            items: [
+              record(opportunityRowSchema, {
+                id: oppId,
+                product: { id: hopseshId, name: 'hopsesh' },
+                venue: { id: venueId, name: 'Hacker News', network: 'hacker_news', community: null },
+                fit: 88,
+                route: 'by_hand',
+                text_tier: 'brief_only',
+              }),
+            ],
+            next_cursor: 'cur-2',
+            has_source: true,
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText('Paused (account warning)')).toBeTruthy();
+    expect(page.queryByText(/By itself · ends/)).toBeNull();
+    expect(page.getByText('1+')).toBeTruthy();
+    expect(page.getByText('showing 1')).toBeTruthy();
+    const oppLink =
+      page.getByTestId(`opportunity-${oppId}`).querySelector('a') ?? page.getByTestId(`opportunity-${oppId}`);
+    expect(oppLink.getAttribute('href') ?? '').toContain('product=hopsesh');
+  });
+
+  it('gates Member and Viewer roles properly on override and write buttons', async () => {
+    await renderScreen('ProductCommunities', {
+      address: '/p/hopsesh/communities',
+      person: 'member',
+      answers: baseAnswers,
+    });
+    expect((await page.findByTestId(`override-${venueId}`)).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('Needs an admin').length).toBeGreaterThan(0);
+    expect(page.getByTestId(`manage-${venueId}`).getAttribute('aria-disabled')).not.toBe('true');
+    cleanup();
+
+    await renderScreen('ProductCommunities', {
+      address: '/p/hopsesh/communities',
+      person: 'viewer',
+      answers: baseAnswers,
+    });
+    expect((await page.findByTestId(`manage-${venueId}`)).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId(`override-${venueId}`).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
+    expect(page.getAllByText('Needs an admin').length).toBeGreaterThan(0);
+  });
+
+  it('validates TieDialog closing reason, OverrideDialog unchanged/invalid pacing, and navigates after standing.propose', async () => {
+    const newStandingId = fixedId('standing', 'comm1');
+    const drawn = await renderScreen('ProductCommunities', {
+      address: '/p/hopsesh/communities',
+      person: 'admin',
+      answers: {
+        ...baseAnswers,
+        'standing.propose': ok(
+          sample('standing.propose', {
+            standing_approval: record(standingApprovalSchema, { id: newStandingId, state: 'proposed' }),
+            is_new: true,
+            examples_missing: 0,
+            examples_started: 0,
+          }),
+        ),
+      },
+    });
+    // OverrideDialog: Save disabled when unchanged
+    fireEvent.click(await page.findByTestId(`override-${venueId}`));
+    expect((await page.findByTestId('override-save')).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(page.getByTestId('override-per-day'), { target: { value: '0' } });
+    expect(page.getByTestId('override-save').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByText('Enter a whole number of at least 1.')).toBeTruthy();
+    fireEvent.click(page.getByTestId('override-cancel'));
+
+    // TieDialog: closing requires state_reason >= 3 chars
+    fireEvent.click(page.getByTestId(`manage-${venueId}`));
+    const reasonBox = await page.findByTestId('tie-reason');
+    // Select closed
+    const stateSelect = page.getByTestId('tie-state').querySelector('select');
+    if (stateSelect === null) throw new Error('Expected tie-state select');
+    await drawn.user.selectOptions(stateSelect, 'closed');
+    await waitFor(() => expect(page.getByTestId('tie-save').getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.change(reasonBox, { target: { value: 'Rules forbid makers' } });
+    await waitFor(() => expect(page.getByTestId('tie-save').getAttribute('aria-disabled')).not.toBe('true'));
+    fireEvent.click(page.getByTestId('tie-cancel'));
+
+    // ProposeStandingDialog navigates to StandingApprovalDetail
+    fireEvent.click(page.getByTestId(`propose-${venueId}`));
+    fireEvent.change(await page.findByTestId('propose-reason'), {
+      target: { value: 'Well known community with clear guidelines.' },
+    });
+    fireEvent.click(page.getByTestId('propose-send'));
+    await waitFor(() => expect(drawn.address()).toBe(`/standing/${newStandingId}`));
   });
 });

@@ -205,6 +205,7 @@ export async function productHosts(trx: Trx, orgId: string, productId: string | 
     .select(['url', 'repository'])
     .where('org_id', '=', orgId)
     .where('product_id', '=', productId)
+    .where('removed_at', 'is', null)
     .execute();
   const hosts = rows.flatMap(({ url }) => (url === null ? [] : (hostOf(url) ?? [])));
   // A repository is given as owner/name, and is read from GitHub.

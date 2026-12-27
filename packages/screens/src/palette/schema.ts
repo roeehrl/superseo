@@ -13,7 +13,12 @@ export type FieldPlan =
   | { readonly kind: 'moment' }
   | { readonly kind: 'fixed'; readonly value: unknown }
   | { readonly kind: 'choice'; readonly values: readonly string[] }
-  | { readonly kind: 'list'; readonly item: FieldPlan }
+  | {
+      readonly kind: 'list';
+      readonly item: FieldPlan;
+      readonly minItems?: number;
+      readonly maxItems?: number;
+    }
   | { readonly kind: 'group'; readonly fields: readonly NamedPlan[] }
   | { readonly kind: 'pairs'; readonly names: readonly string[] | null; readonly value: FieldPlan }
   | {
@@ -113,8 +118,20 @@ export function planOf(schema: JsonSchema): FieldPlan {
       return { kind: 'number' };
     case 'boolean':
       return { kind: 'yes_no' };
-    case 'array':
-      return { kind: 'list', item: itemOf(schema) };
+    case 'array': {
+      const tupleLength =
+        (schema.items === undefined || schema.items === false) && (schema.prefixItems?.length ?? 0) > 0
+          ? schema.prefixItems?.length
+          : undefined;
+      const minItems = schema.minItems ?? tupleLength;
+      const maxItems = schema.maxItems ?? tupleLength;
+      return {
+        kind: 'list',
+        item: itemOf(schema),
+        ...(minItems === undefined ? {} : { minItems }),
+        ...(maxItems === undefined ? {} : { maxItems }),
+      };
+    }
     case 'object': {
       const { properties, additionalProperties: more } = schema;
       if (properties === undefined || Object.keys(properties).length === 0) {

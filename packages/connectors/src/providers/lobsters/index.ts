@@ -55,7 +55,7 @@ const storySchema = z.object({
   short_id: z.string().min(1),
   created_at: moment,
   title: z.string(),
-  url: z.string(),
+  url: z.string().nullable(),
   score: z.number(),
   comment_count: z.number(),
   description: z.string(),
@@ -92,7 +92,12 @@ function ofStory(story: Story): Conversation {
     replies: story.comment_count,
     score: story.score,
     tags: story.tags,
-    links: [...new Set([...(story.url === '' ? [] : [story.url]), ...linksIn(story.description)])],
+    links: [
+      ...new Set([
+        ...(story.url === null || story.url === '' ? [] : [story.url]),
+        ...linksIn(story.description),
+      ]),
+    ],
   };
 }
 

@@ -1,6 +1,7 @@
 /** Account detail drawer: update, sign in, standing check/report, pause/resume/remove, D62 code source. */
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
 import { ActorName } from '@superseo/screens/records';
@@ -10,6 +11,7 @@ import {
   Chip,
   Col,
   Drawer,
+  Empty,
   Facts,
   Field,
   Input,
@@ -28,6 +30,7 @@ import {
   accountRefresh,
   codeSourceOptions,
   codeSourceWords,
+  handoffReasonWords,
   type RunnerRow,
   runsOnOptions,
   runsOnWords,
@@ -35,10 +38,9 @@ import {
   seenWords,
   sessionColor,
   standingColor,
-  type VaultEntry,
 } from './shared.ts';
 
-const { useRead, useAct, useForm, useGo, useParams } = screenHooks('Accounts');
+const { useRead, useReadPages, useAct, useForm, useGo, useParams } = screenHooks('Accounts');
 
 export function useAccountRemoval() {
   const { t } = useWords();
@@ -51,9 +53,17 @@ export function useAccountRemoval() {
 }
 export type AccountRemoval = ReturnType<typeof useAccountRemoval>;
 
+const orgOwnerValue = '__org__';
+
 function UpdateForm({ detail }: { detail: AccountFull }) {
   const { t } = useWords();
   const { words } = useEngine();
+  const members = useReadPages(
+    'member.list',
+    { include_removed: false, limit: 100 },
+    { events: [], idOf: (row) => row.membership_id },
+  );
+  useEveryPage(members);
   const source = {
     label: detail.label,
     note: detail.note,
@@ -69,6 +79,14 @@ function UpdateForm({ detail }: { detail: AccountFull }) {
   const note = form.field('note');
   const ownerId = form.field('owner_id');
   const runsOn = form.field('runs_on');
+  const ownerValue = ownerId.value ?? null;
+  const ownerOptions = [
+    { value: orgOwnerValue, label: t('accounts.accounts.owner_org') },
+    ...members.items.map((member) => ({ value: member.membership_id, label: member.name })),
+    ...(ownerValue !== null && !members.items.some((m) => m.membership_id === ownerValue)
+      ? [{ value: ownerValue, label: detail.owner?.name ?? ownerValue }]
+      : []),
+  ];
   return (
     <Card title={t('accounts.account.facts')} level={3}>
       <Col gap={12}>
@@ -98,10 +116,11 @@ function UpdateForm({ detail }: { detail: AccountFull }) {
           hint={t('accounts.account.owner_hint')}
           error={ownerId.error}
         >
-          <Input
-            value={ownerId.value ?? ''}
-            onChange={(next) => ownerId.onChange(next.trim() === '' ? null : next.trim())}
-            mono
+          <Select
+            options={ownerOptions}
+            value={ownerId.value ?? orgOwnerValue}
+            onChange={(next) => ownerId.onChange(next === orgOwnerValue ? null : next)}
+            closeLabel={words('answer.close')}
             anchor="account-owner"
           />
         </Field>
@@ -132,12 +151,10 @@ function CodeSourceCard({
 }) {
   const { t, format } = useWords();
   const [choice, setChoice] = useState<AccountFull['code_source']>(detail.code_source);
-  const [editing, setEditing] = useState(false);
   const act = useAct('account.code_source_set', {
     refresh: accountRefresh,
-    onDone: () => setEditing(false),
   });
-  useHold('dialog', editing);
+  useHold('dirty', choice !== detail.code_source);
   const missingOf = (value: AccountFull['code_source']): string | null => {
     if ((value === 'authenticator' || value === 'both') && !hasTotpSeed)
       return t('accounts.account.code_source_authenticator_missing');
@@ -165,10 +182,7 @@ function CodeSourceCard({
                   disabled={missing !== null}
                   reason={missing ?? undefined}
                   anchor={`code-source-${value}`}
-                  onPress={() => {
-                    setChoice(value);
-                    setEditing(true);
-                  }}
+                  onPress={() => setChoice(value)}
                 />
               </Col>
             );
@@ -205,7 +219,7 @@ function CodeSourceCard({
               <Chip state="sea">{t('accounts.account.codes_mail', { count: codes.from_mailbox })}</Chip>
               {codes.handoffs.map(({ reason, count }) => (
                 <Chip key={reason} state="magenta">
-                  {`${reason}: ${format.number(count)}`}
+                  {`${t(handoffReasonWords[reason])}: ${format.number(count)}`}
                 </Chip>
               ))}
             </Row>
@@ -308,12 +322,12 @@ function SignInCard({ detail, runners }: { detail: AccountFull; runners: readonl
 function OpenedAccount({
   detail,
   runners,
-  vaultEntries,
+  hasTotpSeed,
   removal,
 }: {
   detail: AccountFull;
   runners: readonly RunnerRow[];
-  vaultEntries: readonly VaultEntry[];
+  hasTotpSeed: boolean;
   removal: AccountRemoval;
 }) {
   const { t, format, locale } = useWords();
@@ -321,10 +335,7 @@ function OpenedAccount({
   const check = useAct('account.standing_check', { refresh: accountRefresh });
   const pause = useAct('account.pause', { refresh: accountRefresh });
   const resume = useAct('account.resume', { refresh: accountRefresh });
-  const hasTotpSeed = vaultEntries.some(
-    (entry) => entry.account_id === detail.id && entry.kind === 'totp_seed',
-  );
-  // A mailbox connection is not separately listed on this screen; allow mailbox_rule when already chosen or let the server validate.
+  // asks_operations: Accounts has no outreach.mailbox_list op in screens.ts or has_mailbox on account.get yet.
   const hasMailbox = true;
   const input = { account_id: detail.id };
   return (
@@ -413,11 +424,7 @@ function OpenedAccount({
       <ReportCard detail={detail} />
       <Card title={t('accounts.account.sessions')} level={3} body="flush">
         {detail.sessions.length === 0 ? (
-          <Col gap={8}>
-            <Text size="small" tone="faint">
-              {t('accounts.account.sessions_empty')}
-            </Text>
-          </Col>
+          <Empty icon="eye">{t('accounts.account.sessions_empty')}</Empty>
         ) : (
           <List label={t('accounts.account.sessions')}>
             {detail.sessions.map((session, index) => (
@@ -443,9 +450,7 @@ function OpenedAccount({
       </Card>
       <Card title={t('accounts.account.history')} level={3} body="flush">
         {detail.history.length === 0 ? (
-          <Text size="small" tone="faint">
-            {t('accounts.account.history_empty')}
-          </Text>
+          <Empty icon="list">{t('accounts.account.history_empty')}</Empty>
         ) : (
           <List label={t('accounts.account.history')}>
             {detail.history.map((entry, index) => (
@@ -472,13 +477,11 @@ function OpenedAccount({
 export function AccountDrawer({
   id,
   runners,
-  vaultEntries,
   removal,
   onClose,
 }: {
   id: string;
   runners: readonly RunnerRow[];
-  vaultEntries: readonly VaultEntry[];
   removal: AccountRemoval;
   onClose: () => void;
 }) {
@@ -489,6 +492,15 @@ export function AccountDrawer({
     { account_id: id },
     { events: ['session.*', 'handoff.*', 'browser.code_entered'] },
   );
+  // Account-scoped lookup avoids truncating TOTP seed checks at the first 100 org vault entries.
+  const totpRead = useRead(
+    'browser.vault_list',
+    { account_id: id, kind: 'totp_seed', limit: 1 },
+    { events: [] },
+  );
+  const hasTotpSeed =
+    totpRead.state === 'ready' &&
+    totpRead.data.items.some((entry) => entry.account_id === id && entry.kind === 'totp_seed');
   const isGone = read.state === 'refused' && read.refusal.reason === 'not_found';
   return (
     <Drawer
@@ -504,7 +516,7 @@ export function AccountDrawer({
       ) : (
         <Reading read={read}>
           {(detail) => (
-            <OpenedAccount detail={detail} runners={runners} vaultEntries={vaultEntries} removal={removal} />
+            <OpenedAccount detail={detail} runners={runners} hasTotpSeed={hasTotpSeed} removal={removal} />
           )}
         </Reading>
       )}

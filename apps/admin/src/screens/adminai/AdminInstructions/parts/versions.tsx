@@ -1,8 +1,8 @@
 /** Version history timeline and rollback modal for AdminInstructions. */
 import { ActButton } from '@superseo/screens/answer';
 import { useRole } from '@superseo/screens/data';
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Field, Modal, Row, Stack, Text, Textarea, Timeline } from '@superseo/ui';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { Button, Card, Chip, Field, Modal, Note, Row, Stack, Text, Textarea, Timeline } from '@superseo/ui';
 import { useState } from 'react';
 import {
   type InstructionLayer,
@@ -31,17 +31,23 @@ export function VersionsCard({
   const [, setParams] = useParams();
   const [rollbackOpen, setRollbackOpen] = useState(false);
   const [rollbackReason, setRollbackReason] = useState('');
+  const [rolledBackTo, setRolledBackTo] = useState<number | null>(null);
+
+  useHold('dialog', rollbackOpen);
+  useHold('dirty', rollbackOpen && rollbackReason.trim().length > 0);
 
   const rollbackLayer = useAct('instruction.rollback', {
     refresh: ['instruction.list', 'instruction.get'],
-    onDone: () => {
+    onDone: (res) => {
+      setRolledBackTo(res.version.version);
       setRollbackOpen(false);
       setRollbackReason('');
     },
   });
   const rollbackPlaybook = useAct('playbook.rollback', {
     refresh: ['playbook.list', 'playbook.get'],
-    onDone: () => {
+    onDone: (res) => {
+      setRolledBackTo(res.version.version);
       setRollbackOpen(false);
       setRollbackReason('');
     },
@@ -97,46 +103,60 @@ export function VersionsCard({
         />
       }
     >
-      {versions.length === 0 ? (
-        <Text size="small" tone="faint">
-          {t('adminInstructions.versions.empty')}
-        </Text>
-      ) : (
-        <Timeline
-          label={t('adminInstructions.versions.title')}
-          items={versions.map((v) => {
-            const tone = stateTone(v.state);
-            const common = {
-              key: String(v.version),
-              when: `${format.date(v.createdAt)} · ${v.savedBy === null ? t('adminInstructions.versions.seeded') : t('adminInstructions.versions.by', { name: v.savedBy })}`,
-              title: `v${v.version}`,
-              detail: (
-                <Stack gap={4}>
-                  <Text size="small" tone="dim">
-                    {v.note}
-                  </Text>
-                  <Row gap={8}>
-                    <Button
-                      label={t('adminInstructions.versions.open', { version: v.version })}
-                      size="small"
-                      kind={selectedVersion === v.version ? 'ink' : 'ghost'}
-                      onPress={() => setParams({ version: v.version })}
-                    />
-                    {selectedVersion === v.version ? <Chip state="plain">{v.stateLabel}</Chip> : null}
-                  </Row>
-                </Stack>
-              ),
-            };
-            return tone === 'plain' ? common : { ...common, state: tone, stateLabel: v.stateLabel };
-          })}
-        />
-      )}
+      <Stack gap={12}>
+        {rolledBackTo === null ? null : (
+          <Note
+            state="fair"
+            told
+            anchor="rollback-done-banner"
+            title={t('adminInstructions.versions.rollback_done', { version: rolledBackTo })}
+          />
+        )}
+
+        {versions.length === 0 ? (
+          <Text size="small" tone="faint">
+            {t('adminInstructions.versions.empty')}
+          </Text>
+        ) : (
+          <Timeline
+            label={t('adminInstructions.versions.title')}
+            items={versions.map((v) => {
+              const tone = stateTone(v.state);
+              const common = {
+                key: String(v.version),
+                when: `${format.date(v.createdAt)} · ${v.savedBy === null ? t('adminInstructions.versions.seeded') : t('adminInstructions.versions.by', { name: v.savedBy })}`,
+                title: `v${v.version}`,
+                detail: (
+                  <Stack gap={4}>
+                    <Text size="small" tone="dim">
+                      {v.note}
+                    </Text>
+                    <Row gap={8}>
+                      <Button
+                        label={t('adminInstructions.versions.open', { version: v.version })}
+                        size="small"
+                        kind={selectedVersion === v.version ? 'ink' : 'ghost'}
+                        onPress={() => setParams({ version: v.version })}
+                      />
+                      {selectedVersion === v.version ? <Chip state="plain">{v.stateLabel}</Chip> : null}
+                    </Row>
+                  </Stack>
+                ),
+              };
+              return tone === 'plain' ? common : { ...common, state: tone, stateLabel: v.stateLabel };
+            })}
+          />
+        )}
+      </Stack>
 
       <Modal
         open={rollbackOpen}
         title={t('adminInstructions.versions.rollback_title')}
         closeLabel={words('answer.close')}
-        onClose={() => setRollbackOpen(false)}
+        onClose={() => {
+          setRollbackOpen(false);
+          setRollbackReason('');
+        }}
         anchor="rollback-modal"
       >
         <Stack gap={12}>
@@ -156,7 +176,6 @@ export function VersionsCard({
               reason={
                 rollbackReason.trim().length < 3 ? t('adminInstructions.versions.rollback_reason') : undefined
               }
-              done={t('adminInstructions.versions.rollback_done', { version: layer.live_version ?? 1 })}
             />
           ) : null}
           {kind === 'playbook' && playbook !== undefined ? (
@@ -169,7 +188,6 @@ export function VersionsCard({
               reason={
                 rollbackReason.trim().length < 3 ? t('adminInstructions.versions.rollback_reason') : undefined
               }
-              done={t('adminInstructions.versions.rollback_done', { version: playbook.live_version ?? 1 })}
             />
           ) : null}
         </Stack>

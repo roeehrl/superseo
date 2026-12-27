@@ -22,10 +22,12 @@ export function CostTodayCard({
   budgetRead,
   ledgerRead,
   runsRead,
+  dayStartedAt,
 }: {
   budgetRead: Read<DataOf<'main', 'budget.get'>>;
   ledgerRead: Read<DataOf<'main', 'budget.ledger'>>;
   runsRead: Read<DataOf<'main', 'run.list'>>;
+  dayStartedAt: string | null;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -81,7 +83,12 @@ export function CostTodayCard({
             };
           });
 
-          const runs = runsRead.state === 'ready' ? runsRead.data.items : [];
+          const allRuns = runsRead.state === 'ready' ? runsRead.data.items : [];
+          const runs =
+            dayStartedAt === null
+              ? []
+              : allRuns.filter((r) => (r.started_at ?? r.created_at) >= dayStartedAt);
+          const isCapped = runsRead.state === 'ready' && runsRead.data.next_cursor !== null;
           const mostExpensive = runs.reduce<(typeof runs)[number] | null>(
             (best, one) =>
               best === null || one.cost_with_subagents_micros > best.cost_with_subagents_micros ? one : best,
@@ -106,6 +113,11 @@ export function CostTodayCard({
                 />
               )}
               <Rule />
+              {isCapped ? (
+                <Text size="small" tone="faint">
+                  {t('agents.cost.capped_note')}
+                </Text>
+              ) : null}
               <Facts
                 items={[
                   ...(orgDayBudget !== undefined

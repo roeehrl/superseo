@@ -1,15 +1,16 @@
 /** The main placements table, standing-released list, and tagged links overview. */
+import { standingKindWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { RouteMark } from '@superseo/screens/records';
 import { Button, Card, Chip, Col, Empty, Row, Stack, Table, Tag, Text } from '@superseo/ui';
 import {
-  type LinkItem,
   type LinkStatsItem,
   linkFormWords,
   type Placement,
   releasedWords,
+  routeWords,
   stateTones,
   stateWords,
   verifiedWords,
@@ -100,7 +101,7 @@ export function PlacementsTable({
                 key: 'route',
                 head: t('placements.table.col.route'),
                 share: 1.2,
-                text: (row) => row.route,
+                text: (row) => t(routeWords[row.route]),
                 cell: (row) => <RouteMark route={row.route} />,
               },
               {
@@ -184,7 +185,7 @@ export function StandingPlacementsCard({
   list: ReadPages<DataOf<'main', 'placement.list'>>;
   onSelect: (id: string) => void;
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const count = list.beside?.summary?.total ?? list.items.length;
 
@@ -212,7 +213,7 @@ export function StandingPlacementsCard({
             label={t('placements.standing.title')}
             rows={items}
             keyOf={(row) => row.id}
-            anchorOf={(row) => `placement-${row.id}`}
+            anchorOf={(row) => `standing-placement-${row.id}`}
             onOpen={(row) => onSelect(row.id)}
             minWidth={760}
             columns={[
@@ -246,11 +247,14 @@ export function StandingPlacementsCard({
                 key: 'under',
                 head: t('placements.standing.col.under'),
                 share: 1.4,
-                text: (row) => t(releasedWords[row.released.how]),
+                text: (row) =>
+                  row.released.standing_approval !== null
+                    ? standingKindWord(locale, row.released.standing_approval.kind)
+                    : t(releasedWords[row.released.how]),
                 cell: (row) =>
                   row.released.standing_approval !== null ? (
                     <Button
-                      label={t('placements.detail.open_standing')}
+                      label={standingKindWord(locale, row.released.standing_approval.kind)}
                       size="small"
                       kind="ghost"
                       href={go.to('StandingApprovalDetail', {
@@ -269,18 +273,32 @@ export function StandingPlacementsCard({
   );
 }
 
-export function LinksOverviewCard({
-  links,
-  stats,
+function MetricCountCell({
+  count,
 }: {
-  links: ReadPages<DataOf<'main', 'link.list'>>;
-  stats: ReadPages<DataOf<'main', 'link.stats'>>;
+  count: LinkStatsItem['clicks'] | LinkStatsItem['visits'] | LinkStatsItem['installs'];
 }) {
+  const { t, format } = useWords();
+  if (count === null) return t('placements.clicks.unavailable');
+  if (count.value !== null) return format.number(count.value);
+  return (
+    <Text size="small" tone="faint">
+      {count.why_none === null ? t('placements.clicks.unavailable') : t(whyNoCountWords[count.why_none])}
+    </Text>
+  );
+}
+
+const metricCountText = (
+  count: LinkStatsItem['clicks'] | LinkStatsItem['visits'] | LinkStatsItem['installs'],
+  format: ReturnType<typeof useWords>['format'],
+  t: ReturnType<typeof useWords>['t'],
+) => (count?.value != null ? format.number(count.value) : t('placements.clicks.unavailable'));
+
+export function LinksOverviewCard({ stats }: { stats: ReadPages<DataOf<'main', 'link.stats'>> }) {
   const { t, format } = useWords();
   const retire = useAct('link.retire', {
     refresh: ['link.list', 'link.stats', 'link.get', 'placement.get', 'placement.list'],
   });
-  const statsById = new Map<string, LinkStatsItem>(stats.items.map((item) => [item.link.id, item]));
 
   return (
     <Card
@@ -298,74 +316,72 @@ export function LinksOverviewCard({
     >
       <Stack gap={8}>
         <ActAnswer act={retire} label={t('placements.link.retire')} done={t('placements.link.retire_done')} />
-        <ListReading read={links} empty={<Empty icon="link">{t('placements.link.all_empty')}</Empty>}>
+        <ListReading read={stats} empty={<Empty icon="link">{t('placements.link.all_empty')}</Empty>}>
           {(items) => (
-            <Table<LinkItem>
+            <Table<LinkStatsItem>
               label={t('placements.link.all_title')}
               rows={items}
-              keyOf={(row) => row.id}
-              minWidth={760}
+              keyOf={(row) => row.link.id}
+              minWidth={900}
               columns={[
                 {
                   key: 'tag',
                   head: t('placements.link.all_col.tag'),
                   share: 1,
-                  text: (row) => row.tag,
-                  cell: (row) => <Tag>{row.tag}</Tag>,
+                  text: (row) => row.link.tag,
+                  cell: (row) => <Tag>{row.link.tag}</Tag>,
                 },
                 {
                   key: 'form',
                   head: t('placements.link.all_col.form'),
                   share: 1,
-                  cell: (row) => t(linkFormWords[row.form]),
+                  cell: (row) => t(linkFormWords[row.link.form]),
                 },
                 {
                   key: 'url',
                   head: t('placements.link.all_col.url'),
-                  share: 2.2,
+                  share: 2,
                   cell: (row) => (
                     <Text size="small" face="mono">
-                      {row.url}
+                      {row.link.url}
                     </Text>
                   ),
                 },
                 {
-                  key: 'visits',
-                  head: t('placements.clicks.visits'),
+                  key: 'clicks',
+                  head: t('placements.clicks.short_clicks'),
                   share: 1,
                   numeric: true,
-                  text: (row) => {
-                    const entry = statsById.get(row.id);
-                    const count = entry?.clicks ?? entry?.visits ?? entry?.installs ?? null;
-                    return count?.value != null
-                      ? format.number(count.value)
-                      : t('placements.clicks.unavailable');
-                  },
-                  cell: (row) => {
-                    const entry = statsById.get(row.id);
-                    const count = entry?.clicks ?? entry?.visits ?? entry?.installs ?? null;
-                    if (count === null) return t('placements.clicks.unavailable');
-                    if (count.value !== null) return format.number(count.value);
-                    return (
-                      <Text size="small" tone="faint">
-                        {count.why_none === null
-                          ? t('placements.clicks.unavailable')
-                          : t(whyNoCountWords[count.why_none])}
-                      </Text>
-                    );
-                  },
+                  text: (row) => metricCountText(row.clicks, format, t),
+                  cell: (row) => <MetricCountCell count={row.clicks} />,
+                },
+                {
+                  key: 'visits',
+                  head: t('placements.clicks.visits'),
+                  share: 0.9,
+                  numeric: true,
+                  text: (row) => metricCountText(row.visits, format, t),
+                  cell: (row) => <MetricCountCell count={row.visits} />,
+                },
+                {
+                  key: 'installs',
+                  head: t('placements.clicks.installs'),
+                  share: 0.9,
+                  numeric: true,
+                  text: (row) => metricCountText(row.installs, format, t),
+                  cell: (row) => <MetricCountCell count={row.installs} />,
                 },
                 {
                   key: 'state',
                   head: t('placements.link.all_col.state'),
                   share: 0.9,
                   text: (row) =>
-                    row.retired === null
+                    row.link.retired === null
                       ? t('placements.link.state.active')
                       : t('placements.link.state.retired'),
                   cell: (row) => (
-                    <Chip state={row.retired === null ? 'fair' : 'plain'}>
-                      {row.retired === null
+                    <Chip state={row.link.retired === null ? 'fair' : 'plain'}>
+                      {row.link.retired === null
                         ? t('placements.link.state.active')
                         : t('placements.link.state.retired')}
                     </Chip>
@@ -373,18 +389,18 @@ export function LinksOverviewCard({
                 },
                 {
                   key: 'actions',
-                  head: t('placements.link.all_col.state'),
+                  head: t('placements.link.all_col.actions'),
                   quiet: true,
                   share: 1.2,
                   cell: (row) =>
-                    row.form === 'short' && row.retired === null ? (
+                    row.link.form === 'short' && row.link.retired === null ? (
                       <ActButton
                         act={retire}
-                        input={{ link_id: row.id }}
+                        input={{ link_id: row.link.id }}
                         label={t('placements.link.retire')}
                         size="small"
                         kind="danger"
-                        anchor={`retire-link-${row.id}`}
+                        anchor={`retire-link-${row.link.id}`}
                         elsewhere
                       />
                     ) : null,

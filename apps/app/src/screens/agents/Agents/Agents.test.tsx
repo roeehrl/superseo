@@ -11,7 +11,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
+import { act, fireEvent, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -490,9 +490,149 @@ describe('Agents', () => {
     failed.unmount();
 
     const offline = await renderScreen('Agents', { answers });
-    offline.platform.setOnline(false);
+    await act(async () => {
+      offline.platform.setOnline(false);
+    });
     await offline.settle();
     expect(page.getByTestId('pause-all-agents').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('resumes all agents and refreshes agent.get', async () => {
+    const drawn = await renderScreen('Agents', {
+      params: { agent: mrfixAgentId },
+      person: 'admin',
+      answers: {
+        ...answers,
+        'org.get': ok({
+          org_id: codonic,
+          name: 'Codonic',
+          plan: 'team',
+          time_zone: 'UTC',
+          default_language: 'en',
+          other_languages: [],
+          created_at: '2026-12-01T00:00:00.000Z',
+          pauses: {
+            agents: { is_on: true, changed_by: null, changed_at: at },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+          platform_stops: [],
+        }),
+      },
+    });
+    const detailBefore = drawn.api.callsOf('agent.get').length;
+    await drawn.user.click(page.getByTestId('resume-all-agents'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.agents_resume').length).toBe(1);
+    expect(drawn.api.callsOf('agent.get').length).toBeGreaterThan(detailBefore);
+  });
+
+  it('saves custom subagent type with updated result_schema on first click and validates JSON', async () => {
+    const drawn = await renderScreen('Agents', {
+      person: 'admin',
+      answers,
+    });
+    await drawn.user.click(page.getByTestId('new-agent-type'));
+    await drawn.settle();
+    await drawn.user.type(page.getByTestId('type-name'), 'Schema checker');
+    await drawn.user.type(page.getByTestId('type-instructions'), 'Return ok when valid.');
+    const schemaInput = page.getByTestId('type-result-schema');
+    fireEvent.change(schemaInput, { target: { value: 'not json' } });
+    await drawn.settle();
+    await drawn.user.click(page.getByTestId('type-form-save'));
+    await drawn.settle();
+    expect(page.getByText('Enter a valid JSON object for the result schema.')).not.toBeNull();
+    expect(drawn.api.callsOf('agent.type_save').length).toBe(0);
+
+    fireEvent.change(schemaInput, { target: { value: '{"type":"object","required":["ok"]}' } });
+    await drawn.settle();
+    await drawn.user.click(page.getByTestId('type-form-save'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('agent.type_save')).toMatchObject([
+      {
+        input: {
+          name: 'Schema checker',
+          instructions: ['Return ok when valid.'],
+          result_schema: { type: 'object', required: ['ok'] },
+        },
+      },
+    ]);
+  });
+
+  it('confirms agent.type_remove and disables edit on removed custom types', async () => {
+    const removedType: ShownType = {
+      ...shownType,
+      id: fixedId('agent', 'removed'),
+      name: 'Old watcher',
+      own: { ...(shownType.own as NonNullable<ShownType['own']>), removed_at: at },
+    };
+    const drawn = await renderScreen('Agents', {
+      person: 'admin',
+      answers: {
+        ...answers,
+        'agent.type_list': ok({ items: [shownType, removedType] }),
+        'agent.type_remove': (_input: unknown, { confirm }: { confirm: boolean }) =>
+          confirm
+            ? ok({ agent_id: customTypeId, name: 'Release watcher', removed_at: at })
+            : needsConfirm('Remove Release watcher.'),
+      },
+    });
+    expect(page.getByTestId(`edit-type-${removedType.id}`).getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.click(page.getByTestId(`remove-type-${customTypeId}`));
+    await drawn.settle();
+    const dialog = page.getByRole('alertdialog');
+    await drawn.user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('agent.type_remove').some((c) => c.confirm === true)).toBe(true);
+  });
+
+  it('resumes own pause, disables resume for wider scope pause, opens chat, and renders hidden model_routes', async () => {
+    const widerPausedAgent: AgentRow = {
+      ...(sampleAgents[0] as AgentRow),
+      state: 'paused',
+      paused_by: 'organization',
+      pause: null,
+    };
+    const ownPausedAgent: AgentRow = {
+      ...(sampleAgents[1] as AgentRow),
+      state: 'paused',
+      paused_by: 'agent',
+      pause: { at, by: null },
+    };
+    const drawn = await renderScreen('Agents', {
+      params: { agent: mrfixAgentId },
+      person: 'admin',
+      answers: {
+        ...answers,
+        'agent.list': ok({
+          items: [widerPausedAgent, ownPausedAgent],
+          day_started_at: dayStart,
+          read_at: at,
+        }),
+        'agent.get': ok({
+          ...sampleDetail,
+          live: ownPausedAgent,
+          model_tasks: [
+            {
+              task: 'supervisor.step',
+              does: 'Decides the next step.',
+              calls_today: 18,
+              cost_today_micros: 420_000,
+              answered_by: [{ provider: 'anthropic', tier: 'balanced', calls: 18, cost_micros: 420_000 }],
+              route: { subject: 'model_routes', level_needed: 'full' },
+            },
+          ],
+        }),
+      },
+    });
+    expect(page.getByTestId(`resume-${orgAgentId}`).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('hidden-model_routes')).not.toBeNull();
+    expect(page.getByText('Reads outside text', { exact: false })).not.toBeNull();
+    await drawn.user.click(page.getByTestId('panel-resume'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('agent.resume')).toMatchObject([{ input: { agent_id: mrfixAgentId } }]);
+    await drawn.user.click(page.getByTestId('panel-chat'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('chat.thread_open').length).toBe(1);
   });
 
   it('re-reads on stream event and shows not-refreshed notice on refresh failure', async () => {

@@ -7,7 +7,16 @@ import {
 } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { storeTermSchema } from '@superseo/api-contract/ops/main/store';
-import { type Answers, broken, fixedId, needsConfirm, ok, refused, stuck } from '@superseo/screens/testing';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  refused,
+  stuck,
+} from '@superseo/screens/testing';
 import { act, cleanup, screen as page } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -224,24 +233,101 @@ describe('ProductNumbers', () => {
     params: { product: 'pad', window: '28d' },
   });
 
-  it('renders funnel KPIs, keywords, withheld link tag, browser route chip, and gaps', async () => {
+  it('renders funnel KPIs, by-store table, keywords, withheld link tag, browser route chip, and gaps', async () => {
     await renderScreen('ProductNumbers', {
       answers,
       params: { product: 'pad', window: '28d' },
     });
-    expect(page.getByText('26,100')).toBeTruthy();
+    expect(page.getAllByText('26,100').length).toBeGreaterThan(0);
+    expect(page.getByTestId('by-store')).toBeTruthy();
     expect(page.getByText('drawing tablet app')).toBeTruthy();
     expect(page.getByText(/Under 5/i)).toBeTruthy();
     expect(page.getByText(/Pad event feed/i)).toBeTruthy();
     expect(page.getByTestId(`collector-${sourceId}`)).toBeTruthy();
   });
 
-  it('handles loading, refused, broken, offline, and add-mark / paid-collect DANGER flows', async () => {
+  it('handles loading, empty, part, away, refused, broken, offline, small-number rules, export refusal, and full DANGER confirm', async () => {
     await renderScreen('ProductNumbers', {
       answers: { ...answers, 'metric.query': stuck },
       params: { product: 'pad', window: '28d' },
     });
     expect(page.getByRole('heading', { level: 1 })).toBeTruthy();
+    cleanup();
+
+    // Empty state
+    await renderScreen('ProductNumbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', { items: [], window: windowDays, previous_window: null, next_cursor: null }),
+        ),
+      },
+      params: { product: 'pad', window: '28d' },
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toMatch(/No numbers have been collected/i);
+    cleanup();
+
+    // part & away states
+    await renderScreen('ProductNumbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [impressions],
+            window: windowDays,
+            previous_window: null,
+            next_cursor: null,
+          }),
+          { part: { n: 1, of: 10, narrow: 'Narrow the window.' } },
+        ),
+      },
+      params: { product: 'pad', window: '28d' },
+    });
+    expect(page.getByTestId('part')).toBeTruthy();
+    cleanup();
+
+    await renderScreen('ProductNumbers', {
+      answers: { ...answers, 'metric.query': away },
+      params: { product: 'pad', window: '28d' },
+    });
+    expect(page.getByRole('button', { name: /retry/i })).toBeTruthy();
+    cleanup();
+
+    // Small-number rule: base < 100 formats as "{count} of {base}" and rate with base >= 100 formats diff in pts
+    const smallRate = {
+      ...record(metricValueSchema, {
+        metric: 'appstore.kept_7d',
+        product_id: padId,
+        name: 'Kept 7d',
+        surface: 'stores',
+        source: 'App Store Connect',
+        unit: 'rate',
+        value: 9 / 38,
+        count: 9,
+        base: 38,
+        difference: 0.05,
+        state: 'ok',
+        window: windowDays,
+        last_day: '2027-01-10',
+        lineage: 'appstore.kept_7d?p=pad',
+      }),
+      series: [],
+    };
+    await renderScreen('ProductNumbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [impressions, smallRate],
+            window: windowDays,
+            previous_window: null,
+            next_cursor: null,
+          }),
+        ),
+      },
+      params: { product: 'pad', window: '28d' },
+    });
+    expect(page.getByTestId('figure-appstore.kept_7d').textContent).toMatch(/9 of 38/);
     cleanup();
 
     await renderScreen('ProductNumbers', {
@@ -269,9 +355,37 @@ describe('ProductNumbers', () => {
     ).toBe(true);
     cleanup();
 
+    // Export refusal renders ActAnswer
     const user = userEvent.setup();
+    await renderScreen('ProductNumbers', {
+      answers: { ...answers, 'metric.export': refused('limit', 'Too many exports') },
+      params: { product: 'pad', window: '28d' },
+    });
+    await user.click(page.getByTestId('export'));
+    await vi.waitFor(() => {
+      expect(page.getByText(/Too many exports/i)).toBeTruthy();
+    });
+    cleanup();
+
+    // Add mark (clock-derived starts_on) and full DANGER confirm-yes with post-confirm execution
     const drawn = await renderScreen('ProductNumbers', {
-      answers,
+      answers: {
+        ...answers,
+        'metric.collect_paid': [
+          needsConfirm('Collect paid volumes for 1 query.', 40_000),
+          ok(
+            sample('metric.collect_paid', {
+              run: record(collectorRunSchema, {
+                id: fixedId('collector_run', 'paid1'),
+                product_id: padId,
+                metric_source_id: paidSourceId,
+              }),
+              queries: 1,
+              cost_micros: 40_000,
+            }),
+          ),
+        ],
+      },
       params: { product: 'pad', window: '28d' },
     });
 
@@ -281,18 +395,34 @@ describe('ProductNumbers', () => {
     expect(drawn.api.callsOf('metric.annotation_add')[0]?.input).toMatchObject({
       product_id: padId,
       kind: 'release',
+      starts_on: '2027-01-12',
       note: 'Version 2.4.1',
     });
 
     await user.click(page.getByTestId('open-paid-collect'));
     await user.type(page.getByTestId('paid-queries'), 'pen tablet app');
+    await user.type(page.getByTestId('paid-country'), 'us');
+    await user.type(page.getByTestId('paid-language'), 'en');
     await user.click(page.getByTestId('paid-collect-submit'));
-    const paidCall = drawn.api.callsOf('metric.collect_paid')[0];
-    expect(paidCall?.confirm).not.toBe(true);
+    const paidCall1 = drawn.api.callsOf('metric.collect_paid')[0];
+    expect(paidCall1?.confirm).not.toBe(true);
+    expect(paidCall1?.input).toMatchObject({
+      country: 'us',
+      language: 'en',
+      queries: ['pen tablet app'],
+    });
     expect(page.getByTestId('confirm')).toBeTruthy();
 
+    await user.click(page.getByTestId('confirm-yes'));
+    await vi.waitFor(() => {
+      expect(drawn.api.callsOf('metric.collect_paid').length).toBe(2);
+    });
+    const paidCall2 = drawn.api.callsOf('metric.collect_paid')[1];
+    expect(paidCall2?.confirm).toBe(true);
+    expect(paidCall2?.key).toBe(paidCall1?.key);
+
     const before = drawn.api.callsOf('metric.query').length;
-    drawn.event('run.done');
+    await drawn.event('run.done');
     await vi.waitFor(() => {
       expect(drawn.api.callsOf('metric.query').length).toBeGreaterThan(before);
     });

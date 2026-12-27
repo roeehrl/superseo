@@ -258,6 +258,7 @@ export function useReadPagesOperation(
     () => void query.refetch(),
   );
   const lists = readings.flatMap((reading) => listOf(reading) ?? []);
+  const outside = readings.flatMap((reading) => reading.answer.outside ?? []);
   const question = JSON.stringify(queryKey);
   const { rows, waiting, showWaiting } = useSteadyRows(
     lists.map(({ items }) => items),
@@ -287,6 +288,7 @@ export function useReadPagesOperation(
   }
   return {
     ...read,
+    outside,
     items: rows as never,
     beside: beside as never,
     waiting,

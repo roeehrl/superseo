@@ -1,11 +1,12 @@
 /** Dialogs for managing a place tie, listening terms, admin override, report, request and standing proposal. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { Button, Checkbox, Field, Input, Modal, Row, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
 import { tieStateWords } from './shared.tsx';
 
-const { useRead, useAct, useForm } = screenHooks('ProductCommunities');
+const { useRead, useForm, useGo } = screenHooks('ProductCommunities');
 
 export type VenueRow = DataOf<'main', 'venue.list'>['items'][number];
 export type AccountRow = DataOf<'main', 'account.list'>['items'][number];
@@ -24,16 +25,33 @@ export function TieDialog({
   const { t } = useWords();
   useHold('dialog', true);
   const current = venue.ties.find((tie) => tie.product_id === productId);
-  const [state, setState] = useState<'watching' | 'active' | 'paused' | 'closed'>(
-    current?.state ?? 'watching',
-  );
-  const [accountId, setAccountId] = useState<string>(current?.account?.id ?? 'none');
-  const [reason, setReason] = useState(current?.state_reason ?? '');
-
-  const save = useAct('venue.product_set', {
+  const form = useForm('venue.product_set', {
+    initial: {
+      product_id: productId,
+      venue_id: venue.id,
+      state: current?.state ?? 'watching',
+      account_id: current?.account?.id ?? null,
+      state_reason: current?.state_reason ?? '',
+    },
+    source:
+      current === undefined
+        ? undefined
+        : {
+            state: current.state,
+            account_id: current.account?.id ?? null,
+            state_reason: current.state_reason ?? '',
+          },
     refresh: ['venue.list', 'product.diagram_get'],
     onDone: onClose,
   });
+
+  const state = form.field('state');
+  const accountId = form.field('account_id');
+  const reason = form.field('state_reason');
+  const stateVal = state.value ?? 'watching';
+  const accountVal = accountId.value ?? null;
+  const reasonVal = reason.value ?? '';
+  const needsReason = stateVal === 'closed' && reasonVal.trim().length < 3;
 
   return (
     <Modal
@@ -43,10 +61,18 @@ export function TieDialog({
       onClose={onClose}
     >
       <Stack gap={12}>
-        <Field label={t('productCommunities.tie.state')}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            state: t('productCommunities.tie.state'),
+            account_id: t('productCommunities.tie.account'),
+            state_reason: t('productCommunities.tie.reason'),
+          }}
+        />
+        <Field label={t('productCommunities.tie.state')} error={state.error}>
           <Select
-            value={state}
-            onChange={(next) => setState(next as typeof state)}
+            value={stateVal}
+            onChange={(next) => state.onChange(next as typeof stateVal)}
             options={(['watching', 'active', 'paused', 'closed'] as const).map((v) => ({
               value: v,
               label: t(tieStateWords[v]),
@@ -55,10 +81,10 @@ export function TieDialog({
             anchor="tie-state"
           />
         </Field>
-        <Field label={t('productCommunities.tie.account')}>
+        <Field label={t('productCommunities.tie.account')} error={accountId.error}>
           <Select
-            value={accountId}
-            onChange={setAccountId}
+            value={accountVal ?? 'none'}
+            onChange={(next) => accountId.onChange(next === 'none' ? null : next)}
             options={[
               { value: 'none', label: t('productCommunities.tie.no_account') },
               ...accounts.map((acc) => ({ value: acc.id, label: `${acc.handle} (${acc.place.name})` })),
@@ -67,11 +93,14 @@ export function TieDialog({
             anchor="tie-account"
           />
         </Field>
-        <Field label={t('productCommunities.tie.reason')}>
-          <Textarea value={reason} onChange={setReason} rows={3} anchor="tie-reason" />
+        <Field
+          label={t('productCommunities.tie.reason')}
+          error={needsReason ? t('productCommunities.tie.error_reason') : reason.error}
+        >
+          <Textarea value={reasonVal} onChange={reason.onChange} rows={3} anchor="tie-reason" />
         </Field>
         <ActAnswer
-          act={save}
+          act={form.act}
           label={t('productCommunities.action.save')}
           done={t('productCommunities.tie.saved')}
         />
@@ -83,16 +112,17 @@ export function TieDialog({
             anchor="tie-cancel"
           />
           <ActButton
-            act={save}
+            act={form.act}
             input={{
               product_id: productId,
               venue_id: venue.id,
-              state,
-              account_id: accountId === 'none' ? null : accountId,
-              ...(reason.trim().length >= 3 ? { state_reason: reason.trim() } : {}),
+              state: stateVal,
+              account_id: accountVal,
+              ...(reasonVal.trim().length >= 3 ? { state_reason: reasonVal.trim() } : {}),
             }}
             label={t('productCommunities.action.save')}
             kind="ink"
+            disabled={needsReason}
             anchor="tie-save"
             elsewhere
           />
@@ -118,21 +148,25 @@ export function ListenDialog({
     { product_id: productId, venue_id: venue.id },
     { events: ['venue.*'] },
   );
-  const save = useAct('venue.listen_set', {
+  const serverQueries =
+    listen.state === 'ready'
+      ? listen.data.queries.map((q) => ({ query: q.query, language: q.language, state: q.state }))
+      : undefined;
+  const form = useForm('venue.listen_set', {
+    initial: {
+      product_id: productId,
+      venue_id: venue.id,
+      queries: serverQueries ?? [],
+    },
+    source: serverQueries === undefined ? undefined : { queries: serverQueries },
     refresh: ['venue.listen_get', 'venue.list', 'venue.opportunity_list'],
     onDone: onClose,
   });
-  const [edited, setEdited] = useState<
-    { query: string; language: string; state: 'active' | 'paused' }[] | null
-  >(null);
   const [term, setTerm] = useState('');
   const [lang, setLang] = useState('en');
 
-  const queries =
-    edited ??
-    (listen.state === 'ready'
-      ? listen.data.queries.map((q) => ({ query: q.query, language: q.language, state: q.state }))
-      : []);
+  const queriesField = form.field('queries');
+  const queries = queriesField.value ?? [];
 
   return (
     <Modal
@@ -144,6 +178,7 @@ export function ListenDialog({
       <Reading read={listen}>
         {() => (
           <Stack gap={12}>
+            <ChangedNote changed={form.changed} labels={{ queries: t('productCommunities.listen.query') }} />
             {queries.length === 0 ? (
               <Text size="small" tone="dim">
                 {t('productCommunities.listen.empty')}
@@ -161,7 +196,7 @@ export function ListenDialog({
                     label={t('productCommunities.listen.active')}
                     checked={q.state === 'active'}
                     onChange={(checked) =>
-                      setEdited(
+                      queriesField.onChange(
                         queries.map((one, i) =>
                           i === idx ? { ...one, state: checked ? 'active' : 'paused' } : one,
                         ),
@@ -173,7 +208,7 @@ export function ListenDialog({
                     label={t('productCommunities.action.remove_term')}
                     size="small"
                     kind="ghost"
-                    onPress={() => setEdited(queries.filter((_, i) => i !== idx))}
+                    onPress={() => queriesField.onChange(queries.filter((_, i) => i !== idx))}
                     anchor={`listen-remove-${idx}`}
                   />
                 </Row>
@@ -191,7 +226,7 @@ export function ListenDialog({
                 size="small"
                 onPress={() => {
                   if (term.trim().length < 2) return;
-                  setEdited([
+                  queriesField.onChange([
                     ...queries,
                     { query: term.trim(), language: lang.trim().toLowerCase() || 'en', state: 'active' },
                   ]);
@@ -202,7 +237,7 @@ export function ListenDialog({
               />
             </Row>
             <ActAnswer
-              act={save}
+              act={form.act}
               label={t('productCommunities.action.save')}
               done={t('productCommunities.listen.saved')}
             />
@@ -214,7 +249,7 @@ export function ListenDialog({
                 anchor="listen-cancel"
               />
               <ActButton
-                act={save}
+                act={form.act}
                 input={{ product_id: productId, venue_id: venue.id, queries }}
                 label={t('productCommunities.action.save')}
                 kind="ink"
@@ -229,38 +264,70 @@ export function ListenDialog({
   );
 }
 
+const parseOptionalPosInt = (raw: string): { value: number | undefined; invalid: boolean } => {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { value: undefined, invalid: false };
+  const n = Number(trimmed);
+  if (!Number.isInteger(n) || n < 1) return { value: undefined, invalid: true };
+  return { value: n, invalid: false };
+};
+
 export function OverrideDialog({ venue, onClose }: { venue: VenueRow; onClose: () => void }) {
   const { t } = useWords();
   useHold('dialog', true);
-  const [tier, setTier] = useState<'default' | 'brief_only' | 'assisted_draft' | 'draft_ok'>(
-    venue.override?.text_tier ?? 'default',
-  );
-  const [perDay, setPerDay] = useState(
+  const initialTier = venue.override?.text_tier ?? 'default';
+  const initialPerDay =
     venue.override?.pacing?.account_per_day !== undefined
       ? String(venue.override.pacing.account_per_day)
-      : '',
-  );
-  const [perWeek, setPerWeek] = useState(
+      : '';
+  const initialPerWeek =
     venue.override?.pacing?.account_per_week !== undefined
       ? String(venue.override.pacing.account_per_week)
-      : '',
-  );
-  const [paused, setPaused] = useState(
-    venue.override?.paused !== null && venue.override?.paused !== undefined,
-  );
+      : '';
+  const initialPaused = venue.override?.paused !== null && venue.override?.paused !== undefined;
 
-  const save = useAct('venue.override_set', {
+  const [tier, setTier] = useState<'default' | 'brief_only' | 'assisted_draft' | 'draft_ok'>(initialTier);
+  const [perDay, setPerDay] = useState(initialPerDay);
+  const [perWeek, setPerWeek] = useState(initialPerWeek);
+  const [paused, setPaused] = useState(initialPaused);
+
+  const form = useForm('venue.override_set', {
+    initial: {
+      venue_id: venue.id,
+      text_tier: venue.override?.text_tier ?? null,
+      paused: initialPaused,
+    },
+    source: {
+      text_tier: venue.override?.text_tier ?? null,
+      paused: initialPaused,
+    },
     refresh: ['venue.list'],
     onDone: onClose,
   });
 
+  const dayParsed = parseOptionalPosInt(perDay);
+  const weekParsed = parseOptionalPosInt(perWeek);
+  const invalidNumbers = dayParsed.invalid || weekParsed.invalid;
+
+  const tierChanged = tier !== initialTier;
+  const pacingChanged = perDay.trim() !== initialPerDay || perWeek.trim() !== initialPerWeek;
+  const pausedChanged = paused !== initialPaused;
+  const hasChange = tierChanged || pacingChanged || pausedChanged;
+
   const pacing =
-    perDay.trim() !== '' || perWeek.trim() !== ''
+    dayParsed.value !== undefined || weekParsed.value !== undefined
       ? {
-          ...(perDay.trim() !== '' ? { account_per_day: Number(perDay) } : {}),
-          ...(perWeek.trim() !== '' ? { account_per_week: Number(perWeek) } : {}),
+          ...(dayParsed.value !== undefined ? { account_per_day: dayParsed.value } : {}),
+          ...(weekParsed.value !== undefined ? { account_per_week: weekParsed.value } : {}),
         }
       : null;
+
+  const payload = {
+    venue_id: venue.id,
+    ...(tierChanged ? { text_tier: tier === 'default' ? null : tier } : {}),
+    ...(pacingChanged ? { pacing } : {}),
+    ...(pausedChanged ? { paused } : {}),
+  };
 
   return (
     <Modal
@@ -270,13 +337,24 @@ export function OverrideDialog({ venue, onClose }: { venue: VenueRow; onClose: (
       onClose={onClose}
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            text_tier: t('productCommunities.override.tier'),
+            paused: t('productCommunities.override.paused'),
+          }}
+        />
         <Text size="small" tone="dim">
           {t('productCommunities.override.about')}
         </Text>
         <Field label={t('productCommunities.override.tier')}>
           <Select
             value={tier}
-            onChange={(next) => setTier(next as typeof tier)}
+            onChange={(next) => {
+              const v = next as typeof tier;
+              setTier(v);
+              form.set({ text_tier: v === 'default' ? null : v });
+            }}
             options={[
               { value: 'default', label: t('productCommunities.override.tier_default') },
               { value: 'brief_only', label: t('productCommunities.tier.brief_only') },
@@ -287,20 +365,29 @@ export function OverrideDialog({ venue, onClose }: { venue: VenueRow; onClose: (
             anchor="override-tier"
           />
         </Field>
-        <Field label={t('productCommunities.override.per_day')}>
+        <Field
+          label={t('productCommunities.override.per_day')}
+          error={dayParsed.invalid ? t('productCommunities.override.error_int') : undefined}
+        >
           <Input value={perDay} onChange={setPerDay} anchor="override-per-day" />
         </Field>
-        <Field label={t('productCommunities.override.per_week')}>
+        <Field
+          label={t('productCommunities.override.per_week')}
+          error={weekParsed.invalid ? t('productCommunities.override.error_int') : undefined}
+        >
           <Input value={perWeek} onChange={setPerWeek} anchor="override-per-week" />
         </Field>
         <Checkbox
           label={t('productCommunities.override.paused')}
           checked={paused}
-          onChange={setPaused}
+          onChange={(checked) => {
+            setPaused(checked);
+            form.set({ paused: checked });
+          }}
           anchor="override-paused"
         />
         <ActAnswer
-          act={save}
+          act={form.act}
           label={t('productCommunities.action.save')}
           done={t('productCommunities.override.saved')}
         />
@@ -312,15 +399,11 @@ export function OverrideDialog({ venue, onClose }: { venue: VenueRow; onClose: (
             anchor="override-cancel"
           />
           <ActButton
-            act={save}
-            input={{
-              venue_id: venue.id,
-              text_tier: tier === 'default' ? null : tier,
-              pacing,
-              paused,
-            }}
+            act={form.act}
+            input={payload}
             label={t('productCommunities.action.save')}
             kind="ink"
+            disabled={invalidNumbers || !hasChange}
             anchor="override-save"
             elsewhere
           />
@@ -350,6 +433,13 @@ export function ReportDialog({ venue, onClose }: { venue: VenueRow; onClose: () 
       onClose={onClose}
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            rule: t('productCommunities.report.rule'),
+            url: t('productCommunities.report.url'),
+          }}
+        />
         <Field label={t('productCommunities.report.rule')} error={rule.error}>
           <Textarea value={ruleVal} onChange={rule.onChange} rows={4} anchor="report-rule" />
         </Field>
@@ -409,6 +499,14 @@ export function RequestPlaceDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            name: t('productCommunities.request.name'),
+            url: t('productCommunities.request.url'),
+            detail: t('productCommunities.request.detail'),
+          }}
+        />
         <Field label={t('productCommunities.request.name')} error={name.error}>
           <Input value={nameVal} onChange={name.onChange} anchor="request-name" />
         </Field>
@@ -459,18 +557,42 @@ export function ProposeStandingDialog({
   onClose: () => void;
 }) {
   const { t } = useWords();
+  const go = useGo();
   useHold('dialog', true);
   const [kind, setKind] = useState<'reply_api' | 'post_api' | 'browser_post'>('reply_api');
   const [perDay, setPerDay] = useState('2');
   const [perWeek, setPerWeek] = useState('6');
   const [budgetCents, setBudgetCents] = useState('200');
-  const [reason, setReason] = useState('');
 
   const accountId = venue.ties.find((tie) => tie.product_id === productId)?.account?.id ?? null;
-  const propose = useAct('standing.propose', {
+  const form = useForm('standing.propose', {
+    initial: {
+      product_id: productId,
+      kind: 'reply_api',
+      venue_id: venue.id,
+      account_id: accountId,
+      route: 'api',
+      scope: { text_kinds: ['reply'] },
+      caps: { per_day: 2, per_week: 6 },
+      budget_cents: 200,
+      reason: '',
+    },
     refresh: ['standing.list'],
-    onDone: onClose,
+    thenGo: (res) => {
+      onClose();
+      go('StandingApprovalDetail', { standing: res.standing_approval.id });
+    },
   });
+
+  const reason = form.field('reason');
+  const reasonVal = reason.value ?? '';
+
+  const perDayNum = Number(perDay);
+  const perDayInvalid = perDay.trim() === '' || !Number.isInteger(perDayNum) || perDayNum < 1;
+  const perWeekNum = Number(perWeek);
+  const perWeekInvalid = perWeek.trim() === '' || !Number.isInteger(perWeekNum) || perWeekNum < 1;
+  const budgetNum = Number(budgetCents);
+  const budgetInvalid = budgetCents.trim() === '' || !Number.isInteger(budgetNum) || budgetNum < 0;
 
   return (
     <Modal
@@ -483,7 +605,15 @@ export function ProposeStandingDialog({
         <Field label={t('productCommunities.propose.kind')}>
           <Select
             value={kind}
-            onChange={(next) => setKind(next as typeof kind)}
+            onChange={(next) => {
+              const nextKind = next as typeof kind;
+              setKind(nextKind);
+              form.set({
+                kind: nextKind,
+                route: nextKind === 'browser_post' ? 'browser' : 'api',
+                scope: { text_kinds: [nextKind === 'post_api' ? 'post' : 'reply'] },
+              });
+            }}
             options={[
               { value: 'reply_api', label: t('productCommunities.standing_kind.reply_api') },
               { value: 'post_api', label: t('productCommunities.standing_kind.post_api') },
@@ -493,20 +623,53 @@ export function ProposeStandingDialog({
             anchor="propose-kind"
           />
         </Field>
-        <Field label={t('productCommunities.propose.per_day')}>
-          <Input value={perDay} onChange={setPerDay} anchor="propose-per-day" />
+        <Field
+          label={t('productCommunities.propose.per_day')}
+          error={perDayInvalid ? t('productCommunities.propose.error_int') : undefined}
+        >
+          <Input
+            value={perDay}
+            onChange={(next) => {
+              setPerDay(next);
+              const n = Number(next);
+              if (Number.isInteger(n) && n >= 1) form.set({ caps: { per_day: n, per_week: perWeekNum } });
+            }}
+            anchor="propose-per-day"
+          />
         </Field>
-        <Field label={t('productCommunities.propose.per_week')}>
-          <Input value={perWeek} onChange={setPerWeek} anchor="propose-per-week" />
+        <Field
+          label={t('productCommunities.propose.per_week')}
+          error={perWeekInvalid ? t('productCommunities.propose.error_int') : undefined}
+        >
+          <Input
+            value={perWeek}
+            onChange={(next) => {
+              setPerWeek(next);
+              const n = Number(next);
+              if (Number.isInteger(n) && n >= 1) form.set({ caps: { per_day: perDayNum, per_week: n } });
+            }}
+            anchor="propose-per-week"
+          />
         </Field>
-        <Field label={t('productCommunities.propose.budget')}>
-          <Input value={budgetCents} onChange={setBudgetCents} anchor="propose-budget" />
+        <Field
+          label={t('productCommunities.propose.budget')}
+          error={budgetInvalid ? t('productCommunities.propose.error_budget') : undefined}
+        >
+          <Input
+            value={budgetCents}
+            onChange={(next) => {
+              setBudgetCents(next);
+              const n = Number(next);
+              if (Number.isInteger(n) && n >= 0) form.set({ budget_cents: n });
+            }}
+            anchor="propose-budget"
+          />
         </Field>
-        <Field label={t('productCommunities.propose.reason')}>
-          <Textarea value={reason} onChange={setReason} rows={3} anchor="propose-reason" />
+        <Field label={t('productCommunities.propose.reason')} error={reason.error}>
+          <Textarea value={reasonVal} onChange={reason.onChange} rows={3} anchor="propose-reason" />
         </Field>
         <ActAnswer
-          act={propose}
+          act={form.act}
           label={t('productCommunities.action.propose_standing')}
           done={t('productCommunities.propose.sent')}
         />
@@ -518,24 +681,10 @@ export function ProposeStandingDialog({
             anchor="propose-cancel"
           />
           <ActButton
-            act={propose}
-            input={{
-              product_id: productId,
-              kind,
-              venue_id: venue.id,
-              account_id: accountId,
-              route: kind === 'browser_post' ? 'browser' : 'api',
-              scope: { text_kinds: [kind === 'post_api' ? 'post' : 'reply'] },
-              caps: {
-                per_day: Math.max(1, Number(perDay) || 1),
-                per_week: Math.max(1, Number(perWeek) || 1),
-              },
-              budget_cents: Math.max(0, Number(budgetCents) || 0),
-              reason: reason.trim(),
-            }}
+            form={form}
             label={t('productCommunities.action.propose_standing')}
             kind="ink"
-            disabled={reason.trim().length < 3}
+            disabled={reasonVal.trim().length < 3 || perDayInvalid || perWeekInvalid || budgetInvalid}
             anchor="propose-send"
             elsewhere
           />

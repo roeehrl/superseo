@@ -150,7 +150,7 @@ export const jobs = [
     does: 'Makes the notice for an event and sends its first delivery on one channel to one person, writing the `notification_deliveries` row before it calls the outside service.',
     schedule: 'Queued in the transaction of an event that has a row in `notification_rules`',
     on: ['event', 'operation'],
-    payload: ['org_id', 'notification_id', 'membership_id', 'channel'],
+    payload: ['org_id', 'notification_id', 'membership_id', 'channel', 'receipts'],
     models: [],
     retry:
       'Run again after a cut and sends once, by the key of notice, membership, channel and `due_at`. Mail waits and is tried for 24 hours (Assumed, 25 §13)',
@@ -158,6 +158,7 @@ export const jobs = [
     events: ['notice.sent'],
     operations: ['notification.test_send'],
     source: '28 §8',
+    note: '`notification_id` is optional for test pushes sent by `notification.test_send`; `receipts` requests receipt checks.',
   },
   {
     key: 'notify.nudge',
@@ -401,7 +402,7 @@ export const jobs = [
     ],
     operations: ['placement.send_retry', 'thread.reply_send'],
     source: '19 §7',
-    note: 'The send states are in 25 §6. The queue rule holds where the route is the browser on a connected account',
+    note: 'The send states are in 25 §6. The queue rule holds where the route is the browser on a connected account (`account:<id>`); email routes (`thread.reply_send`, `outreach.note_send`) serialize on `mailbox:<id>`.',
   },
   {
     key: 'send.sequence_message',
@@ -1078,7 +1079,7 @@ export const jobs = [
     namedBy: 'manifest',
     does: 'Stores views, clones, referrers and paths of the last 14 days, all 14 each time, from the hour the App is installed.',
     schedule: 'Daily',
-    on: ['schedule', 'event'],
+    on: ['schedule', 'operation'],
     payload: ['org_id', 'metric_source_id'],
     models: [],
     retry: `${collectorRetry}. An alert is raised on the first missed day`,
@@ -1426,8 +1427,9 @@ export const jobs = [
     key: 'knowledge.embed',
     namedBy: 'manifest',
     does: 'Embeds the shared knowledge base for retrieval.',
-    schedule: 'When a knowledge item changes, and again when the embedding model changes',
-    on: ['change'],
+    schedule:
+      'When a knowledge item changes, when the embedding model changes, and hourly for any item missing a current vector',
+    on: ['change', 'schedule'],
     payload: ['knowledge_item_id'],
     models: ['embed.text'],
     retry: 'One pair and no fallback: while it is down retrieval uses plain text search',

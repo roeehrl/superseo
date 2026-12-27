@@ -15,6 +15,14 @@ const { useGo } = screenHooks('Rulebook');
 
 type ReadLike<T> = Parameters<typeof Reading<T>>[0]['read'];
 
+function formatChangeValue(value: unknown, emptyLabel: string): string {
+  if (value === null || value === undefined || value === '') return emptyLabel;
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value);
+  }
+  return JSON.stringify(value);
+}
+
 export function DatedChangesCard({ read }: { read: ReadLike<CalendarData> }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -33,28 +41,63 @@ export function DatedChangesCard({ read }: { read: ReadLike<CalendarData> }) {
     >
       <Reading read={read}>
         {(cal) => {
-          const items = cal.days.flatMap((day) =>
+          const datedChanges = cal.days.flatMap((day) =>
+            day.dated_changes.map((dc) => ({
+              key: `dc-${day.date}-${dc.id}`,
+              date: day.date,
+              title: dc.what?.title ?? t('rulebook.dated.change_label', { surface: dc.surface }),
+              summary: dc.what?.summary ?? t('rulebook.dated.change_platform'),
+              surface: dc.surface,
+              inPlans: dc.in_plans,
+              isDatedChange: true as const,
+            })),
+          );
+          const gates = cal.days.flatMap((day) =>
             day.gates.map((gate) => ({
-              key: `${day.date}-${gate.task_id}-${gate.key}`,
+              key: `gate-${day.date}-${gate.task_id}-${gate.key}`,
               date: day.date,
               title: gate.says,
               holds: gate.holds,
+              isDatedChange: false as const,
             })),
           );
+          const items = [...datedChanges, ...gates];
           if (items.length === 0) return <Empty>{t('rulebook.dated.empty')}</Empty>;
           return (
             <List label={t('rulebook.dated.title')}>
-              {items.slice(0, 8).map((item) => (
-                <ListRow
-                  key={item.key}
-                  title={item.title}
-                  meta={
-                    <Text size="small" tone="dim">
-                      {`${format.day(item.date)} · ${t('rulebook.dated.holds', { what: item.holds })}`}
-                    </Text>
-                  }
-                />
-              ))}
+              {items.slice(0, 8).map((item) =>
+                item.isDatedChange ? (
+                  <ListRow
+                    key={item.key}
+                    title={item.title}
+                    meta={
+                      <Stack gap={2}>
+                        <Row wrap gap={8}>
+                          <Text size="small" tone="dim">
+                            {`${format.day(item.date)} · ${item.surface}`}
+                          </Text>
+                          {item.inPlans ? (
+                            <Chip state="watch">{t('rulebook.dated.change_in_plans')}</Chip>
+                          ) : null}
+                        </Row>
+                        <Text size="small" tone="dim">
+                          {item.summary}
+                        </Text>
+                      </Stack>
+                    }
+                  />
+                ) : (
+                  <ListRow
+                    key={item.key}
+                    title={item.title}
+                    meta={
+                      <Text size="small" tone="dim">
+                        {`${format.day(item.date)} · ${t('rulebook.dated.holds', { what: item.holds })}`}
+                      </Text>
+                    }
+                  />
+                ),
+              )}
             </List>
           );
         }}
@@ -81,15 +124,26 @@ export function RecentChangesCard({ venues }: { venues: readonly VenueRow[] }) {
               href={go.to('VenueDetail', { venue: venue.id })}
               anchor={`change-${change.id}`}
               meta={
-                <Row wrap gap={8}>
-                  <Chip state={change.what === 'tightened' ? 'magenta' : 'plain'}>
-                    {t(changeWhatWords[change.what])}
-                  </Chip>
-                  {change.in_review ? <Tag look="land">{t('rulebook.changes.in_review')}</Tag> : null}
-                  <Text size="small" tone="dim">
-                    {`${format.dateTime(change.at)} · ${t('rulebook.changes.fields', { count: change.fields.length })}`}
-                  </Text>
-                </Row>
+                <Stack gap={4}>
+                  <Row wrap gap={8}>
+                    <Chip state={change.what === 'tightened' ? 'magenta' : 'plain'}>
+                      {t(changeWhatWords[change.what])}
+                    </Chip>
+                    {change.in_review ? <Tag look="land">{t('rulebook.changes.in_review')}</Tag> : null}
+                    <Text size="small" tone="dim">
+                      {`${format.dateTime(change.at)} · ${t('rulebook.changes.fields', { count: change.fields.length })}`}
+                    </Text>
+                  </Row>
+                  {change.fields.map((f) => (
+                    <Text key={`${change.id}-${f.field}`} size="small" tone="dim">
+                      {t('rulebook.changes.field_diff', {
+                        field: f.field,
+                        before: formatChangeValue(f.before, t('rulebook.changes.value_empty')),
+                        after: formatChangeValue(f.after, t('rulebook.changes.value_empty')),
+                      })}
+                    </Text>
+                  ))}
+                </Stack>
               }
             />
           ))}
@@ -187,7 +241,9 @@ export function OverridesCard({
       ) : (
         <List label={t('rulebook.overrides.title')}>
           {overriddenVenues.map((venue) => {
-            const setMeta = venue.override?.tightened ?? venue.override?.routes_set ?? venue.override?.paused;
+            const tightenedMeta = venue.override?.tightened ?? null;
+            const routesMeta = venue.override?.routes_set ?? null;
+            const pausedMeta = venue.override?.paused ?? null;
             return (
               <ListRow
                 key={venue.id}
@@ -210,14 +266,44 @@ export function OverridesCard({
                         </Chip>
                       ) : null}
                     </Row>
-                    {setMeta ? (
+                    {tightenedMeta ? (
                       <Row wrap gap={4}>
                         <Text size="small" tone="dim">
-                          {format.dateTime(setMeta.at)}
+                          {t('rulebook.overrides.tightened_at', { at: format.dateTime(tightenedMeta.at) })}
                         </Text>
-                        {setMeta.by ? <ActorName actor={setMeta.by} /> : null}
+                        {tightenedMeta.by ? <ActorName actor={tightenedMeta.by} /> : null}
                       </Row>
                     ) : null}
+                    {routesMeta ? (
+                      <Row wrap gap={4}>
+                        <Text size="small" tone="dim">
+                          {t('rulebook.overrides.routes_set_at', { at: format.dateTime(routesMeta.at) })}
+                        </Text>
+                        {routesMeta.by ? <ActorName actor={routesMeta.by} /> : null}
+                      </Row>
+                    ) : null}
+                    {pausedMeta ? (
+                      <Row wrap gap={4}>
+                        <Text size="small" tone="dim">
+                          {t('rulebook.overrides.paused_at', { at: format.dateTime(pausedMeta.at) })}
+                        </Text>
+                        {pausedMeta.by ? <ActorName actor={pausedMeta.by} /> : null}
+                      </Row>
+                    ) : null}
+                    {venue.posts_as.map((entry) => (
+                      <Text key={entry.account.id} size="small" tone="dim">
+                        {entry.set_by
+                          ? t('rulebook.overrides.autopost_by', {
+                              account: entry.account.handle,
+                              who: entry.set_by.name,
+                              at: format.dateTime(entry.set_at),
+                            })
+                          : t('rulebook.overrides.autopost_at', {
+                              account: entry.account.handle,
+                              at: format.dateTime(entry.set_at),
+                            })}
+                      </Text>
+                    ))}
                   </Stack>
                 }
               />

@@ -28,7 +28,12 @@ const metricOf = (reference: string) => reference.split('?')[0] ?? '';
 
 /** Whether its numbers are of this window. One that rests on no number of a window belongs to none. */
 const isOf = ({ evidence }: Insight, { from, to }: { from: string; to: string }): boolean =>
-  evidence.some((reference) => reference.includes(`from=${from}`) && reference.includes(`to=${to}`));
+  evidence.some((reference) => {
+    const query = reference.split('?')[1];
+    if (query === undefined) return false;
+    const params = new URLSearchParams(query);
+    return params.get('from') === from && params.get('to') === to;
+  });
 
 export function Changes({
   product,
@@ -66,7 +71,16 @@ export function Changes({
         Object.keys(dimensions).length === 0 &&
         !spokenOf.has(metric),
     )
-    .toSorted((one, other) => Math.abs(other.percent_change ?? 0) - Math.abs(one.percent_change ?? 0));
+    .toSorted((one, other) => {
+      if (one.percent_change !== null && other.percent_change !== null) {
+        return Math.abs(other.percent_change) - Math.abs(one.percent_change);
+      }
+      if (one.percent_change === null && other.percent_change === null) {
+        return Math.abs(other.difference ?? 0) - Math.abs(one.difference ?? 0);
+      }
+      // Small-count changes carry no percent_change (15 §11.1); keep them visible instead of sorting as 0.
+      return one.percent_change === null ? -1 : 1;
+    });
   const numberAt = (reference: string): Queried | undefined =>
     numbers.items.find(({ lineage }) => lineage === reference);
 
@@ -129,13 +143,18 @@ export function Changes({
         </ListRow>
       );
     }),
-    ...moved.map((value) => {
-      const title = t('productOverview.changes.moved', {
-        name: value.name,
-        now: say(value) ?? '',
-        before: format.number(value.previous ?? 0, { maximumFractionDigits: 1 }),
-      });
-      return (
+    ...moved.flatMap((value) => {
+      const now = say(value);
+      if (now === null) return [];
+      const title =
+        value.previous === null
+          ? t('productOverview.changes.moved_no_before', { name: value.name, now })
+          : t('productOverview.changes.moved', {
+              name: value.name,
+              now,
+              before: format.number(value.previous, { maximumFractionDigits: 1 }),
+            });
+      return [
         <ListRow
           key={value.lineage}
           title={title}
@@ -155,8 +174,8 @@ export function Changes({
               {...(value.is_provisional ? { note: t('productOverview.changes.provisional') } : {})}
             />
           }
-        />
-      );
+        />,
+      ];
     }),
   ];
   const shown = rows.slice(0, mostShown);

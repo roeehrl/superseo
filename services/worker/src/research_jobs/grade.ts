@@ -134,6 +134,7 @@ async function applyAtOnce(ctx: JobContext, orgId: string, id: string): Promise<
         'l.rests_on_outside_text',
         'l.default_action',
         'l.state',
+        'l.proposed_by',
         's.lesson_review',
       ])
       .where('l.org_id', '=', orgId)
@@ -144,7 +145,9 @@ async function applyAtOnce(ctx: JobContext, orgId: string, id: string): Promise<
       row.lesson_review === 'auto' &&
       row.grade_supports === true &&
       !row.rests_on_outside_text &&
-      row.default_action === 'apply'
+      row.default_action === 'apply' &&
+      // Only lessons proposed by the platform / a platform agent (never a member or person_agent).
+      row.proposed_by === null
     );
   });
   if (!isAsked) return undefined;

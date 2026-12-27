@@ -38,7 +38,7 @@ describe('the loader', () => {
       },
     });
     // No screen of the build has these words, so their keys are given as any key of a screen is typed.
-    const title = 'lessons.title' as WordKey as 'ui.close';
+    const title = 'lessons.title' as WordKey as 'ui.optional';
     const other = loader.screens.includes('Leads');
     expect([loader.screens, other]).toEqual([['Lessons'], false]);
     if (reads === 0) await loader.load('en', 'Leads');
@@ -47,6 +47,6 @@ describe('the loader', () => {
     expect(reads).toBe(1);
     expect(translate('en', title)).toBe('What was learned');
     expect(translate('pseudo', title)).toContain('Ŵĥáţ ŵáš łéářñéđ');
-    expect(() => translate('en', 'leads.none' as WordKey as 'ui.close')).toThrow('mainWords.load');
+    expect(() => translate('en', 'leads.none' as WordKey as 'ui.optional')).toThrow('mainWords.load');
   });
 });

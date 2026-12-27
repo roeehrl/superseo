@@ -1,7 +1,8 @@
 /** AI: evaluations and shadow runs: `/ai/evaluations`. Chapter 18b section 5.10. */
+import { modelTaskSchema } from '@superseo/api-contract/manifest/model-tasks';
 import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Link, PageHead, Row, Stack, Text } from '@superseo/ui';
+import { Button, Note, PageHead, Row, Stack, Tabs, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { ComparisonResultCard } from './parts/result.tsx';
 import { ShadowCard, StartShadowModal } from './parts/shadow.tsx';
@@ -21,8 +22,21 @@ function AdminEvaluations() {
   const suites = list.data?.suites ?? [];
   const counts = list.data?.counts;
 
-  const activeTask = params.task ?? suites[0]?.task ?? null;
-  const activeRunId = params.run ?? suites.find((s) => s.task === activeTask)?.last_run?.id ?? null;
+  const parsedParamTask = params.task === null ? null : modelTaskSchema.safeParse(params.task);
+  const isInvalidTask = parsedParamTask !== null && !parsedParamTask.success;
+
+  const matchedSuite = params.suite === null ? undefined : suites.find((s) => s.id === params.suite);
+  const activeTask = isInvalidTask
+    ? null
+    : params.task !== null
+      ? params.task
+      : params.suite !== null
+        ? (matchedSuite?.task ?? null)
+        : (suites[0]?.task ?? null);
+
+  const activeRunId =
+    params.run ??
+    (activeTask === null ? null : (suites.find((s) => s.task === activeTask)?.last_run?.id ?? null));
 
   const eyebrow =
     counts == null
@@ -34,8 +48,19 @@ function AdminEvaluations() {
           running: counts.running,
         });
 
-  const title =
-    list.state === 'loading' && list.data == null
+  const activeShadowRead = useRead(
+    'model.shadow_get',
+    params.shadow === null ? null : { shadow_run_id: params.shadow, requests: 1 },
+    { events: [] },
+  );
+
+  const title = activeShadowRead.data?.is_running
+    ? t('adminEvaluations.title.shadow', {
+        task: activeShadowRead.data.task,
+        sampled: format.number(activeShadowRead.data.comparison.sampled),
+        needed: format.number(activeShadowRead.data.comparison.still_needed),
+      })
+    : list.state === 'loading' && list.data == null
       ? t('screen.AdminEvaluations')
       : counts == null || counts.suites === 0
         ? t('adminEvaluations.title.none')
@@ -45,17 +70,36 @@ function AdminEvaluations() {
             cases: counts.cases,
           });
 
+  const suiteDetailTask = isInvalidTask
+    ? null
+    : params.task !== null
+      ? params.task
+      : params.suite !== null
+        ? null
+        : activeTask;
+
   return (
     <Stack gap={24}>
       <Row wrap gap={12} align="center">
-        <Row wrap gap={12}>
-          <Link href={go.to('AdminAI', {})}>{t('adminEvaluations.nav.providers')}</Link>
-          <Link href={go.to('AdminRoutes', {})}>{t('adminEvaluations.nav.routes')}</Link>
-          <Text size="small" weight={600}>
-            {t('adminEvaluations.nav.evaluations')}
-          </Text>
-          <Link href={go.to('AdminInstructions', {})}>{t('adminEvaluations.nav.instructions')}</Link>
-        </Row>
+        <Tabs
+          flat
+          label={t('adminEvaluations.nav.label')}
+          current="evaluations"
+          items={[
+            { key: 'providers', label: t('adminEvaluations.nav.providers'), href: go.to('AdminAI', {}) },
+            { key: 'routes', label: t('adminEvaluations.nav.routes'), href: go.to('AdminRoutes', {}) },
+            {
+              key: 'evaluations',
+              label: t('adminEvaluations.nav.evaluations'),
+              href: go.to('AdminEvaluations', {}),
+            },
+            {
+              key: 'instructions',
+              label: t('adminEvaluations.nav.instructions'),
+              href: go.to('AdminInstructions', {}),
+            },
+          ]}
+        />
         <Row wrap gap={8} align="center">
           {list.data == null ? null : (
             <Text size="small" tone="faint">
@@ -85,7 +129,13 @@ function AdminEvaluations() {
 
       <PageHead eyebrow={eyebrow} title={title} sub={t('adminEvaluations.sub')} />
 
-      <ShadowCard shadowId={params.shadow} task={activeTask} />
+      {isInvalidTask && params.task !== null ? (
+        <Note state="foul" anchor="invalid-task-note">
+          {t('adminEvaluations.suite.invalid_task', { task: params.task })}
+        </Note>
+      ) : null}
+
+      <ShadowCard shadowId={params.shadow} task={isInvalidTask ? null : activeTask} />
 
       <Reading read={list}>
         {(data) => (
@@ -105,8 +155,8 @@ function AdminEvaluations() {
         )}
       </Reading>
 
-      {activeTask === null && params.suite === null ? null : (
-        <SuiteDetailCard task={activeTask} suiteId={params.suite} />
+      {isInvalidTask || (suiteDetailTask === null && params.suite === null) ? null : (
+        <SuiteDetailCard task={suiteDetailTask} suiteId={params.suite} />
       )}
 
       <ComparisonResultCard runId={activeRunId} />

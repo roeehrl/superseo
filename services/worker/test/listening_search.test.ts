@@ -312,14 +312,12 @@ describe('A network that cannot be read', () => {
     expect(await world.all()).toEqual([]);
   });
 
-  test('that answers nonsense keeps the raw answer and fails with the reason', async () => {
+  test('that answers nonsense keeps no orphan raw answer and fails with the reason', async () => {
     const query = await world.listen(world.hn.id, 'offline notes');
     world.put(search, { something: 'else' });
     const put = vi.spyOn(world.app.main.api.ports.files, 'put');
     expect(await run(query.id)).toMatchObject([{ outcome: 'tried_again' }]);
-    expect(put.mock.calls.map(([{ key }]) => key)).toContainEqual(
-      expect.stringContaining(`org/${org_id}/raw/hacker_news/`),
-    );
+    expect(put).not.toHaveBeenCalled();
     put.mockRestore();
     expect(await world.all()).toEqual([]);
   });

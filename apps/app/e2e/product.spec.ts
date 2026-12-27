@@ -2,7 +2,7 @@
  * One product end to end over the sample world: overview, profile & facts, plan, and campaign.
  * Chapter 18a sections 9.1 to 9.4.
  */
-import { sampleIds } from '@superseo/testing/world/sample';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });

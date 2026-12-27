@@ -2056,6 +2056,12 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
           "minLength": 1,
           "type": "string",
         },
+        "note": {
+          "description": "What the links do not say, for the Learner. It is taken as the person's word, and no fact rests on it.",
+          "maxLength": 4000,
+          "minLength": 1,
+          "type": "string",
+        },
         "part": {
           "description": "Which part of an answer that was cut. The answer says in "part" how many there are.",
           "maximum": 9007199254740991,
@@ -2920,7 +2926,7 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
       "readOnlyHint": true,
       "title": "Get a file or an image",
     },
-    "description": "Returns a file, an asset, the current picture of a browser session, or a recording. A picture comes back as an image. Anything else comes back as a short-lived link. Give exactly one of the four ids.",
+    "description": "Returns a file, an asset, the current picture of a browser session, a recording, or a rows export with no file_id. A picture comes back as an image. Anything else comes back as a short-lived link. Give exactly one of the five fields.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2936,6 +2942,34 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
           "maximum": 60000,
           "minimum": 1000,
           "type": "integer",
+        },
+        "export": {
+          "additionalProperties": false,
+          "description": "A rows file with no file_id, made by metric.export, placement.export or sample.source_export.",
+          "properties": {
+            "input": {
+              "additionalProperties": {},
+              "default": {},
+              "description": "The input of the export operation, by its schema.",
+              "propertyNames": {
+                "type": "string",
+              },
+              "type": "object",
+            },
+            "operation": {
+              "description": "The export operation to run.",
+              "enum": [
+                "metric.export",
+                "placement.export",
+                "sample.source_export",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "operation",
+          ],
+          "type": "object",
         },
         "file_id": {
           "description": "A file of the organization: an export, an upload, a capture or a trace.",

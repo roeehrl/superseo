@@ -153,7 +153,7 @@ export async function readPlace(ctx: JobContext, poll: Poll): Promise<Fetched | 
       ...from,
       method,
       args,
-      keep_raw: true,
+      keep_raw: false,
       onRaw: ({ key }) => ctx.log.debug({ method, raw_file_key: key }, 'A raw answer is kept'),
       signal: ctx.signal,
     });

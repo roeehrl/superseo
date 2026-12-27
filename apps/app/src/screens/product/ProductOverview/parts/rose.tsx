@@ -63,7 +63,7 @@ function useStanding(readings: Overview['readings']): Standing {
     );
   const up = ways.filter((one) => {
     const { isUp, before } = surfaceMoved(one);
-    return isUp === true && (before ?? 0) > 0;
+    return isUp === true && before !== null && before > 0;
   });
   const strongest = most(ways, ({ value }) => value ?? 0);
   return {
@@ -71,7 +71,9 @@ function useStanding(readings: Overview['readings']): Standing {
     rising: most(up, (one) => (one.value ?? 0) / (surfaceMoved(one).before ?? 1)),
     started: ways.filter((one) => surfaceMoved(one).before === 0),
     // What is the strongest already says enough of itself.
-    holding: ways.filter((one) => one !== strongest && one.readings[0]?.change === 'within'),
+    holding: ways.filter(
+      (one) => one !== strongest && one.readings[0]?.change === 'within' && surfaceMoved(one).before !== null,
+    ),
   };
 }
 
@@ -165,11 +167,14 @@ function Answer({ data }: { data: Overview }) {
       })}
     </Text>
   );
-  const change = (one: SurfaceReading) =>
-    t('productOverview.rose.from_to', {
-      before: format.number(surfaceMoved(one).before ?? 0),
-      now: format.number(one.value ?? 0),
+  const change = (one: SurfaceReading) => {
+    const { before } = surfaceMoved(one);
+    if (before === null || one.value === null) return format.number(one.value ?? 0);
+    return t('productOverview.rose.from_to', {
+      before: format.number(before),
+      now: format.number(one.value),
     });
+  };
   const previous = data.readings
     .flatMap(({ readings }) => readings)
     .find(({ previous_window }) => previous_window !== null)?.previous_window;

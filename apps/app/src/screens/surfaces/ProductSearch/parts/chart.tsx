@@ -10,10 +10,21 @@ const { useRead, useGo } = screenHooks('ProductSearch');
 
 type Report = DataOf<'main', 'metric.search_report'>;
 
+const markKindWords = {
+  launch: 'productSearch.chart.mark_launch',
+  press: 'productSearch.chart.mark_press',
+  source_break: 'productSearch.chart.mark_source_break',
+  engine_release: 'productSearch.chart.mark_engine_release',
+  change: 'productSearch.chart.mark_change',
+  outage: 'productSearch.chart.mark_outage',
+  core_update: 'productSearch.chart.mark_core_update',
+} as const;
+
 export interface DayByDayProps {
   productId: string;
   productKey: string;
-  window: '28d' | 'prev' | '6w' | '3m' | '16m' | `${string}..${string}`;
+  // Matches `useParams` generated window union for ProductSearch (and `NumberLineage`).
+  window: '28d' | 'prev' | '6w' | '3m' | '16m' | `${string}..${string}` | `${string}_${string}`;
   report: ReturnType<typeof useRead<'metric.search_report'>>;
 }
 
@@ -82,10 +93,16 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
               ? annotations.data.items.filter((item) => !rep.marks.some((m) => m.id === item.id))
               : []),
           ];
+          const markText = (mark: { kind: string; note: string }) => {
+            if (mark.note !== '') return mark.note;
+            return mark.kind in markKindWords
+              ? t(markKindWords[mark.kind as keyof typeof markKindWords])
+              : mark.kind.replaceAll('_', ' ');
+          };
           const marks: Mark[] = allMarks.map((mark) => ({
             id: mark.id,
             at: toMillis(mark.starts_on),
-            label: mark.note !== '' ? mark.note : mark.kind,
+            label: markText(mark),
           }));
 
           const totals = rep.totals;
@@ -195,7 +212,7 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                   ],
                   href: go.to('NumberLineage', {
                     product: productKey,
-                    window: window === '3m' || window === '16m' ? '28d' : window,
+                    window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
                   }),
                 }}
               />
@@ -219,7 +236,7 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                   <Row wrap gap={8}>
                     {allMarks.map((mark) => (
                       <Chip key={mark.id} state="plain">
-                        {`${format.day(mark.starts_on)} · ${mark.note !== '' ? mark.note : mark.kind}`}
+                        {`${format.day(mark.starts_on)} · ${markText(mark)}`}
                       </Chip>
                     ))}
                   </Row>
@@ -229,7 +246,7 @@ export function DayByDay({ productId, productKey, window, report }: DayByDayProp
                 from={[{ source: rep.source, through: rep.window?.to ?? null }]}
                 lineage={{
                   product: productKey,
-                  window: window === '3m' || window === '16m' ? '28d' : window,
+                  window: (window === '3m' || window === '16m' ? '28d' : window) as '28d',
                 }}
               />
             </Stack>

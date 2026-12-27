@@ -92,6 +92,46 @@ export const sessionFilterWords = {
   stopped: 'accounts.sessions.filter.stopped',
 } as const;
 
+export const waitsForWords = {
+  account: 'accounts.sessions.waits.account',
+  runner: 'accounts.sessions.waits.runner',
+  cloud_slot: 'accounts.sessions.waits.cloud_slot',
+  switch: 'accounts.sessions.waits.switch',
+  start_after: 'accounts.sessions.waits.start_after',
+} as const satisfies Record<NonNullable<BrowserSessionRow['waits_for']>, string>;
+
+export const handoffReasonWords = {
+  sign_in: 'accounts.handoff_reason.sign_in',
+  sms_code: 'accounts.handoff_reason.sms_code',
+  captcha: 'accounts.handoff_reason.captcha',
+  device_approval: 'accounts.handoff_reason.device_approval',
+  passkey: 'accounts.handoff_reason.passkey',
+  code_without_source: 'accounts.handoff_reason.code_without_source',
+  code_refused: 'accounts.handoff_reason.code_refused',
+} as const satisfies Record<AccountFull['codes_28_days']['handoffs'][number]['reason'], string>;
+
+export const actionWhatWords = {
+  open: 'accounts.action_what.open',
+  look: 'accounts.action_what.look',
+  scroll: 'accounts.action_what.scroll',
+  expand: 'accounts.action_what.expand',
+  change_tab: 'accounts.action_what.change_tab',
+  type: 'accounts.action_what.type',
+  press: 'accounts.action_what.press',
+  vault_fill: 'accounts.action_what.vault_fill',
+  code_from_authenticator: 'accounts.action_what.code_from_authenticator',
+  code_from_mailbox: 'accounts.action_what.code_from_mailbox',
+  handoff: 'accounts.action_what.handoff',
+  handed_back: 'accounts.action_what.handed_back',
+  person_worked: 'accounts.action_what.person_worked',
+} as const satisfies Record<RecordingFull['actions'][number]['what'], string>;
+
+export const actionOutcomeWords = {
+  done: 'accounts.action_outcome.done',
+  blocked: 'accounts.action_outcome.blocked',
+  failed: 'accounts.action_outcome.failed',
+} as const satisfies Record<RecordingFull['actions'][number]['outcome'], string>;
+
 export const accountRefresh = [
   'account.list',
   'account.get',

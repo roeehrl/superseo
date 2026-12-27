@@ -131,7 +131,7 @@ type Leaves = { readonly onLeave: () => void };
 
 function OperationCall({ operation, input, data, onLeave }: Extract<Shown, { kind: 'operation' }> & Leaves) {
   const { app } = useEngine();
-  // A line that goes by the state of its record is asked about with the input: which release holds, and why.
+  // A line that goes by the state of its record is asked about with the input: which release holds.
   const goesByState = app.operations[operation]?.[1] === 'by_state';
   const takesInput = useTakesInput(goesByState);
   const read = useReadOperation(
@@ -177,8 +177,8 @@ function CallOf({
   const { effect, release, never } = line;
   const call = callOf({ server: app.server, line, input, secret: t('call.secret') });
   const now = release === 'by_state' ? releaseNowOf(line) : null;
-  const answers = answersOf({ line, inRole: line.in_role, data, now });
-  const { asks, waitsForPerson } = stateOfRelease(now?.release ?? release);
+  const answers = answersOf({ server: app.server, line, inRole: line.in_role, data, now });
+  const { asks, waitsForPerson } = stateOfRelease(now ?? release);
   const others = line.workflow_tools.filter((tool) => tool !== call?.tool);
   const role = words.role(line.role);
   const outcome = !line.in_role
@@ -220,7 +220,7 @@ function CallOf({
           <Text>
             {t('call.instead_link', {
               screen: nameOfScreen(locale, screenOf(app, never.screen) !== undefined, never.screen),
-              tool: `${toolPrefix(app.server)}${app.server === 'main' ? 'open_gui' : 'gui_show'}`,
+              tool: `${toolPrefix(app.server)}open_gui`,
             })}
           </Text>
         </Part>
@@ -240,10 +240,7 @@ function CallOf({
         {release !== 'by_state' ? null : now === null ? (
           <Text>{t('call.by_record')}</Text>
         ) : (
-          <>
-            <Text weight={600}>{t('call.by_state', { release: releaseWord(locale, now.release) })}</Text>
-            <Text>{now.why}</Text>
-          </>
+          <Text weight={600}>{t('call.by_state', { release: releaseWord(locale, now) })}</Text>
         )}
         {answers.map(({ key, body }) => {
           const said =
@@ -333,9 +330,17 @@ function CallOf({
       <Folded title={t('call.steps')}>
         <Listed
           numbered
-          lines={(['caller', 'session', 'role', 'handler', 'filter', 'audit', 'event'] as const).map((step) =>
-            t(`call.steps.${step}`),
-          )}
+          lines={[
+            t('call.steps.caller'),
+            t('call.steps.session'),
+            t('call.steps.role'),
+            t('call.steps.autonomy'),
+            t('call.steps.release'),
+            t('call.steps.handler'),
+            t('call.steps.filter'),
+            t('call.steps.audit'),
+            t('call.steps.event'),
+          ]}
         />
       </Folded>
     </Stack>

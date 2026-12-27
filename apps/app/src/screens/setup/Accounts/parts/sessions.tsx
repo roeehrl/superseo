@@ -24,12 +24,15 @@ import {
 import { useState } from 'react';
 import {
   accountRefresh,
+  actionOutcomeWords,
+  actionWhatWords,
   type BrowserSessionRow,
   placeLabel,
   type RecordingRow,
   recordingStateWords,
   sessionColor,
   sessionFilterWords,
+  waitsForWords,
 } from './shared.ts';
 
 const { useRead, useAct, useGo, useParams } = screenHooks('Accounts');
@@ -155,7 +158,7 @@ export function SessionsCard({
           <Chip state={sessionColor[one.state]}>{stateWord(locale, 'browser_sessions', one.state)}</Chip>
           {one.waits_for === null ? null : (
             <Text size="tiny" tone="faint">
-              {t('accounts.sessions.waits_for', { what: one.waits_for })}
+              {t('accounts.sessions.waits_for', { what: t(waitsForWords[one.waits_for]) })}
             </Text>
           )}
           {one.needs_fresh_sign_in ? (
@@ -285,11 +288,11 @@ function ReplayModal({ recordingId, onClose }: { recordingId: string; onClose: (
               {detail.actions.map((action, index) => (
                 <ListRow
                   key={`${action.n}-${action.at}`}
-                  title={`${action.n}. ${action.what}`}
+                  title={`${action.n}. ${t(actionWhatWords[action.what])}`}
                   last={index === detail.actions.length - 1}
                   meta={
                     <Text size="small" tone="dim">
-                      {`${format.time(action.at)} · ${action.outcome}`}
+                      {`${format.time(action.at)} · ${t(actionOutcomeWords[action.outcome])}`}
                     </Text>
                   }
                 />

@@ -796,6 +796,35 @@ describe('billing.forget', () => {
     await app.clock.advance(day);
     expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['done']);
   });
+
+  it('rotates write key across retry attempts on the same UTC day', async () => {
+    const { payment_id } = await buyPlan('solo');
+    await pay.dispute(payment_id, 'open');
+    const seenKeys: string[] = [];
+    const realFetch = activeFetch;
+    activeFetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const method = init?.method ?? (input instanceof Request ? input.method : 'GET');
+      if (method === 'DELETE' && url.includes('/customers/')) {
+        const key = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined)).get(
+          'idempotency-key',
+        );
+        if (key !== null) seenKeys.push(key);
+      }
+      return realFetch(input, init);
+    };
+    try {
+      await worker.add('billing.forget', { organization_id: org_id });
+      expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['tried_again']);
+      await pay.dispute(payment_id, 'won');
+      await app.clock.advance(hour);
+      expect(outcomes(await workThrough(), 'billing.forget')).toEqual(['done']);
+      expect(seenKeys.length).toBeGreaterThanOrEqual(2);
+      expect(seenKeys[0]).not.toBe(seenKeys[1]);
+    } finally {
+      activeFetch = realFetch;
+    }
+  });
 });
 
 describe('billing contact consumer', () => {

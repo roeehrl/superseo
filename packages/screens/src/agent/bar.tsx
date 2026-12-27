@@ -33,6 +33,13 @@ import { setsPreference, usePreferences } from '../session/use-session.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { useAgentPage, useAgentState } from './context.tsx';
 
+const showingDetail = {
+  off: 'shell.showing.off',
+  result: 'shell.showing.result',
+  checkpoints: 'shell.showing.checkpoints',
+  steps: 'shell.showing.steps',
+} as const;
+
 const heldAs: Record<HoldReason, HeldReason> = {
   typing: 'typing',
   dialog: 'dialog',
@@ -148,7 +155,7 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
         items={showingLevels.map((level) => ({
           key: level,
           label: showingWord(locale, level),
-          detail: t(`shell.showing.${level}`),
+          detail: t(showingDetail[level]),
           chosen: level === prefs.showing_level,
           call: setsPreference({ showing_level: level }),
           onPress: () => {

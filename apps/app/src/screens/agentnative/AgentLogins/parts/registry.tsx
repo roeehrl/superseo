@@ -1,6 +1,6 @@
 /** The three levels and what no agent may do, both counted from the registry and never typed (18b section 8, row 5). */
 import { type LoginLevel, loginLevels } from '@superseo/api-contract/manifest/access';
-import { type NeverReason, neverReasons } from '@superseo/api-contract/registry';
+import { type NeverReason, neverReasons } from '@superseo/api-contract/registry/types';
 import { effectWord, levelWord, screenName } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { type ReadPages, useEveryPage } from '@superseo/screens/data';

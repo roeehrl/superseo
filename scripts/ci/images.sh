@@ -45,7 +45,10 @@ mark=private
 every=("${names[@]}" "${names[@]/#/unchecked/}" runner)
 known() { local one; for one in "${every[@]}"; do [ "$one" != "$1" ] || return 0; done; return 1; }
 no_stranger() { # <package>
-  [[ "$REGISTRY" == ghcr.io/* ]] || return 0
+  if [[ "$REGISTRY" != ghcr.io/* ]]; then
+    [ "${ALLOW_NON_GHCR_PRIVATE_REGISTRY:-}" = "1" ] && return 0
+    fail "Refusing non-GHCR registry $REGISTRY without ALLOW_NON_GHCR_PRIVATE_REGISTRY=1 confirming its packages and build caches are private."
+  fi
   local answer
   answer="$(curl --silent --show-error --retry 3 --output /dev/null --write-out '%{http_code}' \
     "https://ghcr.io/token?service=ghcr.io&scope=repository:${REGISTRY#ghcr.io/}/$1:pull")" || true
@@ -60,7 +63,10 @@ no_stranger() { # <package>
   esac
 }
 only_ours() { # <package> ...
-  [[ "$REGISTRY" == ghcr.io/* ]] || return 0
+  if [[ "$REGISTRY" != ghcr.io/* ]]; then
+    [ "${ALLOW_NON_GHCR_PRIVATE_REGISTRY:-}" = "1" ] && return 0
+    fail "Refusing non-GHCR registry $REGISTRY without ALLOW_NON_GHCR_PRIVATE_REGISTRY=1 confirming its packages and build caches are private."
+  fi
   local package found
   for package in "$@"; do
     no_stranger "$package"

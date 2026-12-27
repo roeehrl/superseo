@@ -385,11 +385,11 @@ export interface PullRequestToOpen {
   /** As `host.write` takes it. */
   readonly write: {
     readonly connection_id: string;
-    readonly method: 'pull_request.open';
+    readonly method: 'open_pull_request';
     readonly args: Readonly<Record<string, unknown>>;
     readonly key: string;
   };
-  /** The older one of the same task or draft, for `pull_request.close` once the new one is there. */
+  /** The older one of the same task or draft, for `close_pull_request` once the new one is there. */
   readonly replaces: {
     readonly placement_id: string;
     readonly repository: string;
@@ -413,7 +413,7 @@ export async function pullRequestToOpen(call: JobAt, draftId: string): Promise<P
     from: { product_id: draft.product_id, venue_id: draft.venue_id, route: 'pull_request' },
     write: {
       connection_id: target.connection_id,
-      method: 'pull_request.open',
+      method: 'open_pull_request',
       args: {
         repository: target.repository,
         title,

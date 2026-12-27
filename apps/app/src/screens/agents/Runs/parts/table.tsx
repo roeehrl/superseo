@@ -18,6 +18,7 @@ import {
   Select,
   Stack,
   Table,
+  Tag,
   Text,
 } from '@superseo/ui';
 import {
@@ -63,6 +64,10 @@ export function AllRunsCard({
 
   const productPlace = (productId: string | null) =>
     productId === null ? undefined : products.find((p) => p.id === productId)?.place;
+  const activeAgentLabel =
+    params.agent === null
+      ? null
+      : (list.items.find((r) => r.agent_id === params.agent)?.agent_name ?? shortId(params.agent));
 
   return (
     <Stack gap={12}>
@@ -144,6 +149,19 @@ export function AllRunsCard({
               onChange={onSearchChange}
               anchor="filter-search"
             />
+            {params.agent !== null && activeAgentLabel !== null ? (
+              <Row gap={4}>
+                <Tag>{t('runs.table.filter.agent_active', { agent: activeAgentLabel })}</Tag>
+                <Button
+                  size="small"
+                  kind="ghost"
+                  icon="x"
+                  label={t('runs.table.filter.agent_clear')}
+                  anchor="clear-agent-filter"
+                  onPress={() => setParams({ agent: null })}
+                />
+              </Row>
+            ) : null}
           </Row>
           <ListReading
             read={list}
@@ -215,7 +233,7 @@ export function AllRunsCard({
                     key: 'what',
                     head: t('runs.table.col.what'),
                     share: 2.3,
-                    text: (row) => row.what ?? t('runs.table.private'),
+                    text: (row) => (row.is_private ? t('runs.table.private') : (row.what ?? row.agent_name)),
                     cell: (row) => {
                       const subtitle =
                         row.state === 'queued' && row.queued_for === 'a_free_place'

@@ -310,10 +310,188 @@ describe('Instructions', () => {
 
     const input = await page.findByTestId('editor-rule-text');
     await drawn.user.type(input, 'Keep answers under 100 words.');
-    drawn.event('lesson.applied');
+    await drawn.event('lesson.applied');
     expect((input as HTMLTextAreaElement).value).toContain('Keep answers under 100 words.');
 
     await drawn.user.click(page.getByTestId('editor-save'));
     await waitFor(() => expect(drawn.api.callsOf('instruction.save').length).toBe(1));
+    await waitFor(() => expect((input as HTMLTextAreaElement).value).toBe(''));
+  });
+
+  it('shows exact version number in activate and rollback confirm dialogs (#7)', async () => {
+    const v0Id = fixedId('instruction_version', 'v0');
+    const v0Superseded: VersionRow = {
+      ...v1,
+      id: v0Id,
+      version: 1,
+      state: 'superseded',
+      made_current_at: '2027-01-01T09:00:00.000Z',
+    };
+    const drawn = await renderScreen('Instructions', {
+      answers: baseAnswers({
+        'instruction.version_list': () =>
+          ok({
+            items: [v2Draft, v0Superseded],
+            next_cursor: null,
+            layer: orgLayer,
+            test_bench: null,
+          }),
+        'instruction.activate': (_input, meta) =>
+          meta.confirm
+            ? ok({ ...v2Draft, state: 'current', made_current_at: now, made_current_by: dana })
+            : needsConfirm('Activate v2.'),
+        'instruction.rollback': (_input, meta) =>
+          meta.confirm
+            ? ok({ ...v0Superseded, state: 'current', made_current_at: now, made_current_by: dana })
+            : needsConfirm('Roll back to v1.'),
+      }),
+    });
+
+    await drawn.user.click(await page.findByTestId('activate-2'));
+    expect((await page.findByRole('alertdialog')).textContent).toContain('Make v2 current');
+    await drawn.user.click(page.getByRole('button', { name: 'Cancel' }));
+
+    await drawn.user.click(await page.findByTestId('rollback-1'));
+    expect((await page.findByRole('alertdialog')).textContent).toContain('Roll back to v1');
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('instruction.rollback')[1]?.confirm).toBe(true));
+  });
+
+  it('populates rewrite text in editor and disables rewrite/retire when layer is empty (#8)', async () => {
+    const first = await renderScreen('Instructions', {
+      answers: baseAnswers({
+        'instruction.save': () => ok(v2Draft),
+      }),
+    });
+
+    await first.user.click(await page.findByRole('button', { name: 'Rewrite a rule' }));
+    const textArea = (await page.findByTestId('editor-rule-text')) as HTMLTextAreaElement;
+    expect(textArea.value).toBe('Write plain, short sentences.');
+    first.unmount();
+
+    await renderScreen('Instructions', {
+      answers: baseAnswers({
+        'instruction.get': () =>
+          ok({
+            agent: { type: 'drafter', id: null, name: 'Drafter' },
+            product: null,
+            campaign: null,
+            run_id: null,
+            is_whole: true,
+            blocks: [],
+            empty: [],
+            tokens: { platform: 0, organization: 0, run: 0, total: 0 },
+          }),
+      }),
+    });
+    expect(
+      ((await page.findByRole('button', { name: 'Rewrite a rule' })) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect((page.getByRole('button', { name: 'Retire a rule' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('exposes all 31 model tasks, supports editing a saved case, and resets on save (#9)', async () => {
+    const drawn = await renderScreen('Instructions', {
+      answers: baseAnswers({
+        'instruction.case_save': (input) =>
+          ok({
+            id: caseId,
+            task: (input as { task?: 'drafter.write' }).task ?? 'drafter.write',
+            name: (input as { name?: string }).name ?? 'Short reply',
+            inputs: { job: 'Updated job.', reference: [], outside: [] },
+            expected: { answer: 'Plain reply.', checks: [], rubric: null },
+            saved_by: dana,
+            created_at: now,
+            updated_at: now,
+          }),
+      }),
+    });
+
+    const taskSelect = await page.findByRole('combobox', { name: 'Model task' });
+    expect(page.getByRole('option', { name: 'operator.act' })).not.toBeNull();
+    await drawn.user.selectOptions(taskSelect, 'drafter.write');
+
+    await drawn.user.click(await page.findByTestId(`case-edit-${caseId}`));
+    const nameInput = page.getByTestId('case-name') as HTMLInputElement;
+    expect(nameInput.value).toBe('Short reply');
+    await drawn.user.click(page.getByTestId('case-save'));
+    await waitFor(() => expect(drawn.api.callsOf('instruction.case_save').length).toBe(1));
+    await waitFor(() => expect((page.getByTestId('case-name') as HTMLInputElement).value).toBe(''));
+  });
+
+  it('localizes enums, links lesson id, shows test outputs, block author, selected/compare versions (#11, #19, #20, #21, #22)', async () => {
+    const lessonId = fixedId('lesson', 'l1');
+    const testedV2: VersionRow = {
+      ...v2Draft,
+      author: {
+        kind: 'lesson',
+        actor: dana,
+        lesson: { id: lessonId, statement: 'Keep it crisp', state: 'applied', defaulted_at: null },
+      },
+      test: {
+        state: 'done',
+        started_at: now,
+        finished_at: now,
+        against: { id: v1Id, version: 1 },
+        cases: [{ id: caseId, task: 'drafter.write', name: 'Concise HN reply' }],
+        repeats: 1,
+        estimated_cost_micros: 100_000,
+        cost_micros: 90_000,
+        duration_ms: 1500,
+        results: [
+          {
+            case_id: caseId,
+            version: {
+              output: 'New crisp draft answer.',
+              words: 4,
+              checks_passed: 2,
+              checks: 3,
+              failed_checks: ['Too brief'],
+              cost_micros: 50_000,
+              duration_ms: 800,
+              run_id: null,
+            },
+            against: {
+              output: 'Old wordy current answer.',
+              words: 4,
+              checks_passed: 1,
+              checks: 3,
+              failed_checks: [],
+              cost_micros: 40_000,
+              duration_ms: 700,
+              run_id: null,
+            },
+            passed: false,
+            judge: { prefers: 'version', score: 0.9, reason: 'Clearer.' },
+          },
+        ],
+        failed_reason: null,
+        failed_run_id: null,
+      },
+    };
+
+    await renderScreen('Instructions', {
+      params: { version: '2', compare: '1' },
+      answers: baseAnswers({
+        'instruction.version_list': () =>
+          ok({
+            items: [testedV2, v1],
+            next_cursor: null,
+            layer: orgLayer,
+            test_bench: null,
+          }),
+      }),
+    });
+
+    expect(await page.findByText('Base instructions')).not.toBeNull();
+    expect(await page.findByText('Person · Dana Reyes')).not.toBeNull();
+    expect(await page.findByText('Selected')).not.toBeNull();
+    expect(await page.findByText('Comparing v2 against v1')).not.toBeNull();
+    expect((await page.findByText('Open lesson')).closest('a')?.getAttribute('href')).toContain(lessonId);
+    expect(await page.findByText(/Concise HN reply/)).not.toBeNull();
+    expect(await page.findByText('New crisp draft answer.')).not.toBeNull();
+    expect(await page.findByText('Old wordy current answer.')).not.toBeNull();
+    expect(await page.findByText(/Failed checks: Too brief/)).not.toBeNull();
+    expect(await page.findByText(/Judge prefers: Draft/)).not.toBeNull();
   });
 });

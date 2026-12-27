@@ -93,8 +93,22 @@ export async function forgetStored(
   { inOrg, ports }: ForgetParts,
   gone: ToForget,
 ): Promise<'removed' | 'when_back' | 'stays'> {
-  if (!(await inOrg((call) => isGone(call, gone)))) return 'stays';
-  if (gone.file_key !== null) await ports.files.remove(gone.file_key);
+  const checked = await inOrg(async (call) => ({
+    remove: await isGone(call, gone),
+    orgId: call.orgId ?? '',
+  }));
+  if (!checked.remove) return 'stays';
+  if (gone.file_key !== null) {
+    const prefix = `org/${checked.orgId}/`;
+    if (
+      checked.orgId === '' ||
+      !gone.file_key.startsWith(prefix) ||
+      gone.file_key.split('/').includes('..')
+    ) {
+      throw new Error('Refused to remove a file outside its organization');
+    }
+    await ports.files.remove(gone.file_key);
+  }
   const message = messageOf(gone);
   if (message === null) return 'removed';
   const isDone = await inOrg((port) =>

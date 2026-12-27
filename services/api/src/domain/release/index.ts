@@ -29,6 +29,7 @@ export { type ApprovalRow, isSilent, type Reading, type WaitsBecause } from './r
 export { readScope, scopeFingerprint, scopeSentence, standingScopes } from './scope.ts';
 export {
   beginSending,
+  clearSending,
   type Leave,
   markRefused,
   markSent,

@@ -5,7 +5,16 @@ import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Kpis, MainAside, Note, PageHead, Progress, Row, Stack, Text } from '@superseo/ui';
 import { AroundRunCard } from './parts/around.tsx';
 import { ChecksCard } from './parts/checks.tsx';
-import { extractDraftId, runStateWords, shortId, startedFromWords, waitKindWords } from './parts/shared.ts';
+import {
+  approvalStateWords,
+  caughtByWords,
+  extractDraftId,
+  pauseScopeWords,
+  runStateWords,
+  shortId,
+  startedFromWords,
+  waitKindWords,
+} from './parts/shared.ts';
 import { SourceCheckCard } from './parts/source-check.tsx';
 import { StepDetailCard, StepUsedCard } from './parts/step-detail.tsx';
 import { StepsCard } from './parts/steps.tsx';
@@ -42,16 +51,32 @@ function RunDetail() {
     events: ['draft.*'],
   });
 
-  const primaryApprovalId = run?.approvals[0]?.id ?? null;
+  const primaryApprovalId =
+    run === null
+      ? null
+      : run.wait?.for === 'approval' && run.wait.record !== null
+        ? run.wait.record.id
+        : (run.approvals.find((a) => a.state === 'pending')?.id ?? run.approvals[0]?.id ?? null);
   const approvalRead = useRead(
     'approval.get',
     primaryApprovalId === null ? null : { approval_id: primaryApprovalId },
     { events: ['approval.*'] },
   );
 
+  const primaryApproval =
+    run === null || primaryApprovalId === null
+      ? null
+      : (run.approvals.find((a) => a.id === primaryApprovalId) ?? null);
+  const standingFromApproval =
+    approvalRead.state === 'ready' ? (approvalRead.data.standing_approval?.id ?? null) : null;
+  const standingFromAny =
+    run === null
+      ? null
+      : (run.approvals.find((a) => a.standing_approval_id !== null)?.standing_approval_id ?? null);
   const standingId =
-    run?.approvals.find((a) => a.standing_approval_id !== null)?.standing_approval_id ??
-    (approvalRead.state === 'ready' ? (approvalRead.data.standing_approval?.id ?? null) : null);
+    primaryApproval !== null && primaryApproval.standing_approval_id !== null
+      ? primaryApproval.standing_approval_id
+      : (standingFromApproval ?? standingFromAny);
   const standingRead = useRead(
     'standing.get',
     standingId === null ? null : { standing_approval_id: standingId },
@@ -242,9 +267,54 @@ function RunDetail() {
               {data.paused_by !== null ? (
                 <Note
                   state="foul"
-                  title={t('runDetail.banner.paused', { scope: data.paused_by })}
+                  title={t('runDetail.banner.paused', { scope: t(pauseScopeWords[data.paused_by]) })}
                   anchor="stop-reason"
                 />
+              ) : null}
+
+              {data.breakpoint_stop !== null ? (
+                <Note
+                  state="watch"
+                  title={t('runDetail.banner.breakpoint.title', {
+                    reason: t(caughtByWords[data.breakpoint_stop.caught_by]),
+                  })}
+                  anchor="breakpoint-stop"
+                  actions={
+                    <Button
+                      size="small"
+                      label={t('runDetail.banner.breakpoint.open')}
+                      href={go.to('ApprovalDetail', { approval: data.breakpoint_stop.approval_id })}
+                    />
+                  }
+                >
+                  <Stack gap={4}>
+                    <Text size="small">
+                      {t('runDetail.banner.breakpoint.operation', {
+                        operation: data.breakpoint_stop.operation,
+                        state:
+                          data.breakpoint_stop.state in approvalStateWords
+                            ? t(
+                                approvalStateWords[
+                                  data.breakpoint_stop.state as keyof typeof approvalStateWords
+                                ],
+                              )
+                            : data.breakpoint_stop.state,
+                      })}
+                    </Text>
+                    {data.breakpoint_stop.decided !== null ? (
+                      <Text size="small" tone="faint">
+                        {data.breakpoint_stop.decided.by !== null
+                          ? t('runDetail.banner.breakpoint.decided', {
+                              actor: data.breakpoint_stop.decided.by.name,
+                              at: format.dateTime(data.breakpoint_stop.decided.at),
+                            })
+                          : t('runDetail.banner.breakpoint.decided_system', {
+                              at: format.dateTime(data.breakpoint_stop.decided.at),
+                            })}
+                      </Text>
+                    ) : null}
+                  </Stack>
+                </Note>
               ) : null}
 
               {data.state === 'queued' ? (
@@ -333,7 +403,13 @@ function RunDetail() {
               {data.state === 'stopped' ? (
                 <Note state="plain" title={t('runDetail.banner.stopped.title')} anchor="stop-reason">
                   <Text size="small">
-                    {t('runDetail.banner.stopped.by', { actor: data.stopped_by?.name ?? data.agent_name })}
+                    {data.stopped_by !== null
+                      ? t('runDetail.banner.stopped.by', { actor: data.stopped_by.name })
+                      : data.paused_by !== null
+                        ? t('runDetail.banner.stopped.paused', {
+                            scope: t(pauseScopeWords[data.paused_by]),
+                          })
+                        : t('runDetail.banner.stopped.system')}
                   </Text>
                 </Note>
               ) : null}
@@ -364,7 +440,7 @@ function RunDetail() {
                     onFormatChange={(next) => setParams({ format: next })}
                     hasStep={selectedSeq !== null}
                   />
-                  <ChecksCard draftRead={draftRead} approvalRead={approvalRead} />
+                  <ChecksCard runId={data.id} draftRead={draftRead} approvalRead={approvalRead} />
                 </Stack>
               </MainAside>
             </Stack>

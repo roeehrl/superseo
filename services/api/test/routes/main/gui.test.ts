@@ -5,7 +5,6 @@ import { fixedId } from '@superseo/testing';
 import { buildApiToken } from '@superseo/testing/builders/access';
 import { buildGuiPrefs } from '@superseo/testing/builders/tenancy';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { mostWaiting } from '../../../src/domain/gui/index.ts';
 import { intentAnswers, intentLasts, type ViewOwner } from '../../../src/hub/views.ts';
 import { conforms } from '../../conforms.ts';
 import { createShownApp, onItsWay, openTab, startAnew, type Tab, until, viewsOf } from './gui/tabs.ts';
@@ -156,6 +155,39 @@ describe('gui.link_set', () => {
     expect(await agent().ok('gui.intent_send', { kind: 'clear' })).toMatchObject({ answer: 'ok' });
     await app.as.owner.ok('gui.link_remove', { view_id: tab.id });
     expect((await app.agent.administer.ok('gui.link_set', {})).view.link?.is_yours).toBe(true);
+  });
+
+  test('two agents linking at the same time never both take the tab', async () => {
+    const tab = await openTab(app, dana);
+    const one = {
+      kind: 'person_agent' as const,
+      server: 'main' as const,
+      channel: 'connector' as const,
+      orgId: codonic.id,
+      identityId: dana.identityId,
+      name: people.dana.name,
+      membershipId: people.dana.membershipId,
+      role: 'owner' as const,
+      scopeOrgIds: null,
+      loginId: fixedId('login', 'race-a'),
+      tokenId: fixedId('token', 'race-a'),
+      clientId: fixedId('client', 'race-a'),
+      clientName: 'Agent A',
+      level: 'operate' as const,
+    };
+    const two = {
+      ...one,
+      loginId: fixedId('login', 'race-b'),
+      tokenId: fixedId('token', 'race-b'),
+      clientId: fixedId('client', 'race-b'),
+      clientName: 'Agent B',
+    };
+    const [first, second] = await Promise.all([views().link(dana, one), views().link(dana, two)]);
+    expect(first?.link?.agent).toBeDefined();
+    // Both observe the single winning link, and neither overwrote the other.
+    expect(second?.link?.agent).toBe(first?.link?.agent);
+    expect((await views().get(dana, tab.id))?.link?.agent).toBe(first?.link?.agent);
+    expect(tab.bar).toHaveLength(1);
   });
 
   test('ends with the login, and the bar goes', async () => {
@@ -464,7 +496,7 @@ describe('gui.intent_send', () => {
     }
     for (const [, caller] of callers) asleep.push(onItsWay(caller.ok('gui.intent_send', { kind: 'clear' })));
     const count = () => [...tabs.values()].filter((tab) => tab.asked.length > 0).length;
-    await until(() => count() === mostWaiting);
+    await until(() => count() === people.length);
     expect((await app.as.admin.ok('gui.prefs_get', {})).theme).toBe('day');
     const [owner, tab] = [...tabs].find(([, { asked }]) => asked.length > 0) ?? [];
     const caller = { [dana.identityId]: app.as.owner } as Record<string, (typeof people)[number][1]>;
@@ -475,7 +507,7 @@ describe('gui.intent_send', () => {
     const answers = (await Promise.all(asleep)).map(({ answer }) => answer);
     expect(answers.filter((answer) => answer === 'ok')).toHaveLength(1);
     expect(answers.filter((answer) => answer === 'timeout')).toHaveLength(callers.length - 1);
-    expect(count()).toBe(mostWaiting);
+    expect(count()).toBe(people.length);
   });
 
   test('takes two dates for a window, and holds the limits of a mark', async () => {
@@ -535,7 +567,7 @@ describe('gui.intent_send', () => {
   } as const;
 
   test('looks: the content comes back once, and nothing of it is kept', async () => {
-    await linked({}, () => ({ answer: 'ok', result: { content } }));
+    const tab = await linked({}, () => ({ answer: 'ok', result: { content } }));
     const events = (await eventsOf('gui.intent_send')).length;
     const look = () => agent().call('gui.intent_send', { kind: 'look' }, { key: 'one-look-1' });
     expect(await look()).toMatchObject({ status: 'ok', data: { answer: 'ok', content } });
@@ -543,6 +575,8 @@ describe('gui.intent_send', () => {
     const again = await look();
     expect(again).toMatchObject({ status: 'ok', replayed: true, data: { answer: 'ok' } });
     expect(again).not.toHaveProperty('data.content');
+    // Replaying an idempotency key does not ask the page a second time.
+    expect(tab.asked).toHaveLength(1);
     const kept = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
       trx.selectFrom('idempotency_keys').select('answer').where('key', '=', 'one-look-1').execute(),
     );

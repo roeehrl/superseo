@@ -150,7 +150,7 @@ export function InsightCard({
             <ConfidenceLadder
               rung={insight.rung}
               confidence={insight.confidence}
-              anchor={isSelected ? 'confidence' : `confidence-${insight.id}`}
+              anchor={`confidence-${insight.id}`}
             />
             <Text size="small" tone="dim">
               {insight.confidence_reason}
@@ -195,7 +195,16 @@ export function InsightCard({
                   </Text>
                   {insight.evidence.length > 0 ? (
                     <Text size="small" tone="dim">
-                      {insight.evidence.slice(0, 2).join(' · ')}
+                      {insight.evidence
+                        .slice(0, 2)
+                        .map((ref) =>
+                          ref.startsWith('check:')
+                            ? t('insights.detail.evidence_check')
+                            : ref.startsWith('experiment:')
+                              ? t('insights.detail.evidence_experiment')
+                              : (ref.split('?')[0] ?? ref),
+                        )
+                        .join(' · ')}
                     </Text>
                   ) : null}
                 </>

@@ -89,14 +89,14 @@ describe('Threads', () => {
   test('finds the post that is answered by its words, and answers it by its id', async () => {
     const { out, calls } = outgoing(
       'threads',
-      { find_post: { id: '77', url: answers_url }, reply: { id: '78', url } },
+      { find_post: { id: '77', url: answers_url }, send_reply: { id: '78', url } },
       { answers_url },
       { answered: 'Which editor keeps files local?' },
     );
     expect(await how('threads').reply?.(out)).toEqual({ url, provider_ref: '78' });
     expect(calls).toMatchObject([
       { method: 'find_post', args: { url: answers_url } },
-      { method: 'reply', args: { post_id: '77', text } },
+      { method: 'send_reply', args: { post_id: '77', text } },
     ]);
   });
   test('is left to a person when nobody read the words of the post', async () => {
@@ -105,9 +105,9 @@ describe('Threads', () => {
     expect(calls).toEqual([]);
   });
   test('has an address later, or the profile stands for it', async () => {
-    const one = outgoing('threads', { post: { id: '78', url: null }, read_post: { id: '78', url } });
+    const one = outgoing('threads', { send_post: { id: '78', url: null }, post: { id: '78', url } });
     expect(await how('threads').post?.(one.out)).toEqual({ url, provider_ref: '78' });
-    const two = outgoing('threads', { post: { id: '78', url: null }, read_post: { id: '78', url: null } });
+    const two = outgoing('threads', { send_post: { id: '78', url: null }, post: { id: '78', url: null } });
     expect(await how('threads').post?.(two.out)).toEqual({
       url: 'https://www.threads.com/@codonic',
       provider_ref: '78',
@@ -122,13 +122,16 @@ describe('Threads', () => {
 
 test('X answers a post by the id in its address, and no other page', async () => {
   const url = 'https://x.com/codonic/status/9';
-  const said = { post: { id: '9', url, cost_micros: 0 }, reply: { id: '9', url, cost_micros: 0 } };
+  const said = {
+    send_post: { id: '9', url, cost_micros: 0 },
+    send_reply: { id: '9', url, cost_micros: 0 },
+  };
   const { out, calls } = outgoing('x', said, { answers_url: 'https://x.com/mia/status/8' });
   await how('x').post?.(out);
   expect(await how('x').reply?.(out)).toEqual({ url, provider_ref: '9' });
   expect(calls).toMatchObject([
-    { method: 'post', args: { text } },
-    { method: 'reply', args: { post_id: '8', text } },
+    { method: 'send_post', args: { text } },
+    { method: 'send_reply', args: { post_id: '8', text } },
   ]);
   const other = outgoing('x', said, { answers_url: 'https://x.com/mia' });
   expect(await refusal(how('x').reply?.(other.out))).toContain('no post on X');
@@ -138,7 +141,7 @@ test('LinkedIn shows the link of the text under its title', async () => {
   const url = 'https://www.linkedin.com/feed/update/urn:li:share:7';
   const { out, calls } = outgoing(
     'linkedin',
-    { post: { id: 'urn:li:share:7', url } },
+    { send_post: { id: 'urn:li:share:7', url } },
     { link: { url: 'https://codonic.dev/editor' } },
   );
   expect(await how('linkedin').post?.(out)).toEqual({ url, provider_ref: 'urn:li:share:7' });
@@ -211,7 +214,7 @@ test.each([
   ['threads', 'https://www.threads.com/@codonic/post/abc'],
   ['x', 'https://x.com/codonic/status/9'],
 ])('%s says when it was posted', async (network, url) => {
-  const page = { posts: [{ id: '9', url, text, created_at: '2027-01-11T10:00:00Z' }], next: null };
+  const page = { posts: [{ id: '9', url, text, created_at: '2027-01-11T10:00:00Z' }], next_cursor: null };
   const { out } = outgoing(network, new Proxy({}, { get: () => page }) as never);
   expect(await how(network).shown?.(out, since)).toMatchObject([
     { url, provider_ref: '9', words: text, posted_at: new Date('2027-01-11T10:00:00Z') },
@@ -223,9 +226,9 @@ describe('GitHub', () => {
   const thread = 'https://github.com/codonic/editor/issues/4';
 
   test.each([
-    [thread, 'issue.reply', 4],
-    ['https://github.com/codonic/editor/pull/5#issuecomment-1', 'issue.reply', 5],
-    ['https://github.com/codonic/editor/discussions/6', 'discussion.reply', 6],
+    [thread, 'reply_to_issue', 4],
+    ['https://github.com/codonic/editor/pull/5#issuecomment-1', 'reply_to_issue', 5],
+    ['https://github.com/codonic/editor/discussions/6', 'reply_to_discussion', 6],
   ])('answers %s with %s', async (answers_url, method, number) => {
     const url = `${answers_url.split('#')[0]}#issuecomment-9`;
     const { out, calls } = outgoing('github', { [method]: { id: '9', url } }, { venue, answers_url });
@@ -233,7 +236,7 @@ describe('GitHub', () => {
     expect(calls).toMatchObject([{ method, args: { repository: 'codonic/editor', number, body: text } }]);
   });
   test('opens an issue, or a discussion where the text names a category', async () => {
-    const said = { 'issue.open': { number: 7, url: thread }, 'discussion.open': { number: 8, url: thread } };
+    const said = { open_issue: { number: 7, url: thread }, open_discussion: { number: 8, url: thread } };
     const one = outgoing('github', said, { venue });
     expect(await how('github').post?.(one.out)).toEqual({ url: thread, provider_ref: '7' });
     const two = outgoing('github', said, { venue, fields: { category: 'show-and-tell' } });
@@ -250,11 +253,7 @@ describe('GitHub', () => {
       { url: `${thread}#issuecomment-1`, author: 'mia', body: text, created_at: '' },
       { url: `${thread}#issuecomment-2`, author: 'Codonic', body: text, created_at: '2027-01-11T11:00:00Z' },
     ];
-    const one = outgoing(
-      'github',
-      { 'post.get': { is_whole: false, replies } },
-      { venue, answers_url: thread },
-    );
+    const one = outgoing('github', { post: { is_whole: false, replies } }, { venue, answers_url: thread });
     expect(await how('github').shown?.(one.out, since)).toEqual([
       {
         url: `${thread}#issuecomment-2`,
@@ -265,7 +264,7 @@ describe('GitHub', () => {
     ]);
     const two = outgoing(
       'github',
-      { 'post.get': { is_whole: false, replies: replies.slice(0, 1) } },
+      { post: { is_whole: false, replies: replies.slice(0, 1) } },
       { venue, answers_url: thread },
     );
     expect(await how('github').shown?.(two.out, since)).toBeNull();

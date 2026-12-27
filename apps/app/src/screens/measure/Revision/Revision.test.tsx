@@ -206,22 +206,30 @@ describe('Revision', () => {
     });
   });
 
-  it('requires confirm before sending campaign.discard (DANGER)', async () => {
+  it('requires confirm before sending campaign.discard (DANGER) and sends confirm: true on yes', async () => {
     const discardRev = { ...baseRevision, discards_campaign: true, default_action: 'wait' as const };
+    let discardCalls = 0;
     const drawn = await renderScreen('Revision', {
       params: { revision: revisionId },
       answers: {
         ...answers,
         'revision.get': ok(discardRev),
-        'campaign.discard': needsConfirm('Discard Small studios campaign', 0),
+        'campaign.discard': () => {
+          discardCalls += 1;
+          if (discardCalls === 1) return needsConfirm('Discard Small studios campaign', 0);
+          return ok(sample('campaign.discard', {}));
+        },
       },
     });
     expect(await page.findByText(/Waits for you\. Never accepted by default\./i)).toBeTruthy();
     fireEvent.click(page.getByTestId('discard-campaign'));
-    await waitFor(() => {
-      expect(page.getByTestId('confirm-yes')).toBeTruthy();
-    });
+    const confirmYes = await page.findByTestId('confirm-yes');
     expect(drawn.api.callsOf('campaign.discard')[0]?.confirm).not.toBeTruthy();
+    fireEvent.click(confirmYes);
+    await waitFor(() => {
+      expect(drawn.api.callsOf('campaign.discard')).toHaveLength(2);
+    });
+    expect(drawn.api.callsOf('campaign.discard')[1]?.confirm).toBe(true);
   });
 
   it('shows Undo for a defaulted revision (18a §14 row 39)', async () => {
@@ -246,6 +254,7 @@ describe('Revision', () => {
       },
     });
     expect(await page.findAllByText(/Decided without you/i)).toBeTruthy();
+    expect(page.queryByText(/Waits for you\. Never accepted by default\./i)).toBeNull();
     fireEvent.click(page.getByTestId('undo'));
     await waitFor(() => {
       expect(drawn.api.callsOf('decision.undo')).toHaveLength(1);
@@ -264,12 +273,12 @@ describe('Revision', () => {
     expect(page.queryByText(/Move two articles/i)).toBeNull();
   });
 
-  it('handles not_found state', async () => {
+  it('handles not_found state with not-found heading (finding #10)', async () => {
     await renderScreen('Revision', {
       params: { revision: revisionId },
       answers: { ...answers, 'revision.get': refused('not_found', 'Missing') },
     });
-    expect(await page.findByText('This revision was not found.')).toBeTruthy();
+    expect(await page.findByRole('heading', { level: 1, name: 'This revision was not found.' })).toBeTruthy();
   });
 
   it('handles broken state', async () => {
@@ -292,9 +301,54 @@ describe('Revision', () => {
     const drawn = await renderScreen('Revision', { params: { revision: revisionId }, answers });
     await page.findByRole('heading', { level: 1 });
     const before = drawn.api.callsOf('revision.get').length;
-    drawn.event('revision.applied', { kind: 'revisions', id: revisionId });
+    await drawn.event('revision.applied', { kind: 'revisions', id: revisionId });
     await waitFor(() => {
       expect(drawn.api.callsOf('revision.get').length).toBeGreaterThan(before);
     });
+  });
+
+  it('uses Close/Cancel labels, holds dialog, and resets dirty state in ProposeRevisionModal (findings #1, #4, #5)', async () => {
+    const drawn = await renderScreen('Revision', { params: { revision: revisionId }, answers });
+    fireEvent.click(await page.findByTestId('propose-alternative'));
+    await page.findByTestId('propose-modal');
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    expect(page.getByRole('button', { name: 'Close' })).toBeTruthy();
+    expect(page.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+    fireEvent.change(page.getByTestId('field-propose-reasoning'), {
+      target: { value: 'Try a narrower change' },
+    });
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    fireEvent.click(page.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => {
+      expect(drawn.engine.holds.has('dialog')).toBe(false);
+      expect(drawn.engine.holds.has('dirty')).toBe(false);
+    });
+    fireEvent.click(page.getByTestId('propose-alternative'));
+    expect(((await page.findByTestId('field-propose-reasoning')) as HTMLTextAreaElement).value).toBe('');
+  });
+
+  it('labels replaced_by_id link accurately, shows not_applied_reason, and deduplicates first insight (findings #9, #18)', async () => {
+    const replacementId = fixedId('revision', 'replacement');
+    await renderScreen('Revision', {
+      params: { revision: revisionId },
+      answers: {
+        ...answers,
+        'revision.get': ok({
+          ...baseRevision,
+          state: 'applied',
+          replaced_by_id: replacementId,
+          not_applied_reason: 'Campaign paused for budget check.',
+          decided: {
+            by: { id: fixedId('person', 'ravi'), name: 'Ravi', via: null },
+            at: '2027-01-12T10:00:00.000Z',
+          },
+        }),
+      },
+    });
+    expect(await page.findByText('Open newer revision')).toBeTruthy();
+    expect(page.getByText('Campaign paused for budget check.')).toBeTruthy();
+    expect(page.getAllByText('How-to questions name MrFix. Best-of questions do not.')).toHaveLength(1);
+    expect(page.getByText('Ravi')).toBeTruthy();
+    expect(page.getByText(/Jan 12|12 Jan/i)).toBeTruthy();
   });
 });

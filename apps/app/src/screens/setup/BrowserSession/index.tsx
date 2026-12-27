@@ -2,6 +2,7 @@
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { usePerson } from '@superseo/screens/session';
 import { Chip, Link, MainAside, Note, PageHead, Row, Stack, Text } from '@superseo/ui';
 import { SessionAside } from './parts/aside.tsx';
 import { LiveViewCard, SessionControlsCard } from './parts/live-view.tsx';
@@ -18,6 +19,7 @@ const { useRead, useAct, useGo, useParams } = screenHooks('BrowserSession');
 
 function SessionView({ session }: { session: SessionFull }) {
   const { t, format, locale } = useWords();
+  const person = usePerson();
   const go = useGo();
   const close = useAct('browser.session_close', { refresh: sessionRefresh });
   const reopen = useAct('browser.session_open', { refresh: sessionRefresh });
@@ -25,12 +27,18 @@ function SessionView({ session }: { session: SessionFull }) {
   const live = isLiveState(session.state);
   const handoff = session.handoff;
   const site = session.allow_list[0] ?? session.account?.handle ?? session.goal;
+  const myMembershipId = person.organizations.find((o) => o.org_id === person.org_id)?.membership_id ?? null;
+  const takenByMe =
+    handoff?.state === 'taken' && myMembershipId !== null && handoff.taken_by?.id === myMembershipId;
+  const takenByOther = handoff?.state === 'taken' && !takenByMe;
 
   const title =
     session.state === 'handoff'
-      ? handoff?.state === 'taken'
+      ? takenByMe
         ? t('browserSession.title.handoff_taken')
-        : t('browserSession.title.handoff', { site })
+        : takenByOther
+          ? t('browserSession.title.handoff_taken_other')
+          : t('browserSession.title.handoff', { site })
       : session.state === 'running'
         ? t('browserSession.title.running')
         : session.state === 'starting'

@@ -1,8 +1,9 @@
 /** Record a post made by hand and the "How we know something is live" card. Chapter 18a section 11.2. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
+  Button,
   Card,
   Col,
   Empty,
@@ -42,6 +43,19 @@ export function RecordByHandCard() {
   const [venueId, setVenueId] = useState('');
   const [snoozeAt, setSnoozeAt] = useState('');
   const [skipReason, setSkipReason] = useState('');
+
+  const isDirty =
+    url.trim() !== '' ||
+    postedAt.trim() !== '' ||
+    venueId.trim() !== '' ||
+    snoozeAt.trim() !== '' ||
+    skipReason.trim() !== '';
+  useHold('dirty', isDirty);
+
+  const trimmedSnooze = snoozeAt.trim();
+  const isSnoozeValid = trimmedSnooze !== '' && !Number.isNaN(Date.parse(trimmedSnooze));
+  const trimmedSkip = skipReason.trim();
+  const isSkipValid = trimmedSkip.length >= 3;
 
   const record = useAct('placement.record', {
     refresh: ['placement.list', 'task.list'],
@@ -88,9 +102,33 @@ export function RecordByHandCard() {
             </Text>
           }
         >
-          {(items) => (
-            <Note state="watch">{t('placements.hand.pending_tasks', { count: items.length })}</Note>
-          )}
+          {(items) => {
+            const matching = items.filter(
+              (task) => task.route === 'by_hand' || task.group === 'post_by_hand',
+            );
+            return (
+              <Stack gap={8}>
+                {matching.length === 0 ? (
+                  <Text size="small" tone="dim">
+                    {t('placements.hand.none_tasks')}
+                  </Text>
+                ) : (
+                  <Note state="watch">{t('placements.hand.pending_tasks', { count: matching.length })}</Note>
+                )}
+                {tasks.hasMore ? (
+                  <Row>
+                    <Button
+                      label={t('placements.hand.load_more_tasks')}
+                      size="small"
+                      kind="ghost"
+                      busy={tasks.isReadingMore}
+                      onPress={tasks.more}
+                    />
+                  </Row>
+                ) : null}
+              </Stack>
+            );
+          }}
         </ListReading>
 
         <Field label={t('placements.hand.task_label')}>
@@ -188,7 +226,13 @@ export function RecordByHandCard() {
           </Stack>
         ) : answer === 'later' ? (
           <Stack gap={12}>
-            <Field label={t('placements.hand.snooze_until')}>
+            <Field
+              label={t('placements.hand.snooze_until')}
+              hint={t('placements.hand.snooze_hint')}
+              error={
+                trimmedSnooze !== '' && !isSnoozeValid ? t('placements.hand.snooze_required') : undefined
+              }
+            >
               <Input value={snoozeAt} onChange={setSnoozeAt} anchor="hand-snooze-at" />
             </Field>
             {chosenTask === null ? (
@@ -198,8 +242,10 @@ export function RecordByHandCard() {
                 act={snooze}
                 input={{
                   task_id: chosenTask.id,
-                  until: snoozeAt.trim() === '' ? null : snoozeAt.trim(),
+                  until: trimmedSnooze,
                 }}
+                disabled={!isSnoozeValid}
+                reason={!isSnoozeValid ? t('placements.hand.snooze_required') : undefined}
                 label={t('placements.hand.snooze_label')}
                 anchor="hand-snooze-submit"
               />
@@ -212,7 +258,11 @@ export function RecordByHandCard() {
           </Stack>
         ) : (
           <Stack gap={12}>
-            <Field label={t('placements.hand.skip_reason')}>
+            <Field
+              label={t('placements.hand.skip_reason')}
+              hint={t('placements.hand.skip_hint')}
+              error={trimmedSkip !== '' && !isSkipValid ? t('placements.hand.skip_required') : undefined}
+            >
               <Input value={skipReason} onChange={setSkipReason} anchor="hand-skip-reason" />
             </Field>
             {chosenTask === null ? (
@@ -222,8 +272,10 @@ export function RecordByHandCard() {
                 act={skip}
                 input={{
                   task_id: chosenTask.id,
-                  reason: skipReason.trim(),
+                  reason: trimmedSkip,
                 }}
+                disabled={!isSkipValid}
+                reason={!isSkipValid ? t('placements.hand.skip_required') : undefined}
                 label={t('placements.hand.skip_label')}
                 anchor="hand-skip-submit"
               />

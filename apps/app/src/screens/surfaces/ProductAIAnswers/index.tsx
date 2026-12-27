@@ -4,7 +4,7 @@ import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Chip, Empty, Grow, Note, PageHead, Row, Segments, Stack, Text } from '@superseo/ui';
-import { Chart, Sounding } from '@superseo/ui/charts';
+import { Chart, type Mark, Sounding } from '@superseo/ui/charts';
 import { AnswersLists } from './parts/lists.tsx';
 import { ScheduleAndRounds } from './parts/schedule.tsx';
 import { OfProduct, toMillis, useTold } from './parts/shared.tsx';
@@ -27,6 +27,11 @@ function AnswersView({ product }: { product: Product }) {
   const window = params.window;
   const engine = params.engine;
 
+  const allShares = useRead(
+    'sample.share',
+    { product_id: product.id, window: window as '28d', by: 'engine' },
+    { events: ['round.*'] },
+  );
   const shares = useRead(
     'sample.share',
     {
@@ -48,7 +53,12 @@ function AnswersView({ product }: { product: Product }) {
     { events: ['round.*'] },
   );
   const estimate = useRead('sample.estimate', { product_id: product.id }, { events: ['round.*'] });
-  const setInfo = useRead('sample.set_get', { product_id: product.id }, { events: ['round.*'] });
+  const setInfo = useRead(
+    'sample.set_get',
+    { product_id: product.id },
+    { events: ['round.*', 'decision.*'] },
+  );
+  const schedule = useRead('sample.schedule_get', { product_id: product.id }, { events: ['round.*'] });
   const rounds = useReadPages(
     'sample.round_list',
     { product_id: product.id, limit: 12 },
@@ -60,14 +70,22 @@ function AnswersView({ product }: { product: Product }) {
   });
 
   const headline =
-    shares.state === 'ready' ? shares.data.items.find((item) => item.engine === null) : undefined;
+    shares.state === 'ready'
+      ? (shares.data.items.find((item) => item.engine === null) ?? shares.data.items[0])
+      : undefined;
+  const hasClosedRound = rounds.state === 'ready' && rounds.items.some((r) => r.state === 'closed');
+  const nextRoundAt = schedule.state === 'ready' ? schedule.data.next_round.opens_at : null;
+  const isFirstReading =
+    rounds.state === 'ready' && !hasClosedRound && nextRoundAt !== null && headline?.value == null;
   const title =
     headline !== undefined && headline.value !== null
       ? t('productAIAnswers.title.share', {
           product: product.name,
           share: format.percent(headline.value),
         })
-      : t('productAIAnswers.title.default', { product: product.name });
+      : isFirstReading && nextRoundAt !== null
+        ? t('productAIAnswers.title.first_reading', { date: format.day(nextRoundAt) })
+        : t('productAIAnswers.title.default', { product: product.name });
 
   const estCost = estimate.state === 'ready' ? estimate.data.cost_micros : undefined;
   const sampleLabel =
@@ -79,8 +97,8 @@ function AnswersView({ product }: { product: Product }) {
   const openRound = rounds.items.find((r) => r.state === 'open');
   const latestRound = rounds.items[0];
   const engineOptions =
-    shares.state === 'ready'
-      ? shares.data.items
+    allShares.state === 'ready'
+      ? allShares.data.items
           .filter((item) => item.engine !== null)
           .map((item) => ({ value: item.engine ?? '', label: item.engine_name ?? item.engine ?? '' }))
       : [];
@@ -182,7 +200,11 @@ function AnswersView({ product }: { product: Product }) {
         <Reading read={shares}>
           {(data) =>
             data.items.length === 0 ? (
-              <Empty icon="sounding">{t('productAIAnswers.share.empty')}</Empty>
+              <Empty icon="sounding">
+                {isFirstReading && nextRoundAt !== null
+                  ? t('productAIAnswers.share.first_reading', { date: format.day(nextRoundAt) })
+                  : t('productAIAnswers.share.empty')}
+              </Empty>
             ) : (
               <Stack gap={16}>
                 {data.items.map((item) => {
@@ -213,7 +235,7 @@ function AnswersView({ product }: { product: Product }) {
                           says={format.percent(item.value ?? 0)}
                           range={
                             item.low !== null && item.high !== null
-                              ? `${Math.round(item.low * 100)}–${Math.round(item.high * 100)}`
+                              ? `${format.percent(item.low)}–${format.percent(item.high)}`
                               : undefined
                           }
                           label={t('productAIAnswers.share.label', {
@@ -245,15 +267,28 @@ function AnswersView({ product }: { product: Product }) {
       <Card level={2} title={t('productAIAnswers.windows.title')} anchor="windows">
         <Reading read={sixWindows}>
           {(data) => {
-            const points = data.items
-              .filter((item) => item.window.to !== null)
-              .map((item) => ({
-                x: toMillis(item.window.to ?? ''),
-                y: item.value,
-                low: item.low ?? undefined,
-                high: item.high ?? undefined,
-              }))
-              .reverse();
+            const ordered = [...data.items].filter((item) => item.window.to !== null).reverse();
+            const points = ordered.map((item) => ({
+              x: toMillis(item.window.to ?? ''),
+              y: item.value,
+              low: item.low ?? undefined,
+              high: item.high ?? undefined,
+            }));
+            const marks: Mark[] = ordered.flatMap((item, idx) => {
+              const prev = idx > 0 ? ordered[idx - 1] : undefined;
+              const prevVersions = prev?.set_versions.join(',') ?? '';
+              const curVersions = item.set_versions.join(',');
+              const changed =
+                item.set_versions.length > 1 || (prev !== undefined && prevVersions !== curVersions);
+              if (!changed || item.window.to === null) return [];
+              return [
+                {
+                  id: `set-change-${item.window.to}`,
+                  at: toMillis(item.window.to),
+                  label: t('productAIAnswers.windows.set_changed'),
+                },
+              ];
+            });
             return (
               <Chart
                 label={t('productAIAnswers.windows.label')}
@@ -268,9 +303,11 @@ function AnswersView({ product }: { product: Product }) {
                 ]}
                 x={{ format: (ms) => format.day(new Date(ms)) }}
                 y={{ format: (v) => format.percent(v), max: 1 }}
+                marks={marks}
                 words={{
                   at: t('productAIAnswers.windows.window'),
                   gap: t('productAIAnswers.windows.gap'),
+                  noted: t('productAIAnswers.windows.set_changed'),
                 }}
                 none={{
                   says: t('productAIAnswers.windows.none_says'),
@@ -294,7 +331,14 @@ function AnswersView({ product }: { product: Product }) {
         onDone={tell}
       />
 
-      <ScheduleAndRounds productId={product.id} productKey={product.key} onDone={tell} />
+      <ScheduleAndRounds
+        productId={product.id}
+        productKey={product.key}
+        schedule={schedule}
+        setInfo={setInfo}
+        rounds={rounds}
+        onDone={tell}
+      />
     </Stack>
   );
 }

@@ -25,6 +25,7 @@ email, and "Runbook" on the page, is the heading of one of these.
 | [A migration fails](migration-fails.md) | A deploy stops at `migrate` |
 | [The broker could not enter a sign-in code](sign-in-code.md) | Codes become hand-offs |
 | [Decisions were taken by default that should not have been](decisions-by-default.md) | The platform decided, and you would have decided otherwise |
+| [Changing domains](changing-domains.md) | Moving `BASE_DOMAIN` or any overridden origin |
 
 Regular operational drills and their schedules are in [../drills.md](../drills.md). What is added when a second organization joins is in [second-organization.md](second-organization.md).
 

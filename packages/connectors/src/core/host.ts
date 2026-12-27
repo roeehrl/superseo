@@ -14,7 +14,6 @@ import { type ContextOf, nameOf } from './context.ts';
 import type { SecretAt } from './credentials.ts';
 import { createEngine, type HostOptions, type Loaded, thePlatform } from './engine.ts';
 import { ConnectorError } from './errors.ts';
-import { presentName } from './former-names.ts';
 import type { Look } from './health.ts';
 import { nextMonth, reservePaidRead, returnPaidRead } from './paid-reads.ts';
 import { createPlatformApps } from './platform-app.ts';
@@ -144,7 +143,7 @@ export function createConnectorHost(options: HostOptions) {
     const { connection_id: id, signal, membership_id = null } = request;
     const connector = connectorOf(request.provider);
     const op = operation<ReadOperation>(connector, 'reads', request.method);
-    const method = presentName(connector, 'reads', request.method);
+    const method = request.method;
     if (id !== null && orgId === thePlatform) {
       throw wrong(connector, 'invalid', 'A connection belongs to an organization, and none is named');
     }
@@ -250,7 +249,7 @@ export function createConnectorHost(options: HostOptions) {
     if (isPlatform && op.repeat !== 'safe') {
       throw new Error(`${request.method} for no organization could happen twice: its key is kept nowhere`);
     }
-    const method = presentName(connector, 'writes', request.method);
+    const method = request.method;
     const args = parse(connector, op.args, request.args);
     const at = { owner: connection_id ?? connector.provider, method, key, args };
     const begun = isPlatform ? unkept : await inOrg(orgId, (call) => beginWrite(call, at));

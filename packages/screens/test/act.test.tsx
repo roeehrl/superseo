@@ -221,6 +221,29 @@ describe('a sensitive act', () => {
     expect(calls[1]?.key).toBe(calls[0]?.key);
     expect(platform.seen.asked_to_unlock).toHaveLength(4);
   });
+
+  it('omits answer data from stored ok state when forgetsAnswer is true while still passing it to onDone', async () => {
+    const { createAct } = await import('../src/data/act.ts');
+    const seen: unknown[] = [];
+    const { engine } = await draw({
+      'billing.portal_open': ok({
+        url: 'https://sandbox.checkout.codonic.dev/pay/single-use-secret',
+        expires_at: '2027-01-12T10:00:00.000Z',
+        opens: 'checkout',
+      }),
+    });
+    const act = createAct(engine, 'billing.portal_open', () => ({
+      forgets: true,
+      forgetsAnswer: true,
+      onDone: (data) => seen.push(data),
+    }));
+    await act.act({});
+    expect(seen).toMatchObject([{ url: 'https://sandbox.checkout.codonic.dev/pay/single-use-secret' }]);
+    const stored = act.store.get();
+    expect(stored.state).toBe('ok');
+    expect('data' in stored).toBe(false);
+    expect(JSON.stringify(stored)).not.toContain('single-use-secret');
+  });
 });
 
 describe('one act for every row of a list', () => {

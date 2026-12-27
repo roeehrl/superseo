@@ -185,13 +185,31 @@ export function Campaigns({ product }: { product: Product }) {
           </Empty>
         }
       >
-        {(items) => (
-          <Cols min={340}>
-            {items.filter(isOpen).map((campaign) => (
-              <OneCampaign key={campaign.id} campaign={campaign} product={product} />
-            ))}
-          </Cols>
-        )}
+        {(items) => {
+          const open = items.filter(isOpen);
+          if (open.length === 0) {
+            return (
+              <Empty
+                icon="megaphone"
+                action={
+                  <Button
+                    label={t('productOverview.campaign.to_campaigns')}
+                    href={go.to('Campaign', { product: product.key })}
+                  />
+                }
+              >
+                {t('productOverview.campaign.none_open')}
+              </Empty>
+            );
+          }
+          return (
+            <Cols min={340}>
+              {open.map((campaign) => (
+                <OneCampaign key={campaign.id} campaign={campaign} product={product} />
+              ))}
+            </Cols>
+          );
+        }}
       </ListReading>
     </Stack>
   );

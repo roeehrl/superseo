@@ -87,6 +87,18 @@ type End =
   | { readonly kind: 'wait'; readonly until: number }
   | { readonly kind: 'over'; readonly refusal: Refusal | null };
 
+export function streamHeaders(options: {
+  readonly bearer?: (() => string | null) | undefined;
+  readonly supportSession?: (() => string | null) | undefined;
+}): Record<string, string> {
+  const headers: Record<string, string> = { accept: 'text/event-stream', 'x-superseo-app': '1' };
+  const bearer = options.bearer?.();
+  if (bearer) headers.authorization = `Bearer ${bearer}`;
+  const support = options.supportSession?.();
+  if (support) headers['x-superseo-support-session'] = support;
+  return headers;
+}
+
 export function createLiveReader(options: LiveReaderOptions): LiveReader {
   const { clock, tab, handlers } = options;
   const random = options.random ?? Math.random;
@@ -168,11 +180,10 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     const after = tab.get(cursorName);
     if (after !== null) query.set('after', after);
     if (view !== null) query.set('view', view);
-    const headers: Record<string, string> = { accept: 'text/event-stream', 'x-superseo-app': '1' };
-    const bearer = options.bearer?.();
-    if (bearer) headers.authorization = `Bearer ${bearer}`;
-    const support = options.supportSession?.();
-    if (support) headers['x-superseo-support-session'] = support;
+    const headers = streamHeaders({
+      bearer: options.bearer,
+      supportSession: options.supportSession,
+    });
 
     const response = await options.fetch(
       `${options.apiOrigin}/v1/stream${query.size === 0 ? '' : `?${query}`}`,

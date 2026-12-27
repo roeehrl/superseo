@@ -13,6 +13,7 @@ export interface ExportRequest {
   readonly from?: string | null | undefined;
   readonly to?: string | null | undefined;
   readonly product_id?: string | null | undefined;
+  readonly only?: RawBuilder<boolean> | undefined;
 }
 
 /** Runs one short transaction that reads as the export's organization. */
@@ -53,6 +54,7 @@ async function* rowsOf(read: ReadPage, shape: Shape, want: ExportRequest): Async
   const names = sql.join(columns.map((name) => sql`t.${sql.ref(name)}`));
   const keys = sql.join(key.map((name) => sql`t.${sql.ref(name)}`));
   const where: RawBuilder<unknown>[] = [
+    ...(want.only === undefined ? [] : [want.only]),
     ...(about !== null && product !== null ? [sql`t.${sql.ref(product)} = ${about}`] : []),
     ...(want.from != null && time !== null
       ? [sql`t.${sql.ref(time)} >= ${want.from}::date::timestamp at time zone 'UTC'`]

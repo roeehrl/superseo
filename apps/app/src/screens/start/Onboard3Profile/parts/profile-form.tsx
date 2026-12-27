@@ -25,16 +25,31 @@ const { useForm, useGo } = screenHooks('Onboard3Profile');
 type Profile = NonNullable<DataOf<'main', 'product.profile_get'>['profile']>;
 type AudiencePage = DataOf<'main', 'audience.list'>;
 
+type WrittenFrom = Profile['one_line_from'];
+
+function formatWrittenFrom(from: WrittenFrom, sourceNames: ReadonlyMap<string, string>): string | null {
+  const parts = from
+    .map((entry) => {
+      const sourceName = entry.source_id !== null ? sourceNames.get(entry.source_id) : undefined;
+      if (sourceName !== undefined && entry.place !== null) return `${sourceName} (${entry.place})`;
+      return entry.place ?? sourceName ?? null;
+    })
+    .filter((value): value is string => value !== null);
+  return parts.length > 0 ? parts.join(', ') : null;
+}
+
 export function ProfileCard({
   productId,
   profile,
   audiences,
+  sourceNames,
   outside,
   runId,
 }: {
   productId: string;
   profile: Profile;
   audiences: ReadPages<AudiencePage>;
+  sourceNames: ReadonlyMap<string, string>;
   outside: OutsideTexts;
   runId: string | null;
 }) {
@@ -58,6 +73,8 @@ export function ProfileCard({
   const description = form.field('description');
   const runWay = runId !== null ? go.way('RunDetail', { run: runId }) : null;
 
+  const oneLineFrom = formatWrittenFrom(profile.one_line_from, sourceNames);
+  const descriptionFrom = formatWrittenFrom(profile.description_from, sourceNames);
   return (
     <Card
       title={t('onboard3Profile.profile.title')}
@@ -99,12 +116,24 @@ export function ProfileCard({
           label={t('onboard3Profile.profile.save')}
           done={t('onboard3Profile.profile.saved')}
         />
-        <Field label={t('onboard3Profile.profile.one_line')} error={oneLine.error}>
+        <Field
+          label={t('onboard3Profile.profile.one_line')}
+          hint={
+            oneLineFrom !== null
+              ? t('onboard3Profile.profile.from_label', { sources: oneLineFrom })
+              : undefined
+          }
+          error={oneLine.error}
+        >
           <Input anchor="profile-one-line" value={oneLine.value ?? ''} onChange={oneLine.onChange} />
         </Field>
         <Field
           label={t('onboard3Profile.profile.description')}
-          hint={t('onboard3Profile.profile.description_hint')}
+          hint={
+            descriptionFrom !== null
+              ? `${t('onboard3Profile.profile.description_hint')} ${t('onboard3Profile.profile.from_label', { sources: descriptionFrom })}`
+              : t('onboard3Profile.profile.description_hint')
+          }
           error={description.error}
         >
           <Textarea
@@ -133,24 +162,33 @@ export function ProfileCard({
           <ListReading read={audiences} empty={<Empty>{t('onboard3Profile.profile.audiences_empty')}</Empty>}>
             {(items) => (
               <List label={t('onboard3Profile.profile.audiences')}>
-                {items.map((aud, index) => (
-                  <ListRow
-                    key={aud.id}
-                    anchor={`audience-row-${aud.id}`}
-                    last={index === items.length - 1}
-                    title={aud.name}
-                    meta={aud.description !== '' ? aud.description : undefined}
-                    trail={
-                      <Chip state={aud.state === 'confirmed' ? 'fair' : 'sea'}>
-                        {t(
-                          aud.state === 'confirmed'
-                            ? 'onboard3Profile.profile.audience_confirmed'
-                            : 'onboard3Profile.profile.audience_proposed',
-                        )}
-                      </Chip>
-                    }
-                  />
-                ))}
+                {items.map((aud, index) => {
+                  const audFrom = formatWrittenFrom(aud.written_from, sourceNames);
+                  const metaParts = [
+                    ...(aud.description !== '' ? [aud.description] : []),
+                    ...(audFrom !== null
+                      ? [t('onboard3Profile.profile.from_label', { sources: audFrom })]
+                      : []),
+                  ];
+                  return (
+                    <ListRow
+                      key={aud.id}
+                      anchor={`audience-row-${aud.id}`}
+                      last={index === items.length - 1}
+                      title={aud.name}
+                      meta={metaParts.length > 0 ? metaParts.join(' · ') : undefined}
+                      trail={
+                        <Chip state={aud.state === 'confirmed' ? 'fair' : 'sea'}>
+                          {t(
+                            aud.state === 'confirmed'
+                              ? 'onboard3Profile.profile.audience_confirmed'
+                              : 'onboard3Profile.profile.audience_proposed',
+                          )}
+                        </Chip>
+                      }
+                    />
+                  );
+                })}
               </List>
             )}
           </ListReading>

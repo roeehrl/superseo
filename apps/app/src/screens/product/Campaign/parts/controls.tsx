@@ -15,31 +15,33 @@ export function CampaignControls({
   onEdit: () => void;
   onDone: (says: string) => void;
 }) {
-  const { t, format } = useWords();
+  const { t } = useWords();
+  const pausedText = (held: { tasks: number; sequences: number }) =>
+    [
+      t('campaign.act.paused', { count: held.tasks }),
+      ...(held.sequences === 0 ? [] : [t('campaign.act.paused_seq', { count: held.sequences })]),
+    ].join(' ');
+  const resumedText = (released: {
+    tasks: number;
+    sequences: number;
+    still_paused: readonly { name: string; why: string }[];
+  }) =>
+    [
+      t('campaign.act.resumed', { count: released.tasks }),
+      ...(released.sequences === 0 ? [] : [t('campaign.act.resumed_seq', { count: released.sequences })]),
+      ...released.still_paused.map(({ name, why }) => t('campaign.act.still_paused', { name, why })),
+    ].join(' ');
   const confirm = useAct('campaign.confirm', {
     refresh,
     onDone: () => onDone(t('campaign.act.confirmed')),
   });
   const pause = useAct('campaign.pause', {
     refresh,
-    onDone: ({ held }) =>
-      onDone(
-        [
-          t('campaign.act.paused', { count: held.tasks }),
-          ...(held.sequences === 0 ? [] : [t('campaign.act.paused_seq', { count: held.sequences })]),
-        ].join(' '),
-      ),
+    onDone: ({ held }) => onDone(pausedText(held)),
   });
   const resume = useAct('campaign.resume', {
     refresh,
-    onDone: ({ released }) =>
-      onDone(
-        [
-          t('campaign.act.resumed', { count: released.tasks }),
-          ...(released.sequences === 0 ? [] : [t('campaign.act.resumed_seq', { count: released.sequences })]),
-          ...released.still_paused.map(({ name, why }) => t('campaign.act.still_paused', { name, why })),
-        ].join(' '),
-      ),
+    onDone: ({ released }) => onDone(resumedText(released)),
   });
   const finish = useAct('campaign.finish', {
     refresh,
@@ -132,20 +134,12 @@ export function CampaignControls({
       <ActAnswer
         act={pause}
         label={t('campaign.act.pause')}
-        done={
-          pause.now.state === 'ok'
-            ? t('campaign.act.paused', { count: pause.now.data.held.tasks })
-            : undefined
-        }
+        done={pause.now.state === 'ok' ? pausedText(pause.now.data.held) : undefined}
       />
       <ActAnswer
         act={resume}
         label={t('campaign.act.resume')}
-        done={
-          resume.now.state === 'ok'
-            ? t('campaign.act.resumed', { count: resume.now.data.released.tasks })
-            : undefined
-        }
+        done={resume.now.state === 'ok' ? resumedText(resume.now.data.released) : undefined}
       />
       <ActAnswer act={finish} label={t('campaign.act.finish')} />
       <ActAnswer
@@ -153,7 +147,11 @@ export function CampaignControls({
         label={t('campaign.act.discard')}
         done={
           discard.now.state === 'ok'
-            ? `${t('campaign.act.discarded')} (${format.number(discard.now.data.results.placements)})`
+            ? discard.now.data.results.placements > 0
+              ? t('campaign.act.discarded_with_placements', {
+                  count: discard.now.data.results.placements,
+                })
+              : t('campaign.act.discarded')
             : undefined
         }
       />

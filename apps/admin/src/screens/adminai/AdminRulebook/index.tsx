@@ -32,7 +32,11 @@ function AdminRulebook() {
 
   const list = useReadPages(
     'venue.list',
-    { limit: 200 },
+    {
+      limit: 200,
+      ...(params.filter === 'due' ? { verify_states: ['due', 'unverified'] } : {}),
+      ...(params.filter === 'changed' ? { waiting: true } : {}),
+    },
     {
       events: ['venue.check_due', 'venue.verified', 'venue.provisional', 'venue.changed', 'venue.unverified'],
     },
@@ -54,6 +58,7 @@ function AdminRulebook() {
     (sum, r) => sum + r.overrides.routes + r.overrides.tighter + r.overrides.paused,
     0,
   );
+  // Per-place max until the API returns a deduplicated cross-venue organization count.
   const overrideOrgs = rows.reduce((max, r) => Math.max(max, r.overrides.organizations), 0);
 
   const title =
@@ -146,15 +151,7 @@ function AdminRulebook() {
       />
 
       <ListReading read={list} empty={<Empty icon="book">{t('adminRulebook.table.empty')}</Empty>}>
-        {() => (
-          <PlacesCard
-            rows={rows}
-            filter={params.filter}
-            selectedVenueId={params.venue}
-            more={list.hasMore}
-            onMore={() => list.more()}
-          />
-        )}
+        {() => <PlacesCard rows={rows} filter={params.filter} selectedVenueId={params.venue} />}
       </ListReading>
 
       <SectionHead index="02" title={t('adminRulebook.schedule.section')} level={2} />
@@ -176,7 +173,7 @@ function AdminRulebook() {
       <ChangeReviewPanel changeId={openChangeId} onEdit={openEdit} />
 
       <ProposeVenueModal
-        key={editing?.id ?? 'new'}
+        key={`${editing?.id ?? 'new'}:${proposeOpen ? 'open' : 'closed'}`}
         open={proposeOpen}
         editing={editing}
         onClose={() => setProposeOpen(false)}

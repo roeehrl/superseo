@@ -136,14 +136,31 @@ describe('AdminRecords', () => {
     expect(page.getByText('switch.set')).not.toBeNull();
   });
 
-  it('switches to logins tab and ends caller login', async () => {
+  it('switches to logins tab, uses distinct anchors, and ends caller login', async () => {
     const drawn = await draw(
       { 'mcp.login_end': ok({ login_id: loginId, ended_at: '2027-01-12T09:00:00.000Z' }) },
       { params: { part: 'logins' } },
     );
-    expect(page.getAllByTestId(`login-${loginId}`).length).toBeGreaterThan(0);
-    await drawn.press('End login for Claude Desktop');
+    expect(page.getAllByTestId(`login-${loginId}`)).toHaveLength(1);
+    expect(page.getAllByTestId(`platform-login-${loginId}`)).toHaveLength(1);
+    expect(page.getAllByText('Read only').length).toBeGreaterThan(0);
+    await drawn.user.click(page.getByTestId(`end-login-${loginId}`));
+    await drawn.settle();
     expect(drawn.api.callsOf('mcp.login_end')).toMatchObject([{ input: { login_id: loginId } }]);
+  });
+
+  it('allows owner to end another admin login from audit.login_list and blocks non-owner', async () => {
+    const owner = await draw(
+      { 'mcp.login_end': ok({ login_id: loginId, ended_at: '2027-01-12T09:00:00.000Z' }) },
+      { params: { part: 'logins' }, person: 'owner' },
+    );
+    await owner.user.click(page.getByTestId(`end-platform-login-${loginId}`));
+    await owner.settle();
+    expect(owner.api.callsOf('mcp.login_end')).toMatchObject([{ input: { login_id: loginId } }]);
+    owner.unmount();
+
+    await draw({}, { params: { part: 'logins' }, person: 'admin' });
+    expect(page.getByTestId(`end-platform-login-${loginId}`).getAttribute('aria-disabled')).toBe('true');
   });
 
   it('opens release details drawer', async () => {
@@ -204,5 +221,47 @@ describe('AdminRecords', () => {
 
     await draw({ 'audit.list': broken });
     expect(page.getByRole('button', { name: 'Retry' })).not.toBeNull();
+  });
+
+  it('never calls admin-only reads for support users', async () => {
+    const support = await draw({}, { person: 'support' });
+    expect(support.api.callsOf('support.view_as_list')).toHaveLength(0);
+    expect(support.api.callsOf('audit.security_list')).toHaveLength(0);
+    expect(page.getByTestId('security-needs-admin')).not.toBeNull();
+    expect(page.getAllByText('Needs Admin').length).toBeGreaterThan(0);
+    support.unmount();
+
+    const viewAsSupport = await draw({}, { params: { part: 'viewas' }, person: 'support' });
+    expect(viewAsSupport.api.callsOf('support.view_as_list')).toHaveLength(0);
+    expect(page.getByTestId('viewas-needs-admin')).not.toBeNull();
+  });
+
+  it('validates org and by UUID filters before sending reads and exposes export path', async () => {
+    const invalid = await draw({}, { params: { by: 'bad-id' } });
+    await invalid.user.type(page.getByTestId('filter-org'), 'not-a-uuid');
+    await invalid.settle();
+    expect(page.getAllByText('Enter a full UUID. This filter is not applied yet.')).toHaveLength(2);
+    const auditCall = invalid.api.callsOf('audit.list').at(-1);
+    const auditInput = (auditCall?.input ?? {}) as Record<string, unknown>;
+    expect(auditInput.org_id).toBeUndefined();
+    expect(auditInput.identity_id).toBeUndefined();
+    invalid.unmount();
+
+    const exp = await draw({
+      'audit.export': ok({
+        file_id: fixedId('file', 'export'),
+        name: 'audit-2027.csv',
+        format: 'csv',
+        state: 'preparing',
+        from: '2026-12-15',
+        to: '2027-01-12',
+        row_count: 1,
+        path: '/v1/audit/exports/1',
+      }),
+    });
+    await exp.press('Export');
+    expect(page.getByTestId('export-range').textContent).toContain('Range:');
+    await exp.press('Prepare export');
+    expect(page.getByText('/v1/audit/exports/1')).not.toBeNull();
   });
 });

@@ -51,6 +51,51 @@ export const rungWords = {
   Holds: 'diagrams.reading.confidence.holds',
 } as const;
 
+export const planStateWords = {
+  proposed: 'diagrams.chosen.plan_state.proposed',
+  accepted: 'diagrams.chosen.plan_state.accepted',
+  running: 'diagrams.chosen.plan_state.running',
+  done: 'diagrams.chosen.plan_state.done',
+  disputed: 'diagrams.chosen.plan_state.disputed',
+  withdrawn: 'diagrams.chosen.plan_state.withdrawn',
+} as const;
+
+export const sourceKindWords = {
+  site: 'diagrams.chosen.source_kind.site',
+  source: 'diagrams.chosen.source_kind.source',
+  sources: 'diagrams.chosen.source_kind.sources',
+  plan_item: 'diagrams.chosen.source_kind.plan_item',
+  plan_items: 'diagrams.chosen.source_kind.plan_items',
+  campaign: 'diagrams.chosen.source_kind.campaign',
+  campaigns: 'diagrams.chosen.source_kind.campaigns',
+  insight: 'diagrams.chosen.source_kind.insight',
+  insights: 'diagrams.chosen.source_kind.insights',
+  venue: 'diagrams.chosen.source_kind.venue',
+  venues: 'diagrams.chosen.source_kind.venues',
+  placement: 'diagrams.chosen.source_kind.placement',
+  placements: 'diagrams.chosen.source_kind.placements',
+  fact: 'diagrams.chosen.source_kind.fact',
+  facts: 'diagrams.chosen.source_kind.facts',
+  audience: 'diagrams.chosen.source_kind.audience',
+  audiences: 'diagrams.chosen.source_kind.audiences',
+  connection: 'diagrams.chosen.source_kind.connection',
+  connections: 'diagrams.chosen.source_kind.connections',
+  run: 'diagrams.chosen.source_kind.run',
+  runs: 'diagrams.chosen.source_kind.runs',
+  draft: 'diagrams.chosen.source_kind.draft',
+  drafts: 'diagrams.chosen.source_kind.drafts',
+  product: 'diagrams.chosen.source_kind.product',
+  products: 'diagrams.chosen.source_kind.products',
+  task: 'diagrams.chosen.source_kind.task',
+  tasks: 'diagrams.chosen.source_kind.tasks',
+  metric: 'diagrams.chosen.source_kind.metric',
+  metrics: 'diagrams.chosen.source_kind.metrics',
+  keyword: 'diagrams.chosen.source_kind.keyword',
+  keywords: 'diagrams.chosen.source_kind.keywords',
+  community: 'diagrams.chosen.source_kind.community',
+  communities: 'diagrams.chosen.source_kind.communities',
+} as const;
+
 export const clusterTones: readonly Tone[] = ['ink', 'watch', 'ours', 'agent', 'fair', 'quiet'];
 
 export const clusterToneOf = (index: number): Tone =>

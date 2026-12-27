@@ -279,6 +279,8 @@ export type KnowledgeItem = z.infer<typeof knowledgeItemSchema>;
 
 /** What `knowledge.search` finds: an agent reads the text itself, with the version it had. */
 export const foundKnowledgeSchema = knowledgeRowSchema.extend({
+  /** The stable name of a playbook's row, such as `store.test`, where the item is one. */
+  key: read(z.string().nullable()),
   statement: read(z.string()),
   works_when: read(z.string()),
   fails_when: read(z.string()),

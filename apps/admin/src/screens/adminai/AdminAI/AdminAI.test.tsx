@@ -247,4 +247,148 @@ describe('AdminAI', () => {
     expect(page.getByTestId('budget-save').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('model-save').getAttribute('aria-disabled')).toBe('true');
   });
+
+  it('renders all outside entries in fenced <Outside> and shows catalog models', async () => {
+    await draw(
+      {
+        'provider.get': ok(
+          {
+            ...detail,
+            models_down: ['claude-haiku-3'],
+            switched_off: {
+              at: '2027-01-12T08:00:00.000Z',
+              by: 'Ada Berg',
+              reason: 'Planned maintenance window.',
+            },
+            is_enabled: false,
+            state: 'off',
+          },
+          {
+            outside: [
+              {
+                from: 'anthropic',
+                source: 'live_check',
+                read_at: '2027-01-12T08:50:00.000Z',
+                text: 'First outside failure message',
+              },
+              {
+                from: 'anthropic',
+                source: 'live_check',
+                read_at: '2027-01-12T08:51:00.000Z',
+                text: 'Second outside failure message',
+              },
+            ],
+          },
+        ),
+      },
+      { params: { provider: anthropicId } },
+    );
+    expect(page.getByTestId('models-catalog')).not.toBeNull();
+    expect(page.getByTestId(`catalog-model-${modelId}`)).not.toBeNull();
+    expect(page.getByTestId('provider-outside')).not.toBeNull();
+    expect(page.getByText('First outside failure message')).not.toBeNull();
+    expect(page.getByText('Second outside failure message')).not.toBeNull();
+    expect(page.getByTestId('models-down-note')).not.toBeNull();
+    expect(page.getByText(/Planned maintenance window/)).not.toBeNull();
+    expect(page.getByText(/9 \/ 50/)).not.toBeNull();
+  });
+
+  it('shows loading state instead of gone while provider.list is loading', async () => {
+    await draw({ 'provider.list': stuck }, { params: { provider: anthropicId } });
+    expect(page.getByTestId('one-provider-loading')).not.toBeNull();
+    expect(page.queryByText('No provider has that id.')).toBeNull();
+  });
+
+  it('edits existing model preserving strict_tools and effort_levels, and validates price input', async () => {
+    const drawn = await draw(
+      {
+        'model.save': ok(model),
+        'price.set': ok({
+          price: priceRow,
+          replaced_id: null,
+          recomputes: null,
+        }),
+      },
+      { params: { provider: anthropicId } },
+    );
+    await drawn.user.click(page.getByTestId(`edit-model-${modelId}`));
+    await drawn.settle();
+    await drawn.press('Save model');
+    expect(drawn.api.callsOf('model.save')).toMatchObject([
+      {
+        input: {
+          provider: 'anthropic',
+          model: 'claude-sonnet-4',
+          tier: 'balanced',
+          capabilities: {
+            strict_tools: true,
+            effort_levels: ['low', 'medium', 'high'],
+          },
+        },
+      },
+    ]);
+
+    await drawn.press('Add price row');
+    await drawn.user.type(page.getByTestId('price-model'), 'claude-sonnet-4');
+    await drawn.user.type(page.getByTestId('price-micros'), '-5');
+    expect(page.getByTestId('price-submit').getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.clear(page.getByTestId('price-micros'));
+    await drawn.user.type(page.getByTestId('price-micros'), '3000000');
+    await drawn.user.click(page.getByTestId('price-batch'));
+    await drawn.press('Save price');
+    expect(drawn.api.callsOf('price.set')).toMatchObject([
+      {
+        input: {
+          provider: 'anthropic',
+          model: 'claude-sonnet-4',
+          is_batch: true,
+          price_per_million_micros: 3_000_000,
+        },
+      },
+    ]);
+  });
+
+  it('warns when disabling alone provider, sends token limits, expands spend rows, and adds/checks provider', async () => {
+    const manyTasks = Array.from({ length: 12 }, (_, i) => ({
+      task: `task.${i}`,
+      calls: 10,
+      cost_micros: 100_000,
+      providers: [{ provider: 'anthropic', calls: 10, cost_micros: 100_000 }],
+    }));
+    const drawn = await draw(
+      {
+        'provider.get': ok({ ...detail, routes: { first: 1, later: 0, alone: 2, own: 0, own_alone: 0 } }),
+        'provider.budget_set': [needsConfirm('Budget'), ok(anthropic)],
+        'provider.add': ok(gemini),
+        'provider.check': ok(anthropic),
+        'price.usage': ok({ ...usage, by_task: manyTasks }),
+      },
+      { params: { provider: anthropicId } },
+    );
+    expect(page.getByTestId('provider-switch-alone-warning')).not.toBeNull();
+    await drawn.user.type(page.getByTestId('provider-switch-reason'), 'No');
+    expect(page.getByTestId('provider-switch-submit').getAttribute('aria-disabled')).toBe('true');
+
+    await drawn.user.clear(page.getByTestId('budget-itpm'));
+    await drawn.user.type(page.getByTestId('budget-itpm'), '500000');
+    await drawn.press('Save budget');
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('provider.budget_set')).toMatchObject([
+      { confirm: false },
+      { confirm: true, input: { input_tokens_per_minute: 500_000 } },
+    ]);
+
+    expect(page.queryByText(/task\.11/)).toBeNull();
+    await drawn.user.click(page.getByTestId('spend-tasks-toggle'));
+    expect(page.getByText(/task\.11/)).not.toBeNull();
+
+    await drawn.user.click(page.getByTestId(`check-${anthropicId}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('provider.check')).toMatchObject([{ input: { provider: 'anthropic' } }]);
+
+    await drawn.press('Add a provider');
+    await drawn.press('Add provider');
+    expect(drawn.api.callsOf('provider.add')).toHaveLength(1);
+  });
 });

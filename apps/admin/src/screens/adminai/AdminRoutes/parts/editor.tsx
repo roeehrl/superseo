@@ -1,6 +1,9 @@
 /** Section 02: Route editor, task settings, promotion, rollback, and shadow controls. Chapter 18b section 5.9. */
+import type { ModelProviderKey } from '@superseo/api-contract/manifest/providers';
 import { ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { useReaches } from '@superseo/screens/data';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -19,15 +22,17 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   type Effort,
   errorKinds,
   fallbackWords,
+  isKnownProvider,
   knownProviders,
   knownTiers,
   type ModelTier,
   needWords,
+  providerDisplayName,
   providerRuleWords,
   type RouteDetail,
   type RouteKind,
@@ -40,12 +45,15 @@ import {
   verdictWords,
 } from './routes.ts';
 
-const { useRead, useAct, useParams, useGo } = screenHooks('AdminRoutes');
+const { useRead, useAct, useForm, useParams, useGo } = screenHooks('AdminRoutes');
 
 interface DraftPair {
   readonly key: string;
-  readonly provider: 'anthropic' | 'gemini';
-  readonly tier: ModelTier;
+  readonly originPlace: number | null;
+  readonly provider: string;
+  readonly providerName: string;
+  readonly tier: ModelTier | null;
+  readonly model: string | null;
   readonly effort: Effort | '';
   readonly max_output_tokens: string;
 }
@@ -54,16 +62,30 @@ interface DraftRule {
   readonly key: string;
   readonly input_tokens_from: string;
   readonly input_tokens_below: string;
-  readonly has_images: boolean;
+  readonly has_images: 'any' | 'yes' | 'no';
+  readonly languages: string;
+  readonly plans: string;
+  readonly budget_left_below: string;
   readonly attempt_from: string;
   readonly pair: string;
 }
 
+const isPositiveInt = (raw: string): boolean => /^\d+$/.test(raw) && Number.parseInt(raw, 10) > 0;
+const isNonNegInt = (raw: string): boolean => /^\d+$/.test(raw) && Number.parseInt(raw, 10) >= 0;
+const isShareValue = (raw: string): boolean => {
+  if (!/^\d+(\.\d+)?$/.test(raw)) return false;
+  const n = Number.parseFloat(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 1;
+};
+
 const toDraftPairs = (data: RouteDetail): DraftPair[] =>
-  data.route.pairs.map((pair, idx) => ({
-    key: `${idx}-${pair.provider}-${pair.model}`,
-    provider: pair.provider === 'gemini' ? 'gemini' : 'anthropic',
-    tier: pair.tier ?? 'balanced',
+  data.route.pairs.map((pair) => ({
+    key: `origin-${pair.place}-${pair.provider}-${pair.model}`,
+    originPlace: pair.place,
+    provider: pair.provider,
+    providerName: pair.provider_name,
+    tier: pair.tier,
+    model: pair.tier === null ? pair.model : null,
     effort: pair.settings.effort ?? '',
     max_output_tokens:
       pair.settings.max_output_tokens === null ? '' : String(pair.settings.max_output_tokens),
@@ -71,40 +93,70 @@ const toDraftPairs = (data: RouteDetail): DraftPair[] =>
 
 const toDraftRules = (data: RouteDetail): DraftRule[] =>
   data.route.rules.map((rule, idx) => ({
-    key: `rule-${idx}`,
+    key: `origin-rule-${idx}`,
     input_tokens_from: rule.when.input_tokens_from === undefined ? '' : String(rule.when.input_tokens_from),
     input_tokens_below:
       rule.when.input_tokens_below === undefined ? '' : String(rule.when.input_tokens_below),
-    has_images: rule.when.has_images ?? false,
+    has_images: rule.when.has_images === undefined ? 'any' : rule.when.has_images ? 'yes' : 'no',
+    languages: rule.when.languages === undefined ? '' : rule.when.languages.join(', '),
+    plans: rule.when.plans === undefined ? '' : rule.when.plans.join(', '),
+    budget_left_below: rule.when.budget_left_below === undefined ? '' : String(rule.when.budget_left_below),
     attempt_from: rule.when.attempt_from === undefined ? '' : String(rule.when.attempt_from),
     pair: String(rule.pair),
   }));
 
+const serializePairs = (pairs: readonly DraftPair[]): string =>
+  JSON.stringify(
+    pairs.map((p) => ({
+      provider: p.provider,
+      tier: p.tier,
+      model: p.model,
+      effort: p.effort,
+      max_output_tokens: p.max_output_tokens,
+    })),
+  );
+
+const serializeRules = (rules: readonly DraftRule[]): string =>
+  JSON.stringify(
+    rules.map((r) => ({
+      input_tokens_from: r.input_tokens_from,
+      input_tokens_below: r.input_tokens_below,
+      has_images: r.has_images,
+      languages: r.languages,
+      plans: r.plans,
+      budget_left_below: r.budget_left_below,
+      attempt_from: r.attempt_from,
+      pair: r.pair,
+    })),
+  );
+
 function RouteEditorBody({ data }: { data: RouteDetail }) {
   const { t, format } = useWords();
+  const { words } = useEngine();
+  const isOwner = useReaches('owner');
   const [params, setParams] = useParams();
   const go = useGo();
   const { task, route, numbers, promotion, shadow, problems } = data;
 
+  const nextKeyRef = useRef(0);
+  const nextKey = (prefix: string) => {
+    nextKeyRef.current += 1;
+    return `${prefix}-${nextKeyRef.current}`;
+  };
+
   const [kind, setKind] = useState<RouteKind>(route.kind);
   const [pairs, setPairs] = useState<DraftPair[]>(() => toDraftPairs(data));
   const [rules, setRules] = useState<DraftRule[]>(() => toDraftRules(data));
+  const [ruleResetWarn, setRuleResetWarn] = useState(false);
   const [draftNote, setDraftNote] = useState('');
-  const [draftError, setDraftError] = useState<string | null>(null);
-  const [newProvider, setNewProvider] = useState<'anthropic' | 'gemini'>('anthropic');
+  const [newProvider, setNewProvider] = useState<string>(knownProviders[0].key);
   const [newTier, setNewTier] = useState<ModelTier>('balanced');
-
-  const [deadlineText, setDeadlineText] = useState(String(route.deadline_ms));
-  const [retriesText, setRetriesText] = useState(String(route.retries));
-  const [taskNote, setTaskNote] = useState('');
-  const [taskError, setTaskError] = useState<string | null>(null);
 
   const [overrideReason, setOverrideReason] = useState('');
   const [rollbackReason, setRollbackReason] = useState('');
   const [shadowShare, setShadowShare] = useState('0.2');
   const [shadowCeiling, setShadowCeiling] = useState('5000000');
   const [shadowDays, setShadowDays] = useState('7');
-  const [shadowError, setShadowError] = useState<string | null>(null);
 
   const versionKey = `${task.task}:${route.version}`;
   const [heldKey, setHeldKey] = useState(versionKey);
@@ -113,42 +165,67 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     setKind(route.kind);
     setPairs(toDraftPairs(data));
     setRules(toDraftRules(data));
-    setDeadlineText(String(route.deadline_ms));
-    setRetriesText(String(route.retries));
+    setRuleResetWarn(false);
     setDraftNote('');
-    setDraftError(null);
-    setTaskNote('');
-    setTaskError(null);
+    setOverrideReason('');
+    setRollbackReason('');
+  }
+
+  const taskForm = useForm('model.task_update', {
+    record: versionKey,
+    initial: {
+      task: task.task,
+      deadline_ms: route.deadline_ms,
+      retries: route.retries,
+      note: '',
+    },
+    source: {
+      deadline_ms: route.deadline_ms,
+      retries: route.retries,
+    },
+    sourceBy: route.changed_by ?? undefined,
+    refresh: refreshRoutes,
+  });
+
+  const deadlineField = taskForm.field('deadline_ms');
+  const retriesField = taskForm.field('retries');
+  const taskNoteField = taskForm.field('note');
+
+  const [deadlineText, setDeadlineText] = useState(String(route.deadline_ms));
+  const [retriesText, setRetriesText] = useState(String(route.retries));
+  const [syncedDeadline, setSyncedDeadline] = useState<number | undefined>(route.deadline_ms);
+  const [syncedRetries, setSyncedRetries] = useState<number | undefined>(route.retries);
+  if (deadlineField.value !== syncedDeadline) {
+    setSyncedDeadline(deadlineField.value);
+    if (deadlineField.value !== undefined && Number(deadlineText.trim()) !== deadlineField.value) {
+      setDeadlineText(String(deadlineField.value));
+    }
+  }
+  if (retriesField.value !== syncedRetries) {
+    setSyncedRetries(retriesField.value);
+    if (retriesField.value !== undefined && Number(retriesText.trim()) !== retriesField.value) {
+      setRetriesText(String(retriesField.value));
+    }
   }
 
   const basePairs = toDraftPairs(data);
+  const baseRules = toDraftRules(data);
   const isPairsDirty =
     kind !== route.kind ||
     draftNote.trim() !== '' ||
-    pairs.length !== basePairs.length ||
-    pairs.some((p, i) => {
-      const b = basePairs[i];
-      return (
-        b === undefined ||
-        p.provider !== b.provider ||
-        p.tier !== b.tier ||
-        p.effort !== b.effort ||
-        p.max_output_tokens !== b.max_output_tokens
-      );
-    }) ||
-    rules.length !== route.rules.length;
+    serializePairs(pairs) !== serializePairs(basePairs) ||
+    serializeRules(rules) !== serializeRules(baseRules);
 
   // Hold agents back while the route editor has unsaved edits (18b section 5.9).
-  useHold('dirty', isPairsDirty);
+  useHold('dirty', isPairsDirty || taskForm.isDirty);
 
   const saveDraft = useAct('model.route_draft_save', { refresh: refreshRoutes });
-  const updateTask = useAct('model.task_update', { refresh: refreshRoutes });
   const promote = useAct('model.route_set', { refresh: refreshRoutes });
   const rollback = useAct('model.route_rollback', { refresh: refreshRoutes });
   const startShadow = useAct('model.shadow_start', {
     refresh: refreshRoutes,
     onDone: (created) => {
-      go.to('AdminEvaluations', { task: created.task, shadow: created.id });
+      go('AdminEvaluations', { task: created.task, shadow: created.id });
     },
   });
 
@@ -161,44 +238,106 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
   useEffect(() => {
     if (saveDraft.now.state === 'ok') {
       setDraftNote('');
-      setDraftError(null);
+      setRuleResetWarn(false);
     }
   }, [saveDraft.now.state]);
 
-  useEffect(() => {
-    if (updateTask.now.state === 'ok') {
-      setTaskNote('');
-      setTaskError(null);
-    }
-  }, [updateTask.now.state]);
-
   const distinctProviders = new Set(pairs.map((p) => p.provider));
   const isSecondReaderOneProvider = task.task === 'reviewer.second' && distinctProviders.size < 2;
-  const firstOriginalPair = route.pairs[0];
-  const hasFirstPairMissing = firstOriginalPair !== undefined && firstOriginalPair.missing.length > 0;
 
-  const builtPairs = pairs.map((p) => {
-    const maxOut = Number.parseInt(p.max_output_tokens, 10);
-    return {
-      provider: p.provider,
-      tier: p.tier,
-      settings: {
-        effort: p.effort === '' ? null : p.effort,
-        max_output_tokens: Number.isFinite(maxOut) && maxOut > 0 ? maxOut : null,
-      },
-    };
+  const firstDraftPair = pairs[0];
+  const firstPairLive =
+    firstDraftPair === undefined || firstDraftPair.originPlace === null
+      ? undefined
+      : route.pairs.find((p) => p.place === firstDraftPair.originPlace);
+  const firstPairMissing = firstPairLive?.missing ?? [];
+  const hasFirstPairMissing = firstPairMissing.length > 0;
+
+  const unknownProviderPair = pairs.find((p) => !isKnownProvider(p.provider));
+
+  const invalidMaxOutIndex = pairs.findIndex((p) => {
+    const raw = p.max_output_tokens.trim();
+    return raw !== '' && !isPositiveInt(raw);
   });
 
+  const builtPairs: {
+    provider: ModelProviderKey;
+    tier?: ModelTier;
+    model?: string;
+    settings: { effort: Effort | null; max_output_tokens: number | null };
+  }[] = [];
+  for (const p of pairs) {
+    if (!isKnownProvider(p.provider)) continue;
+    const rawMax = p.max_output_tokens.trim();
+    const maxOut = rawMax === '' ? null : isPositiveInt(rawMax) ? Number.parseInt(rawMax, 10) : null;
+    const settings = {
+      effort: p.effort === '' ? null : p.effort,
+      max_output_tokens: maxOut,
+    };
+    if (p.tier === null && p.model !== null) {
+      builtPairs.push({ provider: p.provider, model: p.model, settings });
+    } else {
+      builtPairs.push({ provider: p.provider, tier: p.tier ?? 'balanced', settings });
+    }
+  }
+
+  let rulesInvalid = false;
   const builtRules: RouteRule[] = rules.flatMap((r) => {
-    const when: Record<string, unknown> = {};
-    const from = Number.parseInt(r.input_tokens_from, 10);
-    const below = Number.parseInt(r.input_tokens_below, 10);
-    const attempt = Number.parseInt(r.attempt_from, 10);
+    const when: {
+      input_tokens_from?: number;
+      input_tokens_below?: number;
+      has_images?: boolean;
+      languages?: string[];
+      plans?: string[];
+      budget_left_below?: number;
+      attempt_from?: number;
+    } = {};
+
+    const fromRaw = r.input_tokens_from.trim();
+    if (fromRaw !== '') {
+      if (!isNonNegInt(fromRaw)) rulesInvalid = true;
+      else when.input_tokens_from = Number.parseInt(fromRaw, 10);
+    }
+
+    const belowRaw = r.input_tokens_below.trim();
+    if (belowRaw !== '') {
+      if (!isPositiveInt(belowRaw)) rulesInvalid = true;
+      else when.input_tokens_below = Number.parseInt(belowRaw, 10);
+    }
+
+    if (r.has_images === 'yes') when.has_images = true;
+    else if (r.has_images === 'no') when.has_images = false;
+
+    const langs = r.languages
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 2);
+    if (r.languages.trim() !== '' && langs.length === 0) rulesInvalid = true;
+    if (langs.length > 0) when.languages = langs;
+
+    const plans = r.plans
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 1);
+    if (plans.length > 0) when.plans = plans;
+
+    const budgetRaw = r.budget_left_below.trim();
+    if (budgetRaw !== '') {
+      if (!isShareValue(budgetRaw)) rulesInvalid = true;
+      else when.budget_left_below = Number.parseFloat(budgetRaw);
+    }
+
+    const attemptRaw = r.attempt_from.trim();
+    if (attemptRaw !== '') {
+      if (!isPositiveInt(attemptRaw)) rulesInvalid = true;
+      else when.attempt_from = Number.parseInt(attemptRaw, 10);
+    }
+
     const pairIdx = Number.parseInt(r.pair, 10);
-    if (Number.isFinite(from) && from >= 0) when.input_tokens_from = from;
-    if (Number.isFinite(below) && below > 0) when.input_tokens_below = below;
-    if (r.has_images) when.has_images = true;
-    if (Number.isFinite(attempt) && attempt > 0) when.attempt_from = attempt;
+    if (!Number.isFinite(pairIdx) || pairIdx < 0 || pairIdx >= pairs.length) {
+      rulesInvalid = true;
+    }
+
     if (Object.keys(when).length === 0) return [];
     return [{ when, pair: Number.isFinite(pairIdx) && pairIdx >= 0 ? pairIdx : 0 }];
   });
@@ -215,41 +354,96 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
   const canSaveDraftReason =
     pairs.length === 0
       ? t('adminRoutes.pairs.need_pair')
-      : isSecondReaderOneProvider
-        ? t('adminRoutes.pairs.need_two_providers')
-        : draftNote.trim().length === 0
-          ? t('adminRoutes.pairs.need_note')
-          : undefined;
+      : unknownProviderPair !== undefined
+        ? t('adminRoutes.pairs.unknown_provider', { provider: unknownProviderPair.provider })
+        : hasFirstPairMissing
+          ? t('adminRoutes.pairs.need_first_pair_cover')
+          : isSecondReaderOneProvider
+            ? t('adminRoutes.pairs.need_two_providers')
+            : invalidMaxOutIndex !== -1
+              ? t('adminRoutes.pairs.invalid_max_out')
+              : kind === 'rule' && rulesInvalid
+                ? t('adminRoutes.rules.invalid')
+                : draftNote.trim().length === 0
+                  ? t('adminRoutes.pairs.need_note')
+                  : undefined;
 
-  const deadlineNum = Number.parseInt(deadlineText, 10);
-  const retriesNum = Number.parseInt(retriesText, 10);
+  const deadlineNum = deadlineField.value ?? route.deadline_ms;
+  const retriesNum = retriesField.value ?? route.retries;
   const taskUpdateValid =
-    Number.isFinite(deadlineNum) &&
+    isPositiveInt(deadlineText.trim()) &&
+    Number.isInteger(deadlineNum) &&
     deadlineNum >= 100 &&
     deadlineNum <= 600_000 &&
-    Number.isFinite(retriesNum) &&
+    isNonNegInt(retriesText.trim()) &&
+    Number.isInteger(retriesNum) &&
     retriesNum >= 0 &&
     retriesNum <= 5 &&
-    taskNote.trim().length > 0;
+    (taskNoteField.value ?? '').trim().length > 0;
 
   const shareNum = Number.parseFloat(shadowShare);
   const ceilingNum = Number.parseInt(shadowCeiling, 10);
   const daysNum = Number.parseInt(shadowDays, 10);
   const shadowStartValid =
+    /^\d+(\.\d+)?$/.test(shadowShare.trim()) &&
     Number.isFinite(shareNum) &&
     shareNum >= 0.001 &&
     shareNum <= 1 &&
-    Number.isFinite(ceilingNum) &&
-    ceilingNum > 0 &&
-    Number.isFinite(daysNum) &&
+    isPositiveInt(shadowCeiling.trim()) &&
+    isPositiveInt(shadowDays.trim()) &&
     daysNum >= 1 &&
     daysNum <= 7;
+
+  const providerOptionsMap = new Map<string, string>();
+  for (const p of knownProviders) providerOptionsMap.set(p.key, p.name);
+  for (const p of data.route.pairs) {
+    if (!providerOptionsMap.has(p.provider)) {
+      providerOptionsMap.set(p.provider, p.provider_name || p.provider);
+    }
+  }
+  const providerOptions = [...providerOptionsMap.entries()].map(([value, label]) => ({ value, label }));
+
+  const swapPair = (fromIdx: number, toIdx: number) => {
+    setPairs((all) => {
+      if (toIdx < 0 || toIdx >= all.length) return all;
+      const copy = [...all];
+      const a = copy[fromIdx];
+      const b = copy[toIdx];
+      if (a !== undefined && b !== undefined) {
+        copy[fromIdx] = b;
+        copy[toIdx] = a;
+      }
+      return copy;
+    });
+    setRules((all) =>
+      all.map((r) => {
+        const p = Number.parseInt(r.pair, 10);
+        if (p === fromIdx) return { ...r, pair: String(toIdx) };
+        if (p === toIdx) return { ...r, pair: String(fromIdx) };
+        return r;
+      }),
+    );
+  };
+
+  const removePairAt = (index: number) => {
+    const referenced = rules.some((r) => Number.parseInt(r.pair, 10) === index);
+    setPairs((all) => all.filter((_, i) => i !== index));
+    setRules((all) =>
+      all.map((r) => {
+        const p = Number.parseInt(r.pair, 10);
+        if (p === index) return { ...r, pair: '0' };
+        if (Number.isFinite(p) && p > index) return { ...r, pair: String(p - 1) };
+        return r;
+      }),
+    );
+    if (referenced) setRuleResetWarn(true);
+  };
 
   const pairRows = pairs.map((draft, index) => ({
     draft,
     index,
-    live: route.pairs[index],
-    num: numbers.find((n) => n.place === index),
+    live: draft.originPlace === null ? undefined : route.pairs.find((p) => p.place === draft.originPlace),
+    num: draft.originPlace === null ? undefined : numbers.find((n) => n.place === draft.originPlace),
   }));
 
   const pairColumns: readonly Column<(typeof pairRows)[number]>[] = [
@@ -265,17 +459,22 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'pair',
       head: t('adminRoutes.pairs.col_pair'),
-      cell: ({ draft, live }) => (
-        <Stack gap={4}>
-          <Tag>{`${draft.provider} · ${t(tierWords[draft.tier])}`}</Tag>
-          {live?.skipped == null ? null : <Chip state="watch">{t(skipWords[live.skipped])}</Chip>}
-          {live !== undefined && live.missing.length > 0 ? (
-            <Text size="tiny" tone="foul">
-              {live.missing.map((m) => t(needWords[m])).join(', ')}
-            </Text>
-          ) : null}
-        </Stack>
-      ),
+      cell: ({ draft, live }) => {
+        const providerLabel = live?.provider_name ?? draft.providerName;
+        const modelLabel =
+          draft.tier === null ? (draft.model ?? live?.model ?? '') : t(tierWords[draft.tier]);
+        return (
+          <Stack gap={4}>
+            <Tag>{`${providerLabel} · ${modelLabel}`}</Tag>
+            {live?.skipped == null ? null : <Chip state="watch">{t(skipWords[live.skipped])}</Chip>}
+            {live !== undefined && live.missing.length > 0 ? (
+              <Text size="tiny" tone="foul">
+                {live.missing.map((m) => t(needWords[m])).join(', ')}
+              </Text>
+            ) : null}
+          </Stack>
+        );
+      },
     },
     {
       key: 'effort',
@@ -302,16 +501,26 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
     {
       key: 'max_out',
       head: t('adminRoutes.pairs.col_max_out'),
-      cell: ({ draft, index }) => (
-        <Input
-          label={t('adminRoutes.pairs.max_out_aria', { n: index + 1 })}
-          value={draft.max_output_tokens}
-          anchor={`pair-max-out-${index}`}
-          onChange={(next) =>
-            setPairs((all) => all.map((one, i) => (i === index ? { ...one, max_output_tokens: next } : one)))
-          }
-        />
-      ),
+      cell: ({ draft, index }) => {
+        const raw = draft.max_output_tokens.trim();
+        const isBad = raw !== '' && !isPositiveInt(raw);
+        return (
+          <Field
+            label={t('adminRoutes.pairs.max_out_aria', { n: index + 1 })}
+            error={isBad ? t('adminRoutes.pairs.invalid_max_out') : undefined}
+          >
+            <Input
+              value={draft.max_output_tokens}
+              anchor={`pair-max-out-${index}`}
+              onChange={(next) =>
+                setPairs((all) =>
+                  all.map((one, i) => (i === index ? { ...one, max_output_tokens: next } : one)),
+                )
+              }
+            />
+          </Field>
+        );
+      },
     },
     {
       key: 'share',
@@ -381,45 +590,21 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
             kind="ghost"
             label={t('adminRoutes.pairs.move_up', { n: index + 1 })}
             disabled={index === 0}
-            onPress={() =>
-              setPairs((all) => {
-                if (index === 0) return all;
-                const copy = [...all];
-                const prev = copy[index - 1];
-                const cur = copy[index];
-                if (prev !== undefined && cur !== undefined) {
-                  copy[index - 1] = cur;
-                  copy[index] = prev;
-                }
-                return copy;
-              })
-            }
+            onPress={() => swapPair(index, index - 1)}
           />
           <Button
             size="small"
             kind="ghost"
             label={t('adminRoutes.pairs.move_down', { n: index + 1 })}
             disabled={index === pairs.length - 1}
-            onPress={() =>
-              setPairs((all) => {
-                if (index >= all.length - 1) return all;
-                const copy = [...all];
-                const next = copy[index + 1];
-                const cur = copy[index];
-                if (next !== undefined && cur !== undefined) {
-                  copy[index + 1] = cur;
-                  copy[index] = next;
-                }
-                return copy;
-              })
-            }
+            onPress={() => swapPair(index, index + 1)}
           />
           <Button
             size="small"
             kind="ghost"
             label={t('adminRoutes.pairs.remove', { n: index + 1 })}
             disabled={pairs.length <= 1}
-            onPress={() => setPairs((all) => all.filter((_, i) => i !== index))}
+            onPress={() => removePairAt(index)}
           />
         </Row>
       ),
@@ -441,11 +626,22 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
         value: String(v),
         label: t('adminRoutes.state.draft', { version: v }),
       })),
+    ...(route.state === 'earlier' &&
+    route.version !== data.active_version &&
+    !data.drafts.includes(route.version)
+      ? [
+          {
+            value: String(route.version),
+            label: t('adminRoutes.state.earlier', { version: route.version }),
+          },
+        ]
+      : []),
   ];
 
   const promoteBlocked = promotion !== null && !promotion.is_met;
-  const canOverride =
-    promotion?.missing.every((m) => m.can_be_overridden) === true && overrideReason.trim().length > 0;
+  const overrideAllowed = promotion?.missing.every((m) => m.can_be_overridden) === true;
+  const canOverride = isOwner && overrideAllowed && overrideReason.trim().length > 0;
+  const ownerReason = words('refused.role', { role: words.role('owner') });
 
   return (
     <Card
@@ -499,9 +695,9 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           </Note>
         ) : null}
         {hasFirstPairMissing ? (
-          <Note state="foul">
+          <Note state="foul" anchor="first-pair-missing">
             {t('adminRoutes.editor.first_pair_missing', {
-              missing: firstOriginalPair.missing.map((m) => t(needWords[m])).join(', '),
+              missing: firstPairMissing.map((m) => t(needWords[m])).join(', '),
             })}
           </Note>
         ) : null}
@@ -560,7 +756,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               : [
                   {
                     key: 'provider_rule',
-                    term: t('adminRoutes.editor.fallback'),
+                    term: t('adminRoutes.editor.provider_rule_label'),
                     value: t(providerRuleWords[task.provider_rule]),
                   },
                 ]),
@@ -612,8 +808,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               closeLabel={t('adminRoutes.compare.close')}
               value={newProvider}
               anchor="add-pair-provider"
-              onChange={(v) => setNewProvider(v === 'gemini' ? 'gemini' : 'anthropic')}
-              options={knownProviders.map((p) => ({ value: p, label: p }))}
+              onChange={(v) => setNewProvider(v)}
+              options={providerOptions}
             />
           </Field>
           <Field label={t('adminRoutes.pairs.tier_label')}>
@@ -634,9 +830,12 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
               setPairs((all) => [
                 ...all,
                 {
-                  key: `added-${all.length}-${newProvider}-${newTier}`,
+                  key: nextKey('added-pair'),
+                  originPlace: null,
                   provider: newProvider,
+                  providerName: providerDisplayName(newProvider, providerOptionsMap.get(newProvider)),
                   tier: newTier,
+                  model: null,
                   effort: '',
                   max_output_tokens: '',
                 },
@@ -653,6 +852,11 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
             <Text size="tiny" tone="dim">
               {t('adminRoutes.rules.about')}
             </Text>
+            {ruleResetWarn ? (
+              <Note state="watch" anchor="rule-pair-reset-warn">
+                {t('adminRoutes.rules.pair_removed_warning')}
+              </Note>
+            ) : null}
             {rules.length === 0 ? (
               <Text size="small" tone="faint">
                 {t('adminRoutes.rules.empty')}
@@ -663,6 +867,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                   <Field label={t('adminRoutes.rules.min_tokens')}>
                     <Input
                       value={rule.input_tokens_from}
+                      anchor={`rule-min-tokens-${idx}`}
                       onChange={(v) =>
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, input_tokens_from: v } : one)),
@@ -673,6 +878,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                   <Field label={t('adminRoutes.rules.max_tokens')}>
                     <Input
                       value={rule.input_tokens_below}
+                      anchor={`rule-max-tokens-${idx}`}
                       onChange={(v) =>
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, input_tokens_below: v } : one)),
@@ -680,9 +886,59 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                       }
                     />
                   </Field>
+                  <Field label={t('adminRoutes.rules.has_images')}>
+                    <Select
+                      label={t('adminRoutes.rules.has_images')}
+                      closeLabel={t('adminRoutes.compare.close')}
+                      value={rule.has_images}
+                      anchor={`rule-has-images-${idx}`}
+                      onChange={(v) =>
+                        setRules((all) =>
+                          all.map((one, i) =>
+                            i === idx ? { ...one, has_images: v as 'any' | 'yes' | 'no' } : one,
+                          ),
+                        )
+                      }
+                      options={[
+                        { value: 'any', label: t('adminRoutes.rules.images_any') },
+                        { value: 'yes', label: t('adminRoutes.rules.images_yes') },
+                        { value: 'no', label: t('adminRoutes.rules.images_no') },
+                      ]}
+                    />
+                  </Field>
+                  <Field label={t('adminRoutes.rules.languages')}>
+                    <Input
+                      value={rule.languages}
+                      anchor={`rule-languages-${idx}`}
+                      onChange={(v) =>
+                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, languages: v } : one)))
+                      }
+                    />
+                  </Field>
+                  <Field label={t('adminRoutes.rules.plans')}>
+                    <Input
+                      value={rule.plans}
+                      anchor={`rule-plans-${idx}`}
+                      onChange={(v) =>
+                        setRules((all) => all.map((one, i) => (i === idx ? { ...one, plans: v } : one)))
+                      }
+                    />
+                  </Field>
+                  <Field label={t('adminRoutes.rules.budget_left_below')}>
+                    <Input
+                      value={rule.budget_left_below}
+                      anchor={`rule-budget-${idx}`}
+                      onChange={(v) =>
+                        setRules((all) =>
+                          all.map((one, i) => (i === idx ? { ...one, budget_left_below: v } : one)),
+                        )
+                      }
+                    />
+                  </Field>
                   <Field label={t('adminRoutes.rules.attempt_from')}>
                     <Input
                       value={rule.attempt_from}
+                      anchor={`rule-attempt-${idx}`}
                       onChange={(v) =>
                         setRules((all) =>
                           all.map((one, i) => (i === idx ? { ...one, attempt_from: v } : one)),
@@ -695,6 +951,7 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                       label={t('adminRoutes.rules.target_pair')}
                       closeLabel={t('adminRoutes.compare.close')}
                       value={rule.pair}
+                      anchor={`rule-target-pair-${idx}`}
                       onChange={(v) =>
                         setRules((all) => all.map((one, i) => (i === idx ? { ...one, pair: v } : one)))
                       }
@@ -718,10 +975,13 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                   setRules((all) => [
                     ...all,
                     {
-                      key: `new-rule-${all.length}`,
+                      key: nextKey('added-rule'),
                       input_tokens_from: '1000',
                       input_tokens_below: '',
-                      has_images: false,
+                      has_images: 'any',
+                      languages: '',
+                      plans: '',
+                      budget_left_below: '',
                       attempt_from: '',
                       pair: '0',
                     },
@@ -733,15 +993,12 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
         ) : null}
 
         <Stack gap={8}>
-          <Field label={t('adminRoutes.pairs.draft_note')} error={draftError ?? undefined}>
+          <Field label={t('adminRoutes.pairs.draft_note')}>
             <Input
               value={draftNote}
               anchor="draft-note"
               placeholder={t('adminRoutes.pairs.draft_note_placeholder')}
-              onChange={(v) => {
-                setDraftNote(v);
-                setDraftError(null);
-              }}
+              onChange={(v) => setDraftNote(v)}
             />
           </Field>
           <Row wrap gap={8}>
@@ -766,8 +1023,8 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
                   setKind(route.kind);
                   setPairs(toDraftPairs(data));
                   setRules(toDraftRules(data));
+                  setRuleResetWarn(false);
                   setDraftNote('');
-                  setDraftError(null);
                 }}
               />
             ) : null}
@@ -778,51 +1035,55 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           <Text size="small" weight={600}>
             {t('adminRoutes.settings.title')}
           </Text>
+          <ChangedNote
+            changed={taskForm.changed}
+            labels={{
+              deadline_ms: t('adminRoutes.settings.deadline'),
+              retries: t('adminRoutes.settings.retries'),
+            }}
+          />
           <Row wrap gap={8} align="end">
-            <Field label={t('adminRoutes.settings.deadline')}>
+            <Field label={t('adminRoutes.settings.deadline')} error={deadlineField.error}>
               <Input
                 value={deadlineText}
                 anchor="task-deadline"
                 onChange={(v) => {
                   setDeadlineText(v);
-                  setTaskError(null);
+                  const trimmed = v.trim();
+                  const parsed = trimmed === '' ? undefined : Number(trimmed);
+                  setSyncedDeadline(parsed);
+                  deadlineField.onChange(parsed);
                 }}
               />
             </Field>
-            <Field label={t('adminRoutes.settings.retries')}>
+            <Field label={t('adminRoutes.settings.retries')} error={retriesField.error}>
               <Input
                 value={retriesText}
                 anchor="task-retries"
                 onChange={(v) => {
                   setRetriesText(v);
-                  setTaskError(null);
+                  const trimmed = v.trim();
+                  const parsed = trimmed === '' ? undefined : Number(trimmed);
+                  setSyncedRetries(parsed);
+                  retriesField.onChange(parsed);
                 }}
               />
             </Field>
-            <Field label={t('adminRoutes.settings.note')} error={taskError ?? undefined}>
+            <Field label={t('adminRoutes.settings.note')} error={taskNoteField.error}>
               <Input
-                value={taskNote}
+                value={taskNoteField.value ?? ''}
                 anchor="task-note"
-                onChange={(v) => {
-                  setTaskNote(v);
-                  setTaskError(null);
-                }}
+                onChange={(v) => taskNoteField.onChange(v)}
               />
             </Field>
             <ActButton
-              act={updateTask}
-              input={{
-                task: task.task,
-                deadline_ms: Number.isFinite(deadlineNum) ? deadlineNum : route.deadline_ms,
-                retries: Number.isFinite(retriesNum) ? retriesNum : route.retries,
-                note: taskNote.trim(),
-              }}
+              form={taskForm}
               label={t('adminRoutes.settings.save')}
               anchor="save-task-settings"
               reason={taskUpdateValid ? undefined : t('adminRoutes.settings.invalid')}
               done={
-                updateTask.now.state === 'ok'
-                  ? t('adminRoutes.settings.done', { version: updateTask.now.data.version })
+                taskForm.act.now.state === 'ok'
+                  ? t('adminRoutes.settings.done', { version: taskForm.act.now.data.version })
                   : undefined
               }
             />
@@ -834,10 +1095,10 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
             {t('adminRoutes.errors.title')}
           </Text>
           <Facts
-            items={errorKinds.map(([key, word]) => ({
+            items={errorKinds.map(([key, labelWord, bodyWord]) => ({
               key,
-              term: key,
-              value: t(word),
+              term: t(labelWord),
+              value: t(bodyWord),
             }))}
           />
         </Stack>
@@ -867,7 +1128,11 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           {shadow === null ? null : (
             <Note
               state="sea"
-              title={t('adminRoutes.gate.shadow_live', { version: shadow.candidate_version ?? 0 })}
+              title={
+                shadow.candidate_version === null
+                  ? t('adminRoutes.gate.shadow_live_other')
+                  : t('adminRoutes.gate.shadow_live', { version: shadow.candidate_version })
+              }
               actions={
                 <Link href={go.to('AdminEvaluations', { task: task.task, shadow: shadow.id })}>
                   {t('adminRoutes.gate.open_shadow')}
@@ -887,20 +1152,36 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
 
           {route.state !== 'active' ? (
             <Row wrap gap={8} align="end">
-              <Field label={t('adminRoutes.gate.override_label')} hint={t('adminRoutes.gate.override_hint')}>
-                <Input value={overrideReason} anchor="override-reason" onChange={setOverrideReason} />
+              <Field
+                label={t('adminRoutes.gate.override_label')}
+                hint={isOwner ? t('adminRoutes.gate.override_hint') : ownerReason}
+              >
+                <Input
+                  value={overrideReason}
+                  anchor="override-reason"
+                  disabled={!isOwner}
+                  onChange={setOverrideReason}
+                />
               </Field>
               <ActButton
                 act={promote}
                 input={{
                   task: task.task,
                   version: route.version,
-                  ...(overrideReason.trim() === '' ? {} : { override_reason: overrideReason.trim() }),
+                  ...(isOwner && overrideReason.trim() !== ''
+                    ? { override_reason: overrideReason.trim() }
+                    : {}),
                 }}
                 label={t('adminRoutes.gate.promote', { version: route.version })}
                 kind="ink"
                 anchor="promote-route"
-                reason={promoteBlocked && !canOverride ? t('adminRoutes.gate.not_met') : undefined}
+                reason={
+                  promoteBlocked && !canOverride
+                    ? !isOwner && overrideAllowed
+                      ? ownerReason
+                      : t('adminRoutes.gate.not_met')
+                    : undefined
+                }
                 done={t('adminRoutes.gate.promote_done', { version: route.version })}
               />
             </Row>
@@ -909,34 +1190,13 @@ function RouteEditorBody({ data }: { data: RouteDetail }) {
           {route.state === 'draft' && shadow === null ? (
             <Row wrap gap={8} align="end">
               <Field label={t('adminRoutes.gate.shadow_share')}>
-                <Input
-                  value={shadowShare}
-                  anchor="shadow-share"
-                  onChange={(v) => {
-                    setShadowShare(v);
-                    setShadowError(null);
-                  }}
-                />
+                <Input value={shadowShare} anchor="shadow-share" onChange={setShadowShare} />
               </Field>
               <Field label={t('adminRoutes.gate.shadow_ceiling')}>
-                <Input
-                  value={shadowCeiling}
-                  anchor="shadow-ceiling"
-                  onChange={(v) => {
-                    setShadowCeiling(v);
-                    setShadowError(null);
-                  }}
-                />
+                <Input value={shadowCeiling} anchor="shadow-ceiling" onChange={setShadowCeiling} />
               </Field>
-              <Field label={t('adminRoutes.gate.shadow_days')} error={shadowError ?? undefined}>
-                <Input
-                  value={shadowDays}
-                  anchor="shadow-days"
-                  onChange={(v) => {
-                    setShadowDays(v);
-                    setShadowError(null);
-                  }}
-                />
+              <Field label={t('adminRoutes.gate.shadow_days')}>
+                <Input value={shadowDays} anchor="shadow-days" onChange={setShadowDays} />
               </Field>
               <ActButton
                 act={startShadow}

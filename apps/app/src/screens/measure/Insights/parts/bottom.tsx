@@ -74,12 +74,12 @@ export function BottomCards({
     { events: ['lesson.*'] },
   );
   const calendar = useRead('queue.calendar', productId === undefined ? {} : { product_id: productId }, {
-    events: ['task.*'],
+    events: ['task.*', 'insight.*', 'revision.*'],
   });
   const checks = useRead(
     'metric.check_list',
     { ...(productId === undefined ? {} : { product_id: productId }), limit: 10 },
-    { events: ['metric_source.*', 'placement.*'] },
+    { events: ['metric_source.*', 'placement.*', 'task.*'] },
   );
 
   const rules = [
@@ -236,7 +236,7 @@ export function BottomCards({
                   const base = {
                     key: reading.id,
                     when: format.day(day.date),
-                    title: product?.name ?? reading.id,
+                    title: product?.name ?? t('insights.readings.unknown_product'),
                     detail: `${t('insights.readings.window', {
                       from: format.day(reading.block_start),
                       to: format.day(reading.block_end),

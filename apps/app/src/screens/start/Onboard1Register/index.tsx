@@ -1,5 +1,7 @@
 /** Register a product: `/products/new`. Chapter 18a section 7.2, section 14 row 26. */
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+
+import type { Refusal } from '@superseo/api-contract/primitives';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
@@ -23,7 +25,7 @@ import {
   Timeline,
 } from '@superseo/ui';
 import { productColor } from '@superseo/ui/tokens';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type CheckedLink, DraftLinksCard, RegisteredSourcesCard, splitLinks } from './parts/links.tsx';
 import { OnboardSteps } from './parts/steps.tsx';
 import { type ProductType, TypePicker } from './parts/type-picker.tsx';
@@ -31,6 +33,18 @@ import { type ProductType, TypePicker } from './parts/type-picker.tsx';
 const { useRead, useAct, useGo } = screenHooks('Onboard1Register');
 
 type Registered = DataOf<'main', 'product.register'>;
+
+type ProductRow = DataOf<'main', 'product.list'>['items'][number];
+
+const productStateKey = {
+  registered: 'onboard1Register.existing.state.registered',
+  learning: 'onboard1Register.existing.state.learning',
+  profile_proposed: 'onboard1Register.existing.state.profile_proposed',
+  planning: 'onboard1Register.existing.state.planning',
+  plan_proposed: 'onboard1Register.existing.state.plan_proposed',
+  planned: 'onboard1Register.existing.state.planned',
+  archived: 'onboard1Register.existing.state.archived',
+} as const satisfies Record<ProductRow['state'], string>;
 
 const typeNameKey = {
   store_app: 'onboard1Register.type.store_app.name',
@@ -47,12 +61,12 @@ function Onboard1Register() {
   const existing = useProducts();
 
   const [name, setName] = useState('');
-  const [nameError, setNameError] = useState<string | undefined>(undefined);
   const [draftInput, setDraftInput] = useState('');
   const [checkedLinks, setCheckedLinks] = useState<readonly CheckedLink[]>([]);
   const [pendingLinks, setPendingLinks] = useState<readonly string[] | null>(null);
-  const [seenPending, setSeenPending] = useState<readonly string[] | null>(null);
+  const seenPendingRef = useRef<readonly string[] | null>(null);
   const [checkError, setCheckError] = useState<string | undefined>(undefined);
+  const [checkRefusal, setCheckRefusal] = useState<Refusal | null>(null);
   const [selectedType, setSelectedType] = useState<ProductType | null>(null);
   const [likelyType, setLikelyType] = useState<ProductType | null>(null);
   const [likelyBecause, setLikelyBecause] = useState<string | null>(null);
@@ -66,24 +80,29 @@ function Onboard1Register() {
   );
 
   // Merge results from `product.links_check` once per batch.
-  if (pendingLinks !== null && pendingLinks !== seenPending) {
+  useEffect(() => {
+    if (pendingLinks === null || pendingLinks === seenPendingRef.current) return;
     if (checkRead.state === 'ready') {
-      setSeenPending(pendingLinks);
+      seenPendingRef.current = pendingLinks;
       setPendingLinks(null);
+      setDraftInput('');
       setCheckedLinks((prev) => [...prev, ...checkRead.data.items]);
       setLikelyType(checkRead.data.likely_type);
       setLikelyBecause(checkRead.data.likely_because);
       setCheckError(undefined);
+      setCheckRefusal(null);
     } else if (checkRead.state === 'refused') {
-      setSeenPending(pendingLinks);
+      seenPendingRef.current = pendingLinks;
       setPendingLinks(null);
-      setCheckError(checkRead.refusal.next?.text ?? t('onboard1Register.links.not_found'));
+      setCheckError(undefined);
+      setCheckRefusal(checkRead.refusal);
     } else if (checkRead.state === 'failed') {
-      setSeenPending(pendingLinks);
+      seenPendingRef.current = pendingLinks;
       setPendingLinks(null);
+      setCheckRefusal(null);
       setCheckError(checkRead.fault.message);
     }
-  }
+  }, [pendingLinks, checkRead]);
 
   const register = useAct('product.register', {
     refresh: ['product.list'],
@@ -99,8 +118,8 @@ function Onboard1Register() {
   const handleAddLinks = (raw: string) => {
     const parsed = splitLinks(raw);
     if (parsed.length === 0) return;
-    setDraftInput('');
     setCheckError(undefined);
+    setCheckRefusal(null);
     setPendingLinks(parsed);
   };
 
@@ -165,6 +184,7 @@ function Onboard1Register() {
 
       <Card
         title={t('onboard1Register.limits.title')}
+        level={2}
         actions={<AgentBadge name={t('onboard1Register.type.auto')} short="Le" size="small" beside />}
       >
         <Facts
@@ -200,6 +220,7 @@ function Onboard1Register() {
 
       <Card
         title={t('onboard1Register.existing.title')}
+        level={2}
         body="flush"
         actions={
           <Button
@@ -211,27 +232,37 @@ function Onboard1Register() {
           />
         }
       >
-        {existing.state === 'ready' && existing.data.items.length > 0 ? (
-          <List label={t('onboard1Register.existing.title')}>
-            {existing.data.items.slice(0, 5).map((item, index, list) => (
-              <ListRow
-                key={item.id}
-                last={index === list.length - 1}
-                lead={<ProductDot color={productColor(item.place)} />}
-                title={item.name}
-                meta={item.type !== null ? t(typeNameKey[item.type]) : undefined}
-                trail={<Chip state={item.paused ? 'watch' : 'fair'}>{item.state}</Chip>}
-                onPress={() => go.to('ProductOverview', { product: item.key })}
-              />
-            ))}
-          </List>
-        ) : (
-          <Col pad={16}>
-            <Text size="small" tone="dim">
-              {t('onboard1Register.existing.empty')}
-            </Text>
-          </Col>
-        )}
+        <Reading read={existing}>
+          {(data) =>
+            data.items.length > 0 ? (
+              <List label={t('onboard1Register.existing.title')}>
+                {data.items.slice(0, 5).map((item, index, list) => (
+                  <ListRow
+                    key={item.id}
+                    last={index === list.length - 1}
+                    lead={<ProductDot color={productColor(item.place)} />}
+                    title={item.name}
+                    meta={item.type !== null ? t(typeNameKey[item.type]) : undefined}
+                    trail={
+                      <Chip state={item.paused ? 'watch' : 'fair'}>
+                        {item.paused && item.state !== 'archived'
+                          ? t('onboard1Register.existing.state.paused')
+                          : t(productStateKey[item.state])}
+                      </Chip>
+                    }
+                    onPress={() => go.to('ProductOverview', { product: item.key })}
+                  />
+                ))}
+              </List>
+            ) : (
+              <Col pad={16}>
+                <Text size="small" tone="dim">
+                  {t('onboard1Register.existing.empty')}
+                </Text>
+              </Col>
+            )
+          }
+        </Reading>
       </Card>
     </Stack>
   );
@@ -274,16 +305,13 @@ function Onboard1Register() {
           <Stack gap={20}>
             <DraftLinksCard
               name={name}
-              nameError={nameError}
-              onNameChange={(next) => {
-                setName(next);
-                if (nameError !== undefined && next.trim() !== '') setNameError(undefined);
-              }}
+              onNameChange={setName}
               draftInput={draftInput}
               onDraftInputChange={setDraftInput}
               links={checkedLinks}
               checking={checking}
               checkError={checkError}
+              checkRefusal={checkRefusal}
               onAddLinks={handleAddLinks}
               onRemoveLink={handleRemoveLink}
             />

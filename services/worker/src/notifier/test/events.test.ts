@@ -311,7 +311,7 @@ const makers: Record<string, () => Promise<Told>> = {
     kind: 'mail_thread',
     id: (await thread('needs_answer')).id,
     state: 'needs_answer',
-    says: 'evil[.]example',
+    says: 'The Weekly wrote back',
   }),
   'thread.needs_reading': async () => ({
     kind: 'mail_thread',
@@ -386,6 +386,23 @@ const makers: Record<string, () => Promise<Told>> = {
     state: 'needs_person',
     says: 'Post the answer',
   }),
+  'task.send_refused': async () => ({
+    kind: 'task',
+    id: (await task({ queue_group: 'unblock', reason: 'Provider rejected the post' })).id,
+    state: 'needs_person',
+    says: 'Provider rejected the post',
+  }),
+  'approval.void': async () => {
+    const version = await world.draft();
+    const id = await ask(version);
+    await world.app.approve(id);
+    await world.set('approvals', id, {
+      state: 'void',
+      voided_at: world.clock.now(),
+      void_detail: json({}),
+    });
+    return { kind: 'approval', id, state: 'void', says: 'did not match what was approved' };
+  },
   'task.due': async () => ({ kind: 'task', id: (await task({})).id, says: 'Post the answer' }),
   'placement.live': async () => {
     const { id } = await row('placements', {

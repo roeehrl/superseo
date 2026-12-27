@@ -30,7 +30,8 @@ export function MoreSheet({
   const { t, locale } = useWords();
   const go = useGo();
   const currentKind = thread.reply?.reply_kind ?? null;
-  const [stage, setStage] = useState<Lead['stage']>(lead?.stage ?? thread.lead.stage);
+  const [pickedStage, setPickedStage] = useState<Lead['stage'] | null>(null);
+  const stage = pickedStage ?? lead?.stage ?? thread.lead.stage;
   const [closedReason, setClosedReason] = useState<(typeof closedReasons)[number]>('declined');
   const [note, setNote] = useState('');
 
@@ -87,7 +88,7 @@ export function MoreSheet({
           <Field label={t('phoneReply.stage.label')}>
             <Select
               value={stage}
-              onChange={(next) => setStage(next as Lead['stage'])}
+              onChange={(next) => setPickedStage(next as Lead['stage'])}
               closeLabel={t('phoneReply.more.close')}
               options={stageOptions.map((one) => ({
                 value: one,

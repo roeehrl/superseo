@@ -1,6 +1,7 @@
 /** Rules for every runner (`runner.policy_get` and `runner.policy_set`). */
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { Card, Col, Field, Input, Text } from '@superseo/ui';
 import { type RunnerPolicy, refreshPolicy } from './runners.ts';
 
@@ -8,16 +9,19 @@ const { useRead, useForm } = screenHooks('AdminRunners');
 
 function PolicyForm({ policy }: { policy: RunnerPolicy }) {
   const { t, format } = useWords();
+  const sourceFields = {
+    oldest_release: policy.oldest_release,
+    most_releases_behind: policy.most_releases_behind,
+    most_days_behind: policy.most_days_behind,
+    early_days: policy.early_days,
+    offline_after_seconds: policy.offline_after_seconds,
+    cloud_after_minutes: policy.cloud_after_minutes,
+    pass_seconds: policy.pass_seconds,
+  };
   const form = useForm('runner.policy_set', {
-    initial: {
-      oldest_release: policy.oldest_release,
-      most_releases_behind: policy.most_releases_behind,
-      most_days_behind: policy.most_days_behind,
-      early_days: policy.early_days,
-      offline_after_seconds: policy.offline_after_seconds,
-      cloud_after_minutes: policy.cloud_after_minutes,
-      pass_seconds: policy.pass_seconds,
-    },
+    initial: sourceFields,
+    source: sourceFields,
+    sourceBy: policy.changed?.by ?? undefined,
     refresh: refreshPolicy,
   });
 
@@ -32,8 +36,7 @@ function PolicyForm({ policy }: { policy: RunnerPolicy }) {
 
   const setInt = (raw: string, onChange: (value: number | undefined) => void) => {
     const trimmed = raw.trim();
-    if (trimmed === '') onChange(undefined);
-    else if (/^\d+$/.test(trimmed)) onChange(Number(trimmed));
+    if (/^\d+$/.test(trimmed)) onChange(Number(trimmed));
     else onChange(Number.NaN);
   };
 
@@ -45,10 +48,22 @@ function PolicyForm({ policy }: { policy: RunnerPolicy }) {
     cloudAfter.value,
     passSeconds.value,
   ];
-  const hasBad = numbers.some((n) => n !== undefined && !Number.isInteger(n));
+  const hasBad = numbers.some((n) => n === undefined || !Number.isInteger(n));
 
   return (
     <Col gap={12}>
+      <ChangedNote
+        changed={form.changed}
+        labels={{
+          oldest_release: t('adminRunners.policy.oldest'),
+          most_releases_behind: t('adminRunners.policy.behind'),
+          most_days_behind: t('adminRunners.policy.days_behind'),
+          early_days: t('adminRunners.policy.early_days'),
+          offline_after_seconds: t('adminRunners.policy.offline_after'),
+          cloud_after_minutes: t('adminRunners.policy.cloud_after'),
+          pass_seconds: t('adminRunners.policy.pass_seconds'),
+        }}
+      />
       <Text size="small" tone="dim">
         {policy.changed === null
           ? t('adminRunners.policy.default')

@@ -33,8 +33,6 @@ and the connection sections of chapters 09 to 16.
   `entities.ts` (the signs of HTML), `pace.ts` (limits), `oauth.ts` and `jwt.ts` (signing in). What only the services of
   one company share is in `src/providers/google` and `src/providers/dataforseo`, which are no adapters.
 
-A name that callers still use from before stands in `src/core/former-names.ts`, and works until they have moved.
-
 ## The providers
 
 Behind each write stands what happens when nobody knows whether it arrived. **Repeats**: it is sent again, which changes
@@ -42,7 +40,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 
 <!-- The table is written by `pnpm --filter @superseo/connectors generate`. -->
 
-32 providers, 177 reads and 48 writes.
+36 providers, 181 reads and 48 writes.
 
 | Provider | How it connects | Reads | Writes |
 |---|---|---|---|
@@ -50,9 +48,12 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 | Bing Webmaster Tools<br>`bing_webmaster` | The customer gives: API key | `sites`, `daily_totals`, `queries`, `pages`, `page_queries`, `query_pages`, `query_page_history`, `query_daily`, `crawl_stats`, `crawl_issues`, `url_info`, `linked_pages` (pages), `links_to` (pages), `keyword_volumes`, `related_keywords` | None |
 | Bluesky<br>`bluesky` | The customer gives: Handle; App password | `search_posts` (pages), `post`, `thread`, `account`, `account_posts` (pages), `mentions` (pages) | `send_post` (looks first), `send_reply` (looks first) |
 | Site or CDN logs (Cloudflare analytics)<br>`cdn_logs` | The customer gives: API token with Zone: Analytics: Read and Zone: Zone: Read, for the site’s zone | `hits` | None |
+| ChatGPT<br>`chatgpt` | The customer gives: OpenAI API key; Model (defaults to gpt-4.1) (may be left out) | `ask` | None |
 | Chrome Web Store<br>`chrome_web_store` | A person consents on the provider's page (OAuth), with the platform's app `google` | `status`, `metrics`, `reviews` (pages), `rating_summary` | None |
+| Claude<br>`claude` | The customer gives: Anthropic API key; Model (defaults to claude-sonnet-5-6) (may be left out) | `ask` | None |
 | Chrome UX Report API<br>`crux` | With the platform's own credential (`google`), set in the admin app | `record`, `history` | None |
 | dev.to<br>`dev_to` | The customer gives: API key | `search_posts` (pages), `post`, `thread`, `account`, `account_posts` (pages) | `send_article` (looks first), `update_article` (repeats) |
+| Gemini<br>`gemini` | The customer gives: Gemini API key; Model (defaults to gemini-2.5-flash) (may be left out) | `ask` | None |
 | GitHub App<br>`github` | The customer installs the platform's app `github`. A member also signs in, for what goes out in their name | `repositories` (pages), `repository`, `repository_tree`, `repository_file`, `repository_readme`, `repository_community_profile`, `repository_traffic`, `repository_star_history` (pages), `repository_releases` (pages), `repository_release`, `repository_issues` (pages), `repository_comments` (pages), `repository_discussions` (pages), `issue`, `discussion`, `pull_request`, `pull_requests_by_author`, `pull_requests_merged`, `search_issues` (pages), `search_discussions` (pages), `post`, `account_activity`, `workflow_runs` (pages), `workflow_jobs`, `workflow_log` | `open_pull_request` (looks first), `close_pull_request` (looks first), `save_release_draft` (looks first), `set_issue_labels` (repeats), `reply_to_issue` (looks first), `open_issue` (looks first), `reply_to_discussion` (looks first), `open_discussion` (looks first) |
 | Gmail<br>`gmail` | A person consents on the provider's page (OAuth), with the platform's app `google` | `mailbox`, `changes`, `received` (pages), `headers`, `message`, `thread`, `signature`, `watch`, `sent`, `sign_in_code` | `send` (looks first), `label` (repeats) |
 | Google Analytics<br>`google_analytics` | A person consents on the provider's page (OAuth), with the platform's app `google` | `properties`, `property`, `totals`, `sessions`, `key_events`, `report` | None |
@@ -69,6 +70,7 @@ nothing. **Looks first**: the provider is asked whether it is there. **Asks a pe
 | NimerPay<br>`nimerpay` | With the platform's own credential (`nimerpay`), set in the admin app | `product`, `catalogue`, `customer`, `subscription`, `invoices` (pages), `checkout_session`, `portal_session` | `cancel_subscription` (repeats), `resume_subscription` (repeats), `update_customer` (repeats), `delete_customer` (repeats) |
 | npm, PyPI, crates.io, Homebrew<br>`package_registries` | With nothing: it is public | `npm`, `pypi`, `crates`, `homebrew` | None |
 | PageSpeed Insights API<br>`pagespeed_insights` | With the platform's own credential (`google`), set in the admin app | `lab_run` | None |
+| Perplexity<br>`perplexity` | The customer gives: Perplexity API key; Model (defaults to sonar) (may be left out) | `ask` | None |
 | Product Hunt<br>`product_hunt` | With the platform's own credential (`product_hunt`), set in the admin app | `topics`, `search_posts` (pages), `post`, `thread` (pages), `account`, `account_posts` | None |
 | Paid alert service for Reddit<br>`reddit_alert_service` | The customer gives: Address of your JSON feed (may be left out); API token (may be left out); Address its mails come from (may be left out) | `search_posts` (pages), `keywords` | None |
 | Public security scorecard API<br>`security_scorecard` | With nothing: it is public | `scorecard` | None |

@@ -1,6 +1,7 @@
 /** What people write down: marks, outcomes, answers, and the mechanism checks that are read beside them. */
 import { createTestApp, people, type TestApp } from '@superseo/api/testing';
 import type { MainInput } from '@superseo/api-contract/ops';
+import { createTestIds } from '@superseo/testing';
 import { buildPlacement } from '@superseo/testing/builders/draft';
 import {
   buildAnnotation,
@@ -428,11 +429,18 @@ describe('metric.check_list', () => {
         {
           trx,
           orgId: org_id,
-          caller: { server: 'main', kind: 'job', orgId: org_id },
+          caller: {
+            server: 'main',
+            kind: 'job',
+            channel: null,
+            orgId: org_id,
+            jobKind: 'placement.check_live',
+          },
           clock: app.clock,
-          ids: app.ids,
-          operation: null,
+          ids: createTestIds(),
+          operation: 'placement.check_live',
           emit: async () => 0,
+          enqueue: async () => {},
         },
         { table: 'placements', id: standalone.id, from: ['recorded'], to: 'removed' },
       ),

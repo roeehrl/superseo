@@ -3,6 +3,7 @@ import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { useStandingName } from '@superseo/screens/records';
 import {
   Button,
   Chip,
@@ -17,28 +18,34 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { leadKindWords, type Sequence, sequenceStateTone } from './shared.ts';
+import { leadKindWords, type Sequence, type StandingItem, sequenceStateTone } from './shared.ts';
 
 const { useAct, useGo } = screenHooks('Sequences');
 
 export function SequencesTable({
   list,
+  standings,
+  allLoaded,
   hasFilters,
   onClearFilters,
   onNew,
 }: {
   list: ReadPages<DataOf<'main', 'outreach.sequence_list'>>;
+  standings: readonly StandingItem[];
+  allLoaded: boolean;
   hasFilters: boolean;
   onClearFilters: () => void;
   onNew: () => void;
 }) {
   const { t, format, locale } = useWords();
   const go = useGo();
+  const standingName = useStandingName();
   const remove = useAct('outreach.sequence_delete', {
     refresh: ['outreach.sequence_list', 'outreach.mailbox_list'],
   });
 
   const items = list.items;
+  const standingById = new Map(standings.map((st) => [st.id, st]));
   const totalPeople = items.reduce((sum, s) => sum + s.people.all, 0);
   const totalSent = items.reduce((sum, s) => sum + s.messages.sent, 0);
   const totalReplied = items.reduce((sum, s) => sum + s.replied, 0);
@@ -73,9 +80,16 @@ export function SequencesTable({
                   })}
                 >
                   <Tag look="shallows">
-                    {t('sequences.table.release.standing', {
-                      day: format.day(row.release.standing_approval.ends_at),
-                    })}
+                    {(() => {
+                      const found = standingById.get(row.release.standing_approval.id);
+                      const day = format.day(row.release.standing_approval.ends_at);
+                      return found
+                        ? t('sequences.table.release.standing_named', {
+                            name: standingName(found),
+                            day,
+                          })
+                        : t('sequences.table.release.standing', { day });
+                    })()}
                   </Tag>
                 </Link>
               ) : row.release.approved ? (
@@ -244,7 +258,7 @@ export function SequencesTable({
   ];
 
   const totals =
-    items.length > 0
+    allLoaded && items.length > 0
       ? {
           sequence: t('sequences.table.totals'),
           people: format.number(totalPeople),
@@ -286,6 +300,11 @@ export function SequencesTable({
               totals={totals}
               minWidth={960}
             />
+            {!allLoaded && items.length > 0 ? (
+              <Text size="tiny" tone="faint">
+                {t('sequences.table.totals_loading')}
+              </Text>
+            ) : null}
             <Note title={t('sequences.table.footer')} />
           </Stack>
         )}

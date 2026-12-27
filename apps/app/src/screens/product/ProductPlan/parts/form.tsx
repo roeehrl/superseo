@@ -239,6 +239,8 @@ export function Revise({
   onDone: () => void;
 }) {
   const { t } = useWords();
+  const runs_how: 'yes_each' | 'by_hand' | null =
+    item.runs.how === 'yes_each' || item.runs.how === 'by_hand' ? item.runs.how : null;
   const source = {
     title: item.title,
     detail: item.detail,
@@ -252,6 +254,7 @@ export function Revise({
     is_weekly: item.is_weekly,
     lead_time_days: item.lead_time_days,
     cost_cents: item.cost_cents,
+    runs_how,
   };
   const form = useForm('plan.item_revise', {
     initial: { item_id: item.id, ...source },
@@ -289,8 +292,10 @@ export function Revise({
           risk: t('productPlan.form.risk'),
           how_we_will_know: t('productPlan.form.know'),
           effort_minutes: t('productPlan.form.effort'),
+          is_weekly: t('productPlan.form.weekly'),
           lead_time_days: t('productPlan.form.lead'),
           cost_cents: t('productPlan.form.cost'),
+          runs_how: t('productPlan.form.runs'),
         }}
       />
       <Fields form={form} />

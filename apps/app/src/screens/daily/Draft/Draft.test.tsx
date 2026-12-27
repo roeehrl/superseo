@@ -230,6 +230,7 @@ const approvalOf = (more: Partial<Approval> = {}): Approval => ({
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: now,
   ...more,
 });
@@ -1121,7 +1122,7 @@ describe('review fixes', () => {
     const req = approvalOf({
       waits: {
         because: 'never_standing',
-        says: '28 §2.2 keeps it out of every standing approval',
+        says: 'This kind of item is never covered by a standing approval',
         check: null,
         breakpoint: null,
         held_under: null,

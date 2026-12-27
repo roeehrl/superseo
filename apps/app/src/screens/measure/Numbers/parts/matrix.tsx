@@ -20,7 +20,9 @@ import {
 import { Sounding } from '@superseo/ui/charts';
 import { View } from 'react-native';
 import {
+  daysInWindow,
   hasSurface,
+  isSmallNumber,
   lowerIsBetter,
   type MatrixSurface,
   type MetricQueried,
@@ -69,17 +71,41 @@ function Ladder({ item }: { item: MetricQueried }) {
   );
 }
 
+function isSmallRate(item: MetricQueried): boolean {
+  const isRate = item.unit === 'share' || item.unit === 'rate';
+  return isRate && item.base !== null && item.base < 100;
+}
+
+function formatMetricValue(
+  item: MetricQueried,
+  value: number,
+  count: number | null,
+  base: number | null,
+  format: ReturnType<typeof useWords>['format'],
+  t: ReturnType<typeof useWords>['t'],
+): string {
+  const isRate = item.unit === 'share' || item.unit === 'rate';
+  if (isRate && base !== null && base < 100) {
+    return t('numbers.of_base', {
+      count: count ?? Math.round(value * base),
+      base: format.number(base),
+    });
+  }
+  return isRate ? format.percent(value, 0) : format.number(value);
+}
+
 function deltaFor(
   item: MetricQueried,
   format: ReturnType<typeof useWords>['format'],
   t: ReturnType<typeof useWords>['t'],
 ): { text: string; good: boolean | null } | null {
   if (item.difference === null) return null;
+  if (isSmallRate(item)) return null;
   const isRate = item.unit === 'share' || item.unit === 'rate';
   const signed = (n: number) => format.number(n, { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
   const text = isRate
     ? t('numbers.points', { points: signed(item.difference * 100) })
-    : item.percent_change !== null
+    : !isSmallNumber(item) && item.percent_change !== null
       ? format.number(item.percent_change, {
           style: 'percent',
           maximumFractionDigits: 0,
@@ -90,16 +116,55 @@ function deltaFor(
   return { text, good: rawGood === null ? null : lowerIsBetter.has(item.metric) ? !rawGood : rawGood };
 }
 
-function sumMetric(items: readonly MetricQueried[], metrics: readonly string[]): MetricQueried | null {
+type AggregatedMetric =
+  | { readonly kind: 'ok'; readonly item: MetricQueried }
+  | { readonly kind: 'not_summed'; readonly source: string }
+  | { readonly kind: 'none' };
+
+function sumMetric(items: readonly MetricQueried[], metrics: readonly string[]): AggregatedMetric {
   const matched = items.filter(
     (one) => metrics.includes(one.metric) && Object.keys(one.dimensions).length === 0,
   );
-  if (matched.length === 0) return null;
-  if (matched.length === 1) return matched[0] ?? null;
-  const known = matched.filter((one) => one.value !== null);
+  if (matched.length === 0) return { kind: 'none' };
+  const orgLevel = matched.find((one) => one.product_id === null);
+  if (orgLevel !== undefined) return { kind: 'ok', item: orgLevel };
+  if (matched.length === 1) {
+    const only = matched[0];
+    return only === undefined ? { kind: 'none' } : { kind: 'ok', item: only };
+  }
   const first = matched[0];
-  if (first === undefined) return null;
-  if (known.length === 0) return first;
+  if (first === undefined) return { kind: 'none' };
+  // Never sum shares or rates across products or metrics client-side.
+  if (matched.some((one) => one.unit === 'share' || one.unit === 'rate')) {
+    return {
+      kind: 'not_summed',
+      source: [...new Set(matched.map((one) => one.source))].join(' · '),
+    };
+  }
+  // Do not treat missing/null product rows as zero when summing counts.
+  const known = matched.filter((one) => one.value !== null);
+  if (known.length !== matched.length) {
+    return {
+      kind: 'ok',
+      item: {
+        ...first,
+        value: null,
+        previous: null,
+        difference: null,
+        percent_change: null,
+        change: null,
+        low: null,
+        high: null,
+        count: null,
+        base: null,
+        previous_count: null,
+        previous_base: null,
+        difference_low: null,
+        difference_high: null,
+        not_compared_because: null,
+      },
+    };
+  }
   const value = known.reduce((sum, one) => sum + (one.value ?? 0), 0);
   const prevKnown = known.filter((one) => one.previous !== null);
   const previous =
@@ -111,28 +176,46 @@ function sumMetric(items: readonly MetricQueried[], metrics: readonly string[]):
     known
       .map((one) => one.last_day)
       .filter((d): d is string => d !== null)
-      .sort()
+      .toSorted()
       .at(-1) ?? null;
+  const productIds = new Set(known.map((one) => one.product_id));
+  const sharedProductId = productIds.size === 1 ? (first.product_id ?? null) : null;
   return {
-    ...first,
-    value,
-    previous,
-    difference,
-    percent_change,
-    state: 'ok',
-    last_day: lastDay,
-    source: [...new Set(known.map((one) => one.source))].join(' · '),
+    kind: 'ok',
+    item: {
+      ...first,
+      product_id: sharedProductId,
+      value,
+      previous,
+      difference,
+      percent_change,
+      change: null,
+      not_compared_because: null,
+      low: null,
+      high: null,
+      count: null,
+      base: null,
+      previous_count: null,
+      previous_base: null,
+      difference_low: null,
+      difference_high: null,
+      state: known.some((one) => one.state === 'late') ? 'late' : 'ok',
+      is_provisional: known.some((one) => one.is_provisional),
+      days_covered: Math.min(...known.map((one) => one.days_covered)),
+      last_day: lastDay,
+      source: [...new Set(known.map((one) => one.source))].join(' · '),
+    },
   };
 }
 
 export function HeadlineKpis({
   items,
+  products,
   window,
-  firstProductKey,
 }: {
   items: readonly MetricQueried[];
+  products: readonly Product[];
   window: NumbersWindow;
-  firstProductKey: string | undefined;
 }) {
   const { t, format } = useWords();
   const defs: readonly { key: string; label: string; metrics: readonly string[] }[] = [
@@ -147,7 +230,22 @@ export function HeadlineKpis({
   ];
 
   const kpis: Kpi[] = defs.map(({ key, label, metrics }) => {
-    const item = sumMetric(items, metrics);
+    const agg = sumMetric(items, metrics);
+    if (agg.kind === 'not_summed') {
+      return {
+        key,
+        anchor: `kpi-${key}`,
+        label,
+        value: '',
+        gap: t('numbers.chart.gap'),
+        source: (
+          <Text size="small" tone="dim">
+            {t('numbers.kpi.not_summed')}
+          </Text>
+        ),
+      };
+    }
+    const item = agg.kind === 'ok' ? agg.item : null;
     if (item === null || item.value === null) {
       return {
         key,
@@ -162,7 +260,6 @@ export function HeadlineKpis({
         ),
       };
     }
-    const isRate = item.unit === 'share' || item.unit === 'rate';
     const delta = deltaFor(item, format, t);
     const rung = rungOf(item);
     const note =
@@ -171,15 +268,19 @@ export function HeadlineKpis({
         : rung === 'direction'
           ? t('numbers.ladder.note_direction')
           : t('numbers.ladder.note_counted');
+    const ownerProduct =
+      item.product_id === null ? undefined : products.find((one) => one.id === item.product_id);
     const lineage: Readonly<Record<string, string>> =
-      firstProductKey === undefined
+      ownerProduct === undefined
         ? { metric: item.metric, window: narrowWindow(window) }
-        : { metric: item.metric, product: firstProductKey, window: narrowWindow(window) };
+        : { metric: item.metric, product: ownerProduct.key, window: narrowWindow(window) };
+    const totalWindowDays = daysInWindow(item.window);
+    const isPartial = totalWindowDays > 0 && item.days_covered < totalWindowDays;
     return {
       key,
       anchor: `kpi-${key}`,
       label,
-      value: isRate ? format.percent(item.value, 0) : format.number(item.value),
+      value: formatMetricValue(item, item.value, item.count, item.base, format, t),
       drawing: (
         <Stack gap={8}>
           <Row wrap gap={8}>
@@ -187,10 +288,25 @@ export function HeadlineKpis({
             {item.previous === null ? null : (
               <Text size="tiny" tone="faint">
                 {t('numbers.was', {
-                  value: isRate ? format.percent(item.previous, 0) : format.number(item.previous),
+                  value: formatMetricValue(
+                    item,
+                    item.previous,
+                    item.previous_count,
+                    item.previous_base,
+                    format,
+                    t,
+                  ),
                 })}
               </Text>
             )}
+            {isPartial ? (
+              <Chip state="watch">
+                {`${t('numbers.partial')} · ${t('numbers.days_covered', {
+                  covered: item.days_covered,
+                  total: totalWindowDays,
+                })}`}
+              </Chip>
+            ) : null}
           </Row>
           <Ladder item={item} />
           <Text size="small" tone="dim">
@@ -203,7 +319,7 @@ export function HeadlineKpis({
           from={[{ source: item.source, through: item.last_day }]}
           lineage={lineage}
           note={
-            item.low !== null && item.high !== null
+            !isSmallRate(item) && item.low !== null && item.high !== null
               ? t('numbers.range', {
                   low: format.percent(item.low, 0),
                   high: format.percent(item.high, 0),
@@ -223,7 +339,7 @@ function surfacePageFor(
   surface: MatrixSurface,
   productKey: string,
   window: NumbersWindow,
-): string {
+): string | null {
   const w = narrowWindow(window);
   switch (surface) {
     case 'search':
@@ -237,7 +353,7 @@ function surfacePageFor(
     case 'communities':
       return go.to('ProductCommunities', { product: productKey });
     case 'outreach':
-      return go.to('Leads', { product: productKey });
+      return null;
     default:
       return go.to('ProductNumbers', { product: productKey, window: w });
   }
@@ -247,10 +363,12 @@ export function MatrixCard({
   products,
   items,
   window,
+  floorByMetric,
 }: {
   products: readonly Product[];
   items: readonly MetricQueried[];
   window: NumbersWindow;
+  floorByMetric: ReadonlyMap<string, number>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -260,18 +378,19 @@ export function MatrixCard({
     const anchor = `cell-${product.key}-${surface}`;
     if (!hasSurface(product, surface)) {
       return (
-        <View testID={anchor}>
+        <Stack gap={4} anchor={anchor}>
           <Text size="small" tone="faint">
             {t('numbers.not_a_surface')}
           </Text>
-        </View>
+        </Stack>
       );
     }
     const forProduct = items.filter((one) => one.product_id === product.id);
-    const cell = sumMetric(forProduct, primaryMetricBySurface[surface]);
+    const agg = sumMetric(forProduct, primaryMetricBySurface[surface]);
+    const cell = agg.kind === 'ok' ? agg.item : null;
     if (cell === null || cell.state === 'not_connected') {
       return (
-        <View testID={anchor}>
+        <Stack gap={4} anchor={anchor}>
           <MissingNumber
             gone={{
               gap: 'not_connected',
@@ -279,68 +398,92 @@ export function MatrixCard({
               connection: true,
             }}
           />
-        </View>
+        </Stack>
       );
     }
     if (cell.value === null) {
       if (cell.state === 'withheld') {
         return (
-          <View testID={anchor}>
-            <MissingNumber gone={{ under: 5 }} />
-          </View>
+          <Stack gap={4} anchor={anchor}>
+            <MissingNumber gone={{ under: floorByMetric.get(cell.metric) ?? 5 }} />
+          </Stack>
         );
       }
       return (
-        <View testID={anchor}>
+        <Stack gap={4} anchor={anchor}>
           <MissingNumber
             gone={{
               gap: cell.state === 'turned_off' ? 'not_connected' : 'not_in_yet',
               why: cell.state_text ?? undefined,
             }}
           />
-        </View>
+        </Stack>
       );
     }
     const isRate = cell.unit === 'share' || cell.unit === 'rate';
+    const smallRate = isSmallRate(cell);
     const delta = deltaFor(cell, format, t);
+    const w = narrowWindow(window);
     const lineageHref = go.to('NumberLineage', {
       metric: cell.metric,
       product: product.key,
-      window: narrowWindow(window),
+      window: w,
     });
     const surfaceHref = surfacePageFor(go, surface, product.key, window);
+    const formattedValue = formatMetricValue(cell, cell.value, cell.count, cell.base, format, t);
+    const totalWindowDays = daysInWindow(cell.window);
+    const isPartial = totalWindowDays > 0 && cell.days_covered < totalWindowDays;
     return (
       <Stack gap={4} anchor={anchor}>
-        {isRate && cell.low !== null && cell.high !== null ? (
+        {isRate && !smallRate && cell.low !== null && cell.high !== null ? (
           <Sounding
             value={cell.value}
             low={cell.low}
             high={cell.high}
-            says={format.percent(cell.value, 0)}
-            range={`${Math.round(cell.low * 100)}–${Math.round(cell.high * 100)}`}
+            says={formattedValue}
+            range={t('numbers.range_short', {
+              low: format.number(Math.round(cell.low * 100)),
+              high: format.number(Math.round(cell.high * 100)),
+            })}
             label={`${cell.name}: ${format.shareWithRange(cell.value, cell.low, cell.high)}`}
           />
         ) : (
           <Row wrap gap={8}>
-            <Link href={surfaceHref} anchor={`open-${product.key}-${surface}`}>
+            {surfaceHref === null ? (
               <Text size="large" weight={600}>
-                {isRate ? format.percent(cell.value, 0) : format.number(cell.value)}
+                {formattedValue}
               </Text>
-            </Link>
+            ) : (
+              <Link href={surfaceHref} anchor={`open-${product.key}-${surface}`}>
+                <Text size="large" weight={600}>
+                  {formattedValue}
+                </Text>
+              </Link>
+            )}
             {delta === null ? null : <Delta good={delta.good}>{delta.text}</Delta>}
             {cell.previous === null ? null : (
               <Text size="tiny" tone="faint">
                 {t('numbers.was', {
-                  value: isRate ? format.percent(cell.previous, 0) : format.number(cell.previous),
+                  value: formatMetricValue(
+                    cell,
+                    cell.previous,
+                    cell.previous_count,
+                    cell.previous_base,
+                    format,
+                    t,
+                  ),
                 })}
               </Text>
             )}
           </Row>
         )}
-        {cell.is_provisional ? <Chip state="watch">{t('numbers.provisional')}</Chip> : null}
+        <Row wrap gap={4}>
+          {cell.is_provisional ? <Chip state="watch">{t('numbers.provisional')}</Chip> : null}
+          {isPartial ? <Chip state="watch">{t('numbers.partial')}</Chip> : null}
+        </Row>
         <SourceMark
           from={[{ source: cell.source, through: cell.last_day }]}
-          lineage={{ metric: cell.metric, product: product.key, window }}
+          lineage={{ metric: cell.metric, product: product.key, window: w }}
         />
         <Link href={lineageHref} size="small">
           {t('numbers.open_lineage')}

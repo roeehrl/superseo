@@ -84,9 +84,7 @@ export function DecisionModelCard({
           {(data) => {
             const byHour = new Map<number, number>();
             for (const choice of data.choices) {
-              const bucket = new Date(choice.at);
-              bucket.setUTCMinutes(0, 0, 0);
-              const ts = bucket.getTime();
+              const ts = Math.floor(new Date(choice.at).getTime() / 3_600_000) * 3_600_000;
               byHour.set(ts, (byHour.get(ts) ?? 0) + 1);
             }
             const values = [...byHour.entries()].sort(([a], [b]) => a - b).map(([x, y]) => ({ x, y }));

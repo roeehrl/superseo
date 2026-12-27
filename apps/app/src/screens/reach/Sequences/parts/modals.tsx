@@ -2,7 +2,7 @@
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Field, Input, Modal, Note, Select, Stack, Text, Textarea } from '@superseo/ui';
+import { Button, Field, Input, Modal, Note, Row, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
 import {
   leadKinds,
@@ -14,13 +14,11 @@ import {
 
 const { useForm, useGo } = screenHooks('Sequences');
 
-export function CreateSequenceModal({
-  open,
+function CreateSequenceForm({
   defaultProductId,
   mailboxes,
   onClose,
 }: {
-  open: boolean;
   defaultProductId: string;
   mailboxes: readonly Mailbox[];
   onClose: () => void;
@@ -29,6 +27,8 @@ export function CreateSequenceModal({
   const go = useGo();
   const products = useProducts();
   const productItems = products.state === 'ready' ? products.data.items : [];
+  const [capText, setCapText] = useState('10');
+  const [capError, setCapError] = useState<string | undefined>(undefined);
 
   const form = useForm('outreach.sequence_create', {
     initial: {
@@ -61,95 +61,383 @@ export function CreateSequenceModal({
   const noteField = form.field('note');
 
   return (
+    <Stack gap={12}>
+      {productItems.length === 0 ? (
+        <Note state="watch" title={t('sequences.create.no_products')} />
+      ) : (
+        <Field label={t('sequences.create.product')} error={productField.error}>
+          <Select
+            label={t('sequences.create.product')}
+            value={productField.value ?? ''}
+            onChange={(next) => productField.onChange(next)}
+            options={productItems.map((p) => ({ value: p.id, label: p.name }))}
+            closeLabel={t('sequences.close')}
+            anchor="create-sequence-product"
+          />
+        </Field>
+      )}
+      <Field label={t('sequences.create.lead_kind')} error={kindField.error}>
+        <Select
+          label={t('sequences.create.lead_kind')}
+          value={kindField.value ?? 'buyer'}
+          onChange={(next) => kindField.onChange(next as SequenceLeadKind)}
+          options={leadKinds.map((one) => ({ value: one, label: t(leadKindWords[one]) }))}
+          closeLabel={t('sequences.close')}
+          anchor="create-sequence-kind"
+        />
+      </Field>
+      <Field label={t('sequences.create.name')} error={nameField.error}>
+        <Input
+          label={t('sequences.create.name')}
+          value={nameField.value ?? ''}
+          onChange={(val) => nameField.onChange(val === '' ? undefined : val)}
+          placeholder={t('sequences.create.name_placeholder')}
+          anchor="create-sequence-name"
+        />
+      </Field>
+      <Field label={t('sequences.create.mailbox')} error={mailboxField.error}>
+        <Select
+          label={t('sequences.create.mailbox')}
+          value={mailboxField.value ?? ''}
+          onChange={(next) => mailboxField.onChange(next === '' ? null : next)}
+          options={[
+            { value: '', label: t('sequences.create.mailbox_none') },
+            ...mailboxes.map((box) => ({ value: box.id, label: box.address })),
+          ]}
+          closeLabel={t('sequences.close')}
+          anchor="create-sequence-mailbox"
+        />
+      </Field>
+      <Field label={t('sequences.create.cap')} error={capError ?? capField.error}>
+        <Input
+          label={t('sequences.create.cap')}
+          value={capText}
+          onChange={(val) => {
+            setCapText(val);
+            const trimmed = val.trim();
+            if (!/^\d+$/.test(trimmed) || Number.parseInt(trimmed, 10) < 1) {
+              setCapError(t('sequences.standing_modal.invalid_number'));
+              return;
+            }
+            setCapError(undefined);
+            capField.onChange(Number.parseInt(trimmed, 10));
+          }}
+          anchor="create-sequence-cap"
+        />
+      </Field>
+      <Field label={t('sequences.create.opt_out')} error={optOutField.error}>
+        <Input
+          label={t('sequences.create.opt_out')}
+          value={optOutField.value ?? ''}
+          onChange={(val) => optOutField.onChange(val === '' ? undefined : val)}
+          anchor="create-sequence-opt-out"
+        />
+      </Field>
+      <Field label={t('sequences.create.note')} error={noteField.error}>
+        <Textarea
+          label={t('sequences.create.note')}
+          value={noteField.value ?? ''}
+          onChange={(val) => noteField.onChange(val === '' ? undefined : val)}
+          anchor="create-sequence-note"
+        />
+      </Field>
+      <Row wrap gap={8}>
+        <Button label={t('sequences.cancel')} onPress={onClose} />
+        <ActButton
+          form={form}
+          label={t('sequences.create')}
+          kind="ink"
+          disabled={capError !== undefined}
+          reason={capError}
+          anchor="create-sequence-submit"
+        />
+      </Row>
+    </Stack>
+  );
+}
+
+export function CreateSequenceModal({
+  open,
+  defaultProductId,
+  mailboxes,
+  onClose,
+}: {
+  open: boolean;
+  defaultProductId: string;
+  mailboxes: readonly Mailbox[];
+  onClose: () => void;
+}) {
+  const { t } = useWords();
+  return (
     <Modal
       open={open}
       title={t('sequences.create.title')}
       closeLabel={t('sequences.close')}
       onClose={onClose}
       anchor="create-sequence-modal"
-      footer={
-        <>
-          <Button label={t('sequences.cancel')} onPress={onClose} />
-          <ActButton form={form} label={t('sequences.create')} kind="ink" anchor="create-sequence-submit" />
-        </>
-      }
     >
-      <Stack gap={12}>
-        {productItems.length === 0 ? (
-          <Note state="watch" title={t('sequences.create.no_products')} />
-        ) : (
-          <Field label={t('sequences.create.product')} error={productField.error}>
+      {open ? (
+        <CreateSequenceForm defaultProductId={defaultProductId} mailboxes={mailboxes} onClose={onClose} />
+      ) : null}
+    </Modal>
+  );
+}
+
+function ProposeStandingForm({
+  choices,
+  defaultProductId,
+  onClose,
+}: {
+  choices: StandingChoices | null;
+  defaultProductId: string;
+  onClose: () => void;
+}) {
+  const { t, format } = useWords();
+  const go = useGo();
+
+  const emailChoices = (choices?.from ?? []).filter(
+    (one) => one.kind === 'email_first' && one.mailbox !== null,
+  );
+  const productChoices = choices?.products ?? [];
+  const firstProduct =
+    productChoices.find((p) => p.product_id === defaultProductId) ?? productChoices[0] ?? null;
+  const firstAudience = firstProduct?.audiences[0] ?? null;
+  const firstMailboxChoice = emailChoices[0] ?? null;
+
+  const [capDayText, setCapDayText] = useState('12');
+  const [capWeekText, setCapWeekText] = useState('50');
+  const [budgetText, setBudgetText] = useState('12');
+  const [capDayError, setCapDayError] = useState<string | undefined>(undefined);
+  const [capWeekError, setCapWeekError] = useState<string | undefined>(undefined);
+  const [budgetError, setBudgetError] = useState<string | undefined>(undefined);
+
+  const form = useForm('standing.propose', {
+    initial: {
+      kind: 'email_first',
+      route: 'api',
+      product_id: firstProduct?.product_id ?? defaultProductId,
+      mailbox_id: firstMailboxChoice?.mailbox?.id ?? null,
+      scope: {
+        lead_kind: firstMailboxChoice?.lead_kind ?? 'buyer',
+        ...(firstAudience === null
+          ? {}
+          : {
+              audience_rule: {
+                audience_id: firstAudience.id,
+                traits: firstAudience.traits,
+                roles: firstAudience.roles,
+                disqualifiers: firstAudience.disqualifiers,
+              },
+            }),
+      },
+      caps: { per_day: 12, per_week: 50 },
+      budget_cents: 1200,
+      reason: '',
+    },
+    refresh: ['standing.list'],
+    thenGo: (data) => {
+      onClose();
+      go('StandingApprovalDetail', { standing: data.standing_approval.id });
+    },
+  });
+
+  const productField = form.field('product_id');
+  const mailboxField = form.field('mailbox_id');
+  const scopeField = form.field('scope');
+  const reasonField = form.field('reason');
+  const capsError = form.errors.caps;
+  const capDayFieldError = capDayError ?? form.errors['caps.per_day'] ?? capsError;
+  const capWeekFieldError = capWeekError ?? form.errors['caps.per_week'] ?? capsError;
+  const budgetFieldError = budgetError ?? form.errors.budget_cents;
+  const audienceFieldError = form.errors['scope.audience_rule'] ?? scopeField.error;
+
+  const activeProduct =
+    productChoices.find((p) => p.product_id === productField.value) ?? firstProduct ?? null;
+  const audiences = activeProduct?.audiences ?? [];
+  const currentAudienceId = scopeField.value?.audience_rule?.audience_id ?? '';
+  const activeAudience = audiences.find((a) => a.id === currentAudienceId) ?? audiences[0] ?? null;
+  const activeMailboxChoice =
+    emailChoices.find((c) => c.mailbox?.id === mailboxField.value) ?? firstMailboxChoice ?? null;
+
+  const hasLocalError = capDayError !== undefined || capWeekError !== undefined || budgetError !== undefined;
+  const firstLocalError = capDayError ?? capWeekError ?? budgetError;
+
+  const scopeFor = (
+    audience: (typeof audiences)[number] | null,
+    mailboxChoice: (typeof emailChoices)[number] | null,
+  ) => ({
+    lead_kind: mailboxChoice?.lead_kind ?? 'buyer',
+    ...(audience === null
+      ? {}
+      : {
+          audience_rule: {
+            audience_id: audience.id,
+            traits: audience.traits,
+            roles: audience.roles,
+            disqualifiers: audience.disqualifiers,
+          },
+        }),
+  });
+
+  const currentCaps = form.values.caps ?? { per_day: 12, per_week: 50 };
+
+  return (
+    <Stack gap={12}>
+      <Note title={t('sequences.standing_modal.note')} state="sea" />
+      {emailChoices.length === 0 || productChoices.length === 0 ? (
+        <Stack gap={12}>
+          <Text size="small" tone="dim">
+            {t('sequences.standing_modal.no_choices')}
+          </Text>
+          <Row wrap gap={8}>
+            <Button label={t('sequences.cancel')} onPress={onClose} />
+          </Row>
+        </Stack>
+      ) : (
+        <>
+          <Field label={t('sequences.standing_modal.product')} error={productField.error}>
             <Select
-              label={t('sequences.create.product')}
-              value={productField.value ?? ''}
-              onChange={(next) => productField.onChange(next)}
-              options={productItems.map((p) => ({ value: p.id, label: p.name }))}
+              label={t('sequences.standing_modal.product')}
+              value={activeProduct?.product_id ?? ''}
+              onChange={(val) => {
+                const nextProd = productChoices.find((p) => p.product_id === val) ?? null;
+                const nextAud = nextProd?.audiences[0] ?? null;
+                form.set({
+                  product_id: val,
+                  scope: scopeFor(nextAud, activeMailboxChoice),
+                });
+              }}
+              options={productChoices.map((p) => ({ value: p.product_id, label: p.name }))}
               closeLabel={t('sequences.close')}
-              anchor="create-sequence-product"
+              anchor="standing-modal-product"
             />
           </Field>
-        )}
-        <Field label={t('sequences.create.lead_kind')} error={kindField.error}>
-          <Select
-            label={t('sequences.create.lead_kind')}
-            value={kindField.value ?? 'buyer'}
-            onChange={(next) => kindField.onChange(next as SequenceLeadKind)}
-            options={leadKinds.map((one) => ({ value: one, label: t(leadKindWords[one]) }))}
-            closeLabel={t('sequences.close')}
-            anchor="create-sequence-kind"
-          />
-        </Field>
-        <Field label={t('sequences.create.name')} error={nameField.error}>
-          <Input
-            label={t('sequences.create.name')}
-            value={nameField.value ?? ''}
-            onChange={(val) => nameField.onChange(val === '' ? undefined : val)}
-            placeholder={t('sequences.create.name_placeholder')}
-            anchor="create-sequence-name"
-          />
-        </Field>
-        <Field label={t('sequences.create.mailbox')} error={mailboxField.error}>
-          <Select
-            label={t('sequences.create.mailbox')}
-            value={mailboxField.value ?? ''}
-            onChange={(next) => mailboxField.onChange(next === '' ? null : next)}
-            options={[
-              { value: '', label: t('sequences.create.mailbox_none') },
-              ...mailboxes.map((box) => ({ value: box.id, label: box.address })),
-            ]}
-            closeLabel={t('sequences.close')}
-            anchor="create-sequence-mailbox"
-          />
-        </Field>
-        <Field label={t('sequences.create.cap')} error={capField.error}>
-          <Input
-            label={t('sequences.create.cap')}
-            value={capField.value === undefined ? '' : String(capField.value)}
-            onChange={(val) => {
-              const parsed = Number.parseInt(val, 10);
-              capField.onChange(Number.isNaN(parsed) ? undefined : parsed);
-            }}
-            anchor="create-sequence-cap"
-          />
-        </Field>
-        <Field label={t('sequences.create.opt_out')} error={optOutField.error}>
-          <Input
-            label={t('sequences.create.opt_out')}
-            value={optOutField.value ?? ''}
-            onChange={(val) => optOutField.onChange(val === '' ? undefined : val)}
-            anchor="create-sequence-opt-out"
-          />
-        </Field>
-        <Field label={t('sequences.create.note')} error={noteField.error}>
-          <Textarea
-            label={t('sequences.create.note')}
-            value={noteField.value ?? ''}
-            onChange={(val) => noteField.onChange(val === '' ? undefined : val)}
-            anchor="create-sequence-note"
-          />
-        </Field>
-      </Stack>
-    </Modal>
+          <Field label={t('sequences.standing_modal.mailbox')} error={mailboxField.error}>
+            <Select
+              label={t('sequences.standing_modal.mailbox')}
+              value={activeMailboxChoice?.mailbox?.id ?? ''}
+              onChange={(val) => {
+                const nextBox = emailChoices.find((c) => c.mailbox?.id === val) ?? null;
+                form.set({
+                  mailbox_id: nextBox?.mailbox?.id ?? null,
+                  scope: scopeFor(activeAudience, nextBox),
+                });
+              }}
+              options={emailChoices.flatMap((c) =>
+                c.mailbox === null ? [] : [{ value: c.mailbox.id, label: c.mailbox.address }],
+              )}
+              closeLabel={t('sequences.close')}
+              anchor="standing-modal-mailbox"
+            />
+          </Field>
+          {activeMailboxChoice?.cap_ceiling ? (
+            <Text size="tiny" tone="dim" anchor="standing-modal-cap-ceiling">
+              {t('sequences.standing_modal.cap_ceiling', {
+                day: format.number(activeMailboxChoice.cap_ceiling.per_day),
+                week: format.number(activeMailboxChoice.cap_ceiling.per_week),
+              })}
+            </Text>
+          ) : null}
+          {audiences.length > 0 ? (
+            <Field label={t('sequences.standing_modal.audience')} error={audienceFieldError}>
+              <Select
+                label={t('sequences.standing_modal.audience')}
+                value={activeAudience?.id ?? ''}
+                onChange={(val) => {
+                  const nextAud = audiences.find((a) => a.id === val) ?? null;
+                  form.set({
+                    scope: scopeFor(nextAud, activeMailboxChoice),
+                  });
+                }}
+                options={audiences.map((a) => ({ value: a.id, label: a.name }))}
+                closeLabel={t('sequences.close')}
+                anchor="standing-modal-audience"
+              />
+            </Field>
+          ) : null}
+          <Field label={t('sequences.standing_modal.cap_day')} error={capDayFieldError}>
+            <Input
+              label={t('sequences.standing_modal.cap_day')}
+              value={capDayText}
+              onChange={(val) => {
+                setCapDayText(val);
+                const trimmed = val.trim();
+                if (!/^\d+$/.test(trimmed) || Number.parseInt(trimmed, 10) < 1) {
+                  setCapDayError(t('sequences.standing_modal.invalid_number'));
+                  return;
+                }
+                setCapDayError(undefined);
+                form.set({
+                  caps: { ...currentCaps, per_day: Number.parseInt(trimmed, 10) },
+                });
+              }}
+              anchor="standing-modal-cap-day"
+            />
+          </Field>
+          <Field label={t('sequences.standing_modal.cap_week')} error={capWeekFieldError}>
+            <Input
+              label={t('sequences.standing_modal.cap_week')}
+              value={capWeekText}
+              onChange={(val) => {
+                setCapWeekText(val);
+                const trimmed = val.trim();
+                if (!/^\d+$/.test(trimmed) || Number.parseInt(trimmed, 10) < 1) {
+                  setCapWeekError(t('sequences.standing_modal.invalid_number'));
+                  return;
+                }
+                setCapWeekError(undefined);
+                form.set({
+                  caps: { ...currentCaps, per_week: Number.parseInt(trimmed, 10) },
+                });
+              }}
+              anchor="standing-modal-cap-week"
+            />
+          </Field>
+          <Field label={t('sequences.standing_modal.budget')} error={budgetFieldError}>
+            <Input
+              label={t('sequences.standing_modal.budget')}
+              value={budgetText}
+              onChange={(val) => {
+                setBudgetText(val);
+                const trimmed = val.trim();
+                if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) {
+                  setBudgetError(t('sequences.standing_modal.invalid_budget'));
+                  return;
+                }
+                const parsed = Number.parseFloat(trimmed);
+                if (!Number.isFinite(parsed) || parsed < 0) {
+                  setBudgetError(t('sequences.standing_modal.invalid_budget'));
+                  return;
+                }
+                setBudgetError(undefined);
+                form.set({ budget_cents: Math.round(parsed * 100) });
+              }}
+              anchor="standing-modal-budget"
+            />
+          </Field>
+          <Field label={t('sequences.standing_modal.reason')} error={reasonField.error}>
+            <Textarea
+              label={t('sequences.standing_modal.reason')}
+              value={reasonField.value ?? ''}
+              onChange={(val) => reasonField.onChange(val)}
+              placeholder={t('sequences.standing_modal.reason_placeholder')}
+              anchor="standing-modal-reason"
+            />
+          </Field>
+          <Row wrap gap={8}>
+            <Button label={t('sequences.cancel')} onPress={onClose} />
+            <ActButton
+              form={form}
+              label={t('sequences.propose')}
+              kind="primary"
+              disabled={hasLocalError}
+              reason={firstLocalError}
+              anchor="propose-standing-submit"
+            />
+          </Row>
+        </>
+      )}
+    </Stack>
   );
 }
 
@@ -165,103 +453,6 @@ export function ProposeStandingModal({
   onClose: () => void;
 }) {
   const { t } = useWords();
-  const go = useGo();
-
-  const emailChoices = (choices?.from ?? []).filter(
-    (one) => one.kind === 'email_first' && one.mailbox !== null,
-  );
-  const productChoices = choices?.products ?? [];
-  const chosenProduct =
-    productChoices.find((p) => p.product_id === defaultProductId) ?? productChoices[0] ?? null;
-
-  const [selectedProductId, setSelectedProductId] = useState(chosenProduct?.product_id ?? '');
-  const activeProduct =
-    productChoices.find((p) => p.product_id === selectedProductId) ?? chosenProduct ?? null;
-  const audiences = activeProduct?.audiences ?? [];
-  const [selectedAudienceId, setSelectedAudienceId] = useState(audiences[0]?.id ?? '');
-  const [selectedMailboxId, setSelectedMailboxId] = useState(emailChoices[0]?.mailbox?.id ?? '');
-  const [capDay, setCapDay] = useState('12');
-  const [capWeek, setCapWeek] = useState('50');
-  const [budgetUsd, setBudgetUsd] = useState('12');
-  const [reason, setReason] = useState('');
-
-  const activeAudience = audiences.find((a) => a.id === selectedAudienceId) ?? audiences[0] ?? null;
-  const activeMailboxChoice =
-    emailChoices.find((c) => c.mailbox?.id === selectedMailboxId) ?? emailChoices[0] ?? null;
-
-  const form = useForm('standing.propose', {
-    initial: {
-      kind: 'email_first',
-      route: 'api',
-      product_id: activeProduct?.product_id ?? defaultProductId,
-      mailbox_id: activeMailboxChoice?.mailbox?.id ?? null,
-      scope: {
-        lead_kind: activeMailboxChoice?.lead_kind ?? 'buyer',
-        ...(activeAudience === null
-          ? {}
-          : {
-              audience_rule: {
-                audience_id: activeAudience.id,
-                traits: activeAudience.traits,
-                roles: activeAudience.roles,
-                disqualifiers: activeAudience.disqualifiers,
-              },
-            }),
-      },
-      caps: { per_day: 12, per_week: 50 },
-      budget_cents: 1200,
-      reason: '',
-    },
-    refresh: ['standing.list'],
-    thenGo: (data) => {
-      onClose();
-      go('StandingApprovalDetail', { standing: data.standing_approval.id });
-    },
-  });
-
-  const syncFields = (next: {
-    productId?: string;
-    audienceId?: string;
-    mailboxId?: string;
-    day?: string;
-    week?: string;
-    budget?: string;
-    why?: string;
-  }) => {
-    const pid = next.productId ?? activeProduct?.product_id ?? '';
-    const prod = productChoices.find((p) => p.product_id === pid) ?? activeProduct;
-    const aid = next.audienceId ?? activeAudience?.id ?? '';
-    const aud = prod?.audiences.find((a) => a.id === aid) ?? prod?.audiences[0] ?? null;
-    const mid = next.mailboxId ?? activeMailboxChoice?.mailbox?.id ?? '';
-    const box = emailChoices.find((c) => c.mailbox?.id === mid) ?? emailChoices[0] ?? null;
-    const perDay = Number.parseInt(next.day ?? capDay, 10);
-    const perWeek = Number.parseInt(next.week ?? capWeek, 10);
-    const usd = Number.parseFloat(next.budget ?? budgetUsd);
-    form.set({
-      product_id: prod?.product_id ?? pid,
-      mailbox_id: box?.mailbox?.id ?? null,
-      scope: {
-        lead_kind: box?.lead_kind ?? 'buyer',
-        ...(aud === null
-          ? {}
-          : {
-              audience_rule: {
-                audience_id: aud.id,
-                traits: aud.traits,
-                roles: aud.roles,
-                disqualifiers: aud.disqualifiers,
-              },
-            }),
-      },
-      caps: {
-        ...(Number.isNaN(perDay) ? {} : { per_day: perDay }),
-        ...(Number.isNaN(perWeek) ? {} : { per_week: perWeek }),
-      },
-      budget_cents: Number.isNaN(usd) ? 0 : Math.round(usd * 100),
-      reason: next.why ?? reason,
-    });
-  };
-
   return (
     <Modal
       open={open}
@@ -269,120 +460,10 @@ export function ProposeStandingModal({
       closeLabel={t('sequences.close')}
       onClose={onClose}
       anchor="propose-standing-modal"
-      footer={
-        <>
-          <Button label={t('sequences.cancel')} onPress={onClose} />
-          <ActButton
-            form={form}
-            label={t('sequences.propose')}
-            kind="primary"
-            anchor="propose-standing-submit"
-          />
-        </>
-      }
     >
-      <Stack gap={12}>
-        <Note title={t('sequences.standing_modal.note')} state="sea" />
-        {emailChoices.length === 0 || productChoices.length === 0 ? (
-          <Text size="small" tone="dim">
-            {t('sequences.standing_modal.no_choices')}
-          </Text>
-        ) : (
-          <>
-            <Field label={t('sequences.standing_modal.product')}>
-              <Select
-                label={t('sequences.standing_modal.product')}
-                value={activeProduct?.product_id ?? ''}
-                onChange={(val) => {
-                  setSelectedProductId(val);
-                  const nextProd = productChoices.find((p) => p.product_id === val);
-                  const firstAud = nextProd?.audiences[0]?.id ?? '';
-                  setSelectedAudienceId(firstAud);
-                  syncFields({ productId: val, audienceId: firstAud });
-                }}
-                options={productChoices.map((p) => ({ value: p.product_id, label: p.name }))}
-                closeLabel={t('sequences.close')}
-                anchor="standing-modal-product"
-              />
-            </Field>
-            <Field label={t('sequences.standing_modal.mailbox')}>
-              <Select
-                label={t('sequences.standing_modal.mailbox')}
-                value={activeMailboxChoice?.mailbox?.id ?? ''}
-                onChange={(val) => {
-                  setSelectedMailboxId(val);
-                  syncFields({ mailboxId: val });
-                }}
-                options={emailChoices.flatMap((c) =>
-                  c.mailbox === null ? [] : [{ value: c.mailbox.id, label: c.mailbox.address }],
-                )}
-                closeLabel={t('sequences.close')}
-                anchor="standing-modal-mailbox"
-              />
-            </Field>
-            {audiences.length > 0 ? (
-              <Field label={t('sequences.standing_modal.audience')}>
-                <Select
-                  label={t('sequences.standing_modal.audience')}
-                  value={activeAudience?.id ?? ''}
-                  onChange={(val) => {
-                    setSelectedAudienceId(val);
-                    syncFields({ audienceId: val });
-                  }}
-                  options={audiences.map((a) => ({ value: a.id, label: a.name }))}
-                  closeLabel={t('sequences.close')}
-                  anchor="standing-modal-audience"
-                />
-              </Field>
-            ) : null}
-            <Field label={t('sequences.standing_modal.cap_day')}>
-              <Input
-                label={t('sequences.standing_modal.cap_day')}
-                value={capDay}
-                onChange={(val) => {
-                  setCapDay(val);
-                  syncFields({ day: val });
-                }}
-                anchor="standing-modal-cap-day"
-              />
-            </Field>
-            <Field label={t('sequences.standing_modal.cap_week')}>
-              <Input
-                label={t('sequences.standing_modal.cap_week')}
-                value={capWeek}
-                onChange={(val) => {
-                  setCapWeek(val);
-                  syncFields({ week: val });
-                }}
-                anchor="standing-modal-cap-week"
-              />
-            </Field>
-            <Field label={t('sequences.standing_modal.budget')}>
-              <Input
-                label={t('sequences.standing_modal.budget')}
-                value={budgetUsd}
-                onChange={(val) => {
-                  setBudgetUsd(val);
-                  syncFields({ budget: val });
-                }}
-                anchor="standing-modal-budget"
-              />
-            </Field>
-            <Field label={t('sequences.standing_modal.reason')} error={form.errors.reason}>
-              <Textarea
-                label={t('sequences.standing_modal.reason')}
-                value={reason}
-                onChange={(val) => {
-                  setReason(val);
-                  syncFields({ why: val });
-                }}
-                placeholder={t('sequences.standing_modal.reason_placeholder')}
-                anchor="standing-modal-reason"
-              />
-            </Field>
-          </>
-        )}
-      </Stack>
+      {open ? (
+        <ProposeStandingForm choices={choices} defaultProductId={defaultProductId} onClose={onClose} />
+      ) : null}
     </Modal>
   );
 }

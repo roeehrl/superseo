@@ -292,6 +292,30 @@ describe('the levels at which sending pauses', () => {
     expect(refused(caller('m1', 'member', false))).not.toBeNull();
     expect(refused(caller('m2', 'member'), { paused_itself: false })).toBeNull();
     expect(refused(caller('m1', 'owner'), { held_by_platform: true })).toContain('support');
+    const tomorrow = new Date(now.getTime() + 24 * 3_600_000);
+    expect(refused(caller('m1', 'member'), { resume_not_before: tomorrow })).toContain(
+      tomorrow.toISOString().slice(0, 16),
+    );
+    expect(
+      refused(caller('m1', 'member'), {
+        causes: [
+          { signal: 'provider_limit', level: 3, words: 'Limit.', ends: 'person', not_before: tomorrow },
+        ],
+      }),
+    ).toContain(tomorrow.toISOString().slice(0, 16));
+    expect(
+      refused(caller('m1', 'member'), {
+        causes: [
+          {
+            signal: 'provider_limit',
+            level: 3,
+            words: 'Limit.',
+            ends: 'person',
+            not_before: new Date(now.getTime() - 1000),
+          },
+        ],
+      }),
+    ).toBeNull();
   });
 });
 

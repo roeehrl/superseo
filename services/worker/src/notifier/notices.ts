@@ -31,8 +31,14 @@ const isTold: Readonly<Record<string, (trx: Trx, event: EventRow) => Promise<boo
       return false;
     return (await find(trx, 'feature_switches', event.record_id))?.mailbox_id == null;
   },
-  'task.needs_person': async (trx, event) =>
-    (await find(trx, 'tasks', event.record_id))?.queue_group === 'post_by_hand',
+  'task.needs_person': async (trx, event) => {
+    const task = await find(trx, 'tasks', event.record_id);
+    if (task === undefined) return false;
+    return (
+      task.queue_group === 'post_by_hand' ||
+      (task.queue_group === 'unblock' && task.record_kind === 'approval')
+    );
+  },
   'task.due': async (trx, event) =>
     (await find(trx, 'tasks', event.record_id))?.queue_group === 'post_by_hand',
 };

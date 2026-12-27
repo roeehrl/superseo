@@ -2072,6 +2072,23 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "key": {
+                                    "anyOf": [
+                                      { "type": ["string", "null"] },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "subject": { "type": "string" },
+                                          "level_needed": {
+                                            "type": "string",
+                                            "enum": ["outcomes", "summaries", "read", "full"]
+                                          }
+                                        },
+                                        "required": ["subject", "level_needed"],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
                                   "statement": {
                                     "anyOf": [
                                       { "type": "string" },
@@ -2145,6 +2162,7 @@
                                   "fits_your_products",
                                   "used_by",
                                   "say",
+                                  "key",
                                   "statement",
                                   "works_when",
                                   "fails_when",

@@ -67,8 +67,10 @@ export function ReplySheet({
 
               {latest === null ? (
                 <Text tone="faint">{t('phoneInbox.sheet.no_messages')}</Text>
-              ) : latest.is_gone || said === undefined ? (
+              ) : latest.is_gone ? (
                 <Text tone="faint">{t('phoneInbox.sheet.gone')}</Text>
+              ) : said === undefined ? (
+                <Text tone="faint">{t('phoneInbox.sheet.unavailable')}</Text>
               ) : (
                 <Stack gap={4}>
                   <Text size="tiny" tone="faint">

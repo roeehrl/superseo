@@ -1,6 +1,5 @@
 /** Cited sources for AI answers: `/p/:product/answers/sources`. Chapter 18a section 10.4. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -10,6 +9,7 @@ import {
   Chip,
   Drawer,
   Empty,
+  Facts,
   Grow,
   Note,
   PageHead,
@@ -21,7 +21,14 @@ import {
 } from '@superseo/ui';
 import { useState } from 'react';
 import { SourcesExtras } from './parts/extras.tsx';
-import { OfProduct, useTold } from './parts/shared.tsx';
+import {
+  type ListingState,
+  listingStateWords,
+  OfProduct,
+  sourceKindWords,
+  useTold,
+  wayInWords,
+} from './parts/shared.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('AnswerSources');
 
@@ -65,6 +72,64 @@ function SourceDrawer({
               <Text weight={600}>{t('answerSources.sources.way_in_says')}</Text>
               <Text size="small">{data.way_in.says}</Text>
             </Stack>
+            <Facts
+              items={[
+                {
+                  key: 'way',
+                  term: t('answerSources.sources.way_in'),
+                  value: t(wayInWords[data.way_in.way]),
+                },
+                ...(data.way_in.routes.length > 0
+                  ? [
+                      {
+                        key: 'routes',
+                        term: t('answerSources.sources.routes'),
+                        value: format.list(data.way_in.routes),
+                      },
+                    ]
+                  : []),
+                ...(data.way_in.text_tiers.length > 0
+                  ? [
+                      {
+                        key: 'tiers',
+                        term: t('answerSources.sources.text_tiers'),
+                        value: format.list(data.way_in.text_tiers),
+                      },
+                    ]
+                  : []),
+                ...(data.way_in.effort !== null
+                  ? [
+                      {
+                        key: 'effort',
+                        term: t('answerSources.sources.effort'),
+                        value: data.way_in.effort,
+                      },
+                    ]
+                  : []),
+                ...(data.way_in.venue !== null
+                  ? [
+                      {
+                        key: 'venue',
+                        term: t('answerSources.sources.venue'),
+                        value: data.way_in.venue.name,
+                      },
+                    ]
+                  : []),
+                ...(data.way_in.listing !== null
+                  ? [
+                      {
+                        key: 'listing',
+                        term: t('answerSources.sources.listing'),
+                        value:
+                          data.way_in.listing.url ??
+                          (data.way_in.listing.state in listingStateWords
+                            ? t(listingStateWords[data.way_in.listing.state as ListingState])
+                            : data.way_in.listing.state),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
             {data.prompts.length > 0 ? (
               <Stack gap={6}>
                 <Text weight={600}>{t('answerSources.sources.prompts_title')}</Text>
@@ -78,6 +143,33 @@ function SourceDrawer({
                 ))}
               </Stack>
             ) : null}
+            {data.answers.length > 0 ? (
+              <Stack gap={6}>
+                <Text weight={600}>{t('answerSources.sources.answers_title')}</Text>
+                {data.answers.map((ans) => (
+                  <Row key={ans.sample_id} justify="spread" wrap gap={8}>
+                    <Row wrap gap={6}>
+                      <Chip state="plain">{ans.engine_name}</Chip>
+                      <Text size="small" tone="dim">
+                        {t('answerSources.sources.answer_position', { pos: ans.position })}
+                      </Text>
+                      {ans.asked_at !== null ? (
+                        <Text size="small" tone="dim">
+                          {format.dateTime(ans.asked_at)}
+                        </Text>
+                      ) : null}
+                    </Row>
+                    <Chip state={ans.named === true ? 'fair' : ans.named === false ? 'foul' : 'plain'}>
+                      {ans.named === true
+                        ? t('answerSources.sources.answer_named')
+                        : ans.named === false
+                          ? t('answerSources.sources.answer_absent')
+                          : t('answerSources.sources.unknown')}
+                    </Chip>
+                  </Row>
+                ))}
+              </Stack>
+            ) : null}
           </Stack>
         )}
       </Reading>
@@ -87,16 +179,20 @@ function SourceDrawer({
 
 function SourcesView({ product }: { product: Product }) {
   const { t, format } = useWords();
-  const { platform, cache } = useEngine();
+  const { platform } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const [told, tell] = useTold();
   const [openSourceId, setOpenSourceId] = useState<string | null>(null);
-  const exportWhyNot = useWhyNot('sample.source_export');
 
   const window = params.window;
   const engine = params.engine;
 
+  const allShares = useRead(
+    'sample.share',
+    { product_id: product.id, window: window as '28d', by: 'engine' },
+    { events: ['round.*'] },
+  );
   const sources = useReadPages(
     'sample.source_list',
     {
@@ -111,31 +207,30 @@ function SourcesView({ product }: { product: Product }) {
     refresh: ['sample.source_list'],
     onDone: () => tell(t('answerSources.sources.checked')),
   });
+  const exporter = useAct('sample.source_export', {
+    onDone: (file) => {
+      void platform.files.save({
+        name: file.name,
+        contentType: file.content_type,
+        link: file.link,
+      });
+      tell(t('answerSources.exported'));
+    },
+  });
 
-  const handleExport = async () => {
-    const input = {
-      product_id: product.id,
-      window: window as '28d',
-      ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
-      format: 'csv' as const,
-    };
-    const key = cache.keyOf('sample.source_export', input);
-    const reading = await cache.read(key, 'sample.source_export', input, {
-      signal: new AbortController().signal,
-      keep: false,
-    });
-    if (reading.answer.status === 'ok') {
-      const data = reading.answer.data as { name: string; content_type: string; text?: string };
-      if (data.text !== undefined) {
-        await platform.files.save({
-          name: data.name,
-          contentType: data.content_type,
-          text: data.text,
-        });
-        tell(t('answerSources.exported'));
-      }
-    }
+  const exportInput = {
+    product_id: product.id,
+    window: window as '28d',
+    ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
+    format: 'csv' as const,
   };
+
+  const engineOptions =
+    allShares.state === 'ready'
+      ? allShares.data.items
+          .filter((item) => item.engine !== null)
+          .map((item) => ({ value: item.engine ?? '', label: item.engine_name ?? item.engine ?? '' }))
+      : [];
 
   const summary = sources.beside?.summary;
   const title =
@@ -158,18 +253,14 @@ function SourcesView({ product }: { product: Product }) {
             <Button
               label={t('answerSources.export_csv')}
               icon="download"
-              disabled={exportWhyNot !== null}
-              reason={exportWhyNot ?? undefined}
+              busy={exporter.isBusy}
+              disabled={exporter.whyNot !== null}
+              reason={exporter.whyNot ?? undefined}
               call={{
                 operation: 'sample.source_export',
-                input: {
-                  product_id: product.id,
-                  window: window as '28d',
-                  ...(engine === null ? {} : { engine: engine as 'chatgpt' }),
-                  format: 'csv',
-                },
+                input: exportInput,
               }}
-              onPress={() => void handleExport()}
+              onPress={() => void exporter.act(exportInput)}
               anchor="export-sources"
             />
             <Button
@@ -180,6 +271,7 @@ function SourcesView({ product }: { product: Product }) {
           </>
         }
       />
+      <ActAnswer act={exporter} label={t('answerSources.export_csv')} />
       {told}
 
       <Row wrap gap={12}>
@@ -190,6 +282,15 @@ function SourcesView({ product }: { product: Product }) {
           options={windowOptions.map((value) => ({ value, label: t(windowWords[value]) }))}
           anchor="window"
         />
+        {engineOptions.length > 0 ? (
+          <Segments
+            label={t('answerSources.engine')}
+            value={engine ?? 'all'}
+            onChange={(next) => setParams({ engine: next === 'all' ? null : next })}
+            options={[{ value: 'all', label: t('answerSources.all_engines') }, ...engineOptions]}
+            anchor="engine"
+          />
+        ) : null}
         <Grow />
         <Button
           label={t('answerSources.open_prompts')}
@@ -229,7 +330,11 @@ function SourcesView({ product }: { product: Product }) {
                       );
                     },
                   },
-                  { key: 'kind', head: t('answerSources.sources.kind'), cell: (row) => row.kind },
+                  {
+                    key: 'kind',
+                    head: t('answerSources.sources.kind'),
+                    cell: (row) => t(sourceKindWords[row.kind]),
+                  },
                   {
                     key: 'us',
                     head: t('answerSources.sources.us'),

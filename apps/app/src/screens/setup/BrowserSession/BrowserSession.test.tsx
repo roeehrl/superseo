@@ -214,11 +214,42 @@ const taskData: TaskFull = {
   history: [],
 };
 
+const ownerActor = { id: fixedId('membership', 'owner'), name: 'Sample owner', via: null };
+const ownerMember: DataOf<'main', 'member.list'>['items'][number] = {
+  membership_id: ownerActor.id,
+  name: 'Sample owner',
+  email: 'owner@codonic.dev',
+  role: 'owner',
+  state: 'active',
+  is_disabled: false,
+  is_you: true,
+  approves: 'everything',
+  signs_in_with: 'google',
+  last_sign_in_at: now,
+  last_active_at: now,
+  joined_at: '2026-01-01T00:00:00.000Z',
+};
+const omarMember: DataOf<'main', 'member.list'>['items'][number] = {
+  membership_id: omar.id,
+  name: 'Omar Ali',
+  email: 'omar@codonic.dev',
+  role: 'member',
+  state: 'active',
+  is_disabled: false,
+  is_you: false,
+  approves: 'own_accounts',
+  signs_in_with: 'google',
+  last_sign_in_at: now,
+  last_active_at: now,
+  joined_at: '2026-01-02T00:00:00.000Z',
+};
+
 const answers: Answers<'main'> = {
   'browser.session_get': ok(sessionOf()),
   'browser.frame_get': ok(frameData),
   'browser.recording_get': ok(recordingData),
   'task.get': ok(taskData),
+  'member.list': ok({ items: [ownerMember, omarMember], invitations: [], next_cursor: null }),
 };
 
 const draw = (more: Answers<'main'> = {}, person: 'owner' | 'admin' | 'member' | 'viewer' = 'owner') =>
@@ -274,7 +305,7 @@ describe('BrowserSession page', () => {
 
   it('takes over (holding session), hands back with was_sent when asked, assigns, and stops', async () => {
     const drawn = await draw({
-      'browser.handoff_take': ok({ ...baseHandoff, state: 'taken', taken_by: dana, taken_at: now }),
+      'browser.handoff_take': ok({ ...baseHandoff, state: 'taken', taken_by: ownerActor, taken_at: now }),
       'browser.handoff_return': ok({ ...baseHandoff, state: 'returned', ended_at: now }),
       'browser.handoff_assign': ok({ ...baseHandoff, assigned_to: omar }),
       'browser.session_close': ok(sessionOf({ state: 'closing', ends_as: 'stopped' })),
@@ -284,7 +315,7 @@ describe('BrowserSession page', () => {
         sessionOf({
           hands: 'person',
           asks_whether_sent: true,
-          handoff: { ...baseHandoff, state: 'taken', taken_by: dana, taken_at: now },
+          handoff: { ...baseHandoff, state: 'taken', taken_by: ownerActor, taken_at: now },
         }),
       ),
     });
@@ -293,7 +324,10 @@ describe('BrowserSession page', () => {
     expect(drawn.engine.holds.has('session')).toBe(true);
 
     await click(drawn, 'assign-handoff');
-    await type(drawn, 'assign-member-id', omar.id);
+    const memberSelect = page.getByTestId('assign-member-id').querySelector('select');
+    if (memberSelect === null) throw new Error('Expected select inside assign-member-id');
+    await drawn.user.selectOptions(memberSelect, omar.id);
+    await drawn.settle();
     await click(drawn, 'assign-submit');
     expect(drawn.api.callsOf('browser.handoff_assign')).toMatchObject([
       { input: { handoff_id: handoffId, membership_id: omar.id } },
@@ -365,5 +399,123 @@ describe('BrowserSession page', () => {
     expect(finished.api.callsOf('browser.session_open')).toMatchObject([
       { input: { product_id: productId, task_id: taskId, account_id: accountId } },
     ]);
+  });
+
+  it('shows other_person and skips frame_get and session hold when another member took the hand-off', async () => {
+    const drawn = await draw({
+      'browser.session_get': ok(
+        sessionOf({
+          hands: 'person',
+          handoff: { ...baseHandoff, state: 'taken', taken_by: omar, taken_at: now },
+        }),
+      ),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Another member has the keyboard for this session.',
+    );
+    expect(page.getByText('Another member has the keyboard right now.')).not.toBeNull();
+    expect(page.queryByTestId('hand-back')).toBeNull();
+    expect(drawn.engine.holds.has('session')).toBe(false);
+    expect(drawn.api.callsOf('browser.frame_get')).toHaveLength(0);
+  });
+
+  it('handles queued, starting, closing, failed, runner offline, and waits_for=switch states without refused frame_get', async () => {
+    const queued = await draw({ 'browser.session_get': ok(sessionOf({ state: 'queued', handoff: null })) });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Waiting to start this browser session.',
+    );
+    expect(queued.api.callsOf('browser.frame_get')).toHaveLength(0);
+    queued.unmount();
+
+    const starting = await draw({
+      'browser.session_get': ok(sessionOf({ state: 'starting', handoff: null })),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Starting the browser session.');
+    expect(starting.api.callsOf('browser.frame_get')).toHaveLength(0);
+    starting.unmount();
+
+    const closing = await draw({ 'browser.session_get': ok(sessionOf({ state: 'closing', handoff: null })) });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
+      'Finishing the session and saving its profile.',
+    );
+    expect(closing.api.callsOf('browser.frame_get')).toHaveLength(0);
+    closing.unmount();
+
+    const failed = await draw({
+      'browser.session_get': ok(
+        sessionOf({
+          state: 'failed',
+          handoff: null,
+          end_reason: 'signed_out',
+          needs_fresh_sign_in: true,
+        }),
+      ),
+    });
+    expect(page.getByRole('heading', { level: 1 }).textContent).toBe('This browser session failed.');
+    expect(page.getByText('Signed out by the site')).not.toBeNull();
+    expect(page.getByText('The next session of this account needs a fresh sign-in.')).not.toBeNull();
+    failed.unmount();
+
+    const runnerOff = await draw({
+      'browser.session_get': ok(
+        sessionOf({
+          state: 'running',
+          place: 'runner',
+          handoff: null,
+          runner: {
+            id: fixedId('runner', 'office'),
+            label: 'Mac mini, office',
+            offline_since: '2027-01-12T08:00:00.000Z',
+          },
+        }),
+      ),
+    });
+    expect(
+      page.getByText('The runner cannot be reached right now. Try refreshing once it is back.'),
+    ).not.toBeNull();
+    expect(runnerOff.api.callsOf('browser.frame_get')).toHaveLength(0);
+    runnerOff.unmount();
+
+    const switched = await draw({
+      'browser.session_get': ok(sessionOf({ state: 'queued', waits_for: 'switch', handoff: null })),
+    });
+    expect(page.getByText('Stopped by the platform.')).not.toBeNull();
+    expect(switched.api.callsOf('browser.frame_get')).toHaveLength(0);
+    switched.unmount();
+  });
+
+  it('handles recording is_kept=false, runner-only replay, and frame_get state refusal', async () => {
+    const refusedFrame = await draw({
+      'browser.session_get': ok(sessionOf({ state: 'running', handoff: null })),
+      'browser.frame_get': refused('state', 'Only a session that runs has a page.'),
+      'browser.recording_get': ok({ ...recordingData, is_kept: false, link: null }),
+    });
+    expect(page.getByText('No live frame is available right now.')).not.toBeNull();
+    await click(refusedFrame, 'replay-recording');
+    expect(page.getByText('No longer kept. The action log stays available where recorded.')).not.toBeNull();
+    refusedFrame.unmount();
+
+    const runnerOnly = await draw({
+      'browser.session_get': ok(sessionOf({ state: 'finished', handoff: null })),
+      'browser.recording_get': ok({ ...recordingData, place: 'runner', is_kept: true, link: null }),
+    });
+    await click(runnerOnly, 'replay-recording');
+    expect(
+      page.getByText(
+        'This recording stays on the runner. Replay reads the action log and requests the film from the runner.',
+      ),
+    ).not.toBeNull();
+    runnerOnly.unmount();
+  });
+
+  it('holds dirty and validates URLs in SessionControlsCard', async () => {
+    const drawn = await draw({
+      'browser.session_get': ok(sessionOf({ state: 'running', hands: 'agent', handoff: null })),
+    });
+    expect(drawn.engine.holds.has('dirty')).toBe(false);
+    await type(drawn, 'read-url', 'not-a-url');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    expect(page.getByText('Enter a full http or https address.')).not.toBeNull();
+    expect(page.getByTestId('read-submit').getAttribute('aria-disabled')).toBe('true');
   });
 });

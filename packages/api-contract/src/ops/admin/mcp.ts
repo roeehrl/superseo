@@ -45,8 +45,17 @@ export default adminContracts('mcp', {
     output: registryPageOf(adminLineSchema),
   }),
   'mcp.operation_get': operation({
-    input: z.strictObject({ name: z.string().max(100) }),
-    output: z.strictObject({ ...adminLineSchema.shape, ...callShape }),
+    input: z.strictObject({
+      name: z.string().max(100),
+      /** For a `by_state` operation, the input it would be called with, to report `release_now`. */
+      input: z.record(z.string(), z.unknown()).optional(),
+    }),
+    output: z.strictObject({
+      ...adminLineSchema.shape,
+      ...callShape,
+      /** For a `by_state` operation called with a valid `input`: whether it needs `person` or `confirm` now. */
+      release_now: z.enum(['confirm', 'person']).nullable().optional(),
+    }),
   }),
   'mcp.login_list': operation({
     input: z.strictObject({ ...pageFields, state: listedLoginStateSchema.optional() }),

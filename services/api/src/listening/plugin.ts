@@ -6,13 +6,18 @@
  * match is held against what each product listens for on Reddit, as a match of the feed is, and what is new is stored
  * and scored. A delivery that fails is sent again up to three times under the same id.
  */
+import { createHash } from 'node:crypto';
 import { refuse } from '@superseo/api-contract/ops';
-import type { PortCall } from '@superseo/api-contract/ports';
+import type { PortCall, RateLimit } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { Match } from '../../../../packages/connectors/src/providers/reddit_alert_service/matches.ts';
-import { readNotice } from '../../../../packages/connectors/src/providers/reddit_alert_service/notices.ts';
+import {
+  noticeToken,
+  readNotice,
+} from '../../../../packages/connectors/src/providers/reddit_alert_service/notices.ts';
+import { networkOf } from '../auth/network.ts';
 import { asJob } from '../domain/machines/call.ts';
 import { placesOf } from '../domain/venues/override.ts';
 import { sourceOf } from '../domain/venues/sources.ts';
@@ -24,6 +29,19 @@ const provider = 'reddit_alert_service';
 /** One post of Reddit is at most 40,000 characters. */
 const bodyMost = 1024 * 1024;
 const rememberedSeconds = 7 * 24 * 3600;
+const conversationsPerNoticeMost = 5;
+const dummyCredential = { notice_secret: 'dummy-constant-not-a-secret' } as const;
+const ipRateLimit: RateLimit = { name: 'hooks.reddit_alert_service.ip', amount: 60, per_ms: 60_000 };
+const connectionRateLimit: RateLimit = {
+  name: 'hooks.reddit_alert_service.connection',
+  amount: 30,
+  per_ms: 60_000,
+};
+const provisionalVenueDailyLimit: RateLimit = {
+  name: 'hooks.reddit_alert_service.new_venues',
+  amount: 10,
+  per_ms: 24 * 3_600_000,
+};
 
 const addressShape = z.object({ connection: z.uuid(), token: z.string().min(1).max(200) });
 const secretShape = z.object({
@@ -60,7 +78,11 @@ async function credentialOf(
 const plain = (words: string): string => words.trim().replace(/^"|"$/g, '').toLowerCase();
 
 /** Stores the match for each product that listens for it. Answers how many conversations are new. */
-async function take(call: PortCall<Trx>, match: Match): Promise<number> {
+async function take(
+  call: PortCall<Trx>,
+  match: Match,
+  allowNewCommunity: () => Promise<boolean>,
+): Promise<number> {
   const { trx, orgId } = call;
   const source = sourceOf({ network: 'reddit' });
   if (source === undefined) throw new Error('Reddit has no source');
@@ -92,25 +114,32 @@ async function take(call: PortCall<Trx>, match: Match): Promise<number> {
     const fits = await source.search(async () => ({ posts: [match] }), { ...asked, query: words });
     if (fits === null || fits.length === 0) continue;
     const { author } = match;
-    const kept = await keepFound(call, { id, product_id, language, entry }, [
-      {
-        url: match.url,
-        title: match.title ?? '',
-        text: match.text,
-        author: author === null ? [] : [author.handle, author.name].filter((name) => name != null),
-        posted_at: match.posted_at === null ? null : new Date(match.posted_at),
-        language: null,
-        is_closed: false,
-      },
-    ]);
+    const mayCreate = entry.community === null ? await allowNewCommunity() : false;
+    const kept = await keepFound(
+      call,
+      { id, product_id, language, entry },
+      [
+        {
+          url: match.url,
+          title: match.title ?? '',
+          text: match.text,
+          author: author === null ? [] : [author.handle, author.name].filter((name) => name != null),
+          posted_at: match.posted_at === null ? null : new Date(match.posted_at),
+          language: null,
+          is_closed: false,
+        },
+      ],
+      { maxNewCommunities: mayCreate ? 1 : 0 },
+    );
     for (const opportunity_id of kept) {
+      if (stored >= conversationsPerNoticeMost) break;
       await call.enqueue({
         kind: 'listen.conversation',
         payload: { opportunity_id },
         key: `listen.conversation:${opportunity_id}`,
       });
+      stored += 1;
     }
-    stored += kept.length;
   }
   return stored;
 }
@@ -130,8 +159,10 @@ export default definePlugin({
         { server: 'main', orgId, jobKind: 'listen.search' },
         work,
       );
-    const markOf = (connectionId: string, deliveryId: string) =>
-      `hooks:${provider}:${connectionId}:${deliveryId}`;
+    const markOf = (connectionId: string, deliveryId: string) => {
+      const digest = createHash('sha256').update(deliveryId).digest('hex');
+      return `hooks:${provider}:${connectionId}:${digest}`;
+    };
 
     /** Without Redis a match that came twice is read twice, and the second reading stores nothing. */
     async function isRepeated(mark: string): Promise<boolean> {
@@ -165,15 +196,26 @@ export default definePlugin({
           reply,
           refused(refuse.invalid('signature', 'The call does not hold the secret of a connection')),
         ).code(401);
+      const ipTaken = await ports.rates.take(ipRateLimit, networkOf(request.ip));
+      if (!ipTaken.ok) {
+        return sendAnswer(
+          reply,
+          refused(refuse.limit('Too many calls from this address. Try again later.', ipTaken.retry_at)),
+        ).code(429);
+      }
       const address = addressShape.safeParse(request.query);
       if (!address.success) return unsigned();
       const { connection: connection_id, token } = address.data;
       const found = await connectionOf(connection_id);
-      if (found === null) return unsigned();
-      const credential = await inOrg(found.org_id, (call) =>
-        credentialOf(call, ports.secrets, connection_id),
-      );
-      if (credential === null) return unsigned();
+      const credential =
+        found === null
+          ? null
+          : await inOrg(found.org_id, (call) => credentialOf(call, ports.secrets, connection_id));
+      if (found === null || credential === null) {
+        // Equalize HMAC work when the connection UUID does not exist or has no secret.
+        noticeToken(dummyCredential, connection_id);
+        return unsigned();
+      }
       const body = Buffer.isBuffer(request.body) ? request.body : new Uint8Array();
       const read = readNotice({ body, token, credential, connection_id });
       if (!read.ok) {
@@ -182,14 +224,24 @@ export default definePlugin({
         // The same notice would have the same form again.
         return reply.code(204).send();
       }
+      const connTaken = await ports.rates.take(connectionRateLimit, connection_id);
+      if (!connTaken.ok) {
+        return sendAnswer(
+          reply,
+          refused(refuse.limit('Too many matches for this connection. Try again later.', connTaken.retry_at)),
+        ).code(429);
+      }
       const { delivery_id, match } = read;
       const mark = markOf(connection_id, delivery_id);
       const isOpen = found.state === 'healthy' || found.state === 'degraded';
       if (match === null || !isOpen || (await isRepeated(mark))) return reply.code(204).send();
-      const stored = await inOrg(found.org_id, (call) => take(call, match));
+      const allowNewCommunity = async () =>
+        (await ports.rates.take(provisionalVenueDailyLimit, connection_id)).ok;
+      const stored = await inOrg(found.org_id, (call) => take(call, match, allowNewCommunity));
       // Only once it is stored: one that failed here comes again.
       await remember(mark);
-      log.info({ connection_id, delivery_id, stored }, 'A match of the alert service');
+      const deliveryHash = createHash('sha256').update(delivery_id).digest('hex').slice(0, 16);
+      log.info({ connection_id, delivery_hash: deliveryHash, stored }, 'A match of the alert service');
       return reply.code(204).send();
     });
   },

@@ -19,6 +19,7 @@ import { registryOf } from './palette-registry.ts';
 const names = {
   main: [
     'approval.request',
+    'browser.act',
     'connection.connect',
     'fact.confirm',
     'fact.list',
@@ -58,7 +59,7 @@ afterEach(() => {
 
 type Drawn = Rendered<'main'>;
 const box = () => within(page.getByTestId('palette'));
-const search = () => box().getByRole('searchbox');
+const search = () => box().getByRole('combobox', { name: 'Search, or run any operation' });
 async function open(more: object = {}, server: 'main' | 'admin' = 'main', person = 'owner') {
   const options = { framed: true, person, answers: { ...answers[server], ...more } } as never;
   const drawn = (server === 'main'
@@ -238,6 +239,29 @@ describe('the operation that is chosen', () => {
     await key(drawn, 'Enter');
     expect(drawn.address()).toBe('/connections');
   });
+
+  it('asks mcp.operation_get with input for by_state operations and shows release_now', async () => {
+    const base = answers.main as Record<string, (q: object) => object>;
+    const asked: unknown[] = [];
+    const drawn = await open({
+      'mcp.operation_get': (question: { name: string; input?: unknown }) => {
+        if (question.input !== undefined) asked.push(question);
+        const answer = base['mcp.operation_get']?.(question) as { data: object };
+        return ok({ ...answer.data, ...(question.input === undefined ? {} : { release_now: 'person' }) });
+      },
+    });
+    await type(drawn, 'browser.act');
+    await drawn.user.type(box().getByLabelText('Session id'), mrfix);
+    await drawn.user.type(box().getByLabelText('Address'), 'https://example.com');
+    await drawn.press('Set Control to none');
+    await drawn.settle();
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.at(-1)).toMatchObject({
+      name: 'browser.act',
+      input: { session_id: mrfix, address: 'https://example.com', control: null },
+    });
+    expect(box().getByText('For this record now: Waits for a person’s yes')).not.toBeNull();
+  });
 });
 
 describe('on the admin app', () => {
@@ -286,6 +310,27 @@ describe('on the admin app', () => {
     await drawn.user.click(box().getByTestId('palette-elsewhere'));
     await drawn.settle();
     expect(drawn.address()).toBe('/ai');
+  });
+
+  it('falls back to /records on admin when pending_approval link is outside the app', async () => {
+    const id = fixedId('approval', 'sample');
+    const drawn = await open(
+      {
+        'customer.delete': () => {
+          const base = waits(id);
+          return {
+            ...base,
+            approval: { ...base.approval, link: 'https://elsewhere.example/not-here' },
+          };
+        },
+      },
+      'admin',
+    );
+    await type(drawn, 'customer.delete');
+    await drawn.user.type(box().getByLabelText('Org id'), mrfix);
+    await drawn.user.type(box().getByLabelText('Reason'), 'Requested by customer');
+    await drawn.press('Run');
+    expect(drawn.address()).toBe('/records');
   });
 });
 

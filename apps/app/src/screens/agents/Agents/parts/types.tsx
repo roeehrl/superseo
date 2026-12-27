@@ -23,47 +23,57 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import type { AgentTypeShown } from './shared.ts';
+import { type AgentTypeShown, permissionSetWords } from './shared.ts';
 
 const { useAct, useForm } = screenHooks('Agents');
 
 type PermissionSet = (typeof ownSubagentTypes.permission_sets)[number];
 
-interface DraftForm {
-  readonly agent_id?: string;
-  readonly name: string;
-  readonly permission_set: PermissionSet;
-  readonly instructionsText: string;
-  readonly resultSchemaText: string;
-  readonly mcpServerUrl: string;
+const defaultSchema = '{\n  "type": "object",\n  "properties": {}\n}';
+
+function parseInstructions(text: string): string[] {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
 }
 
-const defaultSchema = '{\n  "type": "object",\n  "properties": {}\n}';
+function parseSchemaText(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
 
 function TypeFormModal({ editing, onClose }: { editing: AgentTypeShown | null; onClose: () => void }) {
   const { t } = useWords();
   useHold('dialog', true);
 
-  const [draft, setDraft] = useState<DraftForm>(() => ({
-    ...(editing?.id ? { agent_id: editing.id } : {}),
-    name: editing?.name ?? '',
-    permission_set: (editing?.permission_set as PermissionSet | null) ?? ownSubagentTypes.permission_sets[0],
-    instructionsText: editing?.own?.instructions.map((item) => item.text).join('\n') ?? '',
-    resultSchemaText:
-      editing?.own?.result_schema !== undefined
-        ? JSON.stringify(editing.own.result_schema, null, 2)
-        : defaultSchema,
-    mcpServerUrl: editing?.own?.mcp_server_url ?? '',
-  }));
+  const initialInstructionsText = editing?.own?.instructions.map((item) => item.text).join('\n') ?? '';
+  const initialSchemaObj = editing?.own?.result_schema ?? { type: 'object', properties: {} };
+  const initialSchemaText =
+    editing?.own?.result_schema !== undefined
+      ? JSON.stringify(editing.own.result_schema, null, 2)
+      : defaultSchema;
+  const initialPermissionSet =
+    (editing?.permission_set as PermissionSet | null) ?? ownSubagentTypes.permission_sets[0];
+  const initialMcp = editing?.own?.mcp_server_url ?? '';
+
+  const [instructionsText, setInstructionsText] = useState(initialInstructionsText);
+  const [resultSchemaText, setResultSchemaText] = useState(initialSchemaText);
+  const [mcpServerUrl, setMcpServerUrl] = useState(initialMcp);
   const [jsonError, setJsonError] = useState<string | null>(null);
+  useHold('dirty', jsonError !== null);
 
   const initialSource =
     editing === null
       ? undefined
       : {
           name: editing.name,
-          permission_set:
-            (editing.permission_set as PermissionSet | null) ?? ownSubagentTypes.permission_sets[0],
+          permission_set: initialPermissionSet,
           instructions: editing.own?.instructions.map((item) => item.text) ?? [],
           result_schema: editing.own?.result_schema ?? {},
           mcp_server_url: editing.own?.mcp_server_url ?? null,
@@ -71,15 +81,12 @@ function TypeFormModal({ editing, onClose }: { editing: AgentTypeShown | null; o
 
   const form = useForm('agent.type_save', {
     initial: {
-      ...(draft.agent_id !== undefined ? { agent_id: draft.agent_id } : {}),
-      name: draft.name,
-      permission_set: draft.permission_set,
-      instructions: draft.instructionsText
-        .split('\n')
-        .map((line) => line.trim())
-        .filter((line) => line.length > 0),
-      result_schema: {},
-      mcp_server_url: draft.mcpServerUrl.trim() === '' ? null : draft.mcpServerUrl.trim(),
+      ...(editing?.id ? { agent_id: editing.id } : {}),
+      name: editing?.name ?? '',
+      permission_set: initialPermissionSet,
+      instructions: parseInstructions(initialInstructionsText),
+      result_schema: initialSchemaObj,
+      mcp_server_url: initialMcp.trim() === '' ? null : initialMcp.trim(),
     },
     source: initialSource,
     refresh: ['agent.type_list', 'agent.get'],
@@ -88,34 +95,19 @@ function TypeFormModal({ editing, onClose }: { editing: AgentTypeShown | null; o
     },
   });
 
-  const currentInstructions = draft.instructionsText
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
-  const currentMcp = draft.mcpServerUrl.trim() === '' ? null : draft.mcpServerUrl.trim();
+  const nameField = form.field('name');
+  const permissionField = form.field('permission_set');
+  const instructionsField = form.field('instructions');
+  const schemaField = form.field('result_schema');
+  const mcpField = form.field('mcp_server_url');
 
   const submit = () => {
-    let parsedSchema: Record<string, unknown>;
-    try {
-      const parsed: unknown = JSON.parse(draft.resultSchemaText);
-      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        setJsonError(t('agents.types.form.invalid_json'));
-        return;
-      }
-      parsedSchema = parsed as Record<string, unknown>;
-    } catch {
+    const parsedSchema = parseSchemaText(resultSchemaText);
+    if (parsedSchema === null) {
       setJsonError(t('agents.types.form.invalid_json'));
       return;
     }
     setJsonError(null);
-
-    form.set({
-      name: draft.name,
-      permission_set: draft.permission_set,
-      instructions: currentInstructions,
-      result_schema: parsedSchema,
-      mcp_server_url: currentMcp,
-    });
     void form.submit();
   };
 
@@ -137,14 +129,7 @@ function TypeFormModal({ editing, onClose }: { editing: AgentTypeShown | null; o
             reason={form.act.whyNot ?? undefined}
             call={{
               operation: 'agent.type_save',
-              input: {
-                ...(draft.agent_id !== undefined ? { agent_id: draft.agent_id } : {}),
-                name: draft.name,
-                permission_set: draft.permission_set,
-                instructions: currentInstructions,
-                result_schema: {},
-                mcp_server_url: currentMcp,
-              },
+              input: form.shown,
             }}
             anchor="type-form-save"
             onPress={submit}
@@ -164,66 +149,71 @@ function TypeFormModal({ editing, onClose }: { editing: AgentTypeShown | null; o
           }}
         />
         <ActAnswer act={form.act} label={t('agents.types.form.save')} done={t('agents.types.form.saved')} />
-        <Field label={t('agents.types.form.name')}>
+        {form.stray.length > 0 ? <Note state="foul" title={form.stray.join(' · ')} /> : null}
+        <Field label={t('agents.types.form.name')} error={nameField.error}>
           <Input
             label={t('agents.types.form.name')}
-            value={draft.name}
-            onChange={(value: string) => {
-              setDraft((prev) => ({ ...prev, name: value }));
-              form.set({ name: value });
-            }}
+            value={nameField.value ?? ''}
+            onChange={(value: string) => nameField.onChange(value)}
             anchor="type-name"
           />
         </Field>
-        <Field label={t('agents.types.form.permission_set')}>
+        <Field label={t('agents.types.form.permission_set')} error={permissionField.error}>
           <Select
             label={t('agents.types.form.permission_set')}
-            value={draft.permission_set}
-            onChange={(value) => {
-              const next = value as PermissionSet;
-              setDraft((prev) => ({ ...prev, permission_set: next }));
-              form.set({ permission_set: next });
-            }}
-            options={ownSubagentTypes.permission_sets.map((key) => ({ value: key, label: key }))}
+            value={permissionField.value ?? initialPermissionSet}
+            onChange={(value) => permissionField.onChange(value as PermissionSet)}
+            options={ownSubagentTypes.permission_sets.map((key) => ({
+              value: key,
+              label: t(permissionSetWords[key]),
+            }))}
             closeLabel={t('agents.types.close_list')}
             anchor="type-permission-set"
           />
         </Field>
-        <Field label={t('agents.types.form.instructions')} note={t('agents.types.form.instructions_note')}>
+        <Field
+          label={t('agents.types.form.instructions')}
+          note={t('agents.types.form.instructions_note')}
+          error={instructionsField.error}
+        >
           <Textarea
             label={t('agents.types.form.instructions')}
-            value={draft.instructionsText}
+            value={instructionsText}
             onChange={(value: string) => {
-              setDraft((prev) => ({ ...prev, instructionsText: value }));
-              form.set({
-                instructions: value
-                  .split('\n')
-                  .map((line) => line.trim())
-                  .filter((line) => line.length > 0),
-              });
+              setInstructionsText(value);
+              instructionsField.onChange(parseInstructions(value));
             }}
             anchor="type-instructions"
           />
         </Field>
-        <Field label={t('agents.types.form.result_schema')}>
+        <Field label={t('agents.types.form.result_schema')} error={jsonError ?? schemaField.error}>
           <Textarea
             label={t('agents.types.form.result_schema')}
-            value={draft.resultSchemaText}
+            value={resultSchemaText}
             onChange={(value: string) => {
-              setDraft((prev) => ({ ...prev, resultSchemaText: value }));
-              setJsonError(null);
+              setResultSchemaText(value);
+              const parsed = parseSchemaText(value);
+              if (parsed === null) {
+                setJsonError(t('agents.types.form.invalid_json'));
+              } else {
+                setJsonError(null);
+                schemaField.onChange(parsed);
+              }
             }}
             anchor="type-result-schema"
           />
         </Field>
-        {jsonError === null ? null : <Note state="foul" title={jsonError} />}
-        <Field label={t('agents.types.form.mcp_server_url')} note={t('agents.types.form.mcp_note')}>
+        <Field
+          label={t('agents.types.form.mcp_server_url')}
+          note={t('agents.types.form.mcp_note')}
+          error={mcpField.error}
+        >
           <Input
             label={t('agents.types.form.mcp_server_url')}
-            value={draft.mcpServerUrl}
+            value={mcpServerUrl}
             onChange={(value: string) => {
-              setDraft((prev) => ({ ...prev, mcpServerUrl: value }));
-              form.set({ mcp_server_url: value.trim() === '' ? null : value.trim() });
+              setMcpServerUrl(value);
+              mcpField.onChange(value.trim() === '' ? null : value.trim());
             }}
             anchor="type-mcp-url"
           />
@@ -291,7 +281,18 @@ export function OwnTypesCard({ typesRead }: { typesRead: Read<DataOf<'main', 'ag
                     <Stack gap={4}>
                       <Row wrap gap={8}>
                         {one.permission_set !== null ? (
-                          <Tag>{t('agents.types.permission_set', { set: one.permission_set })}</Tag>
+                          <Tag>
+                            {t('agents.types.permission_set', {
+                              set:
+                                one.permission_set in permissionSetWords
+                                  ? t(
+                                      permissionSetWords[
+                                        one.permission_set as keyof typeof permissionSetWords
+                                      ],
+                                    )
+                                  : one.permission_set,
+                            })}
+                          </Tag>
                         ) : null}
                         {one.own?.paused ? <Chip state="watch">{t('agents.types.paused')}</Chip> : null}
                         {one.own?.removed_at !== null && one.own?.removed_at !== undefined ? (
@@ -311,6 +312,12 @@ export function OwnTypesCard({ typesRead }: { typesRead: Read<DataOf<'main', 'ag
                         size="small"
                         kind="ghost"
                         label={t('agents.types.edit', { name: one.name })}
+                        disabled={one.own?.removed_at !== null && one.own?.removed_at !== undefined}
+                        reason={
+                          one.own?.removed_at !== null && one.own?.removed_at !== undefined
+                            ? t('agents.types.edit_removed_reason')
+                            : undefined
+                        }
                         anchor={`edit-type-${one.id ?? one.name}`}
                         onPress={() => openEdit(one)}
                       />

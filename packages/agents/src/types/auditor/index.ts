@@ -134,11 +134,12 @@ export default defineAgentType({
         return {
           problems: problemsOf(findings, assets.ids),
           value: {
-            findings: together(found.findings, findings).map((finding) =>
-              finding.result === 'could_not_check' || finding.result === 'not_applicable'
-                ? { ...finding, result_reason: finding.result_reason ?? finding.what }
-                : finding,
-            ),
+            findings: together(found.findings, findings).map(({ asset_id, ...finding }) => {
+              const kept = asset_id !== undefined && assets.ids.has(asset_id) ? { asset_id } : {};
+              return finding.result === 'could_not_check' || finding.result === 'not_applicable'
+                ? { ...finding, ...kept, result_reason: finding.result_reason ?? finding.what }
+                : { ...finding, ...kept };
+            }),
             pages_read: new Set([...found.opened, ...opened(called, source_id)]).size,
           },
         };

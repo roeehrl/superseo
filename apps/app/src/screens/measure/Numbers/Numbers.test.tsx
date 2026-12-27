@@ -325,21 +325,54 @@ describe('Numbers', () => {
       answers: { ...answers, 'metric.source_list': away },
     });
     expect(page.getByTestId('collectors')).toBeTruthy();
+    expect(page.getByRole('button', { name: /retry/i })).toBeTruthy();
+    cleanup();
+
+    // part state ('Showing n of m')
+    await renderScreen('Numbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [searchClicks, answersNamed, storeInstalls],
+            window: windowDays,
+            previous_window: prevDays,
+            next_cursor: null,
+          }),
+          { part: { n: 3, of: 20, narrow: 'Narrow the window.' } },
+        ),
+      },
+    });
+    expect(page.getByTestId('part')).toBeTruthy();
   });
 
-  it('calls metric.export, metric.collect, metric.source_set, and requires confirm for metric.collect_paid', async () => {
+  it('calls metric.export, metric.collect, metric.source_set, and executes full DANGER confirm for metric.collect_paid', async () => {
     const user = userEvent.setup();
-    const drawn = await renderScreen('Numbers', { answers });
+    const drawn = await renderScreen('Numbers', {
+      answers: {
+        ...answers,
+        'metric.collect_paid': [
+          needsConfirm('Collect search volumes for 1 query.', 50_000),
+          ok(
+            sample('metric.collect_paid', {
+              run: searchLastRun,
+              queries: 1,
+              cost_micros: 50_000,
+            }),
+          ),
+        ],
+      },
+    });
+
+    await user.click(page.getByTestId('collect-now'));
+    expect(drawn.api.callsOf('metric.collect')[0]?.input).toEqual({
+      metric_source_id: sourceSearchId,
+    });
 
     await user.click(page.getByTestId('export'));
     expect(drawn.api.callsOf('metric.export')[0]?.input).toEqual({
       format: 'csv',
       window: '28d',
-    });
-
-    await user.click(page.getByTestId(`collect-${sourceSearchId}`));
-    expect(drawn.api.callsOf('metric.collect')[0]?.input).toEqual({
-      metric_source_id: sourceSearchId,
     });
 
     await user.click(page.getByTestId(`toggle-${sourceSearchId}`));
@@ -348,7 +381,7 @@ describe('Numbers', () => {
       is_on: false,
     });
 
-    // DANGER flow: metric.collect_paid must ask first without sending confirm: true
+    // DANGER flow: first call has no confirm: true; clicking confirm-yes sends confirm: true with same key
     await user.click(page.getByTestId('open-paid-collect'));
     await user.type(page.getByTestId('paid-queries'), 'drawing tablet app');
     await user.click(page.getByTestId('paid-collect-submit'));
@@ -361,12 +394,116 @@ describe('Numbers', () => {
       queries: ['drawing tablet app'],
     });
     expect(page.getByTestId('confirm')).toBeTruthy();
+
+    await user.click(page.getByTestId('confirm-yes'));
+    await vi.waitFor(() => {
+      expect(drawn.api.callsOf('metric.collect_paid').length).toBe(2);
+    });
+    const secondPaidCall = drawn.api.callsOf('metric.collect_paid')[1];
+    expect(secondPaidCall?.confirm).toBe(true);
+    expect(secondPaidCall?.key).toBe(firstPaidCall?.key);
+  });
+
+  it('shows ActAnswer when metric.export refuses and enforces small-number, non-summing share, and 12w lineage rules', async () => {
+    const user = userEvent.setup();
+    await renderScreen('Numbers', {
+      answers: {
+        ...answers,
+        'metric.export': refused('limit', 'Export limit reached'),
+      },
+    });
+    await user.click(page.getByTestId('export'));
+    await vi.waitFor(() => {
+      expect(page.getByText(/Export limit reached/i)).toBeTruthy();
+    });
+    cleanup();
+
+    const smallCount = {
+      ...record(metricValueSchema, {
+        metric: 'search.clicks',
+        product_id: mrfixId,
+        name: 'Clicks',
+        surface: 'search',
+        source: 'Search Console',
+        unit: 'count',
+        value: 45,
+        previous: 20, // previous < 30 must stay Counted with no %
+        difference: 25,
+        percent_change: 1.25,
+        change: 'within',
+        state: 'ok',
+        window: windowDays,
+        previous_window: prevDays,
+        days_covered: 10,
+        last_day: '2027-01-09',
+        lineage: 'search.clicks?p=mrfix',
+      }),
+      series: [],
+    };
+    const smallRate = {
+      ...record(metricValueSchema, {
+        metric: 'answers.named',
+        product_id: mrfixId,
+        name: 'Named in AI answers',
+        surface: 'answers',
+        source: 'AI sampling',
+        unit: 'share',
+        value: 9 / 38,
+        count: 9,
+        base: 38, // base < 100 must show "9 of 38", never %
+        state: 'ok',
+        window: windowDays,
+        previous_window: prevDays,
+        last_day: '2027-01-11',
+        lineage: 'answers.named?p=mrfix',
+      }),
+      series: [],
+    };
+    const otherRate = {
+      ...smallRate,
+      product_id: padId,
+      lineage: 'answers.named?p=pad',
+    };
+
+    await renderScreen('Numbers', {
+      answers: {
+        ...answers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [smallCount, smallRate, otherRate, storeInstalls],
+            window: windowDays,
+            previous_window: prevDays,
+            next_cursor: null,
+          }),
+        ),
+      },
+      params: { window: '12w' },
+    });
+    // previous < 30 keeps Counted & no +125%
+    expect(page.queryByText(/125%/)).toBeNull();
+    // partial window chip shown
+    expect(page.getByText(/Partial · 10 of 28 days/i)).toBeTruthy();
+    // answers.named across two products is NOT summed
+    expect(page.getByText(/Shown per product, not summed/i)).toBeTruthy();
+    // base < 100 renders "9 of 38" inside matrix cell
+    expect(page.getByTestId('cell-mrfix-answers').textContent).toMatch(/9 of 38/);
+    // 12w narrows lineage link window to 6w
+    const lineageLinks = page
+      .getByTestId('cell-mrfix-search')
+      .querySelectorAll('a[href*="/numbers/lineage"]');
+    for (const a of lineageLinks) {
+      expect(a.getAttribute('href')).toContain('window=6w');
+      expect(a.getAttribute('href')).not.toContain('window=12w');
+    }
+    // Store installs KPI links to Pad, NOT MrFix
+    const storesLink = page.getByTestId('kpi-stores').querySelector('a[href*="/numbers/lineage"]');
+    expect(storesLink?.getAttribute('href')).toContain('product=pad');
   });
 
   it('re-reads on metric_source.at_risk event', async () => {
     const drawn = await renderScreen('Numbers', { answers });
     const before = drawn.api.callsOf('metric.query').length;
-    drawn.event('metric_source.at_risk');
+    await drawn.event('metric_source.at_risk');
     await vi.waitFor(() => {
       expect(drawn.api.callsOf('metric.query').length).toBeGreaterThan(before);
     });

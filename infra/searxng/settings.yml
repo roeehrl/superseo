@@ -45,16 +45,9 @@ outgoing:
   request_timeout: 6.0
   max_request_timeout: 8.0
 
-plugins:
-  # None of them has a part in a search of a program. This first one would also fetch lists from strangers at each start.
-  searx.plugins.tracker_url_remover.SXNGPlugin: { active: false }
-  searx.plugins.hostnames.SXNGPlugin: { active: false }
-  searx.plugins.ahmia_filter.SXNGPlugin: { active: false }
-  searx.plugins.calculator.SXNGPlugin: { active: false }
-  searx.plugins.hash_plugin.SXNGPlugin: { active: false }
-  searx.plugins.self_info.SXNGPlugin: { active: false }
-  searx.plugins.time_zone.SXNGPlugin: { active: false }
-  searx.plugins.unit_converter.SXNGPlugin: { active: false }
+# None of the plugins has a part in a search of a program. SearXNG calls init() even when active is false, and
+# tracker_url_remover fetches ClearURL rules from strangers at each start; an empty map replaces the defaults so none loads.
+plugins: {}
 
 engines:
   # SearXNG has some of these switched off until somebody asks for them.

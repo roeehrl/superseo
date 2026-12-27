@@ -280,8 +280,13 @@ export async function keepCustomer(
   const zone = sellerZone(keptMore?.seller ?? null, row.time_zone);
   const endsOn = sub?.cancel_at_period_end && isRunning(sub.state) ? dayInZone(sub.period_end, zone) : null;
 
-  // Step 8: clear billing_change once the provider's state matches what was approved.
-  const nextChange = change !== null && isChangeSettled(change, sub) ? null : change;
+  // Step 8: clear billing_change once the provider's state matches what was approved, or when a `to_pay` came from the other environment.
+  const staleEnvChange =
+    change !== null &&
+    change.does === 'pay' &&
+    change.environment !== undefined &&
+    change.environment !== state.environment;
+  const nextChange = change !== null && (isChangeSettled(change, sub) || staleEnvChange) ? null : change;
 
   await call.trx
     .updateTable('organizations')
@@ -344,13 +349,14 @@ export async function keepCustomer(
       .execute();
   }
 
-  // Step 9: schedule billing.period_end at access_until whenever access ends in the future.
-  if (gives !== null && next.access_until !== null && Date.parse(next.access_until) > now.getTime()) {
+  // Step 9: schedule billing.period_end at access_until (falling back to subscription.access_until) whenever access ends in the future.
+  const accessUntil = next.access_until ?? next.subscription?.access_until ?? null;
+  if (gives !== null && accessUntil !== null && Date.parse(accessUntil) > now.getTime()) {
     await call.enqueue({
       kind: 'billing.period_end',
       payload: { org_id: orgId },
       key: `billing.period_end:${orgId}`,
-      run_at: new Date(next.access_until),
+      run_at: new Date(accessUntil),
     });
   }
 

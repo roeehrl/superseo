@@ -12,15 +12,184 @@ const record = (value: unknown): Json => (isRecord(value) ? value : {});
 const list = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** What tells apart the parts of a union: the value of their `status` or `kind`, or their type. */
-function optionKey(option: unknown, index: number): string {
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (isRecord(value)) {
+    const entries = Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort()
+      .map((key) => `${JSON.stringify(key)}:${canonicalJson(value[key])}`);
+    return `{${entries.join(',')}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+function formatConst(value: unknown): string {
+  if (
+    typeof value === 'string' &&
+    /^[A-Za-z_][\w-]*$/.test(value) &&
+    value !== 'true' &&
+    value !== 'false' &&
+    value !== 'null'
+  ) {
+    return value;
+  }
+  return JSON.stringify(value);
+}
+
+/** What tells apart the parts of a union: `$ref`, all `properties.*.const`, top-level `const`, `enum`, or type. */
+function optionKey(option: unknown): string | undefined {
   const schema = record(option);
   if (typeof schema.$ref === 'string') return schema.$ref.replace(/^.*\//, '');
-  for (const [name, property] of Object.entries(record(schema.properties))) {
-    if ('const' in record(property)) return `${name}=${String(record(property).const)}`;
+  const discriminators = Object.entries(record(schema.properties))
+    .filter(([, property]) => 'const' in record(property))
+    .sort(([a], [b]) => a.localeCompare(b));
+  if (discriminators.length > 0) {
+    return discriminators
+      .map(([name, property]) => `${name}=${formatConst(record(property).const)}`)
+      .join(',');
   }
-  return typeof schema.type === 'string' && schema.type !== 'object' ? schema.type : `option ${index + 1}`;
+  const type = typeof schema.type === 'string' ? schema.type : undefined;
+  if ('const' in schema) return `${type ?? typeof schema.const}=${formatConst(schema.const)}`;
+  if (Array.isArray(schema.enum)) return `${type ?? 'enum'}:enum`;
+  if (type !== undefined && type !== 'object') return type;
+  return undefined;
 }
+
+const isSoftMatchable = (option: unknown): boolean => {
+  const schema = record(option);
+  if (typeof schema.$ref === 'string' || 'const' in schema) return false;
+  return !Object.values(record(schema.properties)).some((property) => 'const' in record(property));
+};
+
+function overlapRatio(left: readonly string[], right: readonly string[]): number {
+  const a = new Set(left);
+  const b = new Set(right);
+  if (a.size === 0 || b.size === 0) return 0;
+  let shared = 0;
+  for (const item of a) if (b.has(item)) shared += 1;
+  return shared / Math.max(a.size, b.size);
+}
+
+function similarity(before: unknown, after: unknown): number {
+  const [old, now] = [record(before), record(after)];
+  if (Array.isArray(old.enum) && Array.isArray(now.enum)) {
+    return overlapRatio(old.enum.map(canonicalJson), now.enum.map(canonicalJson));
+  }
+  const [oldProps, nowProps] = [Object.keys(record(old.properties)), Object.keys(record(now.properties))];
+  if (oldProps.length > 0 && nowProps.length > 0) return overlapRatio(oldProps, nowProps);
+  for (const key of ['oneOf', 'anyOf']) {
+    if (Array.isArray(old[key]) && Array.isArray(now[key])) {
+      const tokensOf = (items: readonly unknown[]) =>
+        items.map((entry) => {
+          const entryKey = optionKey(entry);
+          if (entryKey !== undefined) return `k:${entryKey}`;
+          const props = Object.keys(record(record(entry).properties)).sort();
+          return props.length > 0 ? `p:${props.join(',')}` : `c:${canonicalJson(entry)}`;
+        });
+      return overlapRatio(tokensOf(old[key]), tokensOf(now[key]));
+    }
+  }
+  return 0;
+}
+
+function matchUnionOptions(
+  oldOptions: readonly unknown[],
+  nowOptions: readonly unknown[],
+): { pairs: [number, number][]; removed: number[]; added: number[] } {
+  const pairs: [number, number][] = [];
+  const usedOld = new Set<number>();
+  const usedNow = new Set<number>();
+  const pair = (oldIndex: number, nowIndex: number) => {
+    pairs.push([oldIndex, nowIndex]);
+    usedOld.add(oldIndex);
+    usedNow.add(nowIndex);
+  };
+
+  // Pass 1: exact canonical equality (guarantees reflexivity and handles duplicate/reordered options).
+  const nowByCanonical = new Map<string, number[]>();
+  for (const [index, option] of nowOptions.entries()) {
+    const key = canonicalJson(option);
+    const bucket = nowByCanonical.get(key) ?? [];
+    bucket.push(index);
+    nowByCanonical.set(key, bucket);
+  }
+  for (const [index, option] of oldOptions.entries()) {
+    const candidate = nowByCanonical.get(canonicalJson(option))?.shift();
+    if (candidate !== undefined) pair(index, candidate);
+  }
+
+  // Pass 2: unique remaining option with the same discriminator key.
+  const groupUnmatchedByKey = (options: readonly unknown[], used: Set<number>) => {
+    const map = new Map<string, number[]>();
+    for (const [index, option] of options.entries()) {
+      if (used.has(index)) continue;
+      const key = optionKey(option);
+      if (key === undefined) continue;
+      const bucket = map.get(key) ?? [];
+      bucket.push(index);
+      map.set(key, bucket);
+    }
+    return map;
+  };
+  const oldByKey = groupUnmatchedByKey(oldOptions, usedOld);
+  const nowByKey = groupUnmatchedByKey(nowOptions, usedNow);
+  for (const [key, oldIndices] of oldByKey) {
+    const nowIndices = nowByKey.get(key);
+    if (oldIndices.length !== 1 || nowIndices?.length !== 1) continue;
+    const [oldIndex] = oldIndices;
+    const [nowIndex] = nowIndices;
+    if (oldIndex !== undefined && nowIndex !== undefined) pair(oldIndex, nowIndex);
+  }
+
+  // Pass 3: greedy best match among colliding options sharing the same key.
+  const pairBest = (candidates: { oldIndex: number; nowIndex: number; score: number }[]) => {
+    candidates.sort((a, b) => b.score - a.score || a.oldIndex - b.oldIndex || a.nowIndex - b.nowIndex);
+    for (const { oldIndex, nowIndex } of candidates) {
+      if (!usedOld.has(oldIndex) && !usedNow.has(nowIndex)) pair(oldIndex, nowIndex);
+    }
+  };
+  const sameKeyCandidates: { oldIndex: number; nowIndex: number; score: number }[] = [];
+  for (const [key, oldIndices] of oldByKey) {
+    const nowIndices = nowByKey.get(key);
+    if (nowIndices === undefined) continue;
+    for (const oldIndex of oldIndices) {
+      if (usedOld.has(oldIndex)) continue;
+      for (const nowIndex of nowIndices) {
+        if (usedNow.has(nowIndex)) continue;
+        const score = similarity(oldOptions[oldIndex], nowOptions[nowIndex]);
+        if (score > 0) sameKeyCandidates.push({ oldIndex, nowIndex, score });
+      }
+    }
+  }
+  pairBest(sameKeyCandidates);
+
+  // Pass 4: soft match for non-discriminated options (e.g. enum widened to plain string, unkeyed objects, nested unions).
+  const softCandidates: { oldIndex: number; nowIndex: number; score: number }[] = [];
+  for (const [oldIndex, oldOption] of oldOptions.entries()) {
+    if (usedOld.has(oldIndex) || !isSoftMatchable(oldOption)) continue;
+    const oldSchema = record(oldOption);
+    for (const [nowIndex, nowOption] of nowOptions.entries()) {
+      if (usedNow.has(nowIndex) || !isSoftMatchable(nowOption)) continue;
+      const nowSchema = record(nowOption);
+      const [oldType, nowType] = [oldSchema.type, nowSchema.type];
+      if (typeof oldType === 'string' && oldType !== 'object' && oldType === nowType) {
+        softCandidates.push({ oldIndex, nowIndex, score: 0.1 + similarity(oldOption, nowOption) });
+      } else {
+        const score = similarity(oldOption, nowOption);
+        if (score > 0) softCandidates.push({ oldIndex, nowIndex, score });
+      }
+    }
+  }
+  pairBest(softCandidates);
+
+  pairs.sort((a, b) => a[0] - b[0]);
+  const removed = oldOptions.map((_, index) => index).filter((index) => !usedOld.has(index));
+  const added = nowOptions.map((_, index) => index).filter((index) => !usedNow.has(index));
+  return { pairs, removed, added };
+}
+
+const optionLabel = (option: unknown, index: number): string => optionKey(option) ?? `option ${index + 1}`;
 
 function compareSchemas(before: unknown, after: unknown, at: string, way: Direction, found: string[]): void {
   const [old, now] = [record(before), record(after)];
@@ -68,16 +237,25 @@ function compareSchemas(before: unknown, after: unknown, at: string, way: Direct
   }
   for (const key of ['anyOf', 'oneOf']) {
     if (!Array.isArray(old[key])) continue;
-    const options = new Map(list(now[key]).map((option, index) => [optionKey(option, index), option]));
-    for (const [index, option] of list(old[key]).entries()) {
-      const name = optionKey(option, index);
-      const next = options.get(name);
-      if (next === undefined) found.push(`${at}: ${name} is gone`);
-      else compareSchemas(option, next, `${at}(${name})`, way, found);
+    const oldOptions = list(old[key]);
+    const nowOptions = list(now[key]);
+    const { pairs, removed, added } = matchUnionOptions(oldOptions, nowOptions);
+    for (const index of removed) {
+      found.push(`${at}: ${optionLabel(oldOptions[index], index)} is gone`);
+    }
+    for (const [oldIndex, nowIndex] of pairs) {
+      compareSchemas(
+        oldOptions[oldIndex],
+        nowOptions[nowIndex],
+        `${at}(${optionLabel(oldOptions[oldIndex], oldIndex)})`,
+        way,
+        found,
+      );
     }
     if (way === 'output') {
-      const known = new Set(list(old[key]).map(optionKey));
-      for (const name of options.keys()) if (!known.has(name)) found.push(`${at}: it can answer ${name}`);
+      for (const index of added) {
+        found.push(`${at}: it can answer ${optionLabel(nowOptions[index], index)}`);
+      }
     }
   }
 }

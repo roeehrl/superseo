@@ -153,3 +153,8 @@ test('the audit row of an end names the client, and whose login it was', async (
     details: { of_identity_id: staff.support.identityId },
   });
 });
+
+test('mcp.operation_get returns release_now null when input is given on admin', async () => {
+  const answer = await app.staff.owner.ok('mcp.operation_get', { name: 'mcp.login_end', input: {} });
+  expect(answer.release_now).toBeNull();
+});

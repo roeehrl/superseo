@@ -8,7 +8,7 @@ import { stateOfRelease } from './release.ts';
 
 /** The line of an operation as `mcp.operation_list` gives it, and with its schema and its route. */
 export type OperationLine = DataOf<'main', 'mcp.operation_list'>['items'][number];
-export type OperationDetail = DataOf<'main', 'mcp.operation_get'>;
+export type OperationDetail = DataOf<'main', 'mcp.operation_get'> | DataOf<'admin', 'mcp.operation_get'>;
 
 /** The part of JSON Schema that the contracts of this repository are written in. */
 export interface JsonSchema {
@@ -68,11 +68,34 @@ const oneOf = (schema: JsonSchema): readonly JsonSchema[] => [
 const isSecret = (schema: JsonSchema): boolean =>
   schema.writeOnly === true || oneOf(schema).some(isSecret) || (schema.allOf ?? []).some(isSecret);
 
+/** Whether a value matches one primitive or structural JSON Schema type. */
+function matchesType(type: string, value: unknown): boolean {
+  switch (type) {
+    case 'null':
+      return value === null;
+    case 'boolean':
+      return typeof value === 'boolean';
+    case 'string':
+      return typeof value === 'string';
+    case 'number':
+      return typeof value === 'number';
+    case 'integer':
+      return typeof value === 'number' && Number.isInteger(value);
+    case 'array':
+      return Array.isArray(value);
+    case 'object':
+      return isRecord(value);
+    default:
+      return true;
+  }
+}
+
 /** Whether a value may be of this shape, by the words that tell the shapes of a choice apart. */
 function mayBe(schema: JsonSchema, value: unknown): boolean {
   if (schema.const !== undefined) return schema.const === value;
   if (schema.enum !== undefined) return schema.enum.includes(value);
-  if (schema.type === 'null') return value === null;
+  if (typeof schema.type === 'string' && !matchesType(schema.type, value)) return false;
+  if (Array.isArray(schema.type) && !schema.type.some((type) => matchesType(type, value))) return false;
   if (!isRecord(value)) return schema.type !== 'object';
   const { properties: known } = schema;
   if (known === undefined) return schema.type === 'object' || schema.type === undefined;
@@ -155,20 +178,14 @@ export const showCallOf = (
 export const textOfCall = ({ tool, input }: PrintedCall): string =>
   `${tool}(${JSON.stringify(input, null, 2)})`;
 
-/** Which of its two releases a `by_state` line has for the input in hand, and why. The server knows it. */
-export interface ReleaseNow {
-  readonly release: 'confirm' | 'person';
-  readonly why: string;
-}
+/** Which of its two releases a `by_state` line has for the input in hand. The server knows it. */
+export type ReleaseNow = NonNullable<OperationDetail['release_now']>;
 
 /** What `mcp.operation_get` says of it when it was given an input. Null where it says nothing. */
-export function releaseNowOf(line: object): ReleaseNow | null {
-  const held: unknown = Reflect.get(line, 'release_now');
-  return isRecord(held) &&
-    (held.release === 'confirm' || held.release === 'person') &&
-    typeof held.why === 'string'
-    ? { release: held.release, why: held.why }
-    : null;
+export function releaseNowOf(line: {
+  readonly release_now?: OperationDetail['release_now'];
+}): ReleaseNow | null {
+  return line.release_now === 'confirm' || line.release_now === 'person' ? line.release_now : null;
 }
 
 export interface PrintedAnswer {
@@ -194,6 +211,7 @@ export function firstLines(value: unknown, deep = 0): unknown {
 
 /** What comes back, by the kind of the line. A line above the person's role answers that and nothing else. */
 export function answersOf(options: {
+  readonly server?: Server | undefined;
   readonly line: OperationDetail;
   readonly inRole: boolean;
   /** What the page read with this very call, where it did. */
@@ -201,7 +219,7 @@ export function answersOf(options: {
   /** The release that holds for the record now. Only its answers are printed then. */
   readonly now?: ReleaseNow | null | undefined;
 }): readonly PrintedAnswer[] {
-  const { line, inRole, data, now } = options;
+  const { server, line, inRole, data, now } = options;
   const { effect, release, role, screen, never } = line;
   if (never !== null)
     return [
@@ -226,10 +244,16 @@ export function answersOf(options: {
   const done = { ...answer, event: some, ...show };
   if (effect === 'WRITE') return [{ key: 'answer', body: done }];
   const first = { status: 'needs_confirm', would: { what: some, cost_micros: some } };
+  const approvalShow =
+    server === 'admin'
+      ? screen === ''
+        ? {}
+        : { show: { result: { screen } } }
+      : { show: { result: { screen: 'ApprovalDetail' } } };
   const waits = {
     status: 'pending_approval',
     approval: { id: some, state: 'pending', fingerprint: some, expires_at: some, link: some },
-    show: { result: { screen: 'ApprovalDetail' } },
+    ...approvalShow,
     event: some,
   };
   const released = {
@@ -243,7 +267,7 @@ export function answersOf(options: {
     },
     event: some,
   };
-  const { asks, waitsForPerson } = stateOfRelease(now?.release ?? release);
+  const { asks, waitsForPerson } = stateOfRelease(now ?? release);
   return [
     ...(asks ? [{ key: 'first', body: first } as const, { key: 'confirmed', body: done } as const] : []),
     ...(waitsForPerson

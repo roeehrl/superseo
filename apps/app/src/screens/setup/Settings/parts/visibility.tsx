@@ -2,7 +2,7 @@
 import type { ObservabilityLevel } from '@superseo/api-contract/manifest/guardrails';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { useWhyNot } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -39,11 +39,29 @@ const showingWords = {
 } as const satisfies Record<ShowingLevel, { label: string; about: string }>;
 
 const obsLevels: readonly ObservabilityLevel[] = ['outcomes', 'summaries', 'read', 'full'];
+const obsLevelWords = {
+  outcomes: 'settings.level.name.outcomes',
+  summaries: 'settings.level.name.summaries',
+  read: 'settings.level.name.read',
+  full: 'settings.level.name.full',
+} as const satisfies Record<ObservabilityLevel, string>;
+
+type ObservabilitySubject = SettingsData['level']['subjects'][number]['subject'];
+const obsSubjectWords = {
+  safety_layers: 'settings.level.subject.safety_layers',
+  run_trace: 'settings.level.subject.run_trace',
+  base_instructions: 'settings.level.subject.base_instructions',
+  playbooks: 'settings.level.subject.playbooks',
+  shared_knowledge: 'settings.level.subject.shared_knowledge',
+  platform_learning: 'settings.level.subject.platform_learning',
+  evaluations: 'settings.level.subject.evaluations',
+  model_routes: 'settings.level.subject.model_routes',
+} as const satisfies Record<ObservabilitySubject, string>;
 
 export function VisibilitySection({ settings }: { settings: SettingsData }) {
   const { t } = useWords();
   const go = useGo();
-  const prefs = useRead('gui.prefs_get', {}, { events: [] });
+  const prefs = useRead('gui.prefs_get', {}, { events: ['gui.*'] });
   const prefsAct = useAct('gui.prefs_set', {
     refresh: ['gui.prefs_get'],
     shows: (input) => [
@@ -66,13 +84,19 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
   });
 
   const ceilingIndex = obsLevels.indexOf(settings.level.ceiling);
+  const ownIndex = settings.level.own === null ? ceilingIndex : obsLevels.indexOf(settings.level.own);
+  const inForceLevel = obsLevels[Math.min(ownIndex, ceilingIndex)] ?? settings.level.ceiling;
+  const isOrgCut = settings.level.own !== null && ownIndex > ceilingIndex;
   const currentOwn = ownLevel ?? settings.level.own ?? '';
   const levelOptions = [
-    { value: '', label: t('settings.level.follow', { level: settings.level.ceiling }) },
-    ...obsLevels.filter((_, index) => index <= ceilingIndex).map((level) => ({ value: level, label: level })),
+    { value: '', label: t('settings.level.follow', { level: t(obsLevelWords[settings.level.ceiling]) }) },
+    ...obsLevels
+      .filter((_, index) => index <= ceilingIndex)
+      .map((level) => ({ value: level, label: t(obsLevelWords[level]) })),
   ];
 
   const isDirty = ownLevel !== null || Object.keys(subjectDraft).length > 0;
+  useHold('dirty', isDirty);
 
   return (
     <Cols min={340}>
@@ -135,10 +159,17 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
         <Stack gap={12}>
           <Row wrap gap={8}>
             <Chip state="magenta">
-              {t('settings.level.in_force', { level: settings.level.own ?? settings.level.ceiling })}
+              {t('settings.level.in_force', { level: t(obsLevelWords[inForceLevel]) })}
             </Chip>
-            <Chip state="plain">{t('settings.level.ceiling', { level: settings.level.ceiling })}</Chip>
+            <Chip state="plain">
+              {t('settings.level.ceiling', { level: t(obsLevelWords[settings.level.ceiling]) })}
+            </Chip>
           </Row>
+          {isOrgCut ? (
+            <Text size="tiny" tone="foul">
+              {t('settings.level.cut', { level: t(obsLevelWords[settings.level.ceiling]) })}
+            </Text>
+          ) : null}
           <Text size="small" tone="dim">
             {t('settings.level.about')}
           </Text>
@@ -162,16 +193,12 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
               {
                 key: 'subject',
                 head: t('settings.level.subject.col'),
-                cell: (row) => (
-                  <Text size="small" face="mono">
-                    {row.subject}
-                  </Text>
-                ),
+                cell: (row) => <Text size="small">{t(obsSubjectWords[row.subject])}</Text>,
               },
               {
                 key: 'ceiling',
                 head: t('settings.level.subject.ceiling'),
-                cell: (row) => <Text size="small">{row.ceiling}</Text>,
+                cell: (row) => <Text size="small">{t(obsLevelWords[row.ceiling])}</Text>,
               },
               {
                 key: 'own',
@@ -183,11 +210,11 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
                     { value: '', label: t('settings.level.subject.default') },
                     ...obsLevels
                       .filter((_, index) => index <= subCeiling)
-                      .map((level) => ({ value: level, label: level })),
+                      .map((level) => ({ value: level, label: t(obsLevelWords[level]) })),
                   ];
                   return (
                     <Select
-                      label={row.subject}
+                      label={t(obsSubjectWords[row.subject])}
                       closeLabel={t('answer.close')}
                       value={value}
                       options={options}
@@ -206,11 +233,11 @@ export function VisibilitySection({ settings }: { settings: SettingsData }) {
                 cell: (row) => (
                   <Col gap={2}>
                     <Text size="small" weight={600}>
-                      {row.in_force}
+                      {t(obsLevelWords[row.in_force])}
                     </Text>
                     {row.own !== null && obsLevels.indexOf(row.own) > obsLevels.indexOf(row.ceiling) ? (
                       <Text size="tiny" tone="foul">
-                        {t('settings.level.cut', { level: row.ceiling })}
+                        {t('settings.level.cut', { level: t(obsLevelWords[row.ceiling]) })}
                       </Text>
                     ) : null}
                   </Col>

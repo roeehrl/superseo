@@ -138,6 +138,15 @@ export function MeaningCard({
             ...(def.fresh === null
               ? []
               : [{ key: 'fresh', term: t('numberLineage.meaning.freshness'), value: def.fresh }]),
+            ...(def.rules.length === 0
+              ? []
+              : [
+                  {
+                    key: 'rules',
+                    term: t('numberLineage.meaning.rules'),
+                    value: format.list(def.rules),
+                  },
+                ]),
           ]}
         />
         <Link href={go.to('Data', {})} size="small" anchor="shorten-data">
@@ -161,9 +170,6 @@ export function MeaningCard({
                 </Link>
                 <Link href={go.to('ProductStores', { product: productKey, window })} size="small">
                   {t('numberLineage.open_stores')}
-                </Link>
-                <Link href={go.to('Placements', { product: productKey })} size="small">
-                  {t('numberLineage.open_placements')}
                 </Link>
               </>
             )}

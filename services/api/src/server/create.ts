@@ -2,19 +2,43 @@
 import { openApiDocument } from '@superseo/api-contract/openapi';
 import { isClosedAddress } from '@superseo/guardrails/browser';
 import fastify, { type FastifyInstance } from 'fastify';
-import { sql } from 'kysely';
 import { createSecurityNotes } from '../security-notes.ts';
 import type { Api, Plugin } from '../wiring/define.ts';
+import {
+  type ApiMetrics,
+  apiMetricsOf,
+  checkReady,
+  createApiMetrics,
+  EXCLUDED_REQUEST_PATHS,
+  getRequestMeta,
+  outcomeOf,
+  shouldMeasureDuration,
+  traceIdOf,
+} from './metrics.ts';
 import { registerFaults, registerOperations } from './operations.ts';
 import { guardResponses } from './security.ts';
 
 /** 2 MB: the longest text that an operation takes. Files go to the file store by their own link. */
 const bodyLimit = 2 * 1024 * 1024;
+/** Matches Caddy's `read_body 60s`. Governs request receipt only, not long-lived SSE/WebSocket responses. */
+const requestTimeout = 60_000;
 
-export async function createServer(api: Api, plugins: readonly Plugin[]): Promise<FastifyInstance> {
+export interface CreateServerOptions {
+  readonly metrics?: ApiMetrics;
+}
+
+export async function createServer(
+  api: Api,
+  plugins: readonly Plugin[],
+  options: CreateServerOptions = {},
+): Promise<FastifyInstance> {
+  const metrics =
+    options.metrics ?? apiMetricsOf(api) ?? createApiMetrics({ release: api.config.values.RELEASE });
+  const service = api.server === 'main' ? 'api' : 'admin-api';
   const app = fastify({
     logger: false,
     bodyLimit,
+    requestTimeout,
     // Caddy stands in front, on the same machine or the same private network.
     trustProxy: ['loopback', 'uniquelocal'],
     genReqId: () => api.ids.next(),
@@ -23,6 +47,43 @@ export async function createServer(api: Api, plugins: readonly Plugin[]): Promis
   registerFaults(app, api);
   app.addHook('onRequest', async (request, reply) => {
     reply.header('x-request-id', request.id);
+  });
+  app.addHook('onResponse', async (request, reply) => {
+    const pathname = request.url.split('?', 1)[0] ?? '';
+    const isHealth = EXCLUDED_REQUEST_PATHS.has(pathname);
+    const outcome = outcomeOf(reply.statusCode);
+    const elapsedMs = Math.max(0, reply.elapsedTime);
+    if (!isHealth) {
+      metrics.recordRequest(outcome);
+      if (
+        shouldMeasureDuration(
+          pathname,
+          request.routeOptions.url,
+          reply.getHeader('content-type'),
+          reply.raw.getHeader('content-type'),
+        )
+      ) {
+        metrics.recordDuration(elapsedMs / 1000);
+      }
+    }
+    const meta = getRequestMeta(request);
+    // Log ids, route patterns and outcomes only — never raw URLs, query strings, headers, emails or bodies.
+    const fields = {
+      service,
+      release: api.config.values.RELEASE,
+      request_id: request.id,
+      trace_id: traceIdOf(request.headers.traceparent),
+      org_id: meta?.orgId ?? null,
+      caller_kind: meta?.callerKind ?? null,
+      operation: meta?.operation ?? request.routeOptions.url ?? null,
+      method: request.method,
+      status_code: reply.statusCode,
+      outcome,
+      ms: Math.round(elapsedMs),
+    };
+    if (isHealth) api.log.debug(fields, 'request');
+    else if (outcome === 'failed') api.log.error(fields, 'request');
+    else api.log.info(fields, 'request');
   });
 
   if (api.server === 'admin') {
@@ -43,17 +104,8 @@ export async function createServer(api: Api, plugins: readonly Plugin[]): Promis
 
   app.get('/healthz', async () => ({ status: 'ok' }));
   app.get('/readyz', async (_request, reply) => {
-    const [database, redis] = await Promise.all([
-      works(() =>
-        api.database.transaction(
-          { kind: 'job', app: api.server === 'main' ? 'app' : 'admin' },
-          (trx) => sql`select 1`.execute(trx),
-          { readOnly: true },
-        ),
-      ),
-      works(() => api.redis.ping()),
-    ]);
-    return reply.code(database && redis ? 200 : 503).send({ database, redis });
+    const ready = await checkReady(api);
+    return reply.code(ready.database && ready.redis ? 200 : 503).send(ready);
   });
   app.get('/version', async () => ({ release: api.config.values.RELEASE, server: api.server }));
   app.get('/v1/openapi.json', async (_request, reply) =>
@@ -63,13 +115,4 @@ export async function createServer(api: Api, plugins: readonly Plugin[]): Promis
   registerOperations(app, api);
   for (const plugin of plugins) await app.register(async (scope) => plugin.register(scope, api));
   return app;
-}
-
-async function works(check: () => Promise<unknown>): Promise<boolean> {
-  try {
-    await check();
-    return true;
-  } catch {
-    return false;
-  }
 }

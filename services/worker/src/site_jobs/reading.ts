@@ -115,7 +115,12 @@ export async function takeUp<Item>(
         await (isLater(answer) ? keep() : handOver());
         return answer;
       } catch (error) {
-        await keeping.catch(() => {});
+        await keeping.catch((keepError: unknown) => {
+          ctx.log.warn(
+            { org_id, provider, source_id: source.id, error: String(keepError) },
+            'The reading checkpoint could not be kept',
+          );
+        });
         await (mayGoOn(error) ? keep() : handOver());
         throw error;
       }

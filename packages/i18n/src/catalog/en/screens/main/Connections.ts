@@ -177,7 +177,7 @@ export default screenWords('Connections', {
   'one.gaps': 'What it does not give',
   'one.settings': 'Its name, and what is read',
   'one.read_refs': 'Read',
-  'one.read_all': 'With none marked, all of them are read.',
+  'one.read_all': 'All are read by default; uncheck any you do not want read.',
   'one.save': 'Save',
   'one.saved': 'It is saved.',
   'one.check': 'Check now',

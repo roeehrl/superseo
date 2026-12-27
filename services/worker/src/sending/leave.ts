@@ -21,6 +21,7 @@ import type { PortCall, ReleasePayload } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import {
   beginSending,
+  clearSending,
   type Desk,
   deskFor,
   type Leave,
@@ -132,7 +133,7 @@ async function unblock(desk: Desk, row: ApprovalRow, reason: string): Promise<vo
         from: ['sending'],
         to: 'needs_person',
         event: 'task.send_refused',
-        set: { queue_group: 'unblock' },
+        set: { queue_group: 'unblock', reason },
       });
     }
     return;
@@ -233,8 +234,21 @@ export async function leave<Prepared, Answer>(
       .where('id', '=', approval_id)
       .forUpdate()
       .executeTakeFirst();
+  const isMessageRecorded = async (trx: Trx): Promise<boolean> => {
+    if (message === undefined) return false;
+    const found = await trx
+      .selectFrom('mail_messages')
+      .select('id')
+      .where('org_id', '=', org_id)
+      .where('sequence_message_id', '=', message.id)
+      .where('direction', '=', 'outbound')
+      .limit(1)
+      .executeTakeFirst();
+    return found !== undefined;
+  };
   const record = (row: ApprovalRow, answer: Answer, prepared: Prepared): Promise<Left> =>
     inDesk(async (desk, own) => {
+      if (await isMessageRecorded(desk.trx)) return { end: 'sent' };
       const { used } = await markSent(desk, approval_id);
       await carrier.record(own, row, answer, prepared);
       if (used) await endTask(desk, row.task_id);
@@ -263,7 +277,14 @@ export async function leave<Prepared, Answer>(
       const row = await readRow(desk.trx);
       if (row === undefined) return { end: { end: 'never', reason: 'No approval holds it' } };
       const before = await writtenUnder(desk.trx, org_id, key);
-      if (row.state === 'used' && before.state !== 'done') return { end: { end: 'sent' } };
+      if (message !== undefined && before.state === 'done' && (await isMessageRecorded(desk.trx))) {
+        return { end: { end: 'sent' } };
+      }
+      if (row.state === 'used' && before.state !== 'done') {
+        return message === undefined
+          ? { end: { end: 'sent' } }
+          : { end: { end: 'never', reason: 'Its approval is already used' } };
+      }
       if (row.state === 'used' && message === undefined) return { end: { end: 'sent' } };
       if (before.state === 'done') return { go: await carrier.prepare(own, row), row, before };
       const { sending_since } = row;
@@ -273,8 +294,8 @@ export async function leave<Prepared, Answer>(
           return { leave: { outcome: 'later', at: free, reason: 'Another message is being sent' } };
         }
       }
-      // It was marked and then cut. The mark is taken off for the question, and comes back with an answer of no.
-      if (sending_since !== null) await markRefused(desk, approval_id, 'It was cut while it was sent');
+      // It was marked and then cut. Clear the mark for the re-check without stamping a refusal.
+      if (sending_since !== null) await clearSending(desk, approval_id);
       const answer = await ask(desk, own, { ...row, sending_since: null });
       const isGoing = 'outcome' in answer && answer.outcome === 'go';
       if (!isGoing && before.state === 'started' && !isNotThere) {
@@ -296,6 +317,15 @@ export async function leave<Prepared, Answer>(
         .where('id', '=', approval_id)
         .executeTakeFirstOrThrow();
       const words = `Nobody knows whether it was sent: ${reason} Look there first.`;
+      await desk.trx
+        .updateTable('approvals')
+        .set({ refused_at: desk.now, refused_reason: words })
+        .where('org_id', '=', org_id)
+        .where('id', '=', approval_id)
+        .where('state', '=', 'approved')
+        .where('sending_since', 'is not', null)
+        .where('refused_at', 'is', null)
+        .execute();
       await unblock(desk, row, words);
       ctx.log.warn({ alert: 'send_unknown', level_of_alert: 'warn', org_id, approval_id }, words);
       return { end: 'unknown', reason: words };
@@ -335,15 +365,14 @@ export async function leave<Prepared, Answer>(
     const failed = failedAs(error, clock.now());
     if (failed.is === 'unknown') return unknown(failed.reason);
     if (failed.is === 'refused') return giveBack(row, failed.reason);
-    // What is being sent by another call keeps its mark. Everything else asks the release rule again.
+    // What is being sent by another call keeps its mark. Transient waits clear `sending_since` without refusing.
     if ((error as { kind?: string }).kind !== 'in_progress') {
-      await inDesk((desk) => markRefused(desk, approval_id, failed.until.because));
+      await inDesk((desk) => clearSending(desk, approval_id));
     }
     return failed.until;
   }
   if (isLater(answer)) {
-    const { because } = answer;
-    await inDesk((desk) => markRefused(desk, approval_id, because));
+    await inDesk((desk) => clearSending(desk, approval_id));
     return answer;
   }
   return record(row, answer, prepared);

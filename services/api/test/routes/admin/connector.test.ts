@@ -436,6 +436,29 @@ describe('connector.key_set', () => {
       [connector_id],
     );
   });
+
+  test('allows optional webhook_secret for github and more_scopes for linkedin', async () => {
+    const githubSet = await app.staff.owner.ok('connector.key_set', {
+      connector_id: idOf('github'),
+      credential: { ...gitHubApp('the-third-key'), webhook_secret: 'whsec_github_test' },
+    });
+    expect(githubSet.key.is_set).toBe(true);
+    expect(githubSet.key.takes.parts).toContainEqual({ name: 'webhook_secret', required: false });
+
+    const linkedinId = idOf('linkedin');
+    const linkedinSet = await app.staff.owner.ok('connector.key_set', {
+      connector_id: linkedinId,
+      credential: { ...client, more_scopes: 'r_organization_social' },
+    });
+    expect(linkedinSet.key.is_set).toBe(true);
+    expect(linkedinSet.key.takes.parts).toContainEqual({ name: 'more_scopes', required: false });
+    await query(
+      `update provider_apps set ciphertext = null, wrapped_key = null, master_key_id = null, set_at = null,
+         previous_ciphertext = null, previous_wrapped_key = null, previous_master_key_id = null, previous_until = null
+       where id = $1`,
+      [linkedinId],
+    );
+  });
 });
 
 describe('connector.check', () => {
@@ -649,6 +672,26 @@ describe('connector.disable and connector.enable', () => {
     expect(without_credential.find(({ provider }) => provider === 'bluesky')?.is_enabled).toBe(false);
     await app.staff.admin.ok('connector.enable', input);
     expect(jobs()).toHaveLength(before);
+  });
+
+  test('enabling a disabled configured nimerpay connector queues billing.catalogue', async () => {
+    const nimerpayId = idOf('nimerpay');
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx
+        .updateTable('provider_apps')
+        .set({
+          ciphertext: Buffer.from('x'),
+          wrapped_key: Buffer.from('y'),
+          master_key_id: 'k1',
+          set_at: app.clock.now(),
+          is_enabled: false,
+        })
+        .where('id', '=', nimerpayId)
+        .execute(),
+    );
+    const beforeCat = app.fakes.jobs.of('billing.catalogue').length;
+    await app.staff.admin.ok('connector.enable', { connector_id: nimerpayId, reason });
+    expect(app.fakes.jobs.of('billing.catalogue')).toHaveLength(beforeCat + 1);
   });
 
   test('refuse one that is not there, and no reason', async () => {

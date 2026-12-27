@@ -1,5 +1,6 @@
 /** ProductCommunities: `/p/:product/communities`. Chapter 18a section 10.8. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage, useWhyNot } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside, RouteMark, TierMark, useStandingName } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -36,6 +37,32 @@ import { OfProduct, useVerificationLabel } from './parts/shared.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('ProductCommunities');
 
+const standingStateWords = {
+  good: 'productCommunities.standing_state.good',
+  new: 'productCommunities.standing_state.new',
+  limited: 'productCommunities.standing_state.limited',
+  restricted: 'productCommunities.standing_state.restricted',
+  unknown: 'productCommunities.standing_state.unknown',
+} as const;
+
+const tripWords = {
+  account_warning: 'productCommunities.trip.account_warning',
+  complaint: 'productCommunities.trip.complaint',
+  mail_health: 'productCommunities.trip.mail_health',
+  sent_back: 'productCommunities.trip.sent_back',
+  fact_changed: 'productCommunities.trip.fact_changed',
+  rule_changed: 'productCommunities.trip.rule_changed',
+  budget: 'productCommunities.trip.budget',
+  paused: 'productCommunities.trip.paused',
+} as const;
+
+function lookupOf<const MapType extends Record<string, string>>(
+  map: MapType,
+  key: string,
+): MapType[keyof MapType] | undefined {
+  return Object.hasOwn(map, key) ? map[key as keyof MapType] : undefined;
+}
+
 function VerifyBadge({ state, lastVerifiedAt }: { state: string; lastVerifiedAt: string | null }) {
   const label = useVerificationLabel(state, lastVerifiedAt);
   const chipState = state === 'verified' ? 'fair' : 'watch';
@@ -53,6 +80,13 @@ function OneProduct({ product }: { product: Product }) {
   const [proposeVenue, setProposeVenue] = useState<VenueRow | null>(null);
   const [showRequest, setShowRequest] = useState(false);
 
+  const whyNotTie = useWhyNot('venue.product_set');
+  const whyNotListen = useWhyNot('venue.listen_set');
+  const whyNotOverride = useWhyNot('venue.override_set');
+  const whyNotPropose = useWhyNot('standing.propose');
+  const whyNotReport = useWhyNot('venue.report');
+  const whyNotRequest = useWhyNot('venue.request_add');
+
   const diagram = useRead(
     'product.diagram_get',
     { product_id: product.id, diagram: 'communities' },
@@ -63,6 +97,7 @@ function OneProduct({ product }: { product: Product }) {
     { product_id: product.id, tied: true, limit: 100 },
     { events: ['venue.*', 'standing.*'] },
   );
+  useEveryPage(venues);
   const accounts = useReadPages(
     'account.list',
     { product_id: product.id, limit: 50 },
@@ -158,6 +193,8 @@ function OneProduct({ product }: { product: Product }) {
             <Button
               label={t('productCommunities.action.ask_place')}
               icon="plus"
+              disabled={whyNotRequest !== null}
+              reason={whyNotRequest ?? undefined}
               onPress={() => setShowRequest(true)}
               anchor="ask-place"
             />
@@ -177,32 +214,58 @@ function OneProduct({ product }: { product: Product }) {
           {
             key: 'mapped',
             label: t('productCommunities.kpi.mapped'),
-            value: format.number(allVenues.length),
-            source: t('productCommunities.kpi.mapped'),
+            value: venues.hasMore ? `${format.number(allVenues.length)}+` : format.number(allVenues.length),
+            source: venues.hasMore
+              ? t('productCommunities.kpi.at_least', { count: allVenues.length })
+              : t('productCommunities.kpi.mapped'),
           },
           {
             key: 'active',
             label: t('productCommunities.kpi.active'),
-            value: format.number(activeVenues.length),
-            source: t('productCommunities.kpi.active'),
+            value: venues.hasMore
+              ? `${format.number(activeVenues.length)}+`
+              : format.number(activeVenues.length),
+            source: venues.hasMore
+              ? t('productCommunities.kpi.at_least', { count: activeVenues.length })
+              : t('productCommunities.kpi.active'),
           },
           {
             key: 'closed',
             label: t('productCommunities.kpi.closed'),
-            value: format.number(closedVenues.length),
-            source: t('productCommunities.kpi.closed'),
+            value: venues.hasMore
+              ? `${format.number(closedVenues.length)}+`
+              : format.number(closedVenues.length),
+            source: venues.hasMore
+              ? t('productCommunities.kpi.at_least', { count: closedVenues.length })
+              : t('productCommunities.kpi.closed'),
           },
           {
             key: 'conversations',
             label: t('productCommunities.kpi.conversations'),
-            value: opportunities.state === 'ready' ? format.number(opportunities.data.items.length) : '–',
-            source: t('productCommunities.kpi.conversations'),
+            value:
+              opportunities.state === 'ready'
+                ? opportunities.data.next_cursor !== null
+                  ? `${format.number(opportunities.data.items.length)}+`
+                  : format.number(opportunities.data.items.length)
+                : '–',
+            source:
+              opportunities.state === 'ready' && opportunities.data.next_cursor !== null
+                ? t('productCommunities.kpi.showing', { count: opportunities.data.items.length })
+                : t('productCommunities.kpi.conversations'),
           },
           {
             key: 'placements',
             label: t('productCommunities.kpi.placements'),
-            value: placements.state === 'ready' ? format.number(placements.data.items.length) : '–',
-            source: t('productCommunities.kpi.placements'),
+            value:
+              placements.state === 'ready'
+                ? placements.data.next_cursor !== null
+                  ? `${format.number(placements.data.items.length)}+`
+                  : format.number(placements.data.items.length)
+                : '–',
+            source:
+              placements.state === 'ready' && placements.data.next_cursor !== null
+                ? t('productCommunities.kpi.showing', { count: placements.data.items.length })
+                : t('productCommunities.kpi.placements'),
           },
         ]}
       />
@@ -264,7 +327,12 @@ function OneProduct({ product }: { product: Product }) {
                             </Text>
                             <Grow />
                             <Chip state={acc.standing === 'good' ? 'fair' : 'watch'}>
-                              {t('productCommunities.accounts.standing', { standing: acc.standing })}
+                              {t('productCommunities.accounts.standing', {
+                                standing: (() => {
+                                  const w = lookupOf(standingStateWords, acc.standing);
+                                  return w !== undefined ? t(w) : acc.standing;
+                                })(),
+                              })}
                             </Chip>
                           </Row>
                           {usedPct === null ? (
@@ -484,14 +552,33 @@ function OneProduct({ product }: { product: Product }) {
                       return (
                         <Stack gap={4}>
                           {standing !== null ? (
-                            <Button
-                              label={t('productCommunities.by_itself', {
-                                day: standing.ends_at ? format.day(standing.ends_at) : '–',
-                              })}
-                              size="small"
-                              kind="ghost"
-                              href={go.to('StandingApprovalDetail', { standing: standing.id })}
-                            />
+                            standing.state === 'paused' ? (
+                              <Row wrap gap={4}>
+                                <Chip state="watch">
+                                  {t('productCommunities.by_itself_paused', {
+                                    trip: t(
+                                      lookupOf(tripWords, standing.paused?.trip ?? 'paused') ??
+                                        'productCommunities.trip.paused',
+                                    ),
+                                  })}
+                                </Chip>
+                                <Button
+                                  label={t('productCommunities.action.standing')}
+                                  size="small"
+                                  kind="ghost"
+                                  href={go.to('StandingApprovalDetail', { standing: standing.id })}
+                                />
+                              </Row>
+                            ) : (
+                              <Button
+                                label={t('productCommunities.by_itself', {
+                                  day: standing.ends_at ? format.day(standing.ends_at) : '–',
+                                })}
+                                size="small"
+                                kind="ghost"
+                                href={go.to('StandingApprovalDetail', { standing: standing.id })}
+                              />
+                            )
                           ) : row.post_route === 'by_hand' ? (
                             <Text size="small" tone="dim">
                               {t('productCommunities.by_hand_optional')}
@@ -522,6 +609,8 @@ function OneProduct({ product }: { product: Product }) {
                         <Button
                           label={t('productCommunities.action.manage', { name: row.name })}
                           size="small"
+                          disabled={whyNotTie !== null}
+                          reason={whyNotTie ?? undefined}
                           onPress={() => setTieVenue(row)}
                           anchor={`manage-${row.id}`}
                         />
@@ -529,6 +618,8 @@ function OneProduct({ product }: { product: Product }) {
                           label={t('productCommunities.action.listen')}
                           size="small"
                           kind="ghost"
+                          disabled={whyNotListen !== null}
+                          reason={whyNotListen ?? undefined}
                           onPress={() => setListenVenue(row)}
                           anchor={`listen-${row.id}`}
                         />
@@ -536,6 +627,8 @@ function OneProduct({ product }: { product: Product }) {
                           label={t('productCommunities.action.tighten')}
                           size="small"
                           kind="ghost"
+                          disabled={whyNotOverride !== null}
+                          reason={whyNotOverride ?? undefined}
                           onPress={() => setOverrideVenue(row)}
                           anchor={`override-${row.id}`}
                         />
@@ -543,6 +636,8 @@ function OneProduct({ product }: { product: Product }) {
                           label={t('productCommunities.action.propose_standing')}
                           size="small"
                           kind="ghost"
+                          disabled={whyNotPropose !== null}
+                          reason={whyNotPropose ?? undefined}
                           onPress={() => setProposeVenue(row)}
                           anchor={`propose-${row.id}`}
                         />
@@ -550,6 +645,8 @@ function OneProduct({ product }: { product: Product }) {
                           label={t('productCommunities.action.report')}
                           size="small"
                           kind="ghost"
+                          disabled={whyNotReport !== null}
+                          reason={whyNotReport ?? undefined}
                           onPress={() => setReportVenue(row)}
                           anchor={`report-${row.id}`}
                         />
@@ -612,7 +709,7 @@ function OneProduct({ product }: { product: Product }) {
                               <TierMark tier={opp.text_tier} />
                             </Row>
                           }
-                          href={go.to('Opportunities', { opportunity: opp.id })}
+                          href={go.to('Opportunities', { opportunity: opp.id, product: product.key })}
                         >
                           {outside ? <Outside text={outside} short /> : null}
                         </ListRow>
@@ -664,6 +761,8 @@ function OneProduct({ product }: { product: Product }) {
                       label={t('productCommunities.action.manage', { name: row.name })}
                       size="small"
                       kind="ghost"
+                      disabled={whyNotTie !== null}
+                      reason={whyNotTie ?? undefined}
                       onPress={() => setTieVenue(row)}
                     />
                   ),

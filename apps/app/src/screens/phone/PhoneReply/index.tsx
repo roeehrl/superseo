@@ -32,7 +32,7 @@ import {
   replyReads,
   wordsOf,
 } from './parts/reply.ts';
-import { Foot } from './parts/send.tsx';
+import { Foot, Sent, useSending } from './parts/send.tsx';
 
 const { useRead, useAct, useParams, useGo } = screenHooks('PhoneReply');
 
@@ -50,7 +50,7 @@ function OurMessage({ message }: { message: Message }) {
                 at: format.dateTime(message.happened_at),
               })}
         </Text>
-        {message.text === null ? null : (
+        {message.text === null || message.is_gone ? null : (
           <Button
             label={t(open ? 'phoneReply.message.hide' : 'phoneReply.message.show')}
             kind="ghost"
@@ -124,11 +124,12 @@ function KindBar({ thread }: { thread: FullThread }) {
       : reply.sorted_by === 'header_rule'
         ? t('phoneReply.kind.header_rule', { kind: word })
         : reply.sorted_by === 'person'
-          ? t('phoneReply.kind.person', {
-              name: reply.sorted?.by?.name ?? thread.lead.name,
-              kind: word,
-            })
-          : t('phoneReply.kind.model', { kind: word, share: format.percent(reply.confidence ?? 0) });
+          ? reply.sorted?.by?.name != null
+            ? t('phoneReply.kind.person', { name: reply.sorted.by.name, kind: word })
+            : t('phoneReply.kind.person_unknown', { kind: word })
+          : reply.confidence !== null
+            ? t('phoneReply.kind.model', { kind: word, share: format.percent(reply.confidence) })
+            : t('phoneReply.kind.model_no_confidence', { kind: word });
 
   return (
     <Stack gap={8} anchor="kind-bar">
@@ -190,6 +191,7 @@ function PhoneReply() {
     events: ['approval.*'],
   });
   const approval = approvalRead.state === 'ready' ? approvalRead.data : null;
+  const sending = useSending();
 
   const who = thread?.person?.name ?? thread?.lead.name ?? null;
   const title = who === null ? t('phoneReply.title.default') : t('phoneReply.title.person', { name: who });
@@ -222,6 +224,8 @@ function PhoneReply() {
           <Foot
             thread={thread}
             approval={approval}
+            approvalState={approvalRead.state}
+            sending={sending}
             isEditing={isEditing}
             onEdit={() => {
               setTold(null);
@@ -231,6 +235,7 @@ function PhoneReply() {
         )
       }
     >
+      <Sent give={sending.give} />
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>

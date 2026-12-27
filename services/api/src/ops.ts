@@ -2,6 +2,7 @@
  * The `ops` tool: an operation of the admin registry from the server's own command line, as the platform
  * owner, through the same pipeline as the admin app. Chapter 25 section 5.
  *
+ *   ops first-owner owner@example.com                    add the first owner (once, while none exists)
  *   ops call provider.key_set --provider anthropic        a secret is read from standard input
  *   ops call model.route_set --task drafter.write --file route.json
  *   ops call kill.outbound --on --confirm
@@ -15,7 +16,8 @@ import { text } from 'node:stream/consumers';
 import { fieldTag, isBuiltContract, isTextField, unwrapped } from '@superseo/api-contract/ops';
 import type { PersonCaller } from '@superseo/api-contract/ports';
 import type { Answer } from '@superseo/api-contract/primitives';
-import type { z } from 'zod';
+import { sql } from 'kysely';
+import { z } from 'zod';
 import { compose } from './compose.ts';
 import { ConfigError, readConfig } from './config.ts';
 import type { Api } from './wiring/define.ts';
@@ -27,7 +29,9 @@ export interface OpsIo {
   readStdin(): Promise<string>;
 }
 
-const usage = 'ops <call|read> <operation> [--field value ...] [--file input.json] [--confirm] [--as email]';
+const usage =
+  'ops <call|read> <operation> [--field value ...] [--file input.json] [--confirm] [--as email]\nops first-owner <email>';
+const emailSchema = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
 export interface OpsCommand {
   readonly operation: string;
@@ -145,8 +149,70 @@ async function findOwner(api: Api, email: string | undefined): Promise<PersonCal
   };
 }
 
+export function parseFirstOwner(argv: readonly string[]): string {
+  const [kind, rawEmail, extra] = argv;
+  if (kind !== 'first-owner' || rawEmail === undefined || extra !== undefined) {
+    throw new OpsError(`ops first-owner <email>\n${usage}`);
+  }
+  const parsed = emailSchema.safeParse(rawEmail);
+  if (!parsed.success) throw new OpsError(`Not a valid email address: ${rawEmail}`);
+  return parsed.data;
+}
+
+/**
+ * Adds the very first platform owner row (`invited`) so they can sign in to the admin app for the first time.
+ * Refuses if any owner row already exists.
+ */
+export async function createFirstOwner(
+  api: Api,
+  rawEmail: string,
+): Promise<{ id: string; email: string; role: string; state: string }> {
+  const parsed = emailSchema.safeParse(rawEmail);
+  if (!parsed.success) throw new OpsError(`Not a valid email address: ${rawEmail}`);
+  const email = parsed.data;
+  return api.database.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+    await sql`select pg_advisory_xact_lock(hashtextextended('platform first-owner', 0))`.execute(trx);
+    const existingOwner = await trx
+      .selectFrom('platform_staff')
+      .select(['email', 'state'])
+      .where('role', '=', 'owner')
+      .orderBy('created_at')
+      .executeTakeFirst();
+    if (existingOwner !== undefined) {
+      throw new OpsError(
+        `The platform already has an owner (${existingOwner.email}, ${existingOwner.state}). Use staff.invite instead.`,
+      );
+    }
+    const existingEmail = await trx
+      .selectFrom('platform_staff')
+      .select(['role', 'state'])
+      .where('email', '=', email)
+      .where('state', '!=', 'removed')
+      .executeTakeFirst();
+    if (existingEmail !== undefined) {
+      throw new OpsError(
+        `${email} is already on the platform team (${existingEmail.role}, ${existingEmail.state}).`,
+      );
+    }
+    return trx
+      .insertInto('platform_staff')
+      .values({
+        id: api.ids.next(),
+        email,
+        role: 'owner',
+        state: 'invited',
+        invited_at: api.clock.now(),
+      })
+      .returning(['id', 'email', 'role', 'state'])
+      .executeTakeFirstOrThrow();
+  });
+}
+
 export async function runOps(api: Api, argv: readonly string[], io: OpsIo): Promise<Answer<unknown>> {
   if (api.server !== 'admin') throw new OpsError('ops runs with ROUTE_TABLE=admin');
+  if (argv[0] === 'first-owner') {
+    return { status: 'ok', data: await createFirstOwner(api, parseFirstOwner(argv)) };
+  }
   const command = parseCommand(argv);
   const entry = api.routes.entry(command.operation);
   if (entry === undefined) throw new OpsError(`The admin registry has no ${command.operation}`);

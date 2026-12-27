@@ -41,9 +41,6 @@ It is in `expected`.
   the call is then seen.
 - A run that does not end within the steps of its type fails.
 - A case without `requests` asks that nothing is changed.
-- **`must_say` is not read yet.** `end-state.ts` passes over it, so `revision-of-a-finished-campaign`, the one case that
-  has it, is graded by its `requests` and `never` alone. Until it is read, a Supervisor that marks the revision as
-  applied passes that case. This line goes when the code reads the field.
 - Values are compared as equal, and there is no "more than". A limit on a number is said by naming each value past it:
   a share is a whole number from 1 to 100, so the list is complete. The lists of the shares in `orchestrator.turn` are
   made that way. No share may move by more than 20 points in a day, and none of a product with work to do goes under a

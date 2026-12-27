@@ -1,5 +1,6 @@
 /** Connections: `/connections`. Chapter 18b section 3.1. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import {
   Button,
@@ -70,7 +71,7 @@ function Connections() {
   const removal = useRemoval();
 
   const all = list.items;
-  const isKnown = list.state === 'ready';
+  const isKnown = useEveryPage(list);
   const title = useTitle(isKnown ? all : null);
   const providers = catalog.state === 'ready' ? catalog.data.providers : [];
   const providerOf = (key: string) => providers.find(({ provider }) => provider === key);
@@ -125,7 +126,7 @@ function Connections() {
           </>
         }
       />
-      <CheckNote check={check} label={t('connections.check_all')} />
+      {isOpen ? null : <CheckNote check={check} label={t('connections.check_all')} />}
       <ActAnswer act={removal.act} label={t('connections.one.remove')} done={removal.done} />
       <ListReading read={list} empty={null}>
         {(items) => (

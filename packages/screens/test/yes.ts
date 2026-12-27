@@ -59,6 +59,7 @@ export const cancelled: DataOf<'main', 'approval.cancel'> = {
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: at,
 };
 

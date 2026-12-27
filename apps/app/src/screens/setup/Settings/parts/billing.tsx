@@ -1,6 +1,6 @@
 /** Billing section: plan, state, limits, changes, payment portal, and paged invoices. NimerPay plan section 5.1. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -82,23 +82,26 @@ const formatCents = (cents: number, currency: string, format: ReturnType<typeof 
 const formatLimit = (
   value: number,
   unit: 'count' | 'micros' | 'bytes',
+  t: ReturnType<typeof useWords>['t'],
   format: ReturnType<typeof useWords>['format'],
 ): string => {
   if (unit === 'micros') return format.money(value);
-  if (unit === 'bytes') return `${format.number(Math.round(value / (1024 * 1024)))} MB`;
+  if (unit === 'bytes') {
+    return t('settings.billing.limits.mb', { value: format.number(Math.round(value / (1024 * 1024))) });
+  }
   return format.number(value);
 };
 
 export function BillingSection() {
   const { t, format } = useWords();
   const { platform } = useEngine();
-  // `EventPattern` does not yet include `billing.*`; acts refresh both reads.
-  const billing = useRead('billing.get', {}, { events: [] });
-  const invoices = useReadPages('billing.invoice_list', { limit: 20 }, { events: [] });
+  const billing = useRead('billing.get', {}, { events: ['billing.*'] });
+  const invoices = useReadPages('billing.invoice_list', { limit: 20 }, { events: ['billing.*'] });
 
   const [agentPortalUrl, setAgentPortalUrl] = useState<string | null>(null);
   const portalAct = useAct('billing.portal_open', {
     forgets: true,
+    forgetsAnswer: true,
     refresh: ['billing.get'],
     onDone: (data) => {
       if (data.url === undefined) return;
@@ -107,7 +110,7 @@ export function BillingSection() {
         return;
       }
       setAgentPortalUrl(null);
-      void platform.outside.open(data.url);
+      void platform.outside.go(data.url);
     },
   });
   const planChangeAct = useAct('billing.plan_change', {
@@ -119,6 +122,7 @@ export function BillingSection() {
 
   const [perChoice, setPerChoice] = useState<Record<string, Per>>({});
   const [cancelNote, setCancelNote] = useState('');
+  useHold('dirty', cancelNote.trim() !== '');
 
   const renderPrice = (price: Price) => {
     const amount =
@@ -403,12 +407,18 @@ export function BillingSection() {
 
                   {payment.state === 'canceled' || payment.state === 'ended' ? (
                     <Text size="small" tone="dim">
-                      {payment.access_ends_on === null
-                        ? t('settings.billing.last_plan_no_date', { name: plan.name })
-                        : t('settings.billing.last_plan', {
-                            name: plan.name,
-                            day: format.day(payment.access_ends_on),
-                          })}
+                      {plan.key === 'internal'
+                        ? payment.access_ends_on === null
+                          ? t('settings.billing.ended_plan_no_date')
+                          : t('settings.billing.ended_plan', {
+                              day: format.day(payment.access_ends_on),
+                            })
+                        : payment.access_ends_on === null
+                          ? t('settings.billing.last_plan_no_date', { name: plan.name })
+                          : t('settings.billing.last_plan', {
+                              name: plan.name,
+                              day: format.day(payment.access_ends_on),
+                            })}
                     </Text>
                   ) : null}
 
@@ -509,7 +519,7 @@ export function BillingSection() {
                         {limit.value === null ? (
                           <Text size="small" tone="dim">
                             {t('settings.billing.limits.used_only', {
-                              used: formatLimit(limit.used, limit.unit, format),
+                              used: formatLimit(limit.used, limit.unit, t, format),
                             })}
                             {' · '}
                             {t('settings.billing.limits.none')}
@@ -519,8 +529,8 @@ export function BillingSection() {
                             label={limit.name}
                             share={limit.value === 0 ? 1 : limit.used / limit.value}
                             value={t('settings.billing.limits.of', {
-                              used: formatLimit(limit.used, limit.unit, format),
-                              limit: formatLimit(limit.value, limit.unit, format),
+                              used: formatLimit(limit.used, limit.unit, t, format),
+                              limit: formatLimit(limit.value, limit.unit, t, format),
                             })}
                             state={limit.state === 'open' ? 'sea' : 'foul'}
                           />
@@ -542,15 +552,14 @@ export function BillingSection() {
                           : periods.length > 1
                             ? (perChoice[offered.key] ?? periods[0])
                             : undefined;
-                      const sellersCount = new Set(
-                        offered.prices
-                          .filter((price) => chosenPer === undefined || price.per === chosenPer)
-                          .map((price) => price.currency),
-                      ).size;
+                      const visiblePrices = offered.prices.filter(
+                        (price) => chosenPer === undefined || price.per === chosenPer,
+                      );
+                      const sellersCount = new Set(visiblePrices.map((price) => price.currency)).size;
                       return (
                         <Stack key={offered.key} gap={8} anchor={`billing-plan-${offered.key}`}>
                           <Text weight={600}>{offered.name}</Text>
-                          {offered.prices.map((price) => (
+                          {visiblePrices.map((price) => (
                             <Text key={`${price.currency}-${price.per}`} size="small" face="mono">
                               {renderPrice(price)}
                             </Text>
@@ -567,7 +576,7 @@ export function BillingSection() {
                               value:
                                 limit.value === null
                                   ? t('settings.billing.limits.none')
-                                  : formatLimit(limit.value, limit.unit, format),
+                                  : formatLimit(limit.value, limit.unit, t, format),
                             }))}
                           />
                           {periods.length > 1 ? (
@@ -689,7 +698,7 @@ export function BillingSection() {
                   },
                 ]}
               />
-              {invoices.more === null ? null : (
+              {!invoices.hasMore ? null : (
                 <Row>
                   <Button
                     label={t('settings.billing.invoices.show_more')}

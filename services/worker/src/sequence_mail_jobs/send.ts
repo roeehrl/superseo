@@ -306,16 +306,22 @@ async function send(ctx: JobContext, payload: Payload, due: Due): Promise<Went> 
     const now = await readPlace(own, payload);
     if (now === null) return;
     if (end === 'skip') return skipMessage(own, now, message, 'suppressed', reason);
-    if (end === 'refused' || end === 'unknown') return skipMessage(own, now, message, 'bounce', reason);
-    // The approval ended with its sequence, which says why. Else this mail alone may not leave.
-    if (now.sequence.state !== 'running') return;
+    if (end === 'unknown') {
+      // Leave the message un-skipped and the address unmarked so the next look checks Gmail or a person verifies it.
+      const at = new Date(own.now.getTime() + day);
+      await putOff(own, now, at, reason);
+      return;
+    }
+    if (end === 'refused') return skipMessage(own, now, message, 'sequence_stopped', reason);
     const approval = await own.trx
       .selectFrom('approvals')
       .select('state')
       .where('org_id', '=', own.orgId)
       .where('id', '=', approval_id)
       .executeTakeFirst();
-    const isOver = approval?.state !== 'approved';
+    // The approval ended with its sequence, which says why. A void approval (hash mismatch) still skips the altered mail.
+    if (now.sequence.state !== 'running' && approval?.state !== 'void') return;
+    const isOver = approval?.state === 'used' || approval?.state === 'expired';
     await skipMessage(own, now, message, isOver ? 'not_after' : 'sequence_stopped', reason);
   });
   return { is: 'end' };

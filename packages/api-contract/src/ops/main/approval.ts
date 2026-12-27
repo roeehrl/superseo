@@ -33,6 +33,16 @@ export const standingRefSchema = z.strictObject({
   sentence: z.string(),
 });
 
+/**
+ * The open notice about a record that asks a person for something. `notification.snooze` takes its id to leave
+ * it until a day. One that is left until a day is open too.
+ */
+export const openNoticeSchema = z.strictObject({
+  notification_id: idSchema,
+  event: z.string(),
+  urgency: z.enum(['stop', 'needs_you']),
+});
+
 /** What a second reader said of the exact text. */
 export const secondReadingSchema = z.strictObject({
   said: z.enum(approvalSecondReader),
@@ -165,6 +175,11 @@ const approvalFields = {
   placement: placementOfApprovalSchema.nullable(),
   /** A person left its notice until then. It goes on waiting. */
   left_until: z.strictObject({ until: timestampSchema, by: actorSchema.nullable() }).nullable(),
+  /**
+   * The open notice about it that asks a person for something. `notification.snooze` takes its id to leave it
+   * until a day. One that is left until a day is open too. Null: none.
+   */
+  notice: openNoticeSchema.nullable(),
   created_at: timestampSchema,
 };
 

@@ -15,8 +15,7 @@ import {
   refused,
   stuck,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -28,10 +27,13 @@ const seqRunning = fixedId('sequence', 'running');
 const seqWaiting = fixedId('sequence', 'waiting');
 const seqPaused = fixedId('sequence', 'paused');
 const seqDraft = fixedId('sequence', 'draft');
+const seqPage2 = fixedId('sequence', 'page2');
 const approvalWaiting = fixedId('approval', 'wave2');
 const standingProposed = fixedId('standing_approval', 'email_first');
+const standingOtherAudience = fixedId('standing_approval', 'other_aud');
 const standingActive = fixedId('standing_approval', 'email_active');
 const audStudios = fixedId('audience', 'small_studios');
+const audEnterprises = fixedId('audience', 'enterprises');
 
 const at = '2027-01-12T09:00:00.000Z';
 
@@ -159,7 +161,7 @@ const waitingSeq = record(sequenceSchema, {
     standing_approval: null,
     approved: null,
     asked: {
-      by: { id: fixedId('agent', 'mrfix'), name: 'Outreach', via: null },
+      by: null,
       at: '2027-01-11T22:14:00.000Z',
     },
     expires_at: '2027-01-18T22:14:00.000Z',
@@ -212,6 +214,40 @@ const draftSeq = record(sequenceSchema, {
   release: null,
 });
 
+const page2Seq = record(sequenceSchema, {
+  ...draftSeq,
+  id: seqPage2,
+  name: 'Page two waiting wave',
+  state: 'waiting_for_approval',
+  people: {
+    all: 5,
+    written_to: 0,
+    by_state: { scheduled: 5, waiting: 0, held: 0, replied: 0, stopped: 0, done: 0 },
+  },
+});
+
+const activeStandingRow = record(standingApprovalSchema, {
+  id: standingActive,
+  state: 'active',
+  kind: 'email_first',
+  product_id: mrfix,
+  product: { id: mrfix, name: 'MrFix' },
+  mailbox_id: danaBox,
+  mailbox: { id: danaBox, address: 'dana@reach.codonic.dev' },
+  sentence: 'Active first emails to Small studios',
+  caps: { per_day: 12, per_week: 50 },
+  ends_at: '2027-02-08T09:00:00.000Z',
+  scope: {
+    lead_kind: 'buyer',
+    audience_rule: {
+      audience_id: audStudios,
+      traits: ['architecture'],
+      roles: ['Partner'],
+      disqualifiers: ['student'],
+    },
+  },
+});
+
 const proposedStandingRow = record(standingApprovalSchema, {
   id: standingProposed,
   state: 'proposed',
@@ -223,12 +259,36 @@ const proposedStandingRow = record(standingApprovalSchema, {
   sentence: 'First emails to Small studios from dana@reach.codonic.dev',
   caps: { per_day: 12, per_week: 50 },
   ends_at: '2027-02-08T09:00:00.000Z',
+  scope: {
+    lead_kind: 'buyer',
+    audience_rule: {
+      audience_id: audStudios,
+      traits: ['architecture'],
+      roles: ['Partner'],
+      disqualifiers: ['student'],
+    },
+  },
   proposed: {
     kind: 'platform_agent',
     by: { id: fixedId('agent', 'mrfix'), name: 'MrFix supervisor', via: null },
     run_id: null,
     at,
     reason: 'Keep Nordic studio outreach running.',
+  },
+});
+
+const mismatchedAudienceStanding = record(standingApprovalSchema, {
+  ...proposedStandingRow,
+  id: standingOtherAudience,
+  sentence: 'Enterprise outreach rule',
+  scope: {
+    lead_kind: 'buyer',
+    audience_rule: {
+      audience_id: audEnterprises,
+      traits: ['enterprise'],
+      roles: ['VP'],
+      disqualifiers: [],
+    },
   },
 });
 
@@ -253,9 +313,9 @@ const baseAnswers: Answers<'main'> = {
   ),
   'standing.list': ok(
     sample('standing.list', {
-      items: [proposedStandingRow],
+      items: [activeStandingRow, proposedStandingRow, mismatchedAudienceStanding],
       next_cursor: null,
-      counts: { proposed: 1, active: 1, paused: 0, ended: 0, declined: 0 },
+      counts: { proposed: 2, active: 1, paused: 0, ended: 0, declined: 0 },
       choices: {
         from: [
           record(standingChoiceSchema, {
@@ -322,23 +382,66 @@ const baseAnswers: Answers<'main'> = {
 describe('Sequences', () => {
   conformsToList('Sequences', { answers: baseAnswers });
 
-  it('shows decision cards, audience, release tags, mailbox health, and reply counts', async () => {
+  it('shows decision cards with proper audience match, named standing tag, neutral actor fallback, mailbox health, and reply counts', async () => {
     await renderScreen('Sequences', { answers: baseAnswers });
     expect((await page.findByRole('heading', { level: 1 })).textContent).toContain(
       '1 sequence is running. 1 waits for your yes, 1 paused itself.',
     );
     expect(page.getAllByText('Nordic studios, second wave').length).toBeGreaterThan(0);
     expect(page.getAllByText('Small studios').length).toBeGreaterThan(0);
-    expect(page.getAllByText(/Standing until/i).length).toBeGreaterThan(0);
+    expect(page.getAllByText(/First emails and follow-ups, MrFix until/i).length).toBeGreaterThan(0);
+    expect(page.getByText(/Asked for by System on/i)).toBeTruthy();
     expect(page.getByTestId(`mailbox-${danaBox}`)).toBeTruthy();
     expect(page.getByTestId(`mailbox-${omarBox}`)).toBeTruthy();
     expect(page.getByTestId(`standing-${standingProposed}`)).toBeTruthy();
+    // Standing approval for a different audience must stay unlinked as its own decision card.
+    expect(page.getByTestId(`standing-${standingOtherAudience}`)).toBeTruthy();
     expect(page.getByText('Not counted as replies: 5 bounces.')).toBeTruthy();
   });
 
-  it('shows loading, empty, refused, failed, offline and not-refreshed states', async () => {
-    await renderScreen('Sequences', { answers: { ...baseAnswers, 'outreach.sequence_list': stuck } });
+  it('reads every page with useEveryPage before computing totals and decision cards', async () => {
+    const drawn = await renderScreen('Sequences', {
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_list': (input) =>
+          input.cursor === 'p2'
+            ? ok(
+                sample('outreach.sequence_list', { items: [page2Seq], next_cursor: null, by_state: byState }),
+              )
+            : ok(
+                sample('outreach.sequence_list', {
+                  items: [runningSeq],
+                  next_cursor: 'p2',
+                  by_state: byState,
+                }),
+              ),
+      },
+    });
+    expect((await page.findAllByText('Page two waiting wave')).length).toBeGreaterThan(0);
+    expect(drawn.api.callsOf('outreach.sequence_list').length).toBeGreaterThanOrEqual(2);
+    expect(page.getByText('43')).toBeTruthy(); // 38 + 5 total people across both pages
+  });
+
+  it('shows secondary read refusal and fault states for standing.list', async () => {
+    const ref = await renderScreen('Sequences', {
+      answers: { ...baseAnswers, 'standing.list': refused('role', 'Standing approvals hidden.') },
+    });
+    expect(await page.findByText('Standing approvals hidden.')).toBeTruthy();
+    ref.unmount();
+
+    const flt = await renderScreen('Sequences', {
+      answers: { ...baseAnswers, 'standing.list': broken },
+    });
+    expect((await page.findAllByText(/Could not reach/i)).length).toBeGreaterThan(0);
+    flt.unmount();
+  });
+
+  it('shows loading, empty, refused, failed, offline mode, and not-refreshed states', async () => {
+    const wait = await renderScreen('Sequences', {
+      answers: { ...baseAnswers, 'outreach.sequence_list': stuck },
+    });
     expect(page.getByRole('heading', { level: 1 })).toBeTruthy();
+    wait.unmount();
 
     const empty = await renderScreen('Sequences', {
       answers: {
@@ -375,15 +478,40 @@ describe('Sequences', () => {
     expect((await page.findAllByText(/Could not reach/i)).length).toBeGreaterThan(0);
     fail.unmount();
 
-    const off = await renderScreen('Sequences', {
-      answers: { ...baseAnswers, 'outreach.sequence_list': away },
-    });
-    expect((await page.findAllByText(/Could not reach/i)).length).toBeGreaterThan(0);
+    const off = await renderScreen('Sequences', { answers: baseAnswers });
+    await page.findByTestId(`sequence-${seqRunning}`);
+    await act(async () => off.platform.setOnline(false));
+    await off.settle();
+    expect(page.getByTestId(`sequence-${seqRunning}`)).toBeTruthy();
     off.unmount();
   });
 
-  it('confirms before deleting a draft sequence and never sends confirm early', async () => {
-    const user = userEvent.setup();
+  it('shows notRefreshed and keeps previous rows when refetch fails', async () => {
+    let calls = 0;
+    const stale = await renderScreen('Sequences', {
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_list': () => {
+          calls += 1;
+          return calls === 1
+            ? ok(
+                sample('outreach.sequence_list', {
+                  items: [runningSeq],
+                  next_cursor: null,
+                  by_state: byState,
+                }),
+              )
+            : away;
+        },
+      },
+    });
+    await page.findByTestId(`sequence-${seqRunning}`);
+    await stale.event('sequence.started', { kind: 'sequence', id: seqRunning });
+    expect(await page.findByTestId('not-refreshed')).toBeTruthy();
+    expect(page.getByTestId(`sequence-${seqRunning}`)).toBeTruthy();
+  });
+
+  it('confirms before deleting a draft sequence, never sends confirm early, and shows refusal', async () => {
     const drawn = await renderScreen('Sequences', {
       answers: {
         ...baseAnswers,
@@ -394,22 +522,34 @@ describe('Sequences', () => {
       },
     });
 
-    await user.click(await page.findByTestId(`delete-${seqDraft}`));
+    await drawn.user.click(await page.findByTestId(`delete-${seqDraft}`));
     const dialog = await page.findByRole('alertdialog');
     expect(within(dialog).getByText('Delete Consultancies draft?')).toBeTruthy();
 
     const beforeConfirm = drawn.api.callsOf('outreach.sequence_delete');
     expect(beforeConfirm.every((c) => !c.confirm)).toBe(true);
 
-    await user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.settle();
     const afterConfirm = drawn.api.callsOf('outreach.sequence_delete');
     expect(
       afterConfirm.some((c) => c.confirm && (c.input as { sequence_id?: string }).sequence_id === seqDraft),
     ).toBe(true);
+    drawn.unmount();
+
+    const ref = await renderScreen('Sequences', {
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_delete': refused('state', 'Only drafts can be deleted.'),
+      },
+    });
+    await ref.user.click(await page.findByTestId(`delete-${seqDraft}`));
+    await ref.settle();
+    expect(await page.findByText('Only drafts can be deleted.')).toBeTruthy();
+    ref.unmount();
   });
 
-  it('creates a sequence with exact input', async () => {
-    const user = userEvent.setup();
+  it('creates a sequence with exact input and shows refusal', async () => {
     const createdId = fixedId('sequence', 'new');
     const drawn = await renderScreen('Sequences', {
       answers: {
@@ -425,49 +565,90 @@ describe('Sequences', () => {
       },
     });
 
-    await user.click(await page.findByTestId('new-sequence'));
+    await drawn.user.click(await page.findByTestId('new-sequence'));
     const nameInput = await page.findByTestId('create-sequence-name');
-    await user.type(nameInput, 'New pilot');
-    await user.click(page.getByTestId('create-sequence-submit'));
+    await drawn.user.type(nameInput, 'New pilot');
+    await drawn.user.click(page.getByTestId('create-sequence-submit'));
+    await drawn.settle();
     expect(drawn.api.callsOf('outreach.sequence_create')[0]?.input).toMatchObject({
       product_id: mrfix,
       lead_kind: 'buyer',
       name: 'New pilot',
     });
+    drawn.unmount();
+
+    const ref = await renderScreen('Sequences', {
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_create': refused('limit', 'Sequence limit reached.'),
+      },
+    });
+    await ref.user.click(await page.findByTestId('new-sequence'));
+    await ref.user.click(await page.findByTestId('create-sequence-submit'));
+    await ref.settle();
+    expect(await page.findByText('Sequence limit reached.')).toBeTruthy();
+    ref.unmount();
   });
 
-  it('proposes an email_first standing approval with exact input', async () => {
-    const user = userEvent.setup();
+  it('proposes an email_first standing approval, shows cap_ceiling, blocks NaN, resets on close, and shows field errors', async () => {
     const drawn = await renderScreen('Sequences', {
       answers: {
         ...baseAnswers,
-        'standing.propose': ok(
-          sample('standing.propose', {
-            standing_approval: proposedStandingRow,
-            is_new: true,
-            examples_missing: 0,
-            examples_started: 0,
-          }),
-        ),
+        'standing.propose': [
+          refused('invalid', 'Reason is too vague.', { field: 'reason' }),
+          ok(
+            sample('standing.propose', {
+              standing_approval: proposedStandingRow,
+              is_new: true,
+              examples_missing: 0,
+              examples_started: 0,
+            }),
+          ),
+        ],
       },
     });
 
-    await user.click(await page.findByTestId('propose-standing'));
-    await user.type(await page.findByTestId('standing-modal-reason'), 'Automate buyer outreach.');
-    await user.click(page.getByTestId('propose-standing-submit'));
-    expect(drawn.api.callsOf('standing.propose')[0]?.input).toMatchObject({
+    await drawn.user.click(await page.findByTestId('propose-standing'));
+    expect(await page.findByTestId('standing-modal-cap-ceiling')).toBeTruthy();
+
+    // Invalid number blocks submit instead of coercing NaN to omitted / 0.
+    const capDay = (await page.findByTestId('standing-modal-cap-day')) as HTMLInputElement;
+    await drawn.user.clear(capDay);
+    await drawn.user.type(capDay, 'abc');
+    expect((await page.findAllByText('Enter a whole number greater than 0.')).length).toBeGreaterThan(0);
+    const submitBtn = page.getByTestId('propose-standing-submit');
+    expect(
+      submitBtn.getAttribute('aria-disabled') === 'true' || (submitBtn as HTMLButtonElement).disabled,
+    ).toBe(true);
+
+    // Closing resets modal state on reopen.
+    await drawn.user.click(
+      within(page.getByTestId('propose-standing-modal')).getByRole('button', { name: 'Cancel' }),
+    );
+    await drawn.settle();
+    await drawn.user.click(await page.findByTestId('propose-standing'));
+    expect(((await page.findByTestId('standing-modal-cap-day')) as HTMLInputElement).value).toBe('12');
+
+    // Field error shown on refusal, then succeeds.
+    await drawn.user.type(await page.findByTestId('standing-modal-reason'), 'Automate buyer outreach.');
+    await drawn.user.click(page.getByTestId('propose-standing-submit'));
+    await drawn.settle();
+    expect(await page.findByText('Reason is too vague.')).toBeTruthy();
+
+    await drawn.user.click(page.getByTestId('propose-standing-submit'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('standing.propose')[1]?.input).toMatchObject({
       product_id: mrfix,
       kind: 'email_first',
       reason: 'Automate buyer outreach.',
     });
   });
 
-  it('refreshes on sequence and mailbox events', async () => {
+  it('refreshes on sequence event with strictly more calls', async () => {
     const drawn = await renderScreen('Sequences', { answers: baseAnswers });
     await page.findByTestId(`sequence-${seqRunning}`);
     const before = drawn.api.callsOf('outreach.sequence_list').length;
-    drawn.event('sequence.started', { kind: 'sequence', id: seqWaiting });
-    await page.findByTestId(`sequence-${seqRunning}`);
-    expect(drawn.api.callsOf('outreach.sequence_list').length).toBeGreaterThanOrEqual(before);
+    await drawn.event('sequence.started', { kind: 'sequence', id: seqWaiting });
+    expect(drawn.api.callsOf('outreach.sequence_list').length).toBeGreaterThan(before);
   });
 });

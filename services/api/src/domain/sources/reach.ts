@@ -82,7 +82,7 @@ async function readRepository(ctx: ReadContext, source: Source, path: string): P
     const got = await ctx.connectors.call(ctx.port, {
       provider: 'github',
       connection_id: source.connection_id,
-      method: 'repository.file',
+      method: 'repository_file',
       args: { repository, path },
     });
     if (got === null) throw refuse.notFound('file');

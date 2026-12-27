@@ -390,7 +390,12 @@ export default defineAgentType({
           sequence_id = made.status === 'ok' ? textOf(made.data as Row, 'id') : null;
           if (sequence_id === null) throw new Error('The sequence was made without an id');
         }
-        await kit.call('outreach.sequence_enroll', { sequence_id, lead_id, personal_line, lead_fact_id });
+        await kit.call('outreach.sequence_enroll', {
+          sequence_id,
+          lead_id,
+          personal_line: personal_line === null || personal_line.trim() === '' ? null : personal_line,
+          lead_fact_id,
+        });
       },
     }),
   },
@@ -491,7 +496,28 @@ async function gatherToWrite(
   }
   const campaignId = campaign_id ?? about.campaignId;
   const campaign = campaignId === null ? null : await read(kit, 'campaign.get', { campaign_id: campaignId });
-  const thread = isAnswer ? await read(kit, 'thread.get', { thread_id }) : null;
+  const followUpThreadId =
+    thread_id ??
+    (writes === 'follow_up'
+      ? (() => {
+          const threads = rowsOf(lead.data, 'threads');
+          const primaryId = textOf(
+            rowsOf(lead.data, 'people').find((person) => person.is_primary === true),
+            'id',
+          );
+          const matching =
+            primaryId === null ? threads : threads.filter((one) => textOf(one, 'person_id') === primaryId);
+          const pool = matching.length > 0 ? matching : threads;
+          const newest = [...pool].sort((a, b) =>
+            (textOf(b, 'last_message_at') ?? '').localeCompare(textOf(a, 'last_message_at') ?? ''),
+          )[0];
+          return textOf(newest, 'id');
+        })()
+      : null);
+  const thread =
+    isAnswer || (writes === 'follow_up' && followUpThreadId !== null)
+      ? await read(kit, 'thread.get', { thread_id: followUpThreadId ?? thread_id })
+      : null;
   const { references, factIds } = await factsFor(kit, about.productId);
   const limits = limitsFor(kind, textOf(lead.data, 'editor_type'));
   const facts = new Set(rowsOf(lead.data, 'facts').map(({ id }) => String(id)));
@@ -510,6 +536,9 @@ async function gatherToWrite(
       const problems = [
         ...claimProblems(email.claims, factIds),
         ...emailProblems(email, isAnswer ? null : limits),
+        ...(writes === 'first_email' && (email.subject === null || email.subject.trim() === '')
+          ? ['A first email needs a subject.']
+          : []),
         ...(writes === 'first_email' && (email.lead_fact_id === null || !facts.has(email.lead_fact_id))
           ? ['The personal sentence rests on no stored fact of the lead.']
           : []),

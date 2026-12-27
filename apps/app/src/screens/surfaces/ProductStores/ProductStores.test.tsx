@@ -1,4 +1,6 @@
 import { approvalSchema } from '@superseo/api-contract/ops/main/approval';
+import { draftSchema, draftVersionSchema } from '@superseo/api-contract/ops/main/draft';
+import { metricValueSchema } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { standingApprovalSchema } from '@superseo/api-contract/ops/main/standing';
 import {
@@ -258,7 +260,335 @@ describe('ProductStores', () => {
       answers: baseAnswers,
     });
     const before = live.api.callsOf('approval.list').length;
-    live.event('approval.approved', { kind: 'approvals', id: approvalId });
+    await live.event('approval.approved', { kind: 'approvals', id: approvalId });
     await waitFor(() => expect(live.api.callsOf('approval.list').length).toBeGreaterThan(before));
+
+    const beforeExp = live.api.callsOf('store.experiment_list').length;
+    const beforeListing = live.api.callsOf('store.listing_get').length;
+    await live.event('experiment.started', { kind: 'store_experiments', id: expId });
+    await waitFor(() => expect(live.api.callsOf('store.experiment_list').length).toBeGreaterThan(beforeExp));
+    await waitFor(() => expect(live.api.callsOf('store.listing_get').length).toBeGreaterThan(beforeListing));
+    await live.settle();
+  });
+
+  it('maps window=3m to 12w, translates two-date windows, and matches exact store metrics including Rating', async () => {
+    const drawn = await renderScreen('ProductStores', {
+      address: '/p/pad/stores?window=3m',
+      answers: {
+        ...baseAnswers,
+        'metric.query': ok(
+          sample('metric.query', {
+            items: [
+              {
+                ...record(metricValueSchema, {
+                  metric: 'play.installs',
+                  value: 120,
+                  state: 'ok',
+                }),
+                series: null,
+              },
+              {
+                ...record(metricValueSchema, {
+                  metric: 'store.page_to_install',
+                  value: 0.25,
+                  state: 'ok',
+                }),
+                series: null,
+              },
+              {
+                ...record(metricValueSchema, {
+                  metric: 'store.rating',
+                  value: null,
+                  state: 'under_floor',
+                }),
+                series: null,
+              },
+            ],
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    await waitFor(() => expect(drawn.api.callsOf('metric.query').length).toBeGreaterThanOrEqual(1));
+    expect(drawn.api.callsOf('metric.query')[0]?.input).toMatchObject({ window: '12w' });
+    expect(await page.findByText('120')).toBeTruthy();
+    expect(page.getByText('25%')).toBeTruthy();
+    expect(page.getByText('under 5')).toBeTruthy();
+    cleanup();
+
+    const range = await renderScreen('ProductStores', {
+      address: '/p/pad/stores?window=2027-01-01..2027-01-14',
+      answers: baseAnswers,
+    });
+    await waitFor(() => expect(range.api.callsOf('metric.query').length).toBeGreaterThanOrEqual(1));
+    expect(range.api.callsOf('metric.query')[0]?.input).toMatchObject({ window: '2027-01-01_2027-01-14' });
+  });
+
+  it('renders google_play listing card once when filtered to store=google_play', async () => {
+    await renderScreen('ProductStores', {
+      address: '/p/pad/stores?store=google_play',
+      answers: baseAnswers,
+    });
+    expect(await page.findAllByTestId('listing-google_play')).toHaveLength(1);
+    expect(page.queryByTestId('listing-app_store')).toBeNull();
+  });
+
+  it('confirms DANGER acts through to confirm: true and supports stop experiment', async () => {
+    const runningExp = record(storeExperimentSchema, {
+      ...expRow,
+      id: fixedId('exp', 'run1'),
+      state: 'running',
+      result: {
+        verdict: 'worse',
+        figures_until: '2027-01-10',
+        current: null,
+        variant: null,
+        difference_percent: null,
+        file_id: null,
+        recorded: null,
+      },
+    });
+    const drawn = await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      answers: {
+        ...baseAnswers,
+        'store.experiment_list': ok(
+          sample('store.experiment_list', { items: [runningExp], next_cursor: null }),
+        ),
+        'store.experiment_get': ok(runningExp, {
+          outside: [
+            {
+              from: 'Google Play Console',
+              source: `store_experiment:${runningExp.id}`,
+              read_at: at,
+              text: 'Variant performed worse by 4%',
+            },
+          ],
+        }),
+        'store.experiment_stop': (_input: unknown, opts?: { confirm?: boolean }) =>
+          opts?.confirm === true
+            ? ok(
+                sample('store.experiment_stop', {
+                  experiment: record(storeExperimentSchema, { ...runningExp, state: 'stopped' }),
+                }),
+              )
+            : needsConfirm('Stop Experiment B', 0),
+        'approval.give': (_input: unknown, opts?: { confirm?: boolean }) =>
+          opts?.confirm === true
+            ? ok(
+                sample('approval.give', {
+                  approval: record(approvalSchema, { id: approvalId, state: 'approved' }),
+                }),
+              )
+            : needsConfirm('Send reply to Google Play', 0),
+      },
+    });
+    expect(await page.findByText('Worse')).toBeTruthy();
+    expect(page.getByText('Variant performed worse by 4%')).toBeTruthy();
+
+    fireEvent.click(page.getByTestId(`stop-exp-${runningExp.id}`));
+    await waitFor(() => expect(drawn.api.callsOf('store.experiment_stop')).toHaveLength(1));
+    expect(drawn.api.callsOf('store.experiment_stop')[0]?.confirm).toBe(false);
+    fireEvent.click(await page.findByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('store.experiment_stop')).toHaveLength(2));
+    expect(drawn.api.callsOf('store.experiment_stop')[1]?.confirm).toBe(true);
+    await waitFor(() => expect(page.queryByTestId('confirm-yes')).toBeNull());
+
+    fireEvent.click(page.getByTestId(`approve-reply-${reviewId}`));
+    await waitFor(() => expect(drawn.api.callsOf('approval.give')).toHaveLength(1));
+    fireEvent.click(await page.findByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('approval.give')).toHaveLength(2));
+    expect(drawn.api.callsOf('approval.give')[1]?.confirm).toBe(true);
+  });
+
+  it('prefers active replyStanding, shows listing standing, wait reasons, store_reply outside, and term change/low_conf', async () => {
+    const endedId = fixedId('standing', 'ended');
+    const listingStandingId = fixedId('standing', 'list');
+    if (reviewRow.reply.request === null) throw new Error('Expected review reply request');
+    const richReview = record(storeReviewSchema, {
+      ...reviewRow,
+      kind: 'fault',
+      hostile: true,
+      reply_until: '2027-01-20T09:00:00.000Z',
+      reply: {
+        ...reviewRow.reply,
+        request: {
+          ...reviewRow.reply.request,
+          waits_because: 'Stars below threshold',
+          waits_check: 'check_promise',
+        },
+      },
+    });
+    await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      answers: {
+        ...baseAnswers,
+        'standing.list': ok(
+          sample('standing.list', {
+            items: [
+              record(standingApprovalSchema, {
+                ...standingRow,
+                id: endedId,
+                state: 'ended',
+              }),
+              standingRow,
+              record(standingApprovalSchema, {
+                ...standingRow,
+                id: listingStandingId,
+                kind: 'listing_change',
+                state: 'active',
+                scope: {
+                  listing: { store: 'google_play', product_source_id: null },
+                  fields: ['short_description'],
+                },
+              }),
+            ],
+            next_cursor: null,
+            choices: null,
+          }),
+        ),
+        'store.review_list': ok(sample('store.review_list', { items: [richReview], next_cursor: null }), {
+          outside: [
+            {
+              from: 'Google Play',
+              source: `store_review:${reviewId}`,
+              read_at: at,
+              text: 'App crashed twice.',
+            },
+            {
+              from: 'Google Play',
+              source: `store_reply:${reviewId}`,
+              read_at: at,
+              text: 'We are looking into it.',
+            },
+          ],
+        }),
+        'store.keyword_list': ok(
+          sample('store.keyword_list', {
+            items: [
+              record(storeTermSchema, {
+                id: termId,
+                product_id: padId,
+                store: 'app_store',
+                text: 'ipad pen tablet',
+                change: { state: 'better', places: 3, since: '2027-01-08' },
+                days: [
+                  {
+                    on: '2027-01-11',
+                    last_read_at: at,
+                    readings: 8,
+                    found: 8,
+                    place: 14,
+                    best: 12,
+                    worst: 16,
+                    depth: 40,
+                    low_confidence: true,
+                    approximate: true,
+                  },
+                ],
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    expect(await page.findByTestId(`standing-${standingId}`)).toBeTruthy();
+    expect(page.queryByTestId(`standing-${endedId}`)).toBeNull();
+    expect(page.getByTestId(`standing-${listingStandingId}`)).toBeTruthy();
+    expect(page.getByText('Hostile')).toBeTruthy();
+    expect(page.getByText('We are looking into it.')).toBeTruthy();
+    expect(page.getByText(/Stars below threshold/)).toBeTruthy();
+    expect(page.getByText('low confidence')).toBeTruthy();
+    expect(page.getByText('approximate')).toBeTruthy();
+    expect(page.getByText(/Up 3 since/)).toBeTruthy();
+  });
+
+  it('paginates approval.list past page 1 and keeps Approve button visible', async () => {
+    const otherApprovalId = fixedId('approval', 'other');
+    await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      answers: {
+        ...baseAnswers,
+        'approval.list': (input: { cursor?: string }) =>
+          input.cursor
+            ? ok(
+                sample('approval.list', {
+                  items: [
+                    record(approvalSchema, { id: approvalId, state: 'pending', fingerprint: 'page2fp' }),
+                  ],
+                  next_cursor: null,
+                  summary: null,
+                }),
+              )
+            : ok(
+                sample('approval.list', {
+                  items: [
+                    record(approvalSchema, { id: otherApprovalId, state: 'pending', fingerprint: 'page1fp' }),
+                  ],
+                  next_cursor: 'cur-2',
+                  summary: null,
+                }),
+              ),
+      },
+    });
+    expect(await page.findByTestId(`approve-reply-${reviewId}`)).toBeTruthy();
+  });
+
+  it('allows clearing EditReplyDialog textarea, navigates after standing.propose, and gates Viewer role', async () => {
+    const drawn = await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      person: 'member',
+      answers: {
+        ...baseAnswers,
+        'draft.get': ok(
+          sample('draft.get', {
+            id: draftId,
+            versions: [
+              record(draftVersionSchema, {
+                id: fixedId('version', 'v1'),
+                version: 1,
+                body: 'Original server reply.',
+              }),
+            ],
+          }),
+        ),
+        'standing.propose': ok(
+          sample('standing.propose', {
+            standing_approval: record(standingApprovalSchema, {
+              id: fixedId('standing', 'new1'),
+              state: 'proposed',
+            }),
+            is_new: true,
+            examples_missing: 0,
+            examples_started: 0,
+          }),
+        ),
+      },
+    });
+    fireEvent.click(await page.findByTestId(`edit-reply-${reviewId}`));
+    const box = (await page.findByTestId('reply-body')) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: '' } });
+    expect(box.value).toBe('');
+    expect(page.getByTestId('reply-save').getAttribute('aria-disabled')).toBe('true');
+    fireEvent.click(page.getByText('Close'));
+
+    fireEvent.click(page.getByTestId('propose-store-standing'));
+    fireEvent.change(await page.findByTestId('store-propose-reason'), {
+      target: { value: 'Five star replies are safe and consistent.' },
+    });
+    fireEvent.click(page.getByTestId('store-propose-submit'));
+    await waitFor(() => expect(drawn.address()).toBe(`/standing/${fixedId('standing', 'new1')}`));
+    cleanup();
+
+    await renderScreen('ProductStores', {
+      address: '/p/pad/stores',
+      person: 'viewer',
+      answers: baseAnswers,
+    });
+    expect(await page.findByTestId('add-term')).toBeTruthy();
+    expect(page.getByTestId('add-term').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
+    void draftSchema;
   });
 });

@@ -1,8 +1,9 @@
 /** What an email shows of the record itself: the exact text, the scope, or what came back from outside. */
+import { isSecretName, redactText } from '@superseo/connectors/redact';
 import type { Trx } from '@superseo/db';
 import { readScope, scopeSentence } from '../api.ts';
 import { find, isRecord, textOf } from '../rows.ts';
-import { type About, lastReply, openQuestions, placeName } from '../things.ts';
+import { type About, openQuestions, placeName } from '../things.ts';
 import type { WordKey, Words } from '../words/index.ts';
 import { type Part, type Section, unlinked } from './letter.ts';
 
@@ -40,10 +41,8 @@ export async function sectionsOf(trx: Trx, words: Words, notice: About): Promise
       return one('mail.block.scope', await scope(trx, words, id));
     case 'thread.reply_sorted':
     case 'thread.needs_reading':
-      return [
-        ...one('mail.block.reply', await reply(trx, words, id)),
-        ...one('mail.block.answer', await draftedAnswer(trx, id)),
-      ];
+      // Inbound lead reply text and sender address stay inside the org app (24 section 7.2).
+      return one('mail.block.answer', await draftedAnswer(trx, id));
     case 'product.profile_proposed': {
       const rows = (await openQuestions(trx, id)).map((title) => ({ title }));
       return one('mail.block.questions', rows.length === 0 ? [] : [{ kind: 'rows', rows }]);
@@ -65,21 +64,11 @@ async function whatCameBack(trx: Trx, words: Words, standingId: string): Promise
       ...(why === null ? [] : [outside(words, post?.removed_by_whom ?? null, why)]),
     ];
   }
-  if (row.trip_record_kind === 'mail_thread') return reply(trx, words, row.trip_record_id);
-  if (row.trip_record_kind !== 'mail_message') return [];
-  const message = await find(trx, 'mail_messages', row.trip_record_id);
-  const said = textOf(message?.sort_words);
-  return said === null ? [] : [outside(words, message?.from_address ?? null, said)];
+  return [];
 }
 
 async function versionText(trx: Trx, id: string | null): Promise<string | null> {
   return textOf((await find(trx, 'draft_versions', id))?.body);
-}
-
-async function reply(trx: Trx, words: Words, threadId: string): Promise<readonly Part[]> {
-  const last = await lastReply(trx, threadId);
-  const said = textOf(last?.sort_words);
-  return said === null ? [] : [outside(words, last?.from_address ?? null, said)];
 }
 
 async function draftedAnswer(trx: Trx, threadId: string): Promise<readonly Part[]> {
@@ -122,17 +111,20 @@ async function exactText(trx: Trx, words: Words, approvalId: string): Promise<re
   const texts: string[] = [];
   const read = (values: Readonly<Record<string, unknown>>) => {
     for (const [key, value] of Object.entries(values)) {
-      if (isPlumbing(key)) continue;
+      if (isPlumbing(key) || isSecretName(key)) continue;
       if (isRecord(value)) read(value);
       else if (typeof value === 'string' && value.trim() !== '') {
-        if (isWritten(key, value)) texts.push(value);
+        const clean = redactText(value);
+        if (isWritten(key, value)) texts.push(clean);
         else if (isMoment(key, value))
           known.push([label(words, key), words('moment', { at: new Date(value) })]);
-        else known.push([label(words, key), value]);
+        else known.push([label(words, key), clean]);
       } else if (typeof value === 'number' || typeof value === 'boolean') {
         known.push([label(words, key), String(value)]);
       } else if (Array.isArray(value) && key !== 'people' && value.length > 0) {
-        const shown = value.map((entry) => (isRecord(entry) ? JSON.stringify(entry) : String(entry)));
+        const shown = value.map((entry) =>
+          redactText(isRecord(entry) ? JSON.stringify(entry) : String(entry)),
+        );
         known.push([label(words, key), shown.join(', ')]);
       }
     }

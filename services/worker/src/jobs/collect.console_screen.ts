@@ -434,6 +434,7 @@ const isOf =
 
 const collect = collectNumbers<Answer>({
   kind,
+  keeps_repair: true,
   // The consoles of Google and of Bing count their days there, and Apple's too.
   zone: 'America/Los_Angeles',
   read: readAll,

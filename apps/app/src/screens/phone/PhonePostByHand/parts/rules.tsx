@@ -74,11 +74,16 @@ export function RulesCard({
                   </Text>
                 </Row>
               )}
-              {venue.rules.slice(0, 2).map((rule) => (
-                <Text key={rule.text} size="small" tone="dim">
+              {venue.rules.slice(0, 2).map((rule, index) => (
+                <Text key={`${index}-${rule.text}`} size="small" tone="dim">
                   {rule.text}
                 </Text>
               ))}
+              {venue.rules.length > 2 ? (
+                <Text size="tiny" tone="faint" anchor="rules-more">
+                  {t('phonePostByHand.rules.more', { count: venue.rules.length - 2 })}
+                </Text>
+              ) : null}
             </Stack>
           );
         }}

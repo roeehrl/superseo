@@ -10,7 +10,7 @@ import { decodeWords } from '../../core/entities.ts';
 import { type Conversation, linksIn, plainText } from '../hacker_news/conversation.ts';
 
 export const itemSchema = z.object({
-  id: z.string().min(1),
+  id: z.string().min(1).max(200),
   url: z.url(),
   title: z.string(),
   content_html: z.string().default(''),

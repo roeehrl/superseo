@@ -360,7 +360,410 @@ describe('VenueDetail', () => {
     );
 
     const before = drawn.api.callsOf('venue.get').length;
-    drawn.event('venue.verified');
+    await drawn.event('venue.verified');
     await waitFor(() => expect(drawn.api.callsOf('venue.get').length).toBeGreaterThan(before));
+  });
+
+  it('navigates to StandingApprovalDetail when standing.propose succeeds (#1)', async () => {
+    const newStandingId = fixedId('standing', 'proposed_hn');
+    const standingApproval: DataOf<'main', 'standing.list'>['items'][number] = {
+      id: newStandingId,
+      state: 'proposed',
+      kind: 'browser_post',
+      product_id: mrfixId,
+      product: { id: mrfixId, name: 'MrFix' },
+      venue_id: hnId,
+      place: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+      text_tier: 'brief_only',
+      account_id: accId,
+      account: { id: accId, handle: 'danareyes', label: 'Dana HN' },
+      mailbox_id: null,
+      mailbox: null,
+      route: 'browser',
+      campaign_id: null,
+      campaign: null,
+      text_kind: 'post',
+      scope: { text_kinds: ['post'] },
+      sentence: 'Weekly Show HN updates',
+      scope_hash: 'hash_123456789012',
+      fingerprint: 'fp_123456789012',
+      caps: { per_day: 1, per_week: 2 },
+      caps_count: 'items',
+      used: { today: 0, this_week: 0 },
+      budget_cents: 500,
+      spent_cents: 0,
+      starts_at: null,
+      ends_at: '2027-02-12T09:00:00.000Z',
+      ends_soon: false,
+      hold_minutes: 30,
+      proposed: { kind: 'person', by: dana, run_id: null, at: now, reason: 'Weekly maker notes' },
+      given_at: null,
+      given_by: null,
+      declined_at: null,
+      declined_by: null,
+      decline_reason: null,
+      tightened_at: null,
+      tightened_by: null,
+      renewed_at: null,
+      renewed_by: null,
+      resumed_at: null,
+      resumed_by: null,
+      paused: null,
+      ended: null,
+      went_out: { count: 0, last_at: null },
+      leaves_later: 0,
+      held: 0,
+      stopped_by: null,
+      no_longer_possible: null,
+      left_until: null,
+      notice: null,
+      may_approve: null,
+      created_at: now,
+    };
+    const drawn = await renderScreen('VenueDetail', {
+      params: { venue: hnId },
+      answers: baseAnswers({
+        'standing.propose': () =>
+          ok({
+            standing_approval: standingApproval,
+            is_new: true,
+            examples_missing: 0,
+            examples_started: 0,
+          }),
+      }),
+    });
+
+    await drawn.user.type(await page.findByTestId('propose-reason'), 'Weekly maker notes');
+    await drawn.user.click(page.getByTestId('propose-submit'));
+    await waitFor(() => expect(drawn.address()).toContain(`/standing/${newStandingId}`));
+  });
+
+  it('shows turn-off DANGER confirmation label when disabling autopost (#2)', async () => {
+    if (hnFull.autopost === null) throw new Error('Expected hnFull.autopost');
+    const onVenue: VenueFull = {
+      ...hnFull,
+      posts_as_you: true,
+      autopost: {
+        ...hnFull.autopost,
+        accounts: [
+          {
+            account: { id: accId, handle: 'danareyes', label: 'Dana HN' },
+            is_on: true,
+            is_of_network: false,
+            set_by: dana,
+            set_at: now,
+          },
+        ],
+      },
+    };
+    const drawn = await renderScreen('VenueDetail', {
+      params: { venue: hnId },
+      answers: baseAnswers({
+        'venue.get': () => ok(onVenue),
+        'venue.autopost_set': (_input, meta) => {
+          if (!meta.confirm) return needsConfirm('This stops posting here as you.');
+          return ok({
+            venue: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+            account: { id: accId, handle: 'danareyes', label: 'Dana HN' },
+            is_on: false,
+            post_route: 'by_hand',
+            reply_route: 'by_hand',
+            text_tier: 'brief_only',
+            standing_paused: [],
+            requests_withdrawn: 0,
+            drafts_checked_again: 0,
+          });
+        },
+      }),
+    });
+
+    await drawn.user.click(await page.findByTestId(`autopost-toggle-${accId}`));
+    const dialog = await page.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('Stop posting here as me');
+    expect(dialog.textContent).not.toContain('Let the platform post here as me');
+
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => expect(drawn.api.callsOf('venue.autopost_set')[1]?.confirm).toBe(true));
+    expect(drawn.api.callsOf('venue.autopost_set')[1]?.input).toEqual({
+      venue_id: hnId,
+      account_id: accId,
+      is_on: false,
+    });
+  });
+
+  it('hides route-override-clear when venue.override is null and shows it when routes override exists (#3)', async () => {
+    const first = await renderScreen('VenueDetail', {
+      params: { venue: hnId },
+      answers: baseAnswers(),
+    });
+    await page.findByTestId('route-override-submit');
+    expect(page.queryByTestId('route-override-clear')).toBeNull();
+    first.unmount();
+
+    const withRoute: VenueFull = {
+      ...hnFull,
+      override: {
+        text_tier: null,
+        pacing: null,
+        tightened: null,
+        paused: null,
+        routes: { post_route: 'by_hand' },
+        routes_set: { by: dana, at: now },
+        review_asked_at: null,
+      },
+    };
+    await renderScreen('VenueDetail', {
+      params: { venue: hnId },
+      answers: baseAnswers({ 'venue.get': () => ok(withRoute) }),
+    });
+    expect(await page.findByTestId('route-override-clear')).not.toBeNull();
+  });
+
+  it('validates pacing override integers and submits valid venue.override_set (#12)', async () => {
+    const drawn = await renderScreen('VenueDetail', {
+      params: { venue: hnId },
+      answers: baseAnswers({
+        'venue.override_set': () =>
+          ok({
+            venue: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+            override: {
+              text_tier: null,
+              pacing: { account_per_day: 2 },
+              tightened: { by: dana, at: now },
+              paused: null,
+              routes: null,
+              routes_set: null,
+              review_asked_at: null,
+            },
+            is_paused: false,
+            pause_of: null,
+            text_tier: 'brief_only',
+            pacing: hnFull.pacing,
+            drafts_checked_again: 0,
+          }),
+      }),
+    });
+
+    const dayInput = await page.findByTestId('override-day');
+    await drawn.user.type(dayInput, '0');
+    expect(await page.findByText('Enter a whole number of at least 1, or leave empty.')).not.toBeNull();
+    expect((page.getByTestId('override-submit') as HTMLButtonElement).disabled).toBe(true);
+
+    await drawn.user.clear(dayInput);
+    await drawn.user.type(dayInput, '2');
+    await drawn.user.click(page.getByTestId('override-submit'));
+    await waitFor(() =>
+      expect(drawn.api.callsOf('venue.override_set')[0]?.input).toEqual({
+        venue_id: hnId,
+        text_tier: null,
+        pacing: { account_per_day: 2 },
+        paused: false,
+      }),
+    );
+  });
+
+  it('fetches every page of standing.list and renders all paused standing banners and account/check details (#11, #13, #26)', async () => {
+    const s1 = fixedId('standing', 'p1');
+    const s2 = fixedId('standing', 'p2');
+    const checkRunId = fixedId('run', 'check1');
+    const makeStanding = (
+      id: string,
+      trip: 'rule_changed' | 'removed',
+    ): DataOf<'main', 'standing.list'>['items'][number] => ({
+      id,
+      state: 'paused',
+      kind: 'browser_post',
+      product_id: mrfixId,
+      product: { id: mrfixId, name: 'MrFix' },
+      venue_id: hnId,
+      place: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+      text_tier: 'brief_only',
+      account_id: accId,
+      account: { id: accId, handle: 'danareyes', label: 'Dana HN' },
+      mailbox_id: null,
+      mailbox: null,
+      route: 'browser',
+      campaign_id: null,
+      campaign: null,
+      text_kind: 'post',
+      scope: { text_kinds: ['post'] },
+      sentence: 'Weekly notes',
+      scope_hash: 'hash_123456789012',
+      fingerprint: 'fp_123456789012',
+      caps: { per_day: 1, per_week: 2 },
+      caps_count: 'items',
+      used: { today: 0, this_week: 0 },
+      budget_cents: 500,
+      spent_cents: 0,
+      starts_at: now,
+      ends_at: '2027-02-12T09:00:00.000Z',
+      ends_soon: false,
+      hold_minutes: 30,
+      proposed: { kind: 'person', by: dana, run_id: null, at: now, reason: 'Weekly notes' },
+      given_at: now,
+      given_by: dana,
+      declined_at: null,
+      declined_by: null,
+      decline_reason: null,
+      tightened_at: null,
+      tightened_by: null,
+      renewed_at: null,
+      renewed_by: null,
+      resumed_at: null,
+      resumed_by: null,
+      paused: {
+        at: now,
+        by: null,
+        reason: null,
+        trip,
+        says: trip === 'rule_changed' ? 'Rule changed.' : 'Post removed.',
+        record: null,
+        resume_refused_while: null,
+        rule_read_at: null,
+      },
+      ended: null,
+      went_out: { count: 0, last_at: null },
+      leaves_later: 0,
+      held: 0,
+      stopped_by: null,
+      no_longer_possible: null,
+      left_until: null,
+      notice: null,
+      may_approve: null,
+      created_at: now,
+    });
+
+    const drawn = await renderScreen('VenueDetail', {
+      params: { venue: hnId, action: 'post' },
+      answers: baseAnswers({
+        'venue.get': () =>
+          ok({
+            ...hnFull,
+            last_check: { run_id: checkRunId, result: 'no_change', at: '2027-01-05T09:00:00.000Z' },
+          }),
+        'standing.list': (input) => {
+          const cursor = (input as { cursor?: string }).cursor;
+          if (!cursor) {
+            return ok({
+              items: [makeStanding(s1, 'rule_changed')],
+              next_cursor: 'page2',
+              counts: { proposed: 0, active: 0, paused: 2, ended: 0, declined: 0 },
+              approver: { rule: 'any_member', members: [dana] },
+              choices: null,
+            });
+          }
+          return ok({
+            items: [makeStanding(s2, 'removed')],
+            next_cursor: null,
+            counts: { proposed: 0, active: 0, paused: 2, ended: 0, declined: 0 },
+            approver: { rule: 'any_member', members: [dana] },
+            choices: null,
+          });
+        },
+        'account.list': () =>
+          ok({
+            items: [
+              {
+                id: accId,
+                venue_id: hnId,
+                place: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+                handle: 'danareyes',
+                label: 'Dana HN',
+                note: '',
+                owner: dana,
+                owner_id: dana.id,
+                is_brand_account: false,
+                connection_id: null,
+                created_on: '2025-01-01',
+                age_days: 365,
+                karma: 420,
+                standing: 'good',
+                standing_reason: null,
+                standing_at: now,
+                activity_read_at: null,
+                promotional_share: 0.1,
+                promotional_limit: { percent: 20, is_under: false, days: 30, is_over: false },
+                pacing: {
+                  day: { used: 0, most: 1, left: 1 },
+                  week: { used: 0, most: 2, left: 2 },
+                  gap_minutes: 60,
+                  last_post_at: null,
+                  is_halved: false,
+                  next_free_at: now,
+                  held_by: [],
+                },
+                stopped: null,
+                paused: null,
+                over_pace_at: null,
+                unchanged_suggestion_at: null,
+                route: { post: 'by_hand', reply: 'by_hand' },
+                posts_as_you: [],
+                runs_on: 'runner_first',
+                code_source: 'none',
+                sign_ins: [],
+                first_used_at: null,
+                added: { by: dana, at: now },
+                removed: null,
+              },
+            ],
+            next_cursor: null,
+          }),
+        'task.list': () =>
+          ok({
+            items: [
+              {
+                id: fixedId('task', 't1'),
+                product_id: mrfixId,
+                campaign_id: null,
+                plan_item_id: null,
+                opportunity_id: null,
+                after_task_id: null,
+                kind: 'communities.community_post',
+                engine: 'communities',
+                title: 'Draft Show HN',
+                reason: 'Launch note',
+                state: 'scheduled',
+                group: null,
+                route: 'by_hand',
+                text_tier: 'brief_only',
+                language: 'en',
+                venue_id: hnId,
+                venue: { id: hnId, name: 'Hacker News', network: 'hacker_news', community: null },
+                account_id: accId,
+                url: null,
+                record: null,
+                draft_id: null,
+                minutes: 10,
+                due_date: '2027-01-20',
+                due_time: null,
+                window_ends_at: null,
+                moved: null,
+                owner: null,
+                owner_id: null,
+                needs_person_at: null,
+                remind_at: null,
+                held_reason: null,
+                gates_unmet: 0,
+                completed_at: null,
+                created_at: now,
+                updated_at: now,
+                leaves: { how: 'by_hand', standing_approval_id: null },
+              },
+            ],
+            next_cursor: null,
+          }),
+      }),
+    });
+
+    await waitFor(() => expect(drawn.api.callsOf('standing.list').length).toBeGreaterThanOrEqual(2));
+    expect(await page.findByText(/Rule changed/)).not.toBeNull();
+    expect(await page.findByText(/Post removed/)).not.toBeNull();
+    expect(await page.findByText(/Age: 365 days/)).not.toBeNull();
+    expect(await page.findByText(/Karma: 420/)).not.toBeNull();
+    expect(await page.findByText(/Scheduled/)).not.toBeNull();
+    expect(await page.findByText('Selected action')).not.toBeNull();
+    expect((await page.findByText('Open check run')).closest('a')?.getAttribute('href')).toContain(
+      checkRunId,
+    );
   });
 });

@@ -57,10 +57,39 @@ describe('a standing approval', () => {
     expect((await world.standingRow(id)).state).toBe('ended');
   });
 
-  it('is looked at for what waits, by the job that its yes queued', async () => {
+  it('re-evaluates waiting approvals inside its scope and propagates errors', async () => {
+    world.app.fakes.providers.gemini.script('reviewer.second', {
+      output: { answer: 'agree', reason: 'It is the weekly note', words: [] },
+    });
+    const version = await world.draft();
+    const asked = await world.agent.call('approval.request', world.post(version), { confirm: true });
+    const { approval } = asked as unknown as { approval: { id: string } };
+    expect(await world.row(approval.id)).toMatchObject({ state: 'pending' });
     const { id } = await world.standing();
     await worker.add('release.recheck', { org_id: world.org_id, standing_approval_id: id });
-    expect(await worker.work()).toMatchObject([{ kind: 'release.recheck', outcome: 'done' }]);
+    expect(await worker.work()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'release.recheck', outcome: 'done' }),
+        expect.objectContaining({ kind: 'release.second_reader', outcome: 'done' }),
+      ]),
+    );
+
+    await worker.add('release.recheck', { org_id: world.org_id, standing_approval_id: id });
+    await worker.add('standing.expire', { org_id: world.org_id, standing_approval_id: id });
+    const { app: db } = worker.worker.services;
+    const origTx = db.transaction.bind(db);
+    db.transaction = (() => Promise.reject(new Error('db down'))) as typeof db.transaction;
+    try {
+      const ends = await worker.work();
+      expect(ends.filter(({ kind }) => kind === 'release.recheck').map(({ outcome }) => outcome)).toEqual([
+        'tried_again',
+      ]);
+      expect(ends.filter(({ kind }) => kind === 'standing.expire').map(({ outcome }) => outcome)).toContain(
+        'failed',
+      );
+    } finally {
+      db.transaction = origTx;
+    }
   });
 });
 

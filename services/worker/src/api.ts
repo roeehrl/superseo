@@ -12,6 +12,7 @@ export {
 } from '@superseo/api';
 export { createJobs, createRates } from '@superseo/api/adapters';
 export type { ReadContext, WriteContext } from '@superseo/api/context';
+export { isPlatforms } from '@superseo/api/domain/access/audit';
 export {
   type PlaybookType,
   playbookOfLayer,
@@ -22,6 +23,7 @@ export { readWorsenedLayers } from '@superseo/api/domain/instructions/platform-w
 export { scanPairsOf } from '@superseo/api/domain/knowledge/research';
 export { isCurrent } from '@superseo/api/domain/metrics/rows';
 export { addDays, localTime } from '@superseo/api/domain/release/zone';
+export { isWithheld, rewriteKey } from '@superseo/api/domain/runs/steps';
 export { isIndexed } from '@superseo/api/domain/sources/pages';
 export {
   createDeliveries,
@@ -57,6 +59,7 @@ export {
 } from '@superseo/api/metrics';
 export {
   beginSending,
+  clearSending,
   type Desk,
   deskFor,
   expireStanding,

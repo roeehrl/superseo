@@ -147,7 +147,14 @@ describe('runs alone until', () => {
 
   it('is one line for each product on a board, and one product alone on its page', async () => {
     const { container } = await show(<RunsAloneUntil data={runs} board />);
-    expect(container.textContent).toContain('MrFix');
+    const boardText = container.textContent ?? '';
+    expect(boardText).toContain('The organization');
+    expect(boardText).toContain('MrFix');
+    expect(boardText).toContain('Pad');
+    expect(boardText).toContain('Runs alone until Tue 2 Feb');
+    expect(boardText).toContain('Runs alone until Wed 20 Jan');
+    expect(boardText).toContain('First stop: Wed 20 Jan');
+    expect(boardText).toContain('Renew it for 90 days');
     const one = await show(<RunsAloneUntil data={runs} product={pad} />);
     expect(one.container.textContent).toContain('20 Jan');
     expect(one.container.textContent).not.toContain('MrFix');
@@ -348,6 +355,48 @@ describe('the marks of a record', () => {
     expect(hrefOf('The thread')).toContain(mrfix);
     expect(page.queryByRole('link', { name: 'The other' })).toBeNull();
     expect(page.getByText('The other')).not.toBeNull();
+  });
+
+  it('maps every decision record kind, requiring product key only for product-scoped screens', async () => {
+    const id = fixedId('decision', 'target');
+    await show(
+      <>
+        <RecordLink kind="plan_item" id={id} product="mrfix">
+          {'Plan item'}
+        </RecordLink>
+        <RecordLink kind="plan_item" id={id}>
+          {'Plan item no product'}
+        </RecordLink>
+        <RecordLink kind="campaign" id={id} product="mrfix">
+          {'Campaign'}
+        </RecordLink>
+        <RecordLink kind="audience" id={id} product="mrfix">
+          {'Audience'}
+        </RecordLink>
+        <RecordLink kind="product_profile" id={id} product="mrfix">
+          {'Product profile'}
+        </RecordLink>
+        <RecordLink kind="prompt_set" id={id} product="mrfix">
+          {'Prompt set'}
+        </RecordLink>
+        <RecordLink kind="revision" id={id}>
+          {'Revision'}
+        </RecordLink>
+        <RecordLink kind="org_lesson" id={id}>
+          {'Org lesson'}
+        </RecordLink>
+      </>,
+    );
+    const hrefOf = (name: string) => page.getByRole('link', { name }).getAttribute('href');
+    expect(hrefOf('Plan item')).toBe(`/p/mrfix/plan/${id}`);
+    expect(page.queryByRole('link', { name: 'Plan item no product' })).toBeNull();
+    expect(page.getByText('Plan item no product')).not.toBeNull();
+    expect(hrefOf('Campaign')).toBe(`/p/mrfix/campaigns/${id}`);
+    expect(hrefOf('Audience')).toBe('/p/mrfix/profile');
+    expect(hrefOf('Product profile')).toBe('/p/mrfix/profile');
+    expect(hrefOf('Prompt set')).toBe('/p/mrfix/answers');
+    expect(hrefOf('Revision')).toBe(`/revisions/${id}`);
+    expect(hrefOf('Org lesson')).toBe(`/lessons/${id}`);
   });
 
   it('show the way of a run from its own steps', async () => {

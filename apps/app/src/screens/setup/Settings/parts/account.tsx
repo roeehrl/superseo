@@ -1,6 +1,6 @@
 /** My profile and active sign-in sessions. Chapter 18b section 3.4. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { usePerson } from '@superseo/screens/session';
 import { Card, Col, Cols, Field, Input, Row, Stack, Tag, Text } from '@superseo/ui';
 import { useState } from 'react';
@@ -16,29 +16,31 @@ const sessionKindWords = {
 
 export function AccountSection() {
   const { t, format } = useWords();
+  const { session } = useEngine();
   const { person } = usePerson();
-  const sessions = useRead('member.session_list', {}, { events: [] });
+  const sessions = useRead('member.session_list', {}, { events: ['member.*'] });
+  // Leave locale and time_zone undefined until edited so saving only name never wipes saved preferences to null.
   const profileForm = useForm('member.profile_update', {
     initial: {
       name: person.name,
-      locale: null as string | null,
-      time_zone: null as string | null,
+      locale: undefined as string | null | undefined,
+      time_zone: undefined as string | null | undefined,
     },
     source: {
       name: person.name,
-      locale: null as string | null,
-      time_zone: null as string | null,
     },
   });
   const [endedNote, setEndedNote] = useState<string | undefined>(undefined);
   const endSession = useAct('member.session_end', {
     refresh: ['member.session_list'],
     onDone: (data) => {
-      setEndedNote(
-        data.was_current
-          ? t('settings.sessions.ended_current')
-          : t('settings.sessions.ended', { device: data.device_name }),
-      );
+      if (data.was_current) {
+        const message = t('settings.sessions.ended_current');
+        setEndedNote(message);
+        void session.ended(message);
+        return;
+      }
+      setEndedNote(t('settings.sessions.ended', { device: data.device_name }));
     },
   });
 

@@ -1,14 +1,11 @@
 /** Main path end-to-end flow for Placements, Leads, and LeadDetail against the real API and sample world. */
-import { sampleIds } from '@superseo/testing/world/sample';
-import { endsWell, expect, test } from './support/index.ts';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
+import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });
 
-test('opens Placements, Leads, and LeadDetail with sample records', async ({ page, platform }) => {
-  await platform.signIn('dana');
-
-  // Placements: list + open one placement drawer
-  await page.goto('/placements');
+test('opens Placements, Leads, and LeadDetail with sample records', async ({ open, platform }) => {
+  const page = await open(people.dana, { at: '/placements' });
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('table', { name: 'Placements' })).toBeVisible();
 
@@ -39,5 +36,5 @@ test('opens Placements, Leads, and LeadDetail with sample records', async ({ pag
   await expect(page.getByText('Note saved.')).toBeVisible();
   await expect(page.getByText('Confirmed demo agenda from e2e.')).toBeVisible();
 
-  await endsWell(platform);
+  await endsWell(platform, { operations: [], events: [], tasks: [], secrets: [] });
 });

@@ -1,5 +1,6 @@
 /** Builds an export under the organization's own key in file storage. Chapter 19 section 24. */
 import { z } from 'zod';
+import { isPlatforms } from '../api.ts';
 import { defineJob, GiveUpError } from '../define.ts';
 import { buildExport, type ReadPage } from '../export/build.ts';
 import { failFile, placeOf, storeFile } from '../export/file.ts';
@@ -31,7 +32,8 @@ export default defineJob({
         : (work) => ctx.app.transaction({ kind: 'job', app: 'app', orgId }, work, { readOnly: true });
     const shows = orgId === null ? () => true : await read((trx) => readLevel(trx, orgId));
     const about = { orgId, contentType: file.content_type, now: ctx.now, shows };
-    await storeFile(ctx, inPlace, file, await buildExport(read, holds.data, about));
+    const request = orgId === null ? { ...holds.data, only: isPlatforms } : holds.data;
+    await storeFile(ctx, inPlace, file, await buildExport(read, request, about));
   },
   async gaveUp(ctx, { org_id, file_id }, error) {
     const reason =

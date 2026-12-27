@@ -33,21 +33,25 @@ self.addEventListener('push', (event) => {
 /** An address of ours, or the start of the app: a notice opens no other site. */
 const inside = (url) => {
   const { origin } = self.location;
-  return URL.canParse(url, origin) && new URL(url, origin).origin === origin
-    ? new URL(url, origin).href
-    : `${origin}/`;
+  if (typeof url !== 'string' || url === '') return `${origin}/`;
+  try {
+    const parsed = new URL(url, origin);
+    return parsed.origin === origin ? parsed.href : `${origin}/`;
+  } catch {
+    return `${origin}/`;
+  }
 };
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = inside(event.notification.data?.url ?? '');
+  const url = inside(event.notification.data?.url);
   const open = async () => {
     const pages = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const page = pages.find((one) => one.focused) ?? pages[0];
     if (page === undefined) return self.clients.openWindow(url);
     // The page goes there itself: a reload would lose what a person has typed.
     page.postMessage({ type: 'open', url });
-    return page.focus();
+    return page.focus().catch(() => self.clients.openWindow(url));
   };
   event.waitUntil(open());
 });

@@ -23,6 +23,7 @@ import {
 } from './api.ts';
 import type { WorkerConfig } from './config.ts';
 import { checkLeaving } from './gate.ts';
+import type { FileStoreCounter } from './health/external.ts';
 import type { HeartbeatChecker } from './health/heartbeat.ts';
 import type { Queue } from './queue/queue.ts';
 import type { RouteCaller } from './routes.ts';
@@ -53,6 +54,7 @@ export interface WorkerParts {
   /** Posts to an outside address that an organization gave: public addresses only. */
   readonly sender: WebhookSender;
   readonly heartbeat: HeartbeatChecker;
+  readonly fileStore?: FileStoreCounter | undefined;
 }
 
 export interface Services extends WorkerParts {

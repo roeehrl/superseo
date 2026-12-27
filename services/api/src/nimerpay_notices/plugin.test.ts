@@ -10,7 +10,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vi
 import { billingChangeSchema, billingStateSchema } from '../domain/controls/billing-shapes.ts';
 import { asJob } from '../domain/machines/call.ts';
 import { loadPlugins } from '../wiring/load.ts';
-import plugin from './plugin.ts';
+import plugin, { clearPlatformAppCache } from './plugin.ts';
 
 const apiKey = 'np_test_plugin_key';
 // Built from bytes so static secret scanners do not mistake the test fixture for a leaked key.
@@ -139,7 +139,7 @@ function stateData(more: Record<string, unknown> = {}) {
   };
 }
 
-async function postNotice(body: string, headers: Record<string, string>) {
+async function postNotice(body: string, headers: Record<string, string | string[]>) {
   return app.main.http.inject({
     method: 'POST',
     url: '/hooks/nimerpay',
@@ -208,6 +208,7 @@ beforeEach(async () => {
   orgId = org.id;
   outsideCalls = 0;
   clearJobs();
+  clearPlatformAppCache();
   await setPlatformCredential({ api_key: apiKey, webhook_secret: webhookSecret }, true);
 });
 
@@ -449,4 +450,120 @@ test('a rolled-back transaction releases the claimed event id', async () => {
 test('is discovered automatically on the main server and answers 503 without a secret', async () => {
   const plugins = await loadPlugins('main');
   expect(plugins.map(({ file }) => file)).toContain('nimerpay_notices/plugin.ts');
+});
+
+test('rejects missing/invalid/stale webhook headers before hitting DB or decrypting secrets', async () => {
+  const openSpy = vi.spyOn(app.main.api.ports.secrets, 'openPlatformApp');
+  const body = eventBody('evt_preflight', 'webhook.test', {});
+  expect((await postNotice(body, { 'content-type': 'application/json' })).statusCode).toBe(400);
+  expect(
+    (
+      await postNotice(body, {
+        'content-type': 'application/json',
+        'webhook-id': 'evt_preflight',
+        'webhook-timestamp': 'not-a-number',
+        'webhook-signature': 'v1,abc',
+      })
+    ).statusCode,
+  ).toBe(400);
+  expect(
+    (await postNotice(body, signedHeaders('evt_preflight', body, { timestamp: signedAt - 301 }))).statusCode,
+  ).toBe(400);
+  expect(openSpy).not.toHaveBeenCalled();
+  openSpy.mockRestore();
+});
+
+test('joins multi-value string[] webhook headers instead of dropping them', async () => {
+  const body = eventBody('evt_multi_hdr', 'webhook.test', {});
+  const validSig = signWebhook(webhookSecret, 'evt_multi_hdr', signedAt, body);
+  const res = await postNotice(body, {
+    'content-type': 'application/json',
+    'webhook-id': 'evt_multi_hdr',
+    'webhook-timestamp': String(signedAt),
+    'webhook-signature': ['v1,invalid', validSig],
+  });
+  expect(res.statusCode).toBe(204);
+});
+
+test('rejects events whose product does not match billing.catalogue.product', async () => {
+  await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+    trx
+      .insertInto('platform_settings')
+      .values({
+        key: 'billing.catalogue',
+        value: json({
+          environment: 'sandbox',
+          product: 'superseo',
+          version: 1,
+          read_at: signedIso,
+          cancel_url: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo',
+          plans: [],
+        }),
+        changed_by: null,
+        changed_at: app.clock.now(),
+      })
+      .onConflict((conflict) =>
+        conflict.column('key').doUpdateSet({
+          value: json({
+            environment: 'sandbox',
+            product: 'superseo',
+            version: 1,
+            read_at: signedIso,
+            cancel_url: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo',
+            plans: [],
+          }),
+        }),
+      )
+      .execute(),
+  );
+  clearPlatformAppCache();
+  const wrongProduct = JSON.stringify({
+    id: 'evt_wrong_prod',
+    type: 'webhook.test',
+    timestamp: signedIso,
+    environment: 'sandbox',
+    product: 'other-product',
+    data: { product: 'other-product' },
+  });
+  expect((await postNotice(wrongProduct, signedHeaders('evt_wrong_prod', wrongProduct))).statusCode).toBe(
+    400,
+  );
+  await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+    trx.deleteFrom('platform_settings').where('key', '=', 'billing.catalogue').execute(),
+  );
+});
+
+test('enqueues billing.forget and logs an error on unknown_org billable events', async () => {
+  const errSpy = vi.spyOn(app.main.api.log, 'error');
+  const unknownOrgId = '018f3c1e-0000-7000-8000-000000000888';
+  const body = eventBody('evt_orphan_1', 'customer.state_changed', {
+    ...stateData(),
+    external_id: unknownOrgId,
+  });
+  expect((await postNotice(body, signedHeaders('evt_orphan_1', body))).statusCode).toBe(204);
+  expect(jobsOf('billing.forget')).toMatchObject([
+    { payload: { organization_id: unknownOrgId }, key: `billing.forget:${unknownOrgId}` },
+  ]);
+  expect(errSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ alert: 'orphan_customer_billing', organization_id: unknownOrgId }),
+    expect.stringContaining('billing.forget'),
+  );
+  errSpy.mockRestore();
+});
+
+test('logs an error when refund.succeeded arrives for an active non-cancelling subscription', async () => {
+  const start = eventBody('evt_ref_alert_start', 'customer.state_changed', stateData({ version: 1 }));
+  expect((await postNotice(start, signedHeaders('evt_ref_alert_start', start))).statusCode).toBe(204);
+  const errSpy = vi.spyOn(app.main.api.log, 'error');
+  const refund = eventBody('evt_ref_alert', 'refund.succeeded', {
+    payment_id: 'pay_ref_1',
+    refund_amount_minor: 1900,
+    external_id: orgId,
+  });
+  expect((await postNotice(refund, signedHeaders('evt_ref_alert', refund))).statusCode).toBe(204);
+  expect(errSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ alert: 'refund_on_active_subscription', org_id: orgId }),
+    expect.stringContaining('standing plan grant stays active'),
+  );
+  errSpy.mockRestore();
 });

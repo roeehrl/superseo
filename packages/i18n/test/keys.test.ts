@@ -74,7 +74,7 @@ const families: Readonly<Record<string, readonly string[]>> = {
   mark: ['pointer', 'outline', 'circle', 'highlight', 'underline', 'arrow', 'note', 'step', 'stroke'],
   // A number that is not there, and the windows that figures are for (18a sections 4 and 5).
   gap: ['not_connected', 'not_reported', 'not_in_yet', 'under'],
-  window: ['28d', 'prev', '6w', 'dates', 'between'],
+  window: ['28d', 'prev', '6w', '12w', 'dates', 'between'],
   state: machines.flatMap((machine) => machine.states.map((state) => `${machineName(machine)}.${state.key}`)),
 };
 const noticeKeys = [...noticeRules, ...unnamedNotices].flatMap((rule) => Object.values(rule.wording));

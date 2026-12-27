@@ -1,12 +1,14 @@
 /** Quiet hours, time zone, daily digest, and weekly review day. Chapter 18b section 3.6. */
 import { ActButton, Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Card, Checkbox, Cols, Field, Input, Link, Row, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 
 const { useRead, useAct, useGo } = screenHooks('Notifications');
 
 type Weekday = DataOf<'main', 'notification.schedule_get'>['review_day'];
+
+const timeOfDayPattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 const weekdays: readonly Weekday[] = [
   'monday',
@@ -30,7 +32,7 @@ const dayWords = {
 export function ScheduleSection() {
   const { t, format } = useWords();
   const go = useGo();
-  const read = useRead('notification.schedule_get', {}, { events: [] });
+  const read = useRead('notification.schedule_get', {}, { events: ['notification.*'] });
   const saveAct = useAct('notification.schedule_set', {
     refresh: ['notification.schedule_get'],
     onDone: () => {
@@ -52,6 +54,16 @@ export function ScheduleSection() {
   const [digestAt, setDigestAt] = useState<string | null>(null);
   const [reviewDay, setReviewDay] = useState<Weekday | null>(null);
 
+  const isDirty =
+    quietOn !== null ||
+    quietFrom !== null ||
+    quietUntil !== null ||
+    zoneDraft !== null ||
+    digestOn !== null ||
+    digestAt !== null ||
+    reviewDay !== null;
+  useHold('dirty', isDirty);
+
   return (
     <Card level={2} title={t('notifications.schedule.title')} anchor="schedule">
       <Reading read={read}>
@@ -64,14 +76,22 @@ export function ScheduleSection() {
           const digestVal = digestAt ?? data.digest_at;
           const dayVal = reviewDay ?? data.review_day;
 
-          const isDirty =
-            quietOn !== null ||
-            quietFrom !== null ||
-            quietUntil !== null ||
-            zoneDraft !== null ||
-            digestOn !== null ||
-            digestAt !== null ||
-            reviewDay !== null;
+          const fromValid = !isQuiet || timeOfDayPattern.test(fromVal.trim());
+          const untilValid = !isQuiet || timeOfDayPattern.test(untilVal.trim());
+          const digestValid = !isDigest || digestVal.trim() === '' || timeOfDayPattern.test(digestVal.trim());
+          const hasError = !fromValid || !untilValid || !digestValid;
+          const quietChanged = quietOn !== null || quietFrom !== null || quietUntil !== null;
+
+          // Only send fields the user actually edited so inherited time_zone/digest_at stay inherited.
+          const input = {
+            ...(quietChanged
+              ? { quiet_hours: isQuiet ? { from: fromVal.trim(), until: untilVal.trim() } : null }
+              : {}),
+            ...(zoneDraft === null ? {} : { time_zone: zoneDraft.trim() === '' ? null : zoneDraft.trim() }),
+            ...(digestOn === null ? {} : { digest_on: isDigest }),
+            ...(digestAt === null ? {} : { digest_at: digestAt.trim() === '' ? null : digestAt.trim() }),
+            ...(reviewDay === null ? {} : { review_day: dayVal }),
+          };
 
           return (
             <Stack gap={16}>
@@ -85,7 +105,10 @@ export function ScheduleSection() {
                   />
                   {isQuiet ? (
                     <Row gap={8}>
-                      <Field label={t('notifications.schedule.quiet_from')}>
+                      <Field
+                        label={t('notifications.schedule.quiet_from')}
+                        error={fromValid ? undefined : t('notifications.schedule.time_invalid')}
+                      >
                         <Input
                           value={fromVal}
                           onChange={setQuietFrom}
@@ -93,7 +116,10 @@ export function ScheduleSection() {
                           maxLength={5}
                         />
                       </Field>
-                      <Field label={t('notifications.schedule.quiet_until')}>
+                      <Field
+                        label={t('notifications.schedule.quiet_until')}
+                        error={untilValid ? undefined : t('notifications.schedule.time_invalid')}
+                      >
                         <Input
                           value={untilVal}
                           onChange={setQuietUntil}
@@ -115,10 +141,14 @@ export function ScheduleSection() {
                     onChange={(next) => setDigestOn(next)}
                     anchor="schedule-digest-on"
                   />
-                  <Field label={t('notifications.schedule.digest_at')}>
+                  <Field
+                    label={t('notifications.schedule.digest_at')}
+                    error={digestValid ? undefined : t('notifications.schedule.time_invalid')}
+                  >
                     <Input
                       value={digestVal}
                       onChange={setDigestAt}
+                      disabled={!isDigest}
                       anchor="schedule-digest-at"
                       maxLength={5}
                     />
@@ -175,18 +205,12 @@ export function ScheduleSection() {
               <Row>
                 <ActButton
                   act={saveAct}
-                  input={{
-                    quiet_hours: isQuiet ? { from: fromVal, until: untilVal } : null,
-                    time_zone: zoneVal.trim() === '' ? null : zoneVal.trim(),
-                    digest_on: isDigest,
-                    digest_at: digestVal.trim() === '' ? null : digestVal.trim(),
-                    review_day: dayVal,
-                  }}
+                  input={input}
                   label={t('notifications.schedule.save')}
                   kind="ink"
                   size="small"
                   anchor="schedule-save"
-                  disabled={!isDirty}
+                  disabled={!isDirty || hasError}
                   done={t('notifications.schedule.saved')}
                 />
               </Row>

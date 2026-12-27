@@ -84,6 +84,7 @@ export function whenOf(
   unknownZones: readonly string[] = [],
 ): When {
   const turn = around(now, zone, 6 * 60);
+  const orchestrator = around(now, zone, 5 * 60);
   return {
     orgId,
     now,
@@ -93,7 +94,8 @@ export function whenOf(
     today: localTime(now, zone).date,
     turn: turn.last,
     nextTurn: turn.next,
-    nextOrchestratorTurn: around(now, zone, 5 * 60).next,
+    orchestratorTurn: orchestrator.last,
+    nextOrchestratorTurn: orchestrator.next,
     night: around(now, zone, 2 * 60).last,
     midnight: around(now, zone, 0).last,
   };

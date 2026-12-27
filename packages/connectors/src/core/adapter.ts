@@ -12,7 +12,6 @@ import {
 } from '@superseo/api-contract/manifest/providers';
 import type { Clock, IdSource } from '@superseo/api-contract/primitives';
 import type { z } from 'zod';
-import { withFormerNames } from './former-names.ts';
 import type { FailedAnswer, Http, OutgoingRequest, ReadError } from './http.ts';
 import type { ProviderLimit } from './pace.ts';
 import type { AppQuota, PlatformApp } from './platform-app.ts';
@@ -357,7 +356,7 @@ export function connectorProblems(connector: Connector): string[] {
 export function defineConnector<const Made extends Connector>(connector: Made): Made {
   const [problem] = connectorProblems(connector);
   if (problem !== undefined) throw new Error(`The connector ${connector.provider}: ${problem}`);
-  return withFormerNames(connector);
+  return connector;
 }
 
 export const manifestEntry = (connector: Pick<Connector, 'provider'>): ReturnType<typeof providerEntry> => {

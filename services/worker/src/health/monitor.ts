@@ -4,9 +4,20 @@ import type { Clock } from '@superseo/api-contract/primitives';
 import type { Database } from '@superseo/db';
 import type { Redis } from 'ioredis';
 import type pg from 'pg';
-import type { Dispatcher } from '../api.ts';
+import type { Dispatcher, HardSwitches } from '../api.ts';
 import type { JobClass, Queue, Waiting } from '../queue/queue.ts';
 import { readState } from '../schedule/state.ts';
+import { type AutonomyNumbers, readAutonomyNumbers, renderAutonomy } from './autonomy.ts';
+import { type BrowserNumbers, readBrowserNumbers, renderBrowser } from './browser.ts';
+import { type CommsNumbers, type CommsTracker, readCommsNumbers, renderComms } from './comms.ts';
+import {
+  type ExternalNumbers,
+  type FileStoreCounter,
+  type FileStoreCounts,
+  readExternalNumbers,
+  renderExternal,
+} from './external.ts';
+import { type ModelNumbers, readModelNumbers, renderModels } from './models.ts';
 import { type NoticeNumbers, readNoticeNumbers, renderNotices } from './notices.ts';
 
 export interface Numbers {
@@ -22,6 +33,11 @@ export interface Numbers {
   readonly partitions_missing: readonly string[];
   /** The notifier's, for each organization. */
   readonly notices: readonly NoticeNumbers[];
+  readonly comms: CommsNumbers;
+  readonly autonomy: AutonomyNumbers;
+  readonly browser: BrowserNumbers;
+  readonly models: ModelNumbers;
+  readonly external: ExternalNumbers;
 }
 
 export interface Monitor {
@@ -40,10 +56,13 @@ export interface MonitorParts {
   readonly queue: Queue;
   readonly dispatcher: Dispatcher;
   readonly kinds: readonly JobKind[];
+  readonly hard?: HardSwitches | undefined;
+  readonly comms?: CommsTracker | undefined;
+  readonly fileStore?: FileStoreCounter | undefined;
 }
 
 export function createMonitor(parts: MonitorParts): Monitor {
-  const { pool, app, admin, system, redis, clock, queue, dispatcher, kinds } = parts;
+  const { pool, app, admin, system, redis, clock, queue, dispatcher, kinds, hard, comms, fileStore } = parts;
   const answers = (work: Promise<unknown>) =>
     work.then(
       () => true,
@@ -56,7 +75,20 @@ export function createMonitor(parts: MonitorParts): Monitor {
     },
     async numbers() {
       const now = clock.now();
-      const [waiting, lag, state, failed, acked, missing, notices] = await Promise.all([
+      const [
+        waiting,
+        lag,
+        state,
+        failed,
+        acked,
+        missing,
+        notices,
+        mail,
+        autonomy,
+        browser,
+        models,
+        external,
+      ] = await Promise.all([
         queue.waiting(now, kinds),
         dispatcher.lagMs(),
         readState(admin),
@@ -68,6 +100,11 @@ export function createMonitor(parts: MonitorParts): Monitor {
         ),
         missingPartitions(pool, now),
         readNoticeNumbers({ app, system }, now),
+        readCommsNumbers(admin, now, comms),
+        readAutonomyNumbers({ app, admin, system, hard }, now),
+        readBrowserNumbers({ app, admin, system }, now),
+        readModelNumbers({ app, admin, system }, now),
+        readExternalNumbers({ pool, app, admin, system, fileStore }, now),
       ]);
       const seen = new Set(acked.map(({ job_id }) => Number(job_id)));
       return {
@@ -78,6 +115,11 @@ export function createMonitor(parts: MonitorParts): Monitor {
         failed_last_hour: failed.filter(({ at }) => at.getTime() > now.getTime() - 3_600_000).length,
         partitions_missing: missing,
         notices,
+        comms: mail,
+        autonomy,
+        browser,
+        models,
+        external,
       };
     },
   };
@@ -95,11 +137,28 @@ async function missingPartitions(pool: pg.Pool, now: Date): Promise<string[]> {
   return rows.map(({ name }) => name);
 }
 
+export interface RenderOptions {
+  readonly hard?: HardSwitches | undefined;
+  readonly fileStore?: FileStoreCounts | undefined;
+}
+
 /** As the metrics store reads them: the text format of Prometheus. */
-export function renderNumbers(numbers: Numbers, now: Date, release: string): string {
+export function renderNumbers(numbers: Numbers, now: Date, release: string, options?: RenderOptions): string {
   const lines: string[] = [];
-  const gauge = (name: string, help: string, values: readonly [labels: string, value: number][]) => {
+  const gauge = (
+    name: string,
+    help: string,
+    values: readonly (readonly [labels: string, value: number])[],
+  ) => {
     lines.push(`# HELP superseo_worker_${name} ${help}`, `# TYPE superseo_worker_${name} gauge`);
+    for (const [labels, value] of values) lines.push(`superseo_worker_${name}${labels} ${value}`);
+  };
+  const counter = (
+    name: string,
+    help: string,
+    values: readonly (readonly [labels: string, value: number])[],
+  ) => {
+    lines.push(`# HELP superseo_worker_${name} ${help}`, `# TYPE superseo_worker_${name} counter`);
     for (const [labels, value] of values) lines.push(`superseo_worker_${name}${labels} ${value}`);
   };
   const byClass = (value: (row: Waiting) => number) =>
@@ -138,5 +197,10 @@ export function renderNumbers(numbers: Numbers, now: Date, release: string): str
     ['', numbers.partitions_missing.length],
   ]);
   renderNotices(gauge, numbers.notices);
+  renderComms(gauge, numbers.comms);
+  renderAutonomy(gauge, numbers.autonomy, options?.hard);
+  renderBrowser(gauge, numbers.browser);
+  renderModels(gauge, numbers.models);
+  renderExternal(gauge, counter, numbers.external, options?.fileStore);
   return `${lines.join('\n')}\n`;
 }

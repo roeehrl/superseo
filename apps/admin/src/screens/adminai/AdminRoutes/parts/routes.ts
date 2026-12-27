@@ -1,4 +1,5 @@
 /** Shared types, label tables, and helpers for AdminRoutes. Chapter 18b section 5.9. */
+import { type ModelProviderKey, modelProviders } from '@superseo/api-contract/manifest/providers';
 import type { DataOf } from '@superseo/screens/define';
 import type { State } from '@superseo/ui';
 
@@ -112,17 +113,25 @@ export const changeWords = {
 } as const satisfies Record<RouteHistoryItem['changes'][number]['what'], string>;
 
 export const errorKinds = [
-  ['rate_limited', 'adminRoutes.errors.rate_limited'],
-  ['overloaded', 'adminRoutes.errors.overloaded'],
-  ['timeout', 'adminRoutes.errors.timeout'],
-  ['refused', 'adminRoutes.errors.refused'],
-  ['too_long', 'adminRoutes.errors.too_long'],
-  ['invalid_output', 'adminRoutes.errors.invalid_output'],
-  ['bad_request', 'adminRoutes.errors.bad_request'],
-  ['auth', 'adminRoutes.errors.auth'],
+  ['rate_limited', 'adminRoutes.error_label.rate_limited', 'adminRoutes.errors.rate_limited'],
+  ['overloaded', 'adminRoutes.error_label.overloaded', 'adminRoutes.errors.overloaded'],
+  ['timeout', 'adminRoutes.error_label.timeout', 'adminRoutes.errors.timeout'],
+  ['refused', 'adminRoutes.error_label.refused', 'adminRoutes.errors.refused'],
+  ['too_long', 'adminRoutes.error_label.too_long', 'adminRoutes.errors.too_long'],
+  ['invalid_output', 'adminRoutes.error_label.invalid_output', 'adminRoutes.errors.invalid_output'],
+  ['bad_request', 'adminRoutes.error_label.bad_request', 'adminRoutes.errors.bad_request'],
+  ['auth', 'adminRoutes.error_label.auth', 'adminRoutes.errors.auth'],
 ] as const;
 
-export const knownProviders = ['anthropic', 'gemini'] as const;
+export const knownProviderKeys = new Set<string>(modelProviders.map((p) => p.key));
+export const knownProviders = modelProviders;
+export const isKnownProvider = (provider: string): provider is ModelProviderKey =>
+  knownProviderKeys.has(provider);
+export const providerDisplayName = (provider: string, serverName?: string): string => {
+  if (serverName !== undefined && serverName !== '') return serverName;
+  const entry = modelProviders.find((p) => p.key === provider);
+  return entry?.name ?? provider;
+};
 export const knownTiers = ['most_capable', 'balanced', 'fast', 'embedding'] as const;
 
 export function formatDeadline(ms: number): { value: number; unit: 's' | 'ms' } {

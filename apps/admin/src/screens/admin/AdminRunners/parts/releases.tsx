@@ -4,6 +4,7 @@ import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Col,
   Empty,
@@ -17,30 +18,47 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { refreshReleases, standingWords } from './runners.ts';
+import { channelWords, refreshReleases, standingWords } from './runners.ts';
 
 const { useReadPages, useAct, useForm } = screenHooks('AdminRunners');
 
-function parseImages(raw: string): Record<string, string> {
-  const out: Record<string, string> = {};
+const imageNamePattern = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const digestPattern = /^sha256:[0-9a-f]{64}$/;
+
+function parseImages(raw: string): { images: Record<string, string>; badLine: string | null } {
+  const images: Record<string, string> = {};
   for (const line of raw.split('\n')) {
     const trimmed = line.trim();
     if (!trimmed) continue;
     const eq = trimmed.indexOf('=');
-    if (eq > 0) out[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+    if (eq <= 0) return { images, badLine: trimmed };
+    const name = trimmed.slice(0, eq).trim();
+    const digest = trimmed.slice(eq + 1).trim();
+    if (!imageNamePattern.test(name) || !digestPattern.test(digest)) {
+      return { images, badLine: trimmed };
+    }
+    images[name] = digest;
   }
-  return out;
+  return { images, badLine: null };
 }
 
 function PublishModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useWords();
   const { words } = useEngine();
   const [imagesText, setImagesText] = useState('');
+  const [hasNewKey, setHasNewKey] = useState(false);
+  const [newPublicKey, setNewPublicKey] = useState('');
+  const [signedByKeyId, setSignedByKeyId] = useState('');
+  const [signedBySig, setSignedBySig] = useState('');
   const form = useForm('release.runner_publish', {
     initial: { channel: 'early' as const, notes: '' },
     refresh: refreshReleases,
     onDone: () => {
       setImagesText('');
+      setHasNewKey(false);
+      setNewPublicKey('');
+      setSignedByKeyId('');
+      setSignedBySig('');
       onClose();
     },
   });
@@ -49,16 +67,37 @@ function PublishModal({ open, onClose }: { open: boolean; onClose: () => void })
   const commit = form.field('commit_sha');
   const signature = form.field('signature');
   const keyId = form.field('signing_key_id');
+  const newKey = form.field('new_key');
   const notes = form.field('notes');
   const images = form.field('images');
 
-  const parsedImages = parseImages(imagesText);
+  const syncNewKey = (enabled: boolean, pub: string, byKey: string, bySig: string) => {
+    if (!enabled) {
+      newKey.onChange(undefined);
+      return;
+    }
+    const pubTrim = pub.trim();
+    const byKeyTrim = byKey.trim();
+    const bySigTrim = bySig.trim();
+    newKey.onChange({
+      public_key: pubTrim,
+      ...(byKeyTrim && bySigTrim ? { signed_by: { signing_key_id: byKeyTrim, signature: bySigTrim } } : {}),
+    });
+  };
+
+  const { images: parsedImages, badLine } = parseImages(imagesText);
+  const imagesError =
+    badLine !== null ? t('adminRunners.releases.field_images_bad', { line: badLine }) : images.error;
+  const newKeyIncomplete =
+    hasNewKey && (!newPublicKey.trim() || Boolean(signedByKeyId.trim()) !== Boolean(signedBySig.trim()));
   const incomplete =
     !version.value?.trim() ||
     !commit.value?.trim() ||
+    badLine !== null ||
     Object.keys(parsedImages).length === 0 ||
     !signature.value?.trim() ||
-    !keyId.value?.trim();
+    !keyId.value?.trim() ||
+    newKeyIncomplete;
 
   return (
     <Modal
@@ -93,12 +132,12 @@ function PublishModal({ open, onClose }: { open: boolean; onClose: () => void })
         <Field label={t('adminRunners.releases.field_commit')} error={commit.error}>
           <Input value={commit.value ?? ''} onChange={commit.onChange} mono anchor="publish-commit" />
         </Field>
-        <Field label={t('adminRunners.releases.field_images')} error={images.error}>
+        <Field label={t('adminRunners.releases.field_images')} error={imagesError}>
           <Textarea
             value={imagesText}
             onChange={(text) => {
               setImagesText(text);
-              images.onChange(parseImages(text));
+              images.onChange(parseImages(text).images);
             }}
             rows={2}
             mono
@@ -116,6 +155,52 @@ function PublishModal({ open, onClose }: { open: boolean; onClose: () => void })
         <Field label={t('adminRunners.releases.field_key_id')} error={keyId.error}>
           <Input value={keyId.value ?? ''} onChange={keyId.onChange} mono anchor="publish-key-id" />
         </Field>
+        <Checkbox
+          label={t('adminRunners.releases.field_new_key_toggle')}
+          checked={hasNewKey}
+          onChange={(checked) => {
+            setHasNewKey(checked);
+            syncNewKey(checked, newPublicKey, signedByKeyId, signedBySig);
+          }}
+          anchor="publish-new-key-toggle"
+        />
+        {hasNewKey ? (
+          <Col gap={12}>
+            <Field label={t('adminRunners.releases.field_new_public_key')} error={newKey.error}>
+              <Input
+                value={newPublicKey}
+                onChange={(v) => {
+                  setNewPublicKey(v);
+                  syncNewKey(true, v, signedByKeyId, signedBySig);
+                }}
+                mono
+                anchor="publish-new-public-key"
+              />
+            </Field>
+            <Field label={t('adminRunners.releases.field_signed_by_key')}>
+              <Input
+                value={signedByKeyId}
+                onChange={(v) => {
+                  setSignedByKeyId(v);
+                  syncNewKey(true, newPublicKey, v, signedBySig);
+                }}
+                mono
+                anchor="publish-signed-by-key"
+              />
+            </Field>
+            <Field label={t('adminRunners.releases.field_signed_by_sig')}>
+              <Input
+                value={signedBySig}
+                onChange={(v) => {
+                  setSignedBySig(v);
+                  syncNewKey(true, newPublicKey, signedByKeyId, v);
+                }}
+                mono
+                anchor="publish-signed-by-sig"
+              />
+            </Field>
+          </Col>
+        ) : null}
         <Field label={t('adminRunners.releases.field_notes')} error={notes.error}>
           <Input value={notes.value ?? ''} onChange={notes.onChange} anchor="publish-notes" />
         </Field>
@@ -182,7 +267,11 @@ export function ReleasesCard() {
                 {
                   key: 'channel',
                   head: t('adminRunners.releases.channel'),
-                  cell: ({ runner }) => <Chip>{runner?.channel ?? '—'}</Chip>,
+                  cell: ({ runner }) => {
+                    if (runner === null) return <Chip>{'—'}</Chip>;
+                    const key = runner.channel as keyof typeof channelWords;
+                    return <Chip>{key in channelWords ? t(channelWords[key]) : runner.channel}</Chip>;
+                  },
                 },
                 {
                   key: 'runners',

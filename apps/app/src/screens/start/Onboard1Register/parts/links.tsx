@@ -1,5 +1,6 @@
 /** Links checker and registered-product source editor for Onboard1Register (18a §7.2, §14 row 26). */
-import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import type { Refusal } from '@superseo/api-contract/primitives';
+import { ActAnswer, ActButton, ListReading, Reading, RefusalNote } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
   Button,
@@ -64,24 +65,24 @@ export function splitLinks(raw: string): string[] {
 
 export function DraftLinksCard({
   name,
-  nameError,
   onNameChange,
   draftInput,
   onDraftInputChange,
   links,
   checking,
   checkError,
+  checkRefusal,
   onAddLinks,
   onRemoveLink,
 }: {
   name: string;
-  nameError: string | undefined;
   onNameChange: (next: string) => void;
   draftInput: string;
   onDraftInputChange: (next: string) => void;
   links: readonly CheckedLink[];
   checking: boolean;
   checkError: string | undefined;
+  checkRefusal: Refusal | null;
   onAddLinks: (raw: string) => void;
   onRemoveLink: (index: number) => void;
 }) {
@@ -110,11 +111,7 @@ export function DraftLinksCard({
     >
       <Stack gap={0}>
         <Col gap={16} pad={16}>
-          <Field
-            label={t('onboard1Register.field.name')}
-            hint={t('onboard1Register.field.name_hint')}
-            error={nameError}
-          >
+          <Field label={t('onboard1Register.field.name')} hint={t('onboard1Register.field.name_hint')}>
             <Input
               anchor="field-name"
               value={name}
@@ -155,6 +152,7 @@ export function DraftLinksCard({
           <Text size="tiny" tone="faint">
             {t('onboard1Register.links.also_read')}
           </Text>
+          {checkRefusal !== null ? <RefusalNote refusal={checkRefusal} /> : null}
         </Col>
         {links.length === 0 ? (
           <Col pad={16}>
@@ -219,6 +217,8 @@ export function DraftLinksCard({
 export function RegisteredSourcesCard({ productId }: { productId: string }) {
   const { t } = useWords();
   const [url, setUrl] = useState('');
+  const [lastAddedName, setLastAddedName] = useState('');
+  const [lastRemovedName, setLastRemovedName] = useState('');
   const productRead = useRead('product.get', { product_id: productId }, { events: ['product.*'] });
   const sources = useReadPages(
     'source.list',
@@ -227,10 +227,16 @@ export function RegisteredSourcesCard({ productId }: { productId: string }) {
   );
   const add = useAct('source.add', {
     refresh: ['source.list', 'product.get'],
-    onDone: () => setUrl(''),
+    onDone: (data) => {
+      setLastAddedName(data.name || data.url || '');
+      setUrl('');
+    },
   });
   const remove = useAct('source.remove', {
     refresh: ['source.list', 'product.get'],
+    onDone: (data) => {
+      setLastRemovedName(data.source.name || data.source.url || '');
+    },
   });
 
   return (
@@ -249,12 +255,12 @@ export function RegisteredSourcesCard({ productId }: { productId: string }) {
       <ActAnswer
         act={add}
         label={t('onboard1Register.registered.source_add')}
-        done={t('onboard1Register.registered.source_added', { name: url.trim() })}
+        done={t('onboard1Register.registered.source_added', { name: lastAddedName })}
       />
       <ActAnswer
         act={remove}
         label={t('onboard1Register.registered.source_remove')}
-        done={t('onboard1Register.registered.source_removed', { name: '' })}
+        done={t('onboard1Register.registered.source_removed', { name: lastRemovedName })}
       />
       <Card title={t('onboard1Register.exists.title')} level={2} body="flush">
         <Stack gap={0}>

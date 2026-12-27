@@ -2,7 +2,8 @@
 import { modelTaskSchema } from '@superseo/api-contract/manifest/model-tasks';
 import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Button, Link, PageHead, Row, Stack, Text } from '@superseo/ui';
+import { Button, Note, PageHead, Row, Stack, Tabs, Text } from '@superseo/ui';
+import { useState } from 'react';
 import { DecisionModelCard } from './parts/decision.tsx';
 import { RouteEditorCard } from './parts/editor.tsx';
 import { CompareVersionsModal, HistoryCard } from './parts/history.tsx';
@@ -16,6 +17,8 @@ function AdminRoutes() {
   const go = useGo();
   const { platform } = useEngine();
 
+  const [exportError, setExportError] = useState(false);
+
   const list = useRead('model.task_list', { show: params.show }, { events: [] });
   const counts = list.data?.counts;
   const tasks = list.data?.tasks ?? [];
@@ -26,6 +29,8 @@ function AdminRoutes() {
   const parsedParamTask = params.task === null ? null : modelTaskSchema.safeParse(params.task);
   const isInvalidTask = parsedParamTask !== null && !parsedParamTask.success;
   const activeTask = params.task !== null ? params.task : (tasks[0]?.task ?? null);
+  const currentVersion =
+    params.version ?? tasks.find((entry) => entry.task === activeTask)?.route?.version ?? 1;
 
   const title =
     list.state === 'loading' && list.data == null
@@ -48,26 +53,40 @@ function AdminRoutes() {
 
   const handleExport = () => {
     if (list.data == null) return;
-    void platform.files.save({
-      name: 'model-routes.json',
-      contentType: 'application/json',
-      text: JSON.stringify(list.data, null, 2),
-    });
+    setExportError(false);
+    void platform.files
+      .save({
+        name: `model-routes-${params.show}.json`,
+        contentType: 'application/json',
+        text: JSON.stringify(list.data, null, 2),
+      })
+      .catch(() => {
+        setExportError(true);
+      });
   };
 
   return (
     <Stack gap={24}>
       <Row wrap gap={12} align="center">
-        <Row wrap gap={12}>
-          <Link href={go.to('AdminAI', {})}>{t('adminRoutes.nav.providers')}</Link>
-          <Text size="small" weight={600}>
-            {t('adminRoutes.nav.routes')}
-          </Text>
-          <Link href={go.to('AdminEvaluations', {})}>{t('adminRoutes.nav.evaluations')}</Link>
-          <Link href={go.to('AdminRecords', { part: 'audit', group: 'model' })}>
-            {t('adminRoutes.nav.records')}
-          </Link>
-        </Row>
+        <Tabs
+          flat
+          label={t('adminRoutes.nav.label')}
+          current="routes"
+          items={[
+            { key: 'providers', label: t('adminRoutes.nav.providers'), href: go.to('AdminAI', {}) },
+            { key: 'routes', label: t('adminRoutes.nav.routes'), href: go.to('AdminRoutes', {}) },
+            {
+              key: 'evaluations',
+              label: t('adminRoutes.nav.evaluations'),
+              href: go.to('AdminEvaluations', {}),
+            },
+            {
+              key: 'records',
+              label: t('adminRoutes.nav.records'),
+              href: go.to('AdminRecords', { part: 'audit', group: 'model' }),
+            },
+          ]}
+        />
         <Row wrap gap={8} align="center">
           {list.data == null ? null : (
             <Text size="small" tone="faint">
@@ -82,12 +101,10 @@ function AdminRoutes() {
             size="small"
             icon="history"
             label={t('adminRoutes.actions.compare')}
-            disabled={activeTask === null || isInvalidTask}
+            disabled={activeTask === null || isInvalidTask || currentVersion <= 1}
             onPress={() => {
-              if (activeTask === null) return;
-              const v =
-                params.version ?? tasks.find((entry) => entry.task === activeTask)?.route?.version ?? 1;
-              setParams({ task: activeTask, version: v, compare: Math.max(1, v - 1) });
+              if (activeTask === null || currentVersion <= 1) return;
+              setParams({ task: activeTask, version: currentVersion, compare: currentVersion - 1 });
             }}
           />
           <Button
@@ -99,6 +116,12 @@ function AdminRoutes() {
           />
         </Row>
       </Row>
+
+      {exportError ? (
+        <Note state="foul" anchor="export-error">
+          {t('adminRoutes.actions.export_failed')}
+        </Note>
+      ) : null}
 
       <PageHead eyebrow={eyebrow} title={title} sub={t('adminRoutes.sub')} />
 
@@ -124,6 +147,7 @@ function AdminRoutes() {
 
       {params.compare === null || activeTask === null || isInvalidTask ? null : (
         <CompareVersionsModal
+          key={`${activeTask}:${params.compare}:${params.version ?? ''}`}
           task={activeTask}
           version={params.version}
           compare={params.compare}

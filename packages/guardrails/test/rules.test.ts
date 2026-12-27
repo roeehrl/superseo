@@ -15,6 +15,7 @@ import { checkFactSheet } from '../src/checks/fact-sheet.ts';
 import { limitsOfEntry } from '../src/checks/pacing.ts';
 import { checkReviewer, reviewerRequests } from '../src/checks/reviewer.ts';
 import { hasTitleForm, routeOf } from '../src/checks/rulebook.ts';
+import { checkTextTier, tierOf } from '../src/checks/text-tier.ts';
 import { acceptRefused, barsStandingRelease, loosens } from '../src/overrides.ts';
 import { toStored } from '../src/result.ts';
 import { readAgain } from '../src/second-reader.ts';
@@ -269,4 +270,33 @@ test('nothing that cannot run lets anything through', () => {
   for (const { stop } of whenItCannotRun) expect(stops).toContain(stop);
   expect(isSwitchOn('unknown')).toBe(true);
   expect(text('a case', post, { now }).input.now).toEqual(now);
+});
+
+describe('own-channel text tier', () => {
+  const bsky = change(post, {
+    venue: { network: 'bluesky', text_tier: 'assisted_draft', own_channel_tier: 'draft_ok' },
+    account: { is_brand_account: true },
+    draft: { is_reply: false, in_own_channel_thread: false },
+    version: { author: 'platform_agent' },
+  });
+  test('lets a brand account use the own-channel tier on its own feed and threads', () => {
+    expect(tierOf(bsky)).toBe('draft_ok');
+    expect(checkTextTier(bsky).flags).toEqual([]);
+    const ownReply = change(bsky, { draft: { is_reply: true, in_own_channel_thread: true } });
+    expect(tierOf(ownReply)).toBe('draft_ok');
+    expect(checkTextTier(ownReply).flags).toEqual([]);
+  });
+  test('keeps the entry tier for replies elsewhere, non-brand accounts, and unverified entries', () => {
+    const otherReply = change(bsky, { draft: { is_reply: true, in_own_channel_thread: false } });
+    expect(tierOf(otherReply)).toBe('assisted_draft');
+    expect(checkTextTier(otherReply).flags.map(({ flag }) => flag)).toEqual(['agent_version']);
+    const nonBrand = change(bsky, { account: { is_brand_account: false } });
+    expect(tierOf(nonBrand)).toBe('assisted_draft');
+    const unverified = change(bsky, { venue: { verify_state: 'unverified' } });
+    expect(tierOf(unverified)).toBe('assisted_draft');
+    const stricter = change(bsky, { override: { text_tier: 'brief_only' } });
+    expect(tierOf(stricter)).toBe('brief_only');
+    const noOwn = change(bsky, { venue: { own_channel_tier: null } });
+    expect(tierOf(noOwn)).toBe('assisted_draft');
+  });
 });

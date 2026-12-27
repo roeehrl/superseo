@@ -22,7 +22,6 @@ import {
 import {
   type Account,
   accountRefresh,
-  type BrowserSessionRow,
   codeSourceWords,
   type RunnerRow,
   runsOnOptions,
@@ -34,19 +33,18 @@ const { useForm, useGo } = screenHooks('Accounts');
 
 export function AccountFigures({
   accounts,
-  sessions,
+  waitingCount,
   runners,
   codesEntered,
   loading = false,
 }: {
   accounts: readonly Account[];
-  sessions: readonly BrowserSessionRow[];
+  waitingCount: number;
   runners: readonly RunnerRow[];
   codesEntered: number | null;
   loading?: boolean;
 }) {
   const { t, format } = useWords();
-  const waiting = sessions.filter(({ state }) => state === 'handoff').length;
   const online = runners.filter(({ health }) => health === 'online').length;
   const dash = '—';
   return (
@@ -61,8 +59,9 @@ export function AccountFigures({
         {
           key: 'sessions',
           label: t('accounts.kpi.sessions'),
-          value: loading ? dash : format.number(waiting),
-          source: !loading && waiting === 0 ? t('accounts.kpi.sessions_none') : t('accounts.section.browser'),
+          value: loading ? dash : format.number(waitingCount),
+          source:
+            !loading && waitingCount === 0 ? t('accounts.kpi.sessions_none') : t('accounts.section.browser'),
         },
         {
           key: 'codes',
@@ -208,10 +207,12 @@ export function AccountsTable({ accounts, onAdd }: { accounts: readonly Account[
       head: t('accounts.accounts.col.sign_ins'),
       share: 1.3,
       cell: (one) => {
+        const offlineRunner = one.sign_ins.find(
+          (s) => s.runner !== null && s.runner.offline_since !== null,
+        )?.runner;
         const offlineCloud = one.sign_ins.find(
-          (sign) => sign.place === 'cloud' && one.sign_ins.some((s) => s.runner?.offline_since !== null),
+          (sign) => sign.place === 'cloud' && offlineRunner !== undefined,
         );
-        const offlineRunner = one.sign_ins.find((s) => s.runner?.offline_since !== null)?.runner;
         const lapse = one.sign_ins.flatMap(({ sign_in_ends_at }) => sign_in_ends_at ?? []).sort()[0];
         return (
           <Col gap={2}>

@@ -1,7 +1,7 @@
 /** The overview of one product: `/p/:product`. Chapter 18a section 9.1. */
 import { windowWord } from '@superseo/i18n';
 import { Reading } from '@superseo/screens/answer';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { RunsAloneUntil } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Grow, MainAside, Row, Segments, Stack, Text } from '@superseo/ui';
@@ -42,6 +42,7 @@ function useQuestionWords(): QuestionWords {
 
 function OneProduct({ product }: { product: Product }) {
   const { t, format, locale } = useWords();
+  const { platform } = useEngine();
   const [{ window }, setParams] = useParams();
   const go = useGo();
   const [told, tell] = useTold();
@@ -72,7 +73,7 @@ function OneProduct({ product }: { product: Product }) {
     { events: ['product.*', 'decision.*'] },
   );
   const data = read.state === 'ready' ? read.data : null;
-  const zone = runway.state === 'ready' ? runway.data.time_zone : 'UTC';
+  const zone = runway.state === 'ready' ? runway.data.time_zone : platform.device.timeZone;
   const isListed = windows.some((one) => one === window);
 
   return (
@@ -166,7 +167,7 @@ function OneProduct({ product }: { product: Product }) {
       >
         <Changes product={product} window={window} days={data?.window ?? null} />
         <Campaigns product={product} />
-        {runway.state === 'loading' ? null : <Tasks product={product} zone={zone} />}
+        <Tasks product={product} zone={zone} />
       </MainAside>
     </Stack>
   );

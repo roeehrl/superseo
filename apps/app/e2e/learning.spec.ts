@@ -3,7 +3,7 @@
  * Insights, Revision, Knowledge, and Lessons.
  * Chapter 18a sections 12.3–12.6, §14 rows 11, 12, 14, 21, and 39.
  */
-import { sampleIds } from '@superseo/testing/world/sample';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });

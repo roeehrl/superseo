@@ -15,7 +15,7 @@ import {
   Text,
   useTheme,
 } from '@superseo/ui';
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { type HostInstance, Pressable, ScrollView, View } from 'react-native';
 import { NoReading, RefusalNote } from '../answer/refusal.tsx';
 import { useShowCall } from '../call/context.tsx';
@@ -210,6 +210,13 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
     [productList],
   );
 
+  const screenKnown = useMemo(
+    () =>
+      inAddress.product === undefined && productList?.length === 1 && productList[0] !== undefined
+        ? { ...inAddress, product: productList[0].key }
+        : inAddress,
+    [inAddress, productList],
+  );
   const { hits, total: hitCount } = records;
   const sections = useMemo<readonly Section[]>(() => {
     const more = (count: number, shown: number) =>
@@ -241,7 +248,7 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
     }
     const screens = onlyRecords
       ? []
-      : findScreens({ app, manifest: entries ?? [], locale, words, known: inAddress });
+      : findScreens({ app, manifest: entries ?? [], locale, words, known: screenKnown });
     const hitsShown = hits.slice(0, onlyRecords ? mostRecords : shownOf.records);
     return [
       operations(onlyRecords ? [] : findOperations(lines, words), t('palette.operations')),
@@ -262,7 +269,7 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
         choices: hitsShown.map((hit) => ({ kind: 'record' as const, key: `record-${hit.id}`, hit })),
       },
     ].filter(({ count }) => count > 0);
-  }, [words, onlyRecords, lines, entries, hits, hitCount, recents, screen, app, locale, inAddress, t]);
+  }, [words, onlyRecords, lines, entries, hits, hitCount, recents, screen, app, locale, screenKnown, t]);
 
   const all = sections.flatMap((section) => section.choices);
   const place = Math.min(at, Math.max(0, all.length - 1));
@@ -384,6 +391,23 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
       ? t('shell.admin.platform')
       : (person?.organizations.find(({ org_id }) => org_id === person.org_id)?.org_name ?? '');
   const isWide = width === 'wide';
+  const baseId = useId();
+  const listboxId = `${baseId}-results`;
+  const optionIdOf = (key: string) => `${baseId}-opt-${key}`;
+  const activeOptionId = chosen === undefined || isNone ? undefined : optionIdOf(chosen.key);
+  const hasListbox = !isNone;
+  useEffect(() => {
+    const root = search.current as unknown as Element | null;
+    const input = root?.querySelector('input');
+    if (input == null) return;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', String(hasListbox && all.length > 0));
+    if (hasListbox) input.setAttribute('aria-controls', listboxId);
+    else input.removeAttribute('aria-controls');
+    if (activeOptionId !== undefined) input.setAttribute('aria-activedescendant', activeOptionId);
+    else input.removeAttribute('aria-activedescendant');
+  }, [hasListbox, all.length, listboxId, activeOptionId]);
 
   return (
     <Modal
@@ -443,12 +467,13 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
                 style={{ maxHeight: isWide ? 520 : 260 }}
                 keyboardShouldPersistTaps="handled"
               >
-                <View {...listbox} aria-label={t('palette.results')}>
+                <View nativeID={listboxId} {...listbox} aria-label={t('palette.results')}>
                   {sections.map((section) => (
                     <SectionOf
                       key={section.key}
                       section={section}
                       chosen={chosen?.key}
+                      optionIdOf={optionIdOf}
                       onChoose={(choice) => {
                         setAt(all.indexOf(choice));
                         // A press on a place or a record goes there. An operation is only chosen by it.
@@ -536,12 +561,14 @@ function Keys() {
 function SectionOf({
   section,
   chosen,
+  optionIdOf,
   role,
   words,
   onChoose,
 }: {
   section: Section;
   chosen: string | undefined;
+  optionIdOf: (key: string) => string;
   role: string | null;
   words: string;
   onChoose: (choice: Choice) => void;
@@ -561,6 +588,7 @@ function SectionOf({
       {section.choices.map((choice) => (
         <ChoiceRow
           key={choice.key}
+          id={optionIdOf(choice.key)}
           choice={choice}
           isChosen={choice.key === chosen}
           role={role}
@@ -574,6 +602,15 @@ function SectionOf({
 
 /** Before the words of every row, so that the names stand under one another. */
 const leadWidth = 60;
+const kindLabels = {
+  product: 'palette.kind.product',
+  task: 'palette.kind.task',
+  draft: 'palette.kind.draft',
+  lead: 'palette.kind.lead',
+  venue: 'palette.kind.venue',
+  run: 'palette.kind.run',
+} as const;
+
 const icons = {
   product: 'box',
   task: 'list',
@@ -584,12 +621,14 @@ const icons = {
 } as const satisfies Record<Hit['kind'], IconName>;
 
 function ChoiceRow({
+  id,
   choice,
   isChosen,
   role,
   typed,
   onChoose,
 }: {
+  id: string;
   choice: Choice;
   isChosen: boolean;
   role: string | null;
@@ -627,11 +666,11 @@ function ChoiceRow({
         };
       }
       case 'screen': {
-        const { title, sentence, path } = choice.found;
+        const { title, sentence, path, needsProduct } = choice.found;
         return {
           lead: <Icon name="doc" size={14} tone="faint" />,
           name: title,
-          detail: sentence,
+          detail: needsProduct ? t('palette.pick_product') : sentence,
           trail: small(path),
         };
       }
@@ -641,7 +680,7 @@ function ChoiceRow({
           lead: <Icon name={icons[kind]} size={14} tone="faint" />,
           name: title,
           detail: [product?.name, detail].filter((one) => one != null).join(' · '),
-          trail: small(t(`palette.kind.${kind}`)),
+          trail: small(t(kindLabels[kind])),
         };
       }
       case 'recent':
@@ -664,6 +703,7 @@ function ChoiceRow({
   ));
   return (
     <Pressable
+      nativeID={id}
       role="option"
       aria-label={name}
       aria-selected={isChosen}

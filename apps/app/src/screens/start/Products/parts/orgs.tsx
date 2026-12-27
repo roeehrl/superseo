@@ -1,13 +1,22 @@
 /** Organizations list and creation card for Products (org.list, org.create). */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Chip, Col, Field, Input, List, ListRow, Row, Stack } from '@superseo/ui';
 import { useState } from 'react';
 
 const { useReadPages, useAct } = screenHooks('Products');
 
+type OrgRole = NonNullable<DataOf<'main', 'org.list'>['items'][number]['role']>;
+
+const roleKey = {
+  owner: 'products.orgs.role.owner',
+  admin: 'products.orgs.role.admin',
+  member: 'products.orgs.role.member',
+  viewer: 'products.orgs.role.viewer',
+} as const satisfies Record<OrgRole, string>;
+
 export function OrganizationsCard() {
-  const { t } = useWords();
+  const { t, locale } = useWords();
   const [name, setName] = useState('');
   const orgs = useReadPages('org.list', { limit: 20 }, { events: [], idOf: (org) => org.org_id });
   const create = useAct('org.create', {
@@ -27,7 +36,7 @@ export function OrganizationsCard() {
                   key={org.org_id}
                   last={index === items.length - 1}
                   title={org.name}
-                  meta={org.role ?? undefined}
+                  meta={org.role !== null ? t(roleKey[org.role]) : undefined}
                   trail={org.is_current ? <Chip state="fair">{t('products.orgs.current')}</Chip> : null}
                 />
               ))}
@@ -48,7 +57,7 @@ export function OrganizationsCard() {
             </Col>
             <ActButton
               act={create}
-              input={{ name: name.trim(), default_language: 'en' }}
+              input={{ name: name.trim(), default_language: locale }}
               label={t('products.orgs.create')}
               size="small"
               anchor="org-create-submit"

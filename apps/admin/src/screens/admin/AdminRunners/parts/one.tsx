@@ -1,6 +1,7 @@
 /** One runner drawer: heartbeats, sessions (counts and times only), channel switch, and refuse/lift refusal. */
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { Card, Chip, Col, Drawer, Facts, Field, Input, Link, Select, Stack, Table, Text } from '@superseo/ui';
 import {
   channelWords,
@@ -10,6 +11,7 @@ import {
   type RunnerRange,
   refreshRunners,
   sessionKindWords,
+  sessionStateWords,
 } from './runners.ts';
 
 const { useRead, useForm, useGo } = screenHooks('AdminRunners');
@@ -21,7 +23,7 @@ function ChannelCard({ runner }: { runner: RunnerDetail }) {
   const { words } = useEngine();
   const form = useForm('runner.channel_set', {
     initial: { org_id: runner.org_id, runner_id: runner.id, update_channel: runner.update_channel },
-    source: runner,
+    source: { update_channel: runner.update_channel },
     refresh: refreshRunners,
   });
   const channel = form.field('update_channel');
@@ -29,6 +31,7 @@ function ChannelCard({ runner }: { runner: RunnerDetail }) {
   return (
     <Card title={t('adminRunners.one.channel_title')} level={3} anchor="runner-channel">
       <Col gap={12}>
+        <ChangedNote changed={form.changed} labels={{ update_channel: t('adminRunners.one.channel') }} />
         <Select
           label={t('adminRunners.one.channel')}
           value={channel.value ?? runner.update_channel}
@@ -57,7 +60,7 @@ function RefuseCard({ runner }: { runner: RunnerDetail }) {
     refresh: refreshRunners,
   });
   const reason = form.field('reason');
-  const isEmpty = (reason.value ?? '').trim() === '';
+  const tooShort = (reason.value ?? '').trim().length < 3;
 
   return (
     <Card
@@ -82,20 +85,38 @@ function RefuseCard({ runner }: { runner: RunnerDetail }) {
           done={t(isRefused ? 'adminRunners.one.lift_done' : 'adminRunners.one.refuse_done')}
           kind={isRefused ? 'ink' : 'danger'}
           anchor="refuse-submit"
-          disabled={isEmpty}
-          reason={isEmpty ? t('adminRunners.one.refuse_reason_first') : undefined}
+          disabled={tooShort}
+          reason={tooShort ? t('adminRunners.one.refuse_reason_first') : undefined}
         />
       </Col>
     </Card>
   );
 }
 
-export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRange; onClose: () => void }) {
+export function OneRunner({
+  id,
+  orgId,
+  listState,
+  listLoadingMore,
+  range,
+  onClose,
+}: {
+  id: string;
+  orgId: string | null;
+  listState: 'loading' | 'ready' | 'refused' | 'failed' | 'idle';
+  listLoadingMore: boolean;
+  range: RunnerRange;
+  onClose: () => void;
+}) {
   const { t, format } = useWords();
   const { words } = useEngine();
   const go = useGo();
-  const read = useRead('runner.get', { runner_id: id, range }, { events: [] });
-  const isGone = read.state === 'refused' && read.refusal.reason === 'not_found';
+  const read = useRead('runner.get', orgId === null ? null : { org_id: orgId, runner_id: id, range }, {
+    events: [],
+  });
+  const isResolving = orgId === null && (listState === 'loading' || listLoadingMore);
+  const isGone =
+    (orgId === null && !isResolving) || (read.state === 'refused' && read.refusal.reason === 'not_found');
 
   return (
     <Drawer
@@ -106,7 +127,9 @@ export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRan
       onClose={onClose}
       anchor="one-runner"
     >
-      {isGone ? (
+      {isResolving ? (
+        <Text tone="dim">{t('adminRunners.one.loading')}</Text>
+      ) : isGone ? (
         <Text>{t('adminRunners.one.gone')}</Text>
       ) : (
         <Reading read={read}>
@@ -177,6 +200,65 @@ export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRan
                       ]),
                 ]}
               />
+              <Card title={t('adminRunners.one.release_title')} level={3} anchor="runner-release">
+                {runner.release === null ? (
+                  <Text size="small" tone="dim">
+                    {t('adminRunners.one.release_none')}
+                  </Text>
+                ) : (
+                  <Facts
+                    items={[
+                      {
+                        key: 'signature',
+                        term: t('adminRunners.one.release_signature'),
+                        value: (
+                          <Chip state={runner.release.signature_ok ? 'fair' : 'foul'}>
+                            {t(
+                              runner.release.signature_ok
+                                ? 'adminRunners.one.release_sig_ok'
+                                : 'adminRunners.one.release_sig_bad',
+                            )}
+                          </Chip>
+                        ),
+                      },
+                      {
+                        key: 'digest',
+                        term: t('adminRunners.one.release_digest'),
+                        value: (
+                          <Text size="small" face="mono">
+                            {runner.release.digest}
+                          </Text>
+                        ),
+                      },
+                      {
+                        key: 'key',
+                        term: t('adminRunners.one.release_key'),
+                        value: (
+                          <Text size="small" face="mono">
+                            {runner.release.signing_key_id}
+                          </Text>
+                        ),
+                      },
+                      {
+                        key: 'released',
+                        term: t('adminRunners.one.release_released'),
+                        value:
+                          runner.release.released_at === null
+                            ? '—'
+                            : format.dateTime(runner.release.released_at),
+                      },
+                      {
+                        key: 'installed',
+                        term: t('adminRunners.one.release_installed'),
+                        value:
+                          runner.release.installed_at === null
+                            ? '—'
+                            : format.dateTime(runner.release.installed_at),
+                      },
+                    ]}
+                  />
+                )}
+              </Card>
               <Card title={t('adminRunners.one.off_title')} level={3}>
                 {runner.heartbeats.off.length === 0 ? (
                   <Text size="small" tone="dim">
@@ -197,7 +279,9 @@ export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRan
               </Card>
               <Card
                 title={t('adminRunners.one.sessions_title', { count: runner.sessions_in_range.total })}
-                note={t('adminRunners.one.sessions_note')}
+                note={t('adminRunners.one.sessions_note', {
+                  challenged: format.number(runner.sessions_in_range.challenged),
+                })}
                 level={3}
                 body="flush"
               >
@@ -222,7 +306,7 @@ export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRan
                       {
                         key: 'state',
                         head: t('adminRunners.one.session_state'),
-                        cell: ({ state }) => <Chip>{state}</Chip>,
+                        cell: ({ state }) => <Chip>{t(sessionStateWords[state])}</Chip>,
                       },
                       {
                         key: 'started',
@@ -255,7 +339,7 @@ export function OneRunner({ id, range, onClose }: { id: string; range: RunnerRan
                   />
                 )}
               </Card>
-              <ChannelCard key={`ch-${runner.update_channel}`} runner={runner} />
+              <ChannelCard key={runner.id} runner={runner} />
               <RefuseCard key={`rf-${runner.refused !== null}`} runner={runner} />
             </Stack>
           )}

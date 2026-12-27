@@ -1,4 +1,5 @@
 /** Runners: `/runners`. Chapter 18b section 5.6. */
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Kpis, MainAside, PageHead, Segments, Stack } from '@superseo/ui';
 import { HeldCard } from './parts/held.tsx';
@@ -14,6 +15,10 @@ function AdminRunners() {
   const { t, format } = useWords();
   const [params, setParams] = useParams();
   const list = useReadPages('runner.list', { limit: 25 }, { events: [] });
+  const selectedRunner =
+    params.runner === null ? undefined : list.items.find((item) => item.id === params.runner);
+  const needsAllPages = params.runner !== null && selectedRunner === undefined && list.hasMore;
+  useEveryPage(needsAllPages ? list : { ...list, hasMore: false });
   const counts = list.beside?.counts ?? null;
 
   const title =
@@ -98,6 +103,9 @@ function AdminRunners() {
         <OneRunner
           key={params.runner}
           id={params.runner}
+          orgId={selectedRunner?.org_id ?? null}
+          listState={list.state}
+          listLoadingMore={list.hasMore && selectedRunner === undefined}
           range={params.range}
           onClose={() => setParams({ runner: null })}
         />

@@ -24,7 +24,7 @@ import { recordOf } from '../release/rows.ts';
 import { writerOf } from '../tasks_drafts/drafts.ts';
 import { callerMayApprove } from './approvers.ts';
 import { proposedFor } from './covering.ts';
-import { leftUntil } from './left-until.ts';
+import { leftUntil, openNotices } from './left-until.ts';
 import { idsIn, namesOf } from './names.ts';
 import { refsOfRows, standingRefs } from './standing-refs.ts';
 
@@ -295,6 +295,7 @@ export async function showApprovals(
   const titles = await readTitles(ctx, rows);
   const placements = await readPlacements(ctx, ids);
   const left = await leftUntil(ctx, 'approval', ids);
+  const notices = await openNotices(ctx, 'approval', ids);
   const names = await namesOf(ctx, rows);
   const refs = await standingRefs(
     ctx,
@@ -403,6 +404,7 @@ export async function showApprovals(
       expired_at: row.expired_at,
       placement: placements.get(row.id) ?? null,
       left_until: left.get(row.id) ?? null,
+      notice: notices.get(row.id) ?? null,
       created_at: row.created_at,
     });
   }

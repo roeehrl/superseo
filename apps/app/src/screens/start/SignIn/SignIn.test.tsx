@@ -45,6 +45,13 @@ describe('what stands beside the form', () => {
     expect(page.getByText('No account? An owner invites you.')).not.toBeNull();
   });
 
+  it('renders the Hebrew cancel-purchase link with lang="he" when cancelUrl is set', async () => {
+    await draw({ cancelUrl: 'https://sandbox.checkout.codonic.dev/pay/cancel/superseo' });
+    const link = page.getByTestId('cancel-purchase-link');
+    expect(link.getAttribute('lang')).toBe('he');
+    expect(link.getAttribute('href')).toBe('https://sandbox.checkout.codonic.dev/pay/cancel/superseo');
+  });
+
   it.each([
     ['normal', 'All services normal'],
     ['down', 'Not all services work. A sign-in may fail.'],

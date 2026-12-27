@@ -307,13 +307,20 @@ function OneProduct({ product }: { product: Product }) {
                     {t('productPlan.no_match')}
                   </Empty>
                 ) : (
-                  <Items
-                    items={shown}
-                    grouping={grouping}
-                    product={product}
-                    open={open}
-                    decisions={defaulted.items}
-                  />
+                  <Stack gap={12}>
+                    {params.state === 'withdrawn' && earlier.length === 50 ? (
+                      <Text size="small" tone="dim" anchor="earlier-cap-note">
+                        {t('productPlan.earlier.cap_note')}
+                      </Text>
+                    ) : null}
+                    <Items
+                      items={shown}
+                      grouping={grouping}
+                      product={product}
+                      open={open}
+                      decisions={defaulted.items}
+                    />
+                  </Stack>
                 )}
               </MainAside>
             </Stack>

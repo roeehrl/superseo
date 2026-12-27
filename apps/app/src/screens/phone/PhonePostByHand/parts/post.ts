@@ -44,9 +44,58 @@ export function pointsOf(version: Version | null): Points {
 export const unmetGateOf = (task: Task | null): Gate | null =>
   task?.gates.find((gate) => gate.state === 'not_met' || gate.state === 'failed') ?? null;
 
-export const paceFullOf = (venue: Venue | null): { freeAt: string | null } | null => {
-  const community = venue?.pace_left?.community;
-  if (community != null && community.left === 0) return { freeAt: community.free_at };
+export interface PaceFull {
+  readonly kind: 'community' | 'community_links' | 'account';
+  readonly freeAt: string | null;
+}
+
+function accountFullOf(
+  account: NonNullable<Venue['pace_left']>['accounts'][number],
+  hasLink: boolean,
+): { freeAt: string | null } | null {
+  const caps = [
+    account.per_day,
+    account.per_week,
+    account.community,
+    hasLink ? account.community_links : null,
+    account.posts_as_you,
+  ];
+  const full = caps.find((cap) => cap != null && cap.left === 0);
+  return full == null ? null : { freeAt: full.free_at };
+}
+
+export const paceFullOf = (
+  venue: Venue | null,
+  options: { hasLink?: boolean; accountId?: string | null } = {},
+): PaceFull | null => {
+  const pace = venue?.pace_left;
+  if (pace == null) return null;
+  const hasLink = options.hasLink ?? false;
+  if (pace.community != null && pace.community.left === 0) {
+    return { kind: 'community', freeAt: pace.community.free_at };
+  }
+  if (hasLink && pace.community_links != null && pace.community_links.left === 0) {
+    return { kind: 'community_links', freeAt: pace.community_links.free_at };
+  }
+  if (pace.accounts.length > 0) {
+    const accountId = options.accountId ?? null;
+    if (accountId !== null) {
+      const matched = pace.accounts.find((one) => one.account.id === accountId);
+      if (matched !== undefined) {
+        const full = accountFullOf(matched, hasLink);
+        if (full !== null) return { kind: 'account', freeAt: full.freeAt };
+      }
+    } else {
+      const statuses = pace.accounts.map((one) => accountFullOf(one, hasLink));
+      if (statuses.every((one) => one !== null)) {
+        const earliest = statuses
+          .map((one) => one.freeAt)
+          .filter((at): at is string => at !== null)
+          .sort()[0];
+        return { kind: 'account', freeAt: earliest ?? null };
+      }
+    }
+  }
   return null;
 };
 

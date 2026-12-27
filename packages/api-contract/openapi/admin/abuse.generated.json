@@ -381,6 +381,7 @@
                                           "required": ["sequences", "messages"],
                                           "additionalProperties": false
                                         },
+                                        "stopped_by_platform": { "type": "boolean" },
                                         "state": { "type": "string", "enum": ["open", "resolved"] },
                                         "resolved_at": {
                                           "anyOf": [
@@ -401,6 +402,7 @@
                                         "level_passed",
                                         "raised_at",
                                         "held",
+                                        "stopped_by_platform",
                                         "state",
                                         "resolved_at",
                                         "resolved_by",
@@ -1171,6 +1173,7 @@
                                     "required": ["sequences", "messages"],
                                     "additionalProperties": false
                                   },
+                                  "stopped_by_platform": { "type": "boolean" },
                                   "state": { "type": "string", "enum": ["open", "resolved"] },
                                   "resolved_at": {
                                     "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -1188,6 +1191,7 @@
                                   "level_passed",
                                   "raised_at",
                                   "held",
+                                  "stopped_by_platform",
                                   "state",
                                   "resolved_at",
                                   "resolved_by",
@@ -1913,6 +1917,7 @@
                               "required": ["sequences", "messages"],
                               "additionalProperties": false
                             },
+                            "stopped_by_platform": { "type": "boolean" },
                             "state": { "type": "string", "enum": ["open", "resolved"] },
                             "resolved_at": {
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
@@ -1930,6 +1935,7 @@
                             "level_passed",
                             "raised_at",
                             "held",
+                            "stopped_by_platform",
                             "state",
                             "resolved_at",
                             "resolved_by",

@@ -25,7 +25,7 @@ const answers = (by: Readonly<Record<string, unknown>>) =>
   app.fakes.connectors.answer((request: unknown) => {
     const given = request as Asked;
     asked.push(given);
-    return by[given.method];
+    return by[`${given.provider}:${given.method}`] ?? by[given.method];
   });
 beforeEach(() => {
   asked = [];
@@ -108,12 +108,14 @@ describe('venue.search', () => {
       await buildConnection(app.build, { org_id, provider, state: 'healthy' });
     }
     await buildConnection(app.build, { org_id, provider: 'reddit_alert_service', state: 'healthy' });
+    const single = { posts: [{ id: '1', url: 'https://x.example/1', text: 'Cookie banner', author: 'w' }] };
     answers({
       search_posts: { posts: [post(1, { community: 'r/webdev' }), post(2, { title: 'Else', text: '' })] },
-      search: { posts: [{ id: '1', url: 'https://x.example/1', text: 'Cookie banner', author: 'w' }] },
+      'x:search_posts': single,
+      'threads:search_posts': single,
       topics: [{ slug: 'privacy' }],
-      'search.issues': { threads: [{ url: 'https://g.example/1', title: 'A', body: 'b', comments: 3 }] },
-      'search.discussions': { threads: [] },
+      search_issues: { threads: [{ url: 'https://g.example/1', title: 'A', body: 'b', comments: 3 }] },
+      search_discussions: { threads: [] },
     });
     const search = async (network: string, community: string | null = null, more: object = {}) => {
       const { id: venue_id } = await place(network, community);

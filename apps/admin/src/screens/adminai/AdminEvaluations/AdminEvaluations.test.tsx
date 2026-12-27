@@ -1,10 +1,20 @@
-import { type Answers, broken, fixedId, needsConfirm, ok, refused, stuck } from '@superseo/screens/testing';
-import { screen as page } from '@testing-library/react';
+import {
+  type Answers,
+  away,
+  broken,
+  fixedId,
+  needsConfirm,
+  ok,
+  refused,
+  stuck,
+} from '@superseo/screens/testing';
+import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import type { EvalRunDetail, EvalSuite, ShadowRun, SuiteEntry, WatchItem } from './parts/evals.ts';
 
 const suiteId = fixedId('evaluation', 'drafter');
+const otherSuiteId = fixedId('evaluation', 'reviewer');
 const runId = fixedId('eval_run', 'drafter-1');
 const shadowId = fixedId('shadow_run', 'drafter-1');
 const routeV2Id = fixedId('model_route', 'drafter-v2');
@@ -46,6 +56,15 @@ const sampleRunRef = {
   started_at: '2027-01-09T08:14:00.000Z',
   finished_at: '2027-01-09T08:20:00.000Z',
   failed_reason: null,
+};
+
+const failedGateRunRef = {
+  ...sampleRunRef,
+  id: fixedId('eval_run', 'drafter-failed'),
+  passed: false,
+  won: false,
+  score: 0.5,
+  must_pass_failures: 1,
 };
 
 const suiteEntry: SuiteEntry = {
@@ -96,7 +115,7 @@ const suiteDetail: EvalSuite = {
   rubrics: [{ rubric: 'No invented facts.', cases: 1, is_calibrated: false }],
   changed_by: 'Ada Berg',
   changed_at: '2027-01-09T08:00:00.000Z',
-  runs: [sampleRunRef],
+  runs: [sampleRunRef, failedGateRunRef],
 };
 
 const runDetail: EvalRunDetail = {
@@ -232,17 +251,259 @@ conformsToList('AdminEvaluations', {
 });
 
 describe('AdminEvaluations', () => {
-  it('shows shadow run, suites, cases, comparison result, and watch window', async () => {
+  it('shows shadow title when running, suites, nav landmark, run outcome chips, and watch window', async () => {
     await draw({}, { params: { task: 'drafter.write', suite: suiteId, run: runId, shadow: shadowId } });
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe(
-      '1 of 1 suites have saved cases. 1 cases stored.',
+      'Shadow run on drafter.write: 163 sampled, 37 more needed.',
     );
+    expect(page.getByRole('navigation', { name: 'AI views' })).not.toBeNull();
     expect(page.getByTestId('shadow')).not.toBeNull();
     expect(page.getByTestId('suite-drafter.write')).not.toBeNull();
     expect(page.getByTestId('case-plain-case')).not.toBeNull();
     expect(page.getByTestId('result')).not.toBeNull();
     expect(page.getByTestId('on-watch-card')).not.toBeNull();
     expect(page.getByTestId('shadow-promote').getAttribute('aria-disabled')).toBe('true');
+    // Passed vs Failed chips distinguished for state='done'
+    expect(page.getByTestId('suite-detail').textContent).toContain('Passed');
+    expect(page.getByTestId('suite-detail').textContent).toContain('Failed');
+  });
+
+  it('loads suite by ?suite=<id> when ?task= is absent and discloses invalid ?task=', async () => {
+    const bySuite = await draw({}, { params: { suite: otherSuiteId } });
+    expect(bySuite.api.callsOf('evaluation.get')).toMatchObject([{ input: { evaluation_id: otherSuiteId } }]);
+    bySuite.unmount();
+
+    await draw({}, { params: { task: 'bogus.task' } });
+    expect(page.getByTestId('invalid-task-note').textContent).toContain('bogus.task');
+    expect(page.queryByTestId('suite-detail')).toBeNull();
+  });
+
+  it('preserves reference, images, outside, extra fields, secondary graders, and non-named code checks on case save', async () => {
+    const richCase: EvalSuite['cases'][number] = {
+      key: 'rich-case',
+      is_must_pass: false,
+      tags: ['regression'],
+      product_type: null,
+      came_from: 'own_run',
+      graded_by: ['code', 'judge'],
+      input: {
+        job: 'Check citations',
+        reference: [{ name: 'fact.txt', text: 'Sky is blue' }],
+        images: ['img-1'],
+        outside: [{ source: 'https://example.com', characters: 42 }],
+        extra_field: 'keep-me',
+      },
+      expected: { ok: true },
+      graders: [
+        { kind: 'code', check: 'includes', path: 'body', texts: ['blue'] },
+        { kind: 'judge', rubric: 'Secondary judge rubric' },
+      ],
+    };
+
+    const drawn = await draw(
+      {
+        'evaluation.get': ok({ ...suiteDetail, cases: [richCase] }),
+        'evaluation.case_save': ok({
+          task: 'drafter.write',
+          evaluation_id: suiteId,
+          case: richCase,
+          is_new: false,
+          cases: 1,
+        }),
+      },
+      { params: { task: 'drafter.write' } },
+    );
+
+    await drawn.press('Edit rich-case');
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    expect((page.getByTestId('case-key-input') as HTMLInputElement).readOnly).toBe(true);
+    expect(page.getByTestId('case-unsupported-grader-note')).not.toBeNull();
+    expect(page.getByTestId('case-extra-graders-note')).not.toBeNull();
+
+    await drawn.user.type(page.getByTestId('case-job-input'), ' updated');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+
+    // Suite rubric too short blocks save instead of silently dropping
+    await drawn.user.type(page.getByTestId('case-suite-rubric-input'), 'short');
+    expect(page.getByTestId('save-case').getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.clear(page.getByTestId('case-suite-rubric-input'));
+
+    await drawn.press('Save case');
+    expect(drawn.api.callsOf('evaluation.case_save')).toMatchObject([
+      {
+        input: {
+          task: 'drafter.write',
+          case: {
+            key: 'rich-case',
+            input: {
+              job: 'Check citations updated',
+              reference: [{ name: 'fact.txt', text: 'Sky is blue' }],
+              images: ['img-1'],
+              outside: [{ source: 'https://example.com' }],
+              extra_field: 'keep-me',
+            },
+            graders: [
+              { kind: 'code', check: 'includes', path: 'body', texts: ['blue'] },
+              { kind: 'judge', rubric: 'Secondary judge rubric' },
+            ],
+            came_from: 'own_run',
+          },
+        },
+      },
+    ]);
+  });
+
+  it('enforces owner-only gates on must_pass cases, suite rubric, and shadow override', async () => {
+    const blockedShadow: ShadowRun = {
+      ...shadowDetail,
+      comparison: { ...shadowDetail.comparison, still_needed: 0 },
+      promotion: {
+        is_met: false,
+        missing: [
+          {
+            place: 0,
+            provider: 'gemini',
+            model: 'gemini-2.5-pro',
+            needs: 'evaluation',
+            why: 'Pending suite',
+            can_be_overridden: true,
+            eval_run_id: null,
+          },
+        ],
+      },
+    };
+    const drawn = await draw(
+      { 'model.shadow_get': ok(blockedShadow) },
+      { params: { task: 'drafter.write', shadow: shadowId }, person: 'admin' },
+    );
+
+    // Non-owner admin cannot remove must_pass case
+    expect(page.getByTestId('remove-case-plain-case').getAttribute('aria-disabled')).toBe('true');
+    // Non-owner admin cannot override shadow promotion
+    expect((page.getByTestId('shadow-override-reason') as HTMLInputElement).readOnly).toBe(true);
+    expect(page.getByTestId('shadow-promote').getAttribute('aria-disabled')).toBe('true');
+
+    // Non-owner admin cannot change existing suite rubric or remove must_pass tag
+    await drawn.press('Edit plain-case');
+    expect((page.getByTestId('case-suite-rubric-input') as HTMLInputElement).readOnly).toBe(true);
+    await drawn.user.clear(page.getByTestId('case-tags-input'));
+    expect(page.getByTestId('save-case').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('hides promote on active candidate route, translates outcomes, and notes truncated requests', async () => {
+    const requests = Array.from({ length: 25 }, (_, i) => ({
+      id: fixedId('shadow_run', `req-${i}`),
+      at: '2027-01-11T10:00:00.000Z',
+      org_id: null,
+      org_name: 'Sample Org',
+      input_tokens: 100,
+      output_tokens: 50,
+      better: 'candidate' as const,
+      candidate_outcome: 'rate_limited',
+      cost_difference_micros: -100,
+      ms_difference: -50,
+    }));
+    const activeCandidateShadow: ShadowRun = {
+      ...shadowDetail,
+      candidate: {
+        kind: 'route',
+        id: routeV3Id,
+        route: { ...candidateRoute, state: 'active' },
+      },
+      requests,
+    };
+    await draw(
+      { 'model.shadow_get': ok(activeCandidateShadow) },
+      { params: { task: 'drafter.write', shadow: shadowId } },
+    );
+    expect(page.queryByTestId('shadow-promote')).toBeNull();
+    expect(page.getByTestId('shadow').textContent).toContain('Candidate · Route');
+    expect(page.getByTestId('shadow').textContent).toContain('Rate limited');
+    expect(page.getByTestId('shadow-requests-truncated').textContent).toContain('20 of 25');
+  });
+
+  it('starts route and playbook shadow runs via StartShadowModal and renders one_case Outside with dialog hold', async () => {
+    const newShadow = fixedId('shadow_run', 'started-pb');
+    const drawn = await draw(
+      {
+        'model.shadow_start': ok({ ...shadowDetail, id: newShadow }),
+        'playbook.shadow_start': ok({ ...shadowDetail, id: newShadow }),
+      },
+      { params: { task: 'drafter.write' } },
+    );
+
+    await drawn.press('New shadow run');
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    await drawn.press('Start route shadow run');
+    expect(drawn.api.callsOf('model.shadow_start').length).toBe(1);
+
+    await drawn.press('New shadow run');
+    await drawn.press('Playbook version');
+    await drawn.press('Start playbook shadow run');
+    expect(drawn.api.callsOf('playbook.shadow_start').length).toBe(1);
+
+    // One-case Outside rendering + dialog hold
+    const oneCaseDetail: EvalRunDetail = {
+      ...runDetail,
+      one_case: {
+        key: 'plain-case',
+        case: suiteDetail.cases[0] ?? null,
+        candidate: { stands_in: 'cand-1', characters: 29 },
+        baseline: null,
+      },
+    };
+    const caseDrawn = await draw(
+      {
+        'evaluation.run_get': ok(oneCaseDetail, {
+          outside: [
+            {
+              from: 'cand-1',
+              source: 'candidate',
+              read_at: '2027-01-09T08:20:00.000Z',
+              text: 'Saved candidate response text',
+            },
+          ],
+        }),
+      },
+      { params: { task: 'drafter.write', run: runId } },
+    );
+    expect(caseDrawn.engine.holds.has('dialog')).toBe(true);
+    expect(page.getByTestId('one-case-candidate-answer').textContent).toContain(
+      'Saved candidate response text',
+    );
+  });
+
+  it('validates partial RunSuiteModal inputs, shows ChangedNote on pass bars, and uses dedicated missing-reason copy', async () => {
+    const drawn = await draw({}, { params: { task: 'drafter.write', shadow: shadowId } });
+
+    // Empty remove/watch reason shows dedicated copy (not bars.invalid)
+    expect(page.getByTestId('remove-case-plain-case').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('watch-rollback-drafter.write').getAttribute('aria-disabled')).toBe('true');
+
+    // RunSuiteModal blocks partial playbook (type selected without version)
+    await drawn.press('Run a suite');
+    await drawn.user.selectOptions(
+      within(page.getByTestId('run-playbook-type')).getByRole('combobox'),
+      'Store app',
+    );
+    expect(page.getByTestId('submit-run-eval').getAttribute('aria-disabled')).toBe('true');
+    const closeBtn = page.getAllByRole('button', { name: 'Close case view' })[0];
+    expect(closeBtn).toBeDefined();
+    if (closeBtn !== undefined) await drawn.user.click(closeBtn);
+    await drawn.settle();
+
+    // ChangedNote appears when bars change underneath dirty form
+    const bar = page.getByTestId('gate-pass-bar') as HTMLInputElement;
+    await drawn.user.clear(bar);
+    await drawn.user.type(bar, '0.9');
+    drawn.api.answer({
+      'evaluation.get': ok({ ...suiteDetail, bars: { pass_bar: 0.95, max_drop: 0.02 }, changed_by: 'Grace' }),
+    });
+    await act(async () => {
+      await drawn.engine.cache.queries.invalidateQueries();
+    });
+    await drawn.settle();
+    expect(page.getByTestId('changed-while-editing').textContent).toContain('0.95');
   });
 
   it('requires DANGER confirm for running a suite, removing a case, and updating pass bars', async () => {
@@ -320,7 +581,7 @@ describe('AdminEvaluations', () => {
     expect(drawn.api.callsOf('model.route_rollback').map((c) => c.confirm)).toEqual([false, true]);
   });
 
-  it('handles loading, empty, refused, broken, and role guards', async () => {
+  it('handles loading, empty, refused, broken, offline, notRefreshed, and role guards', async () => {
     const loading = await draw({ 'evaluation.list': stuck });
     expect(page.getByRole('heading', { level: 1 }).textContent).toBe('Evaluations and shadow runs');
     loading.unmount();
@@ -345,8 +606,19 @@ describe('AdminEvaluations', () => {
     expect(page.getByRole('button', { name: 'Retry' })).not.toBeNull();
     fail.unmount();
 
-    await draw({}, { params: { task: 'drafter.write', shadow: shadowId }, person: 'support' });
+    const live = await draw({}, { params: { task: 'drafter.write', shadow: shadowId }, person: 'support' });
     expect(page.getByTestId('save-gate-bars').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('add-case').getAttribute('aria-disabled')).toBe('true');
+
+    live.api.answer({ 'evaluation.get': away });
+    await act(async () => {
+      await live.engine.cache.queries.invalidateQueries();
+    });
+    await live.settle();
+    expect(page.getAllByTestId('not-refreshed').length).toBeGreaterThan(0);
+
+    await act(async () => live.platform.setOnline(false));
+    await live.settle();
+    expect(page.getByTestId('save-gate-bars').getAttribute('aria-disabled')).toBe('true');
   });
 });

@@ -22,7 +22,7 @@ const trafficShape = z.object({
 
 export default collectNumbers({
   kind: 'collect.github_traffic',
-  read: (run) => run.ask('repository.traffic', { repository: run.source.target }, trafficShape),
+  read: (run) => run.ask('repository_traffic', { repository: run.source.target }, trafficShape),
   points({ views, clones, referrers, paths }, { days: { to: today } }): Point[] {
     const byDay = (from: typeof views, all: string, unique: string): Point[] => [
       ...from.days.flatMap(({ day, count, uniques }, raw_row) => {

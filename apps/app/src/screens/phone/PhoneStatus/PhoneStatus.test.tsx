@@ -138,6 +138,14 @@ const budgetOf = (change: Partial<DataOf<'main', 'budget.get'>> = {}) =>
   });
 
 const answers: Answers<'main'> = {
+  'org.get': ok(
+    sample('org.get', {
+      pauses: {
+        agents: { is_on: false, changed_by: null, changed_at: null },
+        outbound: { is_on: false, changed_by: null, changed_at: null },
+      },
+    }),
+  ),
   'product.list': ok(products),
   'agent.list': ok(agentsOf([working, waiting, failed])),
   'queue.runway_get': ok(runwayWith([lost])),
@@ -438,6 +446,14 @@ describe('the pause', () => {
     expect(said('confirm')).toContain('Two runs stop.');
     drawn.api.answer({
       'org.agents_pause': ok(org),
+      'org.get': ok(
+        sample('org.get', {
+          pauses: {
+            agents: { is_on: true, changed_by: null, changed_at: null },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+        }),
+      ),
       'agent.list': ok(agentsOf([{ ...working, state: 'paused', paused_by: 'organization' }])),
     });
     await press(drawn, 'confirm-yes');
@@ -449,12 +465,28 @@ describe('the pause', () => {
 
   it('goes by the answer where no agent is there to say it', async () => {
     const drawn = await draw({
+      'org.get': ok(
+        sample('org.get', {
+          pauses: {
+            agents: { is_on: false, changed_by: null, changed_at: null },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+        }),
+      ),
       'agent.list': ok(agentsOf([])),
       'org.agents_pause': needsConfirm('None stops.'),
     });
     await press(drawn, 'pause');
     drawn.api.answer({
       'org.agents_pause': ok({ ...org, runs_stopped: 0, agents: { ...org.agents, is_on: true } }),
+      'org.get': ok(
+        sample('org.get', {
+          pauses: {
+            agents: { is_on: true, changed_by: null, changed_at: null },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+        }),
+      ),
     });
     await press(drawn, 'confirm-yes');
     expect(all()).toContain('All agents are paused.');
@@ -463,12 +495,28 @@ describe('the pause', () => {
 
   it('lets them go on', async () => {
     const drawn = await draw({
+      'org.get': ok(
+        sample('org.get', {
+          pauses: {
+            agents: { is_on: true, changed_by: null, changed_at: null },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+        }),
+      ),
       'agent.list': ok(agentsOf([{ ...working, state: 'paused', paused_by: 'organization' }])),
       'org.agents_resume': needsConfirm('Two runs go on.'),
     });
     await press(drawn, 'resume');
     drawn.api.answer({
       'org.agents_resume': ok(sample('org.agents_resume', { runs_resumed: 2 })),
+      'org.get': ok(
+        sample('org.get', {
+          pauses: {
+            agents: { is_on: false, changed_by: null, changed_at: null },
+            outbound: { is_on: false, changed_by: null, changed_at: null },
+          },
+        }),
+      ),
       'agent.list': ok(agentsOf([working])),
     });
     await press(drawn, 'confirm-yes');

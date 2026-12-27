@@ -4,6 +4,7 @@ import { buildVenue } from '@superseo/testing/builders/venue';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readSearch } from '../src/store_listings_jobs/search-page.ts';
+import { placeOf } from '../src/store_listings_jobs/source.ts';
 import type { ScriptedPage } from '../src/testing.ts';
 import { hour, minute, org_id } from './approved_sends/world.ts';
 import { createWorld, type Store, type World } from './store_listings/world.ts';
@@ -167,6 +168,28 @@ describe('Google Play and the Chrome Web Store', () => {
     ].join('\n');
     expect(readSearch('google_play', tree)?.map(({ item_id }) => item_id)).toEqual(['com.own']);
     expect(readSearch('google_play', 'We couldn\u2019t find anything for your search')).toEqual([]);
+  });
+
+  test('never picks a community venue row when looking up a store venue', async () => {
+    await buildVenue(app.build, {
+      network: 'edge_addons',
+      community: 'in-app-event',
+      name: 'Edge Add-ons Event',
+      url: 'https://microsoftedge.microsoft.com/',
+      hosts: ['microsoftedge.microsoft.com'],
+    });
+    const ctx = {
+      inOrg: (_orgId: string, fn: (call: { trx: unknown }) => Promise<unknown>) =>
+        app.owner.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) => fn({ trx })),
+    } as never;
+    expect(await placeOf(ctx, org_id, 'edge_addons')).toBeNull();
+    const root = await buildVenue(app.build, {
+      network: 'edge_addons',
+      name: 'Edge Add-ons',
+      url: 'https://microsoftedge.microsoft.com/',
+      hosts: ['microsoftedge.microsoft.com'],
+    });
+    expect(await placeOf(ctx, org_id, 'edge_addons')).toBe(root.id);
   });
 });
 

@@ -91,7 +91,7 @@ export const browserSessionMachine = {
       from: ['queued'],
       to: ['stopped'],
       cause: 'It is not needed any more: a person or the Operator ends it before it starts',
-      who: ['member', 'supervisor'],
+      who: ['member', 'supervisor', 'job'],
       operations: ['browser.session_close'],
       events: ['session.stopped'],
       refused_when: [],

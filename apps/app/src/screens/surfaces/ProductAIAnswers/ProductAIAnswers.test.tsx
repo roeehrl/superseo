@@ -56,6 +56,7 @@ const sharePooled = record(sampleShareSchema, {
   state: 'ok',
   source: 'sampled_answers',
   last_day: '2027-01-11',
+  set_versions: [3],
   window: {
     from: '2026-12-15',
     to: '2027-01-11',
@@ -77,9 +78,51 @@ const shareChatgpt = record(sampleShareSchema, {
   high: 0.36,
 });
 
+const sharePerplexity = record(sampleShareSchema, {
+  ...sharePooled,
+  engine: 'perplexity',
+  engine_name: 'Perplexity',
+  count: 8,
+  base: 40,
+  value: 0.2,
+  low: 0.11,
+  high: 0.32,
+});
+
+const baseSchedule = sample('sample.schedule_get', {
+  product_id: mrfix,
+  day: 'monday',
+  runs_per_round: 2,
+  pacing: { conversations_per_account_per_hour: 5, hours_between_runs_of_a_prompt: 6 },
+  window_cost_micros: 12_400_000,
+  next_round: {
+    opens_at: '2027-01-18T00:00:00.000Z',
+    version: 3,
+    answers: 128,
+    cost_micros: 3_100_000,
+    cost_is_whole: true,
+    will_open: true,
+    why_not: null,
+  },
+});
+
 const answers: Answers<'main'> = {
   'product.list': ok(sample('product.list', { items: [mrfixRow], next_cursor: null })),
-  'sample.share': ok(sample('sample.share', { items: [sharePooled, shareChatgpt] })),
+  'sample.share': (input) => {
+    const req = input as { engine?: string; by?: string };
+    if (req.by === 'window') {
+      return ok(
+        sample('sample.share', {
+          items: [
+            { ...sharePooled, set_versions: [3, 4], window: { ...sharePooled.window, to: '2027-01-11' } },
+            { ...sharePooled, set_versions: [3], window: { ...sharePooled.window, to: '2026-12-14' } },
+          ],
+        }),
+      );
+    }
+    if (req.engine === 'chatgpt') return ok(sample('sample.share', { items: [shareChatgpt] }));
+    return ok(sample('sample.share', { items: [sharePooled, shareChatgpt, sharePerplexity] }));
+  },
   'sample.estimate': ok(
     sample('sample.estimate', {
       product_id: mrfix,
@@ -135,7 +178,7 @@ const answers: Answers<'main'> = {
         release: {
           approval_id: null,
           requested_at: null,
-          answer_by: null,
+          answer_by: '2027-01-15T09:00:00.000Z',
           default_action: 'release',
           released_at: null,
           defaulted_at: null,
@@ -157,24 +200,7 @@ const answers: Answers<'main'> = {
       counts: { needs: 10, by_kind: [], by_origin: [] },
     }),
   ),
-  'sample.schedule_get': ok(
-    sample('sample.schedule_get', {
-      product_id: mrfix,
-      day: 'monday',
-      runs_per_round: 2,
-      pacing: { conversations_per_account_per_hour: 5, hours_between_runs_of_a_prompt: 6 },
-      window_cost_micros: 12_400_000,
-      next_round: {
-        opens_at: '2027-01-18T00:00:00.000Z',
-        version: 3,
-        answers: 128,
-        cost_micros: 3_100_000,
-        cost_is_whole: true,
-        will_open: true,
-        why_not: null,
-      },
-    }),
-  ),
+  'sample.schedule_get': ok(baseSchedule),
   'sample.round_list': ok(
     sample('sample.round_list', {
       items: [
@@ -316,36 +342,135 @@ describe('ProductAIAnswers', () => {
     answers,
   });
 
-  it('shows headline share, named products, typical answer, and sources', async () => {
-    await renderScreen('ProductAIAnswers', { params: { product: 'mrfix' }, answers });
-    expect(await page.findByRole('heading', { level: 1, name: /22%/i })).toBeTruthy();
+  it('shows headline share, translated kinds/states, named products, typical answer, and keeps all engines when filtered', async () => {
+    await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix', engine: 'chatgpt' },
+      answers,
+    });
+    expect(await page.findByRole('heading', { level: 1, name: /25%/i })).toBeTruthy();
+    expect(page.getByText('Perplexity')).toBeTruthy();
+    expect(page.getByText('Review directory')).toBeTruthy();
+    expect(page.getByText('Closed')).toBeTruthy();
     expect(page.getByText('Sheetwise')).toBeTruthy();
     expect(page.getByText(/Teams often compare Sheetwise and MrFix/i)).toBeTruthy();
-    expect(page.getByText('aec-reviews.example')).toBeTruthy();
   });
 
-  it('asks confirmation before sending sample.run with confirm', async () => {
+  it('shows first-reading title and empty note when no round has closed yet', async () => {
+    await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'sample.share': ok(sample('sample.share', { items: [] })),
+        'sample.round_list': ok(sample('sample.round_list', { items: [], next_cursor: null })),
+      },
+    });
+    expect(await page.findByRole('heading', { level: 1, name: /First reading on/i })).toBeTruthy();
+    expect(page.getAllByText(/First reading on/i).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows open, skipped, and stopped round banners', async () => {
+    await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'sample.round_list': ok(
+          sample('sample.round_list', {
+            items: [
+              record(sampleRoundSchema, {
+                id: roundId,
+                state: 'stopped',
+                state_reason: 'Budget limit reached',
+              }),
+              record(sampleRoundSchema, {
+                id: fixedId('round', 'open'),
+                state: 'open',
+                read: 12,
+                planned: 64,
+              }),
+            ],
+            next_cursor: null,
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText(/Last round stopped: Budget limit reached/i)).toBeTruthy();
+    expect(page.getByText(/Round in progress \(12 of 64 read\)/i)).toBeTruthy();
+  });
+
+  it('asks confirmation before sending sample.run and retries with confirm: true after clicking confirm-yes', async () => {
+    let calls = 0;
     const drawn = await renderScreen('ProductAIAnswers', {
       params: { product: 'mrfix' },
       answers: {
         ...answers,
-        'sample.run': needsConfirm('Run an extra round of 16 prompts', 3_100_000),
+        'sample.run': () => {
+          calls += 1;
+          if (calls === 1) return needsConfirm('Run an extra round of 16 prompts', 3_100_000);
+          return ok(sample('sample.run', {}));
+        },
       },
     });
-    const btn = await page.findByTestId('sample-now');
-    fireEvent.click(btn);
+    fireEvent.click(await page.findByTestId('sample-now'));
     await waitFor(() => {
       expect(page.getByTestId('confirm-yes')).toBeTruthy();
     });
     expect(drawn.api.callsOf('sample.run')[0]?.confirm).not.toBeTruthy();
+    fireEvent.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.run')).toHaveLength(2);
+    });
+    expect(drawn.api.callsOf('sample.run')[1]?.confirm).toBe(true);
   });
 
-  it('handles loading state', async () => {
+  it('updates schedule via sample.schedule_set, marks competitor, and accepts plan item', async () => {
+    const drawn = await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'sample.schedule_set': ok({ ...baseSchedule, runs_per_round: 3 }),
+        'sample.named_update': ok(sample('sample.named_update', {})),
+        'plan.item_accept': ok(
+          sample('plan.item_accept', { id: itemId, product_id: mrfix, state: 'accepted' }),
+        ),
+      },
+    });
+    fireEvent.click(await page.findByTestId(`named-confirm-${namedId}`));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.named_update')).toHaveLength(1);
+    });
+    fireEvent.click(page.getByTestId(`plan-accept-${itemId}`));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('plan.item_accept')).toHaveLength(1);
+    });
+    fireEvent.click(page.getByTestId('edit-schedule'));
+    fireEvent.click(await page.findByTestId('save-schedule'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.schedule_set')).toHaveLength(1);
+    });
+  });
+
+  it('handles loading state without fake zero share', async () => {
     await renderScreen('ProductAIAnswers', {
       params: { product: 'mrfix' },
       answers: { ...answers, 'sample.share': stuck },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(
+      await page.findByRole('heading', { level: 1, name: /How AI engines answer about MrFix/i }),
+    ).toBeTruthy();
+    expect(page.queryByText(/named in 0%/i)).toBeNull();
+  });
+
+  it('handles part state', async () => {
+    await renderScreen('ProductAIAnswers', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'sample.named_list': ok(sample('sample.named_list', { items: [], next_cursor: null }), {
+          part: { n: 1, of: 2, narrow: 'Search named products.' },
+        }),
+      },
+    });
+    expect(await page.findByTestId('part')).toBeTruthy();
   });
 
   it('handles empty state', async () => {
@@ -364,19 +489,44 @@ describe('ProductAIAnswers', () => {
     expect((await page.findAllByText('Sampling budget spent.')).length).toBeGreaterThan(0);
   });
 
-  it('handles broken state', async () => {
+  it('handles broken state with fault UI', async () => {
     await renderScreen('ProductAIAnswers', {
       params: { product: 'mrfix' },
       answers: { ...answers, 'sample.share': broken },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect((await page.findAllByTestId('fault')).length).toBeGreaterThan(0);
   });
 
-  it('handles offline state', async () => {
+  it('handles could not refresh keeping last reading', async () => {
+    const drawn = await renderScreen('ProductAIAnswers', { params: { product: 'mrfix' }, answers });
+    expect(await page.findByRole('heading', { level: 1, name: /22%/i })).toBeTruthy();
+    drawn.api.answer({ 'sample.share': broken });
+    await drawn.event('round.closed', { kind: 'sample_rounds', id: roundId });
+    expect((await page.findAllByTestId('not-refreshed')).length).toBeGreaterThan(0);
+    expect(page.getByRole('heading', { level: 1, name: /22%/i })).toBeTruthy();
+  });
+
+  it('handles offline state showing fault UI', async () => {
     await renderScreen('ProductAIAnswers', {
       params: { product: 'mrfix' },
       answers: { ...answers, 'sample.share': away },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect((await page.findAllByTestId('fault')).length).toBeGreaterThan(0);
+  });
+
+  it('refetches on round.*, decision.*, and plan_item.* events', async () => {
+    const drawn = await renderScreen('ProductAIAnswers', { params: { product: 'mrfix' }, answers });
+    await page.findByRole('heading', { level: 1, name: /22%/i });
+    const sharesBefore = drawn.api.callsOf('sample.share').length;
+    const setBefore = drawn.api.callsOf('sample.set_get').length;
+    const planBefore = drawn.api.callsOf('plan.get').length;
+    await drawn.event('round.closed', { kind: 'sample_rounds', id: roundId });
+    await drawn.event('decision.defaulted', { kind: 'prompt_sets', id: setId });
+    await drawn.event('plan_item.updated', { kind: 'plan_items', id: itemId });
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.share').length).toBeGreaterThan(sharesBefore);
+      expect(drawn.api.callsOf('sample.set_get').length).toBeGreaterThan(setBefore);
+      expect(drawn.api.callsOf('plan.get').length).toBeGreaterThan(planBefore);
+    });
   });
 });

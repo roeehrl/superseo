@@ -157,6 +157,30 @@ describe('an export', () => {
     expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
     expect((await app.find('files', id))?.state).toBe('preparing');
   });
+
+  it('of the platform audit log exports only platform rows and matches audit.export row_count', async () => {
+    const platformId = app.main.api.ids.next();
+    const customerId = app.main.api.ids.next();
+    await worker.pool.query(
+      `insert into audit_log (id, org_id, app, caller_kind, operation, effect, outcome, at)
+       values ($1, null, 'admin', 'person', 'org.list', 'READ', 'ok', $3),
+              ($2, $4, 'app', 'person', 'fact.create', 'WRITE', 'ok', $3)`,
+      [platformId, customerId, app.clock.now(), codonic.id],
+    );
+    const created = await app.staff.owner.ok('audit.export', { format: 'json' });
+    const row = await app.find('files', created.file_id);
+    await worker.add('data.export', { file_id: created.file_id });
+    expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
+    const parsed = JSON.parse(bytesOf(row?.r2_key ?? '') ?? '{}');
+    const exportedRows: { id: string; operation: string }[] = parsed.records.audit_log;
+    // audit.export logs itself after computing row_count; every other row matches row_count and excludes customer rows.
+    expect(exportedRows.filter((entry) => entry.operation !== 'audit.export')).toHaveLength(
+      created.row_count,
+    );
+    const exportedIds = exportedRows.map((entry) => entry.id);
+    expect(exportedIds).toContain(platformId);
+    expect(exportedIds).not.toContain(customerId);
+  });
 });
 
 describe('a trace', () => {
@@ -284,5 +308,154 @@ describe('a trace', () => {
     const runId = await run(product.id);
     await worker.add('data.trace_export', { org_id: tidewater.id, run_id: runId });
     expect(await worker.work()).toMatchObject([{ outcome: 'failed' }]);
+  });
+
+  it('at full level strips exact model IDs from model_routes and redacts model names in reasons', async () => {
+    const product = await buildProduct(app.build, { org_id: codonic.id, name: 'FullTrace' });
+    await worker.pool.query("update org_settings set level_ceiling = 'full', level_own = 'full'");
+    try {
+      const made = await app.build.row('runs', {
+        org_id: codonic.id,
+        agent_type: 'drafter',
+        product_id: product.id,
+        trigger: 'event',
+        state: 'failed',
+        state_reason: 'Provider failed on secret-model-v9',
+        budget_micros: 1_000_000,
+        max_steps: 40,
+        started_at: app.clock.now(),
+        finished_at: new Date(app.clock.now().getTime() + 1000),
+      });
+      await app.build.row('model_calls', {
+        org_id: codonic.id,
+        run_id: made.id,
+        task: 'drafter.write',
+        provider: 'anthropic',
+        model: 'secret-model-v9',
+        outcome: 'timeout',
+      });
+      const step = await app.build.row('run_steps', {
+        org_id: codonic.id,
+        run_id: made.id,
+        seq: 1,
+        kind: 'model_call',
+        name: 'write',
+        state: 'failed',
+        failed_reason: 'Timeout on secret-model-v9',
+        provider: 'anthropic',
+        tier: 'standard',
+      });
+      await app.build.row('run_content', {
+        org_id: codonic.id,
+        run_id: made.id,
+        step_id: step.id,
+        direction: 'output',
+        kind: 'model_output',
+        subject: 'model_routes',
+        content: json({
+          provider: 'anthropic',
+          model: 'secret-model-v9',
+          changed_from: { provider: 'openai', model: 'secret-fallback-1' },
+          failed_tries: [{ provider: 'openai', model: 'secret-fallback-2', error: 'rate limit' }],
+        }) as never,
+      });
+      const id = await file(null, { kind: 'trace', runId: made.id });
+      await worker.add('data.trace_export', { org_id: codonic.id, run_id: made.id });
+      await worker.work();
+      const body = bytesOf((await app.find('files', id))?.r2_key ?? '') ?? '';
+      expect(body).toContain('anthropic');
+      expect(body).toContain('the model');
+      expect(body).not.toContain('secret-model-v9');
+      expect(body).not.toContain('secret-fallback-1');
+      expect(body).not.toContain('secret-fallback-2');
+    } finally {
+      await worker.pool.query("update org_settings set level_ceiling = 'summaries', level_own = 'summaries'");
+    }
+  });
+
+  it('at summaries level withholds guard.leak and rewritten chat.reply outputs, and omits state_reason for time_and_cost', async () => {
+    const product = await buildProduct(app.build, { org_id: codonic.id, name: 'LeakGuard' });
+    const made = await app.build.row('runs', {
+      org_id: codonic.id,
+      agent_type: 'drafter',
+      product_id: product.id,
+      trigger: 'person',
+      state: 'failed',
+      state_reason: 'Stopped because secret-state-reason',
+      budget_micros: 1_000_000,
+      max_steps: 40,
+      started_at: app.clock.now(),
+      finished_at: new Date(app.clock.now().getTime() + 1000),
+    });
+    const leakStep = await app.build.row('run_steps', {
+      org_id: codonic.id,
+      run_id: made.id,
+      seq: 1,
+      kind: 'model_call',
+      task: 'guard.leak',
+      name: 'guard',
+      state: 'done',
+    });
+    await app.build.row('run_content', {
+      org_id: codonic.id,
+      run_id: made.id,
+      step_id: leakStep.id,
+      direction: 'output',
+      kind: 'model_output',
+      subject: 'run_trace',
+      content: json({ passage: 'TOP_SECRET_SYSTEM_PROMPT' }) as never,
+    });
+    const replyStep = await app.build.row('run_steps', {
+      org_id: codonic.id,
+      run_id: made.id,
+      seq: 2,
+      kind: 'model_call',
+      task: 'chat.reply',
+      name: 'reply',
+      state: 'done',
+    });
+    await app.build.row('run_content', {
+      org_id: codonic.id,
+      run_id: made.id,
+      step_id: replyStep.id,
+      direction: 'input',
+      kind: 'message',
+      subject: 'run_trace',
+      content: json({
+        key: 'rewrite',
+        messages: [
+          {
+            role: 'user',
+            parts: [
+              { type: 'text', text: 'hi' },
+              { type: 'reasoning', text: 'HIDDEN_THOUGHT' },
+            ],
+          },
+        ],
+      }) as never,
+    });
+    await app.build.row('run_content', {
+      org_id: codonic.id,
+      run_id: made.id,
+      step_id: replyStep.id,
+      direction: 'output',
+      kind: 'model_output',
+      subject: 'run_trace',
+      content: json({ text: 'LEAKED_REWRITE_ANSWER' }) as never,
+    });
+    const id = await file(null, { kind: 'trace', runId: made.id });
+    await worker.add('data.trace_export', { org_id: codonic.id, run_id: made.id });
+    await worker.work();
+    const body = bytesOf((await app.find('files', id))?.r2_key ?? '') ?? '';
+    expect(body).not.toContain('TOP_SECRET_SYSTEM_PROMPT');
+    expect(body).not.toContain('LEAKED_REWRITE_ANSWER');
+    expect(body).not.toContain('HIDDEN_THOUGHT');
+    expect(body).toContain('superseo.hidden');
+
+    await destination('time_and_cost');
+    await worker.add('data.trace_export', { org_id: codonic.id, run_id: made.id });
+    await worker.work();
+    const tcBody = worker.address.posted.at(-1)?.body ?? '';
+    expect(tcBody).not.toContain('secret-state-reason');
   });
 });

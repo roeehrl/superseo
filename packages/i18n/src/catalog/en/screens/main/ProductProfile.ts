@@ -45,6 +45,9 @@ export default screenWords('ProductProfile', {
   'profile.type': 'Type',
   'profile.no_type': 'Not chosen',
   'profile.type_about': 'What the profile proposes. A type that a person set for the product stays.',
+  'profile.note_for_learner': 'Note for the Learner',
+  'profile.note_for_learner_about':
+    'Entered by a person when registering the product. Guides reading only; never a source of facts.',
   'profile.price': 'Price',
   'profile.no_price': 'No source says it, so no draft does',
   'profile.price_about': 'Leave it empty while it is not public.',
@@ -52,6 +55,10 @@ export default screenWords('ProductProfile', {
   'profile.runs_on': 'Runs on',
   'profile.beside': 'Named beside',
   'profile.nobody_beside': 'Nobody',
+  'profile.alternative_named': {
+    one: 'named in {count} thread',
+    other: 'named in {count} threads',
+  },
   'profile.claims': 'What sets it apart',
   'profile.gaps': 'What no source says',
   'profile.ambiguous': 'The name is also an ordinary word',
@@ -71,6 +78,7 @@ export default screenWords('ProductProfile', {
 
   // Confirming it
   'confirm.open': 'Confirm version {version}',
+  'confirm.loading_lists': 'Loading all waiting facts and never-say entries…',
   'confirm.title': 'Confirm version {version} of the profile',
   'confirm.about':
     'Your yes takes with it what waits now. Facts: {facts}. Never-say entries: {never_say}. Audiences: {audiences}. What you take out is rejected.',
@@ -143,10 +151,17 @@ export default screenWords('ProductProfile', {
   'fact.check': 'Check it again',
   'fact.check_name': 'Check it again: {fact}',
   'fact.standing': {
-    one: 'The drafts of a standing approval rest on it. It pauses itself if the fact is retired:',
+    one: 'The drafts of an active standing approval rest on it. It pauses itself if the fact is retired:',
     other:
-      'The drafts of {count} standing approvals rest on it. They pause themselves if the fact is retired:',
+      'The drafts of {count} active standing approvals rest on it. They pause themselves if the fact is retired:',
   },
+  'fact.standing_paused': {
+    one: 'An already paused standing approval rests on it:',
+    other: '{count} already paused standing approvals rest on it:',
+  },
+  'fact.standing_state.active': 'Active',
+  'fact.standing_state.paused': 'Paused',
+  'fact.standing_until': '{sentence} (until {day})',
   'fact.by_hand': 'Entered by hand',
   'fact.claim': 'Claim',
   'fact.from': 'Where it comes from',
@@ -182,6 +197,7 @@ export default screenWords('ProductProfile', {
   'never.why_about': 'The Drafter is given it together with the entry.',
   'never.confirm': 'Confirm',
   'never.confirm_name': 'Confirm: {value}',
+  'never.counted_in_total': 'Counted in the list total',
   'never.remove': 'Remove',
   'never.remove_name': 'Remove: {value}',
   'never.remove_title': 'Remove it from the list',
@@ -191,6 +207,8 @@ export default screenWords('ProductProfile', {
 
   // Names
   'names.title': 'Names and trademarks',
+  'names.loading': 'Loading names…',
+  'names.unavailable': 'Names could not be loaded',
   'names.edit': 'Edit the names',
   'names.edit_name': 'Edit names and trademarks',
   'names.edit_about': 'Each list is replaced as a whole. The names of the organization stay as they are.',

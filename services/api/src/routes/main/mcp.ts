@@ -1,5 +1,8 @@
 import type { MainRole } from '@superseo/api-contract/manifest/access';
+import { RefusedError } from '@superseo/api-contract/ops';
+import browserContracts from '@superseo/api-contract/ops/main/browser';
 import contracts from '@superseo/api-contract/ops/main/mcp';
+import type { ReadContext } from '../../context.ts';
 import { mainRoutes } from '../../declare.ts';
 import { buildOf } from '../../domain/access/build.ts';
 import { callsByEffect, callsByHour, countCalls, listCalls } from '../../domain/access/calls.ts';
@@ -10,6 +13,7 @@ import { listOperations, mayCall, operationOf } from '../../domain/access/regist
 import { listTokens } from '../../domain/access/tokens.ts';
 import { useOf } from '../../domain/access/use.ts';
 import { callerParts } from '../../domain/access/whoami.ts';
+import { isReleased, prepareWrite } from '../../domain/browser/writing.ts';
 import { mustBeThere } from '../../named.ts';
 import {
   approveLogin,
@@ -50,9 +54,14 @@ export default mainRoutes(contracts, {
   'mcp.operation_get': {
     async run(ctx, input) {
       const line = await operationOf('main', ctx.caller, input.name);
+      const release_now =
+        input.input === undefined || line.release !== 'by_state'
+          ? undefined
+          : await releaseNowOf(ctx, line.name, input.input);
+      const base = release_now === undefined ? line : { ...line, release_now };
       return mayCall('main', ctx.caller, 'org.audit_list')
-        ? { ...line, calls: await useOf(ctx, line) }
-        : line;
+        ? { ...base, calls: await useOf(ctx, line) }
+        : base;
     },
   },
   'mcp.client_list': { run: listClients },
@@ -111,3 +120,20 @@ export default mainRoutes(contracts, {
   'mcp.token_create': { run: createScriptToken },
   'mcp.token_revoke': { run: revokeScriptToken },
 });
+
+async function releaseNowOf(
+  ctx: ReadContext,
+  name: string,
+  rawInput: Record<string, unknown>,
+): Promise<'confirm' | 'person' | null> {
+  if (name !== 'browser.act') return null;
+  const parsed = browserContracts.operations['browser.act'].input.safeParse(rawInput);
+  if (!parsed.success) return null;
+  try {
+    const prepared = await prepareWrite(ctx, parsed.data);
+    return isReleased(prepared) || !prepared.signed_in ? 'confirm' : 'person';
+  } catch (error) {
+    if (error instanceof RefusedError) return null;
+    throw error;
+  }
+}

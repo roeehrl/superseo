@@ -1,11 +1,43 @@
 /** Single prompt view: run grid, two answers side by side, cited sources, range counts, all answers drawer. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import { Button, Card, Chip, Drawer, Empty, Row, Stack, Table, Text } from '@superseo/ui';
 import { useState } from 'react';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('AnswerPrompt');
+
+type SampleState = DataOf<'main', 'sample.list'>['items'][number]['state'];
+type CitedSourceKind = DataOf<'main', 'sample.source_list'>['items'][number]['kind'];
+type MentionStance = DataOf<'main', 'sample.get'>['mentions'][number]['stance'];
+
+const sampleStateWords = {
+  planned: 'answerPrompt.sample_state.planned',
+  ok: 'answerPrompt.sample_state.ok',
+  retrying: 'answerPrompt.sample_state.retrying',
+  failed: 'answerPrompt.sample_state.failed',
+} as const satisfies Record<SampleState, string>;
+
+const sourceKindWords = {
+  own_page: 'answerPrompt.cited.kind_own_page',
+  review_directory: 'answerPrompt.cited.kind_review_directory',
+  community_thread: 'answerPrompt.cited.kind_community_thread',
+  comparison_article: 'answerPrompt.cited.kind_comparison_article',
+  list_article: 'answerPrompt.cited.kind_list_article',
+  news: 'answerPrompt.cited.kind_news',
+  documentation: 'answerPrompt.cited.kind_documentation',
+  video: 'answerPrompt.cited.kind_video',
+  store_page: 'answerPrompt.cited.kind_store_page',
+  other_product: 'answerPrompt.cited.kind_other_product',
+  other: 'answerPrompt.cited.kind_other',
+} as const satisfies Record<CitedSourceKind, string>;
+
+const stanceWords = {
+  recommended: 'answerPrompt.answers.stance_recommended',
+  listed: 'answerPrompt.answers.stance_listed',
+  in_passing: 'answerPrompt.answers.stance_in_passing',
+  advised_against: 'answerPrompt.answers.stance_advised_against',
+} as const satisfies Record<MentionStance, string>;
 
 function AllAnswersDrawer({ promptId, onClose }: { promptId: string; onClose: () => void }) {
   const { t, format } = useWords();
@@ -35,7 +67,7 @@ function AllAnswersDrawer({ promptId, onClose }: { promptId: string; onClose: ()
                 {
                   key: 'state',
                   head: t('answerPrompt.set.col_state'),
-                  cell: (row) => <Chip state="plain">{row.state}</Chip>,
+                  cell: (row) => <Chip state="plain">{t(sampleStateWords[row.state])}</Chip>,
                 },
                 {
                   key: 'named',
@@ -76,7 +108,30 @@ function SampleCard({ sampleId }: { sampleId: string }) {
                     {format.dateTime(data.sample.asked_at)}
                   </Text>
                 ) : null}
+                {data.sample.answer?.is_extra ? (
+                  <Chip state="watch">{t('answerPrompt.grid.extra')}</Chip>
+                ) : null}
+                <Text size="small" tone="dim">
+                  {t('answerPrompt.answers.sources_count', { count: data.sources.length })}
+                </Text>
               </Row>
+              {data.mentions.length > 0 ? (
+                <Stack gap={4}>
+                  <Text size="small" weight={600}>
+                    {t('answerPrompt.answers.mentions', { count: data.mentions.length })}
+                  </Text>
+                  <Row wrap gap={6}>
+                    {data.mentions.map((mention) => (
+                      <Chip
+                        key={mention.id}
+                        state={mention.is_ours ? 'fair' : mention.is_competitor ? 'watch' : 'plain'}
+                      >
+                        {`${mention.order}. ${mention.name} · ${t(stanceWords[mention.stance])}`}
+                      </Chip>
+                    ))}
+                  </Row>
+                </Stack>
+              ) : null}
               {data.text === 'missing' ? (
                 <Text size="small" tone="dim">
                   {t('answerPrompt.answers.missing')}
@@ -137,11 +192,11 @@ export function PromptDetail({
     <Stack gap={16}>
       <Reading read={detail}>
         {(data) => {
-          const sampleIds = data.engines
-            .flatMap((engine) => engine.runs)
-            .filter((run) => run.state === 'ok')
-            .slice(0, 2)
-            .map((run) => run.sample_id);
+          const okRuns = data.engines.flatMap((engine) => engine.runs).filter((run) => run.state === 'ok');
+          const twoRuns = okRuns.slice(0, 2);
+          const sampleIds = twoRuns.map((run) => run.sample_id);
+          const firstNames = twoRuns[0]?.names.map((n) => n.name).join('|') ?? '';
+          const secondNames = twoRuns[1]?.names.map((n) => n.name).join('|') ?? '';
 
           return (
             <Stack gap={16}>
@@ -219,9 +274,21 @@ export function PromptDetail({
                                       ? 'sea'
                                       : 'plain';
                               return (
-                                <Chip key={run.sample_id} state={state} anchor={`run-${run.sample_id}`}>
-                                  {label}
-                                </Chip>
+                                <Stack key={run.sample_id} gap={2}>
+                                  <Row wrap gap={4}>
+                                    <Chip state={state} anchor={`run-${run.sample_id}`}>
+                                      {label}
+                                    </Chip>
+                                    {run.is_extra ? (
+                                      <Chip state="watch">{t('answerPrompt.grid.extra')}</Chip>
+                                    ) : null}
+                                  </Row>
+                                  {run.state === 'failed' && run.failed_reason !== null ? (
+                                    <Text size="small" tone="dim">
+                                      {run.failed_reason}
+                                    </Text>
+                                  ) : null}
+                                </Stack>
                               );
                             })}
                           </Row>
@@ -246,9 +313,23 @@ export function PromptDetail({
                   <Empty icon="chat">{t('answerPrompt.answers.empty')}</Empty>
                 ) : (
                   <Stack gap={12}>
-                    {sampleIds.map((id) => (
-                      <SampleCard key={id} sampleId={id} />
-                    ))}
+                    {twoRuns.length === 2 ? (
+                      <Stack gap={4}>
+                        <Text size="small" weight={600}>
+                          {t('answerPrompt.answers.diff_title')}
+                        </Text>
+                        <Text size="small" tone="dim">
+                          {firstNames === secondNames
+                            ? t('answerPrompt.answers.diff_same')
+                            : t('answerPrompt.answers.diff_names')}
+                        </Text>
+                      </Stack>
+                    ) : null}
+                    <Row wrap gap={12}>
+                      {sampleIds.map((id) => (
+                        <SampleCard key={id} sampleId={id} />
+                      ))}
+                    </Row>
                   </Stack>
                 )}
               </Card>
@@ -303,28 +384,39 @@ export function PromptDetail({
       >
         <ListReading read={sources} empty={<Empty icon="link">{t('answerPrompt.cited.empty')}</Empty>}>
           {(items) => (
-            <Table
-              label={t('answerPrompt.cited.title')}
-              rows={items}
-              keyOf={(row) => row.id}
-              columns={[
-                { key: 'host', head: t('answerPrompt.cited.url'), cell: (row) => row.host },
-                { key: 'kind', head: t('answerPrompt.cited.kind'), cell: (row) => row.kind },
-                {
-                  key: 'us',
-                  head: t('answerPrompt.cited.us'),
-                  cell: (row) => (
-                    <Chip state={row.names_us === 'yes' ? 'fair' : row.names_us === 'no' ? 'foul' : 'plain'}>
-                      {row.names_us === 'yes'
-                        ? t('answerPrompt.cited.yes')
-                        : row.names_us === 'no'
-                          ? t('answerPrompt.cited.no')
-                          : t('answerPrompt.cited.unknown')}
-                    </Chip>
-                  ),
-                },
-              ]}
-            />
+            <Stack gap={8}>
+              <Table
+                label={t('answerPrompt.cited.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                columns={[
+                  { key: 'host', head: t('answerPrompt.cited.url'), cell: (row) => row.host },
+                  {
+                    key: 'kind',
+                    head: t('answerPrompt.cited.kind'),
+                    cell: (row) => t(sourceKindWords[row.kind]),
+                  },
+                  {
+                    key: 'us',
+                    head: t('answerPrompt.cited.us'),
+                    cell: (row) => (
+                      <Chip
+                        state={row.names_us === 'yes' ? 'fair' : row.names_us === 'no' ? 'foul' : 'plain'}
+                      >
+                        {row.names_us === 'yes'
+                          ? t('answerPrompt.cited.yes')
+                          : row.names_us === 'no'
+                            ? t('answerPrompt.cited.no')
+                            : t('answerPrompt.cited.unknown')}
+                      </Chip>
+                    ),
+                  },
+                ]}
+              />
+              {sources.hasMore ? (
+                <Button label={t('answerPrompt.show_more')} onPress={sources.more} anchor="cited-more" />
+              ) : null}
+            </Stack>
           )}
         </ListReading>
       </Card>

@@ -1,5 +1,5 @@
 /** Accounts and BrowserSession main path over the sample world. Chapter 18b sections 3.2 and 3.3. */
-import { sampleIds } from '@superseo/testing/world/sample';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });
@@ -26,5 +26,6 @@ test('an admin inspects accounts and opens a held browser session', async ({ ope
     operations: ['browser.handoff_take', 'browser.handoff_return'],
     events: ['handoff.taken', 'handoff.returned'],
     tasks: [],
+    secrets: [],
   });
 });

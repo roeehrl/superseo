@@ -52,6 +52,16 @@ const refresh = [
 ] as const;
 
 const typeOptions = productTypeSchema.options;
+type ProductType = (typeof typeOptions)[number];
+
+const productTypeWords = {
+  store_app: 'product_type.store_app',
+  browser_extension: 'product_type.browser_extension',
+  desktop_plugin: 'product_type.desktop_plugin',
+  open_source: 'product_type.open_source',
+  appliance: 'product_type.appliance',
+  business_platform: 'product_type.business_platform',
+} as const satisfies Record<ProductType, string>;
 
 /** "Written by the Learner on 8 Jan, confirmed by Dana Reyes on 8 Jan". */
 export function useWho(): (version: Pick<Version, 'saved' | 'confirmed' | 'run_id'>) => string {
@@ -160,7 +170,7 @@ function EditProfile({
           onChange={type.onChange}
           empty={t('productProfile.profile.no_type')}
           closeLabel={words('answer.close')}
-          options={typeOptions.map((value) => ({ value, label: t(`product_type.${value}`) }))}
+          options={typeOptions.map((value) => ({ value, label: t(productTypeWords[value]) }))}
           anchor="field-type"
         />
       </Field>
@@ -246,7 +256,7 @@ function EditProduct({
           onChange={type.onChange}
           empty={t('productProfile.profile.no_type')}
           closeLabel={words('answer.close')}
-          options={typeOptions.map((value) => ({ value, label: t(`product_type.${value}`) }))}
+          options={typeOptions.map((value) => ({ value, label: t(productTypeWords[value]) }))}
           anchor="field-product-type"
         />
       </Field>
@@ -346,11 +356,13 @@ function Confirm({
 function Body({
   profile,
   product,
+  noteForLearner,
   outside,
   onType,
 }: {
   profile: Profile;
   product: Product;
+  noteForLearner: string | null;
   outside: readonly OutsideText[];
   onType: (() => void) | null;
 }) {
@@ -380,23 +392,30 @@ function Body({
               key: 'type',
               term: t('productProfile.profile.type'),
               value: (
-                <Row wrap gap={8}>
-                  {product.type === null ? (
-                    <Text size="small">{t('productProfile.profile.no_type')}</Text>
-                  ) : (
-                    <Tag>{t(`product_type.${product.type}`)}</Tag>
+                <Stack gap={4}>
+                  <Row wrap gap={8}>
+                    {product.type === null ? (
+                      <Text size="small">{t('productProfile.profile.no_type')}</Text>
+                    ) : (
+                      <Tag>{t(productTypeWords[product.type])}</Tag>
+                    )}
+                    {onType === null ? null : (
+                      <Button
+                        label={t('productProfile.product.change')}
+                        name={t('productProfile.product.change_name')}
+                        size="small"
+                        kind="ghost"
+                        anchor="change-product"
+                        onPress={onType}
+                      />
+                    )}
+                  </Row>
+                  {profile.type_reasons === '' ? null : (
+                    <Text size="small" tone="dim" anchor="type-reasons">
+                      {profile.type_reasons}
+                    </Text>
                   )}
-                  {onType === null ? null : (
-                    <Button
-                      label={t('productProfile.product.change')}
-                      name={t('productProfile.product.change_name')}
-                      size="small"
-                      kind="ghost"
-                      anchor="change-product"
-                      onPress={onType}
-                    />
-                  )}
-                </Row>
+                </Stack>
               ),
             },
             { key: 'one_line', term: t('productProfile.profile.one_line'), value: profile.one_line },
@@ -431,13 +450,47 @@ function Body({
               key: 'beside',
               term: t('productProfile.profile.beside'),
               value:
-                profile.alternatives.length === 0
-                  ? t('productProfile.profile.nobody_beside')
-                  : format.list(profile.alternatives.map(({ name }) => name)),
+                profile.alternatives.length === 0 ? (
+                  t('productProfile.profile.nobody_beside')
+                ) : (
+                  <Stack gap={4} anchor="alternatives">
+                    {profile.alternatives.map(({ name, how_it_differs, named_in }) => (
+                      <Stack key={name} gap={2}>
+                        <Row wrap gap={6}>
+                          <Strong>{name}</Strong>
+                          {named_in === null ? null : (
+                            <Text size="tiny" tone="faint">
+                              {t('productProfile.profile.alternative_named', { count: named_in })}
+                            </Text>
+                          )}
+                        </Row>
+                        {how_it_differs === null || how_it_differs === '' ? null : (
+                          <Text size="small" tone="dim">
+                            {how_it_differs}
+                          </Text>
+                        )}
+                      </Stack>
+                    ))}
+                  </Stack>
+                ),
             },
           ]}
         />
       </Cols>
+      {noteForLearner === null || noteForLearner === '' ? null : (
+        <Panel
+          look="well"
+          gap={4}
+          anchor="note-for-learner"
+          label={t('productProfile.profile.note_for_learner')}
+        >
+          <Eyebrow>{t('productProfile.profile.note_for_learner')}</Eyebrow>
+          <Text size="small">{noteForLearner}</Text>
+          <Text size="tiny" tone="faint">
+            {t('productProfile.profile.note_for_learner_about')}
+          </Text>
+        </Panel>
+      )}
       {profile.claims.length === 0 ? null : (
         <>
           <Rule />
@@ -489,9 +542,15 @@ function Older({ product, version }: { product: Product; version: number }) {
       anchor="profile-confirmed"
     >
       <Reading read={read}>
-        {({ profile }) =>
+        {({ profile, note_for_learner }) =>
           profile === null ? null : (
-            <Body profile={profile} product={product} outside={read.outside} onType={null} />
+            <Body
+              profile={profile}
+              product={product}
+              noteForLearner={note_for_learner}
+              outside={read.outside}
+              onType={null}
+            />
           )
         }
       </Reading>
@@ -572,7 +631,7 @@ export function TheProfile({
                 icon="check"
                 anchor="open-confirm-profile"
                 disabled={!isWhole || confirmWhyNot !== null}
-                reason={confirmWhyNot ?? undefined}
+                reason={confirmWhyNot ?? (!isWhole ? t('productProfile.confirm.loading_lists') : undefined)}
                 call={{ operation: 'product.profile_confirm', input: { product_id: product.id } }}
                 onPress={() => setOpen('confirm')}
               />
@@ -589,6 +648,7 @@ export function TheProfile({
           <Body
             profile={profile}
             product={product}
+            noteForLearner={read.note_for_learner}
             outside={outside}
             onType={isOld ? null : () => setOpen('product')}
           />

@@ -1,5 +1,6 @@
 /** Confirm the profile: `/p/[product]/setup/profile`. Chapter 18a section 7.4, section 14 row 2. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
@@ -60,16 +61,19 @@ function Onboard3Profile() {
     productRow === null ? null : { product_id: productRow.id, limit: 50 },
     { events: ['product.*'] },
   );
+  useEveryPage(sources);
   const facts = useReadPages(
     'fact.list',
     productRow === null ? null : { product_id: productRow.id, states: ['proposed'], limit: 100 },
     { events: ['product.*'] },
   );
+  const factsAll = useEveryPage(facts);
   const neverSay = useReadPages(
     'fact.never_say_list',
     productRow === null ? null : { product_id: productRow.id, limit: 100 },
     { events: ['product.*'] },
   );
+  const neverSayAll = useEveryPage(neverSay);
   const runId = productRead.state === 'ready' ? (productRead.data.learner_run?.id ?? null) : null;
   const runRead = useRead('run.get', runId === null ? null : { run_id: runId }, { events: ['run.*'] });
 
@@ -90,11 +94,12 @@ function Onboard3Profile() {
     });
   };
 
-  if (products.state === 'loading') {
+  if (products.state !== 'ready') {
     return (
       <Stack gap={24}>
         <PageHead title={t('screen.Onboard3Profile')} />
         <ProfileSteps isConfirmed={false} />
+        <Reading read={products}>{() => null}</Reading>
       </Stack>
     );
   }
@@ -114,9 +119,28 @@ function Onboard3Profile() {
   const profile = profileData?.profile ?? null;
   const openQuestions = profileData?.open_questions ?? [];
   const isConfirmed = profile?.state === 'confirmed';
-  const keptFacts = Math.max(0, (profileData?.proposed.facts ?? 0) - excludedFactIds.size);
-  const keptNeverSay = Math.max(0, (profileData?.proposed.never_say ?? 0) - excludedNeverSayIds.size);
+  const proposedFactIds = factsAll ? new Set(facts.items.map((item) => item.id)) : null;
+  const proposedNeverSayIds = neverSayAll
+    ? new Set(neverSay.items.filter((item) => item.state === 'proposed').map((item) => item.id))
+    : null;
+  const activeExcludedFactIds =
+    proposedFactIds !== null
+      ? [...excludedFactIds].filter((id) => proposedFactIds.has(id))
+      : [...excludedFactIds];
+  const activeExcludedNeverSayIds =
+    proposedNeverSayIds !== null
+      ? [...excludedNeverSayIds].filter((id) => proposedNeverSayIds.has(id))
+      : [...excludedNeverSayIds];
+  const keptFacts =
+    proposedFactIds !== null ? Math.max(0, proposedFactIds.size - activeExcludedFactIds.length) : null;
+  const keptNeverSay =
+    proposedNeverSayIds !== null
+      ? Math.max(0, proposedNeverSayIds.size - activeExcludedNeverSayIds.length)
+      : null;
   const keptAudiences = profileData?.proposed.audiences ?? 0;
+  const sourceNames = new Map<string, string>(
+    sources.state === 'ready' ? sources.items.map((source) => [source.id, source.name]) : [],
+  );
   const confirmStale = confirm.now.state === 'refused' && confirm.now.refusal.reason === 'state';
 
   const title =
@@ -158,24 +182,33 @@ function Onboard3Profile() {
           <MainAside
             width="wide"
             aside={
-              productRead.state === 'ready' ? (
-                <ProfileAside
-                  product={productRead.data}
-                  productKey={params.product}
-                  run={runRead.state === 'ready' ? runRead.data : null}
-                  profile={data.profile}
-                  neverSay={neverSay}
-                  excludedNeverSayIds={excludedNeverSayIds}
-                  onToggleNeverSay={(id) => toggleSet(setExcludedNeverSayIds, id)}
-                />
-              ) : null
+              <Reading read={productRead}>
+                {(product) => (
+                  <ProfileAside
+                    product={product}
+                    productKey={params.product}
+                    run={runRead.state === 'ready' ? runRead.data : null}
+                    profile={data.profile}
+                    neverSay={neverSay}
+                    excludedNeverSayIds={excludedNeverSayIds}
+                    onToggleNeverSay={(id) => toggleSet(setExcludedNeverSayIds, id)}
+                  />
+                )}
+              </Reading>
             }
           >
+            {data.note_for_learner !== null && data.note_for_learner.trim() !== '' ? (
+              <Note state="sea" title={t('onboard3Profile.note_for_learner.title')} anchor="note-for-learner">
+                {data.note_for_learner}
+              </Note>
+            ) : null}
+
             {data.profile !== null ? (
               <ProfileCard
                 productId={productRow.id}
                 profile={data.profile}
                 audiences={audiences}
+                sourceNames={sourceNames}
                 outside={profileRead.outside}
                 runId={runId}
               />
@@ -239,7 +272,9 @@ function Onboard3Profile() {
                             t(
                               source.read_state === 'failed'
                                 ? 'onboard3Profile.gaps.failed'
-                                : 'onboard3Profile.gaps.pending',
+                                : source.read_state === 'needs_sign_in'
+                                  ? 'onboard3Profile.gaps.needs_sign_in'
+                                  : 'onboard3Profile.gaps.pending',
                             )
                           }
                         />
@@ -265,12 +300,14 @@ function Onboard3Profile() {
           <Row gap={16} wrap>
             <Col gap={2} grow>
               <Text weight={600}>
-                {t('onboard3Profile.confirm_bar.summary', {
-                  facts: keptFacts,
-                  never_say: keptNeverSay,
-                  audiences: keptAudiences,
-                  name: productRow.name,
-                })}
+                {keptFacts !== null && keptNeverSay !== null
+                  ? t('onboard3Profile.confirm_bar.summary', {
+                      facts: keptFacts,
+                      never_say: keptNeverSay,
+                      audiences: keptAudiences,
+                      name: productRow.name,
+                    })
+                  : t('onboard3Profile.confirm_bar.loading', { name: productRow.name })}
               </Text>
               <Text size="small" tone="dim">
                 {t('onboard3Profile.confirm_bar.note')}
@@ -283,14 +320,16 @@ function Onboard3Profile() {
                 product_id: productRow.id,
                 version: profile.version,
                 fingerprint: profileData.proposed.fingerprint,
-                without_fact_ids: [...excludedFactIds],
-                without_never_say_ids: [...excludedNeverSayIds],
+                without_fact_ids: activeExcludedFactIds,
+                without_never_say_ids: activeExcludedNeverSayIds,
               }}
               label={t('onboard3Profile.confirm')}
               kind="primary"
               size="large"
               iconEnd="arrow"
               anchor="profile-confirm"
+              disabled={isConfirmed}
+              reason={isConfirmed ? t('onboard3Profile.profile.already_confirmed') : undefined}
               elsewhere
             />
           </Row>

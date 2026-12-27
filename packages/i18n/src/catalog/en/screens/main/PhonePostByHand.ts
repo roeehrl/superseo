@@ -2,7 +2,6 @@
 import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('PhonePostByHand', {
-  back: 'Back to today',
   eyebrow: 'By hand · optional',
   'eyebrow.minutes': 'By hand · optional · {minutes} min',
   skip: 'Skip',
@@ -16,14 +15,10 @@ export default screenWords('PhonePostByHand', {
   'meta.asked': 'Asked {at}',
   'meta.due': 'Due {day}',
 
-  // Opportunity outside text
-  'opportunity.title': 'From the thread',
-
   // Brief / Draft content
   'points.title': 'Points to make, in your own words',
   'points.timing': 'When to post',
   'points.do_not': 'What not to do',
-  'points.why': 'Why there is no draft',
   'brief_only.about': 'This place wants your own words only.',
   'brief_only.open': 'Open full brief',
   'draft.start': 'A start. Rewrite it before you post',
@@ -42,7 +37,6 @@ export default screenWords('PhonePostByHand', {
   'write.cancel': 'Close',
   'write.check.passed': 'All code checks passed.',
   'write.check.flagged': 'Some checks flagged something.',
-  'write.check.not_run': 'Not run',
   'write.check.problem': '{check}: {reason}',
   'write.check.coverage_code': 'A model will read this too once saved.',
 
@@ -61,6 +55,10 @@ export default screenWords('PhonePostByHand', {
   'rules.disclosure': 'Say that you make the product.',
   'rules.paused': 'This place is paused by your organization.',
   'rules.open_venue': 'Open rules',
+  'rules.more': {
+    one: '+{count} more rule',
+    other: '+{count} more rules',
+  },
 
   // Link
   'link.title': 'Tagged link for this answer',
@@ -78,8 +76,14 @@ export default screenWords('PhonePostByHand', {
 
   // Foot actions
   'act.open_thread': 'Open the thread',
-  'act.open_thread_disabled_gate': 'Blocked until its gates are met.',
+  'act.open_thread_disabled_gate_reason': 'Blocked until its gate is met: {says}',
+  'act.open_thread_disabled_gate_until': 'Blocked until {day}: {says}',
   'act.open_thread_disabled_pace': 'Pace limit used up.',
+  'act.open_thread_disabled_pace_until': 'Pace limit used up until {at}.',
+  'act.open_thread_disabled_pace_links': 'Link pace limit used up.',
+  'act.open_thread_disabled_pace_links_until': 'Link pace limit used up until {at}.',
+  'act.open_thread_disabled_pace_account': 'Account pace limit used up.',
+  'act.open_thread_disabled_pace_account_until': 'Account pace limit used up until {at}.',
   'act.open_thread_disabled_paused': 'This place is paused.',
   'act.open_thread_no_url': 'No thread address is recorded for this task.',
   'act.write': 'Write here first',

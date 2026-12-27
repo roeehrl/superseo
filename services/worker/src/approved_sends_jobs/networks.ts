@@ -105,7 +105,7 @@ const when = z
   });
 const byTime = z.object({
   posts: z.array(byId.extend({ text: z.string(), created_at: when })),
-  next: z.string().nullable(),
+  next_cursor: z.string().nullable(),
 });
 const listed = z.object({
   posts: z.array(
@@ -179,7 +179,7 @@ const mastodon: Network = {
 async function onThreads(out: Outgoing, answer: unknown): Promise<Placed> {
   const { id, url } = byId.parse(answer);
   if (url !== null) return { url, provider_ref: id };
-  const found = byId.nullable().parse(await out.read('read_post', { post_id: id }));
+  const found = byId.nullable().parse(await out.read('post', { post_id: id }));
   if (found?.url != null) return { url: found.url, provider_ref: id };
   return {
     url: `https://www.threads.com/@${out.handle.replace(/^@/, '')}`,
@@ -190,7 +190,10 @@ async function onThreads(out: Outgoing, answer: unknown): Promise<Placed> {
 const threads: Network = {
   async post(out) {
     const { link } = out.payload;
-    return onThreads(out, await out.write('post', { text: textOf(out), ...optional('link', link?.url) }));
+    return onThreads(
+      out,
+      await out.write('send_post', { text: textOf(out), ...optional('link', link?.url) }),
+    );
   },
   /** Threads has no way from an address to an id but its search, which also opens the post to an answer. */
   async reply(out) {
@@ -202,14 +205,14 @@ const threads: Network = {
       );
     }
     const { id: post_id } = byId.parse(await out.read('find_post', { url: answersOf(out), text: answered }));
-    return onThreads(out, await out.write('reply', { post_id, text: textOf(out) }));
+    return onThreads(out, await out.write('send_reply', { post_id, text: textOf(out) }));
   },
   async shown(out, since) {
     // It lists the posts of an account and not what the account answered.
     if (out.payload.answers_url !== null) return null;
-    return pages(async (next) => {
-      const { posts, next: more } = byTime.parse(
-        await out.read('account_posts', { since: since.toISOString(), ...optional('next', next) }),
+    return pages(async (cursor) => {
+      const { posts, next_cursor: more } = byTime.parse(
+        await out.read('account_posts', { since: since.toISOString(), ...optional('cursor', cursor) }),
       );
       const profile = `https://www.threads.com/@${out.handle.replace(/^@/, '')}`;
       return {
@@ -233,20 +236,20 @@ const placedById = (answer: unknown, network: string): Placed => {
 };
 const x: Network = {
   // How long a post may be is a matter of what the account pays for, and X says it.
-  post: async (out) => placedById(await out.write('post', { text: textOf(out), long: true }), 'x'),
+  post: async (out) => placedById(await out.write('send_post', { text: textOf(out), long: true }), 'x'),
   async reply(out) {
     const address = answersOf(out);
     const [, post_id] = /\/status(?:es)?\/(\d+)/.exec(address) ?? [];
     if (post_id === undefined) throw cannot('x', 'What it answers is no post on X');
-    return placedById(await out.write('reply', { post_id, text: textOf(out), long: true }), 'x');
+    return placedById(await out.write('send_reply', { post_id, text: textOf(out), long: true }), 'x');
   },
   shown: (out, since) =>
-    pages(async (next) => {
-      const { posts, next: more } = byTime.parse(
+    pages(async (cursor) => {
+      const { posts, next_cursor: more } = byTime.parse(
         await out.read('account_posts', {
           start_time: since.toISOString(),
           most: 100,
-          ...optional('next', next),
+          ...optional('cursor', cursor),
         }),
       );
       return {
@@ -263,12 +266,12 @@ const linkedin: Network = {
     const { link, title } = out.payload;
     const article = link === null || title.trim() === '' ? null : { url: link.url, title };
     return placedById(
-      await out.write('post', { text: textOf(out), ...optional('article', article) }),
+      await out.write('send_post', { text: textOf(out), ...optional('article', article) }),
       'linkedin',
     );
   },
   reply: async (out) =>
-    placedById(await out.write('reply', { post_url: answersOf(out), text: textOf(out) }), 'linkedin'),
+    placedById(await out.write('send_reply', { post_url: answersOf(out), text: textOf(out) }), 'linkedin'),
 };
 
 const dev_to: Network = {
@@ -371,13 +374,13 @@ const github: Network = {
     const category = field(out, 'category', z.string());
     return placedByNumber(
       category === undefined
-        ? await out.write('issue.open', { repository, title, body })
-        : await out.write('discussion.open', { repository, category, title, body }),
+        ? await out.write('open_issue', { repository, title, body })
+        : await out.write('open_discussion', { repository, category, title, body }),
     );
   },
   async reply(out) {
     const { repository, isDiscussion, number } = threadOf(answersOf(out));
-    const method = isDiscussion ? 'discussion.reply' : 'issue.reply';
+    const method = isDiscussion ? 'reply_to_discussion' : 'reply_to_issue';
     return placedById(await out.write(method, { repository, number, body: textOf(out) }), 'github');
   },
   async shown(out, since) {
@@ -387,8 +390,8 @@ const github: Network = {
       const created_since = since.toISOString();
       const asked =
         field(out, 'category', z.string()) === undefined
-          ? out.read('search.issues', { query, kind: 'issue', created_since })
-          : out.read('search.discussions', { query, created_since });
+          ? out.read('search_issues', { query, kind: 'issue', created_since })
+          : out.read('search_discussions', { query, created_since });
       const { threads: found } = z
         .object({ threads: z.array(opened.extend({ title: z.string(), created_at: when })) })
         .parse(await asked);
@@ -399,7 +402,7 @@ const github: Network = {
       }));
     }
     const { is_whole, replies } = githubPost.parse(
-      await out.read('post.get', { url: answers_url.split('#')[0], since: since.toISOString() }),
+      await out.read('post', { url: answers_url.split('#')[0], since: since.toISOString() }),
     );
     const own = replies.filter(({ author }) => isBy(author, out.handle));
     if (own.length === 0 && !is_whole) return null;

@@ -1,4 +1,5 @@
 import type { DataOf } from '@superseo/screens/define';
+import type { Person } from '@superseo/screens/session';
 import {
   type Answers,
   away,
@@ -6,7 +7,9 @@ import {
   fixedId,
   needsConfirm,
   ok,
+  personOf,
   refused,
+  signedInJustNow,
   stuck,
   waits,
 } from '@superseo/screens/testing';
@@ -252,8 +255,11 @@ const answers: Answers<'main'> = {
   }),
 };
 
-const draw = (more: Answers<'main'> = {}, person: 'owner' | 'viewer' = 'owner') =>
-  renderScreen('Settings', { person, answers: { ...answers, ...more } });
+const draw = (
+  more: Answers<'main'> = {},
+  person: 'owner' | 'viewer' | Person = 'owner',
+  params: { section?: string } = {},
+) => renderScreen('Settings', { person, params, answers: { ...answers, ...more } });
 
 conformsToList('Settings', { answers });
 
@@ -448,6 +454,29 @@ describe('Settings page', () => {
     expect(page.getByTestId('billing-cancel').getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('does not claim Internal was the last paid plan when canceled or ended on internal', async () => {
+    await draw({
+      'billing.get': ok({
+        ...baseBilling,
+        plan: {
+          key: 'internal',
+          name: 'Internal',
+          per: null,
+          prices: [],
+          ends_on: null,
+          may_start: false,
+        },
+        payment: {
+          ...baseBilling.payment,
+          state: 'ended',
+          access_ends_on: '2027-01-01',
+        },
+      }),
+    });
+    expect(page.queryByText(/last plan was Internal/i)).toBeNull();
+    expect(page.getByText(/Your paid plan ended on/)).not.toBeNull();
+  });
+
   it('refreshes billing invoices on show more and reports could not refresh when away', async () => {
     const drawn = await draw({
       'billing.invoice_list': ok({ items: [invoiceOne], next_cursor: 'cursor-2' }),
@@ -457,5 +486,293 @@ describe('Settings page', () => {
     await drawn.user.click(page.getByTestId('billing-invoices-more'));
     await drawn.settle();
     expect(page.getByText('INV-2027-001')).not.toBeNull();
+  });
+
+  it('hides billing invoices show more when there is no next cursor and filters offered prices by period', async () => {
+    const drawn = await draw({
+      'billing.get': ok({
+        ...baseBilling,
+        limits: [
+          {
+            key: 'files_kept',
+            name: 'Storage',
+            counts: 'files',
+            unit: 'bytes',
+            value: 10 * 1024 * 1024,
+            plan_value: 10 * 1024 * 1024,
+            set_by: 'plan',
+            used: 4 * 1024 * 1024,
+            state: 'open',
+          },
+        ],
+      }),
+    });
+    expect(page.queryByTestId('billing-invoices-more')).toBeNull();
+    expect(page.getByRole('progressbar', { name: 'Storage' }).getAttribute('aria-valuetext')).toBe(
+      '4 MB of 10 MB',
+    );
+
+    const soloCard = page.getByTestId('billing-plan-solo');
+    expect(within(soloCard).getByText(/\$19\.00 per month/)).not.toBeNull();
+    expect(within(soloCard).queryByText(/\$190\.00 per year/)).toBeNull();
+
+    const perSelect = page.getByTestId('billing-plan-per-solo').querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(perSelect, 'year');
+    await drawn.settle();
+    expect(within(soloCard).getByText(/\$190\.00 per year/)).not.toBeNull();
+    expect(within(soloCard).queryByText(/\$19\.00 per month/)).toBeNull();
+
+    await drawn.user.type(page.getByTestId('billing-cancel-note'), 'Moving elsewhere');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+  });
+
+  it('does not show role changed before confirmation or on refusal, and reports paused standing approvals and backup status', async () => {
+    const freshOwner = personOf('main', 'owner', signedInJustNow);
+    const drawn = await draw(
+      {
+        'member.role_set': [
+          needsConfirm('Change Omar Haddad to viewer.'),
+          ok({
+            ...omarMember,
+            role: 'viewer',
+            standing_approvals_paused: 2,
+            was_backup_person: true,
+          }),
+        ],
+      },
+      freshOwner,
+    );
+    const roleSelect = page.getByTestId(`role-${omarId}`).querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(roleSelect, 'viewer');
+    await drawn.settle();
+    expect(page.queryByText(/The role is changed\./)).toBeNull();
+    expect(page.getByText('Change Omar Haddad to viewer.')).not.toBeNull();
+
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(page.getByText(/2 standing approvals paused.*no longer the backup person/i)).not.toBeNull();
+    drawn.unmount();
+
+    const refusedDraw = await draw(
+      {
+        'member.role_set': refused('role', 'Only an owner makes an owner.'),
+      },
+      freshOwner,
+    );
+    const roleSelect2 = page.getByTestId(`role-${omarId}`).querySelector('select') as HTMLSelectElement;
+    await refusedDraw.user.selectOptions(roleSelect2, 'owner');
+    await refusedDraw.settle();
+    expect(page.queryByText(/The role is changed\./)).toBeNull();
+    expect(page.getByText('Only an owner makes an owner.')).not.toBeNull();
+  });
+
+  it('confirms member removal, resends and withdraws invitations, and avoids wiping locale/time_zone on profile save', async () => {
+    const freshOwner = personOf('main', 'owner', signedInJustNow);
+    const drawn = await draw(
+      {
+        'member.remove': [
+          needsConfirm('Remove Omar Haddad.'),
+          ok({
+            ...omarMember,
+            state: 'removed',
+            standing_approvals_paused: 0,
+            was_backup_person: false,
+            logins_ended: 2,
+            tokens_ended: 1,
+          }),
+        ],
+        'member.invite_resend': ok(invitation),
+        'member.invite_cancel': ok({ id: invId, email: invitation.email, state: 'cancelled' }),
+        'member.profile_update': ok({
+          name: 'Dana Updated',
+          email: 'dana@codonic.dev',
+          locale: 'he',
+          time_zone: 'Asia/Jerusalem',
+        }),
+      },
+      freshOwner,
+    );
+
+    await drawn.user.click(page.getByTestId(`remove-${omarId}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.remove').map((call) => call.confirm)).toEqual([false]);
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(page.getByText(/Ended 2 agent logins and 1 API tokens\./)).not.toBeNull();
+
+    await drawn.user.click(page.getByTestId(`resend-${invId}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.invite_resend')).toMatchObject([{ input: { invitation_id: invId } }]);
+
+    await drawn.user.click(page.getByTestId(`cancel-invite-${invId}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('member.invite_cancel')).toMatchObject([{ input: { invitation_id: invId } }]);
+
+    const nameInput = page.getByTestId('profile-name');
+    await drawn.user.clear(nameInput);
+    await drawn.user.type(nameInput, 'Dana Updated');
+    await drawn.user.click(page.getByTestId('profile-save'));
+    await drawn.settle();
+    const profileCall = drawn.api.callsOf('member.profile_update')[0];
+    expect(profileCall?.input).toEqual({ name: 'Dana Updated' });
+    expect(Object.hasOwn(profileCall?.input ?? {}, 'locale')).toBe(false);
+    expect(Object.hasOwn(profileCall?.input ?? {}, 'time_zone')).toBe(false);
+  });
+
+  it('transitions to signed_out when ending the current session', async () => {
+    const drawn = await draw({
+      'member.session_end': [
+        needsConfirm('End this session.'),
+        ok({ id: sessionOne, device_name: 'MacBook Pro', state: 'ended', was_current: true }),
+      ],
+    });
+    await drawn.user.click(page.getByTestId(`session-end-${sessionOne}`));
+    await drawn.settle();
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.engine.session.get().state).toBe('signed_out');
+  });
+
+  it('updates backup person, approval expiry, showing level, observability level, and confirms org delete', async () => {
+    const freshOwner = personOf('main', 'owner', signedInJustNow);
+    const drawn = await draw(
+      {
+        'settings.backup_person_set': ok({ backup_person: null }),
+        'settings.approval_expiry_set': ok({ approval_expiry_days: 10 }),
+        'gui.prefs_set': ok({ showing_level: 'steps', mode: 'power', theme: 'day' }),
+        'gui.prefs_get': ok({ showing_level: 'checkpoints', mode: 'power', theme: 'day' }),
+        'settings.update': ok({
+          general: baseSettings.general,
+          level: { ...baseSettings.level, own: 'summaries' },
+        }),
+        'org.delete': [
+          needsConfirm('Delete Codonic forever.'),
+          ok({
+            state: 'deleting',
+            deletes: 'organization',
+            org_id: orgId,
+            organization: 'Codonic',
+            what: 'All rows and files',
+            counts: [],
+          }),
+        ],
+      },
+      freshOwner,
+    );
+
+    // Cross-screen links including Data in power mode
+    expect(page.getByRole('link', { name: 'Notifications' })).not.toBeNull();
+    expect(page.getByRole('link', { name: 'Accounts' })).not.toBeNull();
+    expect(page.getByRole('link', { name: 'Data' })).not.toBeNull();
+
+    // Localized observability labels & login level
+    expect(page.getByText('Locked safety layers')).not.toBeNull();
+    expect(page.getByText('Run steps and outputs')).not.toBeNull();
+    expect(page.getByText('Operate')).not.toBeNull();
+
+    const backupSelect = page
+      .getByTestId('backup-person-select')
+      .querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(backupSelect, '');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    await drawn.user.click(page.getByTestId('backup-person-save'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('settings.backup_person_set')).toMatchObject([
+      { input: { membership_id: null } },
+    ]);
+
+    await drawn.user.clear(page.getByTestId('approval-expiry-input'));
+    await drawn.user.type(page.getByTestId('approval-expiry-input'), '10');
+    await drawn.user.click(page.getByTestId('approval-expiry-save'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('settings.approval_expiry_set')).toMatchObject([
+      { input: { approval_expiry_days: 10 } },
+    ]);
+
+    await drawn.user.click(within(page.getByTestId('showing-level-segments')).getByText('steps'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('gui.prefs_set')).toMatchObject([{ input: { showing_level: 'steps' } }]);
+
+    const ownLevelSelect = page.getByTestId('level-own-select').querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(ownLevelSelect, 'summaries');
+    await drawn.user.click(page.getByTestId('level-save'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('settings.update')).toMatchObject([{ input: { level_own: 'summaries' } }]);
+
+    await drawn.user.type(page.getByTestId('delete-org-note'), 'Shutting down');
+    await drawn.user.click(page.getByTestId('delete-org-button'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.delete').map((call) => call.confirm)).toEqual([false]);
+    await drawn.user.click(page.getByTestId('confirm-yes'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('org.delete').map((call) => call.confirm)).toEqual([false, true]);
+  });
+
+  it('clamps observability in_force to ceiling and discloses unknown ?section=', async () => {
+    await draw(
+      {
+        'settings.get': ok({
+          ...baseSettings,
+          level: {
+            ceiling: 'summaries',
+            own: 'full',
+            subjects: [],
+          },
+        }),
+      },
+      'owner',
+      { section: 'nonexistent' },
+    );
+    expect(page.getByTestId('unknown-section')).not.toBeNull();
+    expect(page.getByText('In force: Summaries')).not.toBeNull();
+    expect(page.getByText('Cut to the ceiling (Summaries).')).not.toBeNull();
+  });
+
+  it('drains all pages of mcp.operation_list in RoleMatrixCard', async () => {
+    const opOne = {
+      name: 'fact.list',
+      group: 'fact',
+      sentence: 'List facts',
+      effect: 'READ' as const,
+      release: 'none' as const,
+      can_be_released: false,
+      agents: 'yes' as const,
+      never: null,
+      role: 'viewer' as const,
+      in_role: true,
+      level: 'read_only' as const,
+      tool: 'read' as const,
+      screen: 'ProductProfile',
+    };
+    const opTwo = { ...opOne, name: 'draft.save', effect: 'WRITE' as const, role: 'member' as const };
+    const drawn = await draw({
+      'mcp.operation_list': [
+        ok({ items: [opOne], next_cursor: 'page-2', total: 2, groups: [] }),
+        ok({ items: [opTwo], next_cursor: null, total: 2, groups: [] }),
+      ],
+    });
+    await drawn.settle();
+    expect(page.getByText('Derived from 2 registered operations.')).not.toBeNull();
+  });
+
+  it('clears stale local text for other languages when taking theirs from ChangedNote', async () => {
+    const drawn = await draw();
+    const otherLangs = page.getByTestId('other-languages') as HTMLInputElement;
+    await drawn.user.clear(otherLangs);
+    await drawn.user.type(otherLangs, 'de, fr');
+    expect(otherLangs.value).toBe('de, fr');
+
+    drawn.api.answer({
+      'settings.get': ok({
+        ...baseSettings,
+        general: { ...baseSettings.general, other_languages: ['he', 'es'] },
+      }),
+    });
+    await drawn.event('settings.update', { kind: 'settings', id: orgId });
+    await drawn.settle();
+    expect(page.getByTestId('changed-while-editing')).not.toBeNull();
+    await drawn.user.click(page.getByRole('button', { name: 'Take theirs' }));
+    await drawn.settle();
+    expect((page.getByTestId('other-languages') as HTMLInputElement).value).toBe('he, es');
   });
 });

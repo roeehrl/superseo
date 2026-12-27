@@ -804,7 +804,7 @@ describe('a standing approval for requests like this', () => {
       textRequest({
         waits: {
           because: 'never_standing',
-          says: '28 §2.2 keeps it out of every standing approval',
+          says: 'This kind of item is never covered by a standing approval',
           check: null,
           breakpoint: null,
           held_under: null,

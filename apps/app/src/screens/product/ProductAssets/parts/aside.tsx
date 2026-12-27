@@ -1,7 +1,8 @@
 /** Capture plan aside, script editor (asset.capture_plan_save), where-used aggregation, and needs-work card. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -21,9 +22,60 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { type Asset, type CapturePlan, runStateKeys } from './helpers.ts';
+import { type Asset, assetKindKeys, type CapturePlan, runStateKeys } from './helpers.ts';
 
 const { useAct, useForm, useGo } = screenHooks('ProductAssets');
+
+type CaptureSize = CapturePlan['scenes'][number]['sizes'][number];
+type CaptureSceneInput = {
+  id?: string;
+  name: string;
+  steps: { text: string; still?: boolean }[];
+  sizes: {
+    kind: CaptureSize['kind'];
+    store?: CaptureSize['store'];
+    store_size?: string;
+    width_px: number;
+    height_px: number;
+  }[];
+  languages: string[];
+  duration_seconds: number | null;
+  repository_path: string | null;
+  demo_source_id: string | null;
+};
+
+function toSceneInput(one: CapturePlan['scenes'][number]): CaptureSceneInput {
+  return {
+    id: one.id,
+    name: one.name,
+    steps: one.steps,
+    sizes: one.sizes.map((sz) => ({
+      kind: sz.kind,
+      ...(sz.store === undefined ? {} : { store: sz.store }),
+      ...(sz.store_size === undefined ? {} : { store_size: sz.store_size }),
+      width_px: sz.width_px,
+      height_px: sz.height_px,
+    })),
+    languages: one.languages,
+    duration_seconds: one.duration_seconds,
+    repository_path: one.repository_path,
+    demo_source_id: one.demo_source?.id ?? null,
+  };
+}
+
+function parseOptionalInt(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === '') return null;
+  if (!/^\d+$/.test(trimmed)) return Number.NaN;
+  return Number(trimmed);
+}
+
+function parseLanguages(text: string): string[] {
+  return text
+    .split(/[\n,]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+}
 
 export function CapturePlanCard({
   product,
@@ -34,13 +86,17 @@ export function CapturePlanCard({
   captureRead: Read<DataOf<'main', 'asset.capture_plan_get'>>;
   onDone: (says: string) => void;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const go = useGo();
   const [editOpen, setEditOpen] = useState(false);
+  const [startedSessionId, setStartedSessionId] = useState<string | null>(null);
 
   const startCapture = useAct('asset.capture_start', {
     refresh: ['asset.capture_plan_get'],
-    onDone: () => onDone(t('productAssets.capture_started')),
+    onDone: (started) => {
+      setStartedSessionId(started.session_id);
+      onDone(t('productAssets.capture_started'));
+    },
   });
 
   const plan = captureRead.state === 'ready' ? captureRead.data : null;
@@ -82,7 +138,15 @@ export function CapturePlanCard({
             href={go.to('Runs', { product: product.key })}
             anchor="past-runs"
           />
-          {activeRun !== null ? (
+          {startedSessionId !== null ? (
+            <Button
+              label={t('productAssets.watch_recording')}
+              size="small"
+              kind="ghost"
+              href={go.to('BrowserSession', { session: startedSessionId })}
+              anchor="watch-recording"
+            />
+          ) : activeRun !== null ? (
             <Button
               label={t('productAssets.watch_recording')}
               size="small"
@@ -134,7 +198,7 @@ export function CapturePlanCard({
                     value:
                       loaded.demo_sources.length === 0
                         ? t('productAssets.capture.unknown')
-                        : loaded.demo_sources.map((s) => s.name).join(', '),
+                        : format.list(loaded.demo_sources.map((s) => s.name)),
                   },
                 ]}
               />
@@ -213,11 +277,22 @@ export function CapturePlanCard({
   );
 }
 
+interface DraftSize {
+  kind: CaptureSize['kind'];
+  store: string;
+  store_size: string;
+  width: string;
+  height: string;
+}
+
 interface DraftScene {
   id?: string;
   name: string;
   stepsText: string;
+  sizes: DraftSize[];
+  languagesText: string;
   duration: string;
+  repository_path: string;
   demo_source_id: string;
 }
 
@@ -233,35 +308,36 @@ function EditScriptModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  useHold('dialog', true);
   const [scenes, setScenes] = useState<DraftScene[]>(
     plan.scenes.map((one) => ({
       id: one.id,
       name: one.name,
       stepsText: one.steps.map((s) => s.text).join('\n'),
+      sizes: one.sizes.map((sz) => ({
+        kind: sz.kind,
+        store: sz.store ?? '',
+        store_size: sz.store_size ?? '',
+        width: String(sz.width_px),
+        height: String(sz.height_px),
+      })),
+      languagesText: one.languages.join(', '),
       duration: one.duration_seconds === null ? '' : String(one.duration_seconds),
+      repository_path: one.repository_path ?? '',
       demo_source_id: one.demo_source?.id ?? plan.demo_sources[0]?.id ?? '',
     })),
   );
 
+  const sourceScenes = plan.scenes.map(toSceneInput);
+
   const form = useForm('asset.capture_plan_save', {
     initial: {
       product_id: product.id,
-      scenes: plan.scenes.map((one) => ({
-        id: one.id,
-        name: one.name,
-        steps: one.steps,
-        sizes: one.sizes.map((sz) => ({
-          kind: sz.kind,
-          ...(sz.store === undefined ? {} : { store: sz.store }),
-          ...(sz.store_size === undefined ? {} : { store_size: sz.store_size }),
-          width_px: sz.width_px,
-          height_px: sz.height_px,
-        })),
-        languages: one.languages,
-        duration_seconds: one.duration_seconds,
-        repository_path: one.repository_path,
-        demo_source_id: one.demo_source?.id ?? null,
-      })),
+      scenes: sourceScenes,
+    },
+    source: {
+      product_id: product.id,
+      scenes: sourceScenes,
     },
     refresh: ['asset.capture_plan_get', 'asset.list'],
     onDone: () => {
@@ -281,14 +357,35 @@ function EditScriptModal({
           .map((line) => line.trim())
           .filter((line) => line !== '')
           .map((text) => ({ text })),
-        sizes: [],
-        languages: [],
-        duration_seconds: scene.duration.trim() === '' ? null : Number(scene.duration) || null,
-        repository_path: null,
+        sizes: scene.sizes.map((sz) => ({
+          kind: sz.kind,
+          ...(sz.store === '' ? {} : { store: sz.store as NonNullable<CaptureSize['store']> }),
+          ...(sz.store_size.trim() === '' ? {} : { store_size: sz.store_size.trim() }),
+          width_px: parseOptionalInt(sz.width) ?? Number.NaN,
+          height_px: parseOptionalInt(sz.height) ?? Number.NaN,
+        })),
+        languages: parseLanguages(scene.languagesText),
+        duration_seconds: parseOptionalInt(scene.duration),
+        repository_path: scene.repository_path.trim() === '' ? null : scene.repository_path.trim(),
         demo_source_id: scene.demo_source_id === '' ? null : scene.demo_source_id,
       })),
     );
   };
+
+  const sceneErrors = (idx: number) =>
+    Object.entries(form.errors)
+      .filter(([key]) => key.startsWith(`scenes.${idx}.`) || key === `scenes.${idx}`)
+      .filter(
+        ([key]) =>
+          key !== `scenes.${idx}.name` &&
+          key !== `scenes.${idx}.steps` &&
+          key !== `scenes.${idx}.duration_seconds` &&
+          key !== `scenes.${idx}.demo_source_id` &&
+          key !== `scenes.${idx}.repository_path` &&
+          key !== `scenes.${idx}.languages` &&
+          key !== `scenes.${idx}.sizes`,
+      )
+      .map(([, msg]) => msg);
 
   return (
     <Modal
@@ -313,56 +410,280 @@ function EditScriptModal({
         <Text size="small" tone="dim">
           {t('productAssets.script.about')}
         </Text>
-        {scenes.map((scene, idx) => (
-          <Stack key={scene.id ?? `new-${idx}`} gap={8}>
-            <Row wrap gap={8}>
-              <Field label={t('productAssets.script.scene_name', { n: idx + 1 })}>
-                <Input
-                  value={scene.name}
-                  onChange={(name) => sync(scenes.map((s, i) => (i === idx ? { ...s, name } : s)))}
-                  anchor={`script-name-${idx + 1}`}
+        <ChangedNote changed={form.changed} labels={{ scenes: t('productAssets.capture.title') }} />
+        {form.field('scenes').error ? (
+          <Note state="foul" title={form.field('scenes').error} anchor="script-scenes-error" />
+        ) : null}
+        {scenes.map((scene, idx) => {
+          const extraErrors = sceneErrors(idx);
+          const durationError =
+            form.errors[`scenes.${idx}.duration_seconds`] ??
+            (scene.duration.trim() !== '' && !/^\d+$/.test(scene.duration.trim())
+              ? t('productAssets.script.invalid_duration')
+              : undefined);
+          return (
+            <Stack key={scene.id ?? `new-${idx}`} gap={8}>
+              <Row wrap gap={8}>
+                <Field
+                  label={t('productAssets.script.scene_name', { n: idx + 1 })}
+                  error={form.errors[`scenes.${idx}.name`]}
+                >
+                  <Input
+                    value={scene.name}
+                    onChange={(name) => sync(scenes.map((s, i) => (i === idx ? { ...s, name } : s)))}
+                    anchor={`script-name-${idx + 1}`}
+                  />
+                </Field>
+                <Button
+                  label={t('productAssets.script.remove_scene')}
+                  size="small"
+                  kind="ghost"
+                  onPress={() => sync(scenes.filter((_, i) => i !== idx))}
+                />
+              </Row>
+              <Field
+                label={t('productAssets.script.steps')}
+                hint={t('productAssets.script.steps_hint')}
+                error={form.errors[`scenes.${idx}.steps`]}
+              >
+                <Textarea
+                  value={scene.stepsText}
+                  onChange={(stepsText) => sync(scenes.map((s, i) => (i === idx ? { ...s, stepsText } : s)))}
+                  rows={3}
+                  anchor={`script-steps-${idx + 1}`}
                 />
               </Field>
-              <Button
-                label={t('productAssets.script.remove_scene')}
-                size="small"
-                kind="ghost"
-                onPress={() => sync(scenes.filter((_, i) => i !== idx))}
-              />
-            </Row>
-            <Field label={t('productAssets.script.steps')} hint={t('productAssets.script.steps_hint')}>
-              <Textarea
-                value={scene.stepsText}
-                onChange={(stepsText) => sync(scenes.map((s, i) => (i === idx ? { ...s, stepsText } : s)))}
-                rows={3}
-                anchor={`script-steps-${idx + 1}`}
-              />
-            </Field>
-            <Row wrap gap={12}>
-              <Field label={t('productAssets.script.duration')}>
-                <Input
-                  value={scene.duration}
-                  onChange={(duration) => sync(scenes.map((s, i) => (i === idx ? { ...s, duration } : s)))}
-                  anchor={`script-duration-${idx + 1}`}
-                />
-              </Field>
-              <Field label={t('productAssets.script.demo_source')}>
-                <Select
-                  value={scene.demo_source_id}
-                  onChange={(demo_source_id) =>
-                    sync(scenes.map((s, i) => (i === idx ? { ...s, demo_source_id } : s)))
+              <Row wrap gap={12}>
+                <Field label={t('productAssets.script.duration')} error={durationError}>
+                  <Input
+                    value={scene.duration}
+                    onChange={(duration) => sync(scenes.map((s, i) => (i === idx ? { ...s, duration } : s)))}
+                    anchor={`script-duration-${idx + 1}`}
+                  />
+                </Field>
+                <Field
+                  label={t('productAssets.script.demo_source')}
+                  error={form.errors[`scenes.${idx}.demo_source_id`]}
+                >
+                  <Select
+                    value={scene.demo_source_id}
+                    onChange={(demo_source_id) =>
+                      sync(scenes.map((s, i) => (i === idx ? { ...s, demo_source_id } : s)))
+                    }
+                    closeLabel={t('productAssets.close')}
+                    options={[
+                      { value: '', label: t('productAssets.script.demo_none') },
+                      ...plan.demo_sources.map((src) => ({ value: src.id, label: src.name })),
+                    ]}
+                    anchor={`script-demo-${idx + 1}`}
+                  />
+                </Field>
+              </Row>
+              <Row wrap gap={12}>
+                <Field
+                  label={t('productAssets.script.repository_path')}
+                  hint={t('productAssets.script.repository_path_hint')}
+                  error={form.errors[`scenes.${idx}.repository_path`]}
+                >
+                  <Input
+                    value={scene.repository_path}
+                    onChange={(repository_path) =>
+                      sync(scenes.map((s, i) => (i === idx ? { ...s, repository_path } : s)))
+                    }
+                    anchor={`script-repo-${idx + 1}`}
+                  />
+                </Field>
+                <Field
+                  label={t('productAssets.script.languages')}
+                  error={form.errors[`scenes.${idx}.languages`]}
+                >
+                  <Input
+                    value={scene.languagesText}
+                    onChange={(languagesText) =>
+                      sync(scenes.map((s, i) => (i === idx ? { ...s, languagesText } : s)))
+                    }
+                    anchor={`script-languages-${idx + 1}`}
+                  />
+                </Field>
+              </Row>
+              <Stack gap={6}>
+                <Text size="small" weight={600}>
+                  {t('productAssets.script.sizes')}
+                </Text>
+                {form.errors[`scenes.${idx}.sizes`] ? (
+                  <Text size="small" tone="foul">
+                    {form.errors[`scenes.${idx}.sizes`]}
+                  </Text>
+                ) : null}
+                {scene.sizes.length === 0 ? (
+                  <Text size="tiny" tone="faint">
+                    {t('productAssets.script.sizes_empty')}
+                  </Text>
+                ) : (
+                  scene.sizes.map((sz, szIdx) => (
+                    <Row key={`${idx}-sz-${szIdx}`} wrap gap={8}>
+                      <Field label={t('productAssets.script.size_kind')}>
+                        <Select
+                          value={sz.kind}
+                          onChange={(kind) =>
+                            sync(
+                              scenes.map((s, i) =>
+                                i === idx
+                                  ? {
+                                      ...s,
+                                      sizes: s.sizes.map((one, j) =>
+                                        j === szIdx ? { ...one, kind: kind as CaptureSize['kind'] } : one,
+                                      ),
+                                    }
+                                  : s,
+                              ),
+                            )
+                          }
+                          closeLabel={t('productAssets.close')}
+                          options={Object.entries(assetKindKeys).map(([value, key]) => ({
+                            value,
+                            label: t(key),
+                          }))}
+                          anchor={`script-size-kind-${idx + 1}-${szIdx + 1}`}
+                        />
+                      </Field>
+                      <Field label={t('productAssets.script.size_store')}>
+                        <Select
+                          value={sz.store}
+                          onChange={(store) =>
+                            sync(
+                              scenes.map((s, i) =>
+                                i === idx
+                                  ? {
+                                      ...s,
+                                      sizes: s.sizes.map((one, j) => (j === szIdx ? { ...one, store } : one)),
+                                    }
+                                  : s,
+                              ),
+                            )
+                          }
+                          closeLabel={t('productAssets.close')}
+                          options={[
+                            { value: '', label: t('productAssets.upload.store_none') },
+                            { value: 'app_store', label: t('productAssets.group.app_store') },
+                            { value: 'google_play', label: t('productAssets.group.google_play') },
+                            {
+                              value: 'chrome_web_store',
+                              label: t('productAssets.group.chrome_web_store'),
+                            },
+                          ]}
+                          anchor={`script-size-store-${idx + 1}-${szIdx + 1}`}
+                        />
+                      </Field>
+                      <Field label={t('productAssets.script.size_store_size')}>
+                        <Input
+                          value={sz.store_size}
+                          onChange={(store_size) =>
+                            sync(
+                              scenes.map((s, i) =>
+                                i === idx
+                                  ? {
+                                      ...s,
+                                      sizes: s.sizes.map((one, j) =>
+                                        j === szIdx ? { ...one, store_size } : one,
+                                      ),
+                                    }
+                                  : s,
+                              ),
+                            )
+                          }
+                          anchor={`script-size-name-${idx + 1}-${szIdx + 1}`}
+                        />
+                      </Field>
+                      <Field label={t('productAssets.script.size_width')}>
+                        <Input
+                          value={sz.width}
+                          onChange={(width) =>
+                            sync(
+                              scenes.map((s, i) =>
+                                i === idx
+                                  ? {
+                                      ...s,
+                                      sizes: s.sizes.map((one, j) => (j === szIdx ? { ...one, width } : one)),
+                                    }
+                                  : s,
+                              ),
+                            )
+                          }
+                          anchor={`script-size-w-${idx + 1}-${szIdx + 1}`}
+                        />
+                      </Field>
+                      <Field label={t('productAssets.script.size_height')}>
+                        <Input
+                          value={sz.height}
+                          onChange={(height) =>
+                            sync(
+                              scenes.map((s, i) =>
+                                i === idx
+                                  ? {
+                                      ...s,
+                                      sizes: s.sizes.map((one, j) =>
+                                        j === szIdx ? { ...one, height } : one,
+                                      ),
+                                    }
+                                  : s,
+                              ),
+                            )
+                          }
+                          anchor={`script-size-h-${idx + 1}-${szIdx + 1}`}
+                        />
+                      </Field>
+                      <Button
+                        label={t('productAssets.script.size_remove')}
+                        size="small"
+                        kind="ghost"
+                        onPress={() =>
+                          sync(
+                            scenes.map((s, i) =>
+                              i === idx ? { ...s, sizes: s.sizes.filter((_, j) => j !== szIdx) } : s,
+                            ),
+                          )
+                        }
+                      />
+                    </Row>
+                  ))
+                )}
+                <Button
+                  label={t('productAssets.script.add_size')}
+                  size="small"
+                  kind="ghost"
+                  onPress={() =>
+                    sync(
+                      scenes.map((s, i) =>
+                        i === idx
+                          ? {
+                              ...s,
+                              sizes: [
+                                ...s.sizes,
+                                {
+                                  kind: 'screenshot',
+                                  store: '',
+                                  store_size: '',
+                                  width: '1290',
+                                  height: '2796',
+                                },
+                              ],
+                            }
+                          : s,
+                      ),
+                    )
                   }
-                  closeLabel={t('productAssets.close')}
-                  options={[
-                    { value: '', label: t('productAssets.script.demo_none') },
-                    ...plan.demo_sources.map((src) => ({ value: src.id, label: src.name })),
-                  ]}
-                  anchor={`script-demo-${idx + 1}`}
+                  anchor={`script-add-size-${idx + 1}`}
                 />
-              </Field>
-            </Row>
-          </Stack>
-        ))}
+              </Stack>
+              {extraErrors.map((msg, errIdx) => (
+                <Text key={`${idx}-err-${errIdx}`} size="small" tone="foul">
+                  {msg}
+                </Text>
+              ))}
+            </Stack>
+          );
+        })}
         <Button
           label={t('productAssets.script.add_scene')}
           size="small"
@@ -372,7 +693,10 @@ function EditScriptModal({
               {
                 name: '',
                 stepsText: '',
+                sizes: [],
+                languagesText: '',
                 duration: '',
+                repository_path: '',
                 demo_source_id: plan.demo_sources[0]?.id ?? '',
               },
             ])
@@ -419,10 +743,12 @@ export function WhereUsedCard({ assets, complete }: { assets: readonly Asset[]; 
 export function NeedsWorkCard({
   product,
   assets,
+  complete,
   planRead,
 }: {
   product: Product;
   assets: readonly Asset[];
+  complete: boolean;
   planRead: Read<DataOf<'main', 'plan.get'>>;
 }) {
   const { t } = useWords();
@@ -439,7 +765,7 @@ export function NeedsWorkCard({
     <Card
       title={t('productAssets.work.title')}
       level={2}
-      note={t('productAssets.work.count', { count: open.length })}
+      note={complete ? t('productAssets.work.count', { count: open.length }) : undefined}
       anchor="needs-work"
       actions={
         <Button
@@ -452,7 +778,11 @@ export function NeedsWorkCard({
         />
       }
     >
-      {open.length === 0 ? (
+      {!complete ? (
+        <Text size="small" tone="dim">
+          {t('productAssets.used.loading')}
+        </Text>
+      ) : open.length === 0 ? (
         <Text size="small" tone="dim">
           {t('productAssets.work.empty')}
         </Text>

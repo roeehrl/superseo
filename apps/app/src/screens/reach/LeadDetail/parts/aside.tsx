@@ -1,10 +1,11 @@
 /** Organization details (with useForm for lead.update), People CRUD, Do-not-contact, and actions aside on LeadDetail. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Col,
   Empty,
@@ -38,6 +39,7 @@ import {
   type ReferencePermission,
   referenceOptions,
   referenceWords,
+  replyWords,
   stages,
   stageWords,
 } from './shared.ts';
@@ -74,6 +76,7 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
       next_step_due: lead.next_step?.due ?? null,
       reference_permission: lead.reference_permission.given,
     },
+    refresh: ['lead.get'],
     onDone: () => setEditing(false),
   });
 
@@ -148,13 +151,13 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
         <ChangedNote
           changed={form.changed}
           labels={{
-            name: t('leadDetail.people.name'),
+            name: t('leadDetail.org.name'),
             domain: t('leadDetail.org.domain'),
             country: t('leadDetail.org.country'),
             city: t('leadDetail.org.city'),
-            city_source_url: t('leadDetail.facts.source'),
+            city_source_url: t('leadDetail.org.city_source'),
             people_count: t('leadDetail.org.people_count'),
-            people_count_source_url: t('leadDetail.facts.source'),
+            people_count_source_url: t('leadDetail.org.people_count_source'),
             next_step: t('leadDetail.org.next_step'),
             next_step_due: t('leadDetail.org.next_due'),
             reference_permission: t('leadDetail.org.reference'),
@@ -163,7 +166,7 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
 
         {editing ? (
           <Stack gap={8}>
-            <Field label={t('leadDetail.people.name')} error={nameField.error}>
+            <Field label={t('leadDetail.org.name')} error={nameField.error}>
               <Input value={nameField.value ?? ''} onChange={nameField.onChange} anchor="edit-org-name" />
             </Field>
             <Field label={t('leadDetail.org.domain')} error={domainField.error}>
@@ -180,7 +183,7 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
                 anchor="edit-org-city"
               />
             </Field>
-            <Field label={t('leadDetail.facts.source')} error={citySourceField.error}>
+            <Field label={t('leadDetail.org.city_source')} error={citySourceField.error}>
               <Input
                 value={citySourceField.value ?? ''}
                 onChange={(v) => citySourceField.onChange(v === '' ? null : v)}
@@ -206,7 +209,7 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
                 anchor="edit-org-people"
               />
             </Field>
-            <Field label={t('leadDetail.facts.source')} error={peopleSourceField.error}>
+            <Field label={t('leadDetail.org.people_count_source')} error={peopleSourceField.error}>
               <Input
                 value={peopleSourceField.value ?? ''}
                 onChange={(v) => peopleSourceField.onChange(v === '' ? null : v)}
@@ -242,7 +245,10 @@ export function OrganizationCard({ lead }: { lead: LeadFull }) {
                 label={t('leadDetail.cancel')}
                 size="small"
                 kind="ghost"
-                onPress={() => setEditing(false)}
+                onPress={() => {
+                  form.reset();
+                  setEditing(false);
+                }}
               />
             </Row>
           </Stack>
@@ -313,6 +319,19 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
   const [email, setEmail] = useState('');
   const [emailSource, setEmailSource] = useState('');
   const [isPrimary, setIsPrimary] = useState(false);
+  const [knownContact, setKnownContact] = useState(false);
+
+  const isPersonDirty =
+    (adding || editing !== null) &&
+    (editing === null
+      ? name.trim() !== '' || role.trim() !== '' || email.trim() !== '' || emailSource.trim() !== ''
+      : name !== editing.name ||
+        role !== (editing.role ?? '') ||
+        email !== (editing.email ?? '') ||
+        emailSource !== (editing.email_source_url ?? '') ||
+        isPrimary !== editing.is_primary ||
+        knownContact !== (editing.known_contact !== null));
+  useHold('dirty', isPersonDirty);
 
   const addPerson = useAct('lead.person_add', {
     refresh: ['lead.get'],
@@ -323,6 +342,7 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
       setEmail('');
       setEmailSource('');
       setIsPrimary(false);
+      setKnownContact(false);
     },
   });
   const updatePerson = useAct('lead.person_update', {
@@ -339,6 +359,7 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
     setEmail(person.email ?? '');
     setEmailSource(person.email_source_url ?? '');
     setIsPrimary(person.is_primary);
+    setKnownContact(person.known_contact !== null);
   };
 
   return (
@@ -361,6 +382,7 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
             setEmail('');
             setEmailSource('');
             setIsPrimary(lead.people.length === 0);
+            setKnownContact(false);
           }}
         />
       }
@@ -395,6 +417,18 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
             >
               <Input value={emailSource} onChange={setEmailSource} type="url" anchor="person-email-source" />
             </Field>
+            <Checkbox
+              checked={isPrimary}
+              onChange={setIsPrimary}
+              label={t('leadDetail.people.make_primary')}
+              anchor="person-make-primary"
+            />
+            <Checkbox
+              checked={knownContact}
+              onChange={setKnownContact}
+              label={t('leadDetail.people.known')}
+              anchor="person-known-contact"
+            />
             <Row gap={8}>
               {editing !== null ? (
                 <ActButton
@@ -406,6 +440,7 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
                     email: email.trim() === '' ? null : email.trim(),
                     email_source_url: emailSource.trim() === '' ? null : emailSource.trim(),
                     is_primary: isPrimary,
+                    ...(knownContact ? { known_contact: true } : {}),
                   }}
                   label={t('leadDetail.people.save')}
                   kind="ink"
@@ -422,6 +457,7 @@ export function PeopleCard({ lead }: { lead: LeadFull }) {
                     email: email.trim() === '' ? null : email.trim(),
                     email_source_url: emailSource.trim() === '' ? null : emailSource.trim(),
                     is_primary: isPrimary,
+                    ...(knownContact ? { known_contact: true } : {}),
                   }}
                   label={t('leadDetail.people.add')}
                   kind="ink"
@@ -521,6 +557,8 @@ export function DoNotContactCard({ lead }: { lead: LeadFull }) {
   const [value, setValue] = useState(primary?.email ?? lead.domain ?? '');
   const [reason, setReason] = useState('');
 
+  useHold('dirty', reason.trim() !== '');
+
   const addDnc = useAct('suppression.add', {
     refresh: ['suppression.check', 'lead.get'],
     onDone: () => setReason(''),
@@ -606,6 +644,19 @@ export function StageActionsAndTimeline({ lead }: { lead: LeadFull }) {
   const [snoozeUntil, setSnoozeUntil] = useState('');
   const [otherLeadId, setOtherLeadId] = useState('');
 
+  const trimmedOtherId = otherLeadId.trim();
+  const isSelfMerge = trimmedOtherId !== '' && trimmedOtherId === lead.id;
+  const canMerge = trimmedOtherId !== '' && !isSelfMerge;
+
+  useHold(
+    'dirty',
+    stage !== lead.stage ||
+      outcomeDate.trim() !== '' ||
+      outcomeNote.trim() !== '' ||
+      snoozeUntil.trim() !== '' ||
+      trimmedOtherId !== '',
+  );
+
   const setStageAct = useAct('lead.stage_set', { refresh: ['lead.get'] });
   const closeAct = useAct('lead.close', { refresh: ['lead.get'] });
   const reopenAct = useAct('lead.reopen', { refresh: ['lead.get'] });
@@ -619,7 +670,7 @@ export function StageActionsAndTimeline({ lead }: { lead: LeadFull }) {
     onDone: () => setOtherLeadId(''),
   });
   const deleteAct = useAct('lead.delete', {
-    onDone: () => go.to('Leads', {}),
+    onDone: () => go('Leads', {}),
   });
 
   return (
@@ -744,12 +795,17 @@ export function StageActionsAndTimeline({ lead }: { lead: LeadFull }) {
             done={t('leadDetail.actions.outcome_done')}
           />
 
-          <Field label={t('leadDetail.actions.merge_other')}>
+          <Field
+            label={t('leadDetail.actions.merge_other')}
+            error={isSelfMerge ? t('leadDetail.actions.merge_self') : undefined}
+          >
             <Input value={otherLeadId} onChange={setOtherLeadId} anchor="merge-other-id" />
           </Field>
           <ActButton
             act={mergeAct}
-            input={{ lead_id: lead.id, other_lead_id: otherLeadId.trim() }}
+            input={{ lead_id: lead.id, other_lead_id: trimmedOtherId }}
+            disabled={!canMerge}
+            reason={isSelfMerge ? t('leadDetail.actions.merge_self') : undefined}
             label={t('leadDetail.actions.merge_submit')}
             size="small"
             anchor="merge-submit"
@@ -773,19 +829,59 @@ export function StageActionsAndTimeline({ lead }: { lead: LeadFull }) {
       </Card>
 
       <Card level={2} title={t('leadDetail.timeline.title')} anchor="timeline">
-        {lead.events.length === 0 ? (
-          <Empty icon="clock">{t('leadDetail.timeline.empty')}</Empty>
-        ) : (
-          <Timeline
-            label={t('leadDetail.timeline.title')}
-            items={lead.events.map((ev) => ({
-              key: ev.id,
-              when: format.dateTime(ev.at),
-              title: t(eventWords[ev.kind]),
-              detail: ev.note ?? ev.by?.name,
-            }))}
-          />
-        )}
+        <Stack gap={12}>
+          {lead.events_total > lead.events.length ? (
+            <Note state="plain">
+              {t('leadDetail.timeline.truncated', {
+                shown: format.number(lead.events.length),
+                total: format.number(lead.events_total),
+              })}
+            </Note>
+          ) : null}
+          {lead.events.length === 0 ? (
+            <Empty icon="clock">{t('leadDetail.timeline.empty')}</Empty>
+          ) : (
+            <Timeline
+              label={t('leadDetail.timeline.title')}
+              items={lead.events.map((ev) => {
+                const details: string[] = [];
+                if (ev.outcome !== null) {
+                  const outcomeLabel = t(outcomeWords[ev.outcome.type]);
+                  details.push(
+                    ev.outcome.on !== null
+                      ? t('leadDetail.timeline.outcome_dated', {
+                          outcome: outcomeLabel,
+                          date: format.day(ev.outcome.on),
+                        })
+                      : outcomeLabel,
+                  );
+                }
+                if (ev.from_stage !== null && ev.to_stage !== null) {
+                  details.push(
+                    t('leadDetail.timeline.stage_transition', {
+                      from: t(stageWords[ev.from_stage]),
+                      to: t(stageWords[ev.to_stage]),
+                    }),
+                  );
+                }
+                if (ev.reply_kind !== null) {
+                  details.push(t('leadDetail.timeline.reply_kind', { kind: t(replyWords[ev.reply_kind]) }));
+                }
+                if (ev.note !== null && ev.note !== '') {
+                  details.push(ev.note);
+                } else if (ev.by?.name !== undefined) {
+                  details.push(ev.by.name);
+                }
+                return {
+                  key: ev.id,
+                  when: format.dateTime(ev.at),
+                  title: t(eventWords[ev.kind]),
+                  detail: details.length > 0 ? details.join(' · ') : undefined,
+                };
+              })}
+            />
+          )}
+        </Stack>
       </Card>
     </Stack>
   );

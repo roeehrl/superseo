@@ -4,7 +4,6 @@ import { screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import {
   Badge,
-  Button,
   Card,
   Chip,
   Col,
@@ -13,6 +12,7 @@ import {
   Link,
   List,
   ListRow,
+  Note,
   Row,
   Segments,
   Stack,
@@ -24,13 +24,39 @@ import type { DatedChange, VenueRow } from './types.ts';
 
 const { useReadPages, useAct, useParams, useGo } = screenHooks('AdminRulebook');
 
-export function ScheduleCard({ rows }: { rows: readonly VenueRow[] }) {
+function CycleBreakdown({
+  label,
+  cycleRows,
+  max,
+}: {
+  label: string;
+  cycleRows: readonly VenueRow[];
+  max: number;
+}) {
   const { t, format } = useWords();
+  const verified = cycleRows.filter((r) => r.verification.state === 'verified').length;
+  const due = cycleRows.filter((r) => r.verification.state === 'due').length;
+  const unverified = cycleRows.filter((r) => r.verification.state === 'unverified').length;
+  return (
+    <Stack gap={6}>
+      <HBar label={label} share={cycleRows.length / max} value={format.number(cycleRows.length)} />
+      <Row wrap gap={8}>
+        <Chip state="fair">
+          {`${t('adminRulebook.schedule.group_verified')}: ${format.number(verified)}`}
+        </Chip>
+        <Chip state="watch">{`${t('adminRulebook.schedule.group_due')}: ${format.number(due)}`}</Chip>
+        <Chip state="foul">
+          {`${t('adminRulebook.schedule.group_unverified')}: ${format.number(unverified)}`}
+        </Chip>
+      </Row>
+    </Stack>
+  );
+}
+
+export function ScheduleCard({ rows }: { rows: readonly VenueRow[] }) {
+  const { t } = useWords();
   const cycle30 = rows.filter((r) => r.verification.every_days <= 30);
   const cycle90 = rows.filter((r) => r.verification.every_days > 30);
-  const verified = rows.filter((r) => r.verification.state === 'verified').length;
-  const due = rows.filter((r) => r.verification.state === 'due').length;
-  const unverified = rows.filter((r) => r.verification.state === 'unverified').length;
   const max = Math.max(1, rows.length);
 
   return (
@@ -40,27 +66,14 @@ export function ScheduleCard({ rows }: { rows: readonly VenueRow[] }) {
       level={3}
       anchor="schedule"
     >
-      <Stack gap={12}>
-        <HBar
-          label={t('adminRulebook.schedule.cycle_30')}
-          share={cycle30.length / max}
-          value={format.number(cycle30.length)}
-        />
-        <HBar
-          label={t('adminRulebook.schedule.cycle_90')}
-          share={cycle90.length / max}
-          value={format.number(cycle90.length)}
-        />
-        <Row wrap gap={12}>
-          <Chip state="fair">
-            {`${t('adminRulebook.schedule.group_verified')}: ${format.number(verified)}`}
-          </Chip>
-          <Chip state="watch">{`${t('adminRulebook.schedule.group_due')}: ${format.number(due)}`}</Chip>
-          <Chip state="foul">
-            {`${t('adminRulebook.schedule.group_unverified')}: ${format.number(unverified)}`}
-          </Chip>
-        </Row>
-      </Stack>
+      {rows.length === 0 ? (
+        <Empty icon="calendar">{t('adminRulebook.schedule.chart_none')}</Empty>
+      ) : (
+        <Stack gap={16}>
+          <CycleBreakdown label={t('adminRulebook.schedule.cycle_30')} cycleRows={cycle30} max={max} />
+          <CycleBreakdown label={t('adminRulebook.schedule.cycle_90')} cycleRows={cycle90} max={max} />
+        </Stack>
+      )}
     </Card>
   );
 }
@@ -111,6 +124,7 @@ export function DatedChangesCard({ changes }: { changes: readonly DatedChange[] 
 export function DueCard() {
   const { t, format } = useWords();
   const [, setParams] = useParams();
+  const [verifiedCostMicros, setVerifiedCostMicros] = useState<number | null>(null);
   const due = useReadPages(
     'venue.due',
     { limit: 20 },
@@ -118,19 +132,30 @@ export function DueCard() {
   );
   const verify = useAct('venue.verify', {
     refresh: ['venue.list', 'venue.due', 'venue.get'],
+    onDone: (res) => setVerifiedCostMicros(res.cost_most_micros),
   });
+
+  const badgeText = due.hasMore ? `${format.number(due.items.length)}+` : format.number(due.items.length);
 
   return (
     <Card
       title={t('adminRulebook.due.title')}
       level={3}
       anchor="due"
-      actions={<Badge hot={due.items.length > 0}>{format.number(due.items.length)}</Badge>}
+      actions={<Badge hot={due.items.length > 0}>{badgeText}</Badge>}
       footer={t('adminRulebook.due.footer')}
     >
-      <ListReading read={due} empty={<Empty icon="shieldok">{t('adminRulebook.due.empty')}</Empty>}>
-        {(rows) => (
-          <Stack gap={8}>
+      <Stack gap={12}>
+        {verifiedCostMicros === null ? null : (
+          <Note
+            state="fair"
+            told
+            anchor="due-verified-note"
+            title={t('adminRulebook.due.verify_done', { cost: format.money(verifiedCostMicros) })}
+          />
+        )}
+        <ListReading read={due} empty={<Empty icon="shieldok">{t('adminRulebook.due.empty')}</Empty>}>
+          {(rows) => (
             <List label={t('adminRulebook.due.title')}>
               {rows.map((row, idx) => (
                 <ListRow
@@ -161,17 +186,13 @@ export function DueCard() {
                     icon="refresh"
                     size="small"
                     anchor={`verify-${row.id}`}
-                    done={t('adminRulebook.due.verify_done', { cost: '—' })}
                   />
                 </ListRow>
               ))}
             </List>
-            {due.hasMore ? (
-              <Button label={t('adminRulebook.due.show_more')} size="small" onPress={() => due.more()} />
-            ) : null}
-          </Stack>
-        )}
-      </ListReading>
+          )}
+        </ListReading>
+      </Stack>
     </Card>
   );
 }
@@ -213,9 +234,12 @@ export function RequestsCard() {
         }
       >
         {(rows) => (
-          <Stack gap={8}>
-            <List label={t('adminRulebook.requests.title')}>
-              {rows.map((row, idx) => (
+          <List label={t('adminRulebook.requests.title')}>
+            {rows.map((row, idx) => {
+              const wordDetails = row.details.filter((d) => d.has_words);
+              const shownDetails = wordDetails.slice(0, 2);
+              const hiddenCount = wordDetails.length - shownDetails.length;
+              return (
                 <ListRow
                   key={row.id}
                   title={row.name}
@@ -237,26 +261,23 @@ export function RequestsCard() {
                     </Row>
                   }
                 >
-                  {row.details
-                    .filter((d) => d.has_words)
-                    .slice(0, 2)
-                    .map((d) => {
+                  <Stack gap={4}>
+                    {shownDetails.map((d) => {
                       const match = requests.outside.find(
                         (o) => o.source === `venue_request:${d.id}` || o.from === `venue_request:${d.id}`,
                       );
                       return match === undefined ? null : <Outside key={d.id} text={match} short />;
                     })}
+                    {hiddenCount > 0 ? (
+                      <Text size="small" tone="faint">
+                        {t('adminRulebook.requests.more_quotes', { count: hiddenCount })}
+                      </Text>
+                    ) : null}
+                  </Stack>
                 </ListRow>
-              ))}
-            </List>
-            {requests.hasMore ? (
-              <Button
-                label={t('adminRulebook.requests.show_more')}
-                size="small"
-                onPress={() => requests.more()}
-              />
-            ) : null}
-          </Stack>
+              );
+            })}
+          </List>
         )}
       </ListReading>
     </Card>

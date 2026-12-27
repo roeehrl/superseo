@@ -1,8 +1,8 @@
 /** One product card for Products (18a §7.7). */
-import { ActButton } from '@superseo/screens/answer';
-import type { Act } from '@superseo/screens/data';
+import { ActButton, Reading } from '@superseo/screens/answer';
+import { type Act, type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { MissingNumber, RunsAloneUntil, SourceMark } from '@superseo/screens/records';
+import { MissingNumber, RouteMark, RunsAloneUntil, SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   AgentBadge,
@@ -22,10 +22,11 @@ import {
 } from '@superseo/ui';
 import { productColor } from '@superseo/ui/tokens';
 
-const { useRead, useAct, useGo } = screenHooks('Products');
+const { useRead, useReadPages, useAct, useGo } = screenHooks('Products');
 
 type RunwayData = DataOf<'main', 'queue.runway_get'>;
 type AgentRow = DataOf<'main', 'agent.list'>['items'][number];
+type QueueTask = DataOf<'main', 'queue.get'>['week']['first'][number];
 
 const typeKey = {
   store_app: 'products.type.store_app',
@@ -46,16 +47,28 @@ const stateKey = {
   archived: 'products.state.archived',
 } as const;
 
+function taskTarget(go: ReturnType<typeof useGo>, productKey: string, task: QueueTask) {
+  if (task.record?.kind === 'approval') return go.way('ApprovalDetail', { approval: task.record.id });
+  if (task.record?.kind === 'browser_session') return go.way('BrowserSession', { session: task.record.id });
+  if (task.draft_id !== null && task.group === 'post_by_hand') {
+    return go.way('Brief', { draft: task.draft_id });
+  }
+  if (task.draft_id !== null) return go.way('Draft', { draft: task.draft_id });
+  if (task.group === 'approve') return go.way('Approvals', { product: productKey });
+  const group = task.group === 'post_by_hand' ? 'by_hand' : task.group === 'unblock' ? 'unblock' : undefined;
+  return go.way('Main', { product: productKey, ...(group === undefined ? {} : { group }) });
+}
+
 export function ProductCard({
   product,
-  runway,
+  runwayRead,
   supervisor,
   archive,
   restore,
   remove,
 }: {
   product: Product;
-  runway: RunwayData | null;
+  runwayRead: Read<RunwayData>;
   supervisor: AgentRow | null;
   archive: Act<DataOf<'main', 'product.archive'>, { product_id: string }>;
   restore: Act<DataOf<'main', 'product.restore'>, { product_id: string }>;
@@ -80,11 +93,12 @@ export function ProductCard({
     { events: ['round.*'] },
   );
   const planRead = useRead('plan.get', { product_id: product.id }, { events: ['plan_item.*'] });
-  const campaignsRead = useRead(
+  const campaigns = useReadPages(
     'campaign.list',
     { product_id: product.id, limit: 20 },
     { events: ['campaign.*'] },
   );
+  const campaignsAll = useEveryPage(campaigns);
   const queueRead = useRead('queue.get', { product_id: product.id }, { events: ['task.*', 'approval.*'] });
 
   const ask = useAct('chat.thread_open', {
@@ -103,18 +117,23 @@ export function ProductCard({
   const planWay = go.way('ProductPlan', { product: product.key });
   const numbersWay = go.way('ProductNumbers', { product: product.key });
 
-  const primaryReading =
-    detailRead.state === 'ready'
-      ? (detailRead.data.readings.find((r) => r.value !== null) ?? detailRead.data.readings[0] ?? null)
+  const weekLabel =
+    queueRead.state === 'ready'
+      ? t('products.card.week_title', {
+          total: queueRead.data.week.tasks,
+          faster: queueRead.data.week.faster_with_you,
+        })
+      : t('products.card.week_heading');
+
+  const lastRunText =
+    supervisor?.last_run != null && supervisor.last_run.what !== null
+      ? supervisor.last_run.finished_at !== null
+        ? t('products.card.supervisor_last_run', {
+            what: supervisor.last_run.what,
+            at: format.dateTime(supervisor.last_run.finished_at),
+          })
+        : supervisor.last_run.what
       : null;
-
-  const clicksValue = clicksRead.state === 'ready' ? (clicksRead.data.items[0]?.value ?? null) : null;
-  const shareValue = shareRead.state === 'ready' ? (shareRead.data.items[0]?.value ?? null) : null;
-
-  const planDone = planRead.state === 'ready' ? (planRead.data.counts.by_state.done ?? 0) : 0;
-  const planRunning = planRead.state === 'ready' ? (planRead.data.counts.by_state.running ?? 0) : 0;
-  const planDisputed = planRead.state === 'ready' ? (planRead.data.counts.by_state.disputed ?? 0) : 0;
-  const campaignsCount = campaignsRead.state === 'ready' ? campaignsRead.data.items.length : 0;
 
   return (
     <Card
@@ -217,21 +236,27 @@ export function ProductCard({
           <Text size="tiny" face="mono" tone="faint">
             {t('products.card.main_number')}
           </Text>
-          {primaryReading !== null && primaryReading.value !== null ? (
-            <Col gap={2}>
-              <Text size="figure" face="title" weight={600}>
-                {format.number(primaryReading.value)}
-              </Text>
-              <SourceMark
-                from={primaryReading.readings.map((r) => ({ source: r.source, through: r.last_day }))}
-                note={primaryReading.name}
-              />
-            </Col>
-          ) : (
-            <MissingNumber
-              gone={{ gap: 'not_connected', why: primaryReading?.why ?? undefined, connection: true }}
-            />
-          )}
+          <Reading read={detailRead}>
+            {(detail) => {
+              const primaryReading =
+                detail.readings.find((r) => r.value !== null) ?? detail.readings[0] ?? null;
+              return primaryReading !== null && primaryReading.value !== null ? (
+                <Col gap={2}>
+                  <Text size="figure" face="title" weight={600}>
+                    {format.number(primaryReading.value)}
+                  </Text>
+                  <SourceMark
+                    from={primaryReading.readings.map((r) => ({ source: r.source, through: r.last_day }))}
+                    note={primaryReading.name}
+                  />
+                </Col>
+              ) : (
+                <MissingNumber
+                  gone={{ gap: 'not_connected', why: primaryReading?.why ?? undefined, connection: true }}
+                />
+              );
+            }}
+          </Reading>
         </Col>
 
         <Row gap={16} wrap>
@@ -239,69 +264,98 @@ export function ProductCard({
             <Text size="tiny" tone="faint">
               {t('products.card.ai_answers')}
             </Text>
-            <Text weight={600}>
-              {shareValue !== null ? format.percent(shareValue) : t('products.card.not_connected')}
-            </Text>
+            <Reading read={shareRead}>
+              {(data) => {
+                const value = data.items[0]?.value ?? null;
+                return (
+                  <Text weight={600}>
+                    {value !== null ? format.percent(value) : t('products.card.not_connected')}
+                  </Text>
+                );
+              }}
+            </Reading>
           </Col>
           <Col gap={2} grow>
             <Text size="tiny" tone="faint">
               {t('products.card.search_clicks')}
             </Text>
-            <Text weight={600}>
-              {clicksValue !== null ? format.number(clicksValue) : t('products.card.not_connected')}
-            </Text>
+            <Reading read={clicksRead}>
+              {(data) => {
+                const value = data.items[0]?.value ?? null;
+                return (
+                  <Text weight={600}>
+                    {value !== null ? format.number(value) : t('products.card.not_connected')}
+                  </Text>
+                );
+              }}
+            </Reading>
           </Col>
         </Row>
 
         <Col gap={4}>
           <Text size="tiny" face="mono" tone="faint">
-            {t('products.card.plan_title', { campaigns: campaignsCount })}
+            {campaignsAll
+              ? t('products.card.plan_title', { campaigns: campaigns.items.length })
+              : t('products.card.plan_heading')}
           </Text>
-          <Text size="small" tone="dim">
-            {planRead.state === 'ready' && planRead.data.plan !== null
-              ? t('products.card.plan_counts', {
-                  done: planDone,
-                  running: planRunning,
-                  disputed: planDisputed,
-                })
-              : t('products.card.plan_none')}
-          </Text>
+          <Reading read={planRead}>
+            {(plan) => (
+              <Text size="small" tone="dim">
+                {plan.plan !== null
+                  ? t('products.card.plan_counts', {
+                      done: plan.counts.by_state.done ?? 0,
+                      running: plan.counts.by_state.running ?? 0,
+                      disputed: plan.counts.by_state.disputed ?? 0,
+                    })
+                  : t('products.card.plan_none')}
+              </Text>
+            )}
+          </Reading>
         </Col>
 
-        {runway !== null ? <RunsAloneUntil data={runway} product={product.id} /> : null}
+        <Reading read={runwayRead}>
+          {(runway) => <RunsAloneUntil data={runway} product={product.id} />}
+        </Reading>
 
-        <Col
-          gap={4}
-          anchor={`product-${product.key}-tasks`}
-          label={t('products.card.week_title', { total: 0, faster: 0 })}
-        >
-          {queueRead.state === 'ready' ? (
-            <>
-              <Text size="tiny" face="mono" tone="faint">
-                {t('products.card.week_title', {
-                  total: queueRead.data.week.tasks,
-                  faster: queueRead.data.week.faster_with_you,
-                })}
-              </Text>
-              {queueRead.data.week.first.length === 0 ? (
-                <Text size="small" tone="faint">
-                  {t('products.card.week_none')}
+        <Col gap={4} anchor={`product-${product.key}-tasks`} label={weekLabel}>
+          <Reading read={queueRead}>
+            {(queue) => (
+              <>
+                <Text size="tiny" face="mono" tone="faint">
+                  {t('products.card.week_title', {
+                    total: queue.week.tasks,
+                    faster: queue.week.faster_with_you,
+                  })}
                 </Text>
-              ) : (
-                <List label={product.name}>
-                  {queueRead.data.week.first.slice(0, 3).map((task, index, list) => (
-                    <ListRow
-                      key={task.id}
-                      last={index === list.length - 1}
-                      lead={<Dot state={task.state === 'needs_person' ? 'magenta' : 'sea'} />}
-                      title={task.title}
-                      meta={task.route ?? undefined}
-                    />
-                  ))}
-                </List>
-              )}
-            </>
-          ) : null}
+                {queue.week.by_itself > 0 ? (
+                  <Text size="tiny" tone="sea">
+                    {t('products.card.week_auto', { count: queue.week.by_itself })}
+                  </Text>
+                ) : null}
+                {queue.week.first.length === 0 ? (
+                  <Text size="small" tone="faint">
+                    {t('products.card.week_none')}
+                  </Text>
+                ) : (
+                  <List label={product.name}>
+                    {queue.week.first.slice(0, 3).map((task, index, list) => {
+                      const taskWay = taskTarget(go, product.key, task);
+                      return (
+                        <ListRow
+                          key={task.id}
+                          last={index === list.length - 1}
+                          lead={<Dot state={task.state === 'needs_person' ? 'magenta' : 'sea'} />}
+                          title={task.title}
+                          trail={task.route !== null ? <RouteMark route={task.route} /> : undefined}
+                          {...(taskWay.href !== undefined ? { href: taskWay.href } : {})}
+                        />
+                      );
+                    })}
+                  </List>
+                )}
+              </>
+            )}
+          </Reading>
         </Col>
 
         {supervisor !== null ? (
@@ -318,7 +372,7 @@ export function ProductCard({
                 {supervisor.name}
               </Text>
               <Text size="tiny" tone="dim">
-                {supervisor.last_run?.what ??
+                {lastRunText ??
                   t(
                     supervisor.state === 'working'
                       ? 'products.card.supervisor_working'

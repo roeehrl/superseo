@@ -132,6 +132,27 @@ export interface EvaluationDeps {
   checks: Readonly<Record<string, CodeCheck>>;
 }
 
+export interface EvaluationCheckpoint {
+  readonly side: 'candidate' | 'baseline';
+  readonly key: string;
+  readonly attempt: number;
+  readonly passed: boolean;
+  readonly notes: readonly string[];
+  /** What the candidate or end-state call itself cost. */
+  readonly costMicros: number;
+  /** Total cost charged for this try, including any judge calls, so the run ceiling holds across restarts. */
+  readonly totalCostMicros: number;
+  readonly ms: number | null;
+  readonly parts: readonly AssistantPart[];
+}
+
+export interface EvaluationResume {
+  /** Finished tries from an earlier attempt of this run. */
+  readonly tries: readonly EvaluationCheckpoint[];
+  /** Saved as each try finishes so a stopped run resumes without paying for it again. */
+  save(entry: EvaluationCheckpoint): Promise<void>;
+}
+
 export interface EvaluationOptions {
   /** Cases to run in place of the suite's own, such as those an organization saved. */
   cases?: readonly EvaluationCase[];
@@ -139,6 +160,8 @@ export interface EvaluationOptions {
   batch?: boolean;
   /** The run stops when it has spent this much. */
   ceilingMicros?: number;
+  /** Resumes a suite run from previously finished tries. */
+  resume?: EvaluationResume;
   signal?: AbortSignal;
 }
 
@@ -371,6 +394,12 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
     const all = options.cases ?? z.array(evaluationCaseSchema).parse(row.cases);
     const cases = candidate.whole_suite ? [...all] : firstCases(all, nightlyCases);
     const ceiling = options.ceilingMicros ?? changeCeilingMicros;
+    const resume = options.resume;
+    const savedKey = (sideName: 'candidate' | 'baseline', key: string, attempt: number) =>
+      `${sideName}:${key}:${attempt}`;
+    const savedTries = new Map<string, EvaluationCheckpoint>(
+      (resume?.tries ?? []).map((entry) => [savedKey(entry.side, entry.key, entry.attempt), entry]),
+    );
     let spent = 0;
 
     const charge = (micros: number) => {
@@ -415,9 +444,10 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
       answer: GradedAnswer,
       call: ModelCall,
       writer: string,
-    ): Promise<{ passed: boolean; notes: string[] }> {
+    ): Promise<{ passed: boolean; notes: string[]; judgeCostMicros: number }> {
       const notes: string[] = [];
       let passed = true;
+      let judgeCostMicros = 0;
       for (const grader of one.graders) {
         if (grader.kind === 'person') {
           notes.push('person: graded by hand each month');
@@ -446,13 +476,14 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
           notProviders: [writer],
           ...(call.signal ? { signal: call.signal } : {}),
         });
+        judgeCostMicros += judged.costMicros;
         charge(judged.costMicros);
         if (gates && !calibrated.get(rubric)?.has(pairKey(judged))) throw uncalibrated();
         const verdict = judged.output as { score: number; passed: boolean; reason: string };
         passed &&= verdict.passed;
         notes.push(`judge ${verdict.score}: ${verdict.reason}`);
       }
-      return { passed, notes };
+      return { passed, notes, judgeCostMicros };
     }
 
     interface Tried extends TryResult {
@@ -467,33 +498,76 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
       parts: [],
       call: null,
     });
+    const restoreTry = (saved: EvaluationCheckpoint): Tried => ({
+      passed: saved.passed,
+      notes: [...saved.notes],
+      costMicros: saved.costMicros,
+      ms: saved.ms,
+      parts: [...saved.parts],
+      call: null,
+    });
+    const saveTry = async (
+      sideName: 'candidate' | 'baseline',
+      key: string,
+      attempt: number,
+      tried: Tried,
+      totalCostMicros: number,
+    ) => {
+      if (resume === undefined) return;
+      await resume.save({
+        side: sideName,
+        key,
+        attempt,
+        passed: tried.passed,
+        notes: [...tried.notes],
+        costMicros: tried.costMicros,
+        totalCostMicros,
+        ms: tried.ms,
+        parts: [...tried.parts],
+      });
+    };
 
-    async function tryNow(one: EvaluationCase, version: CandidateVersion): Promise<Tried> {
+    async function tryNow(
+      one: EvaluationCase,
+      version: CandidateVersion,
+    ): Promise<{ tried: Tried; totalCostMicros: number }> {
       if (one.graders.some((grader) => grader.kind === 'end_state')) {
         if (deps.endState === null)
           throw new RunStopped('A case is graded by its end state, and none can be read');
         const { passed, note, costMicros, ms } = await deps.endState(task, one, version);
         charge(costMicros);
-        return { passed, notes: [`end state: ${note}`], costMicros, ms, parts: [], call: null };
+        return {
+          tried: { passed, notes: [`end state: ${note}`], costMicros, ms, parts: [], call: null },
+          totalCostMicros: costMicros,
+        };
       }
       const call = await callOf(one, version);
       try {
         const answer = await layer.call(call, { pair: pairOf(version) });
         charge(answer.costMicros);
-        const { passed, notes } = await grade(one, answer, call, version.provider);
-        return { passed, notes, costMicros: answer.costMicros, ms: answer.ms, parts: answer.parts, call };
+        const { passed, notes, judgeCostMicros } = await grade(one, answer, call, version.provider);
+        return {
+          tried: { passed, notes, costMicros: answer.costMicros, ms: answer.ms, parts: answer.parts, call },
+          totalCostMicros: answer.costMicros + judgeCostMicros,
+        };
       } catch (error) {
         if (!(error instanceof CallFailed)) throw error;
         charge(error.costMicros);
         if (!countsAgainst.includes(error.kind)) throw error;
-        return failedTry(`${error.kind}: ${error.message}`, error.costMicros, null);
+        return {
+          tried: failedTry(`${error.kind}: ${error.message}`, error.costMicros, null),
+          totalCostMicros: error.costMicros,
+        };
       }
     }
 
     /** Shared by the two sides: what stops the one stops the other. */
     const progress = { stopped: false };
 
-    async function side(version: CandidateVersion): Promise<Map<string, { side: CaseSide; tries: Tried[] }>> {
+    async function side(
+      sideName: 'candidate' | 'baseline',
+      version: CandidateVersion,
+    ): Promise<Map<string, { side: CaseSide; tries: Tried[] }>> {
       const tries = new Map<string, Tried[]>(cases.map((one) => [one.key, []]));
       const add = (one: EvaluationCase, tried: Tried) => tries.get(one.key)?.push(tried);
       const inBatch =
@@ -501,38 +575,73 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
         (await layer.takesBatch(pairOf(version))) &&
         cases.every((one) => one.graders.every((grader) => grader.kind !== 'end_state'));
       const live = inBatch ? 1 : repeats;
-      await pool(
-        cases.flatMap((one) =>
-          Array.from({ length: live }, () => async () => add(one, await tryNow(one, version))),
-        ),
-        progress,
-      );
+      const liveWork: (() => Promise<void>)[] = [];
+      for (const one of cases) {
+        for (let attempt = 0; attempt < live; attempt++) {
+          const saved = savedTries.get(savedKey(sideName, one.key, attempt));
+          if (saved !== undefined) {
+            charge(saved.totalCostMicros);
+            add(one, restoreTry(saved));
+            continue;
+          }
+          liveWork.push(async () => {
+            const { tried, totalCostMicros } = await tryNow(one, version);
+            add(one, tried);
+            await saveTry(sideName, one.key, attempt, tried, totalCostMicros);
+          });
+        }
+      }
+      await pool(liveWork, progress);
       if (inBatch) {
-        const sent = await Promise.all(
-          cases.flatMap((one, at) =>
-            Array.from({ length: repeats - live }, async (_, nth) => ({
-              id: `c${at}_${nth}`,
+        const pending: { one: EvaluationCase; attempt: number; at: number }[] = [];
+        for (const [at, one] of cases.entries()) {
+          for (let attempt = live; attempt < repeats; attempt++) {
+            const saved = savedTries.get(savedKey(sideName, one.key, attempt));
+            if (saved !== undefined) {
+              charge(saved.totalCostMicros);
+              add(one, restoreTry(saved));
+              continue;
+            }
+            pending.push({ one, attempt, at });
+          }
+        }
+        if (pending.length > 0) {
+          const sent = await Promise.all(
+            pending.map(async ({ one, attempt, at }) => ({
+              id: `c${at}_${attempt}`,
               one,
+              attempt,
               call: await callOf(one, version),
               pair: pairOf(version),
             })),
-          ),
-        );
-        const answers = await layer.batch(sent, options.signal).catch((error: unknown) => {
-          if (error instanceof CallFailed || error instanceof CallCancelled) spent += error.costMicros;
-          throw error;
-        });
-        for (const { id, one, call } of sent) {
-          const answer = answers.get(id);
-          if (answer === undefined) throw new RunStopped('The batch lost an answer');
-          charge(answer.costMicros);
-          if (answer.ok) {
-            const { passed, notes } = await grade(one, answer, call, version.provider);
-            add(one, { passed, notes, costMicros: answer.costMicros, ms: null, parts: answer.parts, call });
-          } else if (countsAgainst.includes(answer.kind)) {
-            add(one, failedTry(`${answer.kind}: ${answer.detail}`, answer.costMicros, null));
-          } else {
-            throw new RunStopped(`${answer.kind}: ${answer.detail}`);
+          );
+          const answers = await layer.batch(sent, options.signal).catch((error: unknown) => {
+            if (error instanceof CallFailed || error instanceof CallCancelled) spent += error.costMicros;
+            throw error;
+          });
+          for (const { id, one, attempt, call } of sent) {
+            const answer = answers.get(id);
+            if (answer === undefined) throw new RunStopped('The batch lost an answer');
+            charge(answer.costMicros);
+            if (answer.ok) {
+              const { passed, notes, judgeCostMicros } = await grade(one, answer, call, version.provider);
+              const tried: Tried = {
+                passed,
+                notes,
+                costMicros: answer.costMicros,
+                ms: null,
+                parts: answer.parts,
+                call,
+              };
+              add(one, tried);
+              await saveTry(sideName, one.key, attempt, tried, answer.costMicros + judgeCostMicros);
+            } else if (countsAgainst.includes(answer.kind)) {
+              const tried = failedTry(`${answer.kind}: ${answer.detail}`, answer.costMicros, null);
+              add(one, tried);
+              await saveTry(sideName, one.key, attempt, tried, answer.costMicros);
+            } else {
+              throw new RunStopped(`${answer.kind}: ${answer.detail}`);
+            }
           }
         }
       }
@@ -556,12 +665,13 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
       mine: Tried[],
       theirs: Tried[],
     ): Promise<CaseResult['compared']> {
-      const a = mine.find((tried) => tried.passed && tried.call !== null);
-      const b = theirs.find((tried) => tried.passed && tried.call !== null);
-      if (!a?.call || !b || baseline === null) return null;
+      const a = mine.find((tried) => tried.passed && (tried.call !== null || tried.parts.length > 0));
+      const b = theirs.find((tried) => tried.passed && (tried.call !== null || tried.parts.length > 0));
+      if (!a || !b || baseline === null) return null;
+      const request = a.call ?? (await callOf(one, candidate));
       const candidateFirst = shareOf(`${evalRunId}:${one.key}`) < 0.5;
       const compared = await compareBlind(layer, {
-        request: a.call,
+        request,
         first: readable((candidateFirst ? a : b).parts),
         second: readable((candidateFirst ? b : a).parts),
         writers: [candidate.provider, baseline.provider],
@@ -588,7 +698,10 @@ export function createEvaluationRunner(deps: EvaluationDeps) {
 
     try {
       checkRubrics();
-      const [mine, theirs] = await everyOne([side(candidate), baseline === null ? null : side(baseline)]);
+      const [mine, theirs] = await everyOne([
+        side('candidate', candidate),
+        baseline === null ? null : side('baseline', baseline),
+      ]);
       const results: CaseResult[] = [];
       for (const one of cases) {
         const ours = mine.get(one.key);

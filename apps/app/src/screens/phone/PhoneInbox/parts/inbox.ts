@@ -5,6 +5,7 @@ import type { State } from '@superseo/ui';
 
 export type Thread = DataOf<'main', 'thread.list'>['items'][number];
 export type FullThread = DataOf<'main', 'thread.get'>;
+export type Mailbox = DataOf<'main', 'outreach.mailbox_list'>['items'][number];
 export type Kind = keyof DataOf<'main', 'thread.list'>['counts']['by_kind'];
 export type PlacementReply = DataOf<'main', 'placement.reply_list'>['items'][number];
 
@@ -32,7 +33,14 @@ export const groupNotes = {
   bounce: 'phoneInbox.group.bounce_note',
 } as const satisfies Record<Kind, string>;
 
-export const threadEvents = ['thread.*', 'draft.*', 'approval.*', 'lead.*', 'sequence.*'] as const;
+export const threadEvents = [
+  'thread.*',
+  'draft.*',
+  'approval.*',
+  'lead.*',
+  'sequence.*',
+  'mailbox.*',
+] as const;
 export const threadReads = ['thread.list', 'thread.get'] as const;
 
 export const isWaiting = (state: Thread['state']): boolean =>

@@ -105,6 +105,18 @@ describe('campaign.list', () => {
     expect(new Set(seen.items.map((one) => one.product_id))).toEqual(new Set([product_id]));
   });
 
+  test('returns sequence_id when a campaign has exactly one sequence, and null otherwise', async () => {
+    const none = await campaign({ state: 'active' });
+    expect((await app.as.viewer.ok('campaign.get', { campaign_id: none.id })).sequence_id).toBeNull();
+    const single = await campaign({ state: 'active' });
+    const first = await letters(single);
+    expect((await app.as.viewer.ok('campaign.get', { campaign_id: single.id })).sequence_id).toBe(first.id);
+    const listedSingle = (await app.as.viewer.ok('campaign.list', { product_id: single.product_id })).items;
+    expect(listedSingle.find(({ id }) => id === single.id)?.sequence_id).toBe(first.id);
+    await letters(single);
+    expect((await app.as.viewer.ok('campaign.get', { campaign_id: single.id })).sequence_id).toBeNull();
+  });
+
   test('counts tasks, placements and revisions, and gives no zero for what nothing counts', async () => {
     const row = await campaign({ state: 'active' });
     const { product_id, id: campaign_id } = row;

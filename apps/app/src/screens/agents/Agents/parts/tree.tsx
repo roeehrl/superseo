@@ -16,7 +16,7 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import { type AgentRow, agentCardState, agentStateWords, runStateWords } from './shared.ts';
+import { type AgentRow, agentCardState, agentStateWords, pauseScopeWords, runStateWords } from './shared.ts';
 
 const { useAct, useGo } = screenHooks('Agents');
 
@@ -31,7 +31,7 @@ function agentLine(
   if (row.paused_by !== null) {
     return row.pause !== null
       ? t('agents.tree.pause_self')
-      : t('agents.tree.paused_by', { scope: row.paused_by });
+      : t('agents.tree.paused_by', { scope: t(pauseScopeWords[row.paused_by]) });
   }
   if (row.last_run !== null) {
     const what = row.last_run.what ?? t(runStateWords[row.last_run.state]);
@@ -157,6 +157,18 @@ export function AgentHierarchyCard({
                           icon="play"
                           anchor={`resume-${row.id}`}
                           elsewhere
+                        />
+                      ) : isPaused && row.paused_by !== null ? (
+                        <Button
+                          size="small"
+                          kind="ghost"
+                          icon="play"
+                          label={t('agents.tree.resume_agent', { name: row.name })}
+                          disabled
+                          reason={t('agents.pause.held_by_scope', {
+                            scope: t(pauseScopeWords[row.paused_by]),
+                          })}
+                          anchor={`resume-${row.id}`}
                         />
                       ) : (
                         <ActButton

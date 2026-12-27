@@ -1,7 +1,16 @@
 /** Shared learning record card (`lesson.shared_get`) and six-step timeline. Chapter 18a §12.6, §14 row 14. */
 import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Card, Chip, Code, Cols, Facts, jsonParts, Stack, Text, Way } from '@superseo/ui';
+import { Card, Chip, Cols, Facts, Row, Stack, Text, Way } from '@superseo/ui';
+import {
+  directionWords,
+  evidenceClassWords,
+  heldForWords,
+  platformDecisionWords,
+  relatesSaysWords,
+  sharedProductTypeWords,
+  sizeBandWords,
+} from './shared.ts';
 
 const { useRead } = screenHooks('Lessons');
 
@@ -69,46 +78,134 @@ export function SharedRecordCard({ lessonId }: { lessonId: string | null }) {
             </Text>
           ) : (
             <Reading read={shared}>
-              {(data) => (
-                <Stack gap={8}>
-                  <Chip state={sharedStatusTone(data.status)}>{t(sharedStatusWord(data.status))}</Chip>
-                  <Text size="small">{data.why}</Text>
-                  <Code label={t('lessons.shared.title')} dark>
-                    {jsonParts(data.record)}
-                  </Code>
-                  <Facts
-                    items={[
-                      {
-                        key: 'exact',
-                        term: t('lessons.shared.reference'),
-                        value:
-                          data.reference ??
-                          (data.is_exact ? t('lessons.shared.exact') : t('lessons.shared.preview')),
-                      },
-                      ...(data.left_at === null
-                        ? []
-                        : [
-                            {
-                              key: 'left',
-                              term: t('lessons.shared.status.left'),
-                              value: format.dateTime(data.left_at),
-                            },
-                          ]),
-                      ...(data.platform_decision === null
-                        ? []
-                        : [
-                            {
-                              key: 'decision',
-                              term: t('lessons.shared.decision'),
-                              value: `${data.platform_decision}${
-                                data.platform_reason === null ? '' : ` — ${data.platform_reason}`
-                              }`,
-                            },
-                          ]),
-                    ]}
-                  />
-                </Stack>
-              )}
+              {(data) => {
+                const recordFacts = [
+                  ...(data.record.claim === null
+                    ? []
+                    : [{ key: 'claim', term: t('lessons.shared.field.claim'), value: data.record.claim }]),
+                  ...(data.record.surface === null
+                    ? []
+                    : [
+                        {
+                          key: 'surface',
+                          term: t('lessons.shared.field.surface'),
+                          value: data.record.surface,
+                        },
+                      ]),
+                  ...(data.record.product_type === null
+                    ? []
+                    : [
+                        {
+                          key: 'product_type',
+                          term: t('lessons.shared.field.product_type'),
+                          value: t(sharedProductTypeWords[data.record.product_type]),
+                        },
+                      ]),
+                  ...(data.record.place === null
+                    ? []
+                    : [{ key: 'place', term: t('lessons.shared.field.place'), value: data.record.place }]),
+                  ...(data.record.mechanism === null
+                    ? []
+                    : [
+                        {
+                          key: 'mechanism',
+                          term: t('lessons.shared.field.mechanism'),
+                          value: data.record.mechanism,
+                        },
+                      ]),
+                  ...(data.record.direction === null
+                    ? []
+                    : [
+                        {
+                          key: 'direction',
+                          term: t('lessons.shared.field.direction'),
+                          value: t(directionWords[data.record.direction]),
+                        },
+                      ]),
+                  ...(data.record.evidence_class === null
+                    ? []
+                    : [
+                        {
+                          key: 'evidence_class',
+                          term: t('lessons.shared.field.evidence_class'),
+                          value: t(evidenceClassWords[data.record.evidence_class]),
+                        },
+                      ]),
+                  ...(data.record.size === null
+                    ? []
+                    : [
+                        {
+                          key: 'size',
+                          term: t('lessons.shared.field.size'),
+                          value: t(sizeBandWords[data.record.size]),
+                        },
+                      ]),
+                  ...(data.record.held_for === null
+                    ? []
+                    : [
+                        {
+                          key: 'held_for',
+                          term: t('lessons.shared.field.held_for'),
+                          value: t(heldForWords[data.record.held_for]),
+                        },
+                      ]),
+                  ...(data.record.relates_to === null || data.record.relates_to.says === null
+                    ? []
+                    : [
+                        {
+                          key: 'relates_to',
+                          term: t('lessons.shared.field.relates_to'),
+                          value: t(relatesSaysWords[data.record.relates_to.says]),
+                        },
+                      ]),
+                ];
+
+                return (
+                  <Stack gap={8}>
+                    <Row wrap gap={8}>
+                      <Chip state={sharedStatusTone(data.status)}>{t(sharedStatusWord(data.status))}</Chip>
+                      <Chip state={data.is_sharing_on ? 'fair' : 'plain'} plain>
+                        {data.is_sharing_on
+                          ? t('lessons.shared.sharing_on')
+                          : t('lessons.shared.sharing_off')}
+                      </Chip>
+                    </Row>
+                    <Text size="small">{data.why}</Text>
+                    {recordFacts.length === 0 ? null : <Facts items={recordFacts} />}
+                    <Facts
+                      items={[
+                        {
+                          key: 'exact',
+                          term: t('lessons.shared.reference'),
+                          value:
+                            data.reference ??
+                            (data.is_exact ? t('lessons.shared.exact') : t('lessons.shared.preview')),
+                        },
+                        ...(data.left_at === null
+                          ? []
+                          : [
+                              {
+                                key: 'left',
+                                term: t('lessons.shared.status.left'),
+                                value: format.dateTime(data.left_at),
+                              },
+                            ]),
+                        ...(data.platform_decision === null
+                          ? []
+                          : [
+                              {
+                                key: 'decision',
+                                term: t('lessons.shared.decision'),
+                                value: `${t(platformDecisionWords[data.platform_decision])}${
+                                  data.platform_reason === null ? '' : ` — ${data.platform_reason}`
+                                }`,
+                              },
+                            ]),
+                      ]}
+                    />
+                  </Stack>
+                );
+              }}
             </Reading>
           )}
         </Stack>

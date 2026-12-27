@@ -1,23 +1,25 @@
 /** Control: `/agents/control`. Chapter 18b section 2.5. */
 import { useEveryPage } from '@superseo/screens/data';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, MainAside, PageHead, Stack } from '@superseo/ui';
 import { useState } from 'react';
 import { BudgetsCard, DirectivesCard, LedgerCard, QuotasCard, ShowingLevelCard } from './parts/finance.tsx';
 import { AutonomyCard, BreakpointsCard, DecidedWithoutYouCard } from './parts/rules.tsx';
-import { type LedgerGroup, ledgerGroupValues } from './parts/shared.ts';
+import { type LedgerGroup, ledgerGroupValues, parseLedgerRange } from './parts/shared.ts';
 import { LastStopsCard, RunsAloneCard, SwitchesCard } from './parts/top.tsx';
 
 const { useRead, useReadPages, useParams, useGo } = screenHooks('Control');
 
 function Control() {
   const { t } = useWords();
+  const { clock } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const [directiveProductId, setDirectiveProductId] = useState<string | null>(null);
 
   const ledgerGroup: LedgerGroup =
     params.ledger !== null && ledgerGroupValues.includes(params.ledger) ? params.ledger : 'agent_type';
+  const ledgerRange = parseLedgerRange(params.range, clock.now());
 
   const runwayRead = useRead('queue.runway_get', {}, { events: ['standing.*', 'pause.*', 'product.*'] });
   const standingsRead = useReadPages('standing.list', { limit: 100 }, { events: ['standing.*'] });
@@ -25,6 +27,7 @@ function Control() {
 
   const orgRead = useRead('org.get', {}, { events: ['pause.*'] });
   const productsRead = useReadPages('product.list', { limit: 50 }, { events: ['product.*', 'pause.*'] });
+  useEveryPage(productsRead);
   const products = productsRead.items;
   const chosenProdId = directiveProductId ?? products[0]?.id ?? null;
 
@@ -43,7 +46,7 @@ function Control() {
   const budgetRead = useRead('budget.get', {}, { events: ['budget.*', 'run.*'] });
   const ledgerRead = useRead(
     'budget.ledger',
-    { group_by: ledgerGroup, by_day: true },
+    { group_by: ledgerGroup, by_day: true, ...ledgerRange },
     { events: ['budget.*', 'run.*'] },
   );
   const quotaRead = useRead('budget.quota_get', {}, { events: ['run.*'] });
@@ -79,7 +82,7 @@ function Control() {
           <Stack gap={16}>
             <ShowingLevelCard read={prefsRead} />
             <QuotasCard read={quotaRead} />
-            <LastStopsCard runs={stoppedRunsRead.items} />
+            <LastStopsCard read={stoppedRunsRead} />
             <DirectivesCard
               products={products}
               selectedProductId={chosenProdId}
@@ -93,8 +96,8 @@ function Control() {
           <SwitchesCard orgRead={orgRead} products={products} />
           <AutonomyCard settingsRead={settingsRead} activeStandingCount={standingCounts?.active ?? 0} />
           <BreakpointsCard settingsRead={settingsRead} />
-          <DecidedWithoutYouCard settingsRead={settingsRead} decisions={decisionsRead.items} />
-          <BudgetsCard read={budgetRead} />
+          <DecidedWithoutYouCard settingsRead={settingsRead} decisionsRead={decisionsRead} />
+          <BudgetsCard read={budgetRead} products={products} />
           <LedgerCard
             read={ledgerRead}
             groupBy={ledgerGroup}

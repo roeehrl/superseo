@@ -12,6 +12,7 @@ import {
   Grow,
   HBar,
   Input,
+  Link,
   MainAside,
   Row,
   SectionHead,
@@ -205,12 +206,14 @@ export function DoNotContactSection({
         <Stack gap={2}>
           {row.reason ? <Text size="small">{row.reason}</Text> : null}
           {row.from_sequence ? (
-            <Text size="tiny" tone="faint">
-              {t('mailboxes.dnc.from_sequence', {
-                name: row.from_sequence.name,
-                step: format.number(row.from_sequence.step),
-              })}
-            </Text>
+            <Link href={go.to('SequenceDetail', { sequence: row.from_sequence.id })}>
+              <Text size="tiny" tone="faint">
+                {t('mailboxes.dnc.from_sequence', {
+                  name: row.from_sequence.name,
+                  step: format.number(row.from_sequence.step),
+                })}
+              </Text>
+            </Link>
           ) : null}
         </Stack>
       ),
@@ -356,6 +359,12 @@ export function DoNotContactSection({
                     label={t('mailboxes.dnc.source.complaint')}
                     share={counts.by_source.complaint / maxSource}
                     value={format.number(counts.by_source.complaint)}
+                    state="watch"
+                  />
+                  <HBar
+                    label={t('mailboxes.dnc.source.address_changed')}
+                    share={counts.by_source.address_changed / maxSource}
+                    value={format.number(counts.by_source.address_changed)}
                     state="watch"
                   />
                 </Stack>

@@ -26,6 +26,7 @@ import {
   sites,
   storeListings,
   storeTerms,
+  unembeddedKnowledge,
   venueListings,
   webQueries,
 } from './targets.ts';
@@ -55,6 +56,7 @@ export const schedules: readonly Schedule[] = [
   { kind: 'billing.read', cron: '40 4 * * *', each: payers },
 
   { kind: 'connector.health_check', cron: '*/10 * * * *', platform: connectors },
+  { kind: 'knowledge.embed', cron: '15 * * * *', platform: unembeddedKnowledge },
   { kind: 'playbook.watch', cron: '30 5 * * *' },
 
   // Agents.

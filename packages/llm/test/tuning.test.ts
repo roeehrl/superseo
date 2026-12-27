@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import {
   createEvaluationRunner,
+  type EvaluationCheckpoint,
   type EvaluationDeps,
   evaluationCaseSchema,
   nightlyFell,
@@ -703,6 +704,144 @@ describe('an evaluation', () => {
     expect(await fell(first?.evalRunId)).toMatchObject({ fell: false });
     expect(await fell(second?.evalRunId)).toEqual({ fell: true, why: 'The score fell from 1 to 0.8' });
   });
+
+  it('resumes a stopped suite run from checkpoints without re-calling finished tries', async () => {
+    await suite([one('a'), one('b')]);
+    const saved: EvaluationCheckpoint[] = [];
+    let calls = 0;
+    on.anthropic.script('sorter.classify', (request) => {
+      calls += 1;
+      if (calls === 4) {
+        on.anthropic.fail('sorter.classify', 'auth', { times: 99 });
+      }
+      return echo()(request);
+    });
+    const { evalRunId } = await begin();
+    await expect(
+      runner().run(evalRunId, {
+        resume: { tries: [], save: async (entry) => void saved.push(entry) },
+      }),
+    ).rejects.toThrow();
+    expect(saved.length).toBeGreaterThanOrEqual(3);
+    expect(saved.length).toBeLessThan(6);
+    const firstRunCost = saved.reduce((sum, entry) => sum + entry.totalCostMicros, 0);
+    // Bring the provider back and reopen the run as eval.run does on a retryable failure.
+    on.layer.health.bringBack('anthropic');
+    on.anthropic.reset();
+    on.anthropic.script('sorter.classify', echo());
+    await on.test.admin.transaction(owner, (trx) =>
+      trx
+        .updateTable('eval_runs')
+        .set({ finished_at: null, failed_reason: null, duration_ms: null })
+        .where('id', '=', evalRunId)
+        .execute(),
+    );
+    const callsBeforeResume = on.anthropic.asked('sorter.classify').length;
+    const savedBeforeResume = saved.length;
+    const outcome = await runner().run(evalRunId, {
+      resume: { tries: [...saved], save: async (entry) => void saved.push(entry) },
+    });
+    expect(outcome.gate.passed).toBe(true);
+    expect(outcome.cases).toHaveLength(2);
+    expect(saved).toHaveLength(6);
+    expect(on.anthropic.asked('sorter.classify').length - callsBeforeResume).toBe(6 - savedBeforeResume);
+    expect(outcome.costMicros).toBeGreaterThanOrEqual(firstRunCost);
+  });
+
+  it('enforces ceiling across restarts and keeps candidate failures checkpointed', async () => {
+    await suite([one('a'), one('b')]);
+    const saved: EvaluationCheckpoint[] = [];
+    on.anthropic.fail('sorter.classify', 'refused', { times: 1 });
+    on.anthropic.script('sorter.classify', echo());
+    const { evalRunId } = await begin();
+    const first = await runner().run(evalRunId, {
+      resume: { tries: [], save: async (entry) => void saved.push(entry) },
+    });
+    expect(first.costMicros).toBeGreaterThanOrEqual(0);
+    expect(saved.some((entry) => !entry.passed && entry.notes[0]?.startsWith('refused:'))).toBe(true);
+    // Reopen and verify ceiling fails using checkpointed totalCostMicros without calling the model again.
+    await on.test.admin.transaction(owner, (trx) =>
+      trx
+        .updateTable('eval_runs')
+        .set({ finished_at: null, failed_reason: null, duration_ms: null })
+        .where('id', '=', evalRunId)
+        .execute(),
+    );
+    const before = on.anthropic.asked('sorter.classify').length;
+    await expect(
+      runner().run(evalRunId, {
+        ceilingMicros: 0,
+        resume: { tries: saved.map((entry) => ({ ...entry, totalCostMicros: 100 })), save: async () => {} },
+      }),
+    ).rejects.toThrow('ceiling');
+    expect(on.anthropic.asked('sorter.classify')).toHaveLength(before);
+  });
+
+  it('runs blind comparisons when resumed tries are restored from checkpoints', async () => {
+    await suite([one('a')]);
+    on.anthropic.script('sorter.classify', echo());
+    on.gemini.script('sorter.classify', echo());
+    alike();
+    const { evalRunId } = await begin({ baseline: lite });
+    const saved: EvaluationCheckpoint[] = [];
+    const first = await runner().run(evalRunId, {
+      resume: { tries: [], save: async (entry) => void saved.push(entry) },
+    });
+    expect(first.cases[0]?.compared).toBe('tie');
+    await on.test.admin.transaction(owner, (trx) =>
+      trx
+        .updateTable('eval_runs')
+        .set({ finished_at: null, failed_reason: null, duration_ms: null })
+        .where('id', '=', evalRunId)
+        .execute(),
+    );
+    const beforeAnthropic = on.anthropic.asked('sorter.classify').length;
+    const beforeGemini = on.gemini.asked('sorter.classify').length;
+    const resumed = await runner().run(evalRunId, {
+      resume: {
+        tries: saved,
+        save: async () => {
+          throw new Error('Should not re-run');
+        },
+      },
+    });
+    expect(resumed.cases[0]?.compared).toBe('tie');
+    expect(on.anthropic.asked('sorter.classify')).toHaveLength(beforeAnthropic);
+    expect(on.gemini.asked('sorter.classify')).toHaveLength(beforeGemini);
+  });
+
+  it('skips checkpointed repeat attempts when resuming in batch mode', async () => {
+    await suite([one('a')]);
+    on.anthropic.setBatchTakes(3 * 60_000);
+    on.anthropic.script('sorter.classify', echo());
+    const saved: EvaluationCheckpoint[] = [];
+    const { evalRunId } = await begin();
+    const work = runner().run(evalRunId, {
+      batch: true,
+      resume: { tries: [], save: async (entry) => void saved.push(entry) },
+    });
+    await advanceUntil(on.clock, work, 30_000);
+    expect(saved).toHaveLength(3);
+    await on.test.admin.transaction(owner, (trx) =>
+      trx
+        .updateTable('eval_runs')
+        .set({ finished_at: null, failed_reason: null, duration_ms: null })
+        .where('id', '=', evalRunId)
+        .execute(),
+    );
+    const beforeBatch = (await on.ledger()).filter((line) => line.is_batch).length;
+    const beforeLive = (await on.ledger()).filter((line) => !line.is_batch).length;
+    const resumedWork = runner().run(evalRunId, {
+      batch: true,
+      resume: { tries: saved.slice(0, 2), save: async (entry) => void saved.push(entry) },
+    });
+    const resumed = await advanceUntil(on.clock, resumedWork, 30_000);
+    expect(resumed.gate.passed).toBe(true);
+    expect(saved).toHaveLength(4);
+    const afterLedger = await on.ledger();
+    expect(afterLedger.filter((line) => !line.is_batch)).toHaveLength(beforeLive);
+    expect(afterLedger.filter((line) => line.is_batch).length - beforeBatch).toBe(1);
+  });
 });
 
 describe('around the providers', () => {
@@ -744,5 +883,49 @@ describe('around the providers', () => {
       trx.updateTable('files').set({ content_type: 'text/plain' }).where('id', '=', file.id).execute(),
     );
     await expect(images.read(file.id, on.orgId)).rejects.toThrow('of the type');
+  });
+
+  it('reads a platform evaluation image through the admin handle and never leaks org images', async () => {
+    const key = 'platform/evaluations/pictures/sample.png';
+    const platformFile = await on.build.row('files', {
+      org_id: null,
+      kind: 'capture',
+      state: 'ready',
+      name: 'sample.png',
+      r2_key: key,
+      content_type: 'image/png',
+      size_bytes: 4,
+      ready_at: on.clock.now(),
+    });
+    const orgFile = await on.build.row('files', {
+      org_id: on.orgId,
+      kind: 'capture',
+      state: 'ready',
+      name: 'org.png',
+      r2_key: `org/${on.orgId}/captures/org.png`,
+      content_type: 'image/png',
+      size_bytes: 4,
+      ready_at: on.clock.now(),
+    });
+    const files = {
+      get: async (asked: string) =>
+        asked === key
+          ? { key, content_type: 'image/png', size_bytes: 4, body: Readable.from([Buffer.from('eval')]) }
+          : {
+              key: asked,
+              content_type: 'image/png',
+              size_bytes: 4,
+              body: Readable.from([Buffer.from('org!')]),
+            },
+    };
+    // Without the admin handle, `superseo_api` RLS hides `org_id is null` rows on SELECT.
+    const apiOnly = createImageReader({ database: on.test.api, files });
+    await expect(apiOnly.read(platformFile.id, null)).rejects.toThrow('is not there');
+    // With the admin handle, platform evaluation images are readable and org images stay hidden.
+    const withPlatform = createImageReader({ database: on.test.api, platform: on.test.admin, files });
+    const read = await withPlatform.read(platformFile.id, null);
+    expect(Buffer.from(read.bytes).toString()).toBe('eval');
+    await expect(withPlatform.read(orgFile.id, null)).rejects.toThrow('is not there');
+    await expect(withPlatform.read(platformFile.id, on.orgId)).rejects.toThrow('is not there');
   });
 });

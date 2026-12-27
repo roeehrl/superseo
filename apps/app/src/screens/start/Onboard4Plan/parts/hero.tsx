@@ -1,5 +1,6 @@
 /** Hero split for Onboard4Plan: what runs alone, effort/budget, and key dates (18a §7.5, §14 row 38). */
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import {
   Card,
@@ -9,6 +10,7 @@ import {
   Field,
   HBar,
   Input,
+  Link,
   MainAside,
   Row,
   Stack,
@@ -19,7 +21,7 @@ import {
 import { Contours } from '@superseo/ui/charts';
 import { useState } from 'react';
 
-const { useAct } = screenHooks('Onboard4Plan');
+const { useAct, useGo } = screenHooks('Onboard4Plan');
 
 type PlanData = DataOf<'main', 'plan.get'>;
 type BudgetData = DataOf<'main', 'budget.get'>;
@@ -33,22 +35,34 @@ const surfaceKey = {
   outreach: 'onboard4Plan.surface.outreach',
   site: 'onboard4Plan.surface.site',
   platform: 'onboard4Plan.surface.platform',
+  measure: 'onboard4Plan.surface.measure',
+  knowledge: 'onboard4Plan.surface.knowledge',
 } as const satisfies Record<string, string>;
 
 export function PlanHero({
   productId,
+  productKey,
   plan,
-  budget,
+  budgetRead,
   initialMinutes,
 }: {
   productId: string;
+  productKey: string;
   plan: PlanData;
-  budget: BudgetData | null;
+  budgetRead: Read<BudgetData>;
   initialMinutes: number;
 }) {
   const { t, format } = useWords();
+  const go = useGo();
   const [minutesInput, setMinutesInput] = useState(String(initialMinutes));
-  const update = useAct('product.update', { refresh: ['product.list', 'plan.get'] });
+  const replan = useAct('plan.replan', { refresh: ['product.list', 'plan.get'] });
+  const update = useAct('product.update', {
+    refresh: ['product.list', 'plan.get'],
+    onDone: () => {
+      void replan.act({ product_id: productId });
+    },
+  });
+  const fullPlanWay = go.way('ProductPlan', { product: productKey });
 
   const aloneItems = plan.items.filter((item) => item.runs.how === 'alone');
   const bySurface = new Map<string, { alone: number; total: number }>();
@@ -59,22 +73,25 @@ export function PlanHero({
     bySurface.set(item.surface, entry);
   }
 
-  const dates: TimelineItem[] = [];
+  const rawDates: { iso: string; item: TimelineItem }[] = [];
   for (const item of plan.items) {
     if (item.blocked_until !== null) {
-      dates.push({
-        key: `${item.id}-blocked`,
-        when: format.day(item.blocked_until),
-        title: item.title,
-        ...(item.blocked_on !== null ? { detail: item.blocked_on } : {}),
-        state: 'sea',
-        stateLabel: t('onboard4Plan.dates.opens', { day: format.day(item.blocked_until) }),
+      rawDates.push({
+        iso: item.blocked_until,
+        item: {
+          key: `${item.id}-blocked`,
+          when: format.day(item.blocked_until),
+          title: item.title,
+          ...(item.blocked_on !== null ? { detail: item.blocked_on } : {}),
+          state: 'sea',
+          stateLabel: t('onboard4Plan.dates.opens', { day: format.day(item.blocked_until) }),
+        },
       });
     }
   }
-  dates.sort((a, b) => a.when.localeCompare(b.when));
+  rawDates.sort((a, b) => a.iso.localeCompare(b.iso));
+  const dates = rawDates.map((entry) => entry.item);
 
-  const dailyBudget = budget?.budgets.find((b) => b.period === 'day') ?? null;
   const parsedMinutes = Number.parseInt(minutesInput, 10);
   const validMinutes = Number.isInteger(parsedMinutes) && parsedMinutes >= 0;
 
@@ -113,7 +130,10 @@ export function PlanHero({
                       key={surface}
                       label={label}
                       share={counts.total > 0 ? counts.alone / counts.total : 0}
-                      value={`${counts.alone}/${counts.total}`}
+                      value={t('onboard4Plan.alone.ratio', {
+                        alone: format.number(counts.alone),
+                        total: format.number(counts.total),
+                      })}
                       state="sea"
                     />
                   );
@@ -159,13 +179,18 @@ export function PlanHero({
                       cost: format.money(plan.totals.cost_cents * 10_000),
                     })}
                   </Text>
-                  {dailyBudget !== null ? (
-                    <Text size="tiny" tone="faint">
-                      {t('onboard4Plan.effort.budget_day', {
-                        amount: format.money(dailyBudget.amount_micros),
-                      })}
-                    </Text>
-                  ) : null}
+                  <Reading read={budgetRead}>
+                    {(budget) => {
+                      const dailyBudget = budget.budgets.find((b) => b.period === 'day') ?? null;
+                      return dailyBudget !== null ? (
+                        <Text size="tiny" tone="faint">
+                          {t('onboard4Plan.effort.budget_day', {
+                            amount: format.money(dailyBudget.amount_micros),
+                          })}
+                        </Text>
+                      ) : null;
+                    }}
+                  </Reading>
                 </Col>
               </Cols>
 
@@ -174,6 +199,14 @@ export function PlanHero({
                 label={t('onboard4Plan.effort.save')}
                 done={t('onboard4Plan.effort.saved')}
               />
+              <ActAnswer
+                act={replan}
+                label={t('onboard4Plan.effort.replan')}
+                done={t('onboard4Plan.effort.replanned')}
+              />
+              {update.now.state === 'ok' && fullPlanWay.href !== undefined ? (
+                <Link href={fullPlanWay.href}>{t('onboard4Plan.effort.open_full_plan')}</Link>
+              ) : null}
               <Row gap={8} align="end" wrap>
                 <Col grow>
                   <Field label={t('onboard4Plan.effort.edit_label')}>

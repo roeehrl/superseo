@@ -37,6 +37,9 @@ export async function ask<Output>(
     const { kind, message } = error;
     // No new try mends these: the text is what it is.
     if (kind === 'refused' || kind === 'too_long' || kind === 'bad_request') throw new GiveUpError(message);
+    if (kind === 'rate_limited' || kind === 'overloaded') {
+      return later(new Date(clock.now().getTime() + 10 * 60_000), `No model can be asked now: ${kind}`);
+    }
     // A person mends these, or the next month, and no try is used up meanwhile.
     if (kind === 'budget' || kind === 'auth' || kind === 'no_route') {
       return later(new Date(clock.now().getTime() + hour), `No model can be asked now: ${kind}`);

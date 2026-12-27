@@ -20,6 +20,24 @@ export const systemSchema = z.enum(['live', 'sandbox']);
 /** Both, so that a new key can be tried while the key of the other system is still held. */
 export const hosts = Object.values(ADDRESSES).map((address) => new URL(address).host);
 
+/** Expected hosts for customer-facing checkout, portal, and cancel pages. */
+const redirectHosts = ['checkout.codonic.dev', 'sandbox.checkout.codonic.dev', ...hosts] as const;
+
+/**
+ * Checks that a provider redirect URL is https, carries no embedded userinfo, and points to an expected NimerPay
+ * origin (built-in hosts or the configured `api_host`).
+ */
+export function isAllowedRedirectUrl(value: string, credential?: Credential): boolean {
+  if (!URL.canParse(value)) return false;
+  const parsed = new URL(value);
+  if (parsed.protocol !== 'https:' || parsed.username !== '' || parsed.password !== '') return false;
+  const custom = credential === undefined ? null : hostOf(credential);
+  return (
+    (redirectHosts as readonly string[]).includes(parsed.hostname) ||
+    (custom !== null && parsed.hostname === custom)
+  );
+}
+
 const refused = (text: string) => new ConnectorError('app_refused', text, { provider });
 
 const textOf = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');

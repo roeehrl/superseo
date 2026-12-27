@@ -20,22 +20,52 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { type RunDetailData, stepKindWords } from './shared.ts';
+import {
+  agentTypeWords,
+  factStateWords,
+  isRecord,
+  layerWords,
+  type RunDetailData,
+  routeKindWords,
+  runStateWords,
+  stepKindWords,
+} from './shared.ts';
 
 const { useGo } = screenHooks('RunDetail');
 
 type FormatMode = 'text' | 'json';
+
+function formatReadableValue(value: unknown, depth = 0): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  if (value === null || value === undefined) return '';
+  if (depth >= 2) return JSON.stringify(value, null, 2);
+  if (Array.isArray(value)) {
+    return value.map((item) => `- ${formatReadableValue(item, depth + 1)}`).join('\n');
+  }
+  if (isRecord(value)) {
+    return Object.entries(value)
+      .map(
+        ([k, v]) =>
+          `${k}: ${isRecord(v) || Array.isArray(v) ? `\n${formatReadableValue(v, depth + 1)}` : String(v)}`,
+      )
+      .join('\n');
+  }
+  return String(value);
+}
 
 function ValueView({
   label,
   value,
   formatMode,
   emptyLabel,
+  jsonNote,
 }: {
   label: string;
   value: unknown;
   formatMode: FormatMode;
   emptyLabel: string;
+  jsonNote: string;
 }) {
   if (isHidden(value)) {
     return <LevelPlaceholder hidden={value} />;
@@ -62,9 +92,14 @@ function ValueView({
     );
   }
   return (
-    <Code label={label} maxHeight={320}>
-      {jsonParts(value)}
-    </Code>
+    <Stack gap={4}>
+      <Text size="small" tone="faint">
+        {jsonNote}
+      </Text>
+      <Code label={label} maxHeight={320}>
+        {formatReadableValue(value)}
+      </Code>
+    </Stack>
   );
 }
 
@@ -137,6 +172,7 @@ export function StepDetailCard({
                   value={step.input}
                   formatMode={formatMode}
                   emptyLabel={t('runDetail.step.empty_value')}
+                  jsonNote={t('runDetail.step.text_json_note')}
                 />
               </Stack>
 
@@ -149,6 +185,7 @@ export function StepDetailCard({
                   value={step.output}
                   formatMode={formatMode}
                   emptyLabel={t('runDetail.step.empty_value')}
+                  jsonNote={t('runDetail.step.text_json_note')}
                 />
               </Stack>
 
@@ -162,6 +199,7 @@ export function StepDetailCard({
                     value={step.knowledge}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
+                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}
@@ -176,6 +214,7 @@ export function StepDetailCard({
                     value={step.withheld.content}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
+                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}
@@ -185,8 +224,8 @@ export function StepDetailCard({
                   <Row wrap gap={8}>
                     <Text weight={600} size="small">
                       {t('runDetail.step.handed_back', {
-                        type: step.handed_back.agent_type,
-                        state: step.handed_back.state,
+                        type: t(agentTypeWords[step.handed_back.agent_type]),
+                        state: t(runStateWords[step.handed_back.state]),
                       })}
                     </Text>
                     <Button
@@ -198,12 +237,13 @@ export function StepDetailCard({
                   </Row>
                   <ValueView
                     label={t('runDetail.step.handed_back', {
-                      type: step.handed_back.agent_type,
-                      state: step.handed_back.state,
+                      type: t(agentTypeWords[step.handed_back.agent_type]),
+                      state: t(runStateWords[step.handed_back.state]),
                     })}
                     value={step.handed_back.result}
                     formatMode={formatMode}
                     emptyLabel={t('runDetail.step.empty_value')}
+                    jsonNote={t('runDetail.step.text_json_note')}
                   />
                 </Stack>
               ) : null}
@@ -235,7 +275,14 @@ export function StepDetailCard({
                         ) : null}
                       </Row>
                       {isHidden(block.text) ? (
-                        <LevelPlaceholder hidden={block.text} />
+                        <Stack gap={4}>
+                          {block.summary !== null && !isHidden(block.summary) ? (
+                            <Text size="small" tone="dim">
+                              {block.summary}
+                            </Text>
+                          ) : null}
+                          <LevelPlaceholder hidden={block.text} />
+                        </Stack>
                       ) : (
                         <Code label={block.title} maxHeight={180}>
                           {block.text}
@@ -253,7 +300,17 @@ export function StepDetailCard({
                   </Text>
                   <List label={t('runDetail.step.facts')}>
                     {step.facts.map((fact) => (
-                      <ListRow key={fact.id} title={fact.statement} trail={<Tag>{fact.state}</Tag>} />
+                      <ListRow
+                        key={fact.id}
+                        title={fact.statement}
+                        trail={
+                          <Tag>
+                            {fact.state in factStateWords
+                              ? t(factStateWords[fact.state as keyof typeof factStateWords])
+                              : fact.state}
+                          </Tag>
+                        }
+                      />
                     ))}
                   </List>
                 </Stack>
@@ -276,152 +333,166 @@ export function StepUsedCard({
   const { t, format } = useWords();
   const go = useGo();
 
-  if (stepRead.state !== 'ready') {
+  if (stepRead.state === 'idle') {
     return null;
   }
-  const step = stepRead.data;
-  const hiddenRoute = isHidden(step.route) ? step.route : null;
 
   return (
     <Card level={2} title={t('runDetail.step.used.title')} anchor="step-used">
-      <Stack gap={12}>
-        <Facts
-          items={[
-            { key: 'kind', term: t('runDetail.step.used.kind'), value: t(stepKindWords[step.kind]) },
-            ...(step.operation !== null
-              ? [{ key: 'op', term: t('runDetail.step.used.operation'), value: step.operation }]
-              : []),
-            ...(step.task !== null
-              ? [{ key: 'task', term: t('runDetail.step.used.task'), value: step.task }]
-              : []),
-            ...(step.provider !== null
-              ? [
+      <Reading read={stepRead}>
+        {(step) => {
+          const hiddenRoute = isHidden(step.route) ? step.route : null;
+          return (
+            <Stack gap={12}>
+              <Facts
+                items={[
+                  { key: 'kind', term: t('runDetail.step.used.kind'), value: t(stepKindWords[step.kind]) },
+                  ...(step.operation !== null
+                    ? [{ key: 'op', term: t('runDetail.step.used.operation'), value: step.operation }]
+                    : []),
+                  ...(step.task !== null
+                    ? [{ key: 'task', term: t('runDetail.step.used.task'), value: step.task }]
+                    : []),
+                  ...(step.provider !== null
+                    ? [
+                        {
+                          key: 'provider',
+                          term: t('runDetail.step.used.provider'),
+                          value: step.tier !== null ? `${step.provider} · ${step.tier}` : step.provider,
+                        },
+                      ]
+                    : []),
+                  ...(step.usage !== null
+                    ? [
+                        {
+                          key: 'tokens',
+                          term: t('runDetail.step.used.tokens'),
+                          value: t('runDetail.step.used.tokens_value', {
+                            in: format.number(step.usage.input_tokens),
+                            cached: format.number(step.usage.cached_tokens),
+                            out: format.number(step.usage.output_tokens),
+                          }),
+                        },
+                      ]
+                    : []),
                   {
-                    key: 'provider',
-                    term: t('runDetail.step.used.provider'),
-                    value: step.tier !== null ? `${step.provider} · ${step.tier}` : step.provider,
+                    key: 'cost',
+                    term: t('runDetail.step.used.cost'),
+                    value: format.money(step.usage?.cost_micros ?? step.cost_micros),
                   },
-                ]
-              : []),
-            ...(step.usage !== null
-              ? [
+                  ...(step.duration_ms !== null
+                    ? [
+                        {
+                          key: 'duration',
+                          term: t('runDetail.step.used.duration'),
+                          value: format.duration(step.duration_ms, 'short'),
+                        },
+                      ]
+                    : []),
                   {
-                    key: 'tokens',
-                    term: t('runDetail.step.used.tokens'),
-                    value: t('runDetail.step.used.tokens_value', {
-                      in: format.number(step.usage.input_tokens),
-                      cached: format.number(step.usage.cached_tokens),
-                      out: format.number(step.usage.output_tokens),
-                    }),
+                    key: 'attempt',
+                    term: t('runDetail.step.used.attempt'),
+                    value: format.number(step.attempt),
                   },
-                ]
-              : []),
-            {
-              key: 'cost',
-              term: t('runDetail.step.used.cost'),
-              value: format.money(step.usage?.cost_micros ?? step.cost_micros),
-            },
-            ...(step.duration_ms !== null
-              ? [
-                  {
-                    key: 'duration',
-                    term: t('runDetail.step.used.duration'),
-                    value: format.duration(step.duration_ms, 'short'),
-                  },
-                ]
-              : []),
-            {
-              key: 'attempt',
-              term: t('runDetail.step.used.attempt'),
-              value: format.number(step.attempt),
-            },
-          ]}
-        />
+                ]}
+              />
 
-        {step.tries.length > 0 ? (
-          <Stack gap={4}>
-            <Text weight={600} size="small">
-              {t('runDetail.step.used.tries')}
-            </Text>
-            {step.tries.map((tr, idx) => (
-              <Text key={`${tr.at}-${idx}`} size="small" tone="dim">
-                {`${tr.provider}${tr.tier !== null ? ` · ${tr.tier}` : ''} — ${tr.outcome}`}
-              </Text>
-            ))}
-          </Stack>
-        ) : null}
+              {step.tries.length > 0 ? (
+                <Stack gap={4}>
+                  <Text weight={600} size="small">
+                    {t('runDetail.step.used.tries')}
+                  </Text>
+                  {step.tries.map((tr, idx) => (
+                    <Text key={`${tr.at}-${idx}`} size="small" tone="dim">
+                      {`${tr.provider}${tr.tier !== null ? ` · ${tr.tier}` : ''} — ${tr.outcome}`}
+                    </Text>
+                  ))}
+                </Stack>
+              ) : null}
 
-        {hiddenRoute !== null ? (
-          <Stack gap={4}>
-            <Text weight={600} size="small">
-              {t('runDetail.step.used.route')}
-            </Text>
-            <LevelPlaceholder hidden={hiddenRoute} />
-          </Stack>
-        ) : step.route !== null && !isHidden(step.route) ? (
-          <Stack gap={4}>
-            <Text weight={600} size="small">
-              {t('runDetail.step.used.route')}
-            </Text>
-            {step.route.kind !== null && step.route.version !== null ? (
-              <Text size="small" tone="dim">
-                {t('runDetail.step.used.route_kind', {
-                  kind: step.route.kind,
-                  version: step.route.version,
-                })}
-              </Text>
-            ) : null}
-            {step.route.reason !== null ? (
-              <Text size="small" tone="dim">
-                {step.route.reason}
-              </Text>
-            ) : null}
-            {step.route.changed_from_provider !== null ? (
-              <Text size="small" tone="dim">
-                {t('runDetail.step.used.route_changed', {
-                  provider: step.route.changed_from_provider,
-                })}
-              </Text>
-            ) : null}
-            {step.route.candidates.length > 0 ? (
-              <Text size="small" tone="faint">
-                {t('runDetail.step.used.route_candidates', {
-                  list: format.list(
-                    step.route.candidates.map((c) =>
-                      c.tier !== null ? `${c.provider} · ${c.tier}` : c.provider,
-                    ),
-                  ),
-                })}
-              </Text>
-            ) : null}
-            {step.route.rules.length > 0 ? (
-              <Text size="small" tone="faint">
-                {t('runDetail.step.used.route_rules', { count: step.route.rules.length })}
-              </Text>
-            ) : null}
-          </Stack>
-        ) : null}
+              {hiddenRoute !== null ? (
+                <Stack gap={4}>
+                  <Text weight={600} size="small">
+                    {t('runDetail.step.used.route')}
+                  </Text>
+                  <LevelPlaceholder hidden={hiddenRoute} />
+                </Stack>
+              ) : step.route !== null && !isHidden(step.route) ? (
+                <Stack gap={4}>
+                  <Text weight={600} size="small">
+                    {t('runDetail.step.used.route')}
+                  </Text>
+                  {step.route.kind !== null && step.route.version !== null ? (
+                    <Text size="small" tone="dim">
+                      {t('runDetail.step.used.route_kind', {
+                        kind:
+                          step.route.kind in routeKindWords
+                            ? t(routeKindWords[step.route.kind as keyof typeof routeKindWords])
+                            : step.route.kind,
+                        version: step.route.version,
+                      })}
+                    </Text>
+                  ) : null}
+                  {step.route.reason !== null ? (
+                    <Text size="small" tone="dim">
+                      {step.route.reason}
+                    </Text>
+                  ) : null}
+                  {step.route.changed_from_provider !== null ? (
+                    <Text size="small" tone="dim">
+                      {t('runDetail.step.used.route_changed', {
+                        provider: step.route.changed_from_provider,
+                      })}
+                    </Text>
+                  ) : null}
+                  {step.route.candidates.length > 0 ? (
+                    <Text size="small" tone="faint">
+                      {t('runDetail.step.used.route_candidates', {
+                        list: format.list(
+                          step.route.candidates.map((c) =>
+                            c.tier !== null ? `${c.provider} · ${c.tier}` : c.provider,
+                          ),
+                        ),
+                      })}
+                    </Text>
+                  ) : null}
+                  {step.route.rules.length > 0 ? (
+                    <Text size="small" tone="faint">
+                      {t('runDetail.step.used.route_rules', { count: step.route.rules.length })}
+                    </Text>
+                  ) : null}
+                </Stack>
+              ) : null}
 
-        {run.instruction_versions.length > 0 ? (
-          <Stack gap={4}>
-            <Row wrap gap={8}>
-              <Text weight={600} size="small">
-                {t('runDetail.step.used.instructions')}
-              </Text>
-              <Link href={go.to('Instructions', {})}>{t('runDetail.steps.open_instructions')}</Link>
-            </Row>
-            <Row wrap gap={4}>
-              {run.instruction_versions.map((ver) => (
-                <Tag key={ver.id}>
-                  {`${t('runDetail.step.used.instruction_item', { layer: ver.layer, version: ver.version })} · ${
-                    ver.is_platform ? t('runDetail.step.used.platform') : t('runDetail.step.used.org')
-                  }`}
-                </Tag>
-              ))}
-            </Row>
-          </Stack>
-        ) : null}
-      </Stack>
+              {run.instruction_versions.length > 0 ? (
+                <Stack gap={4}>
+                  <Row wrap gap={8}>
+                    <Text weight={600} size="small">
+                      {t('runDetail.step.used.instructions')}
+                    </Text>
+                    <Link href={go.to('Instructions', {})}>{t('runDetail.steps.open_instructions')}</Link>
+                  </Row>
+                  <Row wrap gap={4}>
+                    {run.instruction_versions.map((ver) => (
+                      <Tag key={ver.id}>
+                        {`${t('runDetail.step.used.instruction_item', {
+                          layer:
+                            ver.layer in layerWords
+                              ? t(layerWords[ver.layer as keyof typeof layerWords])
+                              : ver.layer,
+                          version: ver.version,
+                        })} · ${
+                          ver.is_platform ? t('runDetail.step.used.platform') : t('runDetail.step.used.org')
+                        }`}
+                      </Tag>
+                    ))}
+                  </Row>
+                </Stack>
+              ) : null}
+            </Stack>
+          );
+        }}
+      </Reading>
     </Card>
   );
 }

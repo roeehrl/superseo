@@ -1,7 +1,7 @@
-/** Selected proposal detail card with diff, evidence outside quotes, gate and actions. */
+/** Selected proposal detail card with diff, lesson record, evidence outside quotes, gate and actions. */
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { useRole } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { Outside, type OutsideText } from '@superseo/screens/records';
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   Col,
   Del,
   Empty,
+  Facts,
   Field,
   Input,
   Ins,
@@ -26,13 +27,20 @@ import {
 import { Sounding } from '@superseo/ui/charts';
 import { useState } from 'react';
 import {
-  formatUnknown,
+  directionWords,
+  evidenceClassWords,
+  fieldLabel,
+  formatFieldValue,
+  heldForWords,
+  isSafeHttpUrl,
   kindWords,
   type ProposalDetail,
   type ProposalRow,
   productTypeWords,
   proposalStateTone,
   proposalStateWords,
+  retiredReasonWords,
+  sizeBandWords,
   strengthWords,
   surfaceWords,
 } from './types.ts';
@@ -48,13 +56,16 @@ function ProposalBody({
   outside: readonly OutsideText[];
   queue: readonly ProposalRow[];
 }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
+  const { platform } = useEngine();
   const role = useRole();
   const [, setParams] = useParams();
   const go = useGo();
   const [actionMode, setActionMode] = useState<'none' | 'reject' | 'ask'>('none');
   const [overrideReason, setOverrideReason] = useState('');
   const [approveReason, setApproveReason] = useState('');
+
+  useHold('dirty', approveReason.trim().length > 0 || overrideReason.trim().length > 0);
 
   const isOwner = role === 'owner';
   const index = queue.findIndex((p) => p.id === proposal.id);
@@ -63,6 +74,10 @@ function ProposalBody({
 
   const approve = useAct('review.approve', {
     refresh: ['review.list', 'review.get', 'knowledge.list', 'knowledge.get'],
+    onDone: () => {
+      setApproveReason('');
+      setOverrideReason('');
+    },
   });
 
   const rejectForm = useForm('review.reject', {
@@ -82,8 +97,22 @@ function ProposalBody({
   const isOpen = proposal.state === 'proposed' || proposal.state === 'compared';
   const gate = proposal.gate;
   const canOverride = isOwner && gate !== null && !gate.is_met && gate.can_be_overridden;
-  const hasOverride = canOverride && overrideReason.trim().length >= 3;
+  const approveReasonTrimmed = approveReason.trim();
+  const overrideReasonTrimmed = overrideReason.trim();
+  const approveReasonError =
+    approveReasonTrimmed.length > 0 && approveReasonTrimmed.length < 3
+      ? t('adminKnowledge.proposal.reason_too_short')
+      : undefined;
+  const overrideReasonError =
+    overrideReasonTrimmed.length > 0 && overrideReasonTrimmed.length < 3
+      ? t('adminKnowledge.proposal.reason_too_short')
+      : undefined;
+  const hasOverride = canOverride && overrideReasonTrimmed.length >= 3;
   const gateBlocked = proposal.needs_comparison && gate !== null && !gate.is_met && !hasOverride;
+  const approveDisabledReason =
+    approveReasonError ??
+    overrideReasonError ??
+    (gateBlocked ? (gate?.why ?? t('adminKnowledge.proposal.gate_blocked')) : undefined);
 
   const proposer =
     proposal.proposed_by.by === 'research_run'
@@ -132,14 +161,14 @@ function ProposalBody({
                 input={{
                   proposal_id: proposal.id,
                   ...(gate?.comparison ? { eval_run_id: gate.comparison.id } : {}),
-                  ...(approveReason.trim().length >= 3 ? { reason: approveReason.trim() } : {}),
-                  ...(hasOverride ? { override_reason: overrideReason.trim() } : {}),
+                  ...(approveReasonTrimmed.length >= 3 ? { reason: approveReasonTrimmed } : {}),
+                  ...(hasOverride ? { override_reason: overrideReasonTrimmed } : {}),
                 }}
                 label={t('adminKnowledge.proposal.approve')}
                 kind="primary"
                 icon="check"
                 anchor="proposal-approve"
-                reason={gateBlocked ? (gate?.why ?? t('adminKnowledge.proposal.gate_blocked')) : undefined}
+                reason={approveDisabledReason}
                 done={t('adminKnowledge.proposal.approved_done')}
               />
               <Button
@@ -215,12 +244,114 @@ function ProposalBody({
           <Text size="small" tone="dim">
             {proposer}
           </Text>
+          {proposal.expires_at === null || !isOpen ? null : (
+            <Tag look="plain">
+              {t('adminKnowledge.proposal.expires_at', { at: format.day(proposal.expires_at) })}
+            </Tag>
+          )}
           {proposal.graded_by.length === 0 ? null : (
             <Text size="small" tone="faint">
               {t('adminKnowledge.proposal.graded_by', { graders: format.list(proposal.graded_by) })}
             </Text>
           )}
         </Row>
+
+        {proposal.question === null ? null : (
+          <Note state="watch" title={t('adminKnowledge.proposal.question_title')} anchor="proposal-question">
+            <Stack gap={4}>
+              <Text size="small">{proposal.question}</Text>
+              {proposal.asked_at === null ? null : (
+                <Text size="small" tone="faint">
+                  {t('adminKnowledge.proposal.question_asked_at', { at: format.dateTime(proposal.asked_at) })}
+                </Text>
+              )}
+            </Stack>
+          </Note>
+        )}
+
+        {proposal.record === null ? null : (
+          <Card title={t('adminKnowledge.proposal.record_title')} level={4} anchor="lesson-record">
+            <Facts
+              termWidth={150}
+              items={[
+                {
+                  key: 'claim',
+                  term: t('adminKnowledge.proposal.record_claim'),
+                  value: proposal.record.claim,
+                },
+                {
+                  key: 'direction',
+                  term: t('adminKnowledge.proposal.record_direction'),
+                  value: (
+                    <Chip
+                      state={
+                        proposal.record.direction === 'helped'
+                          ? 'fair'
+                          : proposal.record.direction === 'hurt'
+                            ? 'foul'
+                            : 'plain'
+                      }
+                    >
+                      {t(directionWords[proposal.record.direction])}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'evidence_class',
+                  term: t('adminKnowledge.proposal.record_evidence_class'),
+                  value: t(evidenceClassWords[proposal.record.evidence_class]),
+                },
+                {
+                  key: 'size',
+                  term: t('adminKnowledge.proposal.record_size'),
+                  value: t(sizeBandWords[proposal.record.size]),
+                },
+                {
+                  key: 'held_for',
+                  term: t('adminKnowledge.proposal.record_held_for'),
+                  value: t(heldForWords[proposal.record.held_for]),
+                },
+                {
+                  key: 'surface',
+                  term: t('adminKnowledge.proposal.record_surface'),
+                  value: t(surfaceWords[proposal.record.surface]),
+                },
+                {
+                  key: 'product_type',
+                  term: t('adminKnowledge.proposal.record_product_type'),
+                  value: t(productTypeWords[proposal.record.product_type]),
+                },
+                ...(proposal.record.place === null
+                  ? []
+                  : [
+                      {
+                        key: 'place',
+                        term: t('adminKnowledge.proposal.record_place'),
+                        value: proposal.record.place,
+                      },
+                    ]),
+                {
+                  key: 'mechanism',
+                  term: t('adminKnowledge.proposal.record_mechanism'),
+                  value: proposal.record.mechanism,
+                },
+                ...(proposal.record.relates_to === null
+                  ? []
+                  : [
+                      {
+                        key: 'relates_to',
+                        term: t('adminKnowledge.proposal.record_relates_to'),
+                        value: (
+                          <Link href={go.to('AdminKnowledge', { item: proposal.record.relates_to })}>
+                            {proposal.record.relates_to}
+                          </Link>
+                        ),
+                      },
+                    ]),
+              ]}
+            />
+          </Card>
+        )}
 
         {proposal.note === '' ? null : (
           <Col gap={4}>
@@ -266,7 +397,9 @@ function ProposalBody({
                   ) : null}
                   {change.retired_reason === null ? null : (
                     <Text size="small" tone="dim">
-                      {t('adminKnowledge.proposal.retired_reason', { reason: change.retired_reason })}
+                      {t('adminKnowledge.proposal.retired_reason', {
+                        reason: t(retiredReasonWords[change.retired_reason]),
+                      })}
                     </Text>
                   )}
                   {change.replaced_by === null ? null : (
@@ -277,18 +410,36 @@ function ProposalBody({
                   {change.fields.map((field) => (
                     <Row key={field.field} wrap gap={8}>
                       <Text size="small" weight={600}>
-                        {field.field}
+                        {fieldLabel(field.field, t)}
                       </Text>
                       <Text size="small">
                         {field.before === null ? null : (
                           <>
-                            <Del>{formatUnknown(field.before)}</Del>{' '}
+                            <Del>{formatFieldValue(field.field, field.before, t, locale)}</Del>{' '}
                           </>
                         )}
-                        <Ins>{formatUnknown(field.after)}</Ins>
+                        <Ins>{formatFieldValue(field.field, field.after, t, locale)}</Ins>
                       </Text>
                     </Row>
                   ))}
+                  {change.sources === null || change.sources.length === 0 ? null : (
+                    <Stack gap={4}>
+                      <Text size="small" weight={600}>
+                        {t('adminKnowledge.proposal.updated_sources', { count: change.sources.length })}
+                      </Text>
+                      {change.sources.map((src, sIdx) => (
+                        <Row key={`${src.url}-${sIdx}`} wrap gap={6} align="center">
+                          <Text size="small" tone="dim">
+                            {src.publisher || src.url}
+                          </Text>
+                          <Tag>{t(strengthWords[src.source_kind])}</Tag>
+                          {src.opened ? null : (
+                            <Tag look="land">{t('adminKnowledge.proposal.source_not_opened')}</Tag>
+                          )}
+                        </Row>
+                      ))}
+                    </Stack>
+                  )}
                 </Stack>
               </ListRow>
             ))}
@@ -310,6 +461,7 @@ function ProposalBody({
                   src.quoted_as === null
                     ? undefined
                     : outside.find((o) => o.source === src.quoted_as || o.from === src.quoted_as);
+                const captureUrl = isSafeHttpUrl(src.capture_url) ? src.capture_url : null;
                 return (
                   <ListRow
                     key={`${src.url}-${idx}`}
@@ -326,10 +478,20 @@ function ProposalBody({
                                 published: format.day(src.source_date),
                               })}
                         </Text>
-                        <Row wrap gap={6}>
+                        <Row wrap gap={6} align="center">
                           <Tag>{t(strengthWords[src.source_kind])}</Tag>
                           {src.opened ? null : (
                             <Tag look="land">{t('adminKnowledge.proposal.source_not_opened')}</Tag>
+                          )}
+                          {captureUrl === null ? null : (
+                            <Button
+                              label={t('adminKnowledge.proposal.open_capture')}
+                              size="small"
+                              kind="ghost"
+                              iconEnd="open"
+                              anchor={`source-capture-${idx + 1}`}
+                              onPress={() => void platform.outside.open(captureUrl)}
+                            />
                           )}
                         </Row>
                       </Col>
@@ -375,6 +537,14 @@ function ProposalBody({
                   </Link>
                 )}
               </Row>
+              {!gate.is_met && gate.why !== null ? (
+                <Note state="foul" title={gate.why} anchor="proposal-gate-why" />
+              ) : null}
+              {gate.holds_until === null ? null : (
+                <Text size="small" tone="dim">
+                  {t('adminKnowledge.proposal.gate_holds_until', { at: format.dateTime(gate.holds_until) })}
+                </Text>
+              )}
               {gate.comparison?.baseline_score == null ? null : (
                 <Sounding
                   value={gate.comparison.baseline_score}
@@ -394,13 +564,20 @@ function ProposalBody({
                 />
               )}
               {gate.comparison === null ? null : (
-                <Text size="small" tone="dim">
-                  {t('adminKnowledge.proposal.gate_wins', {
-                    wins: gate.comparison.wins,
-                    ties: gate.comparison.ties,
-                    losses: gate.comparison.losses,
-                  })}
-                </Text>
+                <Row wrap gap={12}>
+                  <Text size="small" tone="dim">
+                    {t('adminKnowledge.proposal.gate_wins', {
+                      wins: gate.comparison.wins,
+                      ties: gate.comparison.ties,
+                      losses: gate.comparison.losses,
+                    })}
+                  </Text>
+                  <Text size="small" tone={gate.comparison.must_pass_failures > 0 ? 'foul' : 'dim'}>
+                    {t('adminKnowledge.proposal.gate_must_pass_fail', {
+                      count: gate.comparison.must_pass_failures,
+                    })}
+                  </Text>
+                </Row>
               )}
             </Stack>
           )}
@@ -433,13 +610,14 @@ function ProposalBody({
 
         {isOpen ? (
           <Stack gap={8}>
-            <Field label={t('adminKnowledge.proposal.approve_reason')}>
+            <Field label={t('adminKnowledge.proposal.approve_reason')} error={approveReasonError}>
               <Input value={approveReason} onChange={setApproveReason} anchor="proposal-approve-reason" />
             </Field>
             {canOverride ? (
               <Field
                 label={t('adminKnowledge.proposal.override_label')}
                 hint={t('adminKnowledge.proposal.override_hint')}
+                error={overrideReasonError}
               >
                 <Input
                   value={overrideReason}
@@ -458,9 +636,11 @@ function ProposalBody({
 export function ProposalPanel({
   proposalId,
   queue,
+  queueState,
 }: {
   proposalId: string | null;
   queue: readonly ProposalRow[];
+  queueState: 'idle' | 'loading' | 'refused' | 'failed' | 'ready';
 }) {
   const { t } = useWords();
   const read = useRead('review.get', proposalId === null ? null : { proposal_id: proposalId }, {
@@ -474,6 +654,7 @@ export function ProposalPanel({
   });
 
   if (proposalId === null) {
+    if (queueState !== 'ready') return null;
     return (
       <Card level={2}>
         <Empty icon="library">{t('adminKnowledge.proposal.none')}</Empty>

@@ -63,6 +63,7 @@ begin
   end loop;
 end
 $$;
+grant pg_read_all_stats to superseo_worker;
 SQL
 }
 secrets_dir() {

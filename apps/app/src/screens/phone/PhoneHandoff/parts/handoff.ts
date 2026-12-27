@@ -44,5 +44,12 @@ export const actorKindLabels = {
 export const isSessionOver = (session: Session): boolean =>
   session.state === 'finished' || session.state === 'stopped' || session.state === 'failed';
 
+export const runnerOfflineSince = (session: Session): string | null =>
+  session.runner?.offline_since ?? session.runner_offline_since;
+
+export const isRunnerOffline = (session: Session): boolean =>
+  (session.runner !== null && session.runner.offline_since !== null) ||
+  (session.place !== 'cloud' && session.runner_offline_since !== null);
+
 export const heldMinutes = (openedAt: string, nowMs: number): number =>
   Math.max(0, Math.floor((nowMs - new Date(openedAt).getTime()) / 60_000));

@@ -178,8 +178,25 @@ function ListOf({
   const rows = Array.isArray(value) ? (value as readonly unknown[]) : [];
   const label = labelOf(name);
   const put = (next: readonly unknown[]) => onChange(next.length === 0 && !needed ? undefined : next);
+  const isExact = plan.minItems !== undefined && plan.minItems === plan.maxItems;
+  const atMax = plan.maxItems !== undefined && rows.length >= plan.maxItems;
+  const atMin = needed && plan.minItems !== undefined && rows.length <= plan.minItems;
+  const limitNote = isExact
+    ? t('palette.list_exact', { count: plan.minItems })
+    : plan.minItems !== undefined && plan.maxItems !== undefined
+      ? t('palette.list_between', { min: plan.minItems, max: plan.maxItems })
+      : plan.maxItems !== undefined
+        ? t('palette.list_max', { count: plan.maxItems })
+        : plan.minItems !== undefined
+          ? t('palette.list_min', { count: plan.minItems })
+          : undefined;
   return (
     <Inner title={label} {...note} error={around.errors[path]}>
+      {limitNote === undefined ? null : (
+        <Text size="small" tone="faint">
+          {limitNote}
+        </Text>
+      )}
       {rows.map((row, place) => (
         <Row key={place} align="end" gap={8}>
           <View style={{ flex: 1 }}>
@@ -199,6 +216,7 @@ function ListOf({
             kind="ghost"
             size="small"
             icon="x"
+            disabled={atMin}
             onPress={() => put(rows.filter((_, other) => other !== place))}
           />
         </Row>
@@ -208,6 +226,7 @@ function ListOf({
           label={t('palette.add', { what: label })}
           size="small"
           icon="plus"
+          disabled={atMax}
           onPress={() => put([...rows, beginningOf(plan.item) ?? null])}
         />
       </Row>

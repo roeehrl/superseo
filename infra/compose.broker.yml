@@ -1,7 +1,7 @@
 # Standalone cloud browser broker stack (chapter 25 section 14).
 #
 # Use this file on a dedicated broker host when moving the cloud browser off the main platform server. On that host:
-#   - Set RUNNER_ORIGIN to the public HTTPS runner origin (for example https://runner.superseo.codonic.dev).
+#   - Set RUNNER_ORIGIN to the public HTTPS runner origin (for example https://runner.example.com).
 #   - Copy only broker_identity_key and broker_sealing_key into SECRETS_DIR (never database, Redis, or R2 secrets).
 #   - Allow outbound TCP 443 and block private, link-local, and cloud-metadata CIDRs with DOCKER-USER rules.
 #

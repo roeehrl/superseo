@@ -54,7 +54,8 @@ export interface When {
   /** The last 06:00, when the daily queue turn is made, and the next. */
   readonly turn: Date;
   readonly nextTurn: Date;
-  /** The next 05:00, the time of the Orchestrator. */
+  /** The last 05:00 and the next 05:00, the time of the Orchestrator. */
+  readonly orchestratorTurn: Date;
   readonly nextOrchestratorTurn: Date;
   /** The last 02:00, when the nightly reading of a mailbox is due. */
   readonly night: Date;
@@ -301,10 +302,19 @@ function collect(row: Found): JobToQueue | null {
   return once(kind, { metric_source_id: row.id, account_id }, row.id, `account:${account_id}`);
 }
 
-/** The days after which a silent source is at risk: what the manifest states, or a quarter of its memory. */
-const statedDays = collectors.flatMap(({ key, at_risk_after_days }) =>
-  at_risk_after_days === null ? [] : [[key.slice('collect.'.length), at_risk_after_days] as const],
-);
+/**
+ * The days after which a silent source is at risk: what the manifest states, or the larger of a quarter of its
+ * memory and one schedule interval plus a day of tries (so a weekly source is never at risk on its next run).
+ */
+const isWeeklySchedule = (schedule: string): boolean => /^weekly\b/i.test(schedule);
+const statedDays = collectors.flatMap(({ key, at_risk_after_days, expires_after_days, schedule }) => {
+  const floor = isWeeklySchedule(schedule) ? 8 : 0;
+  const computed =
+    at_risk_after_days ??
+    (expires_after_days !== null ? Math.max(1, Math.round(expires_after_days / 4)) : null);
+  if (computed === null || (at_risk_after_days === null && computed >= floor)) return [];
+  return [[key.slice('collect.'.length), Math.max(computed, floor)] as const];
+});
 const atRiskDays = sql`case m.source ${sql.join(
   statedDays.map(([source, days]) => sql`when ${source}::text then ${days}::integer`),
   sql` `,
@@ -426,8 +436,9 @@ export const finders: readonly Finder[] = [
   {
     timer: 'task_daily_queue_turn',
     table: 'agents',
-    query: ({ orgId, turn }) => sql`
-      select a.id, a.kind, a.product_id, coalesce(a.next_turn_at, ${turn}) as due_at
+    query: ({ orgId, turn, orchestratorTurn }) => sql`
+      select a.id, a.kind, a.product_id,
+        coalesce(a.next_turn_at, case when a.kind = 'orchestrator' then ${orchestratorTurn}::timestamptz else ${turn}::timestamptz end) as due_at
       from agents a left join products p on p.org_id = a.org_id and p.id = a.product_id
       where a.org_id = ${orgId} and a.kind in ('orchestrator', 'supervisor') and a.removed_at is null and not a.paused
         and (a.kind = 'orchestrator' or (p.state <> 'archived' and not p.paused))`,
@@ -539,7 +550,10 @@ export const finders: readonly Finder[] = [
     // A sequence sends by its enrollments, and a prompt set by its rounds. A row
     // that holds the input of a caught call sends nothing: it is about no draft and of no kind. An item that a
     // breakpoint caught is sent like any other.
-    query: ({ orgId, now }) => sql`select a.id, a.account_id, a.leaves_at as due_at from approvals a
+    query: ({
+      orgId,
+      now,
+    }) => sql`select a.id, a.account_id, a.mailbox_id, a.leaves_at as due_at from approvals a
       where a.org_id = ${orgId} and a.state = 'approved' and a.sending_since is null and a.refused_at is null
         and (a.kind <> 'breakpoint' or a.standing_kind is not null or a.record_kind is not null
           or a.draft_version_id is not null)
@@ -550,7 +564,11 @@ export const finders: readonly Finder[] = [
         'send.approved',
         { approval_id: row.id },
         row.id,
-        row.account_id === null ? undefined : `account:${text(row.account_id)}`,
+        row.account_id !== null
+          ? `account:${text(row.account_id)}`
+          : row.mailbox_id !== null
+            ? `mailbox:${text(row.mailbox_id)}`
+            : undefined,
       ),
   },
   {
@@ -1188,7 +1206,9 @@ export const finders: readonly Finder[] = [
     timer: 'metric_source_retry',
     table: 'metric_sources',
     query: ({ orgId }) => sql`select m.id, m.source, m.settings, m.next_run_at as due_at from metric_sources m
-      where m.org_id = ${orgId} and m.is_on and m.next_run_at is not null and (not m.is_paid or m.paid_confirmed_at is not null)`,
+      join products p on p.org_id = m.org_id and p.id = m.product_id
+      where m.org_id = ${orgId} and m.is_on and p.state <> 'archived'
+        and m.next_run_at is not null and (not m.is_paid or m.paid_confirmed_at is not null)`,
     job: collect,
   },
   {
@@ -1197,7 +1217,9 @@ export const finders: readonly Finder[] = [
     query: ({ orgId }) => sql`
       select m.id, m.product_id, m.source, m.target, m.last_ok_at,
         coalesce(m.last_ok_at, m.created_at) + make_interval(days => ${atRiskDays}) as due_at
-      from metric_sources m where m.org_id = ${orgId} and m.is_on and m.state in ('ok', 'late')`,
+      from metric_sources m
+      join products p on p.org_id = m.org_id and p.id = m.product_id
+      where m.org_id = ${orgId} and m.is_on and p.state <> 'archived' and m.state in ('ok', 'late')`,
     async change(row, { call, machines }) {
       const last = row.last_ok_at as Date | null;
       const reason = `${last === null ? 'No good run yet' : `No good run since ${dayOf(last)}`}, and the source forgets`;

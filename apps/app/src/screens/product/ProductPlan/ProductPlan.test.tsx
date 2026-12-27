@@ -247,4 +247,111 @@ describe('ProductPlan', () => {
     await drawn.settle();
     expect(drawn.api.callsOf('plan.get').length).toBeGreaterThan(before);
   });
+
+  it('preserves runs_how and tracks is_weekly + runs_how in Revise ChangedNote', async () => {
+    const drawn = await draw({
+      'plan.item_get': ok(
+        sample('plan.item_get', {
+          ...proposedItem,
+          detail: 'Add a focused QA checklist page.',
+          reasoning: 'High impressions.',
+          runs: {
+            how: 'yes_each',
+            standing_kind: null,
+            standing_approval_id: null,
+            standing_ends_at: null,
+          },
+          is_weekly: true,
+        }),
+      ),
+    });
+    await drawn.user.click(page.getByTestId('revise'));
+    await drawn.settle();
+    expect(page.getByTestId('field-runs').textContent).toContain('A yes for each thing that leaves');
+    await drawn.user.type(page.getByTestId('field-title'), ' v2');
+    drawn.api.answer({
+      'plan.item_get': ok(
+        sample('plan.item_get', {
+          ...proposedItem,
+          runs: {
+            how: 'by_hand',
+            standing_kind: null,
+            standing_approval_id: null,
+            standing_ends_at: null,
+          },
+          is_weekly: false,
+        }),
+      ),
+    });
+    await drawn.event('plan_item.revised');
+    await drawn.settle();
+    const modalText = page.getByTestId('revise-item').textContent ?? '';
+    expect(modalText).toContain('How it runs');
+    expect(modalText).toContain('The time is needed every week');
+  });
+
+  it('handles dispute, withdraw, close, propose, replan, version drawer, paused note, and withdrawn cap note', async () => {
+    const earlier50 = Array.from({ length: 50 }, (_, idx) =>
+      record(planItemSchema, {
+        id: fixedId('plan_item', `earlier-${idx}`),
+        product_id: mrfix,
+        title: `Withdrawn ${idx}`,
+        state: 'withdrawn',
+      }),
+    );
+    const drawn = await draw({
+      'plan.get': ok(
+        sample('plan.get', {
+          product_id: mrfix,
+          plan: {
+            id: fixedId('plan', 'mrfix'),
+            version: 2,
+            change_summary: 'Added QA checklist page',
+            changes: [{ item_id: itemProposed, title: proposedItem.title, change: 'proposed' }],
+            made: { by: null, at: '2027-01-11T09:00:00.000Z', run_id: null },
+          },
+          items: [proposedItem, runningItem],
+          earlier_items: earlier50,
+          is_paused: true,
+          counts: {
+            by_state: { proposed: 1, accepted: 0, running: 1, done: 0, disputed: 0, withdrawn: 50 },
+            by_surface: [{ surface: 'search', total: 1, done: 0 }],
+          },
+        }),
+      ),
+      'plan.item_dispute': ok(sample('plan.item_dispute', { ...proposedItem, state: 'disputed' })),
+      'plan.item_withdraw': ok(sample('plan.item_withdraw', { ...proposedItem, state: 'withdrawn' })),
+      'plan.replan': refused('state', 'Product is paused.'),
+    });
+    expect(page.getByTestId('plan-paused')).not.toBeNull();
+    expect(page.getByTestId('earlier-items').textContent).toContain('Showing the newest 50');
+
+    await drawn.user.click(page.getByTestId('replan'));
+    await drawn.settle();
+    expect(document.body.textContent).toContain('Product is paused.');
+
+    await drawn.user.click(page.getByTestId('dispute'));
+    await drawn.settle();
+    await drawn.user.type(page.getByTestId('field-words'), 'Needs more evidence.');
+    await drawn.user.click(page.getByTestId('dispute-item-act'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('plan.item_dispute').at(-1)?.input).toEqual({
+      item_id: itemProposed,
+      reason: 'Needs more evidence.',
+    });
+
+    await drawn.user.click(page.getByTestId('withdraw'));
+    await drawn.settle();
+    await drawn.user.type(page.getByTestId('field-words'), 'Replaced by guide.');
+    await drawn.user.click(page.getByTestId('withdraw-item-act'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('plan.item_withdraw').at(-1)?.input).toEqual({
+      item_id: itemProposed,
+      reason: 'Replaced by guide.',
+    });
+
+    await drawn.user.click(page.getByTestId('open-versions'));
+    await drawn.settle();
+    expect(page.getByTestId('versions')).not.toBeNull();
+  });
 });

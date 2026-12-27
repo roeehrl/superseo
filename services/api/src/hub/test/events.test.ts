@@ -8,7 +8,7 @@ import { afterAll, beforeAll, expect, test } from 'vitest';
 import { type EventQuery, newestNumber, readEvents } from '../read.ts';
 import { expireEvents } from '../retention.ts';
 import { type HubEvent, type Reader, readerOf, roleNeeded, see, webhookReader } from '../visible.ts';
-import { writeEvent } from '../write.ts';
+import { writeEvent, writeEventOptionalNumber } from '../write.ts';
 import { bySession, hubFor, jobIn, someId, tell } from './parts.ts';
 
 let app: TestApp;
@@ -347,6 +347,32 @@ test("the platform's own events are the admin server's, and a scoped admin sees 
     trx.selectFrom('events').selectAll().where('org_id', 'is', null).execute(),
   );
   expect(none).toEqual([]);
+});
+
+test('the main server can write a platform event without asking for its unreadable number', async () => {
+  const hub = hubFor(app, 'admin');
+  const owner = await bySession(app, staff.owner.identityId, 'admin');
+  const after = await hub.newest(owner);
+  const beforeJobs = app.fakes.jobs.added.length;
+  const recordId = someId();
+  const number = await app.database.api.transaction({ kind: 'job', app: 'app' }, (trx) =>
+    writeEventOptionalNumber(
+      { trx, caller: jobIn(null), operation: null, orgId: null, jobs: app.fakes.ports.jobs },
+      { name: 'switch.set', record: { kind: 'switch', id: recordId } },
+    ),
+  );
+  expect(number).toBeNull();
+  expect(app.fakes.jobs.added.slice(beforeJobs)).toEqual([
+    {
+      kind: 'event.dispatch',
+      payload: {},
+      key: 'event.dispatch:platform',
+      run_at: null,
+      queue: null,
+    },
+  ]);
+  const seen = (await hub.read(owner, { after })).events;
+  expect(seen).toMatchObject([{ number: after + 1, name: 'switch.set', record: { id: recordId } }]);
 });
 
 test('nothing of an organization is seen under the settings of another', async () => {

@@ -719,4 +719,86 @@ describe('the dry run', () => {
       ),
     ).toEqual({ drafts: 0 });
   });
+
+  test('loads own_channel_tier and checks whether a reply is inside the brand account own thread', async () => {
+    const bsky = await world.build.row('venues', {
+      network: 'bluesky',
+      community: null,
+      name: 'Bluesky',
+      hosts: ['bsky.app'],
+      text_tier: 'assisted_draft',
+      verify_state: 'verified',
+      post_route: 'api',
+      reply_route: 'api',
+    } as never);
+    const brandAccount = await world.build.row('accounts', {
+      org_id: world.org_id,
+      venue_id: bsky.id,
+      handle: 'pad.bsky.social',
+      standing: 'good',
+      is_brand_account: true,
+    });
+    const ownPost = await world.draft({
+      draft: { venue_id: bsky.id, account_id: brandAccount.id, answers_url: null },
+      version: { body: 'Launched Pad 2.1 on our feed.', facts_used: json([]) },
+    });
+    await world.build.row('placements', {
+      org_id: world.org_id,
+      product_id: world.product.id,
+      venue_id: bsky.id,
+      account_id: brandAccount.id,
+      draft_version_id: ownPost.version_id,
+      url: 'https://bsky.app/profile/pad.bsky.social/post/own1',
+      route: 'api',
+      posted_at: world.clock.now(),
+      posted_by_kind: 'platform',
+      is_shared_url: false,
+    } as never);
+    const tierFor = async (draftPatch: Record<string, unknown>) => {
+      const { version_id } = await world.draft({
+        draft: { venue_id: bsky.id, ...draftPatch },
+        version: { body: 'Notes on Pad 2.1.', facts_used: json([]) },
+      });
+      const said = await world.save(version_id);
+      return said.find(({ check }) => check === 'text_tier');
+    };
+    // Brand account posting on its own feed gets draft_ok even for a platform agent.
+    expect(await tierFor({ account_id: brandAccount.id, answers_url: null })).toMatchObject({
+      state: 'pass',
+      evidence: { tier: 'draft_ok' },
+    });
+    // Brand account replying under its own feed post gets draft_ok.
+    expect(
+      await tierFor({
+        account_id: brandAccount.id,
+        answers_url: 'https://bsky.app/profile/pad.bsky.social/post/own1',
+      }),
+    ).toMatchObject({ state: 'pass', evidence: { tier: 'draft_ok' } });
+    // Brand account replying in someone else's thread stays assisted_draft.
+    expect(
+      await tierFor({
+        account_id: brandAccount.id,
+        answers_url: 'https://bsky.app/profile/other.bsky.social/post/theirs',
+      }),
+    ).toMatchObject({
+      state: 'fail',
+      evidence: { tier: 'assisted_draft' },
+      flags: [expect.objectContaining({ flag: 'agent_version' })],
+    });
+    // Non-brand account stays assisted_draft even for an original post.
+    expect(await tierFor({ account_id: world.account.id, answers_url: null })).toMatchObject({
+      state: 'fail',
+      evidence: { tier: 'assisted_draft' },
+    });
+    // A person checking their own draft still passes on a non-brand account.
+    const personSaid = await world.as(world.personOf(people.dana), 'draft.check', (call) =>
+      world.guardrails.dryRun(call, {
+        product_id: world.product.id,
+        venue_id: bsky.id,
+        account_id: world.account.id,
+        body: honest,
+      }),
+    );
+    expect(personSaid.find(({ check }) => check === 'text_tier')?.state).toBe('pass');
+  });
 });

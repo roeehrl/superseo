@@ -47,6 +47,7 @@ import type { z } from 'zod';
 import type { AboutRecord, ReadContext, WriteContext } from '../context.ts';
 import type {
   AnyHandler,
+  BeforeContext,
   ByStateHandler,
   DangerHandler,
   PersonHandler,
@@ -54,7 +55,7 @@ import type {
   Would,
   WriteHandler,
 } from '../declare.ts';
-import { jobCall, writeEvent } from '../hub/write.ts';
+import { jobCall, writeEvent, writeEventOptionalNumber } from '../hub/write.ts';
 import type { Log } from '../log.ts';
 import type { WholePorts } from '../ports.ts';
 import { checkAccess, checkFreshSignIn, checkLevel, checkRole, checkViewAs } from './access.ts';
@@ -489,14 +490,14 @@ export function createPipeline(options: PipelineOptions): Pipeline {
   }
 
   /** Autonomy, release and the handler. It answers with the envelope, and has written its logs. */
-  async function act(frame: Frame, prepared: Prepared, confirm: boolean) {
+  async function act(frame: Frame, prepared: Prepared, confirm: boolean, pre?: unknown) {
     const { caller } = frame;
     const { entry, handler, input } = prepared;
     const { ctx, port, notes } = contextFor(frame, prepared);
     const given = input as never;
 
     if (entry.effect === 'READ') {
-      const data = await (handler as ReadHandler).run(ctx, given);
+      const data = await (handler as ReadHandler).run(ctx, given, pre);
       return finish(frame, prepared, notes, 'ok', data);
     }
 
@@ -514,13 +515,13 @@ export function createPipeline(options: PipelineOptions): Pipeline {
       const decided = await ports.autonomy.decide(port, { input: stored, acts_on: actsOn, item });
       if (decided.outcome === 'pending_approval') {
         // An item was checked as it was made. Its refusal undoes the request that was just stored.
-        if (!isPerson(line)) await wouldRun(frame, prepared, line);
+        if (!isPerson(line)) await wouldRun(frame, prepared, line, pre);
         notes.details.caught_by = decided.caught_by;
         return waits(frame, prepared, notes, decided.approval);
       }
     }
     if (item === null) {
-      return finish(frame, prepared, notes, 'ok', await (line as WriteHandler).run(ctx, given));
+      return finish(frame, prepared, notes, 'ok', await (line as WriteHandler).run(ctx, given, pre));
     }
 
     const { decision, data } = await release(ports.release, port, ctx, line as PersonHandler, item);
@@ -551,6 +552,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     frame: Frame,
     prepared: Prepared,
     line: WriteHandler | DangerHandler,
+    pre?: unknown,
   ): Promise<void> {
     const input = prepared.input as never;
     const tried: Frame = { ...frame, jobs: { add: async () => {} } };
@@ -561,7 +563,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     }
     const point = await savepoint(frame.trx);
     try {
-      await line.run(ctx, input);
+      await line.run(ctx, input, pre);
     } finally {
       await point.undo();
     }
@@ -628,11 +630,12 @@ export function createPipeline(options: PipelineOptions): Pipeline {
           `${entry.name} changed something and named no record: call ctx.record or ctx.unchanged`,
         );
       }
-      notes.event = await writeEvent(writerOf(frame, entry, orgId), {
+      const number = await writeEventOptionalNumber(writerOf(frame, entry, orgId), {
         name: entry.name,
         record: notes.record,
         product_id: notes.record.product_id ?? productIn(input),
       });
+      if (number !== null) notes.event = number;
     }
 
     const { data, placeholder } = await filtered(trx, contract, clean, caller, orgId);
@@ -695,7 +698,24 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     const point = await savepoint(frame.trx);
     try {
       const prepared = await prepare(operation, input, frame.caller, frame.productId);
-      const answer = await act(frame, prepared, confirm);
+      const pre =
+        'before' in prepared.handler && prepared.handler.before !== undefined
+          ? await prepared.handler.before(
+              {
+                server,
+                caller: frame.caller,
+                orgId: prepared.orgId,
+                operation: prepared.entry.name,
+                clock,
+                ids,
+                now: clock.now(),
+                page: ports.page,
+                read: (fn) => fn(frame.trx),
+              },
+              prepared.input as never,
+            )
+          : undefined;
+      const answer = await act(frame, prepared, confirm, pre);
       await point.keep();
       return answer;
     } catch (error) {
@@ -707,7 +727,7 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     }
   }
 
-  /** Opens the one transaction of the call. */
+  /** Opens the one transaction of the call, running any `before` step outside it after checking switches and idempotency. */
   async function attempt(
     request: CallRequest,
     prepared: Prepared,
@@ -724,16 +744,42 @@ export function createPipeline(options: PipelineOptions): Pipeline {
     const logs = 'leaves_log' in handler && handler.leaves_log === true;
     const readOnly = onlySays || (!writes && !logs && !(server === 'admin' && orgId !== null));
 
+    const checkEntry = async (trx: Trx): Promise<Answer<unknown> | undefined> => {
+      if (server === 'admin' && orgId !== null) await organizationExists(trx, orgId);
+      checkSwitches(entry, caller, server, await readSwitches(trx, orgId), hard);
+      if (keyed !== null && !onlySays) {
+        const kept = await keptAnswer(trx, keyed, clock.now());
+        if (kept !== undefined) return { ...kept, replayed: true };
+      }
+      return undefined;
+    };
+
+    let pre: unknown;
+    if ('before' in handler && handler.before !== undefined && !onlySays) {
+      const replayed = await database.transaction(databaseCaller(caller, orgId), checkEntry, {
+        readOnly: true,
+      });
+      if (replayed !== undefined) return replayed;
+      const beforeCtx: BeforeContext = {
+        server,
+        caller,
+        orgId,
+        operation: entry.name,
+        clock,
+        ids,
+        now: clock.now(),
+        page: ports.page,
+        read: (fn) => database.transaction(databaseCaller(caller, orgId), fn, { readOnly: true }),
+      };
+      pre = await handler.before(beforeCtx, input as never);
+    }
+
     return database.transaction(
       databaseCaller(caller, orgId),
       async (trx) => {
-        if (server === 'admin' && orgId !== null) await organizationExists(trx, orgId);
-        checkSwitches(entry, caller, server, await readSwitches(trx, orgId), hard);
-        if (keyed !== null && !onlySays) {
-          const kept = await keptAnswer(trx, keyed, clock.now());
-          if (kept !== undefined) return { ...kept, replayed: true };
-        }
-        const answer = await act(frameOf(trx, caller, changed), prepared, confirm);
+        const replayed = await checkEntry(trx);
+        if (replayed !== undefined) return replayed;
+        const answer = await act(frameOf(trx, caller, changed), prepared, confirm, pre);
         if (keyed !== null) await keepAnswer(trx, keyed, contract, answer);
         return answer;
       },

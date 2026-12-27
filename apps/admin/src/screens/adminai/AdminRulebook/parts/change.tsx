@@ -1,6 +1,6 @@
 /** Proposed change review card (with provisional banner, diff, approve/reject) and venue detail drawer. */
 import { ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { Outside, RouteMark, TierMark } from '@superseo/screens/records';
 import {
   Button,
@@ -20,13 +20,125 @@ import {
   Row,
   Stack,
   Table,
+  Tag,
   Text,
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { formatValue, resultTone, resultWords, type VenueCheck, type VenueFull } from './types.ts';
+import {
+  fieldLabel,
+  formatDiffValue,
+  isSafeHttpUrl,
+  resultTone,
+  resultWords,
+  triggerWords,
+  type VenueCheck,
+  type VenueFull,
+} from './types.ts';
 
 const { useRead, useAct } = screenHooks('AdminRulebook');
+
+function DiffTable({ diff }: { diff: VenueCheck['diff'] }) {
+  const { t, locale } = useWords();
+  return (
+    <Table
+      label={t('adminRulebook.change.diff_title')}
+      rows={diff}
+      keyOf={(row) => row.field}
+      anchorOf={(_row) => `diff-${diff.indexOf(_row) + 1}`}
+      minWidth={440}
+      empty={
+        <Text size="small" tone="faint">
+          {t('adminRulebook.change.diff_empty')}
+        </Text>
+      }
+      columns={[
+        {
+          key: 'field',
+          head: t('adminRulebook.change.col_field'),
+          share: 1.2,
+          cell: (row) => (
+            <Text size="small" weight={600}>
+              {fieldLabel(row.field, t)}
+            </Text>
+          ),
+          text: (row) => fieldLabel(row.field, t),
+        },
+        {
+          key: 'before',
+          head: t('adminRulebook.change.col_before'),
+          share: 2,
+          cell: (row) => (
+            <Text size="small">
+              <Del>{formatDiffValue(row.field, row.before, t, locale)}</Del>
+            </Text>
+          ),
+          text: (row) => formatDiffValue(row.field, row.before, t, locale),
+        },
+        {
+          key: 'after',
+          head: t('adminRulebook.change.col_after'),
+          share: 2,
+          cell: (row) => (
+            <Text size="small">
+              <Ins>{formatDiffValue(row.field, row.after, t, locale)}</Ins>
+            </Text>
+          ),
+          text: (row) => formatDiffValue(row.field, row.after, t, locale),
+        },
+      ]}
+    />
+  );
+}
+
+function PagesReadList({ pages }: { pages: VenueCheck['pages_read'] }) {
+  const { t, format } = useWords();
+  const { platform } = useEngine();
+  return (
+    <Col gap={4}>
+      <Text size="small" weight={600}>
+        {t('adminRulebook.change.pages_title')}
+      </Text>
+      {pages.length === 0 ? (
+        <Text size="small" tone="faint">
+          {t('adminRulebook.change.pages_empty')}
+        </Text>
+      ) : (
+        <List label={t('adminRulebook.change.pages_title')}>
+          {pages.map((page, idx) => {
+            const captureUrl = isSafeHttpUrl(page.capture_url) ? page.capture_url : null;
+            return (
+              <ListRow
+                key={`${page.url}-${idx}`}
+                title={page.url}
+                meta={
+                  <Row wrap gap={8} align="center">
+                    {page.read_at === null ? null : (
+                      <Text size="small" tone="dim">
+                        {format.dateTime(page.read_at)}
+                      </Text>
+                    )}
+                    {captureUrl === null ? null : (
+                      <Button
+                        label={t('adminRulebook.change.open_capture')}
+                        size="small"
+                        kind="ghost"
+                        iconEnd="open"
+                        anchor={`page-capture-${idx + 1}`}
+                        onPress={() => void platform.outside.open(captureUrl)}
+                      />
+                    )}
+                  </Row>
+                }
+                last={idx === pages.length - 1}
+              />
+            );
+          })}
+        </List>
+      )}
+    </Col>
+  );
+}
 
 function ChangeReviewBody({
   change,
@@ -42,15 +154,28 @@ function ChangeReviewBody({
   const [answer, setAnswer] = useState('');
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
+  const [approvedCount, setApprovedCount] = useState<number | null>(null);
+
+  useHold('dialog', rejectOpen);
+  useHold(
+    'dirty',
+    note.trim().length > 0 || answer.trim().length > 0 || (rejectOpen && rejectReason.trim().length > 0),
+  );
 
   const approve = useAct('venue.change_approve', {
     refresh: ['venue.list', 'venue.due', 'venue.get', 'venue.request_list'],
+    onDone: (res) => {
+      setApprovedCount(res.requests_answered);
+      setNote('');
+      setAnswer('');
+    },
   });
   const reject = useAct('venue.change_reject', {
     refresh: ['venue.list', 'venue.due', 'venue.get', 'venue.request_list'],
     onDone: () => {
       setRejectOpen(false);
       setRejectReason('');
+      setAnswer('');
     },
   });
 
@@ -67,6 +192,14 @@ function ChangeReviewBody({
       }
       footer={
         <Stack gap={12}>
+          {approvedCount === null ? null : (
+            <Note
+              state="fair"
+              told
+              anchor="change-approved-note"
+              title={t('adminRulebook.change.approved_done', { count: approvedCount })}
+            />
+          )}
           <Row wrap gap={8}>
             <ActButton
               act={approve}
@@ -79,7 +212,6 @@ function ChangeReviewBody({
               kind="primary"
               icon="check"
               anchor="change-approve"
-              done={t('adminRulebook.change.approved_done', { count: 0 })}
             />
             <Button
               label={
@@ -141,77 +273,11 @@ function ChangeReviewBody({
         ) : null}
 
         <Text size="small" tone="dim">
-          {`${t('adminRulebook.change.trigger', { trigger: change.trigger })} · ${format.dateTime(change.proposed_at)}`}
+          {`${t('adminRulebook.change.trigger', { trigger: t(triggerWords[change.trigger]) })} · ${format.dateTime(change.proposed_at)}`}
         </Text>
 
-        <Table
-          label={t('adminRulebook.change.diff_title')}
-          rows={change.diff}
-          keyOf={(row) => row.field}
-          anchorOf={(_row) => `diff-${change.diff.indexOf(_row) + 1}`}
-          minWidth={440}
-          empty={
-            <Text size="small" tone="faint">
-              {t('adminRulebook.change.diff_empty')}
-            </Text>
-          }
-          columns={[
-            {
-              key: 'field',
-              head: t('adminRulebook.change.col_field'),
-              share: 1.2,
-              cell: (row) => (
-                <Text size="small" weight={600}>
-                  {row.field}
-                </Text>
-              ),
-            },
-            {
-              key: 'before',
-              head: t('adminRulebook.change.col_before'),
-              share: 2,
-              cell: (row) => (
-                <Text size="small">
-                  <Del>{formatValue(row.before)}</Del>
-                </Text>
-              ),
-              text: (row) => formatValue(row.before),
-            },
-            {
-              key: 'after',
-              head: t('adminRulebook.change.col_after'),
-              share: 2,
-              cell: (row) => (
-                <Text size="small">
-                  <Ins>{formatValue(row.after)}</Ins>
-                </Text>
-              ),
-              text: (row) => formatValue(row.after),
-            },
-          ]}
-        />
-
-        <Col gap={4}>
-          <Text size="small" weight={600}>
-            {t('adminRulebook.change.pages_title')}
-          </Text>
-          {change.pages_read.length === 0 ? (
-            <Text size="small" tone="faint">
-              {t('adminRulebook.change.pages_empty')}
-            </Text>
-          ) : (
-            <List label={t('adminRulebook.change.pages_title')}>
-              {change.pages_read.map((page, idx) => (
-                <ListRow
-                  key={`${page.url}-${idx}`}
-                  title={page.url}
-                  meta={page.read_at === null ? undefined : format.dateTime(page.read_at)}
-                  last={idx === change.pages_read.length - 1}
-                />
-              ))}
-            </List>
-          )}
-        </Col>
+        <DiffTable diff={change.diff} />
+        <PagesReadList pages={change.pages_read} />
 
         <Row wrap gap={12}>
           <Field label={t('adminRulebook.change.approve_note')}>
@@ -221,6 +287,54 @@ function ChangeReviewBody({
             <Input value={answer} onChange={setAnswer} anchor="change-answer" />
           </Field>
         </Row>
+      </Stack>
+    </Card>
+  );
+}
+
+function DecidedChangeSummary({ check, venue }: { check: VenueCheck; venue: VenueFull | null }) {
+  const { t, format } = useWords();
+  const decisionLabel =
+    check.decision === 'approved'
+      ? t('adminRulebook.change.decision_approved')
+      : t('adminRulebook.change.decision_rejected');
+  return (
+    <Card
+      title={venue?.community ?? venue?.name ?? check.id}
+      level={3}
+      anchor={`change-decided-${check.id}`}
+      actions={
+        <Row wrap gap={6}>
+          <Chip state={resultTone(check.result)}>{t(resultWords[check.result])}</Chip>
+          <Chip state={check.decision === 'approved' ? 'fair' : 'foul'}>{decisionLabel}</Chip>
+        </Row>
+      }
+    >
+      <Stack gap={12}>
+        <Note state="plain" title={t('adminRulebook.change.decided_title')}>
+          <Stack gap={4}>
+            <Text size="small" tone="dim">
+              {check.decided_by !== null && check.decided_at !== null
+                ? t('adminRulebook.change.decision_by', {
+                    name: check.decided_by.name,
+                    at: format.dateTime(check.decided_at),
+                  })
+                : check.decided_at !== null
+                  ? t('adminRulebook.change.decision_at', { at: format.dateTime(check.decided_at) })
+                  : decisionLabel}
+            </Text>
+            {check.decision_note === null ? null : (
+              <Text size="small">
+                {t('adminRulebook.change.decision_note', { note: check.decision_note })}
+              </Text>
+            )}
+          </Stack>
+        </Note>
+        <Text size="small" tone="dim">
+          {`${t('adminRulebook.change.trigger', { trigger: t(triggerWords[check.trigger]) })} · ${format.dateTime(check.proposed_at)}`}
+        </Text>
+        <DiffTable diff={check.diff} />
+        <PagesReadList pages={check.pages_read} />
       </Stack>
     </Card>
   );
@@ -250,14 +364,18 @@ export function ChangeReviewPanel({
     <Reading read={read}>
       {(data) => {
         const first = data.proposed[0];
-        if (first === undefined) {
-          return (
-            <Card level={3}>
-              <Empty icon="shieldok">{t('adminRulebook.change.none')}</Empty>
-            </Card>
-          );
+        if (first !== undefined) {
+          return <ChangeReviewBody change={first} venue={data.venue} onEdit={onEdit} />;
         }
-        return <ChangeReviewBody change={first} venue={data.venue} onEdit={onEdit} />;
+        const decided = data.checks.find((chk) => chk.id === changeId && chk.decision !== null);
+        if (decided !== undefined) {
+          return <DecidedChangeSummary check={decided} venue={data.venue} />;
+        }
+        return (
+          <Card level={3}>
+            <Empty icon="shieldok">{t('adminRulebook.change.none')}</Empty>
+          </Card>
+        );
       }}
     </Reading>
   );
@@ -336,14 +454,34 @@ export function VenueDrawer({
                   termWidth={140}
                   items={[
                     {
-                      key: 'routes',
-                      term: t('adminRulebook.venue.routes'),
-                      value: (
-                        <Row wrap gap={8}>
+                      key: 'post_route',
+                      term: t('adminRulebook.venue.post_route'),
+                      value:
+                        v.post_route === 'none' ? (
+                          <Tag>{t('adminRulebook.route.none')}</Tag>
+                        ) : (
                           <RouteMark route={v.post_route} />
+                        ),
+                    },
+                    {
+                      key: 'reply_route',
+                      term: t('adminRulebook.venue.reply_route'),
+                      value:
+                        v.reply_route === 'none' ? (
+                          <Tag>{t('adminRulebook.route.none')}</Tag>
+                        ) : (
                           <RouteMark route={v.reply_route} />
-                        </Row>
-                      ),
+                        ),
+                    },
+                    {
+                      key: 'listen_route',
+                      term: t('adminRulebook.venue.listen_route'),
+                      value:
+                        v.listen_route === 'none' ? (
+                          <Tag>{t('adminRulebook.route.none')}</Tag>
+                        ) : (
+                          <RouteMark route={v.listen_route} />
+                        ),
                     },
                     {
                       key: 'tier',
@@ -452,7 +590,7 @@ export function VenueDrawer({
                           meta={
                             <Row wrap gap={6}>
                               <Text size="small" tone="dim">
-                                {`${chk.trigger} · ${format.dateTime(chk.proposed_at)}`}
+                                {`${t(triggerWords[chk.trigger])} · ${format.dateTime(chk.proposed_at)}`}
                               </Text>
                               <Chip state={resultTone(chk.result)}>{t(resultWords[chk.result])}</Chip>
                             </Row>

@@ -84,8 +84,10 @@ function Printed(props: {
 }
 
 function OfLogin({ made }: { made: Extract<MadeBy, { kind: 'login' }> }) {
+  const { app } = useEngine();
   const { t } = useFrameWords();
-  const read = useReadOperation('mcp.call_list', callsAround(made), { events: [] });
+  const list = app.server === 'admin' ? 'audit.call_list' : 'mcp.call_list';
+  const read = useReadOperation(list, callsAround(made), { events: [] });
   return (
     <Reading read={read}>
       {(data) => {

@@ -217,4 +217,35 @@ describe('a story or a comment of Lobsters', () => {
     );
     expect(await read('search_posts', {}, recorded('many', ...pages))).toMatchObject({ next_cursor: '5' });
   });
+
+  test('a text story with a null url parses in post and search_posts', async () => {
+    const textStory = {
+      ...story(
+        'text01',
+        '2027-01-11T10:00:00.000-06:00',
+        'Ask Lobsters: crawler notes',
+        '<p>See <a href="https://example.org/notes">notes</a>.</p>',
+      ),
+      url: null,
+    };
+    const seen = await read(
+      'post',
+      { ref: 'text01' },
+      recorded('text story', [`${site}/s/text01.json`, { ...textStory, comments: [] }]),
+    );
+    expect(seen).toMatchObject({
+      found: true,
+      seen_by_others: true,
+      post: { ref: 'text01', links: ['https://example.org/notes'] },
+    });
+    const found = await read(
+      'search_posts',
+      { words: ['crawler'] },
+      recorded('text story feed', [`${site}/newest.json`, [textStory]]),
+    );
+    expect(found).toMatchObject({
+      posts: [{ ref: 'text01', links: ['https://example.org/notes'] }],
+      next_cursor: null,
+    });
+  });
 });

@@ -6,7 +6,6 @@ export default screenWords('LeadDetail', {
   'eyebrow.domain': 'Lead · {kind} · {domain}',
   back_all: 'All leads',
   discuss: 'Discuss in Chats',
-  not_found: 'This lead was not found.',
 
   // Kinds & stages
   'kind.buyer': 'Buyer',
@@ -44,6 +43,11 @@ export default screenWords('LeadDetail', {
   'next.title': 'Suggested next step',
   'next.waits': 'Waits for you',
   'next.standing': 'Covered by standing approval',
+  'next.dnc': 'Do not contact',
+  'next.draft_ready': 'Draft ready',
+  'next.idle': 'No draft waiting',
+  'next.thread_picker': 'Thread',
+  'next.thread_untitled': 'Thread ({count})',
   'next.none_title': 'No drafted reply waiting right now',
   'next.none_body': 'Record a next step below, open the thread in Inbox, or draft a reply.',
   'next.open_inbox': 'Review and send',
@@ -55,8 +59,6 @@ export default screenWords('LeadDetail', {
   'next.reply_run': 'Outreach is drafting a reply.',
   'next.checks': '{passed} of {of} checks passed',
   'next.words': { one: '1 word', other: '{count} words' },
-  'next.to': 'To',
-  'next.from': 'From',
   'next.footer': 'A reply to an interested lead leaves only when a person sends it.',
   'next.planned': 'Next step: {text}',
   'next.due': 'Due {day}',
@@ -64,7 +66,6 @@ export default screenWords('LeadDetail', {
   // Mail thread
   'thread.title': 'The mail thread',
   'thread.empty': 'No email thread yet. Once a sequence starts, messages appear here.',
-  'thread.count': { one: '1 message', other: '{count} messages' },
   'thread.outbound': 'Sent',
   'thread.inbound': 'Received',
   'thread.step': 'Step {step}',
@@ -94,7 +95,8 @@ export default screenWords('LeadDetail', {
   'facts.remove': 'Remove fact',
   'facts.remove_name': 'Remove fact: {claim}',
   'facts.remove_done': 'Fact removed. {held} unsent messages held.',
-  'facts.source': 'Source page',
+  'facts.remove_done_full':
+    'Fact removed. {held} unsent messages held, {sequences} sequences returned to draft, {drafts} drafts marked stale.',
   'facts.use.trait': 'Trait',
   'facts.use.disqualifier': 'Disqualifier',
   'facts.use.signal': 'Signal',
@@ -115,9 +117,12 @@ export default screenWords('LeadDetail', {
 
   // Organization card
   'org.title': 'The organization',
+  'org.name': 'Organization name',
   'org.city': 'City',
+  'org.city_source': 'City source URL',
   'org.country': 'Country',
   'org.people_count': 'Team size',
+  'org.people_count_source': 'Team size source URL',
   'org.people_value': { one: '1 person', other: '{count} people' },
   'org.domain': 'Domain',
   'org.source': 'Source',
@@ -130,7 +135,6 @@ export default screenWords('LeadDetail', {
   'org.qualify_done': 'Fit checked.',
   'org.qualify_lacks': 'Still lacks: {items}.',
   'org.save_details': 'Save details',
-  'org.saved': 'Lead details updated.',
   'org.next_due': 'Next step due (optional)',
   'org.ref.none': 'None',
   'org.ref.named_in_mail': 'Named in mail',
@@ -182,7 +186,6 @@ export default screenWords('LeadDetail', {
 
   // Stage, Outcome, Merge, Delete card
   'actions.title': 'Stage and record',
-  'actions.outcome': 'Record an outcome',
   'actions.outcome_type': 'Outcome',
   'actions.outcome_date': 'Date (optional)',
   'actions.outcome_note': 'Note (optional)',
@@ -208,8 +211,8 @@ export default screenWords('LeadDetail', {
   'actions.snooze': 'Snooze lead',
   'actions.snooze_until': 'Wake on (optional)',
   'actions.snooze_done': 'Lead snoozed.',
-  'actions.merge': 'Merge another lead into this one',
   'actions.merge_other': 'Other lead ID',
+  'actions.merge_self': 'Choose a different lead to merge.',
   'actions.merge_submit': 'Merge lead',
   'actions.merge_done': 'Merged into this lead.',
   'actions.delete': 'Delete lead',
@@ -218,6 +221,10 @@ export default screenWords('LeadDetail', {
   // Timeline
   'timeline.title': 'Everything that happened',
   'timeline.empty': 'No events recorded yet.',
+  'timeline.truncated': 'Showing the last {shown} of {total} events.',
+  'timeline.stage_transition': '{from} to {to}',
+  'timeline.outcome_dated': '{outcome} on {date}',
+  'timeline.reply_kind': 'Reply: {kind}',
   'timeline.event.found': 'Found',
   'timeline.event.qualified': 'Qualified',
   'timeline.event.list_reviewed': 'List reviewed',

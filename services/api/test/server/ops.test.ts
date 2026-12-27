@@ -1,6 +1,7 @@
 import { createTestApp, staff, type TestApp } from '@superseo/api/testing';
-import { afterAll, beforeAll, expect, test } from 'vitest';
-import { parseCommand, runOps } from '../../src/ops.ts';
+import { createTestDatabase } from '@superseo/db/testing';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { parseCommand, parseFirstOwner, runOps } from '../../src/ops.ts';
 
 let app: TestApp;
 beforeAll(async () => {
@@ -54,5 +55,49 @@ test('has no power of its own', async () => {
   expect(await run('call', 'kill.outbound', '--off', '--confirm')).toMatchObject({
     status: 'refused',
     refusal: { reason: 'invalid' },
+  });
+});
+
+describe('first-owner', () => {
+  test('validates arguments and normalizes email', () => {
+    expect(parseFirstOwner(['first-owner', ' Owner@Example.COM '])).toBe('owner@example.com');
+    expect(() => parseFirstOwner(['first-owner'])).toThrow('ops first-owner <email>');
+    expect(() => parseFirstOwner(['first-owner', 'a@b.example', 'extra'])).toThrow('ops first-owner <email>');
+    expect(() => parseFirstOwner(['first-owner', 'not-an-email'])).toThrow('Not a valid email');
+  });
+
+  test('refuses when an owner already exists and on the main route table', async () => {
+    await expect(run('first-owner', 'second@superseo.example')).rejects.toThrow('already has an owner');
+    await expect(runOps(app.main.api, ['first-owner', 'second@superseo.example'], io)).rejects.toThrow(
+      'ROUTE_TABLE=admin',
+    );
+  });
+
+  test('creates the first owner on an empty platform_staff table and refuses any second attempt', async () => {
+    const empty = await createTestDatabase();
+    try {
+      const api = { ...app.admin.api, database: empty.admin };
+      const first = await runOps(api, ['first-owner', 'Founder@Superseo.Example'], io);
+      expect(first).toMatchObject({
+        status: 'ok',
+        data: { email: 'founder@superseo.example', role: 'owner', state: 'invited' },
+      });
+      await expect(runOps(api, ['first-owner', 'other@superseo.example'], io)).rejects.toThrow(
+        'already has an owner',
+      );
+      await expect(runOps(api, ['first-owner', 'founder@superseo.example'], io)).rejects.toThrow(
+        'already has an owner',
+      );
+      const { rows } = await empty
+        .pool('superseo_owner')
+        .query<{ email: string; role: string; state: string; identity_id: string | null }>(
+          'select email, role, state, identity_id from platform_staff',
+        );
+      expect(rows).toEqual([
+        { email: 'founder@superseo.example', role: 'owner', state: 'invited', identity_id: null },
+      ]);
+    } finally {
+      await empty.drop();
+    }
   });
 });

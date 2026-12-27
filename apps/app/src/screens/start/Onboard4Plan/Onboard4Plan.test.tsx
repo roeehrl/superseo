@@ -1,5 +1,5 @@
 import type { DataOf } from '@superseo/screens/define';
-import { type Answers, fixedId, ok, refused } from '@superseo/screens/testing';
+import { type Answers, away, fixedId, ok, refused } from '@superseo/screens/testing';
 import { screen as page } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -145,6 +145,21 @@ const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
   'plan.item_accept': ok({ ...fullItem, state: 'accepted' }),
   'plan.item_dispute': ok({ ...fullItem, state: 'disputed', dispute_reason: 'Later' }),
   'plan.item_propose': ok(fullItem),
+  'product.update': ok({
+    ...hopsesh,
+    traits: [],
+    surfaces: ['oss'],
+    languages: ['en'],
+    weekly_minutes: 90,
+    sample_day: 'tuesday',
+    pause: null,
+    profile_reminder_at: null,
+    profile_go_on_at: null,
+    sources: 1,
+    supervisor: null,
+    learner_run: null,
+    created_by: null,
+  }),
   'decision.undo': ok({
     id: 'dec-1',
     record_kind: 'plan_item',
@@ -155,6 +170,14 @@ const answers = (more: Answers<'main'> = {}): Answers<'main'> => ({
     decided_by: 'plan.item_accept',
     cancelled_tasks: [],
     used_by: { count: 0, runs: [] },
+  }),
+  'plan.replan': ok({
+    product_id: productId,
+    item_id: null,
+    run_id: fixedId('run', 'replan'),
+    state: 'queued',
+    budget_micros: 1_000_000,
+    was_running: false,
   }),
   ...more,
 });
@@ -173,7 +196,7 @@ describe('Onboard4Plan', () => {
     expect(page.getByRole('heading', { level: 1 }).textContent).toContain('40 minutes a week');
     const row = page.getByTestId(`plan-item-${itemId}`);
     expect(row.textContent).toContain('Topics feed GitHub topic pages and search results.');
-    expect(row.textContent).toContain('Evidence: measured');
+    expect(row.textContent).toContain('Evidence: Measured');
     expect(row.textContent).toContain('Runs alone');
     expect(page.getByTestId('alone').textContent).toContain('1 of 1 items run alone');
     expect(page.getByTestId('effort').textContent).toContain('40');
@@ -219,5 +242,153 @@ describe('Onboard4Plan', () => {
       answers: answers({ 'plan.get': refused('not_found', 'Plan not found') }),
     });
     expect(page.getByTestId('refusal').textContent).toContain('Plan not found');
+  });
+
+  it('disables "Accept N open" for a viewer and offline, and allows member to accept all', async () => {
+    const item2: PlanItem = { ...planItem, id: fixedId('plan_item', 'brew'), title: 'Homebrew tap' };
+    const twoItems = {
+      ...planData,
+      items: [planItem, item2],
+      counts: {
+        ...planData.counts,
+        by_state: { ...planData.counts.by_state, proposed: 2 },
+      },
+    };
+    const viewerDrawn = await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      person: 'viewer',
+      answers: answers({ 'plan.get': ok(twoItems) }),
+    });
+    const acceptAllViewer = page.getByTestId('accept-all-open');
+    expect(acceptAllViewer.getAttribute('aria-disabled')).toBe('true');
+    expect(viewerDrawn.api.callsOf('plan.item_accept').length).toBe(0);
+    viewerDrawn.unmount();
+
+    const memberDrawn = await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'plan.get': ok(twoItems) }),
+    });
+    memberDrawn.platform.setOnline(false);
+    await memberDrawn.settle();
+    expect(page.getByTestId('accept-all-open').getAttribute('aria-disabled')).toBe('true');
+    memberDrawn.platform.setOnline(true);
+    await memberDrawn.settle();
+    await memberDrawn.press('Accept 2 open');
+    await memberDrawn.settle();
+    expect(memberDrawn.api.callsOf('plan.item_accept').length).toBe(2);
+  });
+
+  it('renders waits_because reasons, ISO-sorted dates, and links Knowledge with surface', async () => {
+    const earlierItem: PlanItem = {
+      ...planItem,
+      id: fixedId('plan_item', 'early'),
+      title: 'Earlier December gate',
+      blocked_until: '2026-12-28',
+      default_action: 'wait',
+      waits_because: ['over_budget', 'new_connection'],
+    };
+    const laterItem: PlanItem = {
+      ...planItem,
+      id: fixedId('plan_item', 'late'),
+      title: 'Later January gate',
+      blocked_until: '2027-01-14',
+    };
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'plan.get': ok({ ...planData, items: [laterItem, earlierItem] }) }),
+    });
+    const row = page.getByTestId(`plan-item-${earlierItem.id}`);
+    expect(row.textContent).toContain('Waits: over budget.');
+    expect(row.textContent).toContain('Waits: needs a new connection.');
+
+    const decEl = page.getAllByText('Earlier December gate')[0];
+    const janEl = page.getAllByText('Later January gate')[0];
+    expect(decEl).toBeDefined();
+    expect(janEl).toBeDefined();
+    // Both appear in the aside Timeline (rendered before the table) in chronological order.
+    if (decEl !== undefined && janEl !== undefined) {
+      expect(decEl.compareDocumentPosition(janEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+
+    const knowledgeLink = page.getAllByRole('link', { name: /Evidence: Measured/ })[0];
+    expect(knowledgeLink?.getAttribute('href')).toContain('surface=oss');
+  });
+
+  it('disputes an item, undoes a defaulted decision, saves weekly minutes, and handles products refusal', async () => {
+    const defaultedItem: PlanItem = {
+      ...planItem,
+      state: 'accepted',
+      defaulted_at: at,
+      can_undo: true,
+    };
+    const drawn = await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'plan.get': ok({ ...planData, items: [defaultedItem] }),
+        'decision.list': ok({
+          ...decisionsData,
+          items: [
+            {
+              id: 'dec-1',
+              state: 'decided_by_default',
+              record_kind: 'plan_item',
+              record_id: itemId,
+              question_id: null,
+              title: planItem.title,
+              product_id: productId,
+              product: { id: productId, name: 'hopsesh' },
+              record_state: 'accepted',
+              asked_at: at,
+              answer_by: '2027-01-13T09:00:00.000Z',
+              default_action: null,
+              says: 'Accepted without answer.',
+              decided_by: null,
+              defaulted_at: at,
+              can_undo: true,
+              operation: 'decision.undo',
+            },
+          ],
+        }),
+      }),
+    });
+    await drawn.press(`Dispute ${planItem.title}`);
+    await drawn.user.type(page.getByTestId(`dispute-reason-${itemId}`), 'Wait for release');
+    await drawn.press('Send dispute');
+    await drawn.settle();
+    expect(drawn.api.callsOf('plan.item_dispute')[0]?.input).toEqual({
+      item_id: itemId,
+      reason: 'Wait for release',
+    });
+
+    await drawn.press(`Undo ${planItem.title}`);
+    await drawn.settle();
+    expect(drawn.api.callsOf('decision.undo')[0]?.input).toEqual({ decision_id: 'dec-1' });
+
+    await drawn.user.clear(page.getByTestId('weekly-minutes-input'));
+    await drawn.user.type(page.getByTestId('weekly-minutes-input'), '90');
+    await drawn.press('Save minutes');
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.update')[0]?.input).toEqual({
+      product_id: productId,
+      weekly_minutes: 90,
+    });
+    expect(drawn.api.callsOf('plan.replan')[0]?.input).toEqual({ product_id: productId });
+    expect(page.getByRole('link', { name: 'Open full plan to replan' })).not.toBeNull();
+
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({
+        'plan.get': ok({ ...planData, is_paused: true }),
+        'budget.get': away,
+      }),
+    });
+    expect(page.getByText(/Agents are paused/)).not.toBeNull();
+
+    await renderScreen('Onboard4Plan', {
+      params: { product: 'hopsesh' },
+      answers: answers({ 'product.list': refused('role', 'No access to products') }),
+    });
+    expect(page.getByText('No access to products')).not.toBeNull();
+    expect(page.queryByText('This product could not be found.')).toBeNull();
   });
 });

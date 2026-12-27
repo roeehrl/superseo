@@ -1,6 +1,6 @@
 /** Quick rules preview drawer on Rulebook (uses venue.get). Chapter 18b section 2.7. */
 import { Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Button, Drawer, List, ListRow, Note, Row, Stack, Tag, Text } from '@superseo/ui';
 import { tierWords } from './shared.ts';
 
@@ -9,6 +9,7 @@ const { useRead, useGo } = screenHooks('Rulebook');
 export function VenuePreviewDrawer({ venueId, onClose }: { venueId: string; onClose: () => void }) {
   const { t } = useWords();
   const go = useGo();
+  useHold('dialog', true);
   const read = useRead('venue.get', { venue_id: venueId }, { events: ['venue.*'] });
 
   return (

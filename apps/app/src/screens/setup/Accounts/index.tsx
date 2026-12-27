@@ -18,7 +18,10 @@ function useHeadline(accountsCount: number | null, waitingCount: number, codesEn
   const { t, format } = useWords();
   if (accountsCount === null) return t('screen.Accounts');
   if (accountsCount === 0) return t('accounts.title.none');
-  if (codesEntered > 0 && waitingCount > 0) {
+  if (codesEntered === 1 && waitingCount > 0) {
+    return t('accounts.title.codes_and_waiting_one', { count: waitingCount });
+  }
+  if (codesEntered > 1 && waitingCount > 0) {
     return t('accounts.title.codes_and_waiting', {
       codes: format.number(codesEntered),
       count: waitingCount,
@@ -47,6 +50,12 @@ function Accounts() {
     { limit: 50, ...(sessionFilter === undefined ? {} : { sessions: sessionFilter }) },
     { events: ['session.*', 'handoff.*', 'browser.code_entered'] },
   );
+  // Independent unfiltered needs_you query so KPI/headline never drop to 0 when the table filter changes.
+  const waitingSessions = useReadPages(
+    'browser.session_list',
+    { limit: 50, sessions: 'needs_you' },
+    { events: ['session.*', 'handoff.*'] },
+  );
   const recordings = useReadPages(
     'browser.recording_list',
     { limit: 50 },
@@ -62,7 +71,7 @@ function Accounts() {
   const settings = useRead('settings.get', {}, { events: [] });
   const codeEvents = useRead(
     'event.list',
-    { after: 0, limit: 50, names: ['browser.code_entered'] },
+    { after: 0, limit: 200, names: ['browser.code_entered'] },
     { events: ['browser.code_entered'] },
   );
 
@@ -70,10 +79,13 @@ function Accounts() {
   const runnerRevoke = useRunnerRevoke();
 
   const allAccounts = useEveryPage(accounts);
-  const allSessions = useEveryPage(sessions);
+  const allWaiting = useEveryPage(waitingSessions);
   const allRunners = useEveryPage(runners);
-  const codesEntered = codeEvents.state === 'ready' ? codeEvents.data.events.length : null;
-  const waitingCount = allSessions ? sessions.items.filter(({ state }) => state === 'handoff').length : 0;
+  const codesEntered =
+    codeEvents.state === 'ready' && !codeEvents.data.missed ? codeEvents.data.events.length : null;
+  const waitingCount = allWaiting
+    ? waitingSessions.items.filter(({ state }) => state === 'handoff').length
+    : 0;
   const onlineRunners = allRunners ? runners.items.filter(({ health }) => health === 'online').length : 0;
   const signInFromVault = settings.state === 'ready' ? settings.data.signin_from_vault : null;
 
@@ -114,10 +126,10 @@ function Accounts() {
       <ActAnswer act={runnerRevoke.act} label={t('accounts.runners.revoke')} done={runnerRevoke.done} />
       <AccountFigures
         accounts={accounts.items}
-        sessions={sessions.items}
+        waitingCount={waitingCount}
         runners={runners.items}
         codesEntered={codesEntered}
-        loading={!allAccounts || !allSessions || !allRunners}
+        loading={!allAccounts || !allWaiting || !allRunners}
       />
       <Col gap={12}>
         <SectionHead
@@ -188,7 +200,6 @@ function Accounts() {
           key={params.account}
           id={params.account}
           runners={runners.items}
-          vaultEntries={vault.items}
           removal={accountRemoval}
           onClose={() => setParams({ account: null })}
         />

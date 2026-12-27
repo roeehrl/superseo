@@ -11,7 +11,6 @@ import { draftOfVersion, findDraft } from '../tasks_drafts/drafts.ts';
 import { checkMailboxAgain } from './mailbox.ts';
 import { optOutHostOf, optOutOf } from './messages.ts';
 import { contactOf, mayWriteTo } from './reach.ts';
-import { standingKindFor } from './standing.ts';
 import { lineOfLink } from './text.ts';
 
 export type NotePayload = z.output<typeof notePayloadSchema>;
@@ -141,7 +140,8 @@ export async function askNote(
     task_id: draft.task_id,
     draft_version_id: input.draft_version_id,
     record: { kind: 'lead_person', id: person.id },
-    standing_kind: standingKindFor(person.lead_kind),
+    // Chapter 14 §6.6: single notes always require per-item approval because recipients are picked individually.
+    standing_kind: null,
     text_kind: draft.text_kind,
     venue_id: draft.venue_id,
     mailbox_id: payload.mailbox.id,

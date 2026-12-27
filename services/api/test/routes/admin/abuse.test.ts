@@ -113,6 +113,11 @@ beforeEach(switches);
 afterAll(() => app.close());
 
 describe('the counts', () => {
+  test('abuse.list with limit 1 and flagged true returns empty when there are zero open flags', async () => {
+    const empty = await app.staff.support.ok('abuse.list', { limit: 1, flagged: true });
+    expect(empty).toMatchObject({ items: [], next_cursor: null, totals: { open_flags: 0 } });
+  });
+
   test('abuse.list has each organization against the levels, those with an open flag first', async () => {
     await buildAbuseFlag(app.build, { org_id: tidewater.id });
     const list = await app.staff.support.ok('abuse.list', {});
@@ -949,6 +954,31 @@ describe('the levels', () => {
 
 const org_id = codonic.id;
 let level = 1;
+
+test('abuse flags report stopped_by_platform for mailbox, sending, and org stops', async () => {
+  await switches();
+  const box = await connected(org_id, people.dana.membershipId, 'Flag check');
+  const flag = await buildAbuseFlag(app.build, { org_id, mailbox_id: box });
+  const readFlag = async () =>
+    (await app.staff.support.ok('abuse.get', { org_id })).flags.find(({ id }) => id === flag.id);
+  expect((await readFlag())?.stopped_by_platform).toBe(false);
+  await buildFeatureSwitch(app.build, {
+    key: 'abuse.mailbox_suspend',
+    org_id,
+    mailbox_id: box,
+    is_on: true,
+    reason,
+  });
+  expect((await readFlag())?.stopped_by_platform).toBe(true);
+  await switches();
+  await buildFeatureSwitch(app.build, { key: 'abuse.sending_suspend', org_id, is_on: true, reason });
+  expect((await readFlag())?.stopped_by_platform).toBe(true);
+  await switches();
+  await buildFeatureSwitch(app.build, { key: 'abuse.suspend', org_id, is_on: true, reason });
+  expect((await readFlag())?.stopped_by_platform).toBe(true);
+  await switches();
+});
+
 conforms('admin', 'abuse', () => app, {
   'abuse.list': () => ({}),
   'abuse.get': () => ({ org_id }),

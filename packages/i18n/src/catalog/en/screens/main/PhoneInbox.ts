@@ -2,8 +2,6 @@
 import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('PhoneInbox', {
-  eyebrow: { one: 'Inbox · {count} reply', other: 'Inbox · {count} replies' },
-  'eyebrow.none': 'Inbox',
   'title.waiting': { one: 'One reply needs you.', other: '{count} replies need you.' },
   'title.none': 'Nothing waits for you.',
   'sub.handled': {
@@ -33,6 +31,7 @@ export default screenWords('PhoneInbox', {
   'group.communities': 'In communities',
   'group.communities_note': 'Seen under your posts',
   'group.other': 'Handled',
+  'group.other_note': 'Closed or awaiting reply',
 
   // Row status
   'chip.answer_ready': 'Answer ready',
@@ -47,11 +46,8 @@ export default screenWords('PhoneInbox', {
   'row.suppressed': 'Do not contact',
   'row.answered_under': 'Under a standing approval',
   'row.held_until': 'Held until {day}',
-  'row.by_hand': 'Answered by hand',
   'row.unsorted': 'Not sorted yet',
   'row.preview': 'Preview',
-  'row.open': 'Open',
-  'row.close': 'Needs nothing more',
 
   // Quick preview / actions sheet
   'sheet.title': 'Reply',
@@ -63,6 +59,7 @@ export default screenWords('PhoneInbox', {
   'sheet.close_thread': 'Needs nothing more',
   'sheet.from': 'From {name}',
   'sheet.gone': 'The message text is not kept any more.',
+  'sheet.unavailable': 'The message text is not available here.',
   'sheet.no_messages': 'No inbound message yet.',
 
   // Placement replies
@@ -79,12 +76,21 @@ export default screenWords('PhoneInbox', {
   'community.expired': 'Expired',
   'community.answered': 'Answered',
   'community.open': 'Open post',
+  'community.open_confirm': 'Open {host}',
+  'community.open_cancel': 'Cancel',
   'community.none': 'No replies under your posts yet.',
   'community.posted': 'Seen {at}',
+
+  // Mailboxes
+  'mailbox.none.title': 'No mailbox connected.',
+  'mailbox.none.about': 'Mailboxes are set up on a computer.',
+  'mailbox.stopped.title': '{address} needs attention',
+  'mailbox.stopped.paused_itself': 'This mailbox paused itself to protect sending.',
+  'mailbox.stopped.reconnect': 'This mailbox needs to be reconnected on a computer.',
+  'mailbox.stopped.hold': 'Sending from this mailbox is held by the platform.',
 
   // Empty & states
   'empty.title': 'No replies yet.',
   'empty.about': 'Not connected yet? Mailboxes are set up on a computer.',
   'empty.filtered': 'No replies match this filter.',
-  'more.show': 'Show more',
 });

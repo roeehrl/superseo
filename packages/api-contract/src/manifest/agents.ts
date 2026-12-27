@@ -8,7 +8,7 @@
  * `model-tasks.ts`. The result schemas themselves live in `packages/agents` (chapter 22 section 1.4).
  */
 import { z } from 'zod';
-import { type MainOperationName, mainOperations } from '../registry/index.ts';
+import { mainOperations } from '../registry/main.generated.ts';
 import { type MainRole, mainRoleReaches } from './access.ts';
 import type { ModelTaskKey } from './model-tasks.ts';
 
@@ -207,6 +207,7 @@ export interface SafetyProfile {
   kept_to_two_by: string;
 }
 
+type MainOperationName = (typeof mainOperations)[number]['name'];
 type MainGroupName = (typeof mainOperations)[number]['group'];
 
 interface OperationReach {

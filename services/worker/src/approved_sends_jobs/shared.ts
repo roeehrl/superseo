@@ -288,7 +288,7 @@ export async function handBack(
         from: ['sending'],
         to: 'needs_person',
         event: 'task.send_refused',
-        set: { queue_group: 'unblock' },
+        set: { queue_group: 'unblock', reason },
       });
       return;
     }

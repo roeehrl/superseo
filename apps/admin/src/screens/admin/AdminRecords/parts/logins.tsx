@@ -1,14 +1,14 @@
 /** Agent logins across both servers, caller's own admin logins (with End), and connector calls. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import type { ReadPages } from '@superseo/screens/data';
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { type ReadPages, useReaches } from '@superseo/screens/data';
+import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Chip, Col, Empty, Link, Segments, Stack, Table, Text } from '@superseo/ui';
 import {
   isUuid,
+  loginLevelWords,
   loginStateWords,
-  type RecordsRange,
+  outcomeWords,
   type RecordsServer,
-  rangeBounds,
   serverWords,
 } from './records.ts';
 
@@ -40,7 +40,7 @@ function MyAdminLogins() {
               {
                 key: 'level',
                 head: t('adminRecords.logins.level'),
-                cell: ({ level }) => <Chip>{level}</Chip>,
+                cell: ({ level }) => <Chip>{t(loginLevelWords[level])}</Chip>,
               },
               {
                 key: 'expires',
@@ -86,14 +86,12 @@ function MyAdminLogins() {
 
 export function LoginsPart({
   calls,
-  range,
   server,
   org,
   by,
   onServer,
 }: {
   calls: ReadPages<DataOfCalls>;
-  range: RecordsRange;
   server: RecordsServer;
   org: string | null;
   by: string | null;
@@ -101,24 +99,27 @@ export function LoginsPart({
 }) {
   const { t, format } = useWords();
   const go = useGo();
+  const isOwner = useReaches('owner');
+  const validOrg = isUuid(org) ? org : undefined;
+  const validBy = isUuid(by) ? by : undefined;
+  const end = useAct('mcp.login_end', { refresh: ['mcp.login_list', 'audit.login_list'] });
   const logins = useReadPages(
     'audit.login_list',
     {
       limit: 25,
       ...(server === 'all' ? {} : { server }),
-      ...(org === null ? {} : { org_id: org }),
-      ...(isUuid(by) ? { identity_id: by } : {}),
+      ...(validOrg === undefined ? {} : { org_id: validOrg }),
+      ...(validBy === undefined ? {} : { identity_id: validBy }),
     },
     { events: [] },
   );
-  const { clock } = useEngine();
-  void rangeBounds(range, clock.now());
 
   return (
     <Stack gap={16}>
       <MyAdminLogins />
       <Card
         title={t('adminRecords.logins.title')}
+        note={t('adminRecords.logins.not_range_filtered')}
         level={2}
         body="flush"
         actions={
@@ -134,13 +135,14 @@ export function LoginsPart({
           />
         }
       >
+        <ActAnswer act={end} label={t('adminRecords.logins.end')} done={t('adminRecords.logins.ended')} />
         <ListReading read={logins} empty={<Empty icon="key">{t('adminRecords.logins.empty')}</Empty>}>
           {(items) => (
             <Table
               label={t('adminRecords.logins.title')}
               rows={items}
               keyOf={({ id }) => id}
-              anchorOf={({ id }) => `login-${id}`}
+              anchorOf={({ id }) => `platform-login-${id}`}
               minWidth={760}
               columns={[
                 {
@@ -157,7 +159,7 @@ export function LoginsPart({
                 {
                   key: 'level',
                   head: t('adminRecords.logins.level'),
-                  cell: ({ level }) => <Chip>{level}</Chip>,
+                  cell: ({ level }) => <Chip>{t(loginLevelWords[level])}</Chip>,
                 },
                 {
                   key: 'org',
@@ -188,6 +190,26 @@ export function LoginsPart({
                   cell: ({ state }) => (
                     <Chip state={state === 'active' ? 'fair' : 'plain'}>{t(loginStateWords[state])}</Chip>
                   ),
+                },
+                {
+                  key: 'end',
+                  head: t('adminRecords.logins.end'),
+                  quiet: true,
+                  cell: (one) =>
+                    one.state === 'active' && one.server === 'admin' ? (
+                      <ActButton
+                        act={end}
+                        input={{ login_id: one.id }}
+                        label={t('adminRecords.logins.end')}
+                        name={t('adminRecords.logins.end_one', { client: one.client.name })}
+                        size="small"
+                        kind="danger"
+                        elsewhere
+                        disabled={!isOwner}
+                        reason={isOwner ? undefined : t('adminRecords.logins.end_needs_owner')}
+                        anchor={`end-platform-login-${one.id}`}
+                      />
+                    ) : null,
                 },
               ]}
             />
@@ -252,7 +274,7 @@ export function LoginsPart({
                   head: t('adminRecords.calls.outcome'),
                   cell: ({ outcome }) => (
                     <Chip state={outcome === 'ok' ? 'fair' : outcome === 'refused' ? 'foul' : 'plain'}>
-                      {outcome}
+                      {t(outcomeWords[outcome])}
                     </Chip>
                   ),
                 },

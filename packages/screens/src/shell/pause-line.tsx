@@ -9,6 +9,11 @@ import { useFrameWords } from './words.ts';
 
 const pauses = { events: ['pause.*'] } as const;
 
+const pauseLabels = {
+  agents: 'shell.pause.agents',
+  outbound: 'shell.pause.outbound',
+} as const;
+
 export function PauseLine({ product }: { product: { readonly id: string; readonly name: string } | null }) {
   const { app, words } = useEngine();
   const { colors, width } = useTheme();
@@ -24,7 +29,7 @@ export function PauseLine({ product }: { product: { readonly id: string; readonl
       if (!is_on) continue;
       lines.push({
         key,
-        text: t(`shell.pause.${key}`, {
+        text: t(pauseLabels[key], {
           who: changed_by?.name ?? t('records.somebody'),
           when: changed_at === null ? '' : words.format.dateTime(changed_at),
         }),

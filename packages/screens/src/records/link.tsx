@@ -23,6 +23,12 @@ const kinds: readonly (readonly [table: string, one: string, screen: string, par
   ['insights', 'insight', 'Insights', 'insight'],
   ['revisions', 'revision', 'Revision', 'revision'],
   ['lessons', 'lesson', 'Lessons', 'lesson'],
+  ['org_lessons', 'org_lesson', 'Lessons', 'lesson'],
+  ['plan_items', 'plan_item', 'ProductPlan', 'item'],
+  ['campaigns', 'campaign', 'Campaign', 'campaign'],
+  ['audiences', 'audience', 'ProductProfile', 'audience'],
+  ['product_profiles', 'product_profile', 'ProductProfile', 'profile'],
+  ['prompt_sets', 'prompt_set', 'ProductAIAnswers', 'prompt_set'],
   ['knowledge_items', 'knowledge_item', 'Knowledge', 'item'],
   ['runs', 'run', 'RunDetail', 'run'],
   ['venues', 'venue', 'VenueDetail', 'venue'],
@@ -37,32 +43,49 @@ const places = new Map(
   ]),
 );
 
+export interface RecordAddressOptions {
+  /** The product key, required when the target screen lives under `/p/[product]`. */
+  readonly product?: string | undefined;
+}
+
 /** The address of a record, or null where no screen of this app shows its kind. */
-export function useRecordAddress(): (kind: string, id: string) => string | null {
+export function useRecordAddress(): (
+  kind: string,
+  id: string,
+  options?: RecordAddressOptions,
+) => string | null {
   const { app } = useEngine();
-  return (kind, id) => {
+  return (kind, id, options) => {
     const [name, param] = places.get(kind) ?? [];
     const screen = name === undefined ? undefined : screenOf(app, name);
     if (screen === undefined || param === undefined) return null;
+    const needsProduct = screen.params.some((one) => one.name === 'product' && one.required === true);
+    const product = options?.product;
+    if (needsProduct && (product === undefined || product === '')) return null;
+    const extra = needsProduct && product !== undefined ? { product } : {};
     // A screen that takes no such parameter would open without the record, and seem to show it.
     if (!screen.params.some((one) => one.name === param)) {
-      const isList = screen.params.every((one) => one.required !== true && one.in !== 'path');
-      return isList ? addressOf(screen) : null;
+      const isList = screen.params.every(
+        (one) => one.name === 'product' || (one.required !== true && one.in !== 'path'),
+      );
+      return isList ? addressOf(screen, extra) : null;
     }
-    return addressOf(screen, { [param]: id });
+    return addressOf(screen, { ...extra, [param]: id });
   };
 }
 
 export interface RecordLinkProps {
   readonly kind: string;
   readonly id: string;
+  /** The product key, where the target screen is under `/p/[product]`. */
+  readonly product?: string | undefined;
   /** The name of the record. */
   readonly children: string;
   readonly anchor?: string | undefined;
 }
 
-export function RecordLink({ kind, id, children, anchor }: RecordLinkProps) {
-  const address = useRecordAddress()(kind, id);
+export function RecordLink({ kind, id, product, children, anchor }: RecordLinkProps) {
+  const address = useRecordAddress()(kind, id, product === undefined ? undefined : { product });
   if (address === null) return <Text>{children}</Text>;
   return (
     <Link href={address} {...(anchor === undefined ? {} : { anchor })}>

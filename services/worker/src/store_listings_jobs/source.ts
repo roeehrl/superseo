@@ -71,13 +71,19 @@ export async function readListing(call: OrgCall, id: string): Promise<Listing | 
   return listing !== null && isStore(listing.store) ? { ...listing, store: listing.store } : null;
 }
 
-/** The place of the rulebook whose pages these are. The most general one, where it has more of the store. */
+/** The place of the rulebook whose pages these are, never a community row such as an event or custom page. */
 export const placeOf = (ctx: JobContext, orgId: string, store: AnyStore): Promise<string | null> =>
   ctx.inOrg(orgId, async ({ trx }) => {
-    const { rows } = await sql<{ id: string }>`
-      select id from venues where network = ${store}
-      order by community nulls first, created_at, id limit 1`.execute(trx);
-    return rows[0]?.id ?? null;
+    const row = await trx
+      .selectFrom('venues')
+      .select('id')
+      .where('network', '=', store)
+      .where('community', 'is', null)
+      .orderBy('created_at')
+      .orderBy('id')
+      .limit(1)
+      .executeTakeFirst();
+    return row?.id ?? null;
   });
 
 /** What the store answers over the connection of the listing. */

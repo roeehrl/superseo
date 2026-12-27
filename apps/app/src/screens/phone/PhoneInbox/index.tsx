@@ -1,6 +1,7 @@
 /** Inbox on a phone: `/inbox`. Chapter 18b section 6.5. */
 import { replyKindWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import { PhonePage } from '@superseo/screens/shell';
@@ -31,6 +32,7 @@ import {
   type Kind,
   kindLooks,
   kinds,
+  type Mailbox,
   type Thread,
   threadEvents,
   wordsOf,
@@ -69,6 +71,13 @@ function chipOf(thread: Thread, t: ReturnType<typeof useWords>['t']) {
   return <Chip state="plain">{t('phoneInbox.chip.awaiting_reply')}</Chip>;
 }
 
+function mailboxStopKey(mailbox: Mailbox) {
+  if (mailbox.state === 'paused_itself') return 'phoneInbox.mailbox.stopped.paused_itself';
+  if (mailbox.state === 'reconnect_needed') return 'phoneInbox.mailbox.stopped.reconnect';
+  if (mailbox.platform_hold !== null) return 'phoneInbox.mailbox.stopped.hold';
+  return null;
+}
+
 function PhoneInbox() {
   const { t, format, locale } = useWords();
   const [params, setParams] = useParams();
@@ -76,9 +85,14 @@ function PhoneInbox() {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [told, setTold] = useState<string | null>(null);
   const selectedKind = params.kind ?? 'all';
+  const mailboxes = useReadPages('outreach.mailbox_list', { limit: 50 }, { events: ['mailbox.*'] });
+  useEveryPage(mailboxes);
   const list = useReadPages('thread.list', params.kind == null ? {} : { kinds: [params.kind] }, {
     events: [...threadEvents],
   });
+  const noMailbox = mailboxes.state === 'ready' && mailboxes.items.length === 0;
+  const stoppedMailboxes =
+    mailboxes.state === 'ready' ? mailboxes.items.filter((mailbox) => mailboxStopKey(mailbox) !== null) : [];
   const counts = list.beside?.counts ?? null;
   const waiting =
     counts === null
@@ -142,7 +156,7 @@ function PhoneInbox() {
       groups.push({
         key: 'other',
         label: t('phoneInbox.group.other'),
-        note: t('phoneInbox.sub.none_handled'),
+        note: t('phoneInbox.group.other_note'),
         items: other,
       });
     }
@@ -166,6 +180,27 @@ function PhoneInbox() {
       <Announce>
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
+
+      {noMailbox ? (
+        <Note state="plain" title={t('phoneInbox.mailbox.none.title')} anchor="no-mailbox">
+          {t('phoneInbox.mailbox.none.about')}
+        </Note>
+      ) : null}
+
+      {stoppedMailboxes.map((mailbox) => {
+        const stopKey = mailboxStopKey(mailbox);
+        if (stopKey === null) return null;
+        return (
+          <Note
+            key={mailbox.id}
+            state="watch"
+            title={t('phoneInbox.mailbox.stopped.title', { address: mailbox.address })}
+            anchor={`mailbox-stopped-${mailbox.id}`}
+          >
+            {mailbox.state_reason ?? t(stopKey)}
+          </Note>
+        );
+      })}
 
       <Row wrap gap={8}>
         <Segments
@@ -198,7 +233,9 @@ function PhoneInbox() {
               }
             >
               {params.kind == null
-                ? `${t('phoneInbox.empty.title')} ${t('phoneInbox.empty.about')}`
+                ? noMailbox
+                  ? `${t('phoneInbox.mailbox.none.title')} ${t('phoneInbox.mailbox.none.about')}`
+                  : `${t('phoneInbox.empty.title')} ${t('phoneInbox.empty.about')}`
                 : t('phoneInbox.empty.filtered')}
             </Empty>
           </Card>

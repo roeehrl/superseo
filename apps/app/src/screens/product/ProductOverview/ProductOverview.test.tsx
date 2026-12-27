@@ -497,4 +497,205 @@ describe('ProductOverview', () => {
     await drawn.settle();
     expect(drawn.api.callsOf('product.get').length).toBeGreaterThan(before);
   });
+
+  it('never sums partial multi-metric funnel steps as complete totals and shows Connections link', async () => {
+    const storeProduct = record(productRowSchema, {
+      ...mrfixRow,
+      type: 'store_app',
+    });
+    await draw({
+      'product.list': ok(sample('product.list', { items: [storeProduct], next_cursor: null })),
+      'product.get': ok(sample('product.get', { ...storeProduct, window: windowDays })),
+      'metric.query': ok(
+        sample('metric.query', {
+          items: [
+            {
+              ...record(metricValueSchema, {
+                metric: 'appstore.first_downloads',
+                product_id: mrfix,
+                name: 'App Store downloads',
+                surface: 'stores',
+                source: 'App Store Connect',
+                value: 50,
+                state: 'ok',
+                window: windowDays,
+                lineage: 'appstore.first_downloads?from=2026-12-15&to=2027-01-11',
+              }),
+              series: [],
+            },
+            {
+              ...record(metricValueSchema, {
+                metric: 'play.installs',
+                product_id: mrfix,
+                name: 'Play installs',
+                surface: 'stores',
+                source: 'Google Play',
+                value: null,
+                state: 'not_connected',
+                state_text: 'Connect Google Play.',
+                window: windowDays,
+                lineage: 'play.installs?from=2026-12-15&to=2027-01-11',
+              }),
+              series: [],
+            },
+          ],
+          next_cursor: null,
+          previous_window: prevDays,
+        }),
+      ),
+    });
+    const installs = page.getByTestId('funnel-installs').textContent ?? '';
+    expect(installs).toContain('Incomplete total');
+    expect(installs).toContain('App Store downloads');
+    expect(installs).toContain('50');
+    expect(installs).toContain('Play installs');
+    expect(installs).toContain('Connect it');
+  });
+
+  it('keeps Tasks mounted while runway is loading and shows empty message when all campaigns ended', async () => {
+    await draw({
+      'queue.runway_get': stuck,
+      'campaign.list': ok(
+        sample('campaign.list', {
+          items: [record(campaignSchema, { id: campaignId, product_id: mrfix, state: 'finished' })],
+          next_cursor: null,
+        }),
+      ),
+    });
+    expect(page.getByTestId('tasks')).not.toBeNull();
+    expect(page.getByTestId('campaigns').textContent).toContain('No open campaign right now.');
+  });
+
+  it('handles product.resume, refused answers, null previous change, and first_reading_on', async () => {
+    const pausedRow = { ...mrfixRow, paused: true };
+    const drawn = await draw({
+      'product.list': ok(sample('product.list', { items: [pausedRow], next_cursor: null })),
+      'product.get': ok(
+        sample('product.get', {
+          ...pausedRow,
+          window: windowDays,
+          first_reading_on: '2027-02-09',
+          surfaces: ['search'],
+          readings: [],
+        }),
+      ),
+      'product.resume': ok(
+        sample('product.resume', {
+          runs_resumed: 1,
+          tasks_released: 2,
+          items_waiting: 0,
+          still_stopped: null,
+        }),
+      ),
+      'product.question_answer': refused('invalid', 'Provide a clearer answer.'),
+      'metric.query': ok(
+        sample('metric.query', {
+          items: [
+            {
+              ...record(metricValueSchema, {
+                metric: 'search.ctr',
+                product_id: mrfix,
+                name: 'Small count metric',
+                surface: 'search',
+                source: 'Search Console',
+                value: 7,
+                previous: null,
+                difference: 7,
+                percent_change: null,
+                change: 'up',
+                state: 'ok',
+                window: windowDays,
+                lineage: 'search.ctr?from=2026-12-15&to=2027-01-11',
+              }),
+              series: [],
+            },
+          ],
+          next_cursor: null,
+          previous_window: prevDays,
+        }),
+      ),
+    });
+    expect(page.getByTestId('first-reading').textContent).toContain('9 Feb');
+    const changeText = page.getByTestId('change-search.ctr').textContent ?? '';
+    expect(changeText).toContain('Small count metric: 7');
+    expect(changeText).not.toContain('0 before');
+
+    await drawn.user.click(page.getByTestId('resume'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('product.resume').at(-1)?.input).toEqual({ product_id: mrfix });
+
+    await drawn.user.click(page.getByTestId(`answer-${questionId}`));
+    await drawn.settle();
+    await drawn.user.click(within(page.getByTestId('answer-choices')).getByText('Per studio'));
+    await drawn.user.click(page.getByTestId('answer-send'));
+    await drawn.settle();
+    expect(document.body.textContent).toContain('Provide a clearer answer.');
+  });
+
+  it('matches insight evidence using exact URLSearchParams and sorts null percent_change first', async () => {
+    await draw({
+      'insight.list': ok(
+        sample('insight.list', {
+          items: [
+            record(insightSchema, {
+              id: insightId,
+              product_id: mrfix,
+              surface: 'search',
+              state: 'new',
+              sentence: 'Mismatched window insight.',
+              evidence: ['search.clicks?from=2026-12-150&to=2027-01-11'],
+            }),
+          ],
+          next_cursor: null,
+        }),
+      ),
+      'metric.query': ok(
+        sample('metric.query', {
+          items: [
+            {
+              ...record(metricValueSchema, {
+                metric: 'site.tiny_pct',
+                product_id: mrfix,
+                name: 'Tiny shift',
+                surface: 'site',
+                source: 'Analytics',
+                value: 101,
+                previous: 100,
+                difference: 1,
+                percent_change: 0.01,
+                change: 'up',
+                state: 'ok',
+                window: windowDays,
+                lineage: 'site.tiny_pct?from=2026-12-15&to=2027-01-11',
+              }),
+              series: [],
+            },
+            {
+              ...record(metricValueSchema, {
+                metric: 'site.small_count',
+                product_id: mrfix,
+                name: 'Small count jump',
+                surface: 'site',
+                source: 'Analytics',
+                value: 9,
+                previous: 2,
+                difference: 7,
+                percent_change: null,
+                change: 'up',
+                state: 'ok',
+                window: windowDays,
+                lineage: 'site.small_count?from=2026-12-15&to=2027-01-11',
+              }),
+              series: [],
+            },
+          ],
+          next_cursor: null,
+          previous_window: prevDays,
+        }),
+      ),
+    });
+    expect(page.queryByTestId(`change-${insightId}`)).toBeNull();
+    const text = page.getByTestId('changes').textContent ?? '';
+    expect(text.indexOf('Small count jump')).toBeLessThan(text.indexOf('Tiny shift'));
+  });
 });

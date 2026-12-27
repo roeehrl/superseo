@@ -1,6 +1,7 @@
 /** Schedule, prompt set version status, and round details drawer. Chapter 18a section 10.2 & §14 row 10. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import {
   Button,
   Card,
@@ -23,6 +24,14 @@ const { useRead, useReadPages, useAct, useForm, useGo } = screenHooks('ProductAI
 
 type Schedule = DataOf<'main', 'sample.schedule_get'>;
 type Round = DataOf<'main', 'sample.round_list'>['items'][number];
+
+const roundStateWords = {
+  planned: 'productAIAnswers.rounds.state_planned',
+  open: 'productAIAnswers.rounds.state_open',
+  closed: 'productAIAnswers.rounds.state_closed',
+  skipped: 'productAIAnswers.rounds.state_skipped',
+  stopped: 'productAIAnswers.rounds.state_stopped',
+} as const satisfies Record<Round['state'], string>;
 
 const dayOptions = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
 
@@ -78,6 +87,13 @@ function ScheduleDialog({
         </>
       }
     >
+      <ChangedNote
+        changed={form.changed}
+        labels={{
+          day: t('productAIAnswers.schedule.day'),
+          runs_per_round: t('productAIAnswers.schedule.runs'),
+        }}
+      />
       <Field label={t('productAIAnswers.schedule.day')} error={day.error}>
         <Select
           value={day.value ?? schedule.day}
@@ -116,7 +132,11 @@ function RoundDrawer({ round, onClose }: { round: Round; onClose: () => void }) 
           <Stack gap={16}>
             <Facts
               items={[
-                { key: 'state', term: t('productAIAnswers.rounds.state'), value: data.round.state },
+                {
+                  key: 'state',
+                  term: t('productAIAnswers.rounds.state'),
+                  value: t(roundStateWords[data.round.state]),
+                },
                 {
                   key: 'progress',
                   term: t('productAIAnswers.rounds.progress'),
@@ -171,10 +191,16 @@ function RoundDrawer({ round, onClose }: { round: Round; onClose: () => void }) 
 export function ScheduleAndRounds({
   productId,
   productKey,
+  schedule,
+  setInfo,
+  rounds,
   onDone,
 }: {
   productId: string;
   productKey: string;
+  schedule: ReturnType<typeof useRead<'sample.schedule_get'>>;
+  setInfo: ReturnType<typeof useRead<'sample.set_get'>>;
+  rounds: ReturnType<typeof useReadPages<'sample.round_list'>>;
   onDone: (says: string) => void;
 }) {
   const { t, format } = useWords();
@@ -182,19 +208,13 @@ export function ScheduleAndRounds({
   const [editing, setEditing] = useState(false);
   const [openRound, setOpenRound] = useState<Round | null>(null);
 
-  const schedule = useRead('sample.schedule_get', { product_id: productId }, { events: ['round.*'] });
-  const setInfo = useRead('sample.set_get', { product_id: productId }, { events: ['round.*', 'decision.*'] });
-  const rounds = useReadPages(
-    'sample.round_list',
-    { product_id: productId, limit: 12 },
-    { events: ['round.*'] },
-  );
   const releaseAct = useAct('sample.set_release', {
     refresh: ['sample.set_get', 'sample.schedule_get'],
     onDone: () => onDone(t('productAIAnswers.schedule.released')),
   });
 
   const nextSet = setInfo.state === 'ready' ? setInfo.data.next : null;
+  const currentSet = setInfo.state === 'ready' ? setInfo.data.current : null;
 
   return (
     <Stack gap={16}>
@@ -247,25 +267,74 @@ export function ScheduleAndRounds({
                   },
                 ]}
               />
+              {currentSet !== null && currentSet.release.defaulted_at !== null ? (
+                <Note
+                  state="watch"
+                  title={t('productAIAnswers.schedule.defaulted', {
+                    version: currentSet.version,
+                    at: format.dateTime(currentSet.release.defaulted_at),
+                  })}
+                  actions={
+                    currentSet.release.can_undo ? (
+                      <Button
+                        label={t('productAIAnswers.schedule.review_undo')}
+                        size="small"
+                        kind="ghost"
+                        href={go.to('AnswerPrompt', { product: productKey })}
+                        anchor="review-defaulted-set"
+                      />
+                    ) : undefined
+                  }
+                />
+              ) : null}
               {nextSet !== null ? (
                 <Note
                   state="sea"
-                  title={t('productAIAnswers.schedule.next_waiting', {
-                    version: nextSet.version,
-                    added: format.number(nextSet.changes.added.length),
-                    retired: format.number(nextSet.changes.retired.length),
-                  })}
-                  actions={
-                    <ActButton
-                      act={releaseAct}
-                      input={{ product_id: productId, prompt_set_id: nextSet.id }}
-                      label={t('productAIAnswers.schedule.release', { version: nextSet.version })}
-                      size="small"
-                      elsewhere
-                      anchor="release-next-set"
-                    />
+                  title={
+                    nextSet.state === 'waiting_release'
+                      ? t('productAIAnswers.schedule.next_approval', {
+                          version: nextSet.version,
+                          added: format.number(nextSet.changes.added.length),
+                          retired: format.number(nextSet.changes.retired.length),
+                        })
+                      : t('productAIAnswers.schedule.next_waiting', {
+                          version: nextSet.version,
+                          added: format.number(nextSet.changes.added.length),
+                          retired: format.number(nextSet.changes.retired.length),
+                        })
                   }
-                />
+                  actions={
+                    <Row wrap gap={8}>
+                      {nextSet.release.approval_id !== null ? (
+                        <Button
+                          label={t('productAIAnswers.schedule.open_approval')}
+                          size="small"
+                          kind="ghost"
+                          href={go.to('ApprovalDetail', { approval: nextSet.release.approval_id })}
+                          anchor="open-set-approval"
+                        />
+                      ) : null}
+                      {nextSet.state === 'draft' ? (
+                        <ActButton
+                          act={releaseAct}
+                          input={{ product_id: productId, prompt_set_id: nextSet.id }}
+                          label={t('productAIAnswers.schedule.release', { version: nextSet.version })}
+                          size="small"
+                          elsewhere
+                          anchor="release-next-set"
+                        />
+                      ) : null}
+                    </Row>
+                  }
+                >
+                  <Text size="small" tone="dim">
+                    {nextSet.release.default_action === 'release' && nextSet.release.answer_by !== null
+                      ? t('productAIAnswers.schedule.wait_default', {
+                          at: format.dateTime(nextSet.release.answer_by),
+                        })
+                      : t('productAIAnswers.schedule.wait_person')}
+                  </Text>
+                </Note>
               ) : null}
             </Stack>
           )}
@@ -275,71 +344,76 @@ export function ScheduleAndRounds({
       <Card level={2} title={t('productAIAnswers.rounds.title')}>
         <ListReading read={rounds} empty={<Empty icon="clock">{t('productAIAnswers.rounds.empty')}</Empty>}>
           {(items) => (
-            <Table
-              label={t('productAIAnswers.rounds.title')}
-              rows={items}
-              keyOf={(row) => row.id}
-              anchorOf={(row) => `round-${row.id}`}
-              columns={[
-                {
-                  key: 'opened',
-                  head: t('productAIAnswers.schedule.next_round'),
-                  cell: (row) => (
-                    <Row wrap gap={6}>
-                      <Text>{format.dateTime(row.opens_at)}</Text>
-                      {row.in_headline ? null : (
-                        <Chip state="plain">{t('productAIAnswers.rounds.extra')}</Chip>
-                      )}
-                    </Row>
-                  ),
-                },
-                {
-                  key: 'state',
-                  head: t('productAIAnswers.rounds.state'),
-                  cell: (row) => (
-                    <Chip
-                      state={
-                        row.state === 'closed'
-                          ? 'fair'
-                          : row.state === 'open'
-                            ? 'sea'
-                            : row.state === 'stopped'
-                              ? 'foul'
-                              : 'watch'
-                      }
-                    >
-                      {row.state}
-                    </Chip>
-                  ),
-                },
-                {
-                  key: 'progress',
-                  head: t('productAIAnswers.rounds.progress'),
-                  numeric: true,
-                  cell: (row) => `${format.number(row.read)} / ${format.number(row.planned)}`,
-                },
-                {
-                  key: 'cost',
-                  head: t('productAIAnswers.rounds.cost'),
-                  numeric: true,
-                  cell: (row) => format.money(row.cost_micros),
-                },
-                {
-                  key: 'actions',
-                  head: t('productAIAnswers.actions'),
-                  quiet: true,
-                  cell: (row) => (
-                    <Button
-                      label={t('productAIAnswers.rounds.details')}
-                      name={t('productAIAnswers.rounds.details_one', { id: row.id })}
-                      size="small"
-                      onPress={() => setOpenRound(row)}
-                      anchor={`round-open-${row.id}`}
-                    />
-                  ),
-                },
-              ]}
-            />
+            <Stack gap={8}>
+              <Table
+                label={t('productAIAnswers.rounds.title')}
+                rows={items}
+                keyOf={(row) => row.id}
+                anchorOf={(row) => `round-${row.id}`}
+                columns={[
+                  {
+                    key: 'opened',
+                    head: t('productAIAnswers.schedule.next_round'),
+                    cell: (row) => (
+                      <Row wrap gap={6}>
+                        <Text>{format.dateTime(row.opens_at)}</Text>
+                        {row.in_headline ? null : (
+                          <Chip state="plain">{t('productAIAnswers.rounds.extra')}</Chip>
+                        )}
+                      </Row>
+                    ),
+                  },
+                  {
+                    key: 'state',
+                    head: t('productAIAnswers.rounds.state'),
+                    cell: (row) => (
+                      <Chip
+                        state={
+                          row.state === 'closed'
+                            ? 'fair'
+                            : row.state === 'open'
+                              ? 'sea'
+                              : row.state === 'stopped'
+                                ? 'foul'
+                                : 'watch'
+                        }
+                      >
+                        {t(roundStateWords[row.state])}
+                      </Chip>
+                    ),
+                  },
+                  {
+                    key: 'progress',
+                    head: t('productAIAnswers.rounds.progress'),
+                    numeric: true,
+                    cell: (row) => `${format.number(row.read)} / ${format.number(row.planned)}`,
+                  },
+                  {
+                    key: 'cost',
+                    head: t('productAIAnswers.rounds.cost'),
+                    numeric: true,
+                    cell: (row) => format.money(row.cost_micros),
+                  },
+                  {
+                    key: 'actions',
+                    head: t('productAIAnswers.actions'),
+                    quiet: true,
+                    cell: (row) => (
+                      <Button
+                        label={t('productAIAnswers.rounds.details')}
+                        name={t('productAIAnswers.rounds.details_one', { id: row.id })}
+                        size="small"
+                        onPress={() => setOpenRound(row)}
+                        anchor={`round-open-${row.id}`}
+                      />
+                    ),
+                  },
+                ]}
+              />
+              {rounds.hasMore ? (
+                <Button label={t('productAIAnswers.show_more')} onPress={rounds.more} anchor="rounds-more" />
+              ) : null}
+            </Stack>
           )}
         </ListReading>
       </Card>

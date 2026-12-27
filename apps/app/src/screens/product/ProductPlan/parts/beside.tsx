@@ -157,6 +157,13 @@ export function LeftOut({ plan, product }: { plan: Plan; product: Product }) {
           note={format.number(earlier.length)}
           body="flush"
           anchor="earlier-items"
+          footer={
+            earlier.length === 50 ? (
+              <Text size="small" tone="dim">
+                {t('productPlan.earlier.cap_note')}
+              </Text>
+            ) : undefined
+          }
         >
           <List label={t('productPlan.earlier.title')}>
             {earlier.map(({ id, title, withdrawn, withdrawn_reason }, at) => (

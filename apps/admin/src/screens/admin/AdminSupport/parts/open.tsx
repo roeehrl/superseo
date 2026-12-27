@@ -1,7 +1,8 @@
 /** The open "view as" session, its non-dismissible banner preview, and write-enable/end controls. */
 import { ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Card, Chip, Col, Facts, Field, List, ListRow, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import { mainRoleWords, refresh, type ViewAsSession } from './support.ts';
 
 const { useAct, useForm } = screenHooks('AdminSupport');
@@ -15,7 +16,7 @@ function WriteEnableForm({ session }: { session: ViewAsSession }) {
   });
   const reason = form.field('reason');
   const trimmed = (reason.value ?? '').trim();
-  const tooShort = trimmed.length < 20;
+  const tooShort = trimmed.length < 3;
 
   if (orgId === null) return null;
 
@@ -153,18 +154,51 @@ export function ScreensOpened({ session }: { session: ViewAsSession }) {
   );
 }
 
+function useRemainingMs(endsAt: string): number {
+  const { clock } = useEngine();
+  const endMs = new Date(endsAt).getTime();
+  const [nowMs, setNowMs] = useState(() => clock.now().getTime());
+
+  useEffect(() => {
+    setNowMs(clock.now().getTime());
+    if (endMs <= clock.now().getTime()) return undefined;
+    const id = setInterval(() => {
+      const next = clock.now().getTime();
+      setNowMs(next);
+      if (next >= endMs) clearInterval(id);
+    }, 1000);
+    return () => clearInterval(id);
+  }, [clock, endMs]);
+
+  return Math.max(0, endMs - nowMs);
+}
+
 export function OpenSessionCard({ session }: { session: ViewAsSession }) {
   const { t, format } = useWords();
   const end = useAct('support.view_as_end', { refresh });
   const roleLabel = t(mainRoleWords[session.reads_as.role]);
+  const remainingMs = useRemainingMs(session.ends_at);
+  const totalSeconds = Math.ceil(remainingMs / 1000);
+  const isExpired = remainingMs <= 0;
+  const remainingText = isExpired
+    ? t('adminSupport.open.expired')
+    : totalSeconds < 60
+      ? t('adminSupport.open.ends_in_seconds', { seconds: totalSeconds })
+      : t('adminSupport.open.ends_in_minutes', {
+          minutes: Math.floor(totalSeconds / 60),
+          seconds: totalSeconds % 60,
+        });
+
   return (
     <Stack gap={16}>
       <Note
-        state={session.writing === null ? 'magenta' : 'watch'}
+        state={isExpired ? 'plain' : session.writing === null ? 'magenta' : 'watch'}
         title={`${t('adminSupport.open.banner_title')} · ${
-          session.writing === null
-            ? t('adminSupport.open.banner_read_only')
-            : t('adminSupport.open.banner_writes')
+          isExpired
+            ? t('adminSupport.open.expired')
+            : session.writing === null
+              ? t('adminSupport.open.banner_read_only')
+              : t('adminSupport.open.banner_writes')
         }`}
         anchor={`banner-${session.id}`}
       >
@@ -182,11 +216,11 @@ export function OpenSessionCard({ session }: { session: ViewAsSession }) {
         note={`${t('adminSupport.open.started_at', {
           at: format.dateTime(session.started_at),
           by: session.by.name,
-        })} · ${t('adminSupport.open.ends_at', { at: format.time(session.ends_at) })}`}
+        })} · ${remainingText} · ${t('adminSupport.open.ends_at', { at: format.time(session.ends_at) })}`}
         level={2}
         anchor={`open-session-${session.id}`}
         actions={
-          session.organization.id === null ? null : (
+          session.organization.id === null || isExpired ? null : (
             <ActButton
               act={end}
               input={{ org_id: session.organization.id, session_id: session.id }}
@@ -201,7 +235,7 @@ export function OpenSessionCard({ session }: { session: ViewAsSession }) {
         <Stack gap={16}>
           <SessionFacts session={session} />
           <ScreensOpened session={session} />
-          {session.writing === null ? <WriteEnableForm session={session} /> : null}
+          {session.writing === null && !isExpired ? <WriteEnableForm session={session} /> : null}
         </Stack>
       </Card>
     </Stack>

@@ -40,6 +40,10 @@ export interface StageProps {
   onSave?: ((picture: string) => void) | undefined;
   /** `words` is a line in the place of the drawing, for a phone (18a section 5). `table` shows the table instead. */
   form?: 'drawing' | 'words' | 'table' | undefined;
+  /** Controlled zoom factor. When omitted, `Stage` manages zoom itself. */
+  zoom?: number | undefined;
+  /** Called when the user changes zoom using the nearer, whole, or further buttons. */
+  onZoomChange?: ((zoom: number) => void) | undefined;
   legend?: ReactNode;
 }
 
@@ -64,6 +68,8 @@ export function Stage({
   words,
   onSave,
   form = 'drawing',
+  zoom: controlledZoom,
+  onZoomChange,
   legend,
   shapes,
   width,
@@ -85,9 +91,18 @@ export function Stage({
     );
   }
   const fits = Math.min(1, room / width);
-  const zoom = asked ?? Math.max(readable, fits);
   const least = Math.min(fits, furthest);
-  const go = (to: number) => setAsked(Math.max(least, Math.min(to, most)));
+  const clamp = (to: number) => Math.max(least, Math.min(to, most));
+  const zoom = controlledZoom !== undefined ? clamp(controlledZoom) : (asked ?? Math.max(readable, fits));
+  const go = (to: number) => {
+    const next = clamp(to);
+    if (controlledZoom === undefined) setAsked(next);
+    onZoomChange?.(next);
+  };
+  const fitWhole = () => {
+    if (controlledZoom === undefined) setAsked(fits);
+    onZoomChange?.(fits);
+  };
   const save = () =>
     onSave?.(
       pictureOf(shapes, {
@@ -111,12 +126,7 @@ export function Stage({
                 disabled={zoom >= most}
                 onPress={() => go(zoom * 1.25)}
               />
-              <Button
-                size="small"
-                label={words.whole}
-                disabled={zoom === fits}
-                onPress={() => setAsked(fits)}
-              />
+              <Button size="small" label={words.whole} disabled={zoom === fits} onPress={fitWhole} />
               <Button
                 size="small"
                 label={words.further}

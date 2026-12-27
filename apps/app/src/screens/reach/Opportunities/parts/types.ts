@@ -57,6 +57,46 @@ export const healthWords = {
   paused: 'opportunities.terms.health.paused',
 } as const;
 
+export const lessonStateWords = {
+  proposed: 'opportunities.lesson_state.proposed',
+  applied: 'opportunities.lesson_state.applied',
+  waiting_review: 'opportunities.lesson_state.waiting_review',
+  rejected: 'opportunities.lesson_state.rejected',
+  rolled_back: 'opportunities.lesson_state.rolled_back',
+  expired: 'opportunities.lesson_state.expired',
+} as const;
+
+export const standingStateWords = {
+  good: 'opportunities.standing_state.good',
+  new: 'opportunities.standing_state.new',
+  limited: 'opportunities.standing_state.limited',
+  restricted: 'opportunities.standing_state.restricted',
+  unknown: 'opportunities.standing_state.unknown',
+} as const;
+
+export const sourceStateWords = {
+  healthy: 'opportunities.terms.source_state.healthy',
+  degraded: 'opportunities.terms.source_state.degraded',
+  lost: 'opportunities.terms.source_state.lost',
+  paused: 'opportunities.terms.source_state.paused',
+  needs_connection: 'opportunities.terms.source_state.needs_connection',
+  needs_account: 'opportunities.terms.source_state.needs_account',
+  needs_sign_in: 'opportunities.terms.source_state.needs_sign_in',
+} as const;
+
+export const resultKindWords = {
+  post: 'opportunities.terms.result_kind.post',
+  comment: 'opportunities.terms.result_kind.comment',
+  page: 'opportunities.terms.result_kind.page',
+} as const;
+
+export function lookupOf<const MapType extends Record<string, string>>(
+  map: MapType,
+  key: string,
+): MapType[keyof MapType] | undefined {
+  return Object.hasOwn(map, key) ? map[key as keyof MapType] : undefined;
+}
+
 export const freshnessDot = {
   fresh: 'fair',
   aging: 'watch',

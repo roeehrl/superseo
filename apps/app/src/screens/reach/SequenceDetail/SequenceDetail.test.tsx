@@ -18,8 +18,7 @@ import {
   stuck,
   waits,
 } from '@superseo/screens/testing';
-import { screen as page, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -59,11 +58,19 @@ const personRow = record(sequencePersonSchema, {
   role: 'Partner',
   address: 'ingrid@nordlys.example',
   lead: { id: leadNordlys, name: 'Nordlys Arkitekter' },
-  state: 'scheduled',
+  state: 'held',
   state_since: at,
-  step_sent: 1,
-  first_sent_at: '2027-01-04T07:04:00.000Z',
-  next_send_at: '2027-01-13T07:04:00.000Z',
+  step_sent: 0,
+  first_sent_at: null,
+  next_send_at: null,
+  held: { reason: 'mailbox_stopped', until: null },
+  personal_line: 'Saw your recent timber library project.',
+  lead_fact: {
+    id: fixedId('lead_fact', 'timber'),
+    claim: 'Opened timber library project in Oslo',
+    source_url: 'https://nordlys.example/news',
+    read_at: '2027-01-10T09:00:00.000Z',
+  },
   fit_summary: 'Hiring a QA coordinator.',
   qualified_by: [
     {
@@ -108,9 +115,9 @@ const baseSequenceSummary = record(sequenceSchema, {
   cap_per_day: 12,
   steps: 1,
   people: {
-    all: 1,
+    all: 55,
     written_to: 1,
-    by_state: { scheduled: 1, waiting: 0, held: 0, replied: 0, stopped: 0, done: 0 },
+    by_state: { scheduled: 1, waiting: 0, held: 1, replied: 0, stopped: 0, done: 0 },
   },
   messages: { sent: 69, planned: 22, bounced: 1 },
   replied: 9,
@@ -157,7 +164,7 @@ const basePreview = sample('outreach.sequence_preview', {
     people_not_placed: 0,
   },
   messages: [],
-  lines_check: null,
+  lines_check: { check: 'fact_sheet', state: 'warn', flags: [] },
   expect: { replies: { least: 2, most: 5 }, interested: 2, based_on: 'own', sequences: 4 },
   payload: null,
   fingerprint: 'e6f1 8b3d 1234',
@@ -246,29 +253,86 @@ const baseAnswers: Answers<'main'> = {
 describe('SequenceDetail', () => {
   conformsToList('SequenceDetail', { params: { sequence: seqId }, answers: baseAnswers });
 
-  it('shows prepared cost, standing people_entered, person standing chip, and outside reply', async () => {
+  it('shows translated lead_kind, lines_check state, personal_line, lead_fact, outcome last_on, capped-list notice, and mailbox link with param', async () => {
     await renderScreen('SequenceDetail', { params: { sequence: seqId }, answers: baseAnswers });
     expect((await page.findByRole('heading', { level: 1 })).textContent).toContain(
       'Running. 69 sent, 9 replies.',
     );
+    expect(page.getByText('Sequence · Small studios · Buyers')).toBeTruthy();
+    expect(page.getByText('Warning')).toBeTruthy();
+    expect(page.getByText(/Personal line: Saw your recent timber library project\./)).toBeTruthy();
+    expect(page.getByText(/Opened timber library project in Oslo/)).toBeTruthy();
+    expect(page.getByText(/Demo booked · 3 \(last /)).toBeTruthy();
+    expect(page.getByTestId('people-part').textContent).toContain('Showing 1 of 55 people.');
+    expect(page.getByTestId('open-leads').getAttribute('href')).toBe('/leads');
+    expect(page.getByRole('link', { name: 'Mailboxes and do-not-contact' }).getAttribute('href')).toBe(
+      `/mailboxes?mailbox=${danaBox}`,
+    );
     expect(page.getByTestId('prepared-cost').textContent).toContain('$0.42');
     expect(page.getByTestId('people-entered').textContent).toContain('12 people');
     expect(page.getByTestId(`person-${personIngrid}`)).toBeTruthy();
-    expect(page.getAllByText('Entered under standing approval').length).toBeGreaterThan(0);
     expect(page.getByText('Yes, show me Tuesday.')).toBeTruthy();
-    expect(page.getByTestId('step-1')).toBeTruthy();
-    expect(page.getByTestId('plan')).toBeTruthy();
-    expect(page.getByTestId('guards')).toBeTruthy();
-    expect(page.getByTestId('release')).toBeTruthy();
   });
 
-  it('pauses, stops with confirm, and removes a person', async () => {
-    const user = userEvent.setup();
+  it('shows waiting_for_approval, item release card, and standing paused/ended banners', async () => {
+    const waiting = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': ok({
+          ...baseSequence,
+          state: 'waiting_for_approval',
+          release: {
+            ...baseRelease,
+            people_entered: 0,
+            kind: 'item',
+            standing_approval: null,
+            approved: null,
+          },
+        }),
+      },
+    });
+    expect(await page.findByText(/Waiting for approval before anything leaves/)).toBeTruthy();
+    expect(page.getByText('Waiting for a yes')).toBeTruthy();
+    waiting.unmount();
+
+    const stPaused = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'standing.get': ok(
+          sample('standing.get', {
+            ...record(standingApprovalSchema, { id: standingId, state: 'paused', kind: 'email_first' }),
+            trips: [],
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText(/Its standing approval is paused/)).toBeTruthy();
+    stPaused.unmount();
+
+    const stEnded = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'standing.get': ok(
+          sample('standing.get', {
+            ...record(standingApprovalSchema, { id: standingId, state: 'ended', kind: 'email_first' }),
+            trips: [],
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText(/Its standing approval has ended/)).toBeTruthy();
+    stEnded.unmount();
+  });
+
+  it('pauses, stops with confirm, removes a person, and shows write refusals', async () => {
     const drawn = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
       answers: {
         ...baseAnswers,
-        'outreach.sequence_pause': ok(baseSequenceSummary),
+        'outreach.sequence_pause': refused('state', 'Already paused.'),
         'outreach.sequence_stop': (_input, call) =>
           call.confirm
             ? ok({
@@ -286,86 +350,192 @@ describe('SequenceDetail', () => {
       },
     });
 
-    await user.click(await page.findByTestId('pause-sequence'));
-    expect(drawn.api.callsOf('outreach.sequence_pause')[0]?.input).toEqual({ sequence_id: seqId });
+    await drawn.user.click(await page.findByTestId('pause-sequence'));
+    await drawn.settle();
+    expect(await page.findByText('Already paused.')).toBeTruthy();
 
-    await user.click(page.getByTestId('stop-sequence'));
+    await drawn.user.click(page.getByTestId('stop-sequence'));
     const dialog = await page.findByRole('alertdialog');
     expect(drawn.api.callsOf('outreach.sequence_stop').every((c) => !c.confirm)).toBe(true);
-    await user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.settle();
     expect(drawn.api.callsOf('outreach.sequence_stop').some((c) => c.confirm)).toBe(true);
 
-    await user.click(page.getByTestId(`remove-person-${personIngrid}`));
+    await drawn.user.click(page.getByTestId(`remove-person-${personIngrid}`));
+    await drawn.settle();
     expect(drawn.api.callsOf('outreach.sequence_remove')[0]?.input).toEqual({
       sequence_id: seqId,
       person_id: personIngrid,
     });
   });
 
-  it('supports draft editing (dirty protection), enrolling, and starting (pending and released)', async () => {
-    const user = userEvent.setup();
+  it('edits steps/hours/dates/mailbox in draft and shows ChangedNote on mutated refetch', async () => {
+    const draftSeq = { ...baseSequence, state: 'draft' as const, release: null };
+    let getCalls = 0;
+    const drawn = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': () => {
+          getCalls += 1;
+          return ok(getCalls === 1 ? draftSeq : { ...draftSeq, name: 'Renamed by another member' });
+        },
+        'outreach.sequence_update': ok({ sequence: draftSeq, needs_new_approval: false }),
+      },
+    });
+
+    await drawn.user.click(await page.findByTestId('edit-sequence'));
+    const nameInput = (await page.findByTestId('edit-sequence-name')) as HTMLInputElement;
+    await drawn.user.clear(nameInput);
+    await drawn.user.type(nameInput, 'Edited sequence name');
+
+    // Live refetch with mutated record must trigger ChangedNote and keep user input intact.
+    await drawn.event('sequence.paused', { kind: 'sequence', id: seqId });
+    expect(nameInput.value).toBe('Edited sequence name');
+    expect((await page.findAllByText(/Renamed by another member/i)).length).toBeGreaterThan(0);
+
+    await drawn.user.click(page.getByTestId('edit-add-step'));
+    await drawn.user.type(await page.findByTestId('edit-step-body-2'), 'Quick follow-up.');
+    const wait2 = (await page.findByTestId('edit-step-wait-2')) as HTMLInputElement;
+    await drawn.user.clear(wait2);
+    await drawn.user.type(wait2, '4');
+
+    await drawn.user.click(page.getByTestId('edit-sequence-hours-toggle'));
+    await drawn.user.click(await page.findByTestId('edit-sequence-day-6'));
+
+    await drawn.user.click(page.getByTestId('edit-sequence-submit'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('outreach.sequence_update')[0]?.input).toMatchObject({
+      sequence_id: seqId,
+      name: 'Edited sequence name',
+      sending_hours: { days: [1, 2, 3, 4, 5, 6], from: '08:00', to: '12:00' },
+      steps: [
+        { position: 1, body: step1.body, wait_days: 0 },
+        { position: 2, body: 'Quick follow-up.', wait_days: 4 },
+      ],
+    });
+  });
+
+  it('shows EnrollModal left_out summary before closing', async () => {
     const draftSeq = { ...baseSequence, state: 'draft' as const, release: null };
     const drawn = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
       answers: {
         ...baseAnswers,
         'outreach.sequence_get': ok(draftSeq),
-        'outreach.sequence_update': ok({ sequence: draftSeq, needs_new_approval: false }),
         'outreach.sequence_enroll': ok({
           sequence_id: seqId,
-          added: [],
-          left_out: [],
+          added: [
+            {
+              enrollment_id: enrollIngrid,
+              person: { id: personIngrid, name: 'Ingrid Solbakken' },
+              lead: { id: leadNordlys, name: 'Nordlys Arkitekter' },
+              was_in: false,
+            },
+          ],
+          left_out: [{ lead_id: leadNordlys, person_id: null, why: 'On do-not-contact list.' }],
           people_in_it: 1,
         }),
-        'outreach.sequence_start': [
-          waits(approvalId),
-          {
-            ...released(standingId),
-            data: {
-              sequence_id: seqId,
-              state: 'running',
-              approval_id: approvalId,
-              people: 1,
-              messages: 3,
-              first_at: at,
-              last_at: at,
-              not_after: at,
-            },
-          },
-        ],
       },
     });
 
-    await user.click(await page.findByTestId('edit-sequence'));
-    const nameInput = (await page.findByTestId('edit-sequence-name')) as HTMLInputElement;
-    await user.clear(nameInput);
-    await user.type(nameInput, 'Edited sequence name');
-    drawn.event('sequence.paused', { kind: 'sequence', id: seqId });
-    expect(nameInput.value).toBe('Edited sequence name');
-    await user.click(page.getByTestId('edit-sequence-submit'));
-    expect(drawn.api.callsOf('outreach.sequence_update')[0]?.input).toMatchObject({
-      sequence_id: seqId,
-      name: 'Edited sequence name',
-    });
-
-    await user.click(await page.findByTestId('open-enroll'));
-    await user.type(await page.findByTestId('enroll-lead-id'), leadNordlys);
-    await user.click(page.getByTestId('enroll-submit'));
-    expect(drawn.api.callsOf('outreach.sequence_enroll')[0]?.input).toMatchObject({
-      sequence_id: seqId,
-      lead_id: leadNordlys,
-    });
-
-    await user.click(await page.findByTestId('ask-release'));
-    await user.click(await page.findByTestId('start-sequence-submit'));
-    expect(drawn.api.callsOf('outreach.sequence_start')[0]?.input).toMatchObject({
-      sequence_id: seqId,
-      fingerprint: 'e6f1 8b3d 1234',
-    });
+    await drawn.user.click(await page.findByTestId('open-enroll'));
+    await drawn.user.type(await page.findByTestId('enroll-lead-id'), leadNordlys);
+    await drawn.user.click(page.getByTestId('enroll-submit'));
+    await drawn.settle();
+    const summary = await page.findByTestId('enroll-summary');
+    expect(summary.textContent).toContain('Added 1 person.');
+    expect(summary.textContent).toContain('1 left out.');
+    expect(summary.textContent).toContain('On do-not-contact list.');
   });
 
-  it('shows resume with confirm when paused itself', async () => {
-    const user = userEvent.setup();
+  it('keeps StartSequenceModal input across fingerprint refresh, blocks when !may_start, and renders waits and released', async () => {
+    const draftSeq = { ...baseSequence, state: 'draft' as const, release: null };
+    let previewCalls = 0;
+
+    // 1) Blocked when !may_start
+    const blocked = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': ok(draftSeq),
+        'outreach.sequence_preview': ok({
+          ...basePreview,
+          may_start: false,
+          problems: ['No mailbox assigned.'],
+        }),
+      },
+    });
+    await blocked.user.click(await page.findByTestId('ask-release'));
+    expect(await page.findByTestId('start-blocked')).toBeTruthy();
+    const submitBlocked = page.getByTestId('start-sequence-submit');
+    expect(
+      submitBlocked.getAttribute('aria-disabled') === 'true' || (submitBlocked as HTMLButtonElement).disabled,
+    ).toBe(true);
+    blocked.unmount();
+
+    // 2) Live fingerprint refresh keeps note intact, then shows waits answer
+    const waiting = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': ok(draftSeq),
+        'outreach.sequence_preview': () => {
+          previewCalls += 1;
+          return ok({
+            ...basePreview,
+            fingerprint: previewCalls === 1 ? 'aaaa bbbb cccc' : 'dddd eeee ffff',
+          });
+        },
+        'outreach.sequence_start': waits(approvalId),
+      },
+    });
+    await waiting.user.click(await page.findByTestId('ask-release'));
+    const note = (await page.findByTestId('start-sequence-note')) as HTMLTextAreaElement;
+    await waiting.user.type(note, 'Please review today.');
+    await waiting.event('sequence.updated', { kind: 'sequence', id: seqId });
+    expect(note.value).toBe('Please review today.');
+    expect(await page.findByTestId('start-fingerprint-changed')).toBeTruthy();
+    await waiting.user.click(page.getByTestId('start-refresh-fingerprint'));
+    await waiting.user.click(page.getByTestId('start-sequence-submit'));
+    await waiting.settle();
+    expect(waiting.api.callsOf('outreach.sequence_start')[0]?.input).toMatchObject({
+      sequence_id: seqId,
+      fingerprint: 'dddd eeee ffff',
+      note: 'Please review today.',
+    });
+    expect(await page.findByTestId('waits')).toBeTruthy();
+    waiting.unmount();
+
+    // 3) Released answer rendered
+    const rel = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': ok(draftSeq),
+        'outreach.sequence_start': {
+          ...released(standingId),
+          data: {
+            sequence_id: seqId,
+            state: 'running',
+            approval_id: approvalId,
+            people: 1,
+            messages: 3,
+            first_at: at,
+            last_at: at,
+            not_after: at,
+          },
+        },
+      },
+    });
+    await rel.user.click(await page.findByTestId('ask-release'));
+    await rel.user.click(await page.findByTestId('start-sequence-submit'));
+    await rel.settle();
+    expect(await page.findByTestId('released')).toBeTruthy();
+    rel.unmount();
+  });
+
+  it('shows resume with confirm when paused itself and asserts !confirm before yes', async () => {
     const pausedSeq = { ...baseSequence, state: 'paused_itself' as const, state_reason: 'One complaint.' };
     const drawn = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
@@ -379,18 +549,35 @@ describe('SequenceDetail', () => {
       },
     });
     expect(await page.findByText('This sequence paused itself.')).toBeTruthy();
-    await user.click(page.getByTestId('resume-sequence'));
+    await drawn.user.click(page.getByTestId('resume-sequence'));
     const dialog = await page.findByRole('alertdialog');
-    await user.click(within(dialog).getByTestId('confirm-yes'));
+    expect(drawn.api.callsOf('outreach.sequence_resume').every((c) => !c.confirm)).toBe(true);
+    await drawn.user.click(within(dialog).getByTestId('confirm-yes'));
+    await drawn.settle();
     expect(drawn.api.callsOf('outreach.sequence_resume').some((c) => c.confirm)).toBe(true);
   });
 
-  it('handles loading, refused, failed and offline states', async () => {
-    await renderScreen('SequenceDetail', {
+  it('surfaces secondary read errors and handles loading, refused, failed, offline, and not-refreshed states', async () => {
+    const sec = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_preview': refused('state', 'Preview unavailable.'),
+        'standing.get': broken,
+        'thread.list': refused('role', 'Threads hidden.'),
+      },
+    });
+    expect(await page.findByText('Preview unavailable.')).toBeTruthy();
+    expect(await page.findByText('Threads hidden.')).toBeTruthy();
+    expect((await page.findAllByText(/Could not reach/i)).length).toBeGreaterThan(0);
+    sec.unmount();
+
+    const wait = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
       answers: { ...baseAnswers, 'outreach.sequence_get': stuck },
     });
     expect(page.getByRole('heading', { level: 1 }).textContent).toContain('Sequence');
+    wait.unmount();
 
     const miss = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
@@ -408,9 +595,28 @@ describe('SequenceDetail', () => {
 
     const off = await renderScreen('SequenceDetail', {
       params: { sequence: seqId },
-      answers: { ...baseAnswers, 'outreach.sequence_get': away },
+      answers: baseAnswers,
     });
-    expect(await page.findByText(/Could not reach/i)).toBeTruthy();
+    await page.findByTestId('plan');
+    await act(async () => off.platform.setOnline(false));
+    await off.settle();
+    expect(page.getByTestId('plan')).toBeTruthy();
     off.unmount();
+
+    let calls = 0;
+    const stale = await renderScreen('SequenceDetail', {
+      params: { sequence: seqId },
+      answers: {
+        ...baseAnswers,
+        'outreach.sequence_get': () => {
+          calls += 1;
+          return calls === 1 ? ok(baseSequence) : away;
+        },
+      },
+    });
+    await page.findByTestId('plan');
+    await stale.event('sequence.updated', { kind: 'sequence', id: seqId });
+    expect(await page.findByTestId('not-refreshed')).toBeTruthy();
+    stale.unmount();
   });
 });

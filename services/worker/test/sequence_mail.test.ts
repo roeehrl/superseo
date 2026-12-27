@@ -231,9 +231,17 @@ describe('what keeps it back at the moment of the send', () => {
     expect(gmail.sending.sent).toEqual([]);
     expect((await mailsOf(app, id))[0]).toMatchObject({
       state: 'skipped',
-      state_reason: expect.stringContaining('not part of what was approved'),
+      state_reason: expect.stringContaining('not what was approved'),
     });
     expect(await enrollment(id)).toMatchObject({ state: 'stopped' });
+    expect(await approval(open)).toMatchObject({ state: 'void' });
+    expect(await sequenceRow(open)).toMatchObject({ state: 'paused_itself' });
+    expect(
+      await query(
+        app,
+        sql`select kind from security_events where record_id = ${open.approval_id} and kind = 'approval_hash_mismatch'`,
+      ),
+    ).toHaveLength(1);
   });
 
   test('a sequence that a person paused, and a person who is held', async () => {

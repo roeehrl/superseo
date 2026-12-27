@@ -1,10 +1,8 @@
 /** The call behind a control, and the call that made a record. 18b section 4.7. */
-import { isBuiltContract } from '@superseo/api-contract/ops/contract';
 import { fixedId } from '@superseo/testing/ids';
 import { Button } from '@superseo/ui';
 import { fireEvent, screen as page, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { CallThatMadeThis } from '../src/call/index.ts';
 import { rowOfCall } from '../src/call/made-by.ts';
 import {
@@ -16,8 +14,8 @@ import {
   withoutSecrets,
 } from '../src/call/print.ts';
 import { useReadOperation } from '../src/data/read.ts';
-import { expectNoViolation, needsConfirm, ok, screenTests } from '../src/testing/index.ts';
-import { main, mainAnswers, mainApp, mrfix, pages, registryAnswers, viewOf } from './frames.tsx';
+import { expectNoViolation, needsConfirm, ok } from '../src/testing/index.ts';
+import { admin, adminAnswers, main, mainAnswers, mrfix, pages, registryAnswers, viewOf } from './frames.tsx';
 
 let answers: typeof mainAnswers;
 beforeAll(async () => {
@@ -55,56 +53,42 @@ describe('show the call', () => {
     expect(drawn.api.callsOf('fact.confirm')).toEqual([]);
     await expectNoViolation(drawn.container);
     await drawn.press('What happens to every call, in order');
+    const text = panel.textContent ?? '';
+    expect(text.indexOf('Check the role')).toBeLessThan(text.indexOf('Apply the autonomy table'));
+    expect(text.indexOf('Apply the autonomy table')).toBeLessThan(text.indexOf('Apply the release step'));
+    expect(text.indexOf('Apply the release step')).toBeLessThan(text.indexOf('Do what the line says'));
   });
 
-  it.each([
-    ['confirm', 'Nobody is signed in there.'],
-    ['person', 'The account is signed in there.'],
-  ] as const)('says of a line that goes by its record that %s holds now, and why', async (release, why) => {
-    const given = await registryAnswers(['browser.act']);
-    const input = { session_id: mrfix };
-    pages.Main = () => (
-      <Button label="Do it there" onPress={() => {}} call={{ operation: 'browser.act', input }} />
-    );
-    // The contract as it is once the server says which release holds.
-    const load = mainApp.contracts.mcp;
-    if (load === undefined) throw new Error('The contracts of mcp');
-    const { default: group } = await load();
-    const operationGet = group.operations['mcp.operation_get'];
-    if (operationGet === undefined || !isBuiltContract(operationGet)) throw new Error('mcp.operation_get');
-    const extended = {
-      ...operationGet,
-      input: operationGet.input.extend({ input: z.record(z.string(), z.unknown()).optional() }),
-      output: z.unknown(),
-    };
-    const contracts = {
-      ...mainApp.contracts,
-      mcp: async () => ({
-        default: { ...group, operations: { ...group.operations, 'mcp.operation_get': extended } },
-      }),
-    } as typeof mainApp.contracts;
-    const asked: unknown[] = [];
-    const drawn = await screenTests({ ...mainApp, contracts }, 'main').renderScreen('Main', {
-      framed: true,
-      answers: {
-        ...answers,
-        ...given,
-        'mcp.operation_get': (question: object) => {
-          asked.push(question);
-          const line = (given as unknown as Record<string, (of: object) => { data: object }>)[
-            'mcp.operation_get'
-          ]?.(question);
-          return ok({ ...line?.data, release_now: { release, why } });
-        },
-      } as never,
-    });
-    await press(drawn, page.getByRole('button', { name: 'Do it there' }));
-    const text = page.getAllByRole('dialog').at(-1)?.textContent ?? '';
-    expect(asked).toEqual([{ name: 'browser.act', input }]);
-    expect(text).toContain(why);
-    expect(text).toContain('For this record now');
-    expect(text.includes('"status": "pending_approval"')).toBe(release === 'person');
-  });
+  it.each(['confirm', 'person'] as const)(
+    'says of a line that goes by its record that %s holds now',
+    async (release) => {
+      const given = await registryAnswers(['browser.act']);
+      const input = { session_id: mrfix };
+      pages.Main = () => (
+        <Button label="Do it there" onPress={() => {}} call={{ operation: 'browser.act', input }} />
+      );
+      const asked: unknown[] = [];
+      const drawn = await main.renderScreen('Main', {
+        framed: true,
+        answers: {
+          ...answers,
+          ...given,
+          'mcp.operation_get': (question: object) => {
+            asked.push(question);
+            const line = (given as unknown as Record<string, (of: object) => { data: object }>)[
+              'mcp.operation_get'
+            ]?.(question);
+            return ok({ ...line?.data, release_now: release });
+          },
+        } as never,
+      });
+      await press(drawn, page.getByRole('button', { name: 'Do it there' }));
+      const text = page.getAllByRole('dialog').at(-1)?.textContent ?? '';
+      expect(asked).toEqual([{ name: 'browser.act', input }]);
+      expect(text).toContain('For this record now');
+      expect(text.includes('"status": "pending_approval"')).toBe(release === 'person');
+    },
+  );
 
   it('says that a control without an operation has none, and how an agent shows it', async () => {
     const drawn = await main.renderScreen('Main', { framed: true, answers });
@@ -283,6 +267,27 @@ describe('what is printed', () => {
       key: 'typed by the person',
     });
     expect(withoutSecrets({ label: 'a' }, secret, 'typed')).toEqual({ label: 'a', key: 'typed' });
+    const nullableSecret = {
+      type: 'object',
+      properties: {
+        url: { type: 'string' },
+        header: { anyOf: [{ type: 'string', writeOnly: true }, { type: 'null' }] },
+      },
+    } as never;
+    expect(withoutSecrets({ url: 'https://x.com', header: null }, nullableSecret, 'typed by you')).toEqual({
+      url: 'https://x.com',
+      header: null,
+    });
+    expect(
+      withoutSecrets({ url: 'https://x.com', header: 'Bearer abc' }, nullableSecret, 'typed by you'),
+    ).toEqual({
+      url: 'https://x.com',
+      header: 'typed by you',
+    });
+    expect(withoutSecrets({ url: 'https://x.com' }, nullableSecret, 'typed by you')).toEqual({
+      url: 'https://x.com',
+      header: 'typed by you',
+    });
     const deep = { type: 'object', properties: { all: { type: 'array', items: secret } } } as never;
     expect(JSON.stringify(withoutSecrets({ all: [{ key: 'hunter2' }] }, deep, 'typed'))).not.toContain(
       'hunter2',
@@ -309,6 +314,15 @@ describe('what is printed', () => {
     expect(keys({ effect: 'DANGER', release: 'confirm' })).toEqual(['first', 'confirmed']);
     expect(keys({ effect: 'DANGER', release: 'person' })).toContain('waits');
     expect(keys({ effect: 'DANGER', release: 'person', can_be_released: true })).toContain('released');
+    expect(
+      JSON.stringify(
+        answersOf({
+          server: 'admin',
+          line: { ...line, effect: 'DANGER', release: 'person', screen: 'AdminCustomers' } as never,
+          inRole: true,
+        }),
+      ),
+    ).not.toContain('ApprovalDetail');
     expect(keys({ never: { reason: 'member', screen: 'Team' } })).toEqual(['never']);
     expect(keys({}, false)).toEqual(['role']);
   });
@@ -322,20 +336,18 @@ describe('what is printed', () => {
       never: null,
       can_be_released: true,
     } as never;
-    const keys = (now?: { release: 'confirm' | 'person'; why: string }) =>
-      answersOf({ line, inRole: true, now }).map(({ key }) => key);
+    const keys = (now?: 'confirm' | 'person') => answersOf({ line, inRole: true, now }).map(({ key }) => key);
     const both = keys();
-    const confirm = keys({ release: 'confirm', why: 'It is released.' });
-    const person = keys({ release: 'person', why: 'The place is signed in.' });
+    const confirm = keys('confirm');
+    const person = keys('person');
     expect(confirm).toEqual(['first', 'confirmed']);
     expect(person).toContain('waits');
     expect(person).not.toEqual(confirm);
     expect(both).toEqual(expect.arrayContaining([...confirm, 'waits']));
-    expect(releaseNowOf({ release_now: { release: 'person', why: 'So.' } })).toEqual({
-      release: 'person',
-      why: 'So.',
-    });
-    expect(releaseNowOf({ release_now: { release: 'none', why: 'So.' } })).toBeNull();
+    expect(releaseNowOf({ release_now: 'person' })).toBe('person');
+    expect(releaseNowOf({ release_now: 'confirm' })).toBe('confirm');
+    expect(releaseNowOf({ release_now: null })).toBeNull();
+    expect(releaseNowOf({ release_now: 'none' as never })).toBeNull();
     expect(releaseNowOf({})).toBeNull();
   });
 
@@ -378,5 +390,65 @@ describe('the call that made this', () => {
       { input: { login_id: login, operation: 'fact.propose', from: '2027-01-12T07:59:00.000Z' } },
     ]);
     expect(page.getByRole('dialog').textContent).toContain('your role does not show it');
+  });
+
+  it('calls audit.call_list on the admin app', async () => {
+    const madeAdmin = {
+      kind: 'login',
+      by: 'Dana’s admin agent',
+      login_id: login,
+      operation: 'customer.delete',
+      at,
+    } as const;
+    pages.AdminCustomers = () => <CallThatMadeThis made={madeAdmin} />;
+    const drawn = await admin.renderScreen('AdminCustomers', {
+      framed: true,
+      answers: {
+        ...adminAnswers,
+        'audit.call_list': ok({ items: [], next_cursor: null, counts: null }),
+      } as never,
+    });
+    await drawn.press('The call that made this');
+    expect(drawn.api.callsOf('audit.call_list' as never)).toMatchObject([
+      { input: { login_id: login, operation: 'customer.delete', from: '2027-01-12T07:59:00.000Z' } },
+    ]);
+    expect(drawn.api.callsOf('mcp.call_list' as never)).toEqual([]);
+    delete pages.AdminCustomers;
+  });
+
+  it('names superseoadmin_open_gui for never operations on admin', async () => {
+    pages.AdminCustomers = () => (
+      <Button label="Invite staff" onPress={() => {}} call={{ operation: 'staff.invite', input: {} }} />
+    );
+    const drawn = await admin.renderScreen('AdminCustomers', {
+      framed: true,
+      answers: {
+        ...adminAnswers,
+        'mcp.operation_get': ok({
+          name: 'staff.invite',
+          group: 'staff',
+          sentence: 'Invites a staff member.',
+          effect: 'DANGER',
+          release: 'person',
+          can_be_released: false,
+          agents: 'never',
+          never: { reason: 'member', screen: 'AdminOperations' },
+          role: 'owner',
+          in_role: true,
+          level: null,
+          tool: null,
+          screen: 'AdminOperations',
+          method: 'POST',
+          path: '/v1/staff/invite',
+          workflow_tools: [],
+          input_schema: {},
+        }),
+      } as never,
+    });
+    await press(drawn, page.getByRole('button', { name: 'Invite staff' }));
+    const text = page.getAllByRole('dialog').at(-1)?.textContent ?? '';
+    expect(text).toContain('superseoadmin_open_gui');
+    expect(text).not.toContain('superseoadmin_gui_show');
+    delete pages.AdminCustomers;
   });
 });

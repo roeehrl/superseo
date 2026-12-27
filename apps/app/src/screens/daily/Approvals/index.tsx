@@ -149,6 +149,7 @@ function Approvals() {
 
   const give = useAct('approval.give', { refresh: [...refresh] });
   const cancel = useAct('approval.cancel', { refresh: [...refresh] });
+  const snooze = useAct('notification.snooze', { refresh: [...refresh] });
 
   const summary = list.beside?.summary ?? null;
   const approver = list.beside?.approver ?? null;
@@ -278,6 +279,7 @@ function Approvals() {
                       draft={drafts.items.find(({ id }) => id === request.draft_id)}
                       give={give}
                       withdraw={cancel}
+                      snooze={snooze}
                       onSentBack={(one) => setSentBack(one.title)}
                     />
                   ))}

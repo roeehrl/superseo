@@ -45,6 +45,15 @@ function useLook(): Look {
   );
 }
 
+const bellLabels: Readonly<
+  Record<Look, 'shell.bell.none' | 'shell.bell.stop' | 'shell.bell.needs_you' | 'shell.bell.fyi'>
+> = {
+  none: 'shell.bell.none',
+  stop: 'shell.bell.stop',
+  needs_you: 'shell.bell.needs_you',
+  fyi: 'shell.bell.fyi',
+};
+
 /** On a phone the bell opens a page. Beside a menu it opens the last notices. */
 export function Bell() {
   const { app, words, go } = useEngine();
@@ -61,7 +70,7 @@ export function Bell() {
       <View ref={button}>
         <IconButton
           icon="bell"
-          label={t(`shell.bell.${look}`)}
+          label={t(bellLabels[look])}
           anchor="bell"
           onPress={() => {
             if (isPhone && page !== undefined) go(addressOf(page));

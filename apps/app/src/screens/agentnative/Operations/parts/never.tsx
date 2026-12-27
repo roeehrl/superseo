@@ -1,5 +1,5 @@
 /** The lines that no agent may call, by the kind of reason, and what a plain call cannot carry (chapter 20 sections 5 and 6). */
-import { type NeverReason, neverReasons } from '@superseo/api-contract/registry';
+import { type NeverReason, neverReasons } from '@superseo/api-contract/registry/types';
 import { neverReasonWord } from '@superseo/i18n';
 import { useWords } from '@superseo/screens/define';
 import { Card, Col, Empty, Icon, List, ListRow, Mono, Stack, Text } from '@superseo/ui';

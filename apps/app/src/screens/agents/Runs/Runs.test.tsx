@@ -1,7 +1,7 @@
 /** Tests for Runs: `/runs`. Chapter 18b section 2.2. */
 import type { DataOf } from '@superseo/screens/define';
 import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
-import { screen as page } from '@testing-library/react';
+import { act, screen as page } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -135,14 +135,75 @@ describe('Runs', () => {
     ]);
   });
 
-  it('starts a new run from the modal form', async () => {
+  it('starts a new run from the modal form with brief, mode and budget on first click', async () => {
     const drawn = await renderScreen('Runs', { person: 'member', answers });
     await drawn.user.click(page.getByTestId('open-start-run'));
     await drawn.settle();
     expect(page.getByTestId('start-run-modal')).not.toBeNull();
+
+    // Malformed JSON brief shows error and prevents submit
+    await drawn.user.type(page.getByTestId('start-brief'), '{{bad');
     await drawn.user.click(page.getByTestId('start-run-submit'));
     await drawn.settle();
-    expect(drawn.api.callsOf('run.start').length).toBe(1);
+    expect(page.getByText('Enter a valid JSON object or array for the brief.')).not.toBeNull();
+    expect(drawn.api.callsOf('run.start').length).toBe(0);
+
+    // Invalid budget shows positive-amount error
+    await drawn.user.clear(page.getByTestId('start-brief'));
+    await drawn.user.type(page.getByTestId('start-brief'), '{{"goal":"check"}}');
+    await drawn.user.type(page.getByTestId('start-mode'), 'quick');
+    await drawn.user.type(page.getByTestId('start-budget'), '0');
+    await drawn.user.click(page.getByTestId('start-run-submit'));
+    await drawn.settle();
+    expect(page.getByText('Enter a positive amount in USD.')).not.toBeNull();
+    expect(drawn.api.callsOf('run.start').length).toBe(0);
+
+    // Valid budget sends brief, mode and budget_micros on first click
+    await drawn.user.clear(page.getByTestId('start-budget'));
+    await drawn.user.type(page.getByTestId('start-budget'), '1.5');
+    await drawn.user.clear(page.getByTestId('start-brief'));
+    await drawn.user.type(page.getByTestId('start-brief'), 'Check Nordic rankings');
+    await drawn.user.click(page.getByTestId('start-run-submit'));
+    await drawn.settle();
+    expect(drawn.api.callsOf('run.start')).toMatchObject([
+      {
+        input: {
+          agent_type: 'analyst',
+          brief: { note: 'Check Nordic rankings' },
+          mode: 'quick',
+          budget_micros: 1_500_000,
+        },
+      },
+    ]);
+  });
+
+  it('discloses invalid product and starter params, shows agent chip, and omits to from run.activity', async () => {
+    const agentId = fixedId('agent', 'mrfix');
+    const drawn = await renderScreen('Runs', {
+      params: { product: 'unknown-product', by: 'unknown-starter', agent: agentId, state: 'running' },
+      answers,
+    });
+    expect(page.getByTestId('invalid-product-note')).not.toBeNull();
+    expect(page.getByTestId('invalid-by-note')).not.toBeNull();
+    expect(page.getByTestId('clear-agent-filter')).not.toBeNull();
+    const activityCall = drawn.api.callsOf('run.activity')[0];
+    expect(activityCall?.input).not.toHaveProperty('to');
+    expect(
+      drawn.api.callsOf('run.list').some((c) => (c.input as { agent_id?: string }).agent_id === agentId),
+    ).toBe(true);
+  });
+
+  it('disables export traces when offline and supports member role viewing', async () => {
+    const member = await renderScreen('Runs', { person: 'member', answers });
+    expect(page.getByTestId('export-traces').getAttribute('aria-disabled')).toBe('true');
+    member.unmount();
+
+    const offline = await renderScreen('Runs', { person: 'admin', answers });
+    await act(async () => {
+      offline.platform.setOnline(false);
+    });
+    await offline.settle();
+    expect(page.getByTestId('export-traces').getAttribute('aria-disabled')).toBe('true');
   });
 
   it('shows loading, empty, refused, fault and not-refreshed states', async () => {

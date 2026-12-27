@@ -264,7 +264,12 @@ export async function converse(working: Working, given: Conversation): Promise<C
         sawOutside ||= outcome.outside;
         answered.push(outcome.text);
         if (!outcome.isError) {
-          called.push({ operation: operationOf(call.name), input: (call.input ?? {}) as Called['input'] });
+          called.push({
+            operation: operationOf(call.name),
+            input: (call.input ?? {}) as Called['input'],
+            data: outcome.answer?.status === 'ok' ? outcome.answer.data : undefined,
+            text: outcome.text,
+          });
         }
         parts.push({
           type: 'tool_result',

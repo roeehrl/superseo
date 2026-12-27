@@ -52,6 +52,7 @@ const connectionOf = (
     set_at: '2026-12-01T09:00:00.000Z',
   },
   used_for: [],
+  used_names: [],
   product_ids: [],
   last_checked_at: '2027-01-12T06:10:00.000Z',
   last_ok_at: '2027-01-12T06:10:00.000Z',
@@ -294,8 +295,11 @@ const answers: Answers<'main'> = {
     read_at: now,
   }),
 };
-const draw = (more: Answers<'main'> = {}, params: { connection?: string } = {}) =>
-  renderScreen('Connections', { params, answers: { ...answers, ...more } });
+const draw = (
+  more: Answers<'main'> = {},
+  params: { connection?: string } = {},
+  person?: 'owner' | 'admin' | 'member' | 'viewer',
+) => renderScreen('Connections', { params, person, answers: { ...answers, ...more } });
 type Drawn = Awaited<ReturnType<typeof draw>>;
 const part = (anchor: string) => within(page.getByTestId(anchor));
 const click = async (drawn: Drawn, anchor: string) => {
@@ -589,13 +593,72 @@ describe('one connection', () => {
       'connection.update': ok(detailOf({ ...healthy, label: 'Our code' })),
     });
     expect(page.getByTestId('save-settings').getAttribute('aria-disabled')).toBe('true');
+    const padBox = page.getByRole('checkbox', { name: /codonic\/pad/ });
+    const mrfixBox = page.getByRole('checkbox', { name: /codonic\/mrfix/ });
+    // When all granted items are read, every checkbox starts checked (finding #7).
+    expect(padBox.getAttribute('aria-checked')).toBe('true');
+    expect(mrfixBox.getAttribute('aria-checked')).toBe('true');
     await drawn.user.clear(page.getByTestId('label'));
     await type(drawn, 'label', 'Our code');
-    await drawn.user.click(page.getByRole('checkbox', { name: /codonic\/pad/ }));
+    // Unchecking codonic/pad keeps codonic/mrfix selected.
+    await drawn.user.click(padBox);
+    expect(padBox.getAttribute('aria-checked')).toBe('false');
+    expect(mrfixBox.getAttribute('aria-checked')).toBe('true');
     await click(drawn, 'save-settings');
     expect(drawn.api.callsOf('connection.update')).toMatchObject([
-      { input: { connection_id: github, label: 'Our code', read_refs: ['repo:2'] } },
+      { input: { connection_id: github, label: 'Our code', read_refs: ['repo:1'] } },
     ]);
+  });
+
+  it('suppresses duplicate page-level CheckNote while drawer is open', async () => {
+    const drawn = await open(github, {
+      'connection.check': ok({ asked_at: now, connections: [healthy] }),
+    });
+    await click(drawn, 'check-one');
+    expect(page.getAllByText(/^The check (runs|is done)/)).toHaveLength(1);
+  });
+
+  it('loads every page of connection.list before computing headline and KPIs', async () => {
+    const page1 = connectionOf(github, 'github', 'GitHub App', 'source');
+    const page2 = connectionOf(bing, 'bing_webmaster', 'Bing Webmaster Tools', 'numbers', {
+      state: 'lost',
+      needs: 'reconnect',
+    });
+    const drawn = await draw({
+      'connection.list': ({ cursor }) =>
+        cursor === 'p2'
+          ? ok({ items: [page2], next_cursor: null })
+          : ok({ items: [page1], next_cursor: 'p2' }),
+    });
+    expect(drawn.api.callsOf('connection.list').length).toBeGreaterThanOrEqual(2);
+    expect(page.getByRole('heading', { level: 1 }).textContent).toContain(
+      '1 of 2 connections are healthy. Bing Webmaster Tools needs you.',
+    );
+  });
+
+  it('gates admin controls for viewer and allows Check now for member', async () => {
+    const viewer = await draw({}, { connection: github }, 'viewer');
+    expect(page.getByTestId('remove').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('pause').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('check-one').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText(/Needs an Admin/i).length).toBeGreaterThan(0);
+    viewer.unmount();
+
+    const member = await draw({}, { connection: github }, 'member');
+    expect(page.getByTestId('check-one').getAttribute('aria-disabled')).not.toBe('true');
+    expect(page.getByTestId('remove').getAttribute('aria-disabled')).toBe('true');
+    member.unmount();
+  });
+
+  it('holds dialog open while ReadBudget modal is shown and disables save for invalid input', async () => {
+    const drawn = await draw();
+    await click(drawn, `change-budget-${x}`);
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    await drawn.user.clear(page.getByTestId('budget-amount'));
+    await type(drawn, 'budget-amount', 'nope');
+    expect(page.getByTestId('save-budget').getAttribute('aria-disabled')).toBe('true');
+    await drawn.press('Close');
+    expect(drawn.engine.holds.has('dialog')).toBe(false);
   });
 
   it('keeps what a person typed when somebody else changes it', async () => {

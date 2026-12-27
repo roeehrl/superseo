@@ -4,20 +4,16 @@ import { screenWords } from '../../../../screen-files.ts';
 export default screenWords('Campaign', {
   gone: 'No product here has the key {product}. It may be archived, or its address was mistyped.',
   all_products: 'All products',
-  campaigns: 'Campaigns',
   switcher: 'Campaigns of {product}',
-  started: 'Started {day}',
-  ends: 'Ends {day}',
   new_campaign: 'New campaign',
   edit: 'Edit',
   edit_campaign: 'Edit campaign',
   discuss: 'Discuss this',
   show_work: 'Show work',
+  open_sequence: 'Open sequence',
   none_title: 'No campaign for {product} yet',
   none_body:
     'A campaign ties one audience, its places, its tasks and its results together. Start one yourself, or let the supervisor propose one from the plan.',
-  not_found: 'No campaign of {product} has that id.',
-  open_newest: 'Open newest campaign',
   eyebrow: 'Campaign',
   kind_launch: 'Launch',
   kind_ongoing: 'Ongoing',
@@ -49,7 +45,6 @@ export default screenWords('Campaign', {
   language_label: 'Language',
   short_name_label: 'Link tag',
   plan_items_label: 'Plan items',
-  all_done: 'No open task remains.',
 
   // KPIs
   'kpi.live': 'Placements live',
@@ -100,6 +95,10 @@ export default screenWords('Campaign', {
   'act.finished': 'Campaign finished. Its results stay readable.',
   'act.discard': 'Discard',
   'act.discarded': 'Campaign discarded. Open tasks are cancelled.',
+  'act.discarded_with_placements': {
+    one: 'Campaign discarded. Open tasks are cancelled. {count} placement stays readable.',
+    other: 'Campaign discarded. Open tasks are cancelled. {count} placements stay readable.',
+  },
   'act.discard_revision': 'Discard campaign',
   'act.save': 'Save campaign',
   'act.create': 'Create campaign',
@@ -179,7 +178,6 @@ export default screenWords('Campaign', {
     one: '{count} reported change awaits review.',
     other: '{count} reported changes await review.',
   },
-  'venue.standing_title': 'Standing approval',
 
   // Tasks
   'task.title': 'Tasks',
@@ -259,16 +257,29 @@ export default screenWords('Campaign', {
     one: '{count} earlier revision is on the Revisions page.',
     other: '{count} earlier revisions are on the Revisions page.',
   },
-  'rev.confidence.fact': 'Fact',
-  'rev.confidence.measured': 'Measured',
-  'rev.confidence.likely': 'Likely',
-  'rev.confidence.possible': 'Possible',
-  'rev.confidence.too_few_to_tell': 'Too few to tell',
+  'rev.rung.fact': 'Fact',
+  'rev.rung.counted': 'Counted',
+  'rev.rung.direction': 'Direction',
+  'rev.rung.holds': 'Holds',
+  'rev.rung_note.possible': 'one source',
+  'rev.rung_note.too_few_to_tell': 'too few to tell',
+  'rev.show_more': 'Show more revisions',
+  'rev.showing': {
+    one: 'Showing {count} revision',
+    other: 'Showing {count} revisions',
+  },
 
   // Who works on it
   'work.title': 'Who works on it',
   'work.show': 'Show work',
-  'work.none': 'No agent run has worked on this campaign yet.',
+  'work.none': 'No recent agent run was found for this product.',
+  'work.product_wide_note':
+    'Recent runs cover the whole product (run history is not filtered by campaign yet).',
+  'work.show_more': 'Show more runs',
+  'work.showing': {
+    one: 'Showing {count} run',
+    other: 'Showing {count} runs',
+  },
   'work.spent': 'Model calls for this campaign',
   'work.spent_of': '{spent} of {budget}',
   'work.runs': {
@@ -282,17 +293,12 @@ export default screenWords('Campaign', {
   'cal.title': 'The next four weeks',
   'cal.open': 'Calendar',
   'cal.note': '{from} to {to}',
-  'cal.week': 'Week',
   'cal.today': 'Today',
   'cal.empty': 'Nothing is scheduled on these four weeks yet.',
   'cal.leaving': 'Leaves {time}',
   'cal.gate': 'Gate: {says}',
-  'cal.reading': '28-day reading ({state})',
-  'cal.change': 'Dated change: {title}',
-  'cal.more': {
-    one: '+{count} more',
-    other: '+{count} more',
-  },
+  'cal.reading': '28-day reading for this product ({state})',
+  'cal.change': 'Dated change for this surface: {title}',
   'cal.foot': 'Dates follow each venue’s pacing rules and open gates.',
 
   // Results
@@ -325,4 +331,9 @@ export default screenWords('Campaign', {
   'res.links_why_withheld': 'withheld',
   'res.links_least': 'at least {value}',
   'res.links_retired': 'retired',
+  'res.links_show_more': 'Show more links',
+  'res.links_showing': {
+    one: 'Showing {count} link',
+    other: 'Showing {count} links',
+  },
 });

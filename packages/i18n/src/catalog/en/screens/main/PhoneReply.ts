@@ -2,7 +2,6 @@
 import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('PhoneReply', {
-  back: 'Back to the inbox',
   'title.default': 'Reply',
   'title.person': '{name}',
   'meta.lead': '{name} · {stage}',
@@ -21,11 +20,12 @@ export default screenWords('PhoneReply', {
   'message.none': 'No messages in this thread yet.',
 
   // Kind & sorting
-  'kind.title': 'How it was sorted',
   'kind.none': 'Not sorted yet. Name its kind before answering.',
   'kind.header_rule': 'Sorted by header as {kind}.',
   'kind.person': '{name} set this as {kind}.',
+  'kind.person_unknown': 'A team member set this as {kind}.',
   'kind.model': 'Sorted as {kind} ({share}).',
+  'kind.model_no_confidence': 'Sorted as {kind}.',
   'kind.change': 'Correct the kind',
   'kind.done': 'Kind set to {kind}.',
   'kind.warns': 'Flagged as a complaint or hostile message. Its answer always waits for a person.',
@@ -54,7 +54,6 @@ export default screenWords('PhoneReply', {
   'answer.title': 'Suggested answer',
   'answer.checks': '{passed} of {of} checks',
   'answer.checking': 'Checking',
-  'answer.flagged': 'Failed check: {check}',
   'answer.no_reading': 'Name the kind of this reply before drafting an answer.',
   'answer.drafting': 'An answer is being drafted. You can also write it yourself.',
   'answer.none': 'No answer is drafted yet.',
@@ -72,7 +71,6 @@ export default screenWords('PhoneReply', {
   'answer.paused': 'Outbound work is paused. An approved answer waits until it resumes.',
 
   // Edit form
-  'edit.title': 'Edit the answer',
   'edit.label': 'Your answer',
   'edit.hint': { one: '{count} word', other: '{count} words' },
   'edit.save': 'Save answer',
@@ -86,6 +84,8 @@ export default screenWords('PhoneReply', {
   'send.label': 'Approve and send',
   'send.leaves_from': 'Leaves from {address} after your phone’s own unlock.',
   'send.not_ready': 'The answer must pass its checks before it can be sent.',
+  'send.loading_approval': 'Loading the approval request…',
+  'send.approval_unavailable': 'The approval request could not be loaded yet. Retry to send.',
   'send.dnc': 'Do not contact is set for this address.',
   'send.sheet_title': 'Approve and send',
   'send.sheet_lead': 'Check the text and fingerprint before sending.',

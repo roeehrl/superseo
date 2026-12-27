@@ -55,7 +55,7 @@ export interface OpenNotice {
  */
 export async function openNotices(
   ctx: ReadContext,
-  recordKind: 'standing_approval',
+  recordKind: 'approval' | 'standing_approval',
   ids: readonly string[],
 ): Promise<ReadonlyMap<string, OpenNotice>> {
   if (ids.length === 0) return new Map();

@@ -1,12 +1,22 @@
 /** Live view frame card (never exposed to agent anchors), plus read/act/handoff controls. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { useBrowserLive } from '@superseo/screens/live';
+import { usePerson } from '@superseo/screens/session';
 import { Button, Card, Col, Empty, Field, Input, Modal, Note, Row, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { Image } from 'react-native';
 import { isLiveState, reasonOptions, reasonWords, type SessionFull, sessionRefresh } from './shared.ts';
 
-const { useRead, useAct, useForm } = screenHooks('BrowserSession');
+const { useRead, useReadPages, useAct, useForm } = screenHooks('BrowserSession');
+
+function isHttpUrl(value: string): boolean {
+  const trimmed = value.trim();
+  if (trimmed === '' || !URL.canParse(trimmed)) return false;
+  const { protocol } = new URL(trimmed);
+  return protocol === 'https:' || protocol === 'http:';
+}
 
 function HandBackModal({
   handoffId,
@@ -81,12 +91,19 @@ function AssignModal({ handoffId, onClose }: { handoffId: string; onClose: () =>
   const { t } = useWords();
   const { words } = useEngine();
   useHold('dialog', true);
+  const members = useReadPages(
+    'member.list',
+    { include_removed: false, limit: 100 },
+    { events: [], idOf: (row) => row.membership_id },
+  );
+  useEveryPage(members);
   const form = useForm('browser.handoff_assign', {
     initial: { handoff_id: handoffId, membership_id: '' },
     refresh: sessionRefresh,
     onDone: onClose,
   });
   const member = form.field('membership_id');
+  const options = members.items.map((one) => ({ value: one.membership_id, label: one.name }));
   return (
     <Modal
       open
@@ -98,7 +115,13 @@ function AssignModal({ handoffId, onClose }: { handoffId: string; onClose: () =>
     >
       <Col gap={12}>
         <Field label={t('browserSession.assign_member')} error={member.error}>
-          <Input value={member.value ?? ''} onChange={member.onChange} mono anchor="assign-member-id" />
+          <Select
+            options={options}
+            value={(member.value ?? '') === '' ? null : (member.value ?? null)}
+            onChange={member.onChange}
+            closeLabel={words('answer.close')}
+            anchor="assign-member-id"
+          />
         </Field>
         <ActButton
           form={form}
@@ -160,11 +183,34 @@ function OpenHandoffModal({ sessionId, onClose }: { sessionId: string; onClose: 
 
 export function LiveViewCard({ session }: { session: SessionFull }) {
   const { t, format } = useWords();
+  const person = usePerson();
   const live = isLiveState(session.state);
+  const handoff = session.handoff;
+  const isOpenHandoff = session.state === 'handoff' && handoff !== null && handoff.state === 'open';
+  const isTaken = session.state === 'handoff' && handoff !== null && handoff.state === 'taken';
+  const myMembershipId = person.organizations.find((o) => o.org_id === person.org_id)?.membership_id ?? null;
+  const takenByMe = isTaken && myMembershipId !== null && handoff.taken_by?.id === myMembershipId;
+  const takenByOther = isTaken && !takenByMe;
+  const runnerOffline = session.place === 'runner' && session.runner?.offline_since != null;
+  const platformStopped = session.waits_for === 'switch';
+  const asksWhetherSent = session.asks_whether_sent === true;
+
+  // Match server refusal guards in recordings.ts: frame_get only succeeds for running or untaken hand-off with an online runner.
+  const canReadFrame =
+    !runnerOffline &&
+    !platformStopped &&
+    (session.state === 'running' || (session.state === 'handoff' && !isTaken));
+
+  const liveView = useBrowserLive(session.id, {
+    enabled: live && !runnerOffline && !platformStopped && !takenByOther && session.state !== 'queued',
+    mode: 'watch',
+  });
   const frameRead = useRead(
     'browser.frame_get',
-    live && session.state !== 'queued' ? { session_id: session.id } : null,
-    { events: ['session.*', 'handoff.*', 'browser.code_entered'] },
+    canReadFrame && liveView.frame === null ? { session_id: session.id } : null,
+    {
+      events: ['session.*', 'handoff.*', 'browser.code_entered'],
+    },
   );
   const take = useAct('browser.handoff_take', { refresh: sessionRefresh });
   const returnAct = useAct('browser.handoff_return', { refresh: sessionRefresh });
@@ -172,13 +218,12 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
   const [showAssign, setShowAssign] = useState(false);
   const [showOpenHandoff, setShowOpenHandoff] = useState(false);
 
-  const handoff = session.handoff;
-  const isOpenHandoff = session.state === 'handoff' && handoff !== null && handoff.state === 'open';
-  const isTaken = session.state === 'handoff' && handoff !== null && handoff.state === 'taken';
-  const asksWhetherSent = session.asks_whether_sent === true;
+  // Hold agents back while the current person holds the keyboard (18b section 3.3).
+  useHold('session', takenByMe);
 
-  // Hold agents back while the person holds the keyboard (18b section 3.3).
-  useHold('session', isTaken);
+  const frameRefused =
+    frameRead.state === 'refused' &&
+    (frameRead.refusal.reason === 'state' || frameRead.refusal.reason === 'not_found');
 
   return (
     <Card
@@ -188,13 +233,15 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
       actions={
         live && session.state !== 'queued' ? (
           <Row wrap gap={8}>
-            <Button
-              label={t('browserSession.refresh_frame')}
-              size="small"
-              icon="refresh"
-              anchor="refresh-frame"
-              onPress={() => frameRead.retry()}
-            />
+            {canReadFrame ? (
+              <Button
+                label={t('browserSession.refresh_frame')}
+                size="small"
+                icon="refresh"
+                anchor="refresh-frame"
+                onPress={() => frameRead.retry()}
+              />
+            ) : null}
             {isOpenHandoff && handoff !== null ? (
               <ActButton
                 act={take}
@@ -207,7 +254,7 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
                 anchor="take-over"
               />
             ) : null}
-            {isTaken && handoff !== null ? (
+            {takenByMe && handoff !== null ? (
               asksWhetherSent ? (
                 <Button
                   label={t('browserSession.hand_back')}
@@ -242,10 +289,45 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
         />
         {!live ? (
           <Empty icon="eye">{t('browserSession.live.finished')}</Empty>
-        ) : session.runner?.offline_since != null && session.place === 'runner' ? (
+        ) : runnerOffline ? (
           <Note state="watch" title={t('browserSession.live.runner_off')} />
-        ) : session.waits_for === 'switch' ? (
+        ) : platformStopped ? (
           <Note state="foul" title={t('browserSession.live.platform_stopped')} />
+        ) : takenByOther ? (
+          <Note state="magenta" title={t('browserSession.live.other_person')} />
+        ) : liveView.frame !== null ? (
+          <Col gap={8}>
+            <Image
+              source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
+              accessibilityLabel={t('browserSession.live.frame_alt', { url: liveView.frame.url })}
+              resizeMode="contain"
+              style={{ width: '100%', height: 360 }}
+            />
+            <Text size="tiny" tone="faint">
+              {t('browserSession.live.frame_meta', {
+                url: liveView.frame.url,
+                at: format.time(liveView.frame.at),
+                width: format.number(liveView.frame.width),
+                height: format.number(liveView.frame.height),
+              })}
+            </Text>
+          </Col>
+        ) : liveView.blankWhy === 'person_types' ? (
+          <Note state="magenta" title={t('browserSession.live.other_person')} />
+        ) : liveView.blankWhy === 'away' ? (
+          <Note state="watch" title={t('browserSession.live.runner_off')} />
+        ) : liveView.blankWhy === 'secret' ? (
+          <Note state="watch" title={t('browserSession.live.unavailable')} />
+        ) : !canReadFrame ? (
+          <Text size="small" tone="dim">
+            {t(
+              session.state === 'starting' || session.state === 'queued' || session.state === 'closing'
+                ? 'browserSession.live.loading'
+                : 'browserSession.live.unavailable',
+            )}
+          </Text>
+        ) : frameRefused ? (
+          <Note state="watch" title={t('browserSession.live.unavailable')} />
         ) : (
           <Reading read={frameRead}>
             {(frame) => (
@@ -310,14 +392,25 @@ export function LiveViewCard({ session }: { session: SessionFull }) {
 
 export function SessionControlsCard({ session }: { session: SessionFull }) {
   const { t } = useWords();
+  const initialAddress = session.allow_list[0] ? `https://${session.allow_list[0]}` : '';
   const [readUrl, setReadUrl] = useState('');
-  const [actAddress, setActAddress] = useState(
-    session.allow_list[0] ? `https://${session.allow_list[0]}` : '',
-  );
+  const [actAddress, setActAddress] = useState(initialAddress);
   const [fieldName, setFieldName] = useState('');
   const [fieldValue, setFieldValue] = useState('');
   const [control, setControl] = useState('');
   const [note, setNote] = useState('');
+
+  const isDirty =
+    readUrl !== '' ||
+    actAddress !== initialAddress ||
+    fieldName !== '' ||
+    fieldValue !== '' ||
+    control !== '' ||
+    note !== '';
+  useHold('dirty', isDirty);
+
+  const readUrlInvalid = readUrl.trim() !== '' && !isHttpUrl(readUrl);
+  const actAddressInvalid = actAddress.trim() !== '' && !isHttpUrl(actAddress);
 
   const readAct = useAct('browser.read', { refresh: sessionRefresh });
   const doAct = useAct('browser.act', { refresh: sessionRefresh });
@@ -331,7 +424,10 @@ export function SessionControlsCard({ session }: { session: SessionFull }) {
       <Stack gap={16}>
         <Col gap={8}>
           <Text weight={600}>{t('browserSession.controls.read_title')}</Text>
-          <Field label={t('browserSession.controls.read_url')}>
+          <Field
+            label={t('browserSession.controls.read_url')}
+            error={readUrlInvalid ? t('browserSession.controls.url_invalid') : undefined}
+          >
             <Input value={readUrl} onChange={setReadUrl} type="url" mono anchor="read-url" />
           </Field>
           <ActButton
@@ -351,6 +447,7 @@ export function SessionControlsCard({ session }: { session: SessionFull }) {
             }
             size="small"
             anchor="read-submit"
+            disabled={readUrlInvalid}
           />
           {readDone?.is_cut ? (
             <Text size="tiny" tone="watch">
@@ -360,7 +457,10 @@ export function SessionControlsCard({ session }: { session: SessionFull }) {
         </Col>
         <Col gap={8}>
           <Text weight={600}>{t('browserSession.controls.act_title')}</Text>
-          <Field label={t('browserSession.controls.act_address')}>
+          <Field
+            label={t('browserSession.controls.act_address')}
+            error={actAddressInvalid ? t('browserSession.controls.url_invalid') : undefined}
+          >
             <Input value={actAddress} onChange={setActAddress} type="url" mono anchor="act-address" />
           </Field>
           <Field label={t('browserSession.controls.act_field_name')}>
@@ -394,7 +494,7 @@ export function SessionControlsCard({ session }: { session: SessionFull }) {
             kind="danger"
             size="small"
             anchor="act-submit"
-            disabled={actAddress.trim() === ''}
+            disabled={actAddress.trim() === '' || actAddressInvalid}
           />
         </Col>
       </Stack>

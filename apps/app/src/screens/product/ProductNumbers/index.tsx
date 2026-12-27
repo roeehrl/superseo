@@ -1,6 +1,7 @@
 /** Numbers of one product: `/p/:product/numbers`. Chapter 18a section 9.6. */
 import { gapWord, windowWord, withheldWord } from '@superseo/i18n';
-import { Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { SourceMark } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -26,10 +27,10 @@ import { Chart, Spark } from '@superseo/ui/charts';
 import { useState } from 'react';
 import { OfProduct } from '../ProductOverview/parts/shared.tsx';
 import { AddMarkModal, CollectorsCard, GapsCard, PaidCollectModal } from './parts/aside.tsx';
-import { KeywordsCard, LinkStatsCard } from './parts/breakdowns.tsx';
+import { KeywordsCard, LinkStatsCard, StoresCard } from './parts/breakdowns.tsx';
 import { askedWindow, funnels, stepLabelKeys } from './parts/helpers.ts';
 
-const { useRead, useParams, useGo, useAct } = screenHooks('ProductNumbers');
+const { useRead, useReadPages, useParams, useGo, useAct } = screenHooks('ProductNumbers');
 
 const windows = ['28d', 'prev', '6w'] as const;
 
@@ -64,21 +65,22 @@ function OneProductNumbers({ product }: { product: Product }) {
     { product_id: product.id, limit: 50 },
     { events: ['metric_source.*'] },
   );
-  const keywordsRead = useRead(
+  const keywordsRead = useReadPages(
     'store.keyword_list',
     { product_id: product.id, limit: 25 },
     { events: ['run.*'] },
   );
-  const linksRead = useRead(
+  const linksRead = useReadPages(
     'link.stats',
     { product_id: product.id, window: apiWindow, limit: 25 },
-    { events: ['placement.*'] },
+    { events: ['placement.*'], idOf: ({ link }) => link.id },
   );
-  const sourcesRead = useRead(
+  const sourcesRead = useReadPages(
     'metric.source_list',
     { product_id: product.id, limit: 50 },
     { events: ['metric_source.*', 'connection.*', 'run.*'] },
   );
+  useEveryPage(sourcesRead);
   const runsRead = useRead(
     'metric.runs',
     { product_id: product.id, limit: 20 },
@@ -103,20 +105,36 @@ function OneProductNumbers({ product }: { product: Product }) {
     data === null
       ? []
       : steps.map((step, index) => {
+          const anchor = `figure-${step.primaryMetric}`;
+          const label = t('productNumbers.funnel.step', {
+            n: index + 1,
+            name: t(stepLabelKeys[step.key]),
+          });
+          if (step.unmeasured) {
+            return {
+              key: step.key,
+              anchor,
+              label,
+              value: '',
+              gap: gapWord(locale, 'not_reported'),
+              source: (
+                <Text size="small" tone="dim">
+                  {t('productNumbers.funnel.unmeasured')}
+                </Text>
+              ),
+            };
+          }
           const matched = data.items.filter(
             (one) => step.metrics.includes(one.metric) && Object.keys(one.dimensions).length === 0,
           );
           const known = matched.filter((one) => one.value !== null);
           const first = matched[0];
-          const anchor = `figure-${step.primaryMetric}`;
-          if (known.length === 0) {
+          const isAnyRate = matched.some((one) => one.unit === 'share' || one.unit === 'rate');
+          if (known.length === 0 || (matched.length > 1 && (isAnyRate || known.length !== matched.length))) {
             return {
               key: step.key,
               anchor,
-              label: t('productNumbers.funnel.step', {
-                n: index + 1,
-                name: t(stepLabelKeys[step.key]),
-              }),
+              label,
               value: '',
               gap:
                 first?.state === 'withheld'
@@ -148,36 +166,71 @@ function OneProductNumbers({ product }: { product: Product }) {
           const total = known.reduce((sum, one) => sum + (one.value ?? 0), 0);
           const only = known.length === 1 ? known[0] : undefined;
           const series = only?.series ?? [];
-          const diff =
-            only?.difference ??
-            (known.every((one) => one.previous !== null)
-              ? total - known.reduce((sum, one) => sum + (one.previous ?? 0), 0)
-              : null);
+          const previousTotal =
+            only !== undefined
+              ? only.previous
+              : known.every((one) => one.previous !== null)
+                ? known.reduce((sum, one) => sum + (one.previous ?? 0), 0)
+                : null;
+          const diff = only?.difference ?? (previousTotal === null ? null : total - previousTotal);
           const isRate = only?.unit === 'share' || only?.unit === 'rate';
+          const smallRate = isRate && only?.base !== null && only?.base !== undefined && only.base < 100;
+          const smallCount = !isRate && (total < 30 || (previousTotal !== null && previousTotal < 30));
+          const signed = (n: number) =>
+            format.number(n, { signDisplay: 'exceptZero', maximumFractionDigits: 1 });
+          const shownValue = smallRate
+            ? t('productNumbers.funnel.of', {
+                count: only?.count ?? Math.round(total * (only?.base ?? 0)),
+                base: format.number(only?.base ?? 0),
+              })
+            : isRate
+              ? format.percent(total, 0)
+              : format.number(total);
+          const prevSmallRate =
+            isRate &&
+            only?.previous_base !== null &&
+            only?.previous_base !== undefined &&
+            only.previous_base < 100;
+          const shownPrev =
+            previousTotal === null
+              ? null
+              : prevSmallRate
+                ? t('productNumbers.funnel.of', {
+                    count: only?.previous_count ?? Math.round(previousTotal * (only?.previous_base ?? 0)),
+                    base: format.number(only?.previous_base ?? 0),
+                  })
+                : isRate
+                  ? format.percent(previousTotal, 0)
+                  : format.number(previousTotal);
+          const deltaText =
+            diff === null || smallRate
+              ? null
+              : isRate
+                ? t('productNumbers.funnel.points', { points: signed(diff * 100) })
+                : !smallCount && only?.percent_change !== null && only?.percent_change !== undefined
+                  ? format.number(only.percent_change, {
+                      style: 'percent',
+                      maximumFractionDigits: 0,
+                      signDisplay: 'exceptZero',
+                    })
+                  : signed(diff);
           return {
             key: step.key,
             anchor,
-            label: t('productNumbers.funnel.step', {
-              n: index + 1,
-              name: t(stepLabelKeys[step.key]),
-            }),
-            value: isRate ? format.percent(total, 0) : format.number(total),
+            label,
+            value: shownValue,
             drawing: (
               <Row wrap gap={8}>
                 {series.length < 2 ? null : <Spark values={series.map(({ value }) => value)} />}
-                {diff === null ? null : (
+                {deltaText === null ? null : (
                   <Delta good={only?.change === 'up' ? true : only?.change === 'down' ? false : null}>
-                    {only?.percent_change !== null && only?.percent_change !== undefined
-                      ? format.number(only.percent_change, {
-                          style: 'percent',
-                          maximumFractionDigits: 0,
-                          signDisplay: 'exceptZero',
-                        })
-                      : format.number(diff, {
-                          signDisplay: 'exceptZero',
-                          maximumFractionDigits: 1,
-                        })}
+                    {deltaText}
                   </Delta>
+                )}
+                {shownPrev === null ? null : (
+                  <Text size="tiny" tone="faint">
+                    {t('productNumbers.funnel.was', { value: shownPrev })}
+                  </Text>
                 )}
               </Row>
             ),
@@ -191,13 +244,11 @@ function OneProductNumbers({ product }: { product: Product }) {
         });
 
   const mainSeriesItem = data?.items.find((one) => one.series !== null && one.series.length > 0) ?? null;
-  const chartValues = (mainSeriesItem?.series ?? [])
-    .filter((pt) => pt.value !== null)
-    .map((pt) => ({
-      x: Date.parse(`${pt.day}T00:00:00.000Z`),
-      y: pt.value,
-      hollow: pt.is_provisional,
-    }));
+  const chartValues = (mainSeriesItem?.series ?? []).map((pt) => ({
+    x: Date.parse(`${pt.day}T00:00:00.000Z`),
+    y: pt.withheld ? null : pt.value,
+    hollow: pt.is_provisional,
+  }));
 
   const marks =
     annotations.state === 'ready'
@@ -251,17 +302,12 @@ function OneProductNumbers({ product }: { product: Product }) {
           href={go.to('NumberLineage', { product: product.key, window })}
           anchor="open-lineage"
         />
-        <Button
+        <ActButton
+          act={exporter}
+          input={{ product_id: product.id, format: 'csv', window: apiWindow }}
           label={t('productNumbers.export')}
           icon="download"
-          busy={exporter.isBusy}
-          disabled={exporter.whyNot !== null}
-          reason={exporter.whyNot ?? undefined}
-          call={{
-            operation: 'metric.export',
-            input: { product_id: product.id, format: 'csv', window: apiWindow },
-          }}
-          onPress={() => void exporter.act({ product_id: product.id, format: 'csv', window: apiWindow })}
+          elsewhere
           anchor="export"
         />
         <Button
@@ -271,6 +317,8 @@ function OneProductNumbers({ product }: { product: Product }) {
           anchor="open-data"
         />
       </Row>
+
+      <ActAnswer act={exporter} label={t('productNumbers.export')} />
 
       <PageHead
         eyebrow={
@@ -293,6 +341,9 @@ function OneProductNumbers({ product }: { product: Product }) {
       <Reading read={query}>
         {(loaded) => (
           <Stack gap={24}>
+            {loaded.next_cursor === null ? null : (
+              <Note state="watch" title={t('productNumbers.links.not_read')} anchor="query-partial" />
+            )}
             <Kpis items={kpiItems} />
             <MainAside
               aside={
@@ -377,6 +428,7 @@ function OneProductNumbers({ product }: { product: Product }) {
                   />
                 </Card>
 
+                {type === 'store_app' ? <StoresCard items={loaded.items} /> : null}
                 <KeywordsCard keywordsRead={keywordsRead} />
                 <LinkStatsCard productKey={product.key} linksRead={linksRead} />
               </Stack>
@@ -395,7 +447,7 @@ function OneProductNumbers({ product }: { product: Product }) {
         open={paidOpen}
         onClose={() => setPaidOpen(false)}
         product={product}
-        sources={sourcesRead.state === 'ready' ? sourcesRead.data.items : []}
+        sources={sourcesRead.items}
         onDone={(msg) => setTold(msg)}
       />
     </Stack>

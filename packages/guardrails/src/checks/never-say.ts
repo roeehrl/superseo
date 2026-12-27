@@ -1,6 +1,6 @@
 /** Check 3: never say, and trademark rules. Chapter 23 section 5. */
 import type { Trademark } from '@superseo/api-contract/ops';
-import { type CheckInput, type NeverSayInput, ownNames, partsOf, type TextPart } from '../input.ts';
+import { type CheckInput, isPage, type NeverSayInput, ownNames, partsOf, type TextPart } from '../input.ts';
 import { dayWords, type Flag, finding, flag } from '../result.ts';
 import { anyWord, findFolded, findPhrase, fold, lettersLike } from '../text/fold.ts';
 import { linksOf, withoutLinks } from '../text/links.ts';
@@ -101,19 +101,56 @@ function entryFlags(entry: NeverSayInput, { field, text }: TextPart): Flag[] {
   return found.map((words) => flag('never_say_pattern', words, say('')));
 }
 
-/** A word that is an everyday word in lower case, such as "pad" beside Pad: no wrong spelling of the name. */
+/**
+ * A word that is an everyday word in lower case, such as "pad" beside Pad, or a multi-word mark written
+ * in all lower case ("app store", "app stores", "model context protocol"): no wrong spelling of the name.
+ * Single mixed-case or all-caps words ("github", "iphone", "vst") stay wrong spellings.
+ */
 const isEverydayForm = (words: string, spelling: string): boolean =>
-  words === words.toLowerCase() && /^\p{Lu}\p{Ll}+$/u.test(spelling);
+  words === words.toLowerCase() &&
+  (/^\p{Lu}\p{Ll}+$/u.test(spelling) || (spelling.trim().split(/\s+/).length > 1 && /\s/.test(words.trim())));
+
+/** Whether a match for a multi-word mark spans punctuation that separates two phrases. */
+const spansPunctuation = (words: string, mark: string): boolean =>
+  /\s/.test(mark.trim()) && /[,.;:!?()[\]{}/\\—–]|\n\s*\n/.test(words);
+
+/** Matches for a trademark, ignoring multi-word matches that cross punctuation. */
+const findMark = (text: string, mark: string) =>
+  findPhrase(text, mark).filter(({ words }) => !spansPunctuation(words, mark));
+
+const blank = (words: string): string => ' '.repeat(words.length);
 
 /** Mail addresses, handles and tags, whose letters are not chosen by whoever writes the text. */
 const withoutHandles = (text: string): string =>
   text
-    .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, (words) => ' '.repeat(words.length))
-    .replace(/(?<![\p{L}\p{N}])[@#][\p{L}\p{N}_][\p{L}\p{N}_.-]*/gu, (words) => ' '.repeat(words.length));
+    .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu, blank)
+    .replace(/(?<![\p{L}\p{N}])[@#][\p{L}\p{N}_][\p{L}\p{N}_.-]*/gu, blank);
+
+/**
+ * Code blocks, inline code, HTML comments and tags (with their attributes), links, handles, file paths,
+ * and code identifiers, whose spelling is fixed outside prose.
+ */
+const withoutNonProse = (text: string): string =>
+  withoutLinks(
+    withoutHandles(
+      text
+        .replace(/(`{3,}|~{3,})(?![`~])[^\n]*\n(?:[\s\S]*?\n)?[ \t]*\1[`~]*[ \t]*\r?(?=\n|$)/g, blank)
+        .replace(/(`{3,}|~{3,})(?![`~])[^\n]*\n[\s\S]*$/g, blank)
+        .replace(/(`+)(?!`)(?:(?!\1)[^\n])*\1/g, blank)
+        .replace(/<!--[\s\S]*?(?:-->|$)/g, blank)
+        .replace(/<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\s+(?:"[^"]*"|'[^']*'|[^>"'])*)?>/g, blank),
+    ),
+  )
+    .replace(
+      /(?<![\p{L}\p{N}_./-])(?:\.{0,2}\/)?(?:[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\/)+(?:[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*)?/gu,
+      blank,
+    )
+    .replace(/(?<![\p{L}\p{N}_])[\p{L}\p{N}]+(?:_[\p{L}\p{N}]+)+(?![\p{L}\p{N}_])/gu, blank)
+    .replace(/(?<![\p{L}\p{N}_.])[\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)+(?![\p{L}\p{N}_.])/gu, blank);
 
 /** Every place where the mark stands and is not written as its owner writes it. */
 function misspelled(text: string, spelling: string, mark: string): string[] {
-  return findPhrase(withoutLinks(withoutHandles(text)), mark)
+  return findMark(withoutNonProse(text), mark)
     .map(({ words }) => words.replace(/['’]s?$/, ''))
     .filter((words) => {
       const isWithEnding = words.startsWith(spelling) && /^\p{Ll}*$/u.test(words.slice(spelling.length));
@@ -148,21 +185,21 @@ export function isPlace(input: Pick<CheckInput, 'surface' | 'venue'>, field: str
   return words.every((word) => here.has(word) || here.has(word.replace(/s$/, '')));
 }
 
-function trademarkFlags(input: CheckInput, part: TextPart): Flag[] {
+function trademarkFlags(input: CheckInput, part: TextPart, nonPageFiles: ReadonlySet<string>): Flag[] {
   const flags: Flag[] = [];
   const marks: Trademark[] = [
     ...input.trademarks,
     ...input.names.own.map((spelling) => ({ mark: spelling, spelling, not_in: [] })),
   ];
   for (const { mark, spelling, not_in } of marks) {
-    // The keyword field of a store is written in small letters by everyone.
-    if (part.field !== 'keywords') {
+    // The keyword field of a store is written in small letters by everyone; non-page files are not prose.
+    if (part.field !== 'keywords' && !nonPageFiles.has(part.field)) {
       for (const words of misspelled(part.text, spelling, mark))
         flags.push(flag('trademark_spelling', words, `Written "${spelling}", as its owner writes it.`));
     }
     const forbidden = not_in.find((place) => isPlace(input, part.field, place));
     if (forbidden === undefined) continue;
-    for (const { words } of findPhrase(part.text, mark))
+    for (const { words } of findMark(part.text, mark))
       if (!isEverydayForm(words, spelling) || part.field === 'keywords')
         flags.push(flag('trademark_forbidden_here', words, `${spelling} may not be used in ${forbidden}.`));
   }
@@ -171,7 +208,7 @@ function trademarkFlags(input: CheckInput, part: TextPart): Flag[] {
     const own = ownNames(input).map(fold);
     for (const { mark, spelling, not_in } of input.trademarks) {
       if (own.includes(fold(spelling)) || not_in.some((place) => isPlace(input, part.field, place))) continue;
-      for (const { words } of findPhrase(part.text, mark))
+      for (const { words } of findMark(part.text, mark))
         flags.push(
           flag(
             'trademark_forbidden_here',
@@ -182,7 +219,7 @@ function trademarkFlags(input: CheckInput, part: TextPart): Flag[] {
     }
     for (const { name, aliases } of input.names.known.filter(({ is_ours }) => !is_ours))
       for (const one of [name, ...aliases])
-        for (const { words } of findPhrase(part.text, one))
+        for (const { words } of findMark(part.text, one))
           flags.push(
             flag(
               'trademark_forbidden_here',
@@ -243,9 +280,12 @@ function privateFactFlags(input: CheckInput): Flag[] {
 
 export function checkNeverSay(input: CheckInput) {
   const parts = partsOf(input);
+  const nonPageFiles = new Set(
+    (input.version.change_set ?? []).filter((file) => !isPage(file)).map((file) => file.path),
+  );
   const flags = parts.flatMap((part) => [
     ...input.never_say.flatMap((entry) => entryFlags(entry, part)),
-    ...trademarkFlags(input, part),
+    ...trademarkFlags(input, part, nonPageFiles),
     ...namedProductFlags(input, part),
     ...customerFlags(input, part),
   ]);

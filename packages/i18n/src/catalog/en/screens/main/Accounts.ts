@@ -3,13 +3,17 @@ import { screenWords } from '../../../../screen-files.ts';
 
 export default screenWords('Accounts', {
   'title.none': 'No accounts are added yet.',
+  'title.codes_and_waiting_one': {
+    one: 'One sign-in code went in by itself. One session waits for you.',
+    other: 'One sign-in code went in by itself. {count} sessions wait for you.',
+  },
   'title.codes_and_waiting': {
     one: '{codes} sign-in codes went in by themselves. One session waits for you.',
     other: '{codes} sign-in codes went in by themselves. {count} sessions wait for you.',
   },
   'title.codes_only': {
-    one: 'One sign-in code went in by itself in 28 days.',
-    other: '{count} sign-in codes went in by themselves in 28 days.',
+    one: 'One sign-in code went in by itself in 14 days.',
+    other: '{count} sign-in codes went in by themselves in 14 days.',
   },
   'title.waiting': {
     one: 'One browser session waits for you.',
@@ -34,8 +38,8 @@ export default screenWords('Accounts', {
   'kpi.accounts_about': 'Paused and limited ones count in the total',
   'kpi.sessions': 'Sessions needing you',
   'kpi.sessions_none': 'None waiting for a hand-off',
-  'kpi.codes': 'Codes entered (28d)',
-  'kpi.codes_about': 'Typed by the broker with nobody there',
+  'kpi.codes': 'Codes entered (14d)',
+  'kpi.codes_about': 'Typed by the broker in the last 14 days',
   'kpi.runners': 'Runners online',
   'kpi.runners_about': 'Cloud broker runs where allowed',
 
@@ -121,8 +125,8 @@ export default screenWords('Accounts', {
   'account.facts': 'Account details',
   'account.label': 'Label',
   'account.note': 'Note',
-  'account.owner': 'Owner ID',
-  'account.owner_hint': 'Leave empty for the organization.',
+  'account.owner': 'Owner',
+  'account.owner_hint': 'Choose a member, or Organization.',
   'account.runs_on': 'Where it runs',
   'account.save': 'Save changes',
   'account.saved': 'Changes saved.',
@@ -170,7 +174,6 @@ export default screenWords('Accounts', {
     one: '1 from mailbox rule',
     other: '{count} from mailbox rule',
   },
-  'account.codes_handoffs': 'Hand-offs to a person',
   'account.codes_none': 'No sign-in codes or hand-offs in the last 28 days.',
   'account.history': 'History',
   'account.history_empty': 'No history recorded yet.',
@@ -199,8 +202,38 @@ export default screenWords('Accounts', {
   'sessions.inspect_one': 'Details for {name}',
   'sessions.inspect_title': 'Session details',
   'sessions.waits_for': 'Waiting for {what}',
+  'sessions.waits.account': 'another session on this account',
+  'sessions.waits.runner': 'the runner',
+  'sessions.waits.cloud_slot': 'a cloud browser slot',
+  'sessions.waits.switch': 'platform sign-in to resume',
+  'sessions.waits.start_after': 'its scheduled start time',
   'sessions.runner_offline': 'In the cloud: runner offline since {at}',
   'sessions.needs_sign_in': 'Next session needs a fresh sign-in',
+
+  // Hand-off reason & action log labels
+  'handoff_reason.sign_in': 'Sign-in required',
+  'handoff_reason.sms_code': 'SMS code',
+  'handoff_reason.captcha': 'CAPTCHA',
+  'handoff_reason.device_approval': 'Device approval',
+  'handoff_reason.passkey': 'Passkey prompt',
+  'handoff_reason.code_without_source': 'Code needed (no source configured)',
+  'handoff_reason.code_refused': 'Code refused',
+  'action_what.open': 'Opened a page',
+  'action_what.look': 'Looked at the page',
+  'action_what.scroll': 'Scrolled',
+  'action_what.expand': 'Expanded an item',
+  'action_what.change_tab': 'Changed tab',
+  'action_what.type': 'Typed text',
+  'action_what.press': 'Pressed a control',
+  'action_what.vault_fill': 'A vault secret was filled in',
+  'action_what.code_from_authenticator': 'A code was entered from the authenticator',
+  'action_what.code_from_mailbox': 'A code was read from the mailbox by rule',
+  'action_what.handoff': 'Opened a hand-off',
+  'action_what.handed_back': 'Handed back to the Operator',
+  'action_what.person_worked': 'A person worked in the page',
+  'action_outcome.done': 'Done',
+  'action_outcome.blocked': 'Blocked',
+  'action_outcome.failed': 'Failed',
 
   // Recordings
   'recordings.title': 'Recordings',
@@ -249,6 +282,9 @@ export default screenWords('Accounts', {
   // Runners
   'runners.title': 'Runners',
   'runners.empty': 'No runner is enrolled yet.',
+  'runners.col.health': 'Health',
+  'runners.col.version': 'Version',
+  'runners.col.last_seen': 'Last seen',
   'runners.version': 'Version {version}',
   'runners.seen': 'Last seen {at}',
   'runners.never_seen': 'Not seen yet',
@@ -310,6 +346,14 @@ export default screenWords('Accounts', {
   'vault.field.secret_hint': 'Write-only. Cleared as soon as it is sent and never shown again.',
   'vault.key_missing': 'No sealing key is available for this place right now.',
   'vault.key_loading': 'Loading sealing key…',
+  'vault.key_error': 'Could not load the sealing key for this place.',
+  'vault.no_org': 'No active organization is selected. Sign in again to store a secret.',
+  'vault.origin_invalid':
+    'Enter a pure http or https origin with no path, such as https://accounts.google.com.',
+  'vault.place_runner_only': 'This account runs on a runner only, so secrets cannot be stored in the cloud.',
+  'vault.place_runner_off': 'This runner is off. Turn it on before storing a secret there.',
+  'vault.place_runner_off_label': '{name} (off)',
+  'vault.place_none': 'No online runner is available for this runner-only account.',
   'vault.submit': 'Seal and store',
   'vault.stored': 'The secret was sealed and stored.',
   'vault.incomplete': 'Complete every field before storing.',
@@ -326,6 +370,9 @@ export default screenWords('Accounts', {
 
   // Sign-in codes section
   'codes.empty': 'No broker-entered sign-in codes in the event log yet.',
+  'codes.missed':
+    'Events older than 14 days have aged out. The 14-day total cannot be read from this cursor.',
+  'codes.more': 'Showing the first {count} events in the log. More events follow.',
   'codes.entered': 'A sign-in code was entered',
   'codes.by_account': 'Per account',
   'codes.source_label': 'Source: {source}',

@@ -21,6 +21,7 @@ import { usePlace } from '../define/place.tsx';
 import { PaletteProvider } from '../palette/context.tsx';
 import { usePreferences, useSession } from '../session/use-session.ts';
 import { type MenuCounts, useAdminCounts, useMainCounts } from './counts.ts';
+import { KillLine } from './kill-line.tsx';
 import { relatedOf } from './menu.ts';
 import { createPageFrame, PageFrameProvider, usePageBare } from './page-frame.tsx';
 import { PauseLine } from './pause-line.tsx';
@@ -141,7 +142,7 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
           />
           <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
             <TopBar screen={screen} product={product} />
-            {app.server === 'main' ? <PauseLine product={product} /> : null}
+            {app.server === 'main' ? <PauseLine product={product} /> : <KillLine />}
             <View ref={main} role="main" tabIndex={-1} style={{ flex: 1, minHeight: 0, outlineWidth: 0 }}>
               <OfPage>
                 <ScrolledPage page={path}>

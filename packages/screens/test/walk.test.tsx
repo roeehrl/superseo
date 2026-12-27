@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { usePlace } from '../src/define/place.tsx';
 import type { DataOf } from '../src/define/types.ts';
 import { ok } from '../src/testing/index.ts';
-import { stepsOfQueue, type Walk, WalkEnd } from '../src/walk/index.ts';
+import { stepsOfQueue, useWalk, type Walk, WalkEnd } from '../src/walk/index.ts';
 import { main, mainAnswers, pages } from './frames.tsx';
 
 const id = (kind: 'approval' | 'draft', key: string) => fixedId(kind, key);
@@ -135,5 +135,44 @@ describe('the end of a page', () => {
     expect(page.getByText(says)).not.toBeNull();
     expect(page.queryByTestId('walk-next')?.getAttribute('href') ?? null).toBe(next);
     if (next === null) expect(page.getByTestId('walk-back').getAttribute('href')).toBe('/today');
+  });
+
+  it('exposes previous from useWalk and remembers it after the current record leaves the list', async () => {
+    const [one, two] = listed.items;
+    if (one === undefined || two === undefined) throw new Error('Two requests');
+    const three = { ...two, id: id('approval', 'three') };
+    function PrevView() {
+      const { raw } = usePlace();
+      const now = useWalk('approvals', String(raw.approval));
+      return (
+        <>
+          <span data-testid="walk-prev">{now?.previous ?? 'none'}</span>
+          <span data-testid="walk-next-url">{now?.next ?? 'none'}</span>
+        </>
+      );
+    }
+    pages.ApprovalDetail = PrevView;
+    const first = await main.renderScreen('ApprovalDetail', {
+      framed: true,
+      params: { approval: one.id, walk: 'approvals' } as never,
+      answers: { ...mainAnswers, 'approval.list': ok({ ...listed, items: [one, two, three] }) },
+    });
+    expect(page.getByTestId('walk-prev').textContent).toBe('none');
+    expect(page.getByTestId('walk-next-url').textContent).toBe(`/approvals/${two.id}?walk=approvals`);
+    first.unmount();
+
+    pages.ApprovalDetail = PrevView;
+    const middle = await main.renderScreen('ApprovalDetail', {
+      framed: true,
+      params: { approval: two.id, walk: 'approvals' } as never,
+      answers: { ...mainAnswers, 'approval.list': ok({ ...listed, items: [one, two, three] }) },
+    });
+    expect(page.getByTestId('walk-prev').textContent).toBe(`/approvals/${one.id}?walk=approvals`);
+    expect(page.getByTestId('walk-next-url').textContent).toBe(`/approvals/${three.id}?walk=approvals`);
+
+    middle.api.answer({ 'approval.list': ok({ ...listed, items: [one, three] }) } as never);
+    await middle.event('approval.approved', { kind: 'approvals', id: two.id });
+    expect(page.getByTestId('walk-prev').textContent).toBe(`/approvals/${one.id}?walk=approvals`);
+    expect(page.getByTestId('walk-next-url').textContent).toBe(`/approvals/${three.id}?walk=approvals`);
   });
 });

@@ -414,6 +414,20 @@
             "schema": { "type": "string", "maxLength": 100 }
           },
           {
+            "name": "input",
+            "in": "query",
+            "required": false,
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "propertyNames": { "type": "string" },
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          {
             "name": "x-superseo-characters",
             "in": "header",
             "required": false,
@@ -501,6 +515,12 @@
                               "type": "object",
                               "propertyNames": { "type": "string" },
                               "additionalProperties": {}
+                            },
+                            "release_now": {
+                              "anyOf": [
+                                { "type": "string", "enum": ["confirm", "person"] },
+                                { "type": "null" }
+                              ]
                             }
                           },
                           "required": [

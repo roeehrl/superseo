@@ -163,3 +163,13 @@ describe('the audit row of an answer and of an end', () => {
     }
   });
 });
+
+test('mcp.operation_get handles input for by_state operations and omits release_now otherwise', async () => {
+  const plain = await app.as.viewer.ok('mcp.operation_get', { name: 'mcp.token_revoke' });
+  expect(plain.release_now).toBeUndefined();
+  const invalid = await app.as.viewer.ok('mcp.operation_get', {
+    name: 'browser.act',
+    input: { bad: true },
+  });
+  expect(invalid.release_now).toBeNull();
+});

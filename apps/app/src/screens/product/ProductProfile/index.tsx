@@ -5,7 +5,6 @@ import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Cols, MainAside, Note, PageHead, Stack, Text, useAnchorRegistry } from '@superseo/ui';
 import { useState } from 'react';
-import { Questions, type QuestionWords } from '../ProductOverview/parts/questions.tsx';
 import { OfProduct, separator, useTold } from '../ProductOverview/parts/shared.tsx';
 import { Audiences } from './parts/audiences.tsx';
 import { FactSheet } from './parts/facts.tsx';
@@ -14,30 +13,10 @@ import { Names } from './parts/names.tsx';
 import { NeverSayList } from './parts/never-say.tsx';
 import { Notes } from './parts/notes.tsx';
 import { TheProfile, Versions } from './parts/profile.tsx';
+import { Questions } from './parts/questions.tsx';
 import { Sources } from './parts/sources.tsx';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('ProductProfile');
-
-function useQuestionWords(): QuestionWords {
-  const { t } = useWords();
-  return {
-    title: t('productProfile.question.title'),
-    none: t('productProfile.question.none'),
-    answer: t('productProfile.question.answer'),
-    answerOne: (question) => t('productProfile.question.answer_one', { question }),
-    claim: (claim) => t('productProfile.question.claim', { claim }),
-    until: (at) => t('productProfile.question.until', { at }),
-    wentOn: t('productProfile.question.went_on'),
-    choices: t('productProfile.question.choices'),
-    own: t('productProfile.question.own'),
-    fact: t('productProfile.question.fact'),
-    factAbout: t('productProfile.question.fact_about'),
-    send: t('productProfile.question.send'),
-    needed: t('productProfile.question.needed'),
-    answered: t('productProfile.question.answered'),
-    answeredFact: t('productProfile.question.answered_fact'),
-  };
-}
 
 /** The version of the address, where it names one. Any other word opens the newest. */
 const versionOf = (text: string | null): number | null =>
@@ -50,7 +29,6 @@ function OneProduct({ product }: { product: Product }) {
   const [params, setParams] = useParams();
   const [isListed, setListed] = useState(false);
   const [told, tell] = useTold();
-  const words = useQuestionWords();
   const version = versionOf(params.version);
   const of = { product_id: product.id };
 
@@ -206,7 +184,6 @@ function OneProduct({ product }: { product: Product }) {
                   questions={open_questions}
                   answered={answered}
                   outside={newest.outside}
-                  words={words}
                   onDone={tell}
                 >
                   <Text size="small" tone="dim">

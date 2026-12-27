@@ -1,6 +1,7 @@
 /** Approver rule, backup person, request expiry, default wait link, standing & agent logins summary. Chapter 18b section 3.4. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { useEveryPage } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -42,6 +43,12 @@ const ruleWords = {
   },
 } as const satisfies Record<ApproverRule, { label: string; about: string }>;
 
+const loginLevelWords = {
+  read_only: 'settings.logins.level.read_only',
+  operate: 'settings.logins.level.operate',
+  administer: 'settings.logins.level.administer',
+} as const satisfies Record<DataOf<'main', 'mcp.login_list'>['items'][number]['level'], string>;
+
 export function ApproverRuleCard({
   settings,
   members,
@@ -53,6 +60,7 @@ export function ApproverRuleCard({
   const go = useGo();
   const [chosen, setChosen] = useState<ApproverRule | null>(null);
   const current = chosen ?? settings.approver_rule;
+  useHold('dirty', chosen !== null && chosen !== settings.approver_rule);
   const act = useAct('settings.approver_rule_set', {
     refresh: ['settings.get', 'member.list', 'standing.list'],
     onDone: () => setChosen(null),
@@ -160,6 +168,11 @@ export function RunningAloneCard({
     refresh: ['settings.get'],
     onDone: () => setExpiryTyped(null),
   });
+  useHold(
+    'dirty',
+    (backupChoice !== null && backupChoice !== currentBackup) ||
+      (expiryTyped !== null && expiryTyped !== String(settings.approval_expiry_days)),
+  );
 
   const backupOptions = [
     { value: '', label: t('settings.alone.backup.nobody') },
@@ -250,7 +263,8 @@ export function RunningAloneCard({
 export function AgentLoginsCard() {
   const { t } = useWords();
   const go = useGo();
-  const logins = useReadPages('mcp.login_list', { state: 'active', limit: 10 }, { events: ['login.*'] });
+  const logins = useReadPages('mcp.login_list', { state: 'active', limit: 200 }, { events: ['login.*'] });
+  const loginsAll = useEveryPage(logins);
   return (
     <Card
       level={2}
@@ -264,7 +278,9 @@ export function AgentLoginsCard() {
         {(items) => (
           <Stack gap={8}>
             <Text size="small" weight={600}>
-              {t('settings.logins.active', { count: items.length })}
+              {loginsAll
+                ? t('settings.logins.active', { count: items.length })
+                : t('settings.logins.loading')}
             </Text>
             {items.slice(0, 3).map((login) => (
               <Row key={login.id} justify="spread" wrap gap={8}>
@@ -273,10 +289,13 @@ export function AgentLoginsCard() {
                     {login.client.name}
                   </Text>
                   <Text size="tiny" tone="dim">
-                    {t('settings.logins.detail', { name: login.person.name, level: login.level })}
+                    {t('settings.logins.detail', {
+                      name: login.person.name,
+                      level: t(loginLevelWords[login.level]),
+                    })}
                   </Text>
                 </Col>
-                <Chip state="sea">{login.level}</Chip>
+                <Chip state="sea">{t(loginLevelWords[login.level])}</Chip>
               </Row>
             ))}
           </Stack>

@@ -5,7 +5,7 @@
  *
  *   export default collectNumbers({
  *     kind: 'collect.github_traffic',
- *     read: (run) => run.ask('repository.traffic', { repository: run.source.target }, trafficShape),
+ *     read: (run) => run.ask('repository_traffic', { repository: run.source.target }, trafficShape),
  *     points: (traffic, run) => [...],
  *   });
  *
@@ -35,6 +35,7 @@ import { type AnyJob, defineJob, GiveUpError, type Later, later } from '../defin
 import { contextFor } from '../operation-context.ts';
 import { annotate } from './marks.ts';
 import { type Point, writePoints } from './points.ts';
+import { repaired } from './repair.ts';
 
 const payloadSchema = z.object({
   org_id: z.uuid(),
@@ -80,6 +81,8 @@ export interface Collector<Answer> {
   points(answer: Answer, run: CollectorRun): readonly Point[];
   /** What the answer says beside the numbers. In the transaction that ends the run, after the values. */
   also?(call: PortCall<Trx>, answer: Answer, run: CollectorRun): Promise<void>;
+  /** True when the collector manages its own `measure.repair` tasks and the frame must not close them. */
+  readonly keeps_repair?: true;
 }
 
 /** The provider answered, and nothing can be made of it. */
@@ -220,18 +223,19 @@ function begin(ctx: JobContext, payload: Payload): Promise<Begun | null> {
     const values = { state: 'running', attempt: ctx.attempt, started_at: now } as const;
     let run: Run;
     if (open === undefined) {
-      // A try after a failed one is still what the same person asked for.
+      // Carry the requester over from the last failed run of this source, whatever the attempt number.
+      const last = await call.trx
+        .selectFrom('collector_runs')
+        .select(['state', 'requested_by', 'requested_via_login_id'])
+        .where('org_id', '=', call.orgId)
+        .where('metric_source_id', '=', source.id)
+        .orderBy('created_at', 'desc')
+        .limit(1)
+        .executeTakeFirst();
       const before =
-        ctx.attempt === 1
-          ? undefined
-          : await call.trx
-              .selectFrom('collector_runs')
-              .select(['requested_by', 'requested_via_login_id'])
-              .where('org_id', '=', call.orgId)
-              .where('metric_source_id', '=', source.id)
-              .orderBy('created_at', 'desc')
-              .limit(1)
-              .executeTakeFirst();
+        last?.state === 'failed'
+          ? { requested_by: last.requested_by, requested_via_login_id: last.requested_via_login_id }
+          : undefined;
       run = await call.trx
         .insertInto('collector_runs')
         .values({
@@ -275,7 +279,9 @@ async function joinRaw(files: FileStore, runKey: string, keys: readonly string[]
     body: Buffer.from(JSON.stringify(index)),
     content_type: 'application/json',
   });
-  for (const key of keys) await files.remove(key);
+  for (const key of keys) {
+    if (key !== runKey) await files.remove(key);
+  }
   return runKey;
 }
 
@@ -317,9 +323,9 @@ export function collectNumbers<Answer>(definition: Collector<Answer>): AnyJob {
     const { source, connection } = begun;
     const zone = zoneOf(source);
     const today = localTime(ctx.now, zone).date;
-    const rawKeys: string[] = [];
-    let bytes = 0;
-    let cost = 0;
+    const rawKeys: string[] = begun.run.raw_file_key === null ? [] : [begun.run.raw_file_key];
+    let bytes = Number(begun.run.raw_file_bytes ?? 0);
+    let cost = Number(begun.run.cost_micros ?? 0);
     const keep: CollectorRun['keep'] = (raw) => {
       rawKeys.push(raw.key);
       bytes += raw.bytes;
@@ -402,13 +408,23 @@ export function collectNumbers<Answer>(definition: Collector<Answer>): AnyJob {
             to: 'ok',
             set: { state_reason: null },
           });
+          if (!definition.keeps_repair) await repaired(call, { source });
         }
       });
       return undefined;
     } catch (error) {
-      if (isConnectorError(error) && !lost.has(error.kind) && error.retry_at !== null) {
-        if (error.retry_at.getTime() - ctx.now.getTime() <= waitsAtMost) {
-          return await wait(later(error.retry_at, error.message));
+      if (ctx.signal.aborted || isConnectorError(error, 'cancelled')) {
+        await pauseOpen();
+        throw error;
+      }
+      if (isConnectorError(error) && !lost.has(error.kind)) {
+        const isLimited = error.kind === 'rate_limited' || error.kind === 'quota_spent';
+        if (error.retry_at !== null) {
+          if (error.retry_at.getTime() - ctx.now.getTime() <= waitsAtMost) {
+            return await wait(later(error.retry_at, error.message));
+          }
+        } else if (isLimited) {
+          return await wait(later(new Date(ctx.now.getTime() + 10 * 60_000), error.message));
         }
       }
       raw ??= await rawOfRun();
@@ -417,10 +433,21 @@ export function collectNumbers<Answer>(definition: Collector<Answer>): AnyJob {
       throw isOver ? new GiveUpError(error.message) : error;
     }
 
-    async function wait(until: Later): Promise<Later> {
+    async function pauseOpen(): Promise<void> {
+      const saved = await rawOfRun();
       await ctx.inOrg(payload.org_id, (call) =>
-        setRun(call, begun?.run.id ?? '', { state: 'queued', started_at: null }),
+        setRun(call, begun?.run.id ?? '', {
+          state: 'queued',
+          started_at: null,
+          raw_file_key: saved,
+          raw_file_bytes: saved === null ? null : (bytes as never),
+          cost_micros: cost as never,
+        }),
       );
+    }
+
+    async function wait(until: Later): Promise<Later> {
+      await pauseOpen();
       return until;
     }
   }
@@ -455,10 +482,10 @@ function firstDay(
   rereads: number | 'all_kept' | null,
 ): string | null {
   if (source.last_ok_at === null || rereads === 'all_kept') return null;
-  const again = addDays(today, 1 - (rereads ?? 1));
-  const read = localTime(source.last_ok_at, zone).date;
-  if (read < again) return read;
-  return again;
+  const window = rereads ?? 1;
+  const again = addDays(today, 1 - window);
+  const read = addDays(localTime(source.last_ok_at, zone).date, 1 - window);
+  return read < again ? read : again;
 }
 
 /** The run failed, and no good one followed yet. */

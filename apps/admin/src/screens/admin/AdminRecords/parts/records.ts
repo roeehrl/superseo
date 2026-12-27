@@ -37,6 +37,12 @@ export const effectWords = {
   DANGER: 'adminRecords.effect.DANGER',
 } as const satisfies Record<RecordsEffect, string>;
 
+export const rowEffectWords = {
+  READ: 'adminRecords.effect.READ',
+  WRITE: 'adminRecords.effect.WRITE',
+  DANGER: 'adminRecords.effect.DANGER',
+} as const satisfies Record<NonNullable<AuditRow['effect']>, string>;
+
 export const serverWords = {
   all: 'adminRecords.server.all',
   main: 'adminRecords.server.main',
@@ -48,6 +54,21 @@ export const loginStateWords = {
   expired: 'adminRecords.logins.state_expired',
   ended: 'adminRecords.logins.state_ended',
 } as const satisfies Record<PlatformLogin['state'], string>;
+
+export const loginLevelWords = {
+  read_only: 'adminRecords.logins.level_read_only',
+  operate: 'adminRecords.logins.level_operate',
+  administer: 'adminRecords.logins.level_administer',
+} as const satisfies Record<PlatformLogin['level'], string>;
+
+export const outcomeWords = {
+  ok: 'adminRecords.audit.outcome_ok',
+  released: 'adminRecords.audit.outcome_released',
+  pending_approval: 'adminRecords.audit.outcome_waiting',
+  needs_confirm: 'adminRecords.audit.outcome_needs_confirm',
+  refused: 'adminRecords.audit.outcome_refused',
+  failed: 'adminRecords.audit.outcome_failed',
+} as const satisfies Record<AuditRow['outcome'], string>;
 
 export const releaseKindWords = {
   server: 'adminRecords.releases.kind_server',

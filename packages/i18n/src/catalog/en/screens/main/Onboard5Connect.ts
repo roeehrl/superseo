@@ -10,7 +10,6 @@ export default screenWords('Onboard5Connect', {
   finish_note: 'You can connect the rest later in Connections. This starts nothing and sends nothing out.',
   manage: 'Manage',
   manage_one: 'Manage {name}',
-  open_connections: 'Connections',
   open_accounts: 'Accounts',
   open_standing: 'Standing approvals',
 
@@ -34,8 +33,13 @@ export default screenWords('Onboard5Connect', {
   // Connections
   'connections.title': 'What the plan needs',
   'connections.note': '{connected} of {total} connected',
+  'connections.note_loading': 'Loading connections…',
   'connections.empty': 'No providers are listed yet.',
-  'connections.optional': 'Optional',
+  'connections.unavailable': 'Cannot be connected right now: {reason}',
+  'connections.needs.reconnect': 'Reconnect this provider to resume work.',
+  'connections.needs.attention': 'This connection needs your attention.',
+  'connections.needs.finish_connecting': 'Finish connecting at the provider page.',
+  'connections.needs.resume': 'This connection is paused. Resume it in Connections.',
   'connections.connected': 'Connected',
   'connections.needs_you': 'Needs you',
   'connections.degraded': 'Degraded',
@@ -44,7 +48,9 @@ export default screenWords('Onboard5Connect', {
   'connections.paused': 'Paused',
   'connections.connect': 'Connect',
   'connections.connect_one': 'Connect {name}',
-  'connections.connect_anyway': 'Connect anyway',
+  'connections.reconnect': 'Reconnect',
+  'connections.reconnect_one': 'Reconnect {name}',
+  'connections.reconnected_ok': 'Reconnect started.',
   'connections.continue_server': 'Continue on your server',
   'connections.connected_ok': 'Connection started.',
   'connections.consent_note': 'Continue at the provider to finish connecting.',
@@ -53,8 +59,6 @@ export default screenWords('Onboard5Connect', {
   'connections.host_placeholder': 'social.example',
   'connections.what_for': 'What it is for',
   'connections.asks': 'What it asks',
-  'connections.read_tag': 'read',
-  'connections.write_tag': 'write',
   'connections.footer':
     'Every secret is write-only. No agent, no API, and nobody at the platform can read a key, password, or cookie back.',
   'connections.reconnect_note': 'Open Connections to reconnect or inspect what stopped.',
@@ -71,12 +75,13 @@ export default screenWords('Onboard5Connect', {
   'runner.code_expires': 'Expires {at} · works once',
   'runner.command': 'superseo-runner enroll {code}',
   'runner.copy': 'Copy code',
-  'runner.copied': 'Copied',
   'runner.health.enrolling': 'Waiting for runner',
   'runner.health.online': 'Online',
   'runner.health.off': 'Off',
   'runner.health.refused': 'Refused',
   'runner.health.revoked': 'Revoked',
+  'runner.refresh': 'Refresh runners',
+  'runner.refresh_hint': 'After enrolling on your machine, refresh to check its status.',
 
   // Sign-in codes
   'codes.title': 'Sign-in codes',
@@ -89,7 +94,8 @@ export default screenWords('Onboard5Connect', {
   'codes.both': 'Both',
   'codes.save': 'Set code source',
   'codes.saved': 'Code source updated.',
-  'codes.close': 'Close',
+  'codes.vault_hint':
+    'To store the write-only authenticator secret, open Accounts after setting the code source.',
 
   // Starter standing approvals
   'starters.title': 'How much should it do alone?',
@@ -101,6 +107,8 @@ export default screenWords('Onboard5Connect', {
   'starters.caps_week': '{count} a week',
   'starters.ends': 'Ends {day}',
   'starters.examples': '{count} examples',
+  'starters.checks_passed': '{passed} of {total} checks passed',
+  'starters.cannot_approve': 'Only an approver can decline this standing approval.',
   'starters.read_give': 'Read and give',
   'starters.not_now': 'Not now',
   'starters.not_now_one': 'Decline {name}',
@@ -118,6 +126,7 @@ export default screenWords('Onboard5Connect', {
   'ready.gate_checked': 'Gate checked.',
   'next.title': 'What happens after you start',
   'next.empty': 'No dated tasks scheduled yet.',
+  'next.tasks_count': { one: '1 task', other: '{count} tasks' },
   'alone_note.title': 'This step is yours alone',
   'alone_note.body':
     'Connecting an account hands over a credential at the provider. An agent can bring you here, and can never connect, read a secret, or give a standing approval.',

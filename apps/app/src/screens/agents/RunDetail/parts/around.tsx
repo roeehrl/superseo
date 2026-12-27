@@ -1,9 +1,17 @@
 /** Around this run: serves, parent, subagents, copies, approvals, standing approval, audit rows and trace id. Chapter 18b section 2.3. */
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { CopyButton, RecordLink } from '@superseo/screens/records';
+import { CopyButton, useRecordAddress } from '@superseo/screens/records';
 import { Button, Card, Chip, Facts, Link, List, ListRow, Row, Stack, Tag, Text } from '@superseo/ui';
-import { type RunDetailData, runChipState, runStateWords, shortId } from './shared.ts';
+import {
+  approvalStateWords,
+  copyKindWords,
+  type RunDetailData,
+  recordKindWords,
+  runChipState,
+  runStateWords,
+  shortId,
+} from './shared.ts';
 
 const { useGo } = screenHooks('RunDetail');
 
@@ -16,6 +24,7 @@ export function AroundRunCard({
 }) {
   const { t, format } = useWords();
   const go = useGo();
+  const recordAddress = useRecordAddress();
 
   const standing = standingRead.state === 'ready' ? standingRead.data : null;
 
@@ -59,18 +68,21 @@ export function AroundRunCard({
               {t('runDetail.around.serves')}
             </Text>
             <List label={t('runDetail.around.serves')}>
-              {run.serves.map((item) => (
-                <ListRow
-                  key={`${item.kind}-${item.id}`}
-                  title={item.name ?? shortId(item.id)}
-                  meta={
-                    <RecordLink kind={item.kind} id={item.id}>
-                      {item.name ?? shortId(item.id)}
-                    </RecordLink>
-                  }
-                  trail={<Tag>{item.kind}</Tag>}
-                />
-              ))}
+              {run.serves.map((item) => {
+                const href = recordAddress(item.kind, item.id);
+                const kindLabel =
+                  item.kind in recordKindWords
+                    ? t(recordKindWords[item.kind as keyof typeof recordKindWords])
+                    : item.kind;
+                return (
+                  <ListRow
+                    key={`${item.kind}-${item.id}`}
+                    title={item.name ?? shortId(item.id)}
+                    {...(href !== null ? { href } : {})}
+                    trail={<Tag>{kindLabel}</Tag>}
+                  />
+                );
+              })}
             </List>
           </Stack>
         ) : null}
@@ -116,7 +128,7 @@ export function AroundRunCard({
               {run.copies.map((copy) => (
                 <ListRow
                   key={copy.run_id}
-                  title={`${copy.kind} · ${shortId(copy.run_id)}`}
+                  title={`${t(copyKindWords[copy.kind])} · ${shortId(copy.run_id)}`}
                   href={go.to('RunDetail', { run: copy.run_id })}
                   meta={
                     <Text size="small" tone="faint">
@@ -143,7 +155,9 @@ export function AroundRunCard({
                   href={go.to('ApprovalDetail', { approval: app.id })}
                   meta={
                     <Text size="small" tone="faint">
-                      {app.state}
+                      {app.state in approvalStateWords
+                        ? t(approvalStateWords[app.state as keyof typeof approvalStateWords])
+                        : app.state}
                     </Text>
                   }
                   trail={

@@ -2,7 +2,7 @@
 import { ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Empty, Link, Table, Text } from '@superseo/ui';
+import { Button, Card, Chip, Col, Empty, Link, Row, Table, Text } from '@superseo/ui';
 import { channelWords, healthState, healthWords, type RunnerList, type RunnerRange } from './runners.ts';
 
 const { useGo } = screenHooks('AdminRunners');
@@ -55,10 +55,15 @@ export function RunnersCard({
               {
                 key: 'version',
                 head: t('adminRunners.list.version'),
-                cell: ({ version }) => (
-                  <Text size="small" face="mono">
-                    {version ?? '—'}
-                  </Text>
+                cell: ({ version, is_current }) => (
+                  <Row wrap gap={6}>
+                    <Text size="small" face="mono">
+                      {version ?? '—'}
+                    </Text>
+                    {!is_current && version !== null ? (
+                      <Chip state="watch">{t('adminRunners.list.not_current')}</Chip>
+                    ) : null}
+                  </Row>
                 ),
               },
               {
@@ -69,7 +74,18 @@ export function RunnersCard({
               {
                 key: 'health',
                 head: t('adminRunners.list.health'),
-                cell: ({ health }) => <Chip state={healthState[health]}>{t(healthWords[health])}</Chip>,
+                cell: ({ health, gets_work, no_work }) => (
+                  <Col gap={4}>
+                    <Chip state={healthState[health]}>{t(healthWords[health])}</Chip>
+                    {!gets_work ? (
+                      <Chip state="watch">
+                        {no_work
+                          ? `${t('adminRunners.list.no_work')}: ${no_work.text}`
+                          : t('adminRunners.list.no_work')}
+                      </Chip>
+                    ) : null}
+                  </Col>
+                ),
               },
               {
                 key: 'last_seen',

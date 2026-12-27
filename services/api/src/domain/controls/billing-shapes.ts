@@ -184,6 +184,8 @@ export const billingChangeSchema = z
     approval_id: z.uuid(),
     /** `pay`: the owner pays for it on the provider's page. `resume` and `end`: `billing.apply` asks for it. */
     does: z.enum(['pay', 'resume', 'end']),
+    /** Which provider system this approval was created under (`sandbox` or `live`). */
+    environment: billingSystemSchema.optional(),
     /** The plan as it was approved. Null: the paid plan ends. */
     to: z.object({ key: planKeySchema, name: z.string(), per: planPeriodSchema }).nullable(),
     /** An agent asked for it. The provider has to be told that one talked with the buyer. */
@@ -231,7 +233,13 @@ export const billingCatalogueSchema = z.object({
   version: z.int(),
   read_at: moment,
   /** Where anybody cancels a purchase without signing in. */
-  cancel_url: z.url({ protocol: /^https$/ }),
+  cancel_url: z.url({ protocol: /^https$/ }).refine(
+    (value) => {
+      const parsed = new URL(value);
+      return parsed.username === '' && parsed.password === '';
+    },
+    { error: 'cancel_url must not contain userinfo' },
+  ),
   plans: z.array(soldPlanSchema),
 });
 export type BillingCatalogue = z.output<typeof billingCatalogueSchema>;

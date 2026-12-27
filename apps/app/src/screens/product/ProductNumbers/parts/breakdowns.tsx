@@ -1,15 +1,85 @@
-/** Breakdowns for ProductNumbers: tracked store keywords and tagged campaign links. */
-import { Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
+/** Breakdowns for ProductNumbers: by-store comparison, tracked store keywords, and tagged campaign links. */
+import { ListReading } from '@superseo/screens/answer';
+import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Delta, Empty, Table, Text } from '@superseo/ui';
 import { Sounding } from '@superseo/ui/charts';
-import { keywordChangeKeys } from './helpers.ts';
+import { keywordChangeKeys, type MetricQueried, stepLabelKeys, storeComparisonRows } from './helpers.ts';
 
 const { useGo } = screenHooks('ProductNumbers');
 
-export function KeywordsCard({ keywordsRead }: { keywordsRead: Read<DataOf<'main', 'store.keyword_list'>> }) {
-  const { t } = useWords();
+export function StoresCard({ items }: { items: readonly MetricQueried[] }) {
+  const { t, format } = useWords();
+  const findVal = (metric: string | null) => {
+    if (metric === null) return null;
+    const row = items.find((one) => one.metric === metric && Object.keys(one.dimensions).length === 0);
+    return row?.value ?? null;
+  };
+  return (
+    <Card
+      title={t('productNumbers.stores.title')}
+      level={2}
+      note={t('productNumbers.stores.note')}
+      body="flush"
+      anchor="by-store"
+    >
+      <Table
+        label={t('productNumbers.stores.title')}
+        rows={storeComparisonRows.map((row) => ({ ...row, id: row.key }))}
+        keyOf={({ id }) => id}
+        columns={[
+          {
+            key: 'metric',
+            head: t('productNumbers.stores.col_metric'),
+            share: 1.4,
+            cell: (row) => <Text size="small">{t(stepLabelKeys[row.key])}</Text>,
+          },
+          {
+            key: 'apple',
+            head: t('productNumbers.stores.col_apple'),
+            numeric: true,
+            cell: (row) => {
+              const val = findVal(row.apple);
+              return (
+                <Text
+                  size="small"
+                  face={val === null ? undefined : 'mono'}
+                  tone={val === null ? 'faint' : 'ink'}
+                >
+                  {val === null ? t('productNumbers.stores.not_reported') : format.number(val)}
+                </Text>
+              );
+            },
+          },
+          {
+            key: 'play',
+            head: t('productNumbers.stores.col_play'),
+            numeric: true,
+            cell: (row) => {
+              const val = findVal(row.play);
+              return (
+                <Text
+                  size="small"
+                  face={val === null ? undefined : 'mono'}
+                  tone={val === null ? 'faint' : 'ink'}
+                >
+                  {val === null ? t('productNumbers.stores.not_reported') : format.number(val)}
+                </Text>
+              );
+            },
+          },
+        ]}
+      />
+    </Card>
+  );
+}
+
+export function KeywordsCard({
+  keywordsRead,
+}: {
+  keywordsRead: ReadPages<DataOf<'main', 'store.keyword_list'>>;
+}) {
+  const { t, format } = useWords();
   return (
     <Card
       title={t('productNumbers.keywords.title')}
@@ -23,84 +93,86 @@ export function KeywordsCard({ keywordsRead }: { keywordsRead: Read<DataOf<'main
         </Text>
       }
     >
-      <Reading read={keywordsRead}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <Empty icon="search">{t('productNumbers.keywords.empty')}</Empty>
-          ) : (
-            <Table
-              label={t('productNumbers.keywords.title')}
-              rows={items}
-              keyOf={({ id }) => id}
-              columns={[
-                {
-                  key: 'term',
-                  head: t('productNumbers.keywords.col_term'),
-                  share: 1.5,
-                  cell: (term) => <Text size="small">{term.text}</Text>,
-                },
-                {
-                  key: 'store',
-                  head: t('productNumbers.keywords.col_store'),
-                  share: 0.9,
-                  cell: (term) => <Text size="small">{term.store}</Text>,
-                },
-                {
-                  key: 'place',
-                  head: t('productNumbers.keywords.col_place'),
-                  share: 1.5,
-                  cell: (term) => {
-                    const latest = term.days[0];
-                    if (latest === undefined || latest.place === null) {
-                      return (
-                        <Text size="small" tone="faint">
-                          {t('productNumbers.keywords.not_found')}
-                        </Text>
-                      );
-                    }
-                    const best = latest.best ?? latest.place;
-                    const worst = latest.worst ?? latest.place;
+      <ListReading
+        read={keywordsRead}
+        empty={<Empty icon="search">{t('productNumbers.keywords.empty')}</Empty>}
+      >
+        {(items) => (
+          <Table
+            label={t('productNumbers.keywords.title')}
+            rows={items}
+            keyOf={({ id }) => id}
+            columns={[
+              {
+                key: 'term',
+                head: t('productNumbers.keywords.col_term'),
+                share: 1.5,
+                cell: (term) => <Text size="small">{term.text}</Text>,
+              },
+              {
+                key: 'store',
+                head: t('productNumbers.keywords.col_store'),
+                share: 0.9,
+                cell: (term) => <Text size="small">{term.store}</Text>,
+              },
+              {
+                key: 'place',
+                head: t('productNumbers.keywords.col_place'),
+                share: 1.5,
+                cell: (term) => {
+                  const latest = term.days[0];
+                  if (latest === undefined || latest.place === null) {
                     return (
-                      <Sounding
-                        value={latest.place}
-                        low={best}
-                        high={worst}
-                        most={latest.depth ?? 40}
-                        says={String(latest.place)}
-                        range={`${best}–${worst}`}
-                        label={t('productNumbers.keywords.place_label', {
-                          text: term.text,
-                          place: latest.place,
-                          best,
-                          worst,
-                        })}
-                      />
+                      <Text size="small" tone="faint">
+                        {t('productNumbers.keywords.not_found')}
+                      </Text>
                     );
-                  },
+                  }
+                  const best = latest.best ?? latest.place;
+                  const worst = latest.worst ?? latest.place;
+                  return (
+                    <Sounding
+                      value={latest.place}
+                      low={best}
+                      high={worst}
+                      most={latest.depth ?? 40}
+                      says={format.number(latest.place)}
+                      range={t('productNumbers.keywords.range_short', {
+                        best: format.number(best),
+                        worst: format.number(worst),
+                      })}
+                      label={t('productNumbers.keywords.place_label', {
+                        text: term.text,
+                        place: latest.place,
+                        best,
+                        worst,
+                      })}
+                    />
+                  );
                 },
-                {
-                  key: 'change',
-                  head: t('productNumbers.keywords.col_change'),
-                  numeric: true,
-                  share: 0.8,
-                  cell: (term) => {
-                    if (term.change === null) return <Text tone="faint">–</Text>;
-                    const good =
-                      term.change.state === 'better' ? true : term.change.state === 'worse' ? false : null;
-                    return (
-                      <Delta good={good}>
-                        {t(keywordChangeKeys[term.change.state], {
-                          places: term.change.places ?? 0,
-                        })}
-                      </Delta>
-                    );
-                  },
+              },
+              {
+                key: 'change',
+                head: t('productNumbers.keywords.col_change'),
+                numeric: true,
+                share: 0.8,
+                cell: (term) => {
+                  if (term.change === null) return <Text tone="faint">–</Text>;
+                  const good =
+                    term.change.state === 'better' ? true : term.change.state === 'worse' ? false : null;
+                  return (
+                    <Delta good={good}>
+                      {t(keywordChangeKeys[term.change.state], {
+                        places: term.change.places ?? 0,
+                      })}
+                    </Delta>
+                  );
                 },
-              ]}
-            />
-          )
-        }
-      </Reading>
+              },
+            ]}
+          />
+        )}
+      </ListReading>
     </Card>
   );
 }
@@ -110,7 +182,7 @@ export function LinkStatsCard({
   linksRead,
 }: {
   productKey: string;
-  linksRead: Read<DataOf<'main', 'link.stats'>>;
+  linksRead: ReadPages<DataOf<'main', 'link.stats'>>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -180,54 +252,50 @@ export function LinkStatsCard({
         </Text>
       }
     >
-      <Reading read={linksRead}>
-        {({ items }) =>
-          items.length === 0 ? (
-            <Empty icon="link">{t('productNumbers.links.empty')}</Empty>
-          ) : (
-            <Table
-              label={t('productNumbers.links.title')}
-              rows={items.map((row) => ({ ...row, id: row.link.id }))}
-              keyOf={({ id }) => id}
-              columns={[
-                {
-                  key: 'tag',
-                  head: t('productNumbers.links.col_tag'),
-                  share: 1.4,
-                  cell: (row) => (
-                    <Text size="small" face="mono">
-                      {row.link.tag}
-                    </Text>
-                  ),
-                },
-                {
-                  key: 'form',
-                  head: t('productNumbers.links.col_form'),
-                  cell: (row) => <Text size="small">{row.link.form}</Text>,
-                },
-                {
-                  key: 'clicks',
-                  head: t('productNumbers.links.col_clicks'),
-                  numeric: true,
-                  cell: (row) => renderCount(row.clicks),
-                },
-                {
-                  key: 'visits',
-                  head: t('productNumbers.links.col_visits'),
-                  numeric: true,
-                  cell: (row) => renderCount(row.visits),
-                },
-                {
-                  key: 'installs',
-                  head: t('productNumbers.links.col_installs'),
-                  numeric: true,
-                  cell: (row) => renderCount(row.installs),
-                },
-              ]}
-            />
-          )
-        }
-      </Reading>
+      <ListReading read={linksRead} empty={<Empty icon="link">{t('productNumbers.links.empty')}</Empty>}>
+        {(items) => (
+          <Table
+            label={t('productNumbers.links.title')}
+            rows={items.map((row) => ({ ...row, id: row.link.id }))}
+            keyOf={({ id }) => id}
+            columns={[
+              {
+                key: 'tag',
+                head: t('productNumbers.links.col_tag'),
+                share: 1.4,
+                cell: (row) => (
+                  <Text size="small" face="mono">
+                    {row.link.tag}
+                  </Text>
+                ),
+              },
+              {
+                key: 'form',
+                head: t('productNumbers.links.col_form'),
+                cell: (row) => <Text size="small">{row.link.form}</Text>,
+              },
+              {
+                key: 'clicks',
+                head: t('productNumbers.links.col_clicks'),
+                numeric: true,
+                cell: (row) => renderCount(row.clicks),
+              },
+              {
+                key: 'visits',
+                head: t('productNumbers.links.col_visits'),
+                numeric: true,
+                cell: (row) => renderCount(row.visits),
+              },
+              {
+                key: 'installs',
+                head: t('productNumbers.links.col_installs'),
+                numeric: true,
+                cell: (row) => renderCount(row.installs),
+              },
+            ]}
+          />
+        )}
+      </ListReading>
     </Card>
   );
 }

@@ -229,6 +229,7 @@ const approvalOf = (key: string): DataOf<'main', 'approval.list'>['items'][numbe
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: at,
 });
 const approvals: DataOf<'main', 'approval.list'> = {
@@ -300,6 +301,7 @@ export const adminAnswers = {
   'gui.manifest': broken,
   'abuse.list': broken,
   'review.list': broken,
+  'kill.list': broken,
 } as unknown as Answers<'admin'>;
 
 /* The registry, as `mcp.operation_list` and `mcp.operation_get` answer it. One line is above the role. */

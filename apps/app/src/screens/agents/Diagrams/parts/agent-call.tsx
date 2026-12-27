@@ -10,16 +10,22 @@ export function AgentCallCard({
   opRead,
   productId,
   diagramKind,
+  chosenNodeId,
 }: {
   opRead: Read<DataOf<'main', 'mcp.operation_get'>>;
   productId: string;
   diagramKind: DiagramKind;
+  chosenNodeId: string | null;
 }) {
   const { t, format } = useWords();
 
   const callBody = {
     operation: 'product.diagram_get',
-    input: { product_id: productId, diagram: diagramKind },
+    input: {
+      product_id: productId,
+      diagram: diagramKind,
+      ...(chosenNodeId === null ? {} : { node: chosenNodeId }),
+    },
   };
   const copyText = JSON.stringify(callBody, null, 2);
 
@@ -27,7 +33,7 @@ export function AgentCallCard({
     <Card
       level={2}
       title={t('diagrams.agent_call.title')}
-      actions={<Tag>{t('diagrams.agent_call.effect')}</Tag>}
+      actions={<Tag>{opRead.state === 'ready' ? opRead.data.effect : t('diagrams.agent_call.effect')}</Tag>}
       anchor="agent-call-card"
     >
       <Reading read={opRead}>

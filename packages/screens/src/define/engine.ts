@@ -16,6 +16,7 @@ import type {
   Files,
   KeptStore,
   Life,
+  OpenSocket,
   Outside,
   Push,
   RunConfig,
@@ -37,6 +38,8 @@ export interface Platform {
   readonly fetch: typeof fetch;
   /** The one that gives an answer as it arrives. */
   readonly streamFetch: typeof fetch;
+  /** Opens a socket for live views when the runtime supports it. */
+  readonly openSocket: OpenSocket | null;
   readonly tab: TabStore;
   /** What stays for the next tab of this browser, until the person signs out. */
   readonly onDevice: DeviceStore | null;

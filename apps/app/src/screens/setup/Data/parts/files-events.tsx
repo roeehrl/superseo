@@ -19,10 +19,21 @@ const formatSize = (
   return t('data.files.size_mb', { value: format.number(Math.round((bytes / (1024 * 1024)) * 10) / 10) });
 };
 
+const fileKindWords = {
+  export: 'data.files.kind.export',
+  upload: 'data.files.kind.upload',
+  capture: 'data.files.kind.capture',
+  trace: 'data.files.kind.trace',
+} as const satisfies Record<FileRow['kind'], string>;
+
 export function FilesSection() {
   const { t, format } = useWords();
   const { platform } = useEngine();
-  const list = useReadPages('file.list', { limit: 20 }, { events: [], idOf: (row) => row.file_id });
+  const list = useReadPages(
+    'file.list',
+    { limit: 20 },
+    { events: ['file.*', 'org.*'], idOf: (row) => row.file_id },
+  );
   const getAct = useAct('file.get', {
     onDone: (data) => {
       if (data.link !== null) {
@@ -71,7 +82,7 @@ export function FilesSection() {
                   {
                     key: 'kind',
                     head: t('data.files.col.kind'),
-                    cell: (row) => <Tag>{row.kind}</Tag>,
+                    cell: (row) => <Tag>{t(fileKindWords[row.kind])}</Tag>,
                   },
                   {
                     key: 'size',
@@ -118,11 +129,6 @@ export function FilesSection() {
                   },
                 ]}
               />
-              {list.more === null ? null : (
-                <Row>
-                  <Button label={t('data.files.show_more')} size="small" onPress={list.more} />
-                </Row>
-              )}
             </Stack>
           )}
         </ListReading>
@@ -183,25 +189,40 @@ export function EventsSection() {
                 {t('data.events.empty')}
               </Text>
             ) : (
-              <Stack gap={4}>
-                {data.events.map((event) => (
-                  <Row key={event.number} wrap gap={12} anchor={`event-row-${event.number}`}>
-                    <Text size="tiny" face="mono">
-                      {format.number(event.number)}
-                    </Text>
-                    <Text size="tiny" face="mono" tone="faint">
-                      {format.time(event.at)}
-                    </Text>
-                    <Text size="small" face="mono" weight={600}>
-                      {event.name}
-                    </Text>
-                    {event.placeholder === null ? null : (
-                      <Text size="tiny" tone="faint">
-                        {t('data.events.placeholder')}
+              <Stack gap={8}>
+                <Stack gap={4}>
+                  {data.events.map((event) => (
+                    <Row key={event.number} wrap gap={12} anchor={`event-row-${event.number}`}>
+                      <Text size="tiny" face="mono">
+                        {format.number(event.number)}
                       </Text>
-                    )}
+                      <Text size="tiny" face="mono" tone="faint">
+                        {format.time(event.at)}
+                      </Text>
+                      <Text size="small" face="mono" weight={600}>
+                        {event.name}
+                      </Text>
+                      {event.placeholder === null ? null : (
+                        <Text size="tiny" tone="faint">
+                          {t('data.events.placeholder')}
+                        </Text>
+                      )}
+                    </Row>
+                  ))}
+                </Stack>
+                {data.more ? (
+                  <Row>
+                    <Button
+                      label={t('data.events.show_more')}
+                      size="small"
+                      anchor="events-load-more"
+                      onPress={() => {
+                        setAfterInput(String(data.cursor));
+                        setAppliedAfter(data.cursor);
+                      }}
+                    />
                   </Row>
-                ))}
+                ) : null}
               </Stack>
             )
           }

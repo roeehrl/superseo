@@ -14,14 +14,14 @@ import {
   type Question,
   readResults,
 } from '../src/sampling/index.ts';
+import { webQueries } from '../src/schedule/targets.ts';
+import { createTestWorker, type ScriptedPage, scriptBrowser, type TestWorker } from '../src/testing.ts';
 import {
   askOverPages,
   createFakeEngine,
   describeEngine,
   type ScriptedEnginePage,
-} from '../src/sampling/suite.ts';
-import { webQueries } from '../src/schedule/targets.ts';
-import { createTestWorker, type ScriptedPage, scriptBrowser, type TestWorker } from '../src/testing.ts';
+} from './helpers/sampling-suite.ts';
 
 const org_id = codonic.id;
 const kind = 'sample.web_search';
@@ -131,7 +131,7 @@ describe('sample.web_search', () => {
     expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
     expect(await samples(id)).toHaveLength(1);
     expect(await worker.queued(kind)).toMatchObject([
-      { key: `${kind}:${org_id}:${id}:again`, payload: { org_id, tracked_query_id: id } },
+      { key: `${kind}:${id}`, queue: `query:${id}`, payload: { org_id, tracked_query_id: id } },
     ]);
   });
 

@@ -10,26 +10,39 @@ const { useRead } = screenHooks('StandingApprovalDetail');
 type What = Detail['history'][number]['what'];
 type HubEvent = DataOf<'main', 'event.list'>['events'][number];
 
-const whatWords = {
-  proposed: 'standingApprovalDetail.history.proposed',
-  given: 'standingApprovalDetail.history.given',
-  declined: 'standingApprovalDetail.history.declined',
-  tightened: 'standingApprovalDetail.history.tightened',
-  renewed: 'standingApprovalDetail.history.renewed',
-  paused: 'standingApprovalDetail.history.paused',
-  rule_read: 'standingApprovalDetail.history.rule_read',
-  resumed: 'standingApprovalDetail.history.resumed',
-  ended: 'standingApprovalDetail.history.ended',
-} as const satisfies Record<What, string>;
+const whatWord = (what: What) => {
+  switch (what) {
+    case 'proposed':
+      return 'standingApprovalDetail.history.proposed';
+    case 'given':
+      return 'standingApprovalDetail.history.given';
+    case 'declined':
+      return 'standingApprovalDetail.history.declined';
+    case 'tightened':
+      return 'standingApprovalDetail.history.tightened';
+    case 'renewed':
+      return 'standingApprovalDetail.history.renewed';
+    case 'paused':
+      return 'standingApprovalDetail.history.paused';
+    case 'left':
+      return 'standingApprovalDetail.history.left';
+    case 'rule_read':
+      return 'standingApprovalDetail.history.rule_read';
+    case 'resumed':
+      return 'standingApprovalDetail.history.resumed';
+    case 'ended':
+      return 'standingApprovalDetail.history.ended';
+  }
+};
 const eventWords = {
-  'standing.proposed': whatWords.proposed,
-  'standing.given': whatWords.given,
-  'standing.declined': whatWords.declined,
-  'standing.tightened': whatWords.tightened,
-  'standing.renewed': whatWords.renewed,
-  'standing.paused': whatWords.paused,
-  'standing.resumed': whatWords.resumed,
-  'standing.ended': whatWords.ended,
+  'standing.proposed': 'standingApprovalDetail.history.proposed',
+  'standing.given': 'standingApprovalDetail.history.given',
+  'standing.declined': 'standingApprovalDetail.history.declined',
+  'standing.tightened': 'standingApprovalDetail.history.tightened',
+  'standing.renewed': 'standingApprovalDetail.history.renewed',
+  'standing.paused': 'standingApprovalDetail.history.paused',
+  'standing.resumed': 'standingApprovalDetail.history.resumed',
+  'standing.ended': 'standingApprovalDetail.history.ended',
   'standing.ending_soon': 'standingApprovalDetail.history.ending_soon',
 } as const satisfies Partial<Record<EventName, string>>;
 const names = Object.keys(eventWords) as (keyof typeof eventWords)[];
@@ -61,7 +74,7 @@ export function History({ detail }: { detail: Detail }) {
             key: `${what} ${at}`,
             when: format.dateTime(at),
             title: [
-              t(whatWords[what]),
+              t(whatWord(what)),
               by === null
                 ? t('standingApprovalDetail.history.itself')
                 : t('standingApprovalDetail.history.by', { name: by.name }),

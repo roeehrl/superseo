@@ -69,7 +69,7 @@ export async function releaseDraftToSave(
     product_id: draft.product_id,
     write: {
       connection_id: target.connection_id,
-      method: 'release.save_draft',
+      method: 'save_release_draft',
       args: {
         repository: target.repository,
         tag: draft.release_tag,
@@ -186,7 +186,7 @@ export async function labelsToSet(
       number,
       write: {
         connection_id: target.connection_id,
-        method: 'issue.set_labels',
+        method: 'set_issue_labels',
         args: { repository: target.repository, number, add, remove },
         key: `${task.id}:${number}:${task.labels_asked_at?.toISOString()}`,
       },

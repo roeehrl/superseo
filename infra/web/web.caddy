@@ -30,11 +30,12 @@
 	# By itself: in the block above it would put the whole block off to the end, and an answer 404 would have none.
 	header -Server
 
-	# One build serves every installation: this tells it where its API is, the key of its push, and where a purchase is cancelled.
+	# One build serves every installation: this tells it where its API is, the key of its push, where a purchase is
+	# cancelled, and which release is running.
 	handle /config.json {
 		header Content-Type "application/json; charset=utf-8"
 		header Cache-Control "no-store"
-		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}","cancel_url":"{$CANCEL_URL}"}`
+		respond `{"api_origin":"https://{args[1]}","web_push_key":"{$WEBPUSH_PUBLIC_KEY}","cancel_url":"{$CANCEL_URL}","release":"{$RELEASE:development}"}`
 	}
 
 	# The name of a built file has a hash of what is in it. One that is missing is missing: with the page in its

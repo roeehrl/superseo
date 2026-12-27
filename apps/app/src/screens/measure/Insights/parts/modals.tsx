@@ -1,8 +1,9 @@
 /** Modals for Dispute, Remind, and Save insight. Chapter 18a §12.3. */
 import { ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import type { Product } from '@superseo/screens/shell';
-import { Button, DateInput, Field, Input, Modal, Select, Stack, Text, Textarea } from '@superseo/ui';
+import { Button, DateInput, Field, Input, Modal, Row, Select, Stack, Text, Textarea } from '@superseo/ui';
 import { useState } from 'react';
 import { confidenceWords, kindWords, surfaceWords } from './shared.tsx';
 
@@ -23,6 +24,21 @@ const kinds = [
   'engine_changed',
 ] as const;
 
+const slotValues = ['now', 'before', 'difference'] as const;
+type SlotValue = (typeof slotValues)[number];
+const slotValueWords = {
+  now: 'insights.save.slot_value.now',
+  before: 'insights.save.slot_value.before',
+  difference: 'insights.save.slot_value.difference',
+} as const satisfies Record<SlotValue, string>;
+
+interface SlotDraft {
+  readonly key: number;
+  readonly slot: string;
+  readonly lineage: string;
+  readonly value: SlotValue;
+}
+
 export function DisputeModal({
   insightId,
   onClose,
@@ -32,9 +48,23 @@ export function DisputeModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useHold('dialog', insightId !== null);
+  if (insightId === null) return null;
+  return <DisputeModalBody insightId={insightId} onClose={onClose} onDone={onDone} />;
+}
+
+function DisputeModalBody({
+  insightId,
+  onClose,
+  onDone,
+}: {
+  insightId: string;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
   const { t } = useWords();
   const form = useForm('insight.dispute', {
-    initial: { insight_id: insightId ?? '', objection: '' },
+    initial: { insight_id: insightId, objection: '' },
     refresh: ['insight.list', 'insight.get'],
     onDone: () => {
       onDone(t('insights.dispute_done'));
@@ -42,22 +72,27 @@ export function DisputeModal({
     },
   });
   const objection = form.field('objection');
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
 
   return (
     <Modal
-      open={insightId !== null}
+      open
       title={t('insights.dispute_title')}
-      closeLabel={t('insights.card.close_detail')}
-      onClose={onClose}
+      closeLabel={t('insights.close')}
+      onClose={handleClose}
       anchor="dispute-modal"
       footer={
         <>
-          <Button label={t('insights.card.close_detail')} kind="ghost" onPress={onClose} />
+          <Button label={t('insights.cancel')} kind="ghost" onPress={handleClose} />
           <ActButton form={form} label={t('insights.dispute_submit')} kind="ink" anchor="dispute-submit" />
         </>
       }
     >
       <Stack gap={12}>
+        <ChangedNote changed={form.changed} labels={{ objection: t('insights.dispute_objection') }} />
         <Field
           label={t('insights.dispute_objection')}
           note={t('insights.dispute_objection_hint')}
@@ -81,15 +116,30 @@ export function RemindModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useHold('dialog', insight !== null);
+  if (insight === null) return null;
+  return <RemindModalBody insight={insight} defaultDate={defaultDate} onClose={onClose} onDone={onDone} />;
+}
+
+function RemindModalBody({
+  insight,
+  defaultDate,
+  onClose,
+  onDone,
+}: {
+  insight: { id: string; product_id: string; sentence: string };
+  defaultDate: string;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
   const { t, format } = useWords();
   const form = useForm('task.create', {
     initial: {
-      product_id: insight?.product_id ?? '',
+      product_id: insight.product_id,
       kind: 'other',
-      title:
-        insight === null ? '' : `${t('insights.remind_default_title')}: ${insight.sentence.slice(0, 80)}`,
+      title: `${t('insights.remind_default_title')}: ${insight.sentence.slice(0, 80)}`,
       due_date: defaultDate,
-      ...(insight === null ? {} : { record: { kind: 'insight', id: insight.id } }),
+      record: { kind: 'insight', id: insight.id },
       gates: [],
     },
     refresh: ['queue.calendar'],
@@ -100,22 +150,33 @@ export function RemindModal({
   });
   const dueDate = form.field('due_date');
   const note = form.field('note');
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
 
   return (
     <Modal
-      open={insight !== null}
+      open
       title={t('insights.remind_title')}
-      closeLabel={t('insights.card.close_detail')}
-      onClose={onClose}
+      closeLabel={t('insights.close')}
+      onClose={handleClose}
       anchor="remind-modal"
       footer={
         <>
-          <Button label={t('insights.card.close_detail')} kind="ghost" onPress={onClose} />
+          <Button label={t('insights.cancel')} kind="ghost" onPress={handleClose} />
           <ActButton form={form} label={t('insights.remind_submit')} kind="ink" anchor="remind-submit" />
         </>
       }
     >
       <Stack gap={12}>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            due_date: t('insights.remind_date'),
+            note: t('insights.remind_note'),
+          }}
+        />
         <Field label={t('insights.remind_date')} error={dueDate.error}>
           <DateInput
             value={dueDate.value ?? defaultDate}
@@ -144,8 +205,34 @@ export function SaveInsightModal({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  useHold('dialog', open);
+  if (!open) return null;
+  return (
+    <SaveInsightModalBody
+      products={products}
+      defaultProductId={defaultProductId}
+      onClose={onClose}
+      onDone={onDone}
+    />
+  );
+}
+
+function SaveInsightModalBody({
+  products,
+  defaultProductId,
+  onClose,
+  onDone,
+}: {
+  products: readonly Product[];
+  defaultProductId: string | undefined;
+  onClose: () => void;
+  onDone: (message: string) => void;
+}) {
   const { t } = useWords();
   const [evidenceText, setEvidenceText] = useState('');
+  const [slotRows, setSlotRows] = useState<readonly SlotDraft[]>([]);
+  const [nextSlotKey, setNextSlotKey] = useState(1);
+  const [otherText, setOtherText] = useState('');
   const form = useForm('insight.save', {
     initial: {
       product_id: defaultProductId ?? products[0]?.id ?? null,
@@ -161,7 +248,6 @@ export function SaveInsightModal({
     },
     refresh: ['insight.list'],
     onDone: () => {
-      setEvidenceText('');
       onDone(t('insights.save.done'));
       onClose();
     },
@@ -176,16 +262,30 @@ export function SaveInsightModal({
   const reason = form.field('confidence_reason');
   const mechanism = form.field('mechanism');
 
+  const syncSlots = (rows: readonly SlotDraft[]) => {
+    setSlotRows(rows);
+    form.set({
+      slots: rows
+        .map((r) => ({ slot: r.slot.trim(), lineage: r.lineage.trim(), value: r.value }))
+        .filter((r) => r.slot !== '' && r.lineage !== ''),
+    });
+  };
+
+  const handleClose = () => {
+    form.reset();
+    onClose();
+  };
+
   return (
     <Modal
-      open={open}
+      open
       title={t('insights.save.title')}
-      closeLabel={t('insights.card.close_detail')}
-      onClose={onClose}
+      closeLabel={t('insights.close')}
+      onClose={handleClose}
       anchor="save-insight-modal"
       footer={
         <>
-          <Button label={t('insights.card.close_detail')} kind="ghost" onPress={onClose} />
+          <Button label={t('insights.cancel')} kind="ghost" onPress={handleClose} />
           <ActButton form={form} label={t('insights.save.submit')} kind="ink" anchor="save-insight-submit" />
         </>
       }
@@ -194,12 +294,26 @@ export function SaveInsightModal({
         <Text size="small" tone="dim">
           {t('insights.save.about')}
         </Text>
+        <ChangedNote
+          changed={form.changed}
+          labels={{
+            product_id: t('insights.save.product'),
+            surface: t('insights.save.surface'),
+            kind: t('insights.save.kind'),
+            sentence: t('insights.save.sentence'),
+            evidence: t('insights.save.evidence'),
+            confidence: t('insights.save.confidence'),
+            confidence_reason: t('insights.save.reason'),
+            mechanism: t('insights.save.mechanism'),
+            other_explanations: t('insights.save.other_explanations'),
+          }}
+        />
         <Field label={t('insights.save.product')} error={product.error}>
           <Select
             options={products.map((p) => ({ value: p.id, label: p.name }))}
             value={product.value ?? null}
             onChange={(val) => product.onChange(val)}
-            closeLabel={t('insights.card.close_detail')}
+            closeLabel={t('insights.close')}
             anchor="field-save-product"
           />
         </Field>
@@ -211,7 +325,7 @@ export function SaveInsightModal({
             }))}
             value={surface.value ?? 'search'}
             onChange={(val) => surface.onChange(val as (typeof surfaces)[number])}
-            closeLabel={t('insights.card.close_detail')}
+            closeLabel={t('insights.close')}
             anchor="field-save-surface"
           />
         </Field>
@@ -220,7 +334,7 @@ export function SaveInsightModal({
             options={kinds.map((k) => ({ value: k, label: t(kindWords[k]) }))}
             value={kind.value ?? 'change'}
             onChange={(val) => kind.onChange(val as (typeof kinds)[number])}
-            closeLabel={t('insights.card.close_detail')}
+            closeLabel={t('insights.close')}
             anchor="field-save-kind"
           />
         </Field>
@@ -231,6 +345,66 @@ export function SaveInsightModal({
         >
           <Textarea value={sentence.value ?? ''} onChange={sentence.onChange} anchor="field-save-sentence" />
         </Field>
+        <Stack gap={8}>
+          <Row wrap gap={8}>
+            <Text size="label" face="mono" tone="faint">
+              {t('insights.save.slots')}
+            </Text>
+            <Button
+              label={t('insights.save.slot_add')}
+              size="small"
+              kind="ghost"
+              icon="plus"
+              anchor="save-slot-add"
+              onPress={() => {
+                syncSlots([...slotRows, { key: nextSlotKey, slot: '', lineage: '', value: 'now' }]);
+                setNextSlotKey(nextSlotKey + 1);
+              }}
+            />
+          </Row>
+          {slotRows.map((row, idx) => (
+            <Row key={row.key} wrap gap={8}>
+              <Field label={t('insights.save.slot_name')}>
+                <Input
+                  value={row.slot}
+                  onChange={(val) =>
+                    syncSlots(slotRows.map((r) => (r.key === row.key ? { ...r, slot: val } : r)))
+                  }
+                  anchor={`field-save-slot-name-${idx}`}
+                />
+              </Field>
+              <Field label={t('insights.save.slot_lineage')}>
+                <Input
+                  value={row.lineage}
+                  onChange={(val) =>
+                    syncSlots(slotRows.map((r) => (r.key === row.key ? { ...r, lineage: val } : r)))
+                  }
+                  anchor={`field-save-slot-lineage-${idx}`}
+                />
+              </Field>
+              <Field label={t('insights.save.slot_value')}>
+                <Select
+                  options={slotValues.map((sv) => ({ value: sv, label: t(slotValueWords[sv]) }))}
+                  value={row.value}
+                  onChange={(val) =>
+                    syncSlots(
+                      slotRows.map((r) => (r.key === row.key ? { ...r, value: val as SlotValue } : r)),
+                    )
+                  }
+                  closeLabel={t('insights.close')}
+                  anchor={`field-save-slot-value-${idx}`}
+                />
+              </Field>
+              <Button
+                label={t('insights.save.slot_remove')}
+                size="small"
+                kind="ghost"
+                icon="x"
+                onPress={() => syncSlots(slotRows.filter((r) => r.key !== row.key))}
+              />
+            </Row>
+          ))}
+        </Stack>
         <Field
           label={t('insights.save.evidence')}
           note={t('insights.save.evidence_hint')}
@@ -254,7 +428,7 @@ export function SaveInsightModal({
             options={confidences.map((c) => ({ value: c, label: t(confidenceWords[c]) }))}
             value={confidence.value ?? 'possible'}
             onChange={(val) => confidence.onChange(val as (typeof confidences)[number])}
-            closeLabel={t('insights.card.close_detail')}
+            closeLabel={t('insights.close')}
             anchor="field-save-confidence"
           />
         </Field>
@@ -266,6 +440,23 @@ export function SaveInsightModal({
             value={mechanism.value ?? ''}
             onChange={mechanism.onChange}
             anchor="field-save-mechanism"
+          />
+        </Field>
+        <Field
+          label={t('insights.save.other_explanations')}
+          note={t('insights.save.other_explanations_hint')}
+        >
+          <Textarea
+            value={otherText}
+            onChange={(val) => {
+              setOtherText(val);
+              const lines = val
+                .split('\n')
+                .map((line) => line.trim())
+                .filter((line) => line !== '');
+              form.set({ other_explanations: lines });
+            }}
+            anchor="field-save-other-explanations"
           />
         </Field>
       </Stack>

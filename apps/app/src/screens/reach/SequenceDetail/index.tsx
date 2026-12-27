@@ -1,6 +1,6 @@
 /** SequenceDetail: `/sequences/:sequence`. Chapter 18a section 11.6. */
 import { stateWord } from '@superseo/i18n';
-import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, NotRefreshed, Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Chip, Cols, Kpis, MainAside, Note, PageHead, Row, Stack } from '@superseo/ui';
 import { useState } from 'react';
@@ -8,7 +8,7 @@ import { GuardsCard, ResultsCard } from './parts/guards.tsx';
 import { EditSequenceModal, EnrollModal, StartSequenceModal } from './parts/modals.tsx';
 import { PeopleSection, StepsSection } from './parts/people.tsx';
 import { ReleaseCard, SendingPlanCard } from './parts/plan.tsx';
-import { type SequenceDetailData, sequenceStateTone } from './parts/shared.ts';
+import { leadKindWords, type SequenceDetailData, sequenceStateTone } from './parts/shared.ts';
 
 const { useRead, useReadPages, useAct, useParams, useGo } = screenHooks('SequenceDetail');
 
@@ -60,7 +60,6 @@ function LoadedSequence({
   });
 
   const previewData = preview.state === 'ready' ? preview.data : null;
-  const approvalData = approval.state === 'ready' ? approval.data : null;
   const standingData = standing.state === 'ready' ? standing.data : null;
 
   const heldBefore = sequence.people_in_it.filter(
@@ -80,9 +79,9 @@ function LoadedSequence({
   const eyebrow = sequence.audience
     ? t('sequenceDetail.eyebrow.audience', {
         audience: sequence.audience.name,
-        kind: sequence.lead_kind,
+        kind: t(leadKindWords[sequence.lead_kind]),
       })
-    : t('sequenceDetail.eyebrow', { kind: sequence.lead_kind, name: sequence.name });
+    : t('sequenceDetail.eyebrow', { kind: t(leadKindWords[sequence.lead_kind]), name: sequence.name });
 
   return (
     <Stack gap={24}>
@@ -257,20 +256,20 @@ function LoadedSequence({
         aside={
           <ReleaseCard
             sequence={sequence}
-            preview={previewData}
-            approval={approvalData}
-            standing={standingData}
+            previewRead={preview}
+            approvalRead={approval}
+            standingRead={standing}
           />
         }
       >
-        <SendingPlanCard sequence={sequence} preview={previewData} onEdit={() => setEditOpen(true)} />
+        <SendingPlanCard sequence={sequence} previewRead={preview} onEdit={() => setEditOpen(true)} />
       </MainAside>
 
       <Cols min={340} gap={16}>
-        <GuardsCard sequence={sequence} preview={previewData} standing={standingData} />
+        <GuardsCard sequence={sequence} preview={previewData} standingRead={standing} />
         <ResultsCard
           sequence={sequence}
-          threads={threads.items}
+          threadsRead={threads}
           outside={threads.outside.length > 0 ? threads.outside : outside}
         />
       </Cols>
@@ -281,10 +280,9 @@ function LoadedSequence({
       <EditSequenceModal open={editOpen} sequence={sequence} onClose={() => setEditOpen(false)} />
       <EnrollModal open={enrollOpen} sequenceId={sequence.id} onClose={() => setEnrollOpen(false)} />
       <StartSequenceModal
-        key={previewData?.fingerprint ?? 'none'}
         open={startOpen}
         sequenceId={sequence.id}
-        preview={previewData}
+        previewRead={preview}
         onClose={() => setStartOpen(false)}
       />
     </Stack>
@@ -314,7 +312,10 @@ function SequenceDetail() {
         />
       </Row>
       {read.state === 'ready' ? (
-        <LoadedSequence sequence={read.data} outside={read.outside} />
+        <Stack gap={16}>
+          <NotRefreshed read={read} />
+          <LoadedSequence sequence={read.data} outside={read.outside} />
+        </Stack>
       ) : (
         <Stack gap={16}>
           <PageHead title={t('sequenceDetail.title.default')} sub={t('sequenceDetail.sub')} />

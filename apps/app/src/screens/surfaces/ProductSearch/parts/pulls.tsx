@@ -15,6 +15,19 @@ const prStateWords = {
   open: 'productSearch.prs.state_open',
   merged: 'productSearch.prs.state_merged',
   closed: 'productSearch.prs.state_closed',
+} as const satisfies Record<PullRequest['state'], string>;
+
+const fileChangeWords = {
+  added: 'productSearch.prs.change_added',
+  changed: 'productSearch.prs.change_changed',
+  removed: 'productSearch.prs.change_removed',
+} as const;
+
+const indexnowStateWords = {
+  queued: 'productSearch.prs.indexnow_state_queued',
+  received: 'productSearch.prs.indexnow_state_received',
+  key_pending: 'productSearch.prs.indexnow_state_key_pending',
+  refused: 'productSearch.prs.indexnow_state_refused',
 } as const;
 
 function PullRequestDrawer({
@@ -82,7 +95,7 @@ function PullRequestDrawer({
                     <Text size="small" face="mono">
                       {file.path}
                     </Text>
-                    <Chip state="plain">{file.change}</Chip>
+                    <Chip state="plain">{t(fileChangeWords[file.change])}</Chip>
                   </Row>
                 ))}
               </Stack>
@@ -121,7 +134,9 @@ function PullRequestDrawer({
                     <Text size="small" face="mono">
                       {entry.origin}
                     </Text>
-                    <Chip state={entry.state === 'refused' ? 'foul' : 'plain'}>{entry.state}</Chip>
+                    <Chip state={entry.state === 'refused' ? 'foul' : 'plain'}>
+                      {t(indexnowStateWords[entry.state])}
+                    </Chip>
                     <Text size="small" tone="dim">
                       {format.dateTime(entry.asked_at)}
                     </Text>

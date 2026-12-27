@@ -115,7 +115,7 @@ export async function eachOrganization(
   const failed: unknown[] = [];
   const all = await ctx.organizationIds();
   for (const orgId of all) {
-    if (ctx.signal.aborted) return;
+    ctx.signal.throwIfAborted();
     try {
       await ctx.inOrg(orgId, (call) => work(call, orgId));
     } catch (error) {

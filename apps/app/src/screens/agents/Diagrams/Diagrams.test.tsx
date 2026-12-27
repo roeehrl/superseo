@@ -266,4 +266,122 @@ describe('Diagrams', () => {
     await stale.event('plan_item.updated', { kind: 'product', id: productId });
     expect(page.getByTestId('not-refreshed')).not.toBeNull();
   });
+
+  it('renders keywords, communities, relationships and flow diagrams with too_small, not_connected and outside text', async () => {
+    const kw = await renderScreen('Diagrams', {
+      params: { product: 'mrfix', diagram: 'keywords' },
+      answers: {
+        ...answers,
+        'product.diagram_get': ok(
+          {
+            ...diagramData,
+            diagram: 'keywords',
+            nodes: [
+              {
+                id: nodeA,
+                title: null,
+                detail: null,
+                kind: 'outside',
+                column: null,
+                route: null,
+                text_tier: null,
+                state: null,
+                holds: null,
+                too_small: true,
+                not_connected: false,
+                record: null,
+                keyword: { cluster: 'qa', position: 12, impressions: 420, clicks: 3 },
+                community: null,
+              },
+            ],
+            links: [],
+            chosen: null,
+          },
+          { outside: [{ from: 'search', source: nodeA, read_at: dayStart, text: 'plan review tool' }] },
+        ),
+      },
+    });
+    expect(page.getAllByText(/plan review tool/i).length).toBeGreaterThan(0);
+    kw.unmount();
+
+    const comm = await renderScreen('Diagrams', {
+      params: { product: 'mrfix', diagram: 'communities' },
+      answers: {
+        ...answers,
+        'product.diagram_get': ok({
+          ...diagramData,
+          diagram: 'communities',
+          nodes: [
+            {
+              id: nodeA,
+              title: 'BIM forum',
+              detail: 'Open to makers',
+              kind: 'outside',
+              column: null,
+              route: null,
+              text_tier: null,
+              state: null,
+              holds: null,
+              too_small: false,
+              not_connected: false,
+              record: null,
+              keyword: null,
+              community: { fit: 0.8, openness: 0.7, taking: 'part' },
+            },
+          ],
+          links: [],
+          chosen: null,
+        }),
+      },
+    });
+    expect(page.getAllByText('BIM forum').length).toBeGreaterThan(0);
+    comm.unmount();
+
+    const rel = await renderScreen('Diagrams', {
+      params: { product: 'mrfix', diagram: 'relationships', node: nodeB },
+      answers: {
+        ...answers,
+        'product.diagram_get': ok({ ...diagramData, diagram: 'relationships' }),
+      },
+    });
+    expect(page.getByTestId('diagram-card')).not.toBeNull();
+    rel.unmount();
+
+    const flow = await renderScreen('Diagrams', {
+      params: { product: 'mrfix', diagram: 'flow' },
+      answers: {
+        ...answers,
+        'product.diagram_get': ok({
+          ...diagramData,
+          diagram: 'flow',
+          nodes: [
+            {
+              ...(diagramData.nodes[0] as DataOf<'main', 'product.diagram_get'>['nodes'][number]),
+              not_connected: true,
+            },
+          ],
+          links: [],
+          chosen: null,
+        }),
+      },
+    });
+    expect(page.getAllByText(/Not connected/i).length).toBeGreaterThan(0);
+    flow.unmount();
+  });
+
+  it('discloses invalid product, supports zoom param, includes node in agent call, and handles empty products', async () => {
+    const withParams = await renderScreen('Diagrams', {
+      params: { product: 'missing-key', zoom: 1.5, node: nodeB },
+      answers,
+    });
+    expect(page.getByTestId('invalid-product-note')).not.toBeNull();
+    expect(page.queryByTestId('unsupported-zoom-note')).toBeNull();
+    expect(page.getByTestId('agent-call-card').textContent).toContain(nodeB);
+    withParams.unmount();
+
+    await renderScreen('Diagrams', {
+      answers: { ...answers, 'product.list': ok({ items: [], next_cursor: null }) },
+    });
+    expect(page.getByText('Register a product to view its plan diagrams.')).not.toBeNull();
+  });
 });

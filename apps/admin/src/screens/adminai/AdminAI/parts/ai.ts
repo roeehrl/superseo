@@ -1,6 +1,11 @@
 /** Shared types and label tables for AdminAI. */
+import { type ModelProviderKey, modelProviders } from '@superseo/api-contract/manifest/providers';
 import type { DataOf } from '@superseo/screens/define';
 import type { State } from '@superseo/ui';
+
+export type { ModelProviderKey };
+export const providerKeys = modelProviders.map((p) => p.key) as readonly ModelProviderKey[];
+export const providerOptions = modelProviders.map((p) => ({ value: p.key, label: p.name }));
 
 export type ProviderList = DataOf<'admin', 'provider.list'>;
 export type AiProvider = ProviderList['providers'][number];

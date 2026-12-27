@@ -7,6 +7,7 @@ import { act, fireEvent, screen as page, within } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contractOf } from '../src/define/app.ts';
 import { madeResult } from '../src/palette/made.ts';
+import { findScreens } from '../src/palette/search.ts';
 import { expectNoViolation, needsConfirm, ok, waits } from '../src/testing/index.ts';
 import { main, mainAnswers, mainApp, mrfix, registryAnswers } from './frames.tsx';
 
@@ -33,6 +34,7 @@ beforeAll(async () => {
 });
 
 const box = () => page.getByRole('dialog', { name: 'Search, or run any operation' });
+const searchInput = () => within(box()).getByRole('combobox', { name: 'Search, or run any operation' });
 async function open(
   more: object = {},
   name: 'Main' | 'ProductPlan' = 'Main',
@@ -49,13 +51,13 @@ async function open(
   return {
     ...drawn,
     type: async (words: string) => {
-      await drawn.user.type(within(box()).getByRole('searchbox'), words);
+      await drawn.user.type(searchInput(), words);
       await drawn.settle();
       await drawn.pass(200);
       await drawn.settle();
     },
     key: async (key: string, more = {}) => {
-      fireEvent.keyDown(within(box()).getByRole('searchbox'), { key, ...more });
+      fireEvent.keyDown(searchInput(), { key, ...more });
       await drawn.settle();
     },
   };
@@ -107,9 +109,39 @@ describe('the command box', () => {
     const { type, container, user } = await open();
     await type('fact');
     await expectNoViolation(container);
-    await user.clear(within(box()).getByRole('searchbox'));
+    await user.clear(searchInput());
     await type('zzzz');
     expect(within(box()).getByText('Nothing matches “zzzz”.')).not.toBeNull();
+  });
+
+  it('links combobox input to active listbox option and ranks screen titles with spaces', async () => {
+    const drawn = await open();
+    await drawn.type('weekly review');
+    const combo = searchInput();
+    const list = within(box()).getByRole('listbox');
+    expect(combo.getAttribute('aria-controls')).toBe(list.id);
+    expect(combo.getAttribute('aria-expanded')).toBe('true');
+    const first = within(list).getAllByRole('option')[0];
+    expect(combo.getAttribute('aria-activedescendant')).toBe(first?.id);
+    await drawn.key('ArrowDown');
+    const activeId = combo.getAttribute('aria-activedescendant');
+    expect(activeId).toBeTruthy();
+    const found = findScreens({
+      app: mainApp,
+      manifest: [],
+      locale: 'en',
+      words: 'weekly review',
+      known: {},
+    });
+    expect(found[0]?.title).toBe('Weekly review');
+    const plan = findScreens({
+      app: mainApp,
+      manifest: [],
+      locale: 'en',
+      words: 'plan',
+      known: {},
+    }).find(({ screen }) => screen.name === 'ProductPlan');
+    expect(plan).toMatchObject({ address: '/products', needsProduct: true });
   });
 
   it('opens a screen with Enter after the arrows', async () => {
@@ -170,7 +202,7 @@ describe('the command box', () => {
   it('leads to the screen for what no agent may do, and for a secret', async () => {
     const drawn = await open();
     for (const name of ['mcp.token_create', 'notification.device_register']) {
-      await drawn.user.clear(within(box()).getByRole('searchbox'));
+      await drawn.user.clear(searchInput());
       await drawn.type(name);
       expect(within(box()).getByText('A person does this on its own screen.')).not.toBeNull();
       expect(within(box()).queryByRole('button', { name: /^Run/ })).toBeNull();
@@ -190,7 +222,7 @@ describe('the command box', () => {
     const field = within(box()).getByLabelText('Fact id');
     await drawn.user.type(field, fact);
     const run = within(box()).getByRole('button', { name: 'Run' });
-    for (const on of [field, run, within(box()).getByRole('searchbox')]) {
+    for (const on of [field, run, searchInput()]) {
       const held = new KeyboardEvent('keydown', {
         key: 'Enter',
         repeat: true,

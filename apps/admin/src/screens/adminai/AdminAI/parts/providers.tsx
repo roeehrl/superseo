@@ -1,5 +1,6 @@
 /** Providers table, second-reader warning, and Add Provider modal. */
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import type { Read } from '@superseo/screens/data';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
   Button,
@@ -11,17 +12,24 @@ import {
   Input,
   Modal,
   Note,
+  Row,
   Select,
   Stack,
   Table,
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { type AiProvider, providerStateTone, providerStateWords, refreshProviders } from './ai.ts';
+import {
+  type AiProvider,
+  type ModelList,
+  providerOptions,
+  providerStateTone,
+  providerStateWords,
+  refreshProviders,
+  tierWords,
+} from './ai.ts';
 
 const { useAct, useForm, useGo } = screenHooks('AdminAI');
-
-const providerKeys = ['anthropic', 'gemini'] as const;
 
 export function AddProviderButton() {
   const { t } = useWords();
@@ -58,7 +66,7 @@ export function AddProviderButton() {
             label={t('adminAI.add.provider')}
             value={provider.value ?? 'anthropic'}
             onChange={(value) => provider.onChange(value)}
-            options={providerKeys.map((value) => ({ value, label: value }))}
+            options={providerOptions}
             closeLabel={words('answer.close')}
             anchor="add-provider-key"
           />
@@ -216,5 +224,102 @@ export function ProvidersCard({
         )}
       </Card>
     </Stack>
+  );
+}
+
+export function ModelsCatalogCard({ read }: { read: Read<ModelList> }) {
+  const { t, format } = useWords();
+
+  return (
+    <Card title={t('adminAI.catalog.title')} level={2} body="flush" anchor="models-catalog">
+      <Reading read={read}>
+        {(data) =>
+          data.models.length === 0 ? (
+            <Empty icon="cpu">{t('adminAI.catalog.empty')}</Empty>
+          ) : (
+            <Table
+              label={t('adminAI.catalog.title')}
+              rows={data.models}
+              keyOf={({ id }) => id}
+              anchorOf={({ id }) => `catalog-model-${id}`}
+              minWidth={760}
+              columns={[
+                {
+                  key: 'provider',
+                  head: t('adminAI.providers.name'),
+                  cell: ({ provider_name, provider }) => (
+                    <Col gap={2}>
+                      <Text size="small" weight={600}>
+                        {provider_name}
+                      </Text>
+                      <Text size="small" face="mono" tone="faint">
+                        {provider}
+                      </Text>
+                    </Col>
+                  ),
+                },
+                {
+                  key: 'model',
+                  head: t('adminAI.one.models_id'),
+                  text: ({ model }) => model,
+                  cell: ({ model }) => (
+                    <Text size="small" face="mono">
+                      {model}
+                    </Text>
+                  ),
+                },
+                {
+                  key: 'tier',
+                  head: t('adminAI.one.models_tier'),
+                  cell: ({ tier }) => <Chip>{t(tierWords[tier])}</Chip>,
+                },
+                {
+                  key: 'capabilities',
+                  head: t('adminAI.catalog.capabilities'),
+                  share: 1.5,
+                  cell: ({ capabilities }) => {
+                    const flags = [
+                      t('adminAI.catalog.cap_context', {
+                        count: capabilities.context_tokens,
+                      }),
+                      capabilities.tools ? t('adminAI.catalog.cap_tools') : null,
+                      capabilities.images ? t('adminAI.catalog.cap_images') : null,
+                      capabilities.prompt_cache ? t('adminAI.catalog.cap_cache') : null,
+                      capabilities.batch ? t('adminAI.catalog.cap_batch') : null,
+                      capabilities.embeddings ? t('adminAI.catalog.cap_embeddings') : null,
+                    ].filter((item): item is string => item !== null);
+                    return (
+                      <Row wrap gap={4}>
+                        {flags.map((label) => (
+                          <Chip key={label}>{label}</Chip>
+                        ))}
+                      </Row>
+                    );
+                  },
+                },
+                {
+                  key: 'price',
+                  head: t('adminAI.one.models_price'),
+                  cell: ({ has_price }) => (
+                    <Chip state={has_price ? 'fair' : 'watch'}>
+                      {t(has_price ? 'adminAI.one.models_yes' : 'adminAI.one.models_no')}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'routes',
+                  head: t('adminAI.catalog.routes'),
+                  cell: ({ used_by }) => (
+                    <Text size="small" face="mono">
+                      {format.number(used_by.length)}
+                    </Text>
+                  ),
+                },
+              ]}
+            />
+          )
+        }
+      </Reading>
+    </Card>
   );
 }

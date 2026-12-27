@@ -223,8 +223,19 @@ async function judgeSender(ctx: WriteContext, name: string): Promise<Result> {
 async function sendTest(ctx: JobContext, box: Mailbox): Promise<z.output<typeof sentShape>> {
   const { dkim } = box.checks as StoredChecks;
   const last = dkim === undefined || dkim.result === 'not_run' ? 'first' : dkim.at;
-  const day = ctx.clock.now().toISOString().slice(0, 10);
-  await ctx.inOrg(box.org_id, (call) => ctx.checkLeaving(call, { mailbox_id: box.id, route: 'api' }));
+  const prefix = `mail.check_sending:${box.id}:${last}:`;
+  const now = ctx.clock.now();
+  const since = new Date(now.getTime() - 2 * arrivesWithin);
+  // Reuse any test-mail key begun within the arrival window so a retry spanning UTC midnight never sends twice.
+  const key = await ctx.inOrg(box.org_id, async (call) => {
+    await ctx.checkLeaving(call, { mailbox_id: box.id, route: 'api' });
+    const { rows } = await sql<{ key: string }>`
+      select key from idempotency_keys
+      where org_id = ${box.org_id} and caller like 'connector:%'
+        and starts_with(key, ${prefix}) and created_at >= ${since}
+      order by created_at desc limit 1`.execute(call.trx);
+    return rows[0]?.key ?? `${prefix}${now.toISOString().slice(0, 10)}`;
+  });
   const { answer } = await ctx.ports.connectors.host.write(box.org_id, {
     connection_id: box.connection_id,
     method: 'send',
@@ -234,7 +245,7 @@ async function sendTest(ctx: JobContext, box: Mailbox): Promise<z.output<typeof 
       subject: 'A check of this mailbox',
       text: 'This mail went from your mailbox to itself. SuperSEO reads its signature to see that your mail arrives signed for your domain. You can delete it.',
     },
-    key: `mail.check_sending:${box.id}:${last}:${day}`,
+    key,
     signal: ctx.signal,
   });
   return sentShape.parse(answer);

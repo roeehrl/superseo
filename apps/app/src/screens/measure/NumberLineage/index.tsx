@@ -1,5 +1,7 @@
 /** Where a number comes from: `/numbers/lineage`. Chapter 18a section 12.2. */
+import { windowWord } from '@superseo/i18n';
 import { ListReading, Reading } from '@superseo/screens/answer';
+import { useShowCall } from '@superseo/screens/call';
 import { defineScreen, type ParamsOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import {
@@ -76,20 +78,39 @@ function UnknownMetricCatalog({
   );
 }
 
+function wayStepsFor(
+  state: ParamsOf<'NumberLineage'> extends never
+    ? never
+    : import('./parts/lineage.ts').LineageData['value']['state'],
+  hasFailedRun: boolean,
+): readonly ('done' | 'now' | 'ahead' | 'failed')[] {
+  if (state === 'not_connected') return ['now', 'ahead', 'ahead', 'ahead', 'ahead', 'ahead'];
+  if (state === 'turned_off') return ['done', 'done', 'ahead', 'ahead', 'ahead', 'ahead'];
+  if (state === 'no_data') {
+    return ['done', 'done', hasFailedRun ? 'failed' : 'now', 'ahead', 'ahead', 'ahead'];
+  }
+  if (state === 'withheld') return ['done', 'done', 'done', 'now', 'ahead', 'ahead'];
+  return ['done', 'done', hasFailedRun ? 'failed' : 'done', 'done', 'done', 'now'];
+}
+
 function NumberLineageScreen() {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const [{ metric, product: productKey, window, by }, setParams] = useParams();
   const go = useGo();
+  const showCall = useShowCall();
   const [told, setTold] = useState<string | null>(null);
 
   const productsRead = useProducts();
   const product = productsRead.data?.items.find(({ key }) => key === productKey);
+  const hasProductParam = productKey !== null && productKey !== '';
+  const productUnknown = hasProductParam && productsRead.state === 'ready' && product === undefined;
+  const productLoading = hasProductParam && productsRead.state === 'loading';
   const apiWindow = askedWindow(window);
 
   const metricKey = metric ?? '';
   const hasMetric = metricKey !== '';
   const queryInput =
-    hasMetric && (product !== undefined || metricKey.startsWith('ops.'))
+    hasMetric && !productUnknown && !productLoading && (product !== undefined || metricKey.startsWith('ops.'))
       ? {
           metric: metricKey,
           ...(product === undefined ? {} : { product_id: product.id }),
@@ -117,19 +138,24 @@ function NumberLineageScreen() {
       : null,
     { events: ['metric_source.*', 'run.*'] },
   );
-  const runsRead = useRead(
+  const lineage = lineageRead.state === 'ready' ? lineageRead.data : null;
+  const runsSource = lineage?.value.parts.length === 1 ? lineage.value.parts[0]?.source : undefined;
+  const runsRead = useReadPages(
     'metric.runs',
-    product === undefined
+    product === undefined || lineage === null
       ? null
       : {
           product_id: product.id,
+          from: lineage.value.window.from,
+          to: lineage.value.window.to,
+          ...(runsSource === undefined ? {} : { source: runsSource }),
           limit: 20,
         },
     { events: ['run.*', 'metric_source.*'] },
   );
   const insightsRead = useRead(
     'insight.list',
-    hasMetric
+    hasMetric && !productUnknown && !productLoading
       ? {
           metric: metricKey,
           ...(product === undefined ? {} : { product_id: product.id }),
@@ -138,25 +164,37 @@ function NumberLineageScreen() {
       : null,
     { events: ['insight.*'] },
   );
-  const linksRead = useRead(
+  const linksRead = useReadPages(
     'link.stats',
     product === undefined ? null : { product_id: product.id, window: apiWindow, limit: 10 },
-    { events: ['placement.*'] },
+    { events: ['placement.*'], idOf: ({ link }) => link.id },
   );
 
-  const lineage = lineageRead.state === 'ready' ? lineageRead.data : null;
   const shownValue = valueRead.state === 'ready' ? valueRead.data : (lineage?.value ?? null);
+  const formattedWindow =
+    window === '28d' || window === 'prev' || window === '6w'
+      ? windowWord(locale, window)
+      : (() => {
+          const [from, to] = window.split('..');
+          return from && to
+            ? t('window.between', { from: format.day(from), to: format.day(to) })
+            : windowWord(locale, 'dates');
+        })();
 
   const eyebrow =
     hasMetric && product !== undefined
-      ? t('numberLineage.eyebrow_product', { metric: metricKey, product: product.name, window })
+      ? t('numberLineage.eyebrow_product', {
+          metric: metricKey,
+          product: product.name,
+          window: formattedWindow,
+        })
       : hasMetric
-        ? t('numberLineage.eyebrow', { metric: metricKey, window })
+        ? t('numberLineage.eyebrow', { metric: metricKey, window: formattedWindow })
         : undefined;
 
   const title = !hasMetric
     ? t('numberLineage.title.unknown')
-    : lineageRead.state === 'loading'
+    : productUnknown || productLoading || lineageRead.state === 'loading'
       ? t('numberLineage.title.loading')
       : shownValue === null
         ? t('numberLineage.title.loading')
@@ -185,6 +223,23 @@ function NumberLineageScreen() {
         sub={t('numberLineage.sub')}
         actions={
           <Row wrap gap={8}>
+            {showCall !== null && queryInput !== null ? (
+              <Button
+                label={t('numberLineage.show_call')}
+                icon="code"
+                kind="ghost"
+                onPress={() =>
+                  showCall({
+                    kind: 'operation',
+                    control: t('numberLineage.show_call'),
+                    operation: 'metric.lineage',
+                    input: queryInput,
+                    ...(lineage === null ? {} : { data: lineage }),
+                  })
+                }
+                anchor="show-call"
+              />
+            ) : null}
             <Button
               label={t('numberLineage.all_numbers')}
               icon="chart"
@@ -199,275 +254,320 @@ function NumberLineageScreen() {
         {told === null ? null : <Note state="fair" icon="check" title={told} anchor="told" />}
       </Announce>
 
-      {!hasMetric ? (
+      {productLoading ? (
+        <Reading read={productsRead}>{() => null}</Reading>
+      ) : productUnknown ? (
+        <Empty
+          icon="box"
+          anchor="unknown-product"
+          action={
+            <Button
+              label={t('numberLineage.all_numbers')}
+              href={go.to('Numbers', { window })}
+              anchor="unknown-product-back"
+            />
+          }
+        >
+          {t('numberLineage.unknown_product', { product: productKey })}
+        </Empty>
+      ) : !hasMetric ? (
         <UnknownMetricCatalog productKey={productKey ?? undefined} window={window} />
       ) : (
-        <Reading read={lineageRead}>
-          {(data) => {
-            const isPerson = data.parts.some((p) => p.days.some((d) => d.entered_by !== null));
-            const maxPart = Math.max(1, ...data.value.parts.map((part) => part.value ?? 0));
-            return (
-              <Stack gap={24}>
-                <Contours>
-                  <Card title={t('numberLineage.hero.title')} level={2} ground="none" anchor="lineage-hero">
-                    <Stack gap={12}>
-                      <Row wrap gap={12}>
-                        <Text size="figure" weight={600}>
-                          {data.value.value === null
-                            ? '–'
-                            : data.value.unit === 'share' || data.value.unit === 'rate'
-                              ? format.percent(data.value.value, 0)
-                              : format.number(data.value.value)}
-                        </Text>
-                        {data.value.previous === null ? null : (
-                          <Text size="small" tone="faint">
-                            {t('numberLineage.hero.was', {
-                              value:
-                                data.value.unit === 'share' || data.value.unit === 'rate'
-                                  ? format.percent(data.value.previous, 0)
-                                  : format.number(data.value.previous),
-                            })}
-                          </Text>
-                        )}
-                        {data.value.is_provisional ? (
-                          <Chip state="watch">{t('numberLineage.hero.preliminary')}</Chip>
-                        ) : (
-                          <Chip state="fair">{t('numberLineage.hero.final')}</Chip>
-                        )}
-                      </Row>
-                      {isPerson ? (
-                        <Note
-                          state="plain"
-                          title={t('numberLineage.hero.person_entered')}
-                          anchor="person-entered"
-                        >
-                          {t('numberLineage.hero.person_note')}
-                        </Note>
-                      ) : null}
-                      <Text size="small" tone="dim">
-                        {t('numberLineage.hero.days_covered', {
-                          covered: data.value.days_covered,
-                        })}
-                        {data.value.is_provisional ? ` · ${t('numberLineage.hero.provisional')}` : ''}
-                      </Text>
-                    </Stack>
-                  </Card>
-                </Contours>
-
-                <Card
-                  title={t('numberLineage.path.title')}
-                  level={2}
-                  note={
-                    data.freshness.last_day === null
-                      ? undefined
-                      : t('numberLineage.path.note', { day: format.day(data.freshness.last_day) })
-                  }
-                  anchor="path"
-                >
-                  <Way
-                    label={t('numberLineage.path.title')}
-                    words={pathWords}
-                    steps={[
-                      {
-                        key: 'source',
-                        label: t('numberLineage.path.step.source'),
-                        note: t('numberLineage.path.step.source_note'),
-                        state: 'done',
-                        anchor: 'step-1',
-                      },
-                      {
-                        key: 'report',
-                        label: t('numberLineage.path.step.report'),
-                        note: t('numberLineage.path.step.report_note'),
-                        state: 'done',
-                        anchor: 'step-2',
-                      },
-                      {
-                        key: 'collector',
-                        label: t('numberLineage.path.step.collector'),
-                        note: t('numberLineage.path.step.collector_note'),
-                        state: 'done',
-                        anchor: 'step-3',
-                      },
-                      {
-                        key: 'rules',
-                        label: t('numberLineage.path.step.rules'),
-                        note: t('numberLineage.path.step.rules_note'),
-                        state: 'done',
-                        anchor: 'step-4',
-                      },
-                      {
-                        key: 'snapshot',
-                        label: t('numberLineage.path.step.snapshot'),
-                        note: t('numberLineage.path.step.snapshot_note'),
-                        state: 'done',
-                        anchor: 'step-5',
-                      },
-                      {
-                        key: 'screen',
-                        label: t('numberLineage.path.step.screen'),
-                        note: t('numberLineage.path.step.screen_note'),
-                        state: 'now',
-                        anchor: 'step-6',
-                      },
-                    ]}
-                  />
-                </Card>
-
-                <MainAside
-                  aside={
-                    <Stack gap={16}>
-                      <FreshnessCard lineage={data} />
-                      <CorrectionsCard lineage={data} />
-                      <MeaningCard lineage={data} productKey={productKey ?? undefined} window={window} />
-                      <DerivedInsightsCard insightsRead={insightsRead} />
-                    </Stack>
-                  }
-                >
-                  <Stack gap={16}>
-                    <Card
-                      title={
-                        by ? t('numberLineage.parts.split_title', { by }) : t('numberLineage.parts.title')
-                      }
-                      level={2}
-                      anchor="parts"
-                      actions={
-                        <Field label={t('numberLineage.parts.by_label')}>
-                          <Select
-                            value={by ?? ''}
-                            onChange={(next) => setParams({ by: next === '' ? undefined : next })}
-                            closeLabel={t('answer.close')}
-                            options={byChoices.map((one) => ({
-                              value: one.value,
-                              label: t(one.labelKey),
-                            }))}
-                            anchor="split-by"
-                          />
-                        </Field>
-                      }
-                    >
+        <Stack gap={16}>
+          <Reading read={lineageRead}>
+            {(data) => {
+              const isPerson = data.parts.some((p) => p.days.some((d) => d.entered_by !== null));
+              const maxPart = Math.max(1, ...data.value.parts.map((part) => part.value ?? 0));
+              const hasFailedRun = data.runs.some((run) => run.failed);
+              const [s1, s2, s3, s4, s5, s6] = wayStepsFor(data.value.state, hasFailedRun);
+              return (
+                <Stack gap={24}>
+                  <Contours>
+                    <Card title={t('numberLineage.hero.title')} level={2} ground="none" anchor="lineage-hero">
                       <Stack gap={12}>
-                        {by ? (
-                          <Reading read={splitRead}>
-                            {({ items }) =>
-                              items.length === 0 ? (
-                                <Text size="small" tone="dim">
-                                  {t('numberLineage.parts.empty')}
-                                </Text>
-                              ) : (
-                                <Stack gap={8}>
-                                  {items.map((item) => {
-                                    const maxSplit = Math.max(1, ...items.map((one) => one.value ?? 0));
-                                    const label = Object.values(item.dimensions).join(' · ') || item.name;
-                                    return (
-                                      <HBar
-                                        key={item.lineage}
-                                        label={label}
-                                        share={(item.value ?? 0) / maxSplit}
-                                        value={item.value === null ? '–' : format.number(item.value)}
-                                      />
-                                    );
-                                  })}
-                                </Stack>
-                              )
-                            }
-                          </Reading>
-                        ) : data.value.parts.length === 0 ? (
-                          <Text size="small" tone="dim">
-                            {t('numberLineage.parts.empty')}
+                        <Row wrap gap={12}>
+                          <Text size="figure" weight={600}>
+                            {data.value.value === null
+                              ? t('numberLineage.hero.missing')
+                              : data.value.unit === 'share' || data.value.unit === 'rate'
+                                ? format.percent(data.value.value, 0)
+                                : format.number(data.value.value)}
                           </Text>
-                        ) : (
-                          data.value.parts.map((part) => (
-                            <HBar
-                              key={part.source}
-                              label={part.source_name}
-                              share={(part.value ?? 0) / maxPart}
-                              value={part.value === null ? '–' : format.number(part.value)}
-                            />
-                          ))
-                        )}
+                          {data.value.previous === null ? null : (
+                            <Text size="small" tone="faint">
+                              {t('numberLineage.hero.was', {
+                                value:
+                                  data.value.unit === 'share' || data.value.unit === 'rate'
+                                    ? format.percent(data.value.previous, 0)
+                                    : format.number(data.value.previous),
+                              })}
+                            </Text>
+                          )}
+                          {data.value.is_provisional ? (
+                            <Chip state="watch">{t('numberLineage.hero.preliminary')}</Chip>
+                          ) : (
+                            <Chip state="fair">{t('numberLineage.hero.final')}</Chip>
+                          )}
+                        </Row>
+                        {isPerson ? (
+                          <Note
+                            state="plain"
+                            title={t('numberLineage.hero.person_entered')}
+                            anchor="person-entered"
+                          >
+                            {t('numberLineage.hero.person_note')}
+                          </Note>
+                        ) : null}
+                        <Text size="small" tone="dim">
+                          {t('numberLineage.hero.days_covered', {
+                            covered: data.value.days_covered,
+                          })}
+                          {data.value.is_provisional ? ` · ${t('numberLineage.hero.provisional')}` : ''}
+                        </Text>
                       </Stack>
                     </Card>
+                  </Contours>
 
-                    {product === undefined ? null : (
-                      <Card title={t('numberLineage.parts.links_title')} level={2} body="flush">
-                        <Reading read={linksRead}>
-                          {({ items }) =>
-                            items.length === 0 ? (
-                              <Empty icon="link">{t('numberLineage.parts.links_empty')}</Empty>
-                            ) : (
-                              <Table
-                                label={t('numberLineage.parts.links_title')}
-                                rows={items.map((row) => ({ ...row, id: row.link.id }))}
-                                keyOf={({ id }) => id}
-                                columns={[
-                                  {
-                                    key: 'tag',
-                                    head: t('numberLineage.parts.link_tag'),
-                                    share: 1.4,
-                                    cell: (row) => (
-                                      <Text size="small" face="mono">
-                                        {row.link.tag}
-                                      </Text>
-                                    ),
-                                  },
-                                  {
-                                    key: 'clicks',
-                                    head: t('numberLineage.parts.link_clicks'),
-                                    numeric: true,
-                                    cell: (row) => (
-                                      <Text size="small" face="mono">
-                                        {row.clicks?.value === null || row.clicks === null
-                                          ? t('numberLineage.parts.link_none')
-                                          : format.number(row.clicks.value)}
-                                      </Text>
-                                    ),
-                                  },
-                                  {
-                                    key: 'visits',
-                                    head: t('numberLineage.parts.link_visits'),
-                                    numeric: true,
-                                    cell: (row) => (
-                                      <Text size="small" face="mono">
-                                        {row.visits?.value === null || row.visits === null
-                                          ? t('numberLineage.parts.link_none')
-                                          : format.number(row.visits.value)}
-                                      </Text>
-                                    ),
-                                  },
-                                  {
-                                    key: 'installs',
-                                    head: t('numberLineage.parts.link_installs'),
-                                    numeric: true,
-                                    cell: (row) => (
-                                      <Text size="small" face="mono">
-                                        {row.installs?.value === null || row.installs === null
-                                          ? t('numberLineage.parts.link_none')
-                                          : format.number(row.installs.value)}
-                                      </Text>
-                                    ),
-                                  },
-                                ]}
-                              />
-                            )
-                          }
-                        </Reading>
-                      </Card>
-                    )}
-
-                    <RunsCard runsRead={runsRead} totalInWindow={data.runs_in_window} />
-                    <StepsCard steps={data.steps} />
-                    <RawRowsCard
-                      lineage={data}
-                      outside={lineageRead.outside}
-                      onDownloaded={(msg) => setTold(msg)}
+                  <Card
+                    title={t('numberLineage.path.title')}
+                    level={2}
+                    note={
+                      data.freshness.last_day === null
+                        ? undefined
+                        : t('numberLineage.path.note', { day: format.day(data.freshness.last_day) })
+                    }
+                    anchor="path"
+                  >
+                    <Way
+                      label={t('numberLineage.path.title')}
+                      words={pathWords}
+                      steps={[
+                        {
+                          key: 'source',
+                          label: t('numberLineage.path.step.source'),
+                          note: t('numberLineage.path.step.source_note'),
+                          state: s1 ?? 'done',
+                          anchor: 'step-1',
+                        },
+                        {
+                          key: 'report',
+                          label: t('numberLineage.path.step.report'),
+                          note: t('numberLineage.path.step.report_note'),
+                          state: s2 ?? 'done',
+                          anchor: 'step-2',
+                        },
+                        {
+                          key: 'collector',
+                          label: t('numberLineage.path.step.collector'),
+                          note: t('numberLineage.path.step.collector_note'),
+                          state: s3 ?? 'done',
+                          anchor: 'step-3',
+                        },
+                        {
+                          key: 'rules',
+                          label: t('numberLineage.path.step.rules'),
+                          note: t('numberLineage.path.step.rules_note'),
+                          state: s4 ?? 'done',
+                          anchor: 'step-4',
+                        },
+                        {
+                          key: 'snapshot',
+                          label: t('numberLineage.path.step.snapshot'),
+                          note: t('numberLineage.path.step.snapshot_note'),
+                          state: s5 ?? 'done',
+                          anchor: 'step-5',
+                        },
+                        {
+                          key: 'screen',
+                          label: t('numberLineage.path.step.screen'),
+                          note: t('numberLineage.path.step.screen_note'),
+                          state: s6 ?? 'now',
+                          anchor: 'step-6',
+                        },
+                      ]}
                     />
-                  </Stack>
-                </MainAside>
-              </Stack>
-            );
-          }}
-        </Reading>
+                  </Card>
+
+                  <MainAside
+                    aside={
+                      <Stack gap={16}>
+                        <FreshnessCard lineage={data} />
+                        <CorrectionsCard lineage={data} />
+                        <MeaningCard lineage={data} productKey={productKey ?? undefined} window={window} />
+                        <DerivedInsightsCard insightsRead={insightsRead} />
+                      </Stack>
+                    }
+                  >
+                    <Stack gap={16}>
+                      <Card
+                        title={
+                          by ? t('numberLineage.parts.split_title', { by }) : t('numberLineage.parts.title')
+                        }
+                        level={2}
+                        anchor="parts"
+                        actions={
+                          <Field label={t('numberLineage.parts.by_label')}>
+                            <Select
+                              value={by ?? ''}
+                              onChange={(next) => setParams({ by: next === '' ? undefined : next })}
+                              closeLabel={t('answer.close')}
+                              options={byChoices.map((one) => ({
+                                value: one.value,
+                                label: t(one.labelKey),
+                              }))}
+                              anchor="split-by"
+                            />
+                          </Field>
+                        }
+                      >
+                        <Stack gap={12}>
+                          {by ? (
+                            <Reading read={splitRead}>
+                              {({ items }) =>
+                                items.length === 0 ? (
+                                  <Text size="small" tone="dim">
+                                    {t('numberLineage.parts.empty')}
+                                  </Text>
+                                ) : (
+                                  <Stack gap={8}>
+                                    {items.map((item) => {
+                                      const maxSplit = Math.max(1, ...items.map((one) => one.value ?? 0));
+                                      const label = Object.values(item.dimensions).join(' · ') || item.name;
+                                      return (
+                                        <HBar
+                                          key={item.lineage}
+                                          label={label}
+                                          share={(item.value ?? 0) / maxSplit}
+                                          value={
+                                            item.value === null
+                                              ? t('numberLineage.hero.missing')
+                                              : format.number(item.value)
+                                          }
+                                        />
+                                      );
+                                    })}
+                                  </Stack>
+                                )
+                              }
+                            </Reading>
+                          ) : data.value.parts.length === 0 ? (
+                            <Text size="small" tone="dim">
+                              {t('numberLineage.parts.empty')}
+                            </Text>
+                          ) : (
+                            data.value.parts.map((part) => (
+                              <HBar
+                                key={part.source}
+                                label={part.source_name}
+                                share={(part.value ?? 0) / maxPart}
+                                value={
+                                  part.value === null
+                                    ? t('numberLineage.hero.missing')
+                                    : format.number(part.value)
+                                }
+                              />
+                            ))
+                          )}
+                        </Stack>
+                      </Card>
+
+                      {product === undefined ? null : (
+                        <Card title={t('numberLineage.parts.links_title')} level={2} body="flush">
+                          <ListReading
+                            read={linksRead}
+                            empty={<Empty icon="link">{t('numberLineage.parts.links_empty')}</Empty>}
+                          >
+                            {(items) => {
+                              const renderCount = (
+                                count: {
+                                  value: number | null;
+                                  why_none: 'not_connected' | 'not_read' | 'withheld' | null;
+                                  floor: number | null;
+                                } | null,
+                              ) => {
+                                if (count === null) return t('numberLineage.parts.link_none');
+                                if (count.value !== null) return format.number(count.value);
+                                if (count.why_none === 'withheld') {
+                                  return t('numberLineage.parts.link_under', {
+                                    floor: format.number(count.floor ?? 5),
+                                  });
+                                }
+                                if (count.why_none === 'not_connected') {
+                                  return t('numberLineage.parts.link_not_connected');
+                                }
+                                return t('numberLineage.parts.link_not_read');
+                              };
+                              return (
+                                <Table
+                                  label={t('numberLineage.parts.links_title')}
+                                  rows={items.map((row) => ({ ...row, id: row.link.id }))}
+                                  keyOf={({ id }) => id}
+                                  columns={[
+                                    {
+                                      key: 'tag',
+                                      head: t('numberLineage.parts.link_tag'),
+                                      share: 1.4,
+                                      cell: (row) => (
+                                        <Text size="small" face="mono">
+                                          {row.link.tag}
+                                        </Text>
+                                      ),
+                                    },
+                                    {
+                                      key: 'clicks',
+                                      head: t('numberLineage.parts.link_clicks'),
+                                      numeric: true,
+                                      cell: (row) => (
+                                        <Text size="small" face="mono">
+                                          {renderCount(row.clicks)}
+                                        </Text>
+                                      ),
+                                    },
+                                    {
+                                      key: 'visits',
+                                      head: t('numberLineage.parts.link_visits'),
+                                      numeric: true,
+                                      cell: (row) => (
+                                        <Text size="small" face="mono">
+                                          {renderCount(row.visits)}
+                                        </Text>
+                                      ),
+                                    },
+                                    {
+                                      key: 'installs',
+                                      head: t('numberLineage.parts.link_installs'),
+                                      numeric: true,
+                                      cell: (row) => (
+                                        <Text size="small" face="mono">
+                                          {renderCount(row.installs)}
+                                        </Text>
+                                      ),
+                                    },
+                                  ]}
+                                />
+                              );
+                            }}
+                          </ListReading>
+                        </Card>
+                      )}
+
+                      <RunsCard runsRead={runsRead} totalInWindow={data.runs_in_window} />
+                      <StepsCard steps={data.steps} />
+                      <RawRowsCard
+                        lineage={data}
+                        outside={lineageRead.outside}
+                        onDownloaded={(msg) => setTold(msg)}
+                      />
+                    </Stack>
+                  </MainAside>
+                </Stack>
+              );
+            }}
+          </Reading>
+          {lineageRead.state === 'refused' && lineageRead.refusal?.reason === 'not_found' ? (
+            <UnknownMetricCatalog productKey={productKey ?? undefined} window={window} />
+          ) : null}
+        </Stack>
       )}
     </Stack>
   );

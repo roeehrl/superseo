@@ -45,6 +45,30 @@ export const authorKindWords = {
   platform: 'instructions.versions.author.platform',
 } as const;
 
+export const judgePrefersWords = {
+  version: 'instructions.versions.test_prefers.version',
+  against: 'instructions.versions.test_prefers.against',
+  neither: 'instructions.versions.test_prefers.neither',
+} as const;
+
+export const observabilitySubjectWords = {
+  safety_layers: 'instructions.level.subject.safety_layers',
+  run_trace: 'instructions.level.subject.run_trace',
+  base_instructions: 'instructions.level.subject.base_instructions',
+  playbooks: 'instructions.level.subject.playbooks',
+  shared_knowledge: 'instructions.level.subject.shared_knowledge',
+  platform_learning: 'instructions.level.subject.platform_learning',
+  evaluations: 'instructions.level.subject.evaluations',
+  model_routes: 'instructions.level.subject.model_routes',
+} as const;
+
+export const observabilityLevelWords = {
+  outcomes: 'instructions.level.value.outcomes',
+  summaries: 'instructions.level.value.summaries',
+  read: 'instructions.level.value.read',
+  full: 'instructions.level.value.full',
+} as const;
+
 export const isOwnLayer = (layer: LayerRow): OwnLayer | null => {
   if (layer.is_platform) return null;
   if (layer.layer === 4) return 'organization';

@@ -8,6 +8,7 @@ import {
   Card,
   Empty,
   Facts,
+  Link,
   List,
   ListRow,
   Note,
@@ -39,7 +40,9 @@ import {
   diagramKinds,
   diagramWords,
   type ProductRow,
+  planStateWords,
   routeWords,
+  sourceKindWords,
   takingWords,
   tierWords,
 } from './shared.ts';
@@ -157,8 +160,10 @@ function ChosenNodePanel({
                 num.value === null ? (
                   <MissingNumber
                     gone={{
-                      gap: 'not_connected',
-                      why: num.why ?? t('diagrams.not_connected'),
+                      gap: node?.not_connected ? 'not_connected' : 'not_reported',
+                      why:
+                        num.why ??
+                        (node?.not_connected ? t('diagrams.not_connected') : t('diagrams.too_small_note')),
                     }}
                   />
                 ) : (
@@ -174,6 +179,11 @@ function ChosenNodePanel({
                           })
                         : t('diagrams.chosen.number_source_plain', { source: num.source })}
                     </Text>
+                    {num.metric !== null ? (
+                      <Link href={go.to('NumberLineage', { metric: num.metric, product: productKey })}>
+                        {t('diagrams.chosen.open_lineage')}
+                      </Link>
+                    ) : null}
                   </Stack>
                 ),
             }))}
@@ -191,8 +201,14 @@ function ChosenNodePanel({
               <ListRow
                 key={item.id}
                 title={item.title}
-                href={go.to('ProductPlan', { product: productKey })}
-                trail={<Tag>{item.state}</Tag>}
+                href={go.to('ProductPlan', { product: productKey, item: item.id })}
+                trail={
+                  <Tag>
+                    {item.state in planStateWords
+                      ? t(planStateWords[item.state as keyof typeof planStateWords])
+                      : item.state}
+                  </Tag>
+                }
               />
             ))}
           </List>
@@ -210,7 +226,13 @@ function ChosenNodePanel({
                 key={`${src.kind}-${src.id}`}
                 title={src.name}
                 {...(src.url !== null ? { href: src.url } : {})}
-                trail={<Tag>{src.kind}</Tag>}
+                trail={
+                  <Tag>
+                    {src.kind in sourceKindWords
+                      ? t(sourceKindWords[src.kind as keyof typeof sourceKindWords])
+                      : src.kind}
+                  </Tag>
+                }
               />
             ))}
           </List>
@@ -230,6 +252,8 @@ function ChosenNodePanel({
             {connectedLinks.map((link) => {
               const isOut = link.from === chosen.node_id;
               const other = nodeById.get(isOut ? link.to : link.from);
+              const otherOutside =
+                other?.title === null ? outside.find((entry) => entry.source === other.id) : undefined;
               const otherName =
                 other !== undefined ? titleOfNode(other, outside, t) : isOut ? link.to : link.from;
               return (
@@ -237,15 +261,24 @@ function ChosenNodePanel({
                   key={link.id}
                   anchor={`link-${link.id}`}
                   title={
-                    isOut
-                      ? t('diagrams.chosen.link.out', { target: otherName })
-                      : t('diagrams.chosen.link.in', { source: otherName })
+                    otherOutside !== undefined
+                      ? isOut
+                        ? t('diagrams.chosen.link.out', { target: '' }).trim()
+                        : t('diagrams.chosen.link.in', { source: '' }).trim()
+                      : isOut
+                        ? t('diagrams.chosen.link.out', { target: otherName })
+                        : t('diagrams.chosen.link.in', { source: otherName })
                   }
                   meta={
-                    link.label !== null ? (
-                      <Text size="small" tone="faint">
-                        {link.label}
-                      </Text>
+                    otherOutside !== undefined || link.label !== null ? (
+                      <Stack gap={4}>
+                        {otherOutside !== undefined ? <Outside text={otherOutside} short /> : null}
+                        {link.label !== null ? (
+                          <Text size="small" tone="faint">
+                            {link.label}
+                          </Text>
+                        ) : null}
+                      </Stack>
                     ) : undefined
                   }
                 />
@@ -289,6 +322,8 @@ export function DiagramCard({
   product,
   diagramKind,
   chosenNodeId,
+  zoom,
+  onZoomChange,
   diagramRead,
   onKindChange,
   onNodeSelect,
@@ -296,6 +331,8 @@ export function DiagramCard({
   product: ProductRow;
   diagramKind: DiagramKind;
   chosenNodeId: string | null;
+  zoom?: number | undefined;
+  onZoomChange?: ((next: number) => void) | undefined;
   diagramRead: Read<DataOf<'main', 'product.diagram_get'>>;
   onKindChange: (next: DiagramKind) => void;
   onNodeSelect: (id: string | null) => void;
@@ -305,6 +342,7 @@ export function DiagramCard({
   const { width } = useTheme();
   const go = useGo();
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const stageWords = {
     nearer: t('diagrams.stage.nearer'),
@@ -315,8 +353,16 @@ export function DiagramCard({
 
   const handleSave = (picture: string) => {
     const name = `${product.key}-${diagramKind}.svg`;
-    void platform.files.save({ name, contentType: 'image/svg+xml', text: picture });
-    setSavedNotice(t('diagrams.stage.saved', { name }));
+    setSavedNotice(null);
+    setSaveError(null);
+    void platform.files.save({ name, contentType: 'image/svg+xml', text: picture }).then(
+      () => {
+        setSavedNotice(t('diagrams.stage.saved', { name }));
+      },
+      () => {
+        setSaveError(t('diagrams.stage.save_failed', { name }));
+      },
+    );
   };
 
   return (
@@ -335,6 +381,7 @@ export function DiagramCard({
     >
       <Stack gap={16}>
         {savedNotice !== null ? <Note state="fair" title={savedNotice} /> : null}
+        {saveError !== null ? <Note state="foul" title={saveError} /> : null}
         <Reading read={diagramRead}>
           {(data) => {
             const outside = diagramRead.outside;
@@ -459,6 +506,8 @@ export function DiagramCard({
                         }}
                         chosen={chosenNodeId}
                         onChoose={onNodeSelect}
+                        zoom={zoom}
+                        onZoomChange={onZoomChange}
                         words={stageWords}
                         onSave={handleSave}
                         survey={{ from: [{ source: sourceFrom }] }}
@@ -506,6 +555,8 @@ export function DiagramCard({
                         }}
                         chosen={chosenNodeId}
                         onChoose={onNodeSelect}
+                        zoom={zoom}
+                        onZoomChange={onZoomChange}
                         words={stageWords}
                         onSave={handleSave}
                         survey={{ from: [{ source: sourceFrom }] }}
@@ -516,7 +567,11 @@ export function DiagramCard({
                 ) : diagramKind === 'relationships' ? (
                   <Relationships
                     label={stageLabel}
-                    centre={data.nodes[0]?.id ?? product.id}
+                    centre={
+                      chosenNodeId !== null && data.nodes.some((n) => n.id === chosenNodeId)
+                        ? chosenNodeId
+                        : (data.nodes[0]?.id ?? product.id)
+                    }
                     nodes={mappedNodes}
                     links={mappedLinks}
                     heads={{
@@ -526,6 +581,8 @@ export function DiagramCard({
                     }}
                     chosen={chosenNodeId}
                     onChoose={onNodeSelect}
+                    zoom={zoom}
+                    onZoomChange={onZoomChange}
                     words={stageWords}
                     onSave={handleSave}
                     survey={{ from: [{ source: sourceFrom }] }}
@@ -549,6 +606,8 @@ export function DiagramCard({
                     }}
                     chosen={chosenNodeId}
                     onChoose={onNodeSelect}
+                    zoom={zoom}
+                    onZoomChange={onZoomChange}
                     words={stageWords}
                     onSave={handleSave}
                     survey={{ from: [{ source: sourceFrom }] }}

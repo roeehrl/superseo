@@ -16,5 +16,11 @@ export const freshRules: Readonly<Record<Server, Readonly<Record<string, FreshRu
     'member.remove': 'always',
     'org.delete': 'always',
   },
-  admin: { 'support.view_as_start': 'always', 'approval.approve': 'always' },
+  admin: {
+    'support.view_as_start': 'always',
+    'approval.approve': 'always',
+    'staff.invite': 'always',
+    'staff.role_set': 'always',
+    'staff.remove': 'always',
+  },
 };

@@ -35,7 +35,28 @@ const surfaceKey = {
   outreach: 'onboard4Plan.surface.outreach',
   site: 'onboard4Plan.surface.site',
   platform: 'onboard4Plan.surface.platform',
+  measure: 'onboard4Plan.surface.measure',
+  knowledge: 'onboard4Plan.surface.knowledge',
 } as const satisfies Record<string, string>;
+
+const evidenceKey = {
+  documented: 'onboard4Plan.evidence.documented',
+  measured: 'onboard4Plan.evidence.measured',
+  vendor_published: 'onboard4Plan.evidence.vendor_published',
+  practitioner: 'onboard4Plan.evidence.practitioner',
+  own_results: 'onboard4Plan.evidence.own_results',
+} as const satisfies Record<string, string>;
+
+const waitsKey = {
+  over_budget: 'onboard4Plan.waits.over_budget',
+  new_connection: 'onboard4Plan.waits.new_connection',
+  audience_waits: 'onboard4Plan.waits.audience_waits',
+  discards_campaign: 'onboard4Plan.waits.discards_campaign',
+  not_ours: 'onboard4Plan.waits.not_ours',
+  insight_disputed: 'onboard4Plan.waits.insight_disputed',
+  in_discussion: 'onboard4Plan.waits.in_discussion',
+  answered: 'onboard4Plan.waits.answered',
+} as const satisfies Record<PlanItem['waits_because'][number], string>;
 
 const stateKey = {
   proposed: 'onboard4Plan.items.state.proposed',
@@ -53,12 +74,12 @@ export function PlanItemsBySurface({
   items: readonly PlanItem[];
   decisions: readonly Decision[];
 }) {
-  const { t, locale } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const [disputingId, setDisputingId] = useState<string | null>(null);
   const [reason, setReason] = useState('');
 
-  const accept = useAct('plan.item_accept', { refresh: ['plan.get', 'decision.list'] });
+  const accept = useAct('plan.item_accept', { refresh: ['plan.get', 'decision.list'], queues: true });
   const dispute = useAct('plan.item_dispute', {
     refresh: ['plan.get', 'decision.list'],
     onDone: () => {
@@ -84,8 +105,6 @@ export function PlanItemsBySurface({
     list.push(item);
     grouped.set(item.surface, list);
   }
-
-  const knowledgeWay = go.way('Knowledge');
 
   const runLabel = (item: PlanItem): string => {
     if (item.runs.how === 'alone') {
@@ -126,7 +145,11 @@ export function PlanItemsBySurface({
             size="small"
             kind="ink"
             anchor="accept-all-open"
+            disabled={accept.whyNot !== null || accept.isBusy}
+            reason={accept.whyNot ?? undefined}
+            call={{ operation: 'plan.item_accept', input: { item_id: openItems[0]?.id ?? '' } }}
             onPress={() => {
+              if (accept.whyNot !== null) return;
               for (const item of openItems) {
                 void accept.act({ item_id: item.id });
               }
@@ -139,7 +162,7 @@ export function PlanItemsBySurface({
         const key = surfaceKey[surface as keyof typeof surfaceKey];
         const title = key !== undefined ? t(key) : surface;
         return (
-          <Card key={surface} title={title} level={2} note={String(groupItems.length)} body="flush">
+          <Card key={surface} title={title} level={2} note={format.number(groupItems.length)} body="flush">
             <Table
               label={title}
               rows={groupItems}
@@ -157,6 +180,14 @@ export function PlanItemsBySurface({
                     const openFacts = item.facts_needed.filter((f) => f.state === 'open');
                     const threadWay =
                       item.thread_id !== null ? go.way('Chats', { thread: item.thread_id }) : null;
+                    const knowledgeWay = go.way('Knowledge', { surface: item.surface });
+                    const evidenceWord =
+                      item.evidence_class !== null
+                        ? evidenceKey[item.evidence_class as keyof typeof evidenceKey] !== undefined
+                          ? t(evidenceKey[item.evidence_class as keyof typeof evidenceKey])
+                          : item.evidence_class
+                        : null;
+                    const waitsReasons = [...new Set(item.waits_because.map((why) => t(waitsKey[why])))];
                     return (
                       <Stack gap={6}>
                         <Text weight={600}>{item.title}</Text>
@@ -164,19 +195,19 @@ export function PlanItemsBySurface({
                           {item.reason}
                         </Text>
                         <Row gap={6} wrap>
-                          {item.evidence_class !== null ? (
+                          {evidenceWord !== null ? (
                             knowledgeWay.href !== undefined ? (
                               <Link href={knowledgeWay.href}>
                                 <Tag>
                                   {t('onboard4Plan.items.evidence_open', {
-                                    kind: item.evidence_class,
+                                    kind: evidenceWord,
                                   })}
                                 </Tag>
                               </Link>
                             ) : (
                               <Tag>
                                 {t('onboard4Plan.items.evidence_open', {
-                                  kind: item.evidence_class,
+                                  kind: evidenceWord,
                                 })}
                               </Tag>
                             )
@@ -199,14 +230,21 @@ export function PlanItemsBySurface({
                           </Text>
                         ))}
                         {item.state === 'proposed' ? (
-                          <DecisionWaits
-                            would={
-                              item.default_action === 'accept'
-                                ? t('onboard4Plan.defaults.waits_accepted')
-                                : null
-                            }
-                            answer_by={item.answer_by}
-                          />
+                          <Col gap={4}>
+                            <DecisionWaits
+                              would={
+                                item.default_action === 'accept'
+                                  ? t('onboard4Plan.defaults.waits_accepted')
+                                  : null
+                              }
+                              answer_by={item.answer_by}
+                            />
+                            {item.default_action !== 'accept' && waitsReasons.length > 0 ? (
+                              <Text size="tiny" tone="watch">
+                                {waitsReasons.join(' ')}
+                              </Text>
+                            ) : null}
+                          </Col>
                         ) : null}
                         {item.defaulted_at !== null && decision !== undefined ? (
                           <DecidedWithoutYou

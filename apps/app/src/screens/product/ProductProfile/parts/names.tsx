@@ -1,6 +1,7 @@
 /** How our own names are written, and which other products a draft may name (23 section 5). */
 import { ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import type { Product } from '@superseo/screens/shell';
 import { Button, Card, Eyebrow, List, ListRow, Row, Rule, Stack, Tag, Text } from '@superseo/ui';
 import { useState } from 'react';
@@ -56,6 +57,13 @@ function Edit({
         />
       }
     >
+      <ChangedNote
+        changed={form.changed}
+        labels={{
+          own_names: t('productProfile.names.own'),
+          other_products: t('productProfile.names.others'),
+        }}
+      />
       <LinesInput
         field={form.field('own_names')}
         label={t('productProfile.names.own')}
@@ -91,7 +99,16 @@ export function Names({ product, trademarks }: { product: Product; trademarks: r
           size="small"
           anchor="open-edit-names"
           disabled={whyNot !== null || read.state !== 'ready'}
-          reason={whyNot ?? undefined}
+          reason={
+            whyNot ??
+            (read.state !== 'ready'
+              ? t(
+                  read.state === 'loading'
+                    ? 'productProfile.names.loading'
+                    : 'productProfile.names.unavailable',
+                )
+              : undefined)
+          }
           call={{ operation: 'fact.names_set', input: { product_id: product.id } }}
           onPress={() => setOpen(true)}
         />

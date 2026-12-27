@@ -54,6 +54,9 @@ export default screenWords('Onboard3Profile', {
   'profile.claims_title': 'Quoted from the sources',
   'profile.already_planned':
     'This product already has a plan. Confirming updates the profile with a new confirmed version.',
+  'profile.already_confirmed': 'This profile is already confirmed.',
+  'profile.from_label': 'From: {sources}',
+  'note_for_learner.title': 'What you told the Learner',
 
   // Questions
   'questions.title': 'Things only you can confirm',
@@ -66,6 +69,8 @@ export default screenWords('Onboard3Profile', {
   'questions.answer_label': 'Your answer',
   'questions.submit': 'Answer',
   'questions.answered_ok': 'Answer saved.',
+  'questions.claim_label': 'Claim: {claim}',
+  'questions.answer_by': 'Answer by {at}',
   'questions.claim_note': 'While this is open, drafts leave out this claim. Nothing else waits on it.',
 
   // Not read
@@ -74,6 +79,7 @@ export default screenWords('Onboard3Profile', {
   'gaps.empty': 'Every linked source was read.',
   'gaps.failed': 'Could not read',
   'gaps.pending': 'Not read yet',
+  'gaps.needs_sign_in': 'Needs sign-in',
 
   // Aside: learner run
   'learner.title': 'Read by the Learner',
@@ -93,6 +99,13 @@ export default screenWords('Onboard3Profile', {
   'type.appliance': 'Security or office appliance',
   'type.business_platform': 'Business platform',
   'type.where': 'Where it lives',
+  'surface.search': 'Search',
+  'surface.answers': 'AI answers',
+  'surface.stores': 'Stores',
+  'surface.oss': 'Open source',
+  'surface.communities': 'Communities',
+  'surface.outreach': 'Direct outreach',
+  'surface.site': 'Site',
 
   // Aside: never say
   'never.title': 'Never say',
@@ -105,7 +118,6 @@ export default screenWords('Onboard3Profile', {
   'never.propose': 'Propose',
   'never.added_ok': 'Never-say entry added.',
   'never.proposed_ok': 'Never-say entry proposed.',
-  'never.keep': 'Keep this entry',
   'never.keep_one': 'Keep {value}',
   'never.state.proposed': 'Proposed',
   'never.state.confirmed': 'Confirmed',
@@ -126,8 +138,9 @@ export default screenWords('Onboard3Profile', {
   'facts.col.source': 'Where it was read',
   'facts.col.keep': 'Keep',
   'facts.col.reject': 'Reject',
-  'facts.keep_label': 'Keep fact',
   'facts.keep_one': 'Keep {statement}',
+  'facts.keep_yes': 'yes',
+  'facts.keep_no': 'no',
   'facts.reject': 'Reject',
   'facts.reject_one': 'Reject {statement}',
   'facts.reject_reason': 'Not confirmed during onboarding.',
@@ -137,6 +150,7 @@ export default screenWords('Onboard3Profile', {
   // Confirm bar
   'confirm_bar.summary':
     'Confirming confirms {facts} facts, {never_say} never-say entries and {audiences} audiences for {name}, in one act.',
+  'confirm_bar.loading': 'Counting proposed items for {name}…',
   'confirm_bar.note':
     'Open questions do not block confirming. The Planner starts at once from the product type playbook.',
   not_found: 'This product could not be found.',

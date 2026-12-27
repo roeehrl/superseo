@@ -382,7 +382,13 @@ async function write(ctx: JobContext, { org_id, placement_id }: PlacementOf, wri
     else if (look.kind === 'missed') await wasMissed(at, row, written);
     else await wasUnread(at, row, written);
     // Whether it is live is counted from the placement itself. What the place counts under it is written.
-    if (look.kind === 'seen') await writeNumbers(call, row, reactionsOf(row.id, look.numbers));
+    if (look.kind === 'seen') {
+      await writeNumbers(
+        call,
+        { product_id: row.product_id, kind: 'placement.check_live', provider: 'network' },
+        reactionsOf(row.id, look.numbers),
+      );
+    }
   });
 }
 

@@ -46,21 +46,39 @@ export async function readWithOperator(ctx: JobContext, asked: OperatorToAsk): P
   if (before !== null) {
     return endStates.has(before.state) ? readEnd(ctx, org_id, before.id) : wait();
   }
+  if (!ctx.hard.agents) {
+    return later(
+      new Date(ctx.clock.now().getTime() + 10 * looksAgainAfterMs),
+      'Agents are paused by the platform.',
+    );
+  }
+  const hold = await ctx.inOrg(org_id, async ({ trx }) => {
+    const settings = await trx
+      .selectFrom('org_settings')
+      .select('agents_paused')
+      .where('org_id', '=', org_id)
+      .executeTakeFirst();
+    if (settings?.agents_paused)
+      return { is_wait: true, reason: 'Agents are paused for the organization.' } as const;
+    const product = await trx
+      .selectFrom('products')
+      .select(['state', 'paused'])
+      .where('org_id', '=', org_id)
+      .where('id', '=', asked.product_id)
+      .executeTakeFirst();
+    if (product === undefined) return { is_wait: false, reason: 'The product does not exist.' } as const;
+    if (product.state === 'archived') return { is_wait: false, reason: 'The product is archived.' } as const;
+    if (product.paused) return { is_wait: true, reason: 'The product is paused.' } as const;
+    return null;
+  });
+  if (hold !== null) {
+    return hold.is_wait
+      ? later(new Date(ctx.clock.now().getTime() + 10 * looksAgainAfterMs), hold.reason)
+      : { refused: hold.reason, run_id: null };
+  }
   let session_id: string;
   try {
-    const opened = await ctx.routes.asSystem(
-      { org_id, kind: ctx.kind, key: `${key}:session` },
-      'browser.session_open',
-      {
-        goal,
-        product_id: asked.product_id,
-        account_id: asked.account_id,
-        ...(asked.venue_id == null ? {} : { venue_id: asked.venue_id }),
-        ...(asked.task_id == null ? {} : { task_id: asked.task_id }),
-        ...(asked.approval_id == null ? {} : { approval_id: asked.approval_id }),
-      },
-    );
-    session_id = dataOf(opened).id;
+    session_id = await openFreshSession(ctx, asked);
   } catch (error) {
     if (!(error instanceof RefusedError)) throw error;
     if (error.refusal.reason !== 'switch') return { refused: error.message, run_id: null };
@@ -84,11 +102,57 @@ export async function readWithOperator(ctx: JobContext, asked: OperatorToAsk): P
     },
   });
   if ('run_id' in started) return wait();
-  await ctx.routes.asSystem({ org_id, kind: ctx.kind }, 'browser.session_close', {
+  const closed = await ctx.routes.asSystem({ org_id, kind: ctx.kind }, 'browser.session_close', {
     session_id,
     note: 'No Operator started for it',
   });
+  if (closed.status === 'refused') {
+    const row = await ctx.inOrg(org_id, ({ trx }) =>
+      trx
+        .selectFrom('browser_sessions')
+        .select('state')
+        .where('org_id', '=', org_id)
+        .where('id', '=', session_id)
+        .executeTakeFirst(),
+    );
+    if (row?.state === 'queued') {
+      throw new Error(
+        `Could not close queued session ${session_id}: ${closed.refusal.next?.text ?? closed.refusal.reason}`,
+      );
+    }
+    ctx.log.info({ session_id }, 'The session is not closed by its job');
+  }
   return 'waits' in started ? started.waits : { refused: started.refused, run_id: null };
+}
+
+/** Walks `<key>:session:<n>` so a closed session from an earlier paused attempt is never reused. */
+async function openFreshSession(ctx: JobContext, asked: OperatorToAsk): Promise<string> {
+  const { org_id, key, goal } = asked;
+  for (let n = 0; ; n += 1) {
+    const opened = await ctx.routes.asSystem(
+      { org_id, kind: ctx.kind, key: `${key}:session:${n}` },
+      'browser.session_open',
+      {
+        goal,
+        product_id: asked.product_id,
+        account_id: asked.account_id,
+        ...(asked.venue_id == null ? {} : { venue_id: asked.venue_id }),
+        ...(asked.task_id == null ? {} : { task_id: asked.task_id }),
+        ...(asked.approval_id == null ? {} : { approval_id: asked.approval_id }),
+      },
+    );
+    const session_id = dataOf(opened).id;
+    const row = await ctx.inOrg(org_id, ({ trx }) =>
+      trx
+        .selectFrom('browser_sessions')
+        .select('state')
+        .where('org_id', '=', org_id)
+        .where('id', '=', session_id)
+        .executeTakeFirstOrThrow(),
+    );
+    if (endStates.has(row.state)) continue;
+    return session_id;
+  }
 }
 
 async function readEnd(ctx: JobContext, orgId: string, run_id: string): Promise<OperatorRead> {

@@ -1,7 +1,8 @@
 /** Aside cards & modals for ProductNumbers: collectors, gaps, add mark, and paid collection (DANGER). */
-import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import type { Read } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { ActAnswer, ActButton, ListReading, NotRefreshed } from '@superseo/screens/answer';
+import type { Read, ReadPages } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
+import { dayIn } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -17,6 +18,7 @@ import {
   Stack,
   Text,
   Textarea,
+  Waiting,
 } from '@superseo/ui';
 import { useState } from 'react';
 import { collectorStateKeys, type MetricSource } from './helpers.ts';
@@ -37,7 +39,7 @@ export function CollectorsCard({
   onOpenPaid,
   onDone,
 }: {
-  sourcesRead: Read<DataOf<'main', 'metric.source_list'>>;
+  sourcesRead: ReadPages<DataOf<'main', 'metric.source_list'>>;
   runsRead: Read<DataOf<'main', 'metric.runs'>>;
   onOpenPaid: () => void;
   onDone: (says: string) => void;
@@ -97,133 +99,140 @@ export function CollectorsCard({
       <Stack gap={12}>
         <ActAnswer act={collect} label={t('productNumbers.collectors.title')} />
         <ActAnswer act={toggle} label={t('productNumbers.collectors.title')} />
-        <Reading read={sourcesRead}>
-          {({ items }) =>
-            items.length === 0 ? (
-              <Text size="small" tone="dim">
-                {t('productNumbers.collectors.empty')}
-              </Text>
-            ) : (
-              <Stack gap={12}>
-                {items.map((one) => {
-                  const lastAt = lastRunBySource.get(one.id) ?? one.last_run?.created_at ?? null;
-                  return (
-                    <Stack key={one.id} gap={4} anchor={`collector-${one.id}`}>
-                      <Row wrap gap={8}>
-                        <Text weight={600}>{one.source_name}</Text>
-                        <RouteChip route={one.route}>{one.route}</RouteChip>
-                        <Chip state={standingState[one.standing]}>{t(collectorStateKeys[one.standing])}</Chip>
-                      </Row>
-                      <Text size="small" tone="dim">
-                        {one.schedule_text}
-                      </Text>
-                      <Text size="tiny" face="mono" tone="faint">
-                        {lastAt === null
-                          ? t('productNumbers.collectors.never')
-                          : t('productNumbers.collectors.last_run', {
-                              at: format.dateTime(lastAt),
-                            })}
-                      </Text>
-                      {one.source_keeps !== null && one.days_lost_from !== null ? (
-                        <Text size="tiny" tone="foul">
-                          {t('productNumbers.collectors.keeps_warn', {
-                            keeps: one.source_keeps,
-                            day: format.day(one.days_lost_from),
-                          })}
-                        </Text>
-                      ) : null}
-                      <Row wrap gap={8}>
-                        {one.needs === 'repair' ? (
-                          <Button
-                            label={t('productNumbers.open_session')}
-                            size="small"
-                            kind="ink"
-                            href={go.to('Connections', {})}
-                          />
-                        ) : null}
-                        {one.is_paid ? (
-                          <Button
-                            label={t('productNumbers.collect_paid_action')}
-                            size="small"
-                            onPress={onOpenPaid}
-                            anchor={`paid-${one.id}`}
-                          />
-                        ) : (
-                          <ActButton
-                            act={collect}
-                            input={{ metric_source_id: one.id }}
-                            label={t('productNumbers.collectors.collect_one', {
-                              source: one.source_name,
-                            })}
-                            size="small"
-                            elsewhere
-                            anchor={`collect-${one.id}`}
-                          />
-                        )}
-                        <ActButton
-                          act={toggle}
-                          input={{ metric_source_id: one.id, is_on: !one.is_on }}
-                          label={
-                            one.is_on
-                              ? t('productNumbers.collectors.turn_off', {
-                                  source: one.source_name,
-                                })
-                              : t('productNumbers.collectors.turn_on', {
-                                  source: one.source_name,
-                                })
-                          }
-                          size="small"
-                          kind="ghost"
-                          elsewhere
-                          anchor={`toggle-${one.id}`}
-                        />
-                      </Row>
-                    </Stack>
-                  );
-                })}
-              </Stack>
-            )
+        <ListReading
+          read={sourcesRead}
+          empty={
+            <Text size="small" tone="dim">
+              {t('productNumbers.collectors.empty')}
+            </Text>
           }
-        </Reading>
+        >
+          {(items) => (
+            <Stack gap={12}>
+              {items.map((one) => {
+                const lastAt = lastRunBySource.get(one.id) ?? one.last_run?.created_at ?? null;
+                return (
+                  <Stack key={one.id} gap={4} anchor={`collector-${one.id}`}>
+                    <Row wrap gap={8}>
+                      <Text weight={600}>{one.source_name}</Text>
+                      <RouteChip route={one.route}>{one.route}</RouteChip>
+                      <Chip state={standingState[one.standing]}>{t(collectorStateKeys[one.standing])}</Chip>
+                    </Row>
+                    <Text size="small" tone="dim">
+                      {one.schedule_text}
+                    </Text>
+                    <Text size="tiny" face="mono" tone="faint">
+                      {lastAt === null
+                        ? t('productNumbers.collectors.never')
+                        : t('productNumbers.collectors.last_run', {
+                            at: format.dateTime(lastAt),
+                          })}
+                    </Text>
+                    {one.source_keeps !== null && one.days_lost_from !== null ? (
+                      <Text size="tiny" tone="foul">
+                        {t('productNumbers.collectors.keeps_warn', {
+                          keeps: one.source_keeps,
+                          day: format.day(one.days_lost_from),
+                        })}
+                      </Text>
+                    ) : null}
+                    <Row wrap gap={8}>
+                      {one.needs === 'repair' ? (
+                        <Button
+                          label={t('productNumbers.open_session')}
+                          size="small"
+                          kind="ink"
+                          href={go.to('Connections', {})}
+                        />
+                      ) : null}
+                      {one.is_paid ? (
+                        <Button
+                          label={t('productNumbers.collect_paid_action')}
+                          size="small"
+                          onPress={onOpenPaid}
+                          anchor={`paid-${one.id}`}
+                        />
+                      ) : (
+                        <ActButton
+                          act={collect}
+                          input={{ metric_source_id: one.id }}
+                          label={t('productNumbers.collectors.collect_one', {
+                            source: one.source_name,
+                          })}
+                          size="small"
+                          elsewhere
+                          anchor={`collect-${one.id}`}
+                        />
+                      )}
+                      <ActButton
+                        act={toggle}
+                        input={{ metric_source_id: one.id, is_on: !one.is_on }}
+                        label={
+                          one.is_on
+                            ? t('productNumbers.collectors.turn_off', {
+                                source: one.source_name,
+                              })
+                            : t('productNumbers.collectors.turn_on', {
+                                source: one.source_name,
+                              })
+                        }
+                        size="small"
+                        kind="ghost"
+                        elsewhere
+                        anchor={`toggle-${one.id}`}
+                      />
+                    </Row>
+                  </Stack>
+                );
+              })}
+            </Stack>
+          )}
+        </ListReading>
       </Stack>
     </Card>
   );
 }
 
-export function GapsCard({ sourcesRead }: { sourcesRead: Read<DataOf<'main', 'metric.source_list'>> }) {
+export function GapsCard({ sourcesRead }: { sourcesRead: ReadPages<DataOf<'main', 'metric.source_list'>> }) {
   const { t } = useWords();
   const go = useGo();
+  const notConnected = sourcesRead.beside?.not_connected ?? [];
   return (
     <Card title={t('productNumbers.gaps.title')} level={2} anchor="gaps">
-      <Reading read={sourcesRead}>
-        {({ not_connected }) =>
-          not_connected.length === 0 ? (
+      {sourcesRead.state === 'loading' ? (
+        <Waiting label={t('page.opening')} />
+      ) : sourcesRead.state === 'refused' && sourcesRead.refusal !== null ? (
+        <Note state="foul" title={sourcesRead.refusal.next?.text ?? t('productNumbers.gaps.empty')} />
+      ) : sourcesRead.state === 'failed' ? (
+        <Button label={t('fault.retry')} size="small" onPress={sourcesRead.retry} />
+      ) : (
+        <Stack gap={12}>
+          <NotRefreshed read={sourcesRead} />
+          {notConnected.length === 0 ? (
             <Text size="small" tone="dim">
               {t('productNumbers.gaps.empty')}
             </Text>
           ) : (
-            <Stack gap={12}>
-              {not_connected.map((gap) => (
-                <Stack key={gap.source} gap={4} anchor={`gap-${gap.source}`}>
-                  <Text size="small" weight={600}>
-                    {gap.source_name}
-                  </Text>
-                  <Text size="small" tone="dim">
-                    {gap.closes}
-                  </Text>
-                  {gap.providers.length === 0 ? null : (
-                    <Button
-                      label={t('productNumbers.gaps.connect')}
-                      size="small"
-                      href={go.to('Connections', {})}
-                    />
-                  )}
-                </Stack>
-              ))}
-            </Stack>
-          )
-        }
-      </Reading>
+            notConnected.map((gap) => (
+              <Stack key={gap.source} gap={4} anchor={`gap-${gap.source}`}>
+                <Text size="small" weight={600}>
+                  {gap.source_name}
+                </Text>
+                <Text size="small" tone="dim">
+                  {gap.closes}
+                </Text>
+                {gap.providers.length === 0 ? null : (
+                  <Button
+                    label={t('productNumbers.gaps.connect')}
+                    size="small"
+                    href={go.to('Connections', {})}
+                  />
+                )}
+              </Stack>
+            ))
+          )}
+        </Stack>
+      )}
     </Card>
   );
 }
@@ -240,12 +249,15 @@ export function AddMarkModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  const { clock, platform } = useEngine();
+  useHold('dialog', open);
+  const today = dayIn(clock.now().getTime(), platform.device.timeZone);
   const form = useForm('metric.annotation_add', {
     initial: {
       product_id: product.id,
       subject: '',
       kind: 'release',
-      starts_on: '2027-01-12',
+      starts_on: today,
       ends_on: undefined,
       note: '',
     },
@@ -287,7 +299,7 @@ export function AddMarkModal({
           <Input
             value={String(form.field('starts_on').value ?? '')}
             onChange={(text) => form.field('starts_on').onChange(text)}
-            placeholder="2027-01-12"
+            placeholder={t('productNumbers.mark.day_placeholder')}
             anchor="mark-starts-on"
           />
         </Field>
@@ -295,7 +307,7 @@ export function AddMarkModal({
           <Input
             value={String(form.field('ends_on').value ?? '')}
             onChange={(text) => form.field('ends_on').onChange(text.trim() === '' ? undefined : text.trim())}
-            placeholder="2027-01-12"
+            placeholder={t('productNumbers.mark.day_placeholder')}
             anchor="mark-ends-on"
           />
         </Field>
@@ -337,6 +349,7 @@ export function PaidCollectModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  useHold('dialog', open);
   const paidSources = sources.filter((one) => one.is_paid && one.connection !== null);
   const [queriesText, setQueriesText] = useState('');
 
@@ -425,6 +438,24 @@ export function PaidCollectModal({
                 anchor="paid-queries"
               />
             </Field>
+            <Row wrap gap={12}>
+              <Field label={t('productNumbers.paid.country')} error={form.field('country').error}>
+                <Input
+                  value={String(form.field('country').value ?? '')}
+                  onChange={(val) => form.field('country').onChange(val.trim() || undefined)}
+                  maxLength={2}
+                  anchor="paid-country"
+                />
+              </Field>
+              <Field label={t('productNumbers.paid.language')} error={form.field('language').error}>
+                <Input
+                  value={String(form.field('language').value ?? '')}
+                  onChange={(val) => form.field('language').onChange(val.trim() || undefined)}
+                  maxLength={5}
+                  anchor="paid-language"
+                />
+              </Field>
+            </Row>
           </>
         )}
       </Stack>

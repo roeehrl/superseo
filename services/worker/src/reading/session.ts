@@ -243,7 +243,15 @@ async function close(
     ...(note === null ? {} : { note: note.slice(0, 1000) }),
   });
   // One that a person holds stays theirs, and lapses by itself after an hour.
-  if (answer.status === 'refused') ctx.log.info({ session_id }, 'The session is not closed by its job');
+  if (answer.status === 'refused') {
+    const row = await readRow(ctx, org_id, session_id);
+    if (row.state === 'queued') {
+      throw new Error(
+        `Could not close queued session ${session_id}: ${answer.refusal.next?.text ?? answer.refusal.reason}`,
+      );
+    }
+    ctx.log.info({ session_id }, 'The session is not closed by its job');
+  }
 }
 
 function workingSession(

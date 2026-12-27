@@ -14,7 +14,8 @@ export function useCheck(list: ReadPages<DataOf<'main', 'connection.list'>>) {
   const isOpen =
     asked?.connections.some(({ id }) => {
       const now = list.items.find((one) => one.id === id);
-      return now !== undefined && (now.last_checked_at === null || now.last_checked_at < asked.asked_at);
+      if (now === undefined) return list.hasMore;
+      return now.last_checked_at === null || now.last_checked_at < asked.asked_at;
     }) ?? false;
   const records = asked?.connections.map(({ id }) => ({ kind: 'connection', id })) ?? [];
   return { act, ...useJobEnd({ since: asked?.asked_at ?? null, isOpen, records, refresh }) };

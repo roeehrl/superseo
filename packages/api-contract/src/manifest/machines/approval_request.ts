@@ -84,7 +84,7 @@ export const approvalWaitsBecause = [
     key: 'standing_paused',
     meaning: 'The standing approval whose scope it is inside is paused, or its budget is spent',
   },
-  { key: 'never_standing', meaning: '28 §2.2 keeps it out of every standing approval' },
+  { key: 'never_standing', meaning: 'This kind of item is never covered by a standing approval' },
   { key: 'check', meaning: 'A check left a `warn` that stands, or a person accepted a flag' },
   { key: 'second_reader', meaning: 'The second reader disagrees' },
   { key: 'agent_text', meaning: "A person's coding agent supplied the text" },

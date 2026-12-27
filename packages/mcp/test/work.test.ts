@@ -221,6 +221,20 @@ test('a product is registered with its first link, and the others follow under k
     'register-pad:source-0',
     'register-pad:source-1',
   ]);
+  expect(platform.calls[0]?.input).toEqual({ name: 'Pad', links: ['https://pad.example'] });
+
+  const noted = await use('superseo_product_register', {
+    name: 'Pad',
+    links: ['https://pad.example'],
+    note: 'Desktop app for repair shops.',
+    idempotency_key: 'register-pad-noted',
+  });
+  expect(noted.answer.status).toBe('ok');
+  expect(platform.calls[3]?.input).toEqual({
+    name: 'Pad',
+    links: ['https://pad.example'],
+    note: 'Desktop app for repair shops.',
+  });
 });
 
 test('the guide holds the place, the facts, the never-say list and the allowed values', async () => {

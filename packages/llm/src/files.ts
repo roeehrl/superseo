@@ -6,21 +6,32 @@ import { type ImageReader, ProviderError } from './provider.ts';
 
 /** The smallest limit of the providers for one image. */
 const mostBytes = 5 * 1024 * 1024;
+const platformAdmin = { kind: 'job', app: 'admin' } as const;
 
-export function createImageReader(deps: { database: Database; files: Pick<FileStore, 'get'> }): ImageReader {
+export function createImageReader(deps: {
+  database: Database;
+  /** The admin app's handle for platform evaluation images (`org_id is null`). */
+  platform?: Database | null;
+  files: Pick<FileStore, 'get'>;
+}): ImageReader {
   return {
     async read(file, organization) {
       const refuse = (why: string) => new ProviderError('bad_request', `The image ${file} ${why}`);
-      // Read as the organization, so the row of another one does not exist here.
-      const row = await deps.database.transaction(
-        callerFor(organization),
-        (trx) =>
-          trx
+      // `files` hides `org_id is null` rows from `superseo_api` on SELECT (`org_id = app.org_id()`), so platform
+      // evaluation images are read through `platform` (`superseo_admin`, `org_id is not distinct from app.org_id()`).
+      const usePlatform = organization === null && deps.platform != null;
+      const reader = usePlatform && deps.platform != null ? deps.platform : deps.database;
+      const caller = usePlatform ? platformAdmin : callerFor(organization);
+      const row = await reader.transaction(
+        caller,
+        (trx) => {
+          const base = trx
             .selectFrom('files')
             .select(['r2_key', 'content_type'])
             .where('id', '=', file)
-            .where('state', '=', 'ready')
-            .executeTakeFirst(),
+            .where('state', '=', 'ready');
+          return (organization === null ? base.where('org_id', 'is', null) : base).executeTakeFirst();
+        },
         { readOnly: true },
       );
       if (row === undefined) throw refuse('is not there');

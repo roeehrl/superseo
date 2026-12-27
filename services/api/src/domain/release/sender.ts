@@ -313,8 +313,7 @@ export async function messageMayLeave(
   const stopped = await rowHolds(desk, row);
   if (stopped !== null) return stopped;
   if (!holdsMessage(row.payload as ReleasePayload, send.message)) {
-    await alarm(desk, 'approval_hash_mismatch', row.id);
-    return never('This message is not part of what was approved');
+    return voidIt(desk, row, payloadHash(send.message));
   }
   const addresses = [send.to, ...recipientsOf(send.message)];
   const blocked = await suppressed(desk.trx, desk.orgId, addresses);
@@ -379,6 +378,17 @@ export async function closeUsed(desk: Desk, row: ApprovalRow): Promise<void> {
   if (row.draft_version_id === null) return;
   const draftId = await draftOf(desk.trx, desk.orgId, row.draft_version_id);
   if (draftId !== null) await follow(desk, 'drafts', draftId, { from: ['approved'], to: 'sent' });
+}
+
+/** Clears `sending_since` after a transient deferral or cut-send check without marking a provider refusal. */
+export async function clearSending(desk: Desk, approvalId: string): Promise<void> {
+  await desk.trx
+    .updateTable('approvals')
+    .set({ sending_since: null })
+    .where('org_id', '=', desk.orgId)
+    .where('id', '=', approvalId)
+    .where('state', '=', 'approved')
+    .execute();
 }
 
 /** The provider refused it, or it was looked up and is not there. It may be tried again until `use_by`. */

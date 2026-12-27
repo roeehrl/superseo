@@ -1,6 +1,6 @@
 /** Runs that wait for a person, with how each wait ends. Chapter 18b section 2.1. */
 import { ListReading } from '@superseo/screens/answer';
-import type { Read, ReadPages } from '@superseo/screens/data';
+import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
 import { Button, Card, Empty, List, ListRow, ProductDot, productColor, Stack, Tag, Text } from '@superseo/ui';
@@ -13,13 +13,13 @@ export function WaitingRunsCard({
   decisionsRead,
 }: {
   waitingRead: ReadPages<DataOf<'main', 'run.list'>>;
-  decisionsRead: Read<DataOf<'main', 'decision.list'>>;
+  decisionsRead: ReadPages<DataOf<'main', 'decision.list'>>;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const productsRead = useProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
-  const decisions = decisionsRead.state === 'ready' ? decisionsRead.data.items : [];
+  const decisions = decisionsRead.state === 'ready' ? decisionsRead.items : [];
 
   const title =
     waitingRead.state === 'ready' && waitingRead.items.length > 0
@@ -48,9 +48,15 @@ export function WaitingRunsCard({
       };
     }
     if (wait?.for === 'question') {
+      const chatParams =
+        wait.record?.kind === 'chat_thread'
+          ? { thread: wait.record.id }
+          : run.agent_id !== null
+            ? { agent: run.agent_id }
+            : {};
       return {
         label: t('agents.waiting.action.answer'),
-        href: go.to('Chats', {}),
+        href: go.to('Chats', chatParams),
       };
     }
     return {

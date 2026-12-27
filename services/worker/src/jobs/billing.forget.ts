@@ -33,6 +33,8 @@ export default defineJob({
     const catalogue = billingCatalogueSchema.parse(row.value);
     const system = catalogue.environment;
     const day = ctx.clock.now().toISOString().slice(0, 10);
+    // Include the job attempt so retries after a cached refusal (payment_unresolved / disputed) get a fresh key.
+    const attempt = ctx.attempt;
     const { host } = ctx.ports.connectors;
 
     try {
@@ -41,7 +43,7 @@ export default defineJob({
         connection_id: null,
         method: 'delete_customer',
         args: { system, organization_id },
-        key: `customer.delete:${organization_id}:${day}`,
+        key: `customer.delete:${organization_id}:${day}:${attempt}`,
         signal: ctx.signal,
       });
       return undefined;
@@ -68,7 +70,7 @@ export default defineJob({
                 connection_id: null,
                 method: 'cancel_subscription',
                 args: { system, subscription: sub.id, when: 'period_end' },
-                key: `customer.cancel:${organization_id}:${day}`,
+                key: `customer.cancel:${organization_id}:${day}:${attempt}`,
                 signal: ctx.signal,
               });
             } catch (cancelError) {

@@ -1,4 +1,3 @@
-import { provider } from '@superseo/api-contract/manifest/providers';
 import { createTestClock, createTestIds } from '@superseo/testing';
 import { codonic, people } from '@superseo/testing/world';
 import { describe, expect, test } from 'vitest';
@@ -203,10 +202,7 @@ describe('what Postmaster Tools says', () => {
   });
 });
 
-/** It waits for the manifest: while that gives the provider no kind of connection, the host makes none. */
-const canBeConnected = provider('google_postmaster').connection_kind !== null;
-
-test.runIf(canBeConnected)('an admin connects it, and the daily read has a figure', async () => {
+test('an admin connects it, and the daily read has a figure', async () => {
   const setting = await createSetting([connector]);
   try {
     const { host, asOmar, apps, asked } = setting;

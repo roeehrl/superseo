@@ -82,6 +82,10 @@ export async function readFlags(
             ),
           )
         : { sequences: 0, messages: 0 },
+    stopped_by_platform:
+      stops.everything(row.org_id) !== null ||
+      stops.sending(row.org_id) !== null ||
+      (mailbox_id !== null && stops.mailbox(row.org_id, mailbox_id) !== null),
     resolved_by: resolved_by === null ? null : (staff.get(resolved_by) ?? null),
   }));
 }

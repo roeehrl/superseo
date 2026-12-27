@@ -5,15 +5,12 @@
  */
 import type { ApiCaller } from '@superseo/api-contract/ports';
 import { type Build, createBuild } from '@superseo/testing/builders/build';
-import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { buildRun } from '@superseo/testing/builders/knowledge_agents';
 import { codonic, tidewater } from '@superseo/testing/world';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { z } from 'zod';
 import type { Connector } from '../src/core/adapter.ts';
 import { ConnectorError } from '../src/core/errors.ts';
-import { formerNamesOf, withFormerNames } from '../src/core/former-names.ts';
 import { loadConnectors } from '../src/core/load.ts';
 import { createConnectorPort } from '../src/core/port.ts';
 import {
@@ -168,73 +165,6 @@ describe('which operations are about what a person chose', () => {
       expect(silent).toEqual([]);
     },
   );
-
-  test('an operation is held to the choice under its former name as under its present one', async () => {
-    const connector = real('github');
-    const { reads, writes } = formerNamesOf('github');
-    const none = connector.resources?.none ?? [];
-    const ran: string[] = [];
-    const all = <One extends { args: unknown }>(kind: Readonly<Record<string, One>>) =>
-      Object.fromEntries(
-        Object.entries(kind).map(([name, one]) => [
-          name,
-          { ...one, args: z.any(), answer: z.any(), repeat: 'safe', run: async () => void ran.push(name) },
-        ]),
-      );
-    const github = withFormerNames({
-      ...connector,
-      connect: { kind: 'key' },
-      reads: all(connector.reads),
-      writes: all(connector.writes),
-    } as unknown as Connector);
-    const own = await createSetting([github, sites]);
-    try {
-      const { external_id } = await buildConnection(createBuild(own.database.owner, own.clock), {
-        org_id: orgId,
-        provider: 'github',
-        state: 'healthy',
-        credential_kind: 'app_installation',
-        credential_place: 'provider_apps',
-        external_id: 'installation-1',
-        can_write: true,
-        selected_resources: ['codonic/pad'],
-        granted_resources: JSON.stringify([
-          { ref: 'codonic/pad', name: 'pad' },
-          { ref: 'codonic/books', name: 'books' },
-        ]),
-      });
-      const { id: connection_id } = await own.inOrg(({ trx }) =>
-        trx
-          .selectFrom('connections')
-          .select('id')
-          .where('external_id', '=', external_id)
-          .executeTakeFirstOrThrow(),
-      );
-      own.apps.set('github@', app('{}'));
-      const outcome = (work: Promise<unknown>) =>
-        own.drive(work).then(
-          () => 'ran',
-          (error: ConnectorError) => error.kind,
-        );
-      const args = { repository: 'codonic/books', thread: { repository: 'codonic/books' } };
-      expect(Object.keys(reads)).toContain('search.issues');
-      for (const [before, now] of Object.entries(reads)) {
-        const ask = (method: string) =>
-          outcome(own.host.read(orgId, { provider: 'github', connection_id, method, args }));
-        expect([before, await ask(before)]).toEqual([before, await ask(now)]);
-        if (none.includes(now)) expect([before, await ask(before)]).toEqual([before, 'ran']);
-      }
-      for (const [before, now] of Object.entries(writes)) {
-        const ask = (method: string) =>
-          outcome(own.host.write(orgId, { connection_id, method, args, key: `a-${method}` }));
-        expect([before, await ask(before)]).toEqual([before, await ask(now)]);
-      }
-      expect(ran).toContain('search_discussions');
-      expect(ran).not.toContain('repository');
-    } finally {
-      await own.database.drop();
-    }
-  });
 
   test('a public repository that was never granted is read, and one that was granted and not chosen is not', async () => {
     const id = await connect();

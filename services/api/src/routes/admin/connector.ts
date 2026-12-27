@@ -162,6 +162,9 @@ export default adminRoutes(contracts, {
       const after = await switchConnector(ctx, facts, true, reason);
       if (!facts.is_enabled && canBeChecked(facts) && !holdsNoCredential(facts.provider)) {
         await queueCheck(ctx, facts);
+        if (facts.provider === 'nimerpay') {
+          await ctx.enqueue({ kind: 'billing.catalogue', payload: {}, key: 'billing.catalogue' });
+        }
       }
       return showConnector(ctx, after);
     },

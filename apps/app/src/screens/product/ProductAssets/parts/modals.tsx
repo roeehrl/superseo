@@ -1,6 +1,6 @@
 /** Upload modal (with file.upload_start replay support) and Asset detail modal (asset.get, file.get, asset.save, asset.remove). */
-import { ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import type { Picked } from '@superseo/screens/platform';
 import type { Product } from '@superseo/screens/shell';
 import {
@@ -27,7 +27,7 @@ import {
   storeGroupLabel,
 } from './helpers.ts';
 
-const { useRead, useAct, useForm } = screenHooks('ProductAssets');
+const { useRead, useAct } = screenHooks('ProductAssets');
 
 export function AssetDetailModal({
   assetId,
@@ -40,6 +40,7 @@ export function AssetDetailModal({
 }) {
   const { t, format } = useWords();
   const { platform } = useEngine();
+  useHold('dialog', true);
   const [seenChecked, setSeenChecked] = useState(false);
 
   const read = useRead('asset.get', { asset_id: assetId }, { events: ['run.*', 'product.*'] });
@@ -239,6 +240,17 @@ export function AssetDetailModal({
   );
 }
 
+interface PendingUploadMeta {
+  picked: Picked;
+  name: string;
+  kind: keyof typeof assetKindKeys;
+  store: '' | 'app_store' | 'google_play' | 'chrome_web_store';
+  storeSize: string;
+  locale: string;
+  showsVersion: string;
+  aiMade: boolean;
+}
+
 export function UploadAssetModal({
   open,
   onClose,
@@ -252,28 +264,33 @@ export function UploadAssetModal({
 }) {
   const { t, format } = useWords();
   const { platform } = useEngine();
+  useHold('dialog', open);
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [name, setName] = useState('');
+  const [kind, setKind] = useState<keyof typeof assetKindKeys>('screenshot');
+  const [store, setStore] = useState<'' | 'app_store' | 'google_play' | 'chrome_web_store'>('');
+  const [storeSize, setStoreSize] = useState('');
+  const [locale, setLocale] = useState('');
+  const [showsVersion, setShowsVersion] = useState('');
+  const [aiMade, setAiMade] = useState(false);
   const [demoConfirmed, setDemoConfirmed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const retriedRef = useRef(false);
+  const pendingRef = useRef<PendingUploadMeta | null>(null);
 
-  const form = useForm('asset.save', {
-    initial: {
-      product_id: product.id,
-      kind: 'screenshot',
-      name: '',
-      store: undefined,
-      store_size: undefined,
-      locale: undefined,
-      shows_version: undefined,
-      content: {
-        made_how: 'uploaded',
-        ai_made_or_edited: false,
-      },
-    },
+  const saveUploaded = useAct('asset.save', {
     refresh: ['asset.list'],
     onDone: () => {
+      pendingRef.current = null;
+      setPicked(null);
+      setName('');
+      setStore('');
+      setStoreSize('');
+      setLocale('');
+      setShowsVersion('');
+      setAiMade(false);
+      setDemoConfirmed(false);
       onDone(t('productAssets.saved'));
       onClose();
     },
@@ -282,11 +299,12 @@ export function UploadAssetModal({
   const startUpload = useAct('file.upload_start', {
     forgets: true,
     onDone: (target) => {
-      if (picked === null) {
+      const pending = pendingRef.current;
+      if (pending === null) {
         setUploading(false);
         return;
       }
-      // Per open-needs.md: a repeated file.upload_start may omit upload_url; request a fresh URL with file_id.
+      // A repeated file.upload_start may omit upload_url; request a fresh URL with file_id once.
       const uploadUrl = target.upload_url;
       if (!uploadUrl) {
         if (retriedRef.current) {
@@ -296,9 +314,9 @@ export function UploadAssetModal({
         }
         retriedRef.current = true;
         void startUpload.act({
-          name: picked.name,
-          content_type: picked.contentType,
-          size_bytes: picked.size,
+          name: pending.picked.name,
+          content_type: pending.picked.contentType,
+          size_bytes: pending.picked.size,
           product_id: product.id,
           file_id: target.file_id,
         });
@@ -306,14 +324,22 @@ export function UploadAssetModal({
       }
       void (async () => {
         try {
-          await picked.send(uploadUrl, target.upload_headers);
-          form.field('content').onChange({
-            file_id: target.file_id,
-            made_how: 'uploaded',
-            shows_demo_data_only: true,
-            ai_made_or_edited: Boolean(form.field('content').value?.ai_made_or_edited),
+          await pending.picked.send(uploadUrl, target.upload_headers);
+          await saveUploaded.act({
+            product_id: product.id,
+            kind: pending.kind,
+            ...(pending.name.trim() === '' ? {} : { name: pending.name.trim() }),
+            ...(pending.store === '' ? {} : { store: pending.store }),
+            ...(pending.storeSize.trim() === '' ? {} : { store_size: pending.storeSize.trim() }),
+            ...(pending.locale.trim() === '' ? {} : { locale: pending.locale.trim() }),
+            ...(pending.showsVersion.trim() === '' ? {} : { shows_version: pending.showsVersion.trim() }),
+            content: {
+              file_id: target.file_id,
+              made_how: 'uploaded',
+              shows_demo_data_only: true,
+              ai_made_or_edited: pending.aiMade,
+            },
           });
-          form.submit();
         } catch {
           setError(t('productAssets.upload.failed'));
         } finally {
@@ -330,8 +356,8 @@ export function UploadAssetModal({
     const chosen = await platform.files.pick(['image/*', 'video/*']);
     if (chosen !== null) {
       setPicked(chosen);
-      if (!form.field('name').value) {
-        form.field('name').onChange(chosen.name);
+      if (name.trim() === '') {
+        setName(chosen.name);
       }
     }
   };
@@ -341,12 +367,26 @@ export function UploadAssetModal({
       setError(t('productAssets.upload.no_file'));
       return;
     }
+    if (name.trim() === '') {
+      setError(t('productAssets.upload.name_needed'));
+      return;
+    }
     if (!demoConfirmed) {
       setError(t('productAssets.upload.demo_needed'));
       return;
     }
     setError(null);
     retriedRef.current = false;
+    pendingRef.current = {
+      picked,
+      name,
+      kind,
+      store,
+      storeSize,
+      locale,
+      showsVersion,
+      aiMade,
+    };
     setUploading(true);
     await startUpload.act({
       name: picked.name,
@@ -354,6 +394,9 @@ export function UploadAssetModal({
       size_bytes: picked.size,
       product_id: product.id,
     });
+    if (startUpload.now.state !== 'ok' && startUpload.now.state !== 'busy') {
+      setUploading(false);
+    }
   };
 
   return (
@@ -367,11 +410,15 @@ export function UploadAssetModal({
         <>
           <Button label={t('answer.cancel')} onPress={onClose} />
           <Button
-            label={uploading ? t('productAssets.upload.uploading') : t('productAssets.upload.submit')}
+            label={
+              uploading || startUpload.isBusy
+                ? t('productAssets.upload.uploading')
+                : t('productAssets.upload.submit')
+            }
             kind="ink"
-            busy={uploading || form.act.isBusy}
-            disabled={startUpload.whyNot !== null || form.act.whyNot !== null}
-            reason={startUpload.whyNot ?? form.act.whyNot ?? undefined}
+            busy={uploading || saveUploaded.isBusy || startUpload.isBusy}
+            disabled={startUpload.whyNot !== null || saveUploaded.whyNot !== null}
+            reason={startUpload.whyNot ?? saveUploaded.whyNot ?? undefined}
             call={{ operation: 'file.upload_start', input: { name: picked?.name ?? '' } }}
             onPress={() => void handleSubmit()}
             anchor="upload-submit"
@@ -399,17 +446,13 @@ export function UploadAssetModal({
                 })}
           </Text>
         </Row>
-        <Field label={t('productAssets.upload.name')} error={form.field('name').error}>
-          <Input
-            value={String(form.field('name').value ?? '')}
-            onChange={(text) => form.field('name').onChange(text)}
-            anchor="upload-name"
-          />
+        <Field label={t('productAssets.upload.name')}>
+          <Input value={name} onChange={setName} anchor="upload-name" />
         </Field>
-        <Field label={t('productAssets.upload.kind')} error={form.field('kind').error}>
+        <Field label={t('productAssets.upload.kind')}>
           <Select
-            value={String(form.field('kind').value ?? 'screenshot')}
-            onChange={(val) => form.field('kind').onChange(val as keyof typeof assetKindKeys)}
+            value={kind}
+            onChange={(val) => setKind(val as keyof typeof assetKindKeys)}
             closeLabel={t('productAssets.close')}
             options={Object.entries(assetKindKeys).map(([value, key]) => ({
               value,
@@ -418,10 +461,10 @@ export function UploadAssetModal({
             anchor="upload-kind"
           />
         </Field>
-        <Field label={t('productAssets.upload.store')} error={form.field('store').error}>
+        <Field label={t('productAssets.upload.store')}>
           <Select
-            value={String(form.field('store').value ?? '')}
-            onChange={(val) => form.field('store').onChange(val === '' ? null : val)}
+            value={store}
+            onChange={(val) => setStore(val as '' | 'app_store' | 'google_play' | 'chrome_web_store')}
             closeLabel={t('productAssets.close')}
             options={[
               { value: '', label: t('productAssets.upload.store_none') },
@@ -434,20 +477,21 @@ export function UploadAssetModal({
         </Field>
         <Row wrap gap={12}>
           <Field label={t('productAssets.upload.store_size')}>
-            <Input
-              value={String(form.field('store_size').value ?? '')}
-              onChange={(val) => form.field('store_size').onChange(val.trim() || undefined)}
-              anchor="upload-store-size"
-            />
+            <Input value={storeSize} onChange={setStoreSize} anchor="upload-store-size" />
+          </Field>
+          <Field label={t('productAssets.upload.locale')}>
+            <Input value={locale} onChange={setLocale} anchor="upload-locale" />
           </Field>
           <Field label={t('productAssets.upload.version')}>
-            <Input
-              value={String(form.field('shows_version').value ?? '')}
-              onChange={(val) => form.field('shows_version').onChange(val.trim() || undefined)}
-              anchor="upload-version"
-            />
+            <Input value={showsVersion} onChange={setShowsVersion} anchor="upload-version" />
           </Field>
         </Row>
+        <Checkbox
+          checked={aiMade}
+          onChange={setAiMade}
+          label={t('productAssets.upload.ai_made')}
+          anchor="upload-ai-made"
+        />
         <Checkbox
           checked={demoConfirmed}
           onChange={setDemoConfirmed}
@@ -455,6 +499,8 @@ export function UploadAssetModal({
           anchor="upload-demo-confirm"
         />
         {error === null ? null : <Note state="foul" title={error} anchor="upload-error" />}
+        <ActAnswer act={startUpload} label={t('productAssets.upload.submit')} />
+        <ActAnswer act={saveUploaded} label={t('productAssets.upload.submit')} />
       </Stack>
     </Modal>
   );

@@ -354,11 +354,24 @@ describe('what the level shows', () => {
       data: { title: made.fits.title, sources: hidden('shared_knowledge', 'read') },
     });
     expect(JSON.stringify(answer)).not.toContain('The page says so.');
+    const keyed = await buildKnowledgeItem(app.build, {
+      product_types: ['business_platform'],
+      title: `Keyed${randomUUID()}`,
+      key: `business.key_${app.build.next()}`,
+    });
     const { items } = await app.as.viewer.ok('knowledge.search', { words: made.fits.title, limit: 50 });
     expect(items.find(({ id }) => id === made.fits.id)).toMatchObject({
       title: made.fits.title,
+      key: null,
       statement: hidden('shared_knowledge', 'read'),
     });
+    const keyedSearch = await app.as.viewer.ok('knowledge.search', { words: keyed.title, limit: 50 });
+    expect(keyedSearch.items.find(({ id }) => id === keyed.id)).toMatchObject({
+      title: keyed.title,
+      key: hidden('shared_knowledge', 'read'),
+      statement: hidden('shared_knowledge', 'read'),
+    });
+    expect(JSON.stringify(keyedSearch)).not.toContain(keyed.key);
     expect(idsOf(await app.as.viewer.ok('knowledge.search', { limit: 50 }))).not.toContain(other.id);
   });
 
@@ -694,17 +707,27 @@ describe('knowledge.search', () => {
     expect(forType).toEqual([type.id, has.id, lacks.id, forAll.id].sort());
   });
 
-  test('gives the agent of a product what fits it', async () => {
+  test('gives the agent of a product what fits it, with its playbook key', async () => {
     const { product } = await withPlan('desktop_plugin');
     const surface = 'communities';
-    const fits = await buildKnowledgeItem(app.build, { surface, product_types: ['desktop_plugin'] });
+    const key = `communities.key_${app.build.next()}`;
+    const fits = await buildKnowledgeItem(app.build, { surface, product_types: ['desktop_plugin'], key });
+    const withoutKey = await buildKnowledgeItem(app.build, {
+      surface,
+      product_types: ['desktop_plugin'],
+      key: null,
+    });
     const other = await buildKnowledgeItem(app.build, { surface, product_types: ['open_source'] });
     await setLevel('outcomes');
     const agent = app.platformAgent('planner', { productId: product.id });
     const found = await agent.ok('knowledge.search', { surface, limit: 50 });
     expect(idsOf(found)).toContain(fits.id);
     expect(idsOf(found)).not.toContain(other.id);
-    expect(found.items[0]?.statement).toBeTypeOf('string');
+    expect(found.items.find(({ id }) => id === fits.id)).toMatchObject({
+      key,
+      statement: expect.any(String),
+    });
+    expect(found.items.find(({ id }) => id === withoutKey.id)).toMatchObject({ key: null });
   });
 });
 

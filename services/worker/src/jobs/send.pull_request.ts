@@ -81,7 +81,7 @@ const closing = (ctx: JobContext, orgId: string, older: Replaced): OwnWrite<unkn
       from: { product_id, venue_id, route: 'pull_request' },
       write: {
         connection_id,
-        method: 'pull_request.close',
+        method: 'close_pull_request',
         args: { repository, number, comment: `Pull request ${by} takes the place of this one: ${by_url}` },
         key: `${id}:closed_for:${by}`,
       },

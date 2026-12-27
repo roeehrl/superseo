@@ -1,7 +1,7 @@
 /** Escalation ladder, backup person, devices, and approving-from-notification guide. Chapter 18b section 3.6. */
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Col, Row, Stack, Tag, Text, Timeline, Way } from '@superseo/ui';
+import { Button, Card, Chip, Col, Link, Row, Stack, Tag, Text, Timeline } from '@superseo/ui';
 
 const { useRead, useReadPages, useAct, useGo } = screenHooks('Notifications');
 
@@ -16,7 +16,7 @@ const deviceKindWords = {
 export function EscalationCard() {
   const { t } = useWords();
   const go = useGo();
-  const settings = useRead('settings.get', {}, { events: [] });
+  const settings = useRead('settings.get', {}, { events: ['settings.*'] });
 
   return (
     <Card
@@ -88,7 +88,7 @@ export function EscalationCard() {
 
 export function DevicesCard() {
   const { t, format } = useWords();
-  const list = useReadPages('notification.device_list', { limit: 20 }, { events: [] });
+  const list = useReadPages('notification.device_list', { limit: 20 }, { events: ['notification.*'] });
   const removeAct = useAct('notification.device_remove', {
     refresh: ['notification.device_list', 'notification.pref_get'],
   });
@@ -155,43 +155,52 @@ export function DevicesCard() {
 
 export function PhoneApprovalGuide() {
   const { t } = useWords();
+  const go = useGo();
+  const steps = [
+    {
+      number: 1,
+      title: t('notifications.phone.step1.title'),
+      about: t('notifications.phone.step1.about'),
+    },
+    {
+      number: 2,
+      title: t('notifications.phone.step2.title'),
+      about: t('notifications.phone.step2.about'),
+    },
+    {
+      number: 3,
+      title: t('notifications.phone.step3.title'),
+      about: t('notifications.phone.step3.about'),
+    },
+    {
+      number: 4,
+      title: t('notifications.phone.step4.title'),
+      about: t('notifications.phone.step4.about'),
+    },
+  ];
   return (
-    <Card level={2} title={t('notifications.phone.title')} anchor="phone-approval-guide">
-      <Way
-        label={t('notifications.phone.title')}
-        words={{
-          done: t('notifications.way.done'),
-          now: t('notifications.way.now'),
-          ahead: t('notifications.way.ahead'),
-          failed: t('notifications.way.failed'),
-        }}
-        steps={[
-          {
-            key: 'step1',
-            label: t('notifications.phone.step1.title'),
-            note: t('notifications.phone.step1.about'),
-            state: 'done',
-          },
-          {
-            key: 'step2',
-            label: t('notifications.phone.step2.title'),
-            note: t('notifications.phone.step2.about'),
-            state: 'done',
-          },
-          {
-            key: 'step3',
-            label: t('notifications.phone.step3.title'),
-            note: t('notifications.phone.step3.about'),
-            state: 'now',
-          },
-          {
-            key: 'step4',
-            label: t('notifications.phone.step4.title'),
-            note: t('notifications.phone.step4.about'),
-            state: 'ahead',
-          },
-        ]}
-      />
+    <Card
+      level={2}
+      title={t('notifications.phone.title')}
+      anchor="phone-approval-guide"
+      footer={
+        <Row justify="end">
+          <Link href={go.to('StandingApprovals')}>{t('notifications.phone.standing_link')}</Link>
+        </Row>
+      }
+    >
+      <Stack gap={12}>
+        {steps.map((step) => (
+          <Col key={step.number} gap={2}>
+            <Text size="small" weight={600}>
+              {t('notifications.phone.step_label', { step: step.number, title: step.title })}
+            </Text>
+            <Text size="small" tone="dim">
+              {step.about}
+            </Text>
+          </Col>
+        ))}
+      </Stack>
     </Card>
   );
 }

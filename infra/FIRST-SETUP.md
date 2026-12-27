@@ -92,14 +92,14 @@ copy onto something that is kept offline.
 ## 1. The accounts
 
 For each: what to make there, which value to write down, and where it goes later. Keep all of them in the password manager.
-"The return address of a connection" is always `https://api.superseo.codonic.dev/connect/<name>/return`, letter for letter.
+"The return address of a connection" is always `https://api.<base-domain>/connect/<name>/return`, letter for letter.
 
 ### 1.1 Needed for the first start
 
 | Account | Make there | Value | Goes to |
 |---|---|---|---|
 | **Hetzner** | A project. The server itself comes in part 2 | | |
-| **The DNS host of `codonic.dev`** | Nothing yet. Look which one it is. When it is Cloudflare, make an API token with "Zone: DNS: Edit" for this zone alone: the admin names then get ordinary certificates | The token | Secret `dns_token`, and `ADMIN_CERTIFICATES=cloudflare`. For any other host: neither, and `internal` |
+| **The DNS host of `<base-domain>`** | Nothing yet. Look which one it is. When it is Cloudflare, make an API token with "Zone: DNS: Edit" for this zone alone: the admin names then get ordinary certificates | The token | Secret `dns_token`, and `ADMIN_CERTIFICATES=cloudflare`. For any other host: neither, and `internal` |
 | **Tailscale** (the private network) | An account. Install its app on the Mac and on your phone, and sign in on both | | |
 | **GitHub**, for the images | Settings, Developer settings, Personal access tokens, Tokens (classic): one with `read:packages` and nothing else. The registry takes no other kind of token | The token | `docker login` in parts 4 and 14 |
 | **Cloudflare R2** (files and backups) | See 1.2 | Four values | `R2_ACCOUNT` and the two bucket names in the settings, secret `r2_key` |
@@ -120,7 +120,7 @@ For each: what to make there, which value to write down, and where it goes later
    ```json
    [
      {
-       "AllowedOrigins": ["https://superseo.codonic.dev"],
+       "AllowedOrigins": ["https://<base-domain>"],
        "AllowedMethods": ["GET", "PUT"],
        "AllowedHeaders": ["Content-Type"],
        "ExposeHeaders": ["ETag"],
@@ -143,13 +143,13 @@ For each: what to make there, which value to write down, and where it goes later
 
 ### 1.3 Resend
 
-1. Add the domain `superseo.codonic.dev`. Leave the tracking of opens and clicks off: it would rewrite the links that people sign in with.
-2. It shows records for the DNS. Put each into the DNS of `codonic.dev` as it stands. The domain is "Verified" some minutes later.
+1. Add the domain `<base-domain>`. Leave the tracking of opens and clicks off: it would rewrite the links that people sign in with.
+2. It shows records for the DNS. Put each into the DNS zone of `<base-domain>` as it stands. The domain is "Verified" some minutes later.
 3. API Keys: one with "Sending access" for this domain. It is `mail_key`.
-4. Webhooks: the address `https://api.superseo.codonic.dev/hooks/resend`, with the events `email.sent`, `email.delivered`,
+4. Webhooks: the address `https://api.<base-domain>/hooks/resend`, with the events `email.sent`, `email.delivered`,
    `email.bounced`, `email.complained`, `email.suppressed` and `email.failed`. Its signing secret begins with `whsec_`. It is
    `mail_report_secret`.
-5. Choose the sender, such as `notices@superseo.codonic.dev`. It is `MAIL_FROM`.
+5. Choose the sender, such as `notices@<base-domain>`. It is `MAIL_FROM`.
 
 ### 1.4 Google, for signing in
 
@@ -160,8 +160,8 @@ person, so it can be published without a review, and it stays apart from the one
 2. Clients, "Web application". Two authorized redirect addresses:
 
    ```
-   https://api.superseo.codonic.dev/auth/callback/google
-   https://admin-api.superseo.codonic.dev/auth/callback/google
+   https://api.<base-domain>/auth/callback/google
+   https://admin-api.<base-domain>/auth/callback/google
    ```
 
 3. The client id is `SIGNIN_GOOGLE_CLIENT`, and the client secret is `signin_google_secret`.
@@ -206,8 +206,8 @@ A second project, for Search Console, Analytics, Gmail, YouTube, the Chrome Web 
    - A service account, such as `gmail-notices`. Its address is the part `push_account`.
    - A topic, such as `gmail`. Let `gmail-api-push@system.gserviceaccount.com` publish to it ("Pub/Sub Publisher"). Its whole name,
      `projects/<project>/topics/gmail`, is the part `push_topic`.
-   - A subscription of the topic, of the kind Push, to `https://api.superseo.codonic.dev/hooks/gmail`. Turn authentication on, with that
-     service account, and with the audience `https://api.superseo.codonic.dev/hooks/gmail`. The audience is the part `push_audience`.
+   - A subscription of the topic, of the kind Push, to `https://api.<base-domain>/hooks/gmail`. Turn authentication on, with that
+     service account, and with the audience `https://api.<base-domain>/hooks/gmail`. The audience is the part `push_audience`.
 
 ### 1.6 The other provider applications
 
@@ -227,7 +227,7 @@ what it serves shows "not connected".
 
 **Mastodon** needs nothing: the platform registers itself at each server. **X, Bluesky, dev.to, Bing, App Store Connect, Google Play,
 Cloudflare's logs, keyword data and the alert service for Reddit** belong to an organization, and are given on its Connections
-page (part 13). X asks for an app of your own with credit at developer.x.com.
+page (part 13). X asks for an app of your own with credit at developer.x.com. When connecting the Reddit alert service (f5bot), point its webhook to `https://api.<base-domain>/hooks/reddit_alert_service` with the `connection` and `token` query parameters shown for that connection (if you later change domains, see [runbooks/changing-domains.md](runbooks/changing-domains.md)).
 
 ### 1.7 The GitHub App
 
@@ -236,11 +236,11 @@ Under Settings, Developer settings, GitHub Apps, "New GitHub App", in the accoun
 | Field | Value |
 |---|---|
 | Name | One that is free at GitHub. The word at the end of its address, `github.com/apps/<slug>`, is the part `slug` |
-| Homepage | `https://superseo.codonic.dev` |
-| Callback URL | `https://api.superseo.codonic.dev/connect/github/return` |
+| Homepage | `https://<base-domain>` |
+| Callback URL | `https://api.<base-domain>/connect/github/return` |
 | Expire user authorization tokens | On |
 | Request user authorization (OAuth) during installation | **On**. The setup address is then closed, which is right |
-| Webhook | Active. `https://api.superseo.codonic.dev/hooks/github`, with a secret that you make with `openssl rand -hex 32`. It is the part `webhook_secret` |
+| Webhook | Active. `https://api.<base-domain>/hooks/github`, with a secret that you make with `openssl rand -hex 32`. It is the part `webhook_secret` |
 | Repository permissions | Read and write: Contents, Pull requests, Issues, Discussions, Workflows. Read: Administration, Actions, Metadata |
 | Events | Discussion, Discussion comment, Issue comment, Issues, Pull request, Push, Release, Repository, Star, Workflow run |
 | Where it can be installed | "Only on this account" while all repositories are yours |
@@ -254,7 +254,7 @@ the part `private_key`.
 |---|---|---|
 | **Apple Developer Program** (paid, some days of waiting) | The membership. For the reading of store numbers, later, an App Store Connect API key | Part 15 signs in with it. The key: Connections, part 13 |
 | **Google Play Console** (paid once) | The account. Read what it asks of a new personal account before an app may be public | Part 15. For store numbers a service account: Connections |
-| **Firebase** (push to Android) | A project with an Android app of the package `dev.codonic.superseo`. Download `google-services.json`. Under Settings, Service accounts, generate a new private key | Both files: part 15 |
+| **Firebase** (push to Android) | A project with an Android app of the package `dev.codonic.superseo` (permanent native ID; does not change when `BASE_DOMAIN` changes). Download `google-services.json`. Under Settings, Service accounts, generate a new private key | Both files: part 15 |
 
 ## 2. The server and its volume
 
@@ -544,20 +544,20 @@ You see three lines with a digest. These images did not pass the tests of the bu
 
 ## 6. The names
 
-At the DNS host of `codonic.dev`, beside the records of Resend:
+At the DNS host of `<base-domain>`, beside the records of Resend:
 
 | Name | Type | Value |
 |---|---|---|
-| `superseo.codonic.dev` | A | `<public address>` |
-| `api.superseo.codonic.dev` | A | `<public address>` |
-| `runner.superseo.codonic.dev` | A | `<public address>` |
-| `admin.superseo.codonic.dev` | A | `<private address>` |
-| `admin-api.superseo.codonic.dev` | A | `<private address>` |
+| `<base-domain>` | A | `<public address>` |
+| `api.<base-domain>` | A | `<public address>` |
+| `runner.<base-domain>` | A | `<public address>` |
+| `admin.<base-domain>` | A | `<private address>` |
+| `admin-api.<base-domain>` | A | `<private address>` |
 
 No AAAA record. At Cloudflare each is "DNS only", with a grey cloud: the server gets its own certificates. **Mac:**
 
 ```
-dig +short superseo.codonic.dev api.superseo.codonic.dev runner.superseo.codonic.dev admin.superseo.codonic.dev admin-api.superseo.codonic.dev
+dig +short <base-domain> api.<base-domain> runner.<base-domain> admin.<base-domain> admin-api.<base-domain>
 ```
 
 You see the public address three times and the private one twice. Some home routers hide a private address: then set another DNS
@@ -588,12 +588,8 @@ which the next lines write by themselves:
 | `PRIVATE_NETWORK` | `100.64.0.0/10`, which is Tailscale's |
 | `VOLUME_DIR` | `/mnt/superseo` |
 | `ADMIN_CERTIFICATES` | `internal`, or `cloudflare` with the secret `dns_token` |
-| `APP_ORIGIN` | `https://superseo.codonic.dev` |
-| `API_ORIGIN` | `https://api.superseo.codonic.dev` |
-| `RUNNER_ORIGIN` | `https://runner.superseo.codonic.dev` |
-| `ADMIN_ORIGIN` | `https://admin.superseo.codonic.dev` |
-| `ADMIN_API_ORIGIN` | `https://admin-api.superseo.codonic.dev` |
-| `DASHBOARDS_ORIGIN` | `https://admin.superseo.codonic.dev:3000` |
+| `BASE_DOMAIN` | `<base-domain>` (bare host, optional port, no scheme, no path, no trailing slash). Compose derives the 5 `*_ORIGIN` vars and `DASHBOARDS_ORIGIN` from it |
+| `APP_ORIGIN`, `API_ORIGIN`, `RUNNER_ORIGIN`, `ADMIN_ORIGIN`, `ADMIN_API_ORIGIN`, `DASHBOARDS_ORIGIN` | Leave commented out unless overriding an individual host (if `ADMIN_ORIGIN` uses a custom port, set `DASHBOARDS_ORIGIN` explicitly). To move domains later, see [runbooks/changing-domains.md](runbooks/changing-domains.md) |
 | `DEPLOYMENT` | `production`. The live key of the payment provider is taken nowhere else, so a copy of this server never says it |
 | `CANCEL_URL` | Leave it empty until part 13b |
 | `R2_ACCOUNT` | The account id of 1.2 |
@@ -603,8 +599,8 @@ which the next lines write by themselves:
 | `MAIL_FROM` | The sender of 1.3 |
 | `WEB_SEARCH_ORIGIN` | Leave it as it is: `http://searxng:8080`, the service of the stack. Only who runs a SearXNG elsewhere gives its address, as `http://<private address>:8080` with no slash at the end: step 6 of [the runbook](runbooks/web-search-blocked.md) |
 | `OUTBOUND` | `off`, until part 13. Take the `#` away. It holds back emails of campaigns, posts and browser writes, and not the platform's own mail |
-| `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `codonic.dev`: when that is broken you have to hear of it. Add the line if it is not there |
-| `PAGER_MAIL_FROM` | A bare address at the domain of Resend, such as `alerts@superseo.codonic.dev`. Add the line if it is not there |
+| `PAGER_MAIL_TO` | Where alerts go by email. **Not** an address at `<base-domain>`: when that is broken you have to hear of it. Add the line if it is not there |
+| `PAGER_MAIL_FROM` | A bare address at the domain of Resend, such as `alerts@<base-domain>`. Add the line if it is not there |
 
 **Mac.** The same line again names the images. Then what the watching needs on the server:
 
@@ -661,8 +657,8 @@ You see, one after another, the images, the database, `migrate`, the API, the ed
 
 ```
 infra/deploy.sh --status
-curl -sS -o /dev/null -w '%{http_code}\n' https://superseo.codonic.dev/healthz https://api.superseo.codonic.dev/readyz https://runner.superseo.codonic.dev/readyz
-curl -sS -m 5 --resolve admin.superseo.codonic.dev:443:<public address> https://admin.superseo.codonic.dev/healthz
+curl -sS -o /dev/null -w '%{http_code}\n' https://<base-domain>/healthz https://api.<base-domain>/readyz https://runner.<base-domain>/readyz
+curl -sS -m 5 --resolve admin.<base-domain>:443:<public address> https://admin.<base-domain>/healthz
 ```
 
 You see every service "healthy", three times `200`, and **no answer** from the last line: the admin app is not on the internet.
@@ -677,7 +673,7 @@ sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keyc
 rm superseo-root.crt
 ```
 
-You see the sign-in page at `https://admin.superseo.codonic.dev` with no warning, after the browser was started anew. A phone that should
+You see the sign-in page at `https://admin.<base-domain>` with no warning, after the browser was started anew. A phone that should
 open it needs the same file, trusted in its settings.
 
 After a passing forward deploy from `origin/main` (including its smoke test), `infra/deploy.sh` creates and pushes an
@@ -693,14 +689,14 @@ cd /opt/superseo/infra && docker compose logs --tail 100 api
 ## 9. The first person of the team: you
 
 Nobody may sign in to the admin app who was not invited, and nobody is there yet to invite. So the first one is written into the
-database, once. **Server.** It does nothing when there is an owner already:
+database, once. **Server.** It refuses when there is an owner already:
 
 ```
 cd /opt/superseo/infra
-docker compose exec -T postgres psql --username=postgres --dbname=superseo --command "insert into platform_staff (email, role) select '<your email address>', 'owner' where not exists (select from platform_staff where role = 'owner')"
+docker compose run --rm ops first-owner <your email address>
 ```
 
-You see `INSERT 0 1`. Open `https://admin.superseo.codonic.dev` and sign in with that address, by the emailed link or with Google. This
+You see `"status": "ok"` with `"role": "owner"` and `"state": "invited"`. Open `https://admin.<base-domain>` and sign in with that address, by the emailed link or with Google. This
 is also the first real email of the platform: look that it arrives, and not under spam.
 
 **Mac.** The same deploy again. It changes nothing that runs, and writes the record that it could not write before:
@@ -756,15 +752,15 @@ docker compose exec -T postgres psql --username=postgres --dbname=superseo --com
 
 | It asks | How often | It pages when |
 |---|---|---|
-| `https://superseo.codonic.dev/healthz` | Every minute | No 200, three times |
-| `https://api.superseo.codonic.dev/readyz` | Every minute | No 200, three times |
-| `https://runner.superseo.codonic.dev/readyz` | Every minute | No 200, three times |
-| `https://admin.superseo.codonic.dev/healthz` | Every minute | It **does** answer |
-| `https://admin-api.superseo.codonic.dev/healthz` | Every minute | It **does** answer |
+| `https://<base-domain>/healthz` | Every minute | No 200, three times |
+| `https://api.<base-domain>/readyz` | Every minute | No 200, three times |
+| `https://runner.<base-domain>/readyz` | Every minute | No 200, three times |
+| `https://admin.<base-domain>/healthz` | Every minute | It **does** answer |
+| `https://admin-api.<base-domain>/healthz` | Every minute | It **does** answer |
 | The heartbeat of the worker (`heartbeat_url`) | Expected every 5 minutes | None for 10 minutes |
 | The heartbeat of the backup (`backup_heartbeat_url`) | Expected every day | None for 26 hours |
 
-**The dashboards**: `https://admin.superseo.codonic.dev:3000`, with the user `admin`. The password is the secret `grafana_password`. **Server:**
+**The dashboards**: `https://admin.<base-domain>:3000`, with the user `admin`. The password is the secret `grafana_password`. **Server:**
 
 ```
 cat /etc/superseo/secrets/grafana_password
@@ -813,7 +809,7 @@ end `PASSED`. Put the drill into your calendar for the first Monday of each mont
 docker compose run --rm ops call customer.invite --email <your email address> --name 'Codonic' --time_zone <such as Europe/Berlin>
 ```
 
-Open the email and sign in to `https://superseo.codonic.dev`. You are the owner of the organization. Then, in this order:
+Open the email and sign in to `https://<base-domain>`. You are the owner of the organization. Then, in this order:
 
 1. **Notifications.** Allow push in the browser and send a test. It has to arrive as push and as email.
 2. **Settings.** The time zone, since budgets begin again at its midnight. Invite the second member and set them as the backup person: a
@@ -830,7 +826,7 @@ Open the email and sign in to `https://superseo.codonic.dev`. You are the owner 
    mailbox, then the stores and the networks. For each the page says what it asks for.
 6. **The first product.** Register it, answer what the learning run asks, and read its profile before you confirm it. Everything
    else rests on that profile.
-7. **Agent logins**, for a coding agent of yours: its address is `https://api.superseo.codonic.dev/mcp`.
+7. **Agent logins**, for a coding agent of yours: its address is `https://api.<base-domain>/mcp`.
 
 **The identity of the smoke test.** An organization of its own, so that the test sees nothing of yours. **Server**, with an address that
 you can read and that is not the first one:
@@ -865,7 +861,7 @@ NimerPay sells the plans on its own page, and tells the platform who has which. 
 sandbox, with test money, and live. All of A comes first. "The console" is NimerPay's, and the word in brackets is the operation, for an agent.
 What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
 
-### A. With test money: `https://sandbox.billing.office.codonic.dev`
+### A. With test money: `https://sandbox.billing.office.codonic.dev` (external NimerPay host)
 
 **Until B4 is done, nobody but you may have an organization on this server.** Whoever has one could buy a real plan here with a test card.
 
@@ -921,7 +917,7 @@ What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
 9. **The proof.** Run "Billing" once more, with "proof". NimerPay plays a purchase, a failed payment, a refund, a renewal and a cancellation against this server, for each seller. The page of the
    run has one proof, for all the sellers that it names, and it is good for 30 days. **Do it before B4:** afterwards the server refuses the events of the sandbox.
 
-### B. With real money: `https://billing.office.codonic.dev`
+### B. With real money: `https://billing.office.codonic.dev` (external NimerPay host)
 
 1. **The product** `superseo` once more. The accounts of each seller at its card companies are connected as live accounts, and the seller's details are complete.
 2. **Two keys**, live ones. That of the server is for the deployment `production` and has no end date. That of the build gets an environment in which you approve every run. **Mac:**
@@ -940,7 +936,7 @@ What goes wrong later is in [runbooks/payments.md](runbooks/payments.md).
 6. **For each seller**, on the product's page in the console: hand in the proof of A9 (`products.golive.submit_attestation`), confirm the tax points, and open it as `limited`, with a cap.
 7. **One small real purchase.** Offer the plans again. Buy one from Settings, and wait for the receipt by mail. Then in the console **first end the subscription at once** (`subscriptions.cancel`, `when: now`),
    **and then refund the payment** (`payments.refund`). A refund alone leaves the plan running, and it is charged again next month. Settings says Internal. Tick `real_purchase`, and promote the product to `live`.
-8. **Before the first sale** look at `https://superseo.codonic.dev/sign-in`: the link "ביטול עסקה" is there and leads to NimerPay's page. The law asks for it on the first page.
+8. **Before the first sale** look at `https://<base-domain>/sign-in`: the link "ביטול עסקה" is there and leads to NimerPay's page. The law asks for it on the first page.
 9. **If you like**, connect the repository in the console, on the Catalogue screen, with a fine-grained token for this repository alone (Contents and Pull requests, read and write). A price that is changed in the console
    then comes back as a pull request. That has never run against GitHub, so try it in the sandbox first.
 
@@ -1024,7 +1020,7 @@ limactl start superseo
 limactl autostart enable --condition=boot superseo
 limactl copy -r ../install superseo:/tmp/install
 limactl shell superseo sudo docker login ghcr.io
-limactl shell superseo sudo bash /tmp/install/superseo-runner install --image-kind vm --origin https://runner.superseo.codonic.dev --repository <registry>/runner
+limactl shell superseo sudo bash /tmp/install/superseo-runner install --image-kind vm --origin https://runner.<base-domain> --repository <registry>/runner
 ```
 
 You see that the signature was checked, and that the runner was installed. The login in the machine is needed while the images
@@ -1073,7 +1069,7 @@ googleServicesFile: './google-services.json',
       "pnpm": "10.28.0",
       "autoIncrement": true,
       "env": {
-        "SUPERSEO_API_ORIGIN": "https://api.superseo.codonic.dev",
+        "SUPERSEO_API_ORIGIN": "https://api.<base-domain>",
         "SUPERSEO_EXPO_PROJECT_ID": "<the project's id>"
       }
     },
@@ -1096,7 +1092,7 @@ Because `nimerpay-sdk` is resolved from the private GitHub repository `roeehrl/n
 
 ```
 cd apps/app
-export SUPERSEO_API_ORIGIN=https://api.superseo.codonic.dev SUPERSEO_EXPO_PROJECT_ID=<the project's id>
+export SUPERSEO_API_ORIGIN=https://api.<base-domain> SUPERSEO_EXPO_PROJECT_ID=<the project's id>
 npx --yes eas-cli@28.5.0 login
 npx --yes eas-cli@28.5.0 project:info
 npx --yes eas-cli@28.5.0 credentials --platform android
@@ -1121,7 +1117,7 @@ You see a link for each. Open it on the phone and install. On the iPhone turn "D
 Now go through [DEVICE-CHECKLIST.md](DEVICE-CHECKLIST.md) once on an iPhone and once on an Android phone. No phone was at hand when the
 app was built, so this is its first test on one.
 
-**5. The stores**, when the list is through. In App Store Connect and in the Play Console make an app for `dev.codonic.superseo`:
+**5. The stores**, when the list is through. In App Store Connect and in the Play Console make an app for `dev.codonic.superseo` (permanent native ID; unchanged when `BASE_DOMAIN` changes):
 
 ```
 npx --yes eas-cli@28.5.0 build --platform all --profile production
@@ -1226,4 +1222,4 @@ it off the list. "Look at" says where a fault would show.
 | Anything on a real phone | [DEVICE-CHECKLIST.md](DEVICE-CHECKLIST.md) |
 | Safari and Firefox. Only Chromium was used | Each page you use, once. A screen reader on one table |
 
-Regular operational drills and their schedules: [drills.md](drills.md). What goes wrong later has its own page: [runbooks/README.md](runbooks/README.md).
+Regular operational drills and their schedules: [drills.md](drills.md). Changing domains later: [runbooks/changing-domains.md](runbooks/changing-domains.md). What goes wrong later has its own page: [runbooks/README.md](runbooks/README.md).

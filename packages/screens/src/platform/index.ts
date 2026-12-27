@@ -1,7 +1,7 @@
 /** The edges of the platform that the app runs on. */
 import { copyText } from '#platform/clipboard.ts';
 import { device } from '#platform/device.ts';
-import { streamFetch } from '#platform/fetch.ts';
+import { openSocket, streamFetch } from '#platform/fetch.ts';
 import { files } from '#platform/files.ts';
 import { life } from '#platform/life.ts';
 import { outside } from '#platform/outside.ts';
@@ -18,6 +18,7 @@ export { copyText };
 export const thisPlatform = (): Platform => ({
   fetch: (...request) => globalThis.fetch(...request),
   streamFetch,
+  openSocket,
   tab: tabStore,
   onDevice: deviceStore,
   tabs,

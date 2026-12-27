@@ -147,6 +147,9 @@
                                       "additionalProperties": false
                                     }
                                   },
+                                  "sequence_id": {
+                                    "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                                  },
                                   "tasks": {
                                     "type": "object",
                                     "properties": {
@@ -430,6 +433,7 @@
                                   "can_undo",
                                   "audience",
                                   "venues",
+                                  "sequence_id",
                                   "tasks",
                                   "next_step",
                                   "results",
@@ -549,6 +553,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -1363,6 +1370,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -1544,6 +1552,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -2358,6 +2369,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -2497,6 +2509,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -3311,6 +3326,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -3448,6 +3464,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -4271,6 +4290,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -4409,6 +4429,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -5245,6 +5268,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -5383,6 +5407,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -6197,6 +6224,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",
@@ -6338,6 +6366,9 @@
                               "anyOf": [{ "type": "string", "format": "date-time" }, { "type": "null" }]
                             },
                             "can_undo": { "type": "boolean" },
+                            "sequence_id": {
+                              "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+                            },
                             "tasks": {
                               "type": "object",
                               "properties": {
@@ -7152,6 +7183,7 @@
                             "waits_because",
                             "defaulted_at",
                             "can_undo",
+                            "sequence_id",
                             "tasks",
                             "next_step",
                             "results",

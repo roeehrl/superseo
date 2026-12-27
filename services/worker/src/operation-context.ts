@@ -50,7 +50,9 @@ export function contextFor(call: PortCall<Trx>, { ports, hard }: ContextParts): 
     scopeOrgIds: null,
     inScope() {},
     needRole() {},
-    outside() {},
+    outside() {
+      throw new Error('A job must not drop outside text; handle it explicitly outside contextFor');
+    },
     show() {},
     call: none('calls an operation'),
     callAdmin: none('calls an operation'),

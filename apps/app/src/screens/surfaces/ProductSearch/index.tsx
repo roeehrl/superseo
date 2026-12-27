@@ -46,7 +46,7 @@ function SearchView({ product }: { product: Product }) {
   const audit = useRead(
     'source.audit_get',
     { product_id: product.id, engine: 'search' },
-    { events: ['run.*'] },
+    { events: ['run.*', 'placement.*'] },
   );
   const pages = useReadPages(
     'source.page_list',
@@ -149,7 +149,7 @@ function SearchView({ product }: { product: Product }) {
         />
         <Segments
           label={t('productSearch.engine')}
-          value={engine ?? 'google'}
+          value={engine ?? rep?.engine ?? 'google'}
           onChange={(next) => setParams({ engine: next })}
           options={[
             { value: 'google', label: t('productSearch.engine.google') },
@@ -186,7 +186,7 @@ function SearchView({ product }: { product: Product }) {
         onDone={tell}
       />
       <PagesSection productId={product.id} window={window} pages={pages} onDone={tell} />
-      <AuditSection productId={product.id} productKey={product.key} onDone={tell} />
+      <AuditSection productId={product.id} productKey={product.key} audit={audit} onDone={tell} />
       <PullsAndPlanSection productId={product.id} productKey={product.key} window={window} onDone={tell} />
     </Stack>
   );

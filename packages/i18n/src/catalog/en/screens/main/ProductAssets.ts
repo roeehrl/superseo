@@ -9,7 +9,6 @@ export default screenWords('ProductAssets', {
   'title.summary': '{current} current, {needsUpdate} need an update, {missing} missing.',
   sub: 'Screenshots for each store size, videos, icons, graphics and the press kit. The Operator records them from a scripted demo.',
   upload: 'Upload asset',
-  record_set: 'Record a set',
   watch_recording: 'Watch it record',
   past_runs: 'Past runs',
   edit_script: 'Edit the script',
@@ -66,6 +65,7 @@ export default screenWords('ProductAssets', {
   'group.frozen_no_day':
     'Frozen by an active experiment ({element}). Nothing on this listing changes until it ends.',
   'group.empty': 'No assets in this filter.',
+  'group.empty_all': 'No assets for this product yet.',
   'group.empty_next': 'Record a set from a scripted demo or upload an asset with demo data only.',
   'asset.size': '{w} × {h}',
   'asset.duration': '{seconds} s',
@@ -73,8 +73,6 @@ export default screenWords('ProductAssets', {
   'asset.used_in': { one: 'Used in {count} place', other: 'Used in {count} places' },
   'asset.unused': 'Not used yet',
   'asset.open': 'Open {name}',
-  'asset.video_link': 'External video link',
-  'asset.no_file': 'No file yet',
 
   // Kinds
   'kind.screenshot': 'Screenshot',
@@ -88,7 +86,6 @@ export default screenWords('ProductAssets', {
 
   // Detail modal
   'detail.title': 'Asset details',
-  'detail.state': 'State',
   'detail.kind': 'Kind',
   'detail.store': 'Store',
   'detail.size': 'Dimensions',
@@ -104,7 +101,6 @@ export default screenWords('ProductAssets', {
   'detail.confirm_seen': 'I checked this asset and it shows demo data only',
   'detail.mark_seen': 'Confirm demo data seen',
   'detail.no_store': 'None (press kit / general)',
-  'detail.reasons': 'Check findings',
 
   // Upload modal
   'upload.title': 'Upload an asset',
@@ -125,6 +121,7 @@ export default screenWords('ProductAssets', {
   'upload.submit': 'Upload and save',
   'upload.uploading': 'Uploading bytes…',
   'upload.failed': 'Upload failed. Try again.',
+  'upload.name_needed': 'Enter an asset name before uploading.',
 
   // Capture plan
   'capture.title': 'Capture plan',
@@ -137,10 +134,8 @@ export default screenWords('ProductAssets', {
   'capture.demo_sources': 'Demo sources',
   'capture.last_failed': 'Scene {n} ({name}) failed: {error}',
   'capture.empty': 'No capture scenes are defined yet.',
-  'capture.empty_next': 'Edit the script to add the scenes the Operator should record.',
   'capture.col_n': 'No.',
   'capture.col_scene': 'Scene',
-  'capture.col_steps': 'Steps',
   'capture.col_action': 'Action',
   'capture.record_one': 'Record',
   'capture.record_named': 'Record {name}',
@@ -165,6 +160,19 @@ export default screenWords('ProductAssets', {
   'script.add_scene': 'Add scene',
   'script.remove_scene': 'Remove scene',
   'script.save': 'Save script',
+  'script.repository_path': 'Repository script path (optional)',
+  'script.repository_path_hint': 'For example, tests/scene_1.kt',
+  'script.languages': 'Languages (comma-separated, optional)',
+  'script.sizes': 'Output sizes',
+  'script.sizes_empty': 'No fixed sizes configured.',
+  'script.size_remove': 'Remove size',
+  'script.add_size': 'Add size',
+  'script.size_width': 'Width (px)',
+  'script.size_height': 'Height (px)',
+  'script.size_kind': 'Kind',
+  'script.size_store': 'Store',
+  'script.size_store_size': 'Store size',
+  'script.invalid_duration': 'Enter a whole number of seconds from 1 to 3600.',
 
   // Where used & Needs work
   'used.title': 'Where the assets are used',

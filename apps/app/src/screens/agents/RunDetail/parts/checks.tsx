@@ -3,6 +3,7 @@ import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Button, Card, Chip, Note, Row, Stack, Table, Text } from '@superseo/ui';
+import { checkStateWords } from './shared.ts';
 
 const { useGo } = screenHooks('RunDetail');
 
@@ -13,9 +14,11 @@ const secondWords = {
 } as const;
 
 export function ChecksCard({
+  runId,
   draftRead,
   approvalRead,
 }: {
+  runId: string;
   draftRead: Read<DataOf<'main', 'draft.get'>>;
   approvalRead: Read<DataOf<'main', 'approval.get'>>;
 }) {
@@ -46,8 +49,11 @@ export function ChecksCard({
     >
       <Reading read={draftRead}>
         {(draft) => {
-          const currentVersion = draft.versions.find((v) => v.is_current) ?? draft.versions.at(-1) ?? null;
+          const matchedVersion = draft.versions.find((v) => v.run_id === runId) ?? null;
+          const currentVersion =
+            matchedVersion ?? draft.versions.find((v) => v.is_current) ?? draft.versions.at(-1) ?? null;
           if (currentVersion === null) return null;
+          const isFallback = matchedVersion === null;
 
           const checks = currentVersion.checks;
           const passed = checks.filter((c) => c.state === 'pass' || c.state === 'overridden').length;
@@ -69,6 +75,12 @@ export function ChecksCard({
                   {t('runDetail.checks.version', { version: currentVersion.version })}
                 </Text>
               </Row>
+              {isFallback ? (
+                <Note
+                  state="plain"
+                  title={t('runDetail.checks.version_fallback', { version: currentVersion.version })}
+                />
+              ) : null}
               <Table<(typeof checks)[number]>
                 label={t('runDetail.checks.title')}
                 rows={checks}
@@ -93,7 +105,10 @@ export function ChecksCard({
                     key: 'state',
                     head: t('runDetail.checks.col.state'),
                     share: 0.9,
-                    text: (row) => row.state,
+                    text: (row) =>
+                      row.state in checkStateWords
+                        ? t(checkStateWords[row.state as keyof typeof checkStateWords])
+                        : row.state,
                     cell: (row) => (
                       <Chip
                         state={
@@ -106,7 +121,9 @@ export function ChecksCard({
                                 : 'plain'
                         }
                       >
-                        {row.state}
+                        {row.state in checkStateWords
+                          ? t(checkStateWords[row.state as keyof typeof checkStateWords])
+                          : row.state}
                       </Chip>
                     ),
                   },

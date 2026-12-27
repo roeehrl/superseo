@@ -1,6 +1,7 @@
 /** The open placement drawer: checks, replies, tagged link, approval, and actions. Chapter 18a section 11.2. */
+import { standingKindWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { CopyButton, Outside, RecordLink, RouteMark } from '@superseo/screens/records';
 import {
   Button,
@@ -23,10 +24,12 @@ import {
 } from '@superseo/ui';
 import { useState } from 'react';
 import {
+  approvalStateWords,
   checkByWords,
   type LinkItem,
   type PlacementFull,
   type PlacementReply,
+  pullRequestStateWords,
   releasedWords,
   replyKindWords,
   stateTones,
@@ -44,6 +47,12 @@ function ChecksSection({ placement }: { placement: PlacementFull }) {
   const [removedRule, setRemovedRule] = useState('');
   const [showVerify, setShowVerify] = useState(false);
   const [showRemove, setShowRemove] = useState(false);
+
+  useHold(
+    'dirty',
+    (showVerify && evidenceUrl.trim() !== '') ||
+      (showRemove && (removedBy.trim() !== '' || removedReason.trim() !== '' || removedRule.trim() !== '')),
+  );
 
   const check = useAct('placement.check', { refresh: ['placement.get', 'placement.list'] });
   const verify = useAct('placement.verify', {
@@ -227,6 +236,8 @@ function TaggedLinkSection({ placement }: { placement: PlacementFull }) {
   const [form, setForm] = useState<LinkItem['form']>('tagged');
   const [destination, setDestination] = useState(placement.url);
 
+  useHold('dirty', placement.link_id === null && destination.trim() !== placement.url.trim());
+
   const linkRead = useRead('link.get', placement.link_id === null ? null : { link_id: placement.link_id }, {
     events: ['placement.*'],
   });
@@ -323,7 +334,7 @@ function TaggedLinkSection({ placement }: { placement: PlacementFull }) {
   );
 }
 
-function ApprovalSection({ approvalId, taskId }: { approvalId: string; taskId: string | null }) {
+function ApprovalSection({ approvalId }: { approvalId: string }) {
   const { t, format } = useWords();
   const go = useGo();
   const approval = useRead('approval.get', { approval_id: approvalId }, { events: ['approval.*'] });
@@ -342,7 +353,7 @@ function ApprovalSection({ approvalId, taskId }: { approvalId: string; taskId: s
                 {
                   key: 'state',
                   term: t('placements.detail.meta.released'),
-                  value: t('placements.detail.approval_state', { state: data.state }),
+                  value: t('placements.detail.approval_state', { state: t(approvalStateWords[data.state]) }),
                 },
                 {
                   key: 'fingerprint',
@@ -376,10 +387,10 @@ function ApprovalSection({ approvalId, taskId }: { approvalId: string; taskId: s
                 size="small"
                 href={go.to('ApprovalDetail', { approval: approvalId })}
               />
-              {data.refused !== null ? (
+              {data.refused !== null && data.state === 'approved' ? (
                 <ActButton
                   act={retry}
-                  input={taskId !== null ? { task_id: taskId } : { approval_id: approvalId }}
+                  input={{ approval_id: approvalId }}
                   label={t('placements.detail.retry_send')}
                   size="small"
                   kind="danger"
@@ -458,7 +469,7 @@ function RepliesSection({ placementId }: { placementId: string }) {
 }
 
 export function PlacementDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const read = useRead(
     'placement.get',
@@ -481,7 +492,11 @@ export function PlacementDrawer({ id, onClose }: { id: string; onClose: () => vo
     >
       <Reading read={read}>
         {(placement) => {
-          const removalOutside = read.outside.find((entry) => entry.source === placement.url) ?? null;
+          const liveTextOutside = read.outside.find((entry) => entry.source === placement.url) ?? null;
+          const evidenceOutside =
+            placement.evidence !== null && placement.evidence.url !== placement.url
+              ? (read.outside.find((entry) => entry.source === placement.evidence?.url) ?? null)
+              : null;
           return (
             <Stack gap={16}>
               <Row wrap gap={8}>
@@ -490,7 +505,7 @@ export function PlacementDrawer({ id, onClose }: { id: string; onClose: () => vo
                 <Tag>{t(releasedWords[placement.released.how])}</Tag>
                 {placement.released.standing_approval !== null ? (
                   <Button
-                    label={t('placements.detail.open_standing')}
+                    label={standingKindWord(locale, placement.released.standing_approval.kind)}
                     size="small"
                     kind="ghost"
                     href={go.to('StandingApprovalDetail', {
@@ -604,7 +619,7 @@ export function PlacementDrawer({ id, onClose }: { id: string; onClose: () => vo
                             term: t('placements.detail.meta.pr'),
                             value: t('placements.detail.meta.pr_line', {
                               number: format.number(placement.pull_request.number),
-                              state: placement.pull_request.state,
+                              state: t(pullRequestStateWords[placement.pull_request.state]),
                             }),
                           },
                         ]),
@@ -643,12 +658,22 @@ export function PlacementDrawer({ id, onClose }: { id: string; onClose: () => vo
                 </Card>
               ) : null}
 
-              {removalOutside === null ? null : <Outside text={removalOutside} />}
+              {liveTextOutside === null ? null : (
+                <Card title={t('placements.detail.live_text')}>
+                  <Outside text={liveTextOutside} />
+                </Card>
+              )}
+
+              {evidenceOutside === null ? null : (
+                <Card title={t('placements.detail.evidence_passage')}>
+                  <Outside text={evidenceOutside} />
+                </Card>
+              )}
 
               <TaggedLinkSection placement={placement} />
 
               {placement.released.approval_id === null ? null : (
-                <ApprovalSection approvalId={placement.released.approval_id} taskId={placement.task_id} />
+                <ApprovalSection approvalId={placement.released.approval_id} />
               )}
 
               <ChecksSection placement={placement} />

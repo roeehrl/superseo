@@ -1,6 +1,7 @@
 /** Organization override, route override, and report-wrong-entry cards. Chapter 18b section 2.8. */
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { ActorName } from '@superseo/screens/records';
 import {
   Card,
@@ -25,43 +26,109 @@ const tierOptions = ['brief_only', 'assisted_draft', 'draft_ok'] as const;
 const writeRouteOptions = ['api', 'browser', 'by_hand', 'pull_request', 'none'] as const;
 const listenRouteOptions = ['api', 'browser', 'by_hand', 'none'] as const;
 
+type WriteRoute = (typeof writeRouteOptions)[number];
+type ListenRoute = (typeof listenRouteOptions)[number];
+
+function parsePositiveInt(raw: string): { value: number | undefined; valid: boolean } {
+  const trimmed = raw.trim();
+  if (trimmed === '') return { value: undefined, valid: true };
+  if (!/^\d+$/.test(trimmed)) return { value: undefined, valid: false };
+  const num = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(num) || num < 1) return { value: undefined, valid: false };
+  return { value: num, valid: true };
+}
+
 export function OverrideCard({ venue, settings }: { venue: VenueData; settings: SettingsData | null }) {
   const { t, format } = useWords();
-  const [tier, setTier] = useState<string>(venue.override?.text_tier ?? 'default');
-  const [perDay, setPerDay] = useState<string>(
+  const initialPerDay =
     venue.override?.pacing?.account_per_day !== undefined
       ? String(venue.override.pacing.account_per_day)
-      : '',
-  );
-  const [perWeek, setPerWeek] = useState<string>(
+      : '';
+  const initialPerWeek =
     venue.override?.pacing?.account_per_week !== undefined
       ? String(venue.override.pacing.account_per_week)
-      : '',
-  );
-  const [paused, setPaused] = useState<boolean>(
-    venue.override?.paused !== null && venue.override?.paused !== undefined,
-  );
+      : '';
+  const [perDay, setPerDay] = useState<string>(initialPerDay);
+  const [perWeek, setPerWeek] = useState<string>(initialPerWeek);
 
-  const [postRoute, setPostRoute] = useState<string>(venue.override?.routes?.post_route ?? 'default');
-  const [replyRoute, setReplyRoute] = useState<string>(venue.override?.routes?.reply_route ?? 'default');
-  const [listenRoute, setListenRoute] = useState<string>(venue.override?.routes?.listen_route ?? 'default');
+  const sourcePacing =
+    venue.override?.pacing === null || venue.override?.pacing === undefined
+      ? null
+      : {
+          ...(venue.override.pacing.account_per_day !== undefined
+            ? { account_per_day: venue.override.pacing.account_per_day }
+            : {}),
+          ...(venue.override.pacing.account_per_week !== undefined
+            ? { account_per_week: venue.override.pacing.account_per_week }
+            : {}),
+        };
 
-  const overrideSet = useAct('venue.override_set', {
+  const overrideForm = useForm('venue.override_set', {
+    initial: {
+      venue_id: venue.id,
+      text_tier: venue.override?.text_tier ?? null,
+      pacing: sourcePacing,
+      paused: venue.override?.paused !== null && venue.override?.paused !== undefined,
+    },
+    source: {
+      text_tier: venue.override?.text_tier ?? null,
+      pacing: sourcePacing,
+      paused: venue.override?.paused !== null && venue.override?.paused !== undefined,
+    },
     refresh: ['venue.get', 'venue.list', 'settings.get'],
   });
-  const routeSet = useAct('settings.route_override_set', {
+
+  const routeForm = useForm('settings.route_override_set', {
+    initial: {
+      venue_id: venue.id,
+      ...(venue.override?.routes?.post_route ? { post: venue.override.routes.post_route } : {}),
+      ...(venue.override?.routes?.reply_route ? { reply: venue.override.routes.reply_route } : {}),
+      ...(venue.override?.routes?.listen_route ? { listen: venue.override.routes.listen_route } : {}),
+    },
+    source: {
+      ...(venue.override?.routes?.post_route ? { post: venue.override.routes.post_route } : {}),
+      ...(venue.override?.routes?.reply_route ? { reply: venue.override.routes.reply_route } : {}),
+      ...(venue.override?.routes?.listen_route ? { listen: venue.override.routes.listen_route } : {}),
+    },
     refresh: ['venue.get', 'venue.list', 'settings.get'],
   });
+
   const routeClear = useAct('settings.route_override_clear', {
     refresh: ['venue.get', 'venue.list', 'settings.get'],
   });
 
   const existingRouteOverride = settings?.route_overrides.find((r) => r.venue_id === venue.id) ?? null;
+  const hasRouteOverride =
+    existingRouteOverride !== null ||
+    (venue.override?.routes !== null && venue.override?.routes !== undefined);
 
-  const pacingInput: { account_per_day?: number; account_per_week?: number } = {};
-  if (perDay.trim() !== '') pacingInput.account_per_day = Math.max(1, Number.parseInt(perDay, 10) || 1);
-  if (perWeek.trim() !== '') pacingInput.account_per_week = Math.max(1, Number.parseInt(perWeek, 10) || 1);
+  const dayParsed = parsePositiveInt(perDay);
+  const weekParsed = parsePositiveInt(perWeek);
+  const pacingError = t('venueDetail.override.tighten.pacing_invalid');
+  const hasPacingError = !dayParsed.valid || !weekParsed.valid;
 
+  const updatePacing = (nextDay: string, nextWeek: string) => {
+    setPerDay(nextDay);
+    setPerWeek(nextWeek);
+    const d = parsePositiveInt(nextDay);
+    const w = parsePositiveInt(nextWeek);
+    if (!d.valid || !w.valid) return;
+    const pacingObj = {
+      ...(d.value !== undefined ? { account_per_day: d.value } : {}),
+      ...(w.value !== undefined ? { account_per_week: w.value } : {}),
+    };
+    overrideForm.field('pacing').onChange(Object.keys(pacingObj).length > 0 ? pacingObj : null);
+  };
+
+  const tierField = overrideForm.field('text_tier');
+  const pausedField = overrideForm.field('paused');
+  const postField = routeForm.field('post');
+  const replyField = routeForm.field('reply');
+  const listenField = routeForm.field('listen');
+
+  const postRoute = postField.value ?? 'default';
+  const replyRoute = replyField.value ?? 'default';
+  const listenRoute = listenField.value ?? 'default';
   const hasRouteChoice = postRoute !== 'default' || replyRoute !== 'default' || listenRoute !== 'default';
 
   return (
@@ -107,11 +174,21 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
           <Text size="small" weight={600}>
             {t('venueDetail.override.tighten.title')}
           </Text>
+          <ChangedNote
+            changed={overrideForm.changed}
+            labels={{
+              text_tier: t('venueDetail.override.tighten.tier'),
+              pacing: t('venueDetail.pacing.title'),
+              paused: t('venueDetail.override.tighten.paused'),
+            }}
+          />
           <Row wrap gap={12}>
             <Select
               label={t('venueDetail.override.tighten.tier')}
-              value={tier}
-              onChange={setTier}
+              value={tierField.value ?? 'default'}
+              onChange={(next) =>
+                tierField.onChange(next === 'default' ? null : (next as (typeof tierOptions)[number]))
+              }
               closeLabel={t('venueDetail.override.close')}
               anchor="override-tier"
               options={[
@@ -119,29 +196,40 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
                 ...tierOptions.map((one) => ({ value: one, label: t(tierWords[one]) })),
               ]}
             />
-            <Field label={t('venueDetail.override.tighten.day')}>
-              <Input type="number" value={perDay} onChange={setPerDay} anchor="override-day" />
+            <Field
+              label={t('venueDetail.override.tighten.day')}
+              error={dayParsed.valid ? undefined : pacingError}
+            >
+              <Input
+                type="number"
+                value={perDay}
+                onChange={(next) => updatePacing(next, perWeek)}
+                anchor="override-day"
+              />
             </Field>
-            <Field label={t('venueDetail.override.tighten.week')}>
-              <Input type="number" value={perWeek} onChange={setPerWeek} anchor="override-week" />
+            <Field
+              label={t('venueDetail.override.tighten.week')}
+              error={weekParsed.valid ? undefined : pacingError}
+            >
+              <Input
+                type="number"
+                value={perWeek}
+                onChange={(next) => updatePacing(perDay, next)}
+                anchor="override-week"
+              />
             </Field>
           </Row>
           <Checkbox
             label={t('venueDetail.override.tighten.paused')}
-            checked={paused}
-            onChange={setPaused}
+            checked={pausedField.value ?? false}
+            onChange={pausedField.onChange}
             anchor="override-paused"
           />
           <ActButton
-            act={overrideSet}
-            input={{
-              venue_id: venue.id,
-              text_tier: tier === 'default' ? null : (tier as (typeof tierOptions)[number]),
-              pacing: Object.keys(pacingInput).length > 0 ? pacingInput : null,
-              paused,
-            }}
+            form={overrideForm}
             label={t('venueDetail.override.tighten.submit')}
             kind="ink"
+            disabled={hasPacingError}
             anchor="override-submit"
             done={t('venueDetail.override.tighten.done')}
           />
@@ -155,11 +243,19 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
           <Text size="small" tone="dim">
             {t('venueDetail.override.route.sub')}
           </Text>
+          <ChangedNote
+            changed={routeForm.changed}
+            labels={{
+              post: t('venueDetail.override.route.post'),
+              reply: t('venueDetail.override.route.reply'),
+              listen: t('venueDetail.override.route.listen'),
+            }}
+          />
           <Row wrap gap={12}>
             <Select
               label={t('venueDetail.override.route.post')}
               value={postRoute}
-              onChange={setPostRoute}
+              onChange={(next) => postField.onChange(next === 'default' ? undefined : (next as WriteRoute))}
               closeLabel={t('venueDetail.override.close')}
               anchor="route-override-post"
               options={[
@@ -170,7 +266,7 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
             <Select
               label={t('venueDetail.override.route.reply')}
               value={replyRoute}
-              onChange={setReplyRoute}
+              onChange={(next) => replyField.onChange(next === 'default' ? undefined : (next as WriteRoute))}
               closeLabel={t('venueDetail.override.close')}
               anchor="route-override-reply"
               options={[
@@ -181,7 +277,9 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
             <Select
               label={t('venueDetail.override.route.listen')}
               value={listenRoute}
-              onChange={setListenRoute}
+              onChange={(next) =>
+                listenField.onChange(next === 'default' ? undefined : (next as ListenRoute))
+              }
               closeLabel={t('venueDetail.override.close')}
               anchor="route-override-listen"
               options={[
@@ -192,24 +290,14 @@ export function OverrideCard({ venue, settings }: { venue: VenueData; settings: 
           </Row>
           <Row wrap gap={8}>
             <ActButton
-              act={routeSet}
-              input={{
-                venue_id: venue.id,
-                ...(postRoute === 'default' ? {} : { post: postRoute as (typeof writeRouteOptions)[number] }),
-                ...(replyRoute === 'default'
-                  ? {}
-                  : { reply: replyRoute as (typeof writeRouteOptions)[number] }),
-                ...(listenRoute === 'default'
-                  ? {}
-                  : { listen: listenRoute as (typeof listenRouteOptions)[number] }),
-              }}
+              form={routeForm}
               label={t('venueDetail.override.route.submit')}
               kind="danger"
               disabled={!hasRouteChoice}
               anchor="route-override-submit"
               done={t('venueDetail.override.route.done')}
             />
-            {existingRouteOverride !== null || venue.override?.routes !== null ? (
+            {hasRouteOverride ? (
               <ActButton
                 act={routeClear}
                 input={{ venue_id: venue.id }}

@@ -9,6 +9,7 @@
 import type { JobKind } from '@superseo/api-contract/manifest/jobs';
 import type { PortCall } from '@superseo/api-contract/ports';
 import { json, type Trx } from '@superseo/db';
+import { sql } from 'kysely';
 import { addDays, localTime } from '../api.ts';
 import type { JobContext } from '../context.ts';
 import type { FailedReason } from './engine.ts';
@@ -167,12 +168,27 @@ export async function keepReading(
   kind: JobKind,
   { query, reading, how, moved }: ToKeep,
 ): Promise<Kept> {
-  const good = (await lastTries(call, query)).filter(({ state, flagged }) => state === 'ok' && !flagged);
+  await sql`select pg_advisory_xact_lock(hashtextextended(${`sample:${call.orgId}:${query.id}`}, 0))`.execute(
+    call.trx,
+  );
+  const allTries = await lastTries(call, query);
+  const today = dayOf(how.read_at, query);
+  const already = allTries.find(
+    ({ state, sampled_at }) => state === 'ok' && dayOf(sampled_at, query) === today,
+  );
+  if (already !== undefined) {
+    return {
+      sample_id: already.id,
+      confirmed: already.confirmed,
+      flagged: already.flagged,
+      again_at: null,
+    };
+  }
+  const good = allTries.filter(({ state, flagged }) => state === 'ok' && !flagged);
   const shown = good.find(({ confirmed }) => confirmed);
   const [last] = good;
   const place = placeOf(reading);
   const differs = shown === undefined || placeOf(shown) !== place;
-  const today = dayOf(how.read_at, query);
   // The reading of the last days that waits for this one.
   const waiting =
     last !== undefined && !last.confirmed && dayOf(last.sampled_at, query) < today ? last : undefined;
@@ -204,7 +220,8 @@ export async function keepReading(
     await call.enqueue({
       kind,
       payload: { tracked_query_id: query.id },
-      key: `${kind}:${call.orgId}:${query.id}:again`,
+      key: `${kind}:${query.id}`,
+      queue: `query:${query.id}`,
       run_at: again_at,
     });
   }

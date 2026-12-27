@@ -1,6 +1,6 @@
 import type { DataOf } from '@superseo/screens/define';
 import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
-import { screen as page } from '@testing-library/react';
+import { screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 
@@ -348,5 +348,156 @@ describe('Notifications screen', () => {
     expect(page.getByTestId('fault')).not.toBeNull();
     drawn.api.answer({ 'notification.delivery_list': away });
     await drawn.event('notice.sent', { kind: 'notifications', id: noticeId });
+  });
+
+  it('shows hand-off after_minutes nudges, localized labels, and clean PhoneApprovalGuide copy', async () => {
+    await draw();
+    expect(page.getByText('Nudges after 5 min and 20 min')).not.toBeNull();
+    expect(page.getByText('Browser session needs you')).not.toBeNull();
+    expect(page.queryByText(/StandingApprovalDetail/)).toBeNull();
+    expect(page.getByRole('link', { name: 'Open standing approvals' })).not.toBeNull();
+  });
+
+  it('shows who left a snoozed notice, avoids double space when acted.by is null, and supports unsnooze', async () => {
+    const actedId = fixedId('notification', 'acted');
+    const drawn = await draw({
+      'notification.list': ok({
+        items: [
+          {
+            ...noticeRow,
+            left: {
+              by: { id: omarId, name: 'Omar Haddad', via: null },
+              until: '2027-01-15T07:00:00.000Z',
+              is_on: true,
+            },
+          },
+          {
+            ...noticeRow,
+            id: actedId,
+            is_new: false,
+            acted: { by: null, at: now },
+          },
+        ],
+        next_cursor: null,
+        counts: { new: 1, open: { stop: 1, needs_you: 0 } },
+      }),
+      'notification.snooze': ok({ ...noticeRow, left: null }),
+    });
+
+    expect(page.getByText(/Left by Omar Haddad until/)).not.toBeNull();
+    expect(page.getByText(/Acted on at /)).not.toBeNull();
+    expect(page.queryByText(/Acted on by\s+at/)).toBeNull();
+
+    await drawn.user.click(page.getByTestId(`notice-unsnooze-${noticeId}`));
+    await drawn.settle();
+    expect(drawn.api.callsOf('notification.snooze')).toMatchObject([
+      { input: { notification_id: noticeId, until: null } },
+    ]);
+  });
+
+  it('shows From email chip (not duplicate New) on ?notice=<id> and scrolls to it', async () => {
+    const drawn = await draw({ 'notification.read_mark': ok({ marked: 1, new: 0 }) }, { notice: noticeId });
+    expect(page.getByText('From email')).not.toBeNull();
+    expect(page.getAllByText('New')).toHaveLength(1);
+    expect(drawn.api.callsOf('notification.read_mark')).toMatchObject([
+      { input: { notification_ids: [noticeId] } },
+    ]);
+  });
+
+  it('omits inherited time_zone when saving digest time, validates HH:MM, and holds dirty state', async () => {
+    const drawn = await draw({
+      'notification.schedule_set': ok({
+        quiet_hours: { from: '22:00', until: '07:00' },
+        time_zone: 'UTC',
+        time_zone_is_own: false,
+        digest_on: true,
+        digest_at: '08:30',
+        digest_at_is_own: true,
+        next_digest_at: '2027-01-13T08:30:00.000Z',
+        review_day: 'monday',
+        review_day_is_own: false,
+        next_review_on: '2027-01-18',
+        last_review: null,
+      }),
+    });
+
+    const digestInput = page.getByTestId('schedule-digest-at');
+    await drawn.user.clear(digestInput);
+    await drawn.user.type(digestInput, '99:99');
+    expect(drawn.engine.holds.has('dirty')).toBe(true);
+    expect(page.getByText('Enter a time as HH:MM (00:00–23:59).')).not.toBeNull();
+    expect(page.getByTestId('schedule-save').getAttribute('aria-disabled')).toBe('true');
+
+    await drawn.user.clear(digestInput);
+    await drawn.user.type(digestInput, '08:30');
+    await drawn.user.click(page.getByTestId('schedule-save'));
+    await drawn.settle();
+
+    const call = drawn.api.callsOf('notification.schedule_set')[0];
+    expect(call?.input).toEqual({ digest_at: '08:30' });
+    expect(Object.hasOwn(call?.input ?? {}, 'time_zone')).toBe(false);
+  });
+
+  it('toggles pref switch, shows refusal, filters deliveries including waiting/dropped/why_not/acted, and handles offline', async () => {
+    const waitingId = fixedId('delivery', 'waiting');
+    const drawn = await draw({
+      'notification.pref_set': refused('state', 'Cannot switch off push.'),
+      'notification.delivery_list': ok({
+        items: [
+          {
+            id: waitingId,
+            notice: {
+              id: noticeId,
+              event: noticeRow.event,
+              urgency: noticeRow.urgency,
+              state: noticeRow.state,
+              product: noticeRow.product,
+              record: noticeRow.record,
+              opens: noticeRow.opens,
+              text: noticeRow.text,
+              left: null,
+              acted: { by: { id: omarId, name: 'Omar Haddad', via: null }, at: now },
+              closed: null,
+            },
+            to: { id: omarId, name: 'Omar Haddad', via: null },
+            channel: 'email',
+            step: 'nudge',
+            state: 'dropped',
+            due_at: now,
+            sent_at: null,
+            opened_at: null,
+            why_not: 'Already acted on.',
+          },
+        ],
+        next_cursor: null,
+      }),
+    });
+
+    expect(drawn.api.callsOf('notification.delivery_list')[0]?.input).toMatchObject({
+      states: ['sent', 'waiting', 'dropped', 'failed'],
+    });
+    const deliveryRow = page.getByTestId(`delivery-${waitingId}`);
+    expect(within(deliveryRow).getByText('Dropped')).not.toBeNull();
+    expect(within(deliveryRow).getByText('Email')).not.toBeNull();
+    expect(within(deliveryRow).getByText('Reason: Already acted on.')).not.toBeNull();
+    expect(within(deliveryRow).getByText(/Acted on by Omar Haddad at/)).not.toBeNull();
+
+    const stateSelect = page
+      .getByTestId('deliveries-state-filter')
+      .querySelector('select') as HTMLSelectElement;
+    await drawn.user.selectOptions(stateSelect, 'failed');
+    await drawn.settle();
+    expect(drawn.api.callsOf('notification.delivery_list').at(-1)?.input).toMatchObject({
+      states: ['failed'],
+    });
+
+    await drawn.user.click(page.getByTestId('pref-handoff.opened-push'));
+    await drawn.settle();
+    expect(page.getByText('Cannot switch off push.')).not.toBeNull();
+
+    drawn.platform.setOnline(false);
+    await drawn.settle();
+    expect(page.getByTestId('test-send').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('pref-reset').getAttribute('aria-disabled')).toBe('true');
   });
 });

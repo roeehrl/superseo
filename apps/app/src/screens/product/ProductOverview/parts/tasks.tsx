@@ -1,5 +1,5 @@
 /** The tasks of the next seven days: the day, the route, and which of them would move faster with the person. */
-import { stateWord } from '@superseo/i18n';
+import { routeWord, stateWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
@@ -115,7 +115,8 @@ export function Tasks({ product, zone }: { product: Product; zone: string }) {
                 key: 'route',
                 head: t('productOverview.task.route'),
                 share: 1.1,
-                text: ({ route }) => route ?? t('productOverview.task.no_post'),
+                text: ({ route }) =>
+                  route === null ? t('productOverview.task.no_post') : routeWord(locale, route),
                 cell: ({ route }) =>
                   route === null ? (
                     <Text size="small" tone="faint">

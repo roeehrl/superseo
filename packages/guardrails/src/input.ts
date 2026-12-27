@@ -49,6 +49,8 @@ export interface VenueInput {
   readonly name: string;
   readonly hosts: readonly string[];
   readonly text_tier: TextTier;
+  /** The tier on the organization's own channel there, where the network has one of its own (13 section 5.3). */
+  readonly own_channel_tier?: TextTier | null;
   readonly verify_state: 'verified' | 'due' | 'unverified';
   readonly version: number;
   readonly post_route: PostingRoute;
@@ -233,6 +235,8 @@ export interface CheckInput {
     readonly is_reply: boolean;
     /** An answer in the thread under the organization's own placement. */
     readonly in_own_thread: boolean;
+    /** An answer in a thread that began on this account's own feed (13 section 5.3). */
+    readonly in_own_channel_thread?: boolean;
     /** One of the posts of a launch (13 section 5.11). */
     readonly is_launch: boolean;
     /** The tags or flair that go with the post. */

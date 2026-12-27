@@ -12,6 +12,10 @@ export type SequenceThread = DataOf<'main', 'thread.list'>['items'][number];
 export type HeldReason = NonNullable<SequencePerson['held']>['reason'];
 export type StoppedReason = NonNullable<SequencePerson['stopped_reason']>;
 export type OutcomeType = SequenceDetailData['results']['outcomes'][number]['type'];
+export type LinesCheckState = NonNullable<SequencePreviewData['lines_check']>['state'];
+export type LeadKind = SequenceDetailData['lead_kind'];
+
+type Key = Parameters<ReturnType<typeof import('@superseo/screens/define').useWords>['t']>[0];
 
 export const sequenceStateTone = {
   draft: 'plain',
@@ -68,7 +72,32 @@ export const outcomeWords = {
   listing_placed: 'sequenceDetail.results.outcome_listing_placed',
   sponsorship_booked: 'sequenceDetail.results.outcome_sponsorship_booked',
   partner_active: 'sequenceDetail.results.outcome_partner_active',
-} as const satisfies Record<
-  OutcomeType,
-  Parameters<ReturnType<typeof import('@superseo/screens/define').useWords>['t']>[0]
->;
+} as const satisfies Record<OutcomeType, Key>;
+
+export const leadKindWords = {
+  buyer: 'sequenceDetail.lead_kind.buyer',
+  partner: 'sequenceDetail.lead_kind.partner',
+  editor: 'sequenceDetail.lead_kind.editor',
+  creator: 'sequenceDetail.lead_kind.creator',
+  reviewer: 'sequenceDetail.lead_kind.reviewer',
+  curator: 'sequenceDetail.lead_kind.curator',
+} as const satisfies Record<LeadKind, Key>;
+
+export const checkStateWords = {
+  pass: 'sequenceDetail.guards.check_state.pass',
+  warn: 'sequenceDetail.guards.check_state.warn',
+  fail: 'sequenceDetail.guards.check_state.fail',
+  not_run: 'sequenceDetail.guards.check_state.not_run',
+} as const satisfies Record<LinesCheckState, Key>;
+
+export const weekdayNumbers = [1, 2, 3, 4, 5, 6, 7] as const;
+
+export const weekdayWords = {
+  1: 'sequenceDetail.edit.day.1',
+  2: 'sequenceDetail.edit.day.2',
+  3: 'sequenceDetail.edit.day.3',
+  4: 'sequenceDetail.edit.day.4',
+  5: 'sequenceDetail.edit.day.5',
+  6: 'sequenceDetail.edit.day.6',
+  7: 'sequenceDetail.edit.day.7',
+} as const satisfies Record<(typeof weekdayNumbers)[number], Key>;

@@ -1,10 +1,12 @@
 /** Query groups and tracked queries. Chapter 18a section 10.1. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Outside } from '@superseo/screens/records';
+import { ChangedNote } from '@superseo/screens/form';
+import { Outside, type OutsideText } from '@superseo/screens/records';
 import {
   Button,
   Card,
+  Checkbox,
   Chip,
   Empty,
   Field,
@@ -14,14 +16,14 @@ import {
   Stack,
   Table,
   Text,
-  Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { Asking } from './shared.tsx';
+import { Asking, parseQueryLines } from './shared.tsx';
 
 const { useReadPages, useAct, useForm } = screenHooks('ProductSearch');
 
 type QueryGroup = DataOf<'main', 'metric.query_group_list'>['items'][number];
+type SearchQuery = QueryGroup['top_queries'][number];
 type SitePage = DataOf<'main', 'source.page_list'>['items'][number];
 
 const intentWords = {
@@ -39,16 +41,20 @@ const intentWords = {
 function EditGroupDialog({
   group,
   pages,
+  queryLines,
+  ungroupedQueries,
   onClose,
   onDone,
 }: {
   group: QueryGroup;
   pages: readonly SitePage[];
+  queryLines: Map<number, OutsideText>;
+  ungroupedQueries: readonly SearchQuery[];
   onClose: () => void;
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
-  const [addIdsText, setAddIdsText] = useState('');
+  const [selectedAddIds, setSelectedAddIds] = useState<string[]>([]);
   const form = useForm('metric.query_group_update', {
     initial: {
       group_id: group.id,
@@ -69,13 +75,11 @@ function EditGroupDialog({
     onDone: () => onDone(t('productSearch.groups.saved')),
   });
 
-  const handleAddText = (raw: string) => {
-    setAddIdsText(raw);
-    const ids = raw
-      .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line !== '');
-    form.set({ add_query_ids: ids.length > 0 ? ids : undefined });
+  const pickable = ungroupedQueries.filter((q): q is SearchQuery & { id: string } => q.id !== null);
+  const toggleAddId = (id: string, checked: boolean) => {
+    const next = checked ? [...selectedAddIds, id] : selectedAddIds.filter((item) => item !== id);
+    setSelectedAddIds(next);
+    form.set({ add_query_ids: next.length > 0 ? next : undefined });
   };
 
   return (
@@ -90,6 +94,13 @@ function EditGroupDialog({
         </>
       }
     >
+      <ChangedNote
+        changed={form.changed}
+        labels={{
+          label: t('productSearch.groups.label_field'),
+          page_id: t('productSearch.groups.page_field'),
+        }}
+      />
       <Field label={t('productSearch.groups.label_field')} error={label.error}>
         <Input value={label.value ?? ''} onChange={label.onChange} anchor="group-label" />
       </Field>
@@ -105,33 +116,55 @@ function EditGroupDialog({
           anchor="group-page"
         />
       </Field>
-      <Field
-        label={t('productSearch.groups.add_query_label')}
-        hint={t('productSearch.groups.add_query_hint')}
-      >
-        <Textarea value={addIdsText} onChange={handleAddText} rows={2} anchor="group-add-queries" />
-      </Field>
+      <Stack gap={6}>
+        <Text size="small" weight={600}>
+          {t('productSearch.groups.add_query_label')}
+        </Text>
+        <Text size="small" tone="dim">
+          {pickable.length > 0
+            ? t('productSearch.groups.add_query_hint')
+            : t('productSearch.groups.no_ungrouped_pick')}
+        </Text>
+        {pickable.map((q) => {
+          const outsideText = queryLines.get(q.outside_line);
+          const display = outsideText?.text ?? t('productSearch.groups.query_line', { line: q.outside_line });
+          return (
+            <Checkbox
+              key={q.id}
+              label={display}
+              checked={selectedAddIds.includes(q.id)}
+              onChange={(checked) => toggleAddId(q.id, checked)}
+              anchor={`add-query-${q.id}`}
+            />
+          );
+        })}
+      </Stack>
       {group.top_queries.some((q) => q.id !== null) ? (
         <Stack gap={6}>
           <Text size="small" tone="dim">
             {t('productSearch.groups.top_queries')}
           </Text>
           {group.top_queries
-            .filter((q) => q.id !== null)
-            .map((q) => (
-              <Row key={q.id} justify="spread" gap={8}>
-                <Text size="small" face="mono">
-                  {q.id}
-                </Text>
-                <ActButton
-                  act={removeAct}
-                  input={{ group_id: group.id, remove_query_ids: [q.id ?? ''] }}
-                  label={t('productSearch.groups.remove_query')}
-                  size="small"
-                  anchor={`remove-query-${q.id}`}
-                />
-              </Row>
-            ))}
+            .filter((q): q is SearchQuery & { id: string } => q.id !== null)
+            .map((q) => {
+              const outsideText = queryLines.get(q.outside_line);
+              return (
+                <Row key={q.id} justify="spread" gap={8}>
+                  {outsideText !== undefined ? (
+                    <Outside text={outsideText} short />
+                  ) : (
+                    <Text size="small">{t('productSearch.groups.query_line', { line: q.outside_line })}</Text>
+                  )}
+                  <ActButton
+                    act={removeAct}
+                    input={{ group_id: group.id, remove_query_ids: [q.id] }}
+                    label={t('productSearch.groups.remove_query')}
+                    size="small"
+                    anchor={`remove-query-${q.id}`}
+                  />
+                </Row>
+              );
+            })}
         </Stack>
       ) : null}
     </Asking>
@@ -264,6 +297,7 @@ export function QueriesSection({
   });
 
   const ungrouped = groups.beside?.ungrouped ?? null;
+  const queryLines = parseQueryLines(groups.outside);
 
   return (
     <Stack gap={16}>
@@ -311,9 +345,7 @@ export function QueriesSection({
                           anchor={`group-select-${row.id}`}
                         />
                         {row.top_queries.map((q) => {
-                          const text = groups.outside.find(
-                            (o) => o.source === `query_line:${q.outside_line}`,
-                          );
+                          const text = queryLines.get(q.outside_line);
                           if (text === undefined) return null;
                           return (
                             <Row key={`${row.id}-${q.outside_line}`} wrap gap={6}>
@@ -489,7 +521,14 @@ export function QueriesSection({
       </Card>
 
       {editing === null ? null : (
-        <EditGroupDialog group={editing} pages={pages} onClose={() => setEditing(null)} onDone={onDone} />
+        <EditGroupDialog
+          group={editing}
+          pages={pages}
+          queryLines={queryLines}
+          ungroupedQueries={ungrouped?.top_queries ?? []}
+          onClose={() => setEditing(null)}
+          onDone={onDone}
+        />
       )}
       {addingTracked ? (
         <TrackQueryDialog

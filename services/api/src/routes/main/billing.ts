@@ -157,6 +157,13 @@ export default mainRoutes(contracts, {
         if (catalogue === null) {
           throw refuse.state('on a plan with no payment', 'Nothing is offered to pay for yet.');
         }
+        if (change.environment !== undefined && change.environment !== catalogue.environment) {
+          throw refuse.state(
+            'changed',
+            'The payment environment changed after this approval. Ask again.',
+            'billing.plan_change',
+          );
+        }
         const identity =
           ctx.who.identity_id === null
             ? undefined

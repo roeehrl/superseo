@@ -37,7 +37,14 @@ async function readBatch(ctx: JobContext, poll: Poll): Promise<Later | undefined
       await end({ error: error.message });
       return undefined;
     }
-    if (error.retry_at === null) throw error;
+    if (error.retry_at === null) {
+      if (error.kind === 'rate_limited' || error.kind === 'quota_spent') {
+        const at = new Date(began.getTime() + 10 * minute);
+        await end({ next_at: at, is_read: false });
+        return later(at, error.message);
+      }
+      throw error;
+    }
     if (error.retry_at.getTime() - began.getTime() > waitsAtMostMs) throw new GiveUpError(error.message);
     // The row says it too, or the sweep of the next minute would ask the provider again.
     await end({ next_at: error.retry_at, is_read: false });

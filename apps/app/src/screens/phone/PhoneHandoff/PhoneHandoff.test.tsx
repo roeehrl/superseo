@@ -1,4 +1,5 @@
 import { browserSessionFullSchema, handoffSchema } from '@superseo/api-contract/ops/main/browser';
+import { memberSchema } from '@superseo/api-contract/ops/main/member';
 import type { DataOf } from '@superseo/screens/define';
 import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
 import { act, screen as page, within } from '@testing-library/react';
@@ -13,6 +14,20 @@ type Handoff = NonNullable<Session['handoff']>;
 const sessionId = fixedId('session', 'console');
 const handoffId = fixedId('handoff', 'sms');
 const memberId = fixedId('membership', 'omar');
+const otherMemberId = fixedId('membership', 'nina');
+
+const memberOmar = record(memberSchema, {
+  membership_id: memberId,
+  name: 'Omar',
+  email: 'omar@codonic.dev',
+  state: 'active',
+});
+const memberNina = record(memberSchema, {
+  membership_id: otherMemberId,
+  name: 'Nina',
+  email: 'nina@codonic.dev',
+  state: 'active',
+});
 
 const makeHandoff = (more: Partial<Handoff> = {}): Handoff =>
   record(handoffSchema, {
@@ -72,6 +87,7 @@ const makeSession = (more: Partial<Session> = {}): Session =>
 const answers: Answers<'main'> = {
   'product.list': ok(products),
   'browser.session_get': ok(makeSession()),
+  'member.list': ok({ items: [memberOmar, memberNina], next_cursor: null, invitations: [] }),
   'browser.handoff_take': ok({ ...makeHandoff({ state: 'taken' }), asks_whether_sent: false }),
   'browser.handoff_return': ok({ ...makeHandoff({ state: 'returned' }), asks_whether_sent: false }),
   'browser.handoff_assign': ok({
@@ -167,11 +183,14 @@ describe('PhoneHandoff', () => {
     ]);
   });
 
-  it('asks another member to take the hand-off and stops the session', async () => {
+  it('asks another member to take the hand-off via member.list and stops the session', async () => {
     const drawn = await draw();
     await drawn.press('Ask another member');
+    expect(drawn.api.callsOf('member.list')).toMatchObject([
+      { input: { include_removed: false, limit: 100 } },
+    ]);
     const assignDialog = within(page.getByTestId('assign-dialog'));
-    await drawn.user.type(assignDialog.getByTestId('assign-member-id'), memberId);
+    await drawn.user.selectOptions(assignDialog.getByLabelText('Member'), memberId);
     await drawn.user.click(assignDialog.getByTestId('assign-send'));
     await drawn.settle();
     expect(drawn.api.callsOf('browser.handoff_assign')).toMatchObject([
@@ -186,6 +205,105 @@ describe('PhoneHandoff', () => {
     expect(drawn.api.callsOf('browser.session_close')).toMatchObject([
       { input: { session_id: sessionId, note: 'Will do it later' } },
     ]);
+  });
+
+  it('handles empty and refused member.list inside AssignModal', async () => {
+    const empty = await draw({
+      'member.list': ok({ items: [], next_cursor: null, invitations: [] }),
+    });
+    await empty.press('Ask another member');
+    expect(within(page.getByTestId('assign-dialog')).getByTestId('assign-empty')).not.toBeNull();
+    expect(
+      within(page.getByTestId('assign-dialog')).getByTestId('assign-send').getAttribute('aria-disabled'),
+    ).toBe('true');
+    empty.unmount();
+
+    const denied = await draw({ 'member.list': refused('role', 'Cannot list members.') });
+    await denied.press('Ask another member');
+    expect(within(page.getByTestId('assign-dialog')).getByText('Cannot list members.')).not.toBeNull();
+  });
+
+  it('shows task title/goal, failed end state, cloud fallback, and clean timeline labels', async () => {
+    const failed = await draw({
+      'browser.session_get': ok(
+        makeSession({
+          state: 'failed',
+          ends_as: 'stopped',
+          end_reason: 'Site timed out',
+          task: { id: fixedId('task', 'console'), title: 'Check Play Console vitals' },
+          actions: [
+            {
+              n: 1,
+              at: '2027-01-12T08:45:00.000Z',
+              by: 'agent',
+              what: 'open',
+              address: 'https://play.google.com/console',
+              outcome: 'failed',
+              reason: null,
+              cost_micros: 0,
+              frame: null,
+              text: null,
+            },
+          ],
+          handoff: makeHandoff({ detail: '', state: 'returned' }),
+        }),
+      ),
+    });
+    expect(page.getByTestId('session-task').textContent).toContain('Task: Check Play Console vitals');
+    expect(page.getByTestId('session-ended').textContent).toContain('ended as failed');
+    expect(page.getByTestId('steps').textContent).toContain('Session held for a person');
+    expect(page.getByTestId('steps').textContent).not.toContain('Failed: ');
+    failed.unmount();
+
+    const cloud = await draw({
+      'browser.session_get': ok(
+        makeSession({
+          place: 'cloud',
+          runner: null,
+          runner_offline_since: '2027-01-12T08:00:00.000Z',
+          goal: 'Read console numbers in cloud',
+        }),
+      ),
+    });
+    expect(page.getByTestId('session-task').textContent).toContain('Goal: Read console numbers in cloud');
+    expect(page.getByTestId('runner-cloud-fallback').textContent).toContain('running in the cloud');
+    expect(page.queryByTestId('runner-offline')).toBeNull();
+    cloud.unmount();
+
+    // Even if session.hands is transiently 'person', code-card stays hidden unless handoff.state === 'taken'.
+    const transient = await draw({
+      'browser.session_get': ok(
+        makeSession({
+          hands: 'person',
+          handoff: makeHandoff({ state: 'returned' }),
+        }),
+      ),
+    });
+    expect(page.queryByTestId('code-card')).toBeNull();
+    transient.unmount();
+
+    // Code clears immediately if runner goes offline while taken.
+    const taken = await draw({
+      'browser.session_get': ok(makeSession({ hands: 'person', handoff: makeHandoff({ state: 'taken' }) })),
+    });
+    const input = page.getByTestId('code-input') as HTMLInputElement;
+    await taken.user.type(input, '991122');
+    expect(input.value).toBe('991122');
+    taken.api.answer({
+      'browser.session_get': ok(
+        makeSession({
+          hands: 'person',
+          runner: {
+            id: fixedId('runner', 'office'),
+            label: 'Mac mini, office',
+            offline_since: '2027-01-12T08:59:00.000Z',
+          },
+          handoff: makeHandoff({ state: 'taken' }),
+        }),
+      ),
+    });
+    await taken.event('session.updated');
+    expect(page.queryByTestId('code-card')).toBeNull();
   });
 
   it('explains lapsed, returned, cancelled, ended, and offline runner states', async () => {

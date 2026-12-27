@@ -26,7 +26,7 @@ async function tell(name: string, event: object = {}): Promise<void> {
   listeners.get(name)?.({ ...event, waitUntil: (one: Promise<unknown>) => void work.push(one) });
   await Promise.all(work);
 }
-const windowOf = (focused: boolean) => ({ focused, postMessage: vi.fn(), focus: vi.fn() });
+const windowOf = (focused: boolean) => ({ focused, postMessage: vi.fn(), focus: vi.fn(async () => {}) });
 
 beforeEach(() => {
   vi.clearAllMocks();

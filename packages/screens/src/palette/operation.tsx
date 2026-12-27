@@ -26,6 +26,7 @@ import {
   type JsonSchema,
   type OperationDetail,
   type OperationLine,
+  releaseNowOf,
 } from '../call/print.ts';
 import { stateOfRelease } from '../call/release.ts';
 import type { ActState } from '../data/act.ts';
@@ -191,18 +192,46 @@ function Runnable({
 }) {
   const engine = useEngine();
   const { app, words } = engine;
-  const { t } = useFrameWords();
+  const { t, locale } = useFrameWords();
   const { name, effect } = line;
   const plan = useMemo(() => planOf(schema), [schema]);
   const [input, setInput] = useState(() => filledIn(schema, known));
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
+  const [stateInput, setStateInput] = useState<Readonly<Record<string, unknown>> | null>(null);
+  useEffect(() => {
+    if (line.release !== 'by_state' || hasUnread(input)) {
+      setStateInput(null);
+      return;
+    }
+    let isHere = true;
+    void Promise.all([contractOf(app, name), contractOf(app, 'mcp.operation_get')]).then(
+      ([opContract, getContract]) => {
+        if (!isHere) return;
+        const acceptsInput = isBuiltContract(getContract) && 'input' in getContract.input.shape;
+        const isWhole = isBuiltContract(opContract) && opContract.input.safeParse(input).success;
+        setStateInput(acceptsInput && isWhole ? input : null);
+      },
+    );
+    return () => {
+      isHere = false;
+    };
+  }, [app, name, line.release, input]);
+  const stateRead = useReadOperation(
+    'mcp.operation_get',
+    stateInput === null ? null : { name, input: stateInput },
+    { events: [] },
+  );
+  const releaseNow =
+    line.release === 'by_state' && stateInput !== null && stateRead.data != null
+      ? releaseNowOf(stateRead.data as OperationDetail)
+      : null;
   /** What a READ was run with. Its answer stands in the box. */
   const [asked, setAsked] = useState<{
     readonly input: Readonly<Record<string, unknown>>;
     readonly run: number;
   } | null>(null);
   const act = useActOperation(name, { onTaken: onRan });
-  const { asks, waitsForPerson } = stateOfRelease(line.release);
+  const { asks, waitsForPerson } = stateOfRelease(releaseNow ?? line.release);
   const off = why ?? act.whyNot;
 
   async function run(): Promise<void> {
@@ -218,7 +247,10 @@ function Runnable({
     } else await act.act(input);
   }
 
-  useImperativeHandle(handle, () => ({ run: () => void run(), input: () => input }));
+  useImperativeHandle(handle, () => ({
+    run: () => void run(),
+    input: () => (hasUnread(input) ? {} : input),
+  }));
 
   // A request is opened where a person decides on it. What a standing approval let go is said here, with its link.
   const { now } = act;
@@ -231,8 +263,8 @@ function Runnable({
   const link = now.state === 'waits' ? now.approval.link : null;
   useEffect(() => {
     if (link === null) return;
-    onGo(engine.inside(link) ?? '/approvals');
-  }, [link, engine, onGo]);
+    onGo(engine.inside(link) ?? (app.server === 'admin' ? '/records' : '/approvals'));
+  }, [link, engine, app.server, onGo]);
 
   const fields = plan.kind === 'group' ? plan.fields.length : 0;
   // What is wrong with the whole stands over the button, and not over a field.
@@ -264,7 +296,9 @@ function Runnable({
       {stray === undefined ? null : <Note state="foul" title={stray} told anchor="palette-error" />}
       <Text size="small" tone="faint">
         {line.release === 'by_state'
-          ? t('call.by_record')
+          ? releaseNow === null
+            ? t('call.by_record')
+            : t('call.by_state', { release: releaseWord(locale, releaseNow) })
           : t(waitsForPerson ? 'palette.asks_person' : asks ? 'palette.asks_first' : 'palette.no_cost')}
       </Text>
       {off === null ? <EstimateOf operation={name} input={input} /> : null}

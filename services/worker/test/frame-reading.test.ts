@@ -329,6 +329,8 @@ describe('withSession', () => {
     app.clock.advance(13 * 3_600_000);
     await worker.work();
     expect(came).toMatchObject({ ended: { reason: 'no_place' } });
+    const { session_id } = (came as { ended: { session_id: string } }).ended;
+    expect(await app.find('browser_sessions', session_id)).toMatchObject({ state: 'stopped' });
   });
 
   test('a pause of the organization waits for its end', async () => {
@@ -413,5 +415,49 @@ describe('readWithOperator', () => {
     expect(came).toMatchObject({ found, run_id: expect.any(String) });
     const runs = await query(sql<Record<string, unknown>>`select * from runs where agent_type = 'operator'`);
     expect(runs).toMatchObject([{ state: 'done' }]);
+  });
+
+  test('opens no session while paused, and never reuses a closed session', async () => {
+    const browser = scriptBrowser(app, () => ({ tree: 'x' }));
+    const found = {
+      outcome: 'goal_met',
+      value: '7',
+      url: 'https://forum.example/stats',
+      evidence: { passage: null, screenshot_file_id: null },
+      why: 'Found it',
+      handoff_reason: null,
+    };
+    for (const provider of [app.fakes.providers.anthropic, app.fakes.providers.gemini]) {
+      provider.script('operator.act', { output: found });
+    }
+    const pausedProduct = await buildProduct(app.build, {
+      org_id,
+      state: 'planned',
+      paused: true,
+      paused_at: app.clock.now(),
+    });
+    const before = (await sessions()).length;
+    work = (ctx) =>
+      readWithOperator(ctx, {
+        org_id,
+        product_id: pausedProduct.id,
+        venue_id,
+        account_id: null,
+        goal: 'Read paused',
+        key: 'stats-paused',
+      });
+    await add();
+    const pausedEnds = own(await worker.work());
+    expect(pausedEnds.at(-1)).toMatchObject({ outcome: 'waits' });
+    expect(await sessions()).toHaveLength(before);
+
+    await query(sql`update products set paused = false where id = ${pausedProduct.id}`);
+    app.clock.advance(11 * 60_000);
+    const ends = await browser.workThrough(worker);
+    expect(own(ends).map(({ outcome }) => outcome)).toEqual(['waits', 'done']);
+    expect(came).toMatchObject({ found });
+    const after = await sessions();
+    expect(after).toHaveLength(before + 1);
+    expect(after.at(-1)?.state).toBe('running');
   });
 });

@@ -17,6 +17,7 @@ import { useEngine } from '../define/engine.ts';
 import { useStore } from '../define/store.ts';
 import { Bell } from './bell.tsx';
 import type { MenuCounts } from './counts.ts';
+import { KillLine } from './kill-line.tsx';
 import { familyOf } from './menu.ts';
 import { usePageHeadWords } from './page-frame.tsx';
 import { PauseLine } from './pause-line.tsx';
@@ -85,7 +86,7 @@ export function PhoneShell({ screen, pattern, counts, product, children }: Phone
       ) : (
         <PlainHead title={given?.title ?? named} back={back} trail={trail} />
       )}
-      {app.server === 'main' ? <PauseLine product={product} /> : null}
+      {app.server === 'main' ? <PauseLine product={product} /> : <KillLine />}
       <View role="main" style={{ flex: 1, minHeight: 0 }}>
         {isOfPhone ? (
           children

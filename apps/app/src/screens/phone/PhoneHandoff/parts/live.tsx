@@ -1,5 +1,6 @@
 /** The live view card and the one-time code field (cleared immediately, never stored). Chapter 18b section 6.3, 18b section 8 row 34. */
 import { screenHooks, useWords } from '@superseo/screens/define';
+import { useBrowserLive } from '@superseo/screens/live';
 import {
   Announce,
   Button,
@@ -17,8 +18,9 @@ import {
   Stack,
   Text,
 } from '@superseo/ui';
-import { useState } from 'react';
-import type { Handoff, Session } from './handoff.ts';
+import { useEffect, useState } from 'react';
+import { Image } from 'react-native';
+import { type Handoff, isRunnerOffline, type Session } from './handoff.ts';
 
 const { useGo } = screenHooks('PhoneHandoff');
 
@@ -37,19 +39,31 @@ export function LiveView({ session, handoff }: { session: Session; handoff: Hand
   // Kept only in transient component memory until submit, then immediately wiped. Never stored, logged, or cached.
   const [code, setCode] = useState('');
   const [sentNotice, setSentNotice] = useState<string | null>(null);
-  const isTaken = handoff?.state === 'taken' || session.hands === 'person';
-  const runnerOffline = session.runner !== null && session.runner.offline_since !== null;
+  const isTaken = handoff?.state === 'taken';
+  const runnerOffline = isRunnerOffline(session);
   const host = hostOf(handoff?.origin ?? null);
+  const liveView = useBrowserLive(session.id, {
+    enabled: !runnerOffline && (session.state === 'running' || session.state === 'handoff'),
+    mode: 'watch',
+  });
   const isCodeReason =
     handoff?.reason === 'sms_code' ||
     handoff?.reason === 'code_without_source' ||
     handoff?.reason === 'code_refused';
 
+  // Ensure any typed code is wiped immediately if hand-off ends, runner goes offline, or component unmounts.
+  useEffect(() => {
+    if (!isTaken || runnerOffline) setCode('');
+    return () => setCode('');
+  }, [isTaken, runnerOffline]);
+
   const submitCode = () => {
-    if (code.trim() === '') return;
+    const value = code.trim();
+    if (value === '') return;
     // Clear immediately so the value never lingers in memory or on screen.
     setCode('');
-    setSentNotice(t('phoneHandoff.live.code_not_connected'));
+    const sent = liveView.mayType && liveView.sendInput([{ kind: 'text', text: value }]);
+    setSentNotice(t(sent ? 'phoneHandoff.live.code_sent' : 'phoneHandoff.live.code_not_connected'));
   };
 
   return (
@@ -98,9 +112,19 @@ export function LiveView({ session, handoff }: { session: Session; handoff: Hand
           </Row>
         }
       >
-        <Placeholder height={120} anchor="live-frame">
-          {t(runnerOffline ? 'phoneHandoff.live.runner_off' : 'phoneHandoff.live.unavailable')}
-        </Placeholder>
+        {!runnerOffline && liveView.frame !== null ? (
+          <Image
+            source={{ uri: `data:${liveView.frame.content_type};base64,${liveView.frame.base64}` }}
+            accessibilityLabel={host ?? t('phoneHandoff.live.title')}
+            resizeMode="contain"
+            style={{ width: '100%', height: 220 }}
+            testID="live-frame"
+          />
+        ) : (
+          <Placeholder height={120} anchor="live-frame">
+            {t(runnerOffline ? 'phoneHandoff.live.runner_off' : 'phoneHandoff.live.unavailable')}
+          </Placeholder>
+        )}
         <Row justify="end">
           <Link size="small" href={go.to('BrowserSession', { session: session.id })} anchor="open-full-live">
             {t('phoneHandoff.live.open_full')}

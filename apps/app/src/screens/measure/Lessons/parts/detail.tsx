@@ -1,12 +1,13 @@
 /** Detail card for an opened Lesson: evidence, diff, prediction, runs, and acts. Chapter 18a §12.6, §14 row 39. */
+import { instructionLayers } from '@superseo/api-contract/manifest/agents';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { RecordLink } from '@superseo/screens/records';
+import { ActorName, Outside, RecordLink } from '@superseo/screens/records';
+import type { Product } from '@superseo/screens/shell';
 import {
   Button,
   Card,
   Chip,
-  Code,
   Del,
   Facts,
   Ins,
@@ -18,18 +19,27 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { evidenceKindWords, scopeWords, stateChip, stateWords } from './shared.ts';
+import {
+  agentTypeWords,
+  evidenceKindWords,
+  runStateWords,
+  scopeWords,
+  stateChip,
+  stateWords,
+} from './shared.ts';
 
 const { useRead, useAct, useGo } = screenHooks('Lessons');
 
 export function LessonDetailCard({
   lessonId,
+  products,
   onClose,
   onReject,
   onRollback,
   onDone,
 }: {
   lessonId: string;
+  products: readonly Product[];
   onClose: () => void;
   onReject: () => void;
   onRollback: () => void;
@@ -45,7 +55,7 @@ export function LessonDetailCard({
   });
   const undo = useAct('decision.undo', {
     refresh: ['lesson.list', 'lesson.get'],
-    onDone: () => onDone(t('lessons.state.proposed')),
+    onDone: () => onDone(t('lessons.undo_done')),
   });
 
   if (detail.state === 'refused' && detail.refusal.reason === 'not_found') {
@@ -77,24 +87,53 @@ export function LessonDetailCard({
           const isDefaulted = lesson.defaulted_at !== null && lesson.state === 'applied';
           const isProposed = lesson.state === 'proposed';
           const waitsForPerson = lesson.rests_on_outside_text || lesson.default_action === 'wait';
+          const outsideByEvidence = new Map<string, (typeof detail.outside)[number]>();
+          const matchedOutside = new Set<string>();
+          for (const ev of lesson.evidence) {
+            if (ev.is_from_outside) {
+              const found = detail.outside.find((o) => o.source.includes(ev.id));
+              if (found !== undefined) {
+                outsideByEvidence.set(`${ev.kind}:${ev.id}`, found);
+                matchedOutside.add(found.source);
+              }
+            }
+          }
+          const remainingOutside = detail.outside.filter((o) => !matchedOutside.has(o.source));
+          const layerNumber =
+            lesson.change === null
+              ? null
+              : (instructionLayers.find((entry) => entry.stored_as === lesson.change?.layer && !entry.locked)
+                  ?.number ?? null);
+          const productIdForLink = lesson.product?.id ?? lesson.change?.product_id ?? null;
+          const productKey =
+            productIdForLink === null ? undefined : products.find((p) => p.id === productIdForLink)?.key;
+          const instructionsParams =
+            lesson.instruction_version === null
+              ? null
+              : {
+                  ...(layerNumber === null ? {} : { layer: String(layerNumber) }),
+                  ...(productKey === undefined ? {} : { product: productKey }),
+                  ...(lesson.change?.agent_type === null || lesson.change?.agent_type === undefined
+                    ? {}
+                    : { role: lesson.change.agent_type }),
+                  version: String(lesson.instruction_version.version),
+                };
 
           return (
             <Stack gap={16}>
               <Row wrap gap={8}>
                 <Chip state={isDefaulted ? 'sea' : stateChip[lesson.state]}>
-                  {t(stateWords[lesson.state])}
+                  {isDefaulted ? t('lessons.state.decided_without_you') : t(stateWords[lesson.state])}
                 </Chip>
                 <Tag>{t(scopeWords[lesson.scope])}</Tag>
                 {lesson.product === null ? null : <Tag>{lesson.product.name}</Tag>}
-                {lesson.instruction_version === null ? null : (
+                {instructionsParams === null ? null : (
                   <Button
                     label={t('lessons.detail.review_instructions')}
                     size="small"
                     kind="ghost"
                     iconEnd="right"
-                    href={go.to('Instructions', {
-                      layer: lesson.instruction_version.instruction_id,
-                    })}
+                    href={go.to('Instructions', instructionsParams)}
                   />
                 )}
               </Row>
@@ -107,7 +146,7 @@ export function LessonDetailCard({
                 <Note
                   state="sea"
                   anchor="default"
-                  title={t('lessons.table.default_apply', { at: format.dateTime(lesson.defaulted_at) })}
+                  title={t('lessons.table.decided_without_you', { at: format.dateTime(lesson.defaulted_at) })}
                   actions={
                     <ActButton
                       act={undo}
@@ -140,12 +179,28 @@ export function LessonDetailCard({
 
               {lesson.rejected !== null ? (
                 <Note state="plain" title={t('lessons.detail.rejected_reason')}>
-                  {lesson.rejected.reason}
+                  <Stack gap={4}>
+                    <Text size="small">{lesson.rejected.reason}</Text>
+                    <Row wrap gap={8}>
+                      {lesson.rejected.by === null ? null : <ActorName actor={lesson.rejected.by} />}
+                      <Text size="tiny" face="mono" tone="faint">
+                        {format.dateTime(lesson.rejected.at)}
+                      </Text>
+                    </Row>
+                  </Stack>
                 </Note>
               ) : null}
               {lesson.rolled_back !== null ? (
                 <Note state="foul" title={t('lessons.detail.rolled_back_reason')}>
-                  {lesson.rolled_back.reason}
+                  <Stack gap={4}>
+                    <Text size="small">{lesson.rolled_back.reason}</Text>
+                    <Row wrap gap={8}>
+                      {lesson.rolled_back.by === null ? null : <ActorName actor={lesson.rolled_back.by} />}
+                      <Text size="tiny" face="mono" tone="faint">
+                        {format.dateTime(lesson.rolled_back.at)}
+                      </Text>
+                    </Row>
+                  </Stack>
                 </Note>
               ) : null}
 
@@ -158,17 +213,7 @@ export function LessonDetailCard({
                     {t('lessons.table.no_diff')}
                   </Text>
                 ) : (
-                  <Stack gap={6}>
-                    <Code label={t('lessons.detail.diff')} anchor="diff">
-                      {[
-                        ...(lesson.change.before === null
-                          ? []
-                          : [{ kind: 'warning' as const, text: `− ${lesson.change.before}\n` }]),
-                        ...(lesson.change.text === null
-                          ? []
-                          : [{ kind: 'string' as const, text: `+ ${lesson.change.text}` }]),
-                      ]}
-                    </Code>
+                  <Stack gap={4} anchor="diff">
                     {lesson.change.before === null ? null : (
                       <Text size="small">
                         <Del>{lesson.change.before}</Del>
@@ -194,15 +239,34 @@ export function LessonDetailCard({
                 ) : (
                   <Stack anchor="evidence">
                     <List label={t('lessons.detail.evidence')}>
-                      {lesson.evidence.map((ev) => (
-                        <ListRow
-                          key={`${ev.kind}-${ev.id}`}
-                          title={ev.text ?? ev.id}
-                          meta={`${t(evidenceKindWords[ev.kind])}${ev.at === null ? '' : ` · ${format.date(ev.at)}`}`}
-                          trail={ev.is_from_outside ? <Tag>{t('lessons.detail.outside_tag')}</Tag> : null}
-                        />
-                      ))}
+                      {lesson.evidence.map((ev, index) => {
+                        const outsideText = ev.is_from_outside
+                          ? outsideByEvidence.get(`${ev.kind}:${ev.id}`)
+                          : undefined;
+                        return (
+                          <ListRow
+                            key={`${ev.kind}-${ev.id}`}
+                            title={ev.text ?? t(evidenceKindWords[ev.kind])}
+                            meta={`${t(evidenceKindWords[ev.kind])}${ev.at === null ? '' : ` · ${format.date(ev.at)}`}`}
+                            trail={ev.is_from_outside ? <Tag>{t('lessons.detail.outside_tag')}</Tag> : null}
+                          >
+                            {outsideText === undefined ? null : (
+                              <Outside text={outsideText} anchor={`evidence-outside-${index}`} />
+                            )}
+                          </ListRow>
+                        );
+                      })}
                     </List>
+                  </Stack>
+                )}
+                {remainingOutside.length === 0 ? null : (
+                  <Stack gap={8}>
+                    <Text size="label" face="mono" tone="faint">
+                      {t('lessons.detail.outside_texts')}
+                    </Text>
+                    {remainingOutside.map((entry, idx) => (
+                      <Outside key={`${entry.source}-${idx}`} text={entry} anchor={`outside-${idx}`} />
+                    ))}
                   </Stack>
                 )}
               </Stack>
@@ -218,6 +282,12 @@ export function LessonDetailCard({
                         : lesson.prediction.held
                           ? t('lessons.detail.prediction_held')
                           : t('lessons.detail.prediction_failed')
+                    }${
+                      lesson.prediction.failures > 0
+                        ? ` · ${t('lessons.detail.prediction_failures', {
+                            count: lesson.prediction.failures,
+                          })}`
+                        : ''
                     }`,
                   },
                   ...(lesson.grade === null
@@ -258,9 +328,9 @@ export function LessonDetailCard({
                     {lesson.runs.items.slice(0, 5).map((run) => (
                       <ListRow
                         key={run.id}
-                        title={run.agent_type}
+                        title={t(agentTypeWords[run.agent_type])}
                         meta={format.dateTime(run.created_at)}
-                        trail={<Tag>{run.state}</Tag>}
+                        trail={<Tag>{t(runStateWords[run.state])}</Tag>}
                       >
                         <RecordLink kind="runs" id={run.id}>
                           {t('lessons.detail.runs')}

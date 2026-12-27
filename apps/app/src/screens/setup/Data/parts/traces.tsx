@@ -1,6 +1,6 @@
 /** Trace export and standing trace destination. Chapter 18b section 3.5. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Card, Facts, Field, Input, Row, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 
@@ -10,7 +10,7 @@ type Carries = NonNullable<DataOf<'main', 'run.trace_destination_get'>['destinat
 
 export function TracesSection() {
   const { t, format } = useWords();
-  const dest = useRead('run.trace_destination_get', {}, { events: [] });
+  const dest = useRead('run.trace_destination_get', {}, { events: ['run.*'] });
 
   const [urlDraft, setUrlDraft] = useState<string | null>(null);
   const [carriesDraft, setCarriesDraft] = useState<Carries | null>(null);
@@ -18,14 +18,26 @@ export function TracesSection() {
   const [runIdsDraft, setRunIdsDraft] = useState('');
   const [exportTo, setExportTo] = useState<'file' | 'destination'>('file');
 
-  const setDestAct = useAct('run.trace_destination_set', {
+  useHold(
+    'dirty',
+    urlDraft !== null || carriesDraft !== null || headerDraft !== '' || runIdsDraft.trim() !== '',
+  );
+
+  const clearDrafts = () => {
+    setUrlDraft(null);
+    setCarriesDraft(null);
+    setHeaderDraft('');
+  };
+
+  const saveDestAct = useAct('run.trace_destination_set', {
     forgets: true,
     refresh: ['run.trace_destination_get'],
-    onDone: () => {
-      setUrlDraft(null);
-      setCarriesDraft(null);
-      setHeaderDraft('');
-    },
+    onDone: clearDrafts,
+  });
+  const clearDestAct = useAct('run.trace_destination_set', {
+    forgets: true,
+    refresh: ['run.trace_destination_get'],
+    onDone: clearDrafts,
   });
   const exportAct = useAct('run.trace_export', {
     refresh: ['file.list'],
@@ -105,7 +117,7 @@ export function TracesSection() {
                 </Field>
                 <Row wrap gap={8}>
                   <ActButton
-                    act={setDestAct}
+                    act={saveDestAct}
                     input={{
                       url: urlValue.trim(),
                       carries: carriesValue,
@@ -120,7 +132,7 @@ export function TracesSection() {
                   />
                   {destination === null ? null : (
                     <ActButton
-                      act={setDestAct}
+                      act={clearDestAct}
                       input={{ url: null }}
                       label={t('data.traces.clear')}
                       kind="danger"
@@ -130,7 +142,12 @@ export function TracesSection() {
                     />
                   )}
                 </Row>
-                <ActAnswer act={setDestAct} label={t('data.traces.save')} done={t('data.traces.saved')} />
+                <ActAnswer act={saveDestAct} label={t('data.traces.save')} done={t('data.traces.saved')} />
+                <ActAnswer
+                  act={clearDestAct}
+                  label={t('data.traces.clear')}
+                  done={t('data.traces.cleared')}
+                />
               </Stack>
             );
           }}

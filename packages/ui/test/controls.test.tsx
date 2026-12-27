@@ -100,6 +100,17 @@ describe('a link', () => {
     expect(screen.getByRole('link', { name: 'Outside' }).getAttribute('rel')).toContain('noopener');
     expect(screen.getByRole('link', { name: 'Outside' }).getAttribute('target')).toBe('_blank');
   });
+
+  it('forwards lang to the rendered anchor element', () => {
+    draw(
+      <NavigateProvider navigate={vi.fn()}>
+        <Link href="https://example.com/cancel" lang="he">
+          {'ביטול עסקה'}
+        </Link>
+      </NavigateProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'ביטול עסקה' }).getAttribute('lang')).toBe('he');
+  });
 });
 
 describe('a field', () => {

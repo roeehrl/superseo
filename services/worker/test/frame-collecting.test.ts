@@ -372,8 +372,8 @@ describe('the frame of a collector', () => {
     await work(mine);
     expect(seen).toEqual([
       { from: null, to: '2027-01-12' },
-      { from: '2026-12-30', to: '2027-01-12' },
-      { from: '2026-11-09', to: '2027-01-12' },
+      { from: '2026-12-27', to: '2027-01-12' },
+      { from: '2026-10-27', to: '2027-01-12' },
     ]);
     expect(await values(product_id, 'github.views')).toMatchObject([{ value: null, is_current: true }]);
     expect(await app.find('products', product_id)).toMatchObject({ name: 'Read' });
@@ -387,8 +387,8 @@ describe('the frame of a collector', () => {
           if (waits) return later(new Date(run.ctx.now.getTime() + 60_000), 'a session is open');
           const shape = z.object({ count: z.number() }).loose();
           const views = { repository: pad };
-          await run.ask('repository.traffic', views, z.object({ views: shape }).loose());
-          await run.ask('repository.traffic', views, z.object({ views: shape }).loose());
+          await run.ask('repository_traffic', views, z.object({ views: shape }).loose());
+          await run.ask('repository_traffic', views, z.object({ views: shape }).loose());
           return [];
         }),
       ],
@@ -403,6 +403,89 @@ describe('the frame of a collector', () => {
     const [run] = await runs(id);
     expect(run).toMatchObject({ state: 'ok', rows_read: 0, covered_from: null });
     expect(await readRaw(app.main.api.ports.files, String(run?.raw_file_key))).toHaveLength(8);
+  });
+
+  test('keeps raw files read before a wait on the queued run', async () => {
+    let waits = true;
+    const mine = await startWorker({
+      jobs: [
+        own(async (run) => {
+          const shape = z.object({ count: z.number() }).loose();
+          await run.ask('repository_traffic', { repository: pad }, z.object({ views: shape }).loose());
+          if (waits) return later(new Date(run.ctx.now.getTime() + 60_000), 'quota');
+          return [];
+        }),
+      ],
+    });
+    const { id } = await source();
+    outside.play(...traffic({ views: [] }));
+    await collect(id, mine);
+    expect(await work(mine)).toMatchObject([{ outcome: 'waits' }]);
+    const [waiting] = await runs(id);
+    expect(waiting).toMatchObject({ state: 'queued', raw_file_key: expect.any(String) });
+    const firstKey = String(waiting?.raw_file_key);
+    expect(await readRaw(app.main.api.ports.files, firstKey)).toHaveLength(4);
+    waits = false;
+    outside.play(...traffic({ views: [] }).slice(1));
+    app.clock.advance(60_000);
+    expect(await work(mine)).toMatchObject([{ outcome: 'done' }]);
+    const [done] = await runs(id);
+    expect(done).toMatchObject({ state: 'ok', raw_file_key: expect.any(String) });
+    expect(await readRaw(app.main.api.ports.files, String(done?.raw_file_key))).toHaveLength(8);
+  });
+
+  test('closes an open repair task when an at_risk source reads again', async () => {
+    const mine = await startWorker({ jobs: [own(async () => [])] });
+    const { id, product_id } = await source({ state: 'at_risk' });
+    const taskId = app.main.api.ids.next();
+    await inOrg(sql`
+      insert into tasks (id, org_id, product_id, engine, kind, title, reason, state, queue_group, due_date, record_kind, record_id)
+      values (${taskId}, ${org_id}, ${product_id}, 'measure', 'measure.repair', 'Reconnect', 'No good run', 'needs_person', 'unblock', '2027-01-12', 'metric_source', ${id})`);
+    await collect(id, mine);
+    expect(await work(mine)).toMatchObject([{ outcome: 'done' }]);
+    expect(await app.find('metric_sources', id)).toMatchObject({ state: 'ok' });
+    expect(await app.find('tasks', taskId)).toMatchObject({ state: 'done' });
+  });
+
+  test('an aborted run stays queued, leaves source ok, and keeps requested_by', async () => {
+    const { ConnectorError } = await import('@superseo/connectors');
+    let abortOnce = true;
+    const mine = await startWorker({
+      jobs: [
+        own(async () => {
+          if (abortOnce) {
+            abortOnce = false;
+            throw new ConnectorError('cancelled', 'Cancelled', { provider: 'github' });
+          }
+          return [];
+        }),
+      ],
+    });
+    const { id } = await source();
+    const requested = await app.as.admin.ok('metric.collect', { metric_source_id: id });
+    await collect(id, mine);
+    await work(mine);
+    const [afterAbort] = await runs(id);
+    expect(afterAbort).toMatchObject({
+      id: requested.id,
+      state: 'queued',
+      requested_by: requested.requested_by?.id,
+    });
+    expect(await app.find('metric_sources', id)).toMatchObject({ state: 'ok' });
+  });
+
+  test('metric.collect wakes a waiting failed job immediately', async () => {
+    const { id } = await source();
+    outside.play(token, got(`${at}/traffic/views`, { count: 'many' }));
+    await collect(id);
+    expect(await work()).toMatchObject([{ outcome: 'tried_again' }]);
+    // Before metric.collect, the job is in the future so work() runs nothing.
+    expect(await work()).toEqual([]);
+    const requested = await app.as.admin.ok('metric.collect', { metric_source_id: id });
+    outside.play(...traffic({ views: [['2027-01-11', 20, 7]] }));
+    expect(await work()).toMatchObject([{ outcome: 'done' }]);
+    const done = await runs(id);
+    expect(done.at(-1)).toMatchObject({ id: requested.id, state: 'ok', attempt: 2 });
   });
 
   test('values without a run, and marks, are written once', async () => {

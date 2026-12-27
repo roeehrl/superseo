@@ -103,6 +103,7 @@ export async function embedKnowledge(deps: EmbedKnowledge, itemIds?: readonly st
 
 const shownItem = z.looseObject({
   title: z.string(),
+  key: z.string().nullable().optional(),
   statement: z.string().optional(),
   summary: z.string().optional(),
   works_when: z.string().optional(),
@@ -123,9 +124,10 @@ export async function knowledgeFor(
   if (!found.success || found.data.items.length === 0) return [];
   const text = found.data.items
     .map((item) => {
-      const { title, statement, summary, works_when, fails_when, confidence, stale } = item;
+      const { title, key, statement, summary, works_when, fails_when, confidence, stale } = item;
       const lines = [
         `## ${title}`,
+        key ? `Key: ${key}` : '',
         statement || summary || '',
         works_when ? `Works when: ${works_when}` : '',
         fails_when ? `Fails when: ${fails_when}` : '',

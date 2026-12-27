@@ -1,4 +1,5 @@
 /** What went out, and what it brought: placements and tagged link stats. Chapter 18a section 9.4. */
+import { routeWord } from '@superseo/i18n';
 import { ListReading } from '@superseo/screens/answer';
 import { useEveryPage } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
@@ -34,10 +35,10 @@ const whyStatNone = {
   not_connected: 'campaign.res.links_why_not_connected',
   not_read: 'campaign.res.links_why_not_read',
   withheld: 'campaign.res.links_why_withheld',
-} as const;
+} as const satisfies Record<NonNullable<NonNullable<LinkStat['clicks']>['why_none']>, string>;
 
 export function ResultsCard({ product, campaign }: { product: Product; campaign: CampaignFull }) {
-  const { t, format } = useWords();
+  const { t, format, locale } = useWords();
   const go = useGo();
   const placements = useReadPages(
     'placement.list',
@@ -145,14 +146,19 @@ export function ResultsCard({ product, campaign }: { product: Product; campaign:
                   key: 'route',
                   head: t('campaign.res.col_route'),
                   share: 1.1,
-                  text: ({ route }) => route,
+                  text: ({ route }) => routeWord(locale, route),
                   cell: ({ route }) => <RouteMark route={route} />,
                 },
                 {
                   key: 'live',
                   head: t('campaign.res.col_live'),
                   share: 1.4,
-                  text: (row) => row.state,
+                  text: (row) =>
+                    row.removed !== null
+                      ? t('campaign.res.removed_on', { day: format.day(row.removed.at) })
+                      : row.live_verified_at !== null
+                        ? t('campaign.res.live_since', { day: format.day(row.live_verified_at) })
+                        : t('campaign.res.not_seen'),
                   cell: (row) =>
                     row.removed !== null ? (
                       <Chip state="foul">
@@ -217,6 +223,20 @@ export function ResultsCard({ product, campaign }: { product: Product; campaign:
                 );
               })}
             </List>
+            {links.hasMore ? (
+              <Row wrap gap={12} align="center">
+                <Text size="small" tone="dim">
+                  {t('campaign.res.links_showing', { count: links.items.length })}
+                </Text>
+                <Button
+                  label={t('campaign.res.links_show_more')}
+                  size="small"
+                  busy={links.isReadingMore}
+                  onPress={links.more}
+                  anchor="links-show-more"
+                />
+              </Row>
+            ) : null}
           </Stack>
         )}
       </Stack>

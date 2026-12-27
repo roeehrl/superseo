@@ -6,7 +6,7 @@ import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
-import { defineJob, GiveUpError } from '../define.ts';
+import { defineJob, GiveUpError, later } from '../define.ts';
 import { failFile, placeOf, storeFile } from '../export/file.ts';
 import { type Carries, readTrace } from '../export/trace.ts';
 
@@ -68,11 +68,19 @@ export default defineJob({
     if (target === null) return;
     const { code } = await ctx.sender.post({
       url: target.url,
-      headers: { ...target.headers, 'content-type': 'application/json' },
+      headers: {
+        ...target.headers,
+        'content-type': 'application/json',
+        'idempotency-key': `trace-export-${runId}`,
+      },
       body: trace,
     });
+    if (code === 429) {
+      return later(new Date(ctx.clock.now().getTime() + 10 * 60_000), 'The trace store asked to wait');
+    }
     if (code === null) throw new Error('The trace store did not answer');
     if (code < 200 || code > 299) throw new Error(`The trace store answered ${code}`);
+    return undefined;
   },
   async gaveUp(ctx, { org_id: orgId, run_id: runId }, error) {
     const file = await ctx.inOrg(orgId, ({ trx }) => waitingFile(trx, orgId, runId));

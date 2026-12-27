@@ -2,8 +2,16 @@
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import { Announce, Button, Col, Field, Input, Modal, Note, Row, Stack, Text, Textarea } from '@superseo/ui';
-import { useState } from 'react';
-import { type Draft, isOpen, paceFullOf, postRefresh, type Task, unmetGateOf, type Venue } from './post.ts';
+import {
+  type Draft,
+  isOpen,
+  noonOf,
+  paceFullOf,
+  postRefresh,
+  type Task,
+  unmetGateOf,
+  type Venue,
+} from './post.ts';
 
 const { useForm } = screenHooks('PhonePostByHand');
 
@@ -75,9 +83,8 @@ export function Foot({
   onWrite: () => void;
   isWriting: boolean;
 }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const { platform } = useEngine();
-  const [urlError, setUrlError] = useState<string | undefined>(undefined);
   const record = useForm('placement.record', {
     record: draft.id,
     initial: {
@@ -93,14 +100,38 @@ export function Foot({
   const urlField = record.field('url');
   const postUrl = task?.url ?? venue?.url ?? null;
   const unmet = task === null ? null : unmetGateOf(task);
-  const full = paceFullOf(venue);
+  const full = paceFullOf(venue, {
+    hasLink: draft.link_id !== null,
+    accountId: task?.account_id ?? draft.account_id,
+  });
   const paused = venue?.is_paused === true;
   const openReason = paused
     ? t('phonePostByHand.act.open_thread_disabled_paused')
     : unmet !== null
-      ? t('phonePostByHand.act.open_thread_disabled_gate')
+      ? unmet.opens_on !== null
+        ? t('phonePostByHand.act.open_thread_disabled_gate_until', {
+            day: format.day(noonOf(unmet.opens_on)),
+            says: unmet.says,
+          })
+        : t('phonePostByHand.act.open_thread_disabled_gate_reason', { says: unmet.says })
       : full !== null
-        ? t('phonePostByHand.act.open_thread_disabled_pace')
+        ? full.kind === 'community_links'
+          ? full.freeAt !== null
+            ? t('phonePostByHand.act.open_thread_disabled_pace_links_until', {
+                at: format.dateTime(full.freeAt),
+              })
+            : t('phonePostByHand.act.open_thread_disabled_pace_links')
+          : full.kind === 'account'
+            ? full.freeAt !== null
+              ? t('phonePostByHand.act.open_thread_disabled_pace_account_until', {
+                  at: format.dateTime(full.freeAt),
+                })
+              : t('phonePostByHand.act.open_thread_disabled_pace_account')
+            : full.freeAt !== null
+              ? t('phonePostByHand.act.open_thread_disabled_pace_until', {
+                  at: format.dateTime(full.freeAt),
+                })
+              : t('phonePostByHand.act.open_thread_disabled_pace')
         : postUrl === null
           ? t('phonePostByHand.act.open_thread_no_url')
           : undefined;
@@ -148,15 +179,12 @@ export function Foot({
           <Button label={t('phonePostByHand.act.write')} icon="edit" onPress={onWrite} anchor="open-write" />
         )}
       </Row>
-      <Field label={t('phonePostByHand.act.url_label')} error={urlField.error ?? urlError}>
+      <Field label={t('phonePostByHand.act.url_label')} error={urlField.error}>
         <Row gap={8}>
           <Col grow>
             <Input
               value={urlField.value ?? ''}
-              onChange={(next) => {
-                setUrlError(undefined);
-                urlField.onChange(next);
-              }}
+              onChange={urlField.onChange}
               type="url"
               mono
               placeholder={t('phonePostByHand.act.url_placeholder')}

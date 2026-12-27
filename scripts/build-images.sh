@@ -60,7 +60,7 @@ for name in "${names[@]}"; do
     *) file="infra/images/$name/Dockerfile"; target=() ;;
   esac
   echo "Building $registry/$name:$release" >&2
-  docker buildx build --file "$source/$file" "${target[@]}" "${options[@]}" --tag "$registry/$name:$release" \
+  docker buildx build --file "$source/$file" ${target[@]+"${target[@]}"} "${options[@]}" --tag "$registry/$name:$release" \
     --metadata-file "$scratch/$name.json" "$source" >&2
 done
 for name in "${names[@]}"; do

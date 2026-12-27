@@ -5,16 +5,27 @@ import { finding, flag } from '../result.ts';
 import { distanceFrom } from '../text/measure.ts';
 
 /**
- * The tier that holds for this text. Draft ok falls back to Assisted draft while the entry is
- * not verified. An
- * organization can only make it stricter, and the switch "Let the platform post here as me" opens it to
- * Draft ok for the account it was set for (23 section 14.2).
+ * The tier that holds for this text. On the organization's own channel (a brand account posting on its own feed, or
+ * replying in a thread that began there) a network's own-channel tier applies (13 section 5.3, 5.14). Draft ok falls
+ * back to Assisted draft while the entry is not verified. An organization can only make it stricter, and the switch
+ * "Let the platform post here as me" opens it to Draft ok for the account it was set for (23 section 14.2).
  */
-export function tierOf(input: Pick<CheckInput, 'venue' | 'override'>): TextTier {
+export function tierOf(
+  input: Pick<CheckInput, 'venue' | 'override'> & {
+    readonly draft?: Pick<CheckInput['draft'], 'is_reply' | 'in_own_channel_thread'>;
+    readonly account?: Pick<NonNullable<CheckInput['account']>, 'is_brand_account'> | null;
+  },
+): TextTier {
   const { venue, override } = input;
   if (override.autopost) return 'draft_ok';
-  const entry = textTier(venue.text_tier);
-  const own = venue.verify_state === 'unverified' ? entry.unverified_as : venue.text_tier;
+  const onOwnChannel =
+    venue.own_channel_tier != null &&
+    input.account?.is_brand_account === true &&
+    input.draft !== undefined &&
+    (!input.draft.is_reply || input.draft.in_own_channel_thread === true);
+  const base = onOwnChannel && venue.own_channel_tier != null ? venue.own_channel_tier : venue.text_tier;
+  const entry = textTier(base);
+  const own = venue.verify_state === 'unverified' ? entry.unverified_as : base;
   const set = override.text_tier;
   return set !== null && textTier(set).strictness > textTier(own).strictness ? set : own;
 }

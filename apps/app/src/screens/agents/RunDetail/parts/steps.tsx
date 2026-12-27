@@ -69,6 +69,9 @@ export function StepsCard({
 
   const flat = flattenSteps(run.steps);
   const shownRows = view === 'model_calls' ? flat.filter((step) => step.kind === 'model_call') : flat;
+  const selectedRow = selectedSeq === null ? undefined : shownRows.find((row) => row.seq === selectedSeq);
+  const selectedTableKey =
+    selectedRow === undefined ? undefined : `${selectedRow.seq}-${selectedRow.attempt}`;
 
   return (
     <Card
@@ -109,7 +112,7 @@ export function StepsCard({
           rows={shownRows}
           keyOf={(row) => `${row.seq}-${row.attempt}`}
           anchorOf={(row) => `step-${row.seq}`}
-          selected={selectedSeq === null ? undefined : String(selectedSeq)}
+          selected={selectedTableKey}
           onOpen={(row) => onSelectSeq(row.seq)}
           dense
           minWidth={760}

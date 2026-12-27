@@ -188,7 +188,6 @@ export default screenWords('StandingApprovals', {
   'out.none': 'Nothing has left by itself yet.',
   'out.all': 'Everything that went out',
   'out.left': 'Left {at}',
-  'out.under': 'Under {name}',
   'out.removed': 'Removed {at}',
   'out.seen': 'Seen live {at}',
 

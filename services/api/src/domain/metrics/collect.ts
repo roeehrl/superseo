@@ -2,7 +2,7 @@
 import { job as jobEntry } from '@superseo/api-contract/manifest/jobs';
 import { refuse } from '@superseo/api-contract/ops';
 import type { CollectorRuns } from '@superseo/db';
-import type { Selectable } from 'kysely';
+import { type Selectable, sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
 import { collectorOf } from '../machines/finders.ts';
 import { connectionsOf, isUsable, needsConnection, providerName, type SourceRecord } from './sources.ts';
@@ -75,11 +75,19 @@ export async function startRun(ctx: WriteContext, source: SourceRecord): Promise
     })
     .returningAll()
     .executeTakeFirstOrThrow();
+  const key = `${kind}:${source.id}`;
   await ctx.enqueue({
     kind,
     payload: { metric_source_id: source.id, ...(takesAccount ? { account_id } : {}) },
-    key: `${kind}:${source.id}`,
+    key,
     ...(takesAccount ? { queue: `account:${account_id}` } : {}),
   });
+  // If a failed scheduled try is waiting out its backoff, run it now without resetting its attempts.
+  // Route tests that fake the queue port without prepareQueue() do not install app.queue_wake.
+  const hasWake = await sql<{ exists: boolean }>`
+    select to_regprocedure('app.queue_wake(text, text)') is not null as exists`.execute(ctx.trx);
+  if (hasWake.rows[0]?.exists) {
+    await sql`select app.queue_wake(${kind}::text, ${key}::text)`.execute(ctx.trx);
+  }
   return run;
 }

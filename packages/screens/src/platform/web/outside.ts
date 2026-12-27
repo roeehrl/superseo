@@ -4,6 +4,9 @@ export const outside: Outside = {
   async open(address) {
     window.open(address, '_blank', 'noopener,noreferrer');
   },
+  async go(address) {
+    window.location.assign(address);
+  },
   beforeLeaving(ask) {
     const listen = (event: BeforeUnloadEvent) => {
       if (ask()) event.preventDefault();

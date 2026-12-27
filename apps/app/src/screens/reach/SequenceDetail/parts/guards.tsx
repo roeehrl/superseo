@@ -1,15 +1,15 @@
 /** Guards and results cards for SequenceDetail. */
-
-import type { OutsideTexts } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
+import type { OutsideTexts, Read, ReadPages } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
-import { Button, Card, Chip, Empty, HBar, Note, Row, Stack, Text } from '@superseo/ui';
+import { Button, Card, Chip, Empty, HBar, Note, Row, Stack, Text, Waiting } from '@superseo/ui';
 import {
+  checkStateWords,
   outcomeWords,
   type SequenceDetailData,
   type SequencePreviewData,
   type SequenceStandingData,
-  type SequenceThread,
 } from './shared.ts';
 
 const { useGo } = screenHooks('SequenceDetail');
@@ -17,14 +17,15 @@ const { useGo } = screenHooks('SequenceDetail');
 export function GuardsCard({
   sequence,
   preview,
-  standing,
+  standingRead,
 }: {
   sequence: SequenceDetailData;
   preview: SequencePreviewData | null;
-  standing: SequenceStandingData | null;
+  standingRead: Read<SequenceStandingData>;
 }) {
   const { t, format } = useWords();
   const isStanding = sequence.release?.kind === 'standing';
+  const standing = standingRead.state === 'ready' ? standingRead.data : null;
 
   return (
     <Card title={t('sequenceDetail.guards.title')} note={t('sequenceDetail.guards.note')} anchor="guards">
@@ -90,11 +91,17 @@ export function GuardsCard({
           <Note title={t('sequenceDetail.guards.standing_title')} state="sea">
             <Stack gap={4}>
               <Text size="small">{t('sequenceDetail.guards.second_reader')}</Text>
-              <Text size="tiny" tone="dim">
-                {standing
-                  ? standing.trips.map((tr) => tr.what).join(' · ')
-                  : `${t('sequenceDetail.guards.trips')}: ${t('sequenceDetail.guards.trips_value')}`}
-              </Text>
+              {standingRead.state === 'refused' && standingRead.refusal !== null ? (
+                <RefusalNote refusal={standingRead.refusal} />
+              ) : standingRead.state === 'failed' && standingRead.fault !== null ? (
+                <FaultNote fault={standingRead.fault} onRetry={standingRead.retry} />
+              ) : (
+                <Text size="tiny" tone="dim">
+                  {standing
+                    ? standing.trips.map((tr) => tr.what).join(' · ')
+                    : `${t('sequenceDetail.guards.trips')}: ${t('sequenceDetail.guards.trips_value')}`}
+                </Text>
+              )}
             </Stack>
           </Note>
         ) : null}
@@ -109,10 +116,12 @@ export function GuardsCard({
                   ? 'foul'
                   : preview.lines_check.state === 'warn'
                     ? 'watch'
-                    : 'fair'
+                    : preview.lines_check.state === 'not_run'
+                      ? 'plain'
+                      : 'fair'
               }
             >
-              {preview.lines_check.state}
+              {t(checkStateWords[preview.lines_check.state])}
             </Chip>
           </Row>
         ) : null}
@@ -123,16 +132,17 @@ export function GuardsCard({
 
 export function ResultsCard({
   sequence,
-  threads,
+  threadsRead,
   outside,
 }: {
   sequence: SequenceDetailData;
-  threads: readonly SequenceThread[];
+  threadsRead: ReadPages<DataOf<'main', 'thread.list'>>;
   outside: OutsideTexts;
 }) {
   const { t, format } = useWords();
   const go = useGo();
   const { replies, replies_not_sorted, outcomes } = sequence.results;
+  const threads = threadsRead.items;
 
   const totalReplies = replies.interested + replies.not_now + replies.out_of_office + replies.unsubscribe;
   const maxReply = Math.max(
@@ -199,6 +209,15 @@ export function ResultsCard({
             {t('sequenceDetail.results.unsorted', { count: replies_not_sorted })}
           </Text>
         ) : null}
+        {threadsRead.state === 'loading' ? (
+          <Waiting label={t('sequenceDetail.results.title')} />
+        ) : threadsRead.state === 'refused' && threadsRead.refusal !== null ? (
+          <RefusalNote refusal={threadsRead.refusal} />
+        ) : threadsRead.state === 'failed' && threadsRead.fault !== null ? (
+          <FaultNote fault={threadsRead.fault} onRetry={threadsRead.retry} />
+        ) : (
+          <NotRefreshed read={threadsRead} />
+        )}
         {quotedThreads.map(({ thread, text }) => (
           <Outside key={thread.id} text={text} anchor={`reply-${thread.id}`} />
         ))}
@@ -210,7 +229,11 @@ export function ResultsCard({
             <Row wrap gap={6}>
               {outcomes.map((o) => (
                 <Chip key={o.type} state="fair">
-                  {`${t(outcomeWords[o.type])} · ${format.number(o.count)}`}
+                  {t('sequenceDetail.results.outcome_chip', {
+                    label: t(outcomeWords[o.type]),
+                    count: o.count,
+                    day: format.day(o.last_on),
+                  })}
                 </Chip>
               ))}
             </Row>

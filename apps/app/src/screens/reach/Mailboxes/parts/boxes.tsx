@@ -1,8 +1,9 @@
 /** Sending checks, mailbox detail card, daily cap chart, and ramp/resume controls. */
 import { stateWord } from '@superseo/i18n';
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, FaultNote, NotRefreshed, RefusalNote } from '@superseo/screens/answer';
+import type { Read, ReadPages } from '@superseo/screens/data';
 import { useWhyNot } from '@superseo/screens/data';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useStandingName } from '@superseo/screens/records';
 import {
   Button,
@@ -18,6 +19,7 @@ import {
   Tag,
   Text,
   useTheme,
+  Waiting,
 } from '@superseo/ui';
 import { Chart } from '@superseo/ui/charts';
 import {
@@ -29,17 +31,24 @@ import {
   type MailboxDetail,
   type MailboxSummary,
   mailboxStateTone,
-  type StandingItem,
+  resumedCapAfterSelfPause,
 } from './shared.ts';
 
 const { useAct, useGo } = screenHooks('Mailboxes');
 
-export function ChecksCard({ mailbox, detail }: { mailbox: MailboxSummary; detail: MailboxDetail | null }) {
+export function ChecksCard({
+  mailbox,
+  detailRead,
+}: {
+  mailbox: MailboxSummary;
+  detailRead: Read<MailboxDetail>;
+}) {
   const { t, format } = useWords();
   const check = useAct('outreach.mailbox_check', {
     refresh: ['outreach.mailbox_list', 'outreach.mailbox_get'],
   });
 
+  const detail = detailRead.state === 'ready' && detailRead.data.id === mailbox.id ? detailRead.data : null;
   const checks = detail?.checks ?? [];
   const primaryChecks = checks.filter((c) => c.check === 'spf' || c.check === 'dkim' || c.check === 'dmarc');
   const otherChecks = checks.filter((c) => c.check !== 'spf' && c.check !== 'dkim' && c.check !== 'dmarc');
@@ -74,6 +83,15 @@ export function ChecksCard({ mailbox, detail }: { mailbox: MailboxSummary; detai
     >
       <Stack gap={12}>
         <ActAnswer act={check} label={t('mailboxes.check_now')} />
+        {detailRead.state === 'loading' ? (
+          <Waiting label={t('mailboxes.checks.title')} />
+        ) : detailRead.state === 'refused' && detailRead.refusal !== null ? (
+          <RefusalNote refusal={detailRead.refusal} />
+        ) : detailRead.state === 'failed' && detailRead.fault !== null ? (
+          <FaultNote fault={detailRead.fault} onRetry={detailRead.retry} />
+        ) : (
+          <NotRefreshed read={detailRead} />
+        )}
         <Cols min={200} gap={12}>
           <Stack gap={4}>
             <Text size="tiny" tone="faint" weight={600}>
@@ -83,13 +101,20 @@ export function ChecksCard({ mailbox, detail }: { mailbox: MailboxSummary; detai
               {mailbox.domain}
             </Text>
             {detail?.opt_out ? (
-              <Text size="tiny" tone="dim">
-                {`${t('mailboxes.checks.opt_out_host')}: ${detail.opt_out.host} · ${t(
-                  detail.opt_out.is_own
-                    ? 'mailboxes.checks.opt_out_own'
-                    : 'mailboxes.checks.opt_out_platform',
-                )}`}
-              </Text>
+              <Stack gap={2}>
+                <Text size="tiny" tone="dim">
+                  {`${t('mailboxes.checks.opt_out_host')}: ${detail.opt_out.host} · ${t(
+                    detail.opt_out.is_own
+                      ? 'mailboxes.checks.opt_out_own'
+                      : 'mailboxes.checks.opt_out_platform',
+                  )}`}
+                </Text>
+                {detail.opt_out.record_to_add ? (
+                  <Text size="tiny" face="mono" tone="dim">
+                    {`${t('mailboxes.checks.record_to_add')}: ${detail.opt_out.record_to_add.type} ${detail.opt_out.record_to_add.name} ${detail.opt_out.record_to_add.value}`}
+                  </Text>
+                ) : null}
+              </Stack>
             ) : null}
           </Stack>
           {primaryChecks.map((item) => (
@@ -149,7 +174,7 @@ export function MailboxCardsRow({
   mailboxes: readonly MailboxSummary[];
   selectedId: string | null;
   detail: MailboxDetail | null;
-  standings: readonly StandingItem[];
+  standings: ReadPages<DataOf<'main', 'standing.list'>>;
   onSelect: (id: string) => void;
   onPause: (box: MailboxSummary) => void;
   onSettings: (box: MailboxSummary) => void;
@@ -167,19 +192,30 @@ export function MailboxCardsRow({
   return (
     <Stack gap={12}>
       <ActAnswer act={resumeAct} label={t('mailboxes.resume')} />
+      {standings.state === 'refused' && standings.refusal !== null ? (
+        <RefusalNote refusal={standings.refusal} />
+      ) : standings.state === 'failed' && standings.fault !== null ? (
+        <FaultNote fault={standings.fault} onRetry={standings.retry} />
+      ) : (
+        <NotRefreshed read={standings} />
+      )}
       <Cols min={340} gap={16}>
         {mailboxes.map((box) => {
           const isSelected = box.id === selectedId;
-          const boxDetail = isSelected ? detail : null;
+          const boxDetail = isSelected && detail?.id === box.id ? detail : null;
           const isPaused = box.state === 'paused' || box.state === 'paused_itself';
-          const boxStandings = standings.filter((s) => s.mailbox_id === box.id);
+          const boxStandings = standings.items.filter((s) => s.mailbox_id === box.id);
           const capShare = box.cap.today > 0 ? box.today.sent / box.cap.today : 0;
           const resumeInfo = boxDetail?.resume ?? null;
-          const canResumeHere = Boolean(resumeInfo?.may_you) && resumeAct.whyNot === null;
-          const resumeLabel =
+          const displayResumeCap =
             resumeInfo !== null
-              ? t('mailboxes.resume_at', { cap: format.number(resumeInfo.cap_after) })
-              : t('mailboxes.resume');
+              ? resumeInfo.cap_after
+              : box.state === 'paused_itself'
+                ? resumedCapAfterSelfPause(box.cap)
+                : box.cap.today;
+          const resumeBlockedByDetail = resumeInfo !== null && !resumeInfo.may_you;
+          const canResumeHere = !resumeBlockedByDetail && resumeAct.whyNot === null;
+          const resumeLabel = t('mailboxes.resume_at', { cap: format.number(displayResumeCap) });
 
           return (
             <Card
@@ -206,7 +242,8 @@ export function MailboxCardsRow({
                   <Chip state={mailboxStateTone[box.state]}>{stateWord(locale, 'mailboxes', box.state)}</Chip>
                   {!isSelected ? (
                     <Button
-                      label={t('mailboxes.checks.title')}
+                      label={t('mailboxes.inspect')}
+                      name={t('mailboxes.inspect_one', { address: box.address })}
                       size="small"
                       kind="ghost"
                       onPress={() => onSelect(box.id)}
@@ -228,20 +265,20 @@ export function MailboxCardsRow({
                       anchor={`pause-btn-${box.id}`}
                     />
                   ) : null}
-                  {isPaused && boxDetail !== null && resumeInfo !== null ? (
+                  {isPaused ? (
                     <ActButton
                       act={resumeAct}
                       input={{ mailbox_id: box.id }}
                       label={resumeLabel}
                       name={t('mailboxes.resume_one', {
                         address: box.address,
-                        cap: format.number(resumeInfo.cap_after),
+                        cap: format.number(displayResumeCap),
                       })}
                       kind="primary"
                       size="small"
                       disabled={!canResumeHere}
                       reason={
-                        !resumeInfo.may_you
+                        resumeBlockedByDetail
                           ? (resumeInfo.why_not ?? t('mailboxes.box.resume_owner_rule'))
                           : undefined
                       }
@@ -367,7 +404,7 @@ export function MailboxCardsRow({
                   <Note
                     state="watch"
                     title={t('mailboxes.box.paused_itself_note', {
-                      cap: format.number(resumeInfo?.cap_after ?? box.cap.today),
+                      cap: format.number(displayResumeCap),
                     })}
                     actions={
                       <Button
@@ -475,7 +512,7 @@ export function MailboxCardsRow({
                           <Chip state="plain">{stateWord(locale, 'sequences', seq.state)}</Chip>
                           <Grow />
                           <Text size="tiny" face="mono" tone="faint">
-                            {`${format.number(seq.cap_per_day)}/d`}
+                            {t('mailboxes.box.seq_cap_day', { cap: format.number(seq.cap_per_day) })}
                           </Text>
                         </Row>
                       ))

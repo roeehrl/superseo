@@ -157,7 +157,7 @@ describe('the test bench', () => {
       };
     });
     script(app, 'eval.grade', prefersNew);
-    expect(await takeUp(app, worker, 'eval.run')).toEqual(['tried_again']);
+    expect(await takeUp(app, worker, 'eval.run')).toEqual(['waits']);
     const half = await result(draft.id);
     expect(half).toMatchObject({ state: 'running' });
     expect(half.results).toHaveLength(1);

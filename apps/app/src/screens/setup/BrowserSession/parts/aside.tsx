@@ -2,7 +2,7 @@
 import { Reading } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { Card, Col, Facts, Link, Mono, Note, Row, Stack, Tag, Text } from '@superseo/ui';
-import { codeSourceWords, type SessionFull } from './shared.ts';
+import { codeSourceWords, endReasonWords, type SessionFull } from './shared.ts';
 
 const { useRead, useGo } = screenHooks('BrowserSession');
 
@@ -159,7 +159,9 @@ export function SessionAside({ session }: { session: SessionFull }) {
                     {
                       key: 'reason',
                       term: t('browserSession.facts.reason'),
-                      value: session.end_reason,
+                      value: Object.hasOwn(endReasonWords, session.end_reason)
+                        ? t(endReasonWords[session.end_reason as keyof typeof endReasonWords])
+                        : session.end_reason,
                     },
                   ]),
               {

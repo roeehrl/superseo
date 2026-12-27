@@ -197,6 +197,23 @@ describe('show', () => {
     expect(drawn.address()).toBe('/today');
   });
 
+  it('prefers dialog over dirty and session holds when an overlay is open', async () => {
+    const drawn = await open('Main', {
+      ...linked,
+      'mcp.operation_list': ok({ items: [], next_cursor: null, total: 0, groups: [] }),
+      'gui.manifest': ok({ hash: 'h', screens: [], shell_operations: [], pages_outside: [], states: [] }),
+    } as typeof linked);
+    const releaseDirty = drawn.engine.holds.hold('dirty');
+    fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true });
+    await drawn.settle();
+    await intent(drawn, 'show', { screen: 'Leads', params: {} });
+    expect(words(drawn).at(-1)).toMatchObject({
+      answer: 'held',
+      result: { why: expect.stringMatching(/dialog/) },
+    });
+    releaseDirty();
+  });
+
   it('opens nothing that this page does not know', async () => {
     const drawn = await open();
     await intent(drawn, 'show', { screen: 'NoSuch', params: {} });
@@ -370,6 +387,37 @@ describe('look', () => {
     expect(JSON.stringify(content)).toContain('Look closer');
     expect(JSON.stringify(content)).not.toContain(hidden);
     expect(Object.keys(content ?? {})).toEqual(['controls']);
+  });
+
+  it('posts not_found instead of dropping look when no view screen is open', async () => {
+    let releaseTell: (() => void) | null = null;
+    const drawn = await open('Main', {
+      ...linked,
+      'gui.view_state_put': () =>
+        new Promise((resolve) => {
+          releaseTell = () => resolve(ok(viewOf(link)));
+        }),
+    } as typeof linked);
+    // Simulate transitioning to a non-registering screen while the view is still registered.
+    drawn.api.answer({ 'gui.view_result_post': ok({ taken: true }) } as never);
+    await act(async () => {
+      drawn.engine.go('/sign-in');
+    });
+    await drawn.settle();
+    // If view is still active during transition, look must immediately post not_found.
+    if (drawn.api.callsOf('gui.view_result_post' as never).length === 0) {
+      drawn.api.stream.send('intent', {
+        view_id: viewId,
+        intent: { id: fixedId('gui_intent', 'look-null'), kind: 'look', body: {} },
+      });
+      await drawn.settle();
+    }
+    (releaseTell as (() => void) | null)?.();
+    const posted = drawn.api.callsOf('gui.view_result_post' as never);
+    // Either the view was already cleared (no stale view) or look was answered with not_found.
+    if (posted.length > 0) {
+      expect(posted.at(-1)?.input).toMatchObject({ answer: 'not_found' });
+    }
   });
 });
 

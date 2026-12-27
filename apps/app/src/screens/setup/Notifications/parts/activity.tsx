@@ -1,9 +1,8 @@
 /** Recent notices (with `?notice=` highlight & mark read), snooze, and delivery log. Chapter 18b section 3.6. */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
-import { useReaches } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { useEveryPage, useReaches } from '@superseo/screens/data';
+import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import {
-  Button,
   Card,
   Chip,
   DateInput,
@@ -16,6 +15,7 @@ import {
   Tag,
   Text,
   UrgencyChip,
+  useAnchorRegistry,
 } from '@superseo/ui';
 import { useEffect, useRef, useState } from 'react';
 
@@ -23,13 +23,28 @@ const { useReadPages, useAct, useGo } = screenHooks('Notifications');
 
 type Notice = DataOf<'main', 'notification.list'>['items'][number];
 type Delivery = DataOf<'main', 'notification.delivery_list'>['items'][number];
+type DeliveryState = Delivery['state'];
+type DeliveryStateFilter = 'all' | 'sent_failed' | DeliveryState;
+
+const urgencyWords = {
+  stop: 'notifications.urgency.stop',
+  needs_you: 'notifications.urgency.needs_you',
+  fyi: 'notifications.urgency.fyi',
+} as const satisfies Record<Notice['urgency'], string>;
+
+const channelWords = {
+  push: 'notifications.rules.channel.push',
+  email: 'notifications.rules.channel.email',
+  in_app: 'notifications.rules.channel.in_app',
+  digest: 'notifications.rules.channel.digest',
+} as const satisfies Record<Delivery['channel'], string>;
 
 const deliveryStateWords = {
   sent: 'notifications.deliveries.state.sent',
   waiting: 'notifications.deliveries.state.waiting',
   dropped: 'notifications.deliveries.state.dropped',
   failed: 'notifications.deliveries.state.failed',
-} as const satisfies Record<Delivery['state'], string>;
+} as const satisfies Record<DeliveryState, string>;
 
 const deliveryStepWords = {
   first: 'notifications.deliveries.step.first',
@@ -37,9 +52,35 @@ const deliveryStepWords = {
   escalation: 'notifications.deliveries.step.escalation',
 } as const satisfies Record<Delivery['step'], string>;
 
+const statesForFilter = (filter: DeliveryStateFilter): DeliveryState[] => {
+  if (filter === 'all') return ['sent', 'waiting', 'dropped', 'failed'];
+  if (filter === 'sent_failed') return ['sent', 'failed'];
+  return [filter];
+};
+
+const formatActed = (
+  acted: NonNullable<Notice['acted']>,
+  t: ReturnType<typeof useWords>['t'],
+  format: ReturnType<typeof useWords>['format'],
+): string =>
+  acted.by === null
+    ? t('notifications.notices.acted_no_by', { at: format.dateTime(acted.at) })
+    : t('notifications.notices.acted', { who: acted.by.name, at: format.dateTime(acted.at) });
+
+const formatLeft = (
+  snoozed: NonNullable<Notice['left']>,
+  t: ReturnType<typeof useWords>['t'],
+  format: ReturnType<typeof useWords>['format'],
+): string =>
+  snoozed.by === null
+    ? t('notifications.notices.left', { at: format.dateTime(snoozed.until) })
+    : t('notifications.notices.left_by', { who: snoozed.by.name, at: format.dateTime(snoozed.until) });
+
 export function RecentNoticesCard({ linkedNoticeId }: { linkedNoticeId: string | null }) {
   const { t, format } = useWords();
+  const engine = useEngine();
   const go = useGo();
+  const anchors = useAnchorRegistry();
   const list = useReadPages('notification.list', { limit: 15 }, { events: ['notice.*'] });
   const linked = useReadPages(
     'notification.list',
@@ -79,19 +120,43 @@ export function RecentNoticesCard({ linkedNoticeId }: { linkedNoticeId: string |
     void readAct.act({ notification_ids: [linkedNoticeId] });
   }, [linkedNoticeId, linkedRow, readAct]);
 
+  // Scroll linked email notice into view once rendered.
+  const scrolledRef = useRef<string | null>(null);
+  const linkedPresent =
+    linkedNoticeId !== null &&
+    (linkedRow !== undefined || list.items.some((item) => item.id === linkedNoticeId));
+  useEffect(() => {
+    if (linkedNoticeId === null || !linkedPresent) {
+      if (linkedNoticeId === null) scrolledRef.current = null;
+      return;
+    }
+    if (scrolledRef.current === linkedNoticeId) return;
+    const targetId = `notice-${linkedNoticeId}`;
+    const found = anchors?.byTestId(targetId);
+    const element =
+      typeof document !== 'undefined' ? document.querySelector(`[data-testid="${targetId}"]`) : null;
+    if (found === undefined && element === null) return;
+    scrolledRef.current = linkedNoticeId;
+    if (element !== null && 'scrollIntoView' in element && typeof element.scrollIntoView === 'function') {
+      element.scrollIntoView({ block: 'nearest' });
+    }
+    found?.focus();
+  }, [linkedNoticeId, linkedPresent, anchors]);
+
   const renderNotice = (notice: Notice, isLinked: boolean) => {
     const isOpen = notice.acted === null && notice.closed === null;
     const chosenDate = snoozeDate[notice.id] ?? '';
+    const openPath = notice.opens === null ? null : engine.inside(notice.opens.path);
     return (
       <Stack key={notice.id} gap={6} anchor={`notice-${notice.id}`}>
         <Row justify="spread" wrap gap={8}>
           <Row gap={8} wrap>
-            <UrgencyChip urgency={notice.urgency}>{notice.urgency}</UrgencyChip>
+            <UrgencyChip urgency={notice.urgency}>{t(urgencyWords[notice.urgency])}</UrgencyChip>
             <Text size="small" weight={600}>
               {notice.text.subject}
             </Text>
             {notice.is_new ? <Tag>{t('notifications.notices.new')}</Tag> : null}
-            {isLinked ? <Chip state="magenta">{t('notifications.notices.new')}</Chip> : null}
+            {isLinked ? <Chip state="magenta">{t('notifications.notices.linked')}</Chip> : null}
           </Row>
           <Text size="tiny" face="mono" tone="faint">
             {format.dateTime(notice.at)}
@@ -102,10 +167,7 @@ export function RecentNoticesCard({ linkedNoticeId }: { linkedNoticeId: string |
         </Text>
         {notice.acted !== null ? (
           <Text size="tiny" tone="dim">
-            {t('notifications.notices.acted', {
-              who: notice.acted.by?.name ?? '',
-              at: format.dateTime(notice.acted.at),
-            })}
+            {formatActed(notice.acted, t, format)}
           </Text>
         ) : notice.closed !== null ? (
           <Text size="tiny" tone="faint">
@@ -114,11 +176,11 @@ export function RecentNoticesCard({ linkedNoticeId }: { linkedNoticeId: string |
         ) : null}
         {notice.left?.is_on === true ? (
           <Text size="tiny" tone="dim">
-            {t('notifications.notices.left', { at: format.dateTime(notice.left.until) })}
+            {formatLeft(notice.left, t, format)}
           </Text>
         ) : null}
         <Row wrap gap={8} align="end">
-          {notice.opens === null ? null : <Link href={notice.opens.path}>{notice.text.action}</Link>}
+          {openPath === null ? null : <Link href={openPath}>{notice.text.action}</Link>}
           {notice.is_new ? (
             <ActButton
               act={readAct}
@@ -216,11 +278,6 @@ export function RecentNoticesCard({ linkedNoticeId }: { linkedNoticeId: string |
           {(items) => (
             <Stack gap={12}>
               {items.map((notice) => renderNotice(notice, notice.id === linkedNoticeId))}
-              {list.more === null ? null : (
-                <Row>
-                  <Button label={t('notifications.notices.show_more')} size="small" onPress={list.more} />
-                </Row>
-              )}
             </Stack>
           )}
         </ListReading>
@@ -233,14 +290,17 @@ export function DeliveriesCard() {
   const { t, format } = useWords();
   const isAdmin = useReaches('admin');
   const members = useReadPages('member.list', isAdmin ? { include_removed: false, limit: 100 } : null, {
-    events: [],
+    events: ['member.*'],
     idOf: (row) => row.membership_id,
   });
+  useEveryPage(members);
   const [memberFilter, setMemberFilter] = useState<string>('');
+  const [stateFilter, setStateFilter] = useState<DeliveryStateFilter>('all');
   const list = useReadPages(
     'notification.delivery_list',
     {
       limit: 20,
+      states: statesForFilter(stateFilter),
       ...(isAdmin && memberFilter !== '' ? { membership_id: memberFilter } : {}),
     },
     { events: ['notice.*'] },
@@ -249,21 +309,40 @@ export function DeliveriesCard() {
   return (
     <Card level={2} title={t('notifications.deliveries.title')} anchor="deliveries-card">
       <Stack gap={12}>
-        {isAdmin && members.items.length > 0 ? (
-          <Field label={t('notifications.deliveries.member_filter')}>
-            <Select
-              label={t('notifications.deliveries.member_filter')}
+        <Row wrap gap={12} align="end">
+          <Field label={t('notifications.deliveries.state_filter')}>
+            <Select<DeliveryStateFilter>
+              label={t('notifications.deliveries.state_filter')}
               closeLabel={t('answer.close')}
-              value={memberFilter}
+              value={stateFilter}
               options={[
-                { value: '', label: t('notifications.deliveries.member_all') },
-                ...members.items.map((member) => ({ value: member.membership_id, label: member.name })),
+                { value: 'all', label: t('notifications.deliveries.state_filter.all') },
+                { value: 'sent_failed', label: t('notifications.deliveries.state_filter.sent_failed') },
+                { value: 'sent', label: t('notifications.deliveries.state.sent') },
+                { value: 'waiting', label: t('notifications.deliveries.state.waiting') },
+                { value: 'dropped', label: t('notifications.deliveries.state.dropped') },
+                { value: 'failed', label: t('notifications.deliveries.state.failed') },
               ]}
-              anchor="deliveries-member-filter"
-              onChange={setMemberFilter}
+              anchor="deliveries-state-filter"
+              onChange={setStateFilter}
             />
           </Field>
-        ) : null}
+          {isAdmin && members.items.length > 0 ? (
+            <Field label={t('notifications.deliveries.member_filter')}>
+              <Select
+                label={t('notifications.deliveries.member_filter')}
+                closeLabel={t('answer.close')}
+                value={memberFilter}
+                options={[
+                  { value: '', label: t('notifications.deliveries.member_all') },
+                  ...members.items.map((member) => ({ value: member.membership_id, label: member.name })),
+                ]}
+                anchor="deliveries-member-filter"
+                onChange={setMemberFilter}
+              />
+            </Field>
+          ) : null}
+        </Row>
 
         <ListReading
           read={list}
@@ -279,8 +358,10 @@ export function DeliveriesCard() {
                 <Stack key={delivery.id} gap={2} anchor={`delivery-${delivery.id}`}>
                   <Row justify="spread" wrap gap={8}>
                     <Row gap={6} wrap>
-                      <UrgencyChip urgency={delivery.notice.urgency}>{delivery.notice.urgency}</UrgencyChip>
-                      <Tag>{delivery.channel}</Tag>
+                      <UrgencyChip urgency={delivery.notice.urgency}>
+                        {t(urgencyWords[delivery.notice.urgency])}
+                      </UrgencyChip>
+                      <Tag>{t(channelWords[delivery.channel])}</Tag>
                       <Tag>{t(deliveryStepWords[delivery.step])}</Tag>
                       <Chip
                         state={
@@ -306,13 +387,23 @@ export function DeliveriesCard() {
                           at: format.dateTime(delivery.opened_at),
                         })}
                   </Text>
+                  {delivery.notice.acted !== null ? (
+                    <Text size="tiny" tone="dim">
+                      {formatActed(delivery.notice.acted, t, format)}
+                    </Text>
+                  ) : null}
+                  {delivery.notice.left?.is_on === true ? (
+                    <Text size="tiny" tone="dim">
+                      {formatLeft(delivery.notice.left, t, format)}
+                    </Text>
+                  ) : null}
+                  {delivery.why_not === null ? null : (
+                    <Text size="tiny" tone={delivery.state === 'failed' ? 'foul' : 'dim'}>
+                      {t('notifications.deliveries.why_not', { reason: delivery.why_not })}
+                    </Text>
+                  )}
                 </Stack>
               ))}
-              {list.more === null ? null : (
-                <Row>
-                  <Button label={t('notifications.deliveries.show_more')} size="small" onPress={list.more} />
-                </Row>
-              )}
             </Stack>
           )}
         </ListReading>

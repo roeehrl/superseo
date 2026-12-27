@@ -270,6 +270,27 @@ class Watch(unittest.TestCase):
         self.assertIn('host="app.example"', text)
         self.assertIn("the certificate of app.example", self.said)
 
+    def test_the_certificates_from_base_domain(self):
+        values = {
+            "BASE_DOMAIN": f"derived.example:{self.port}",
+            "API_ORIGIN": f"https://custom-api.example:{self.port}",
+            "PUBLIC_ADDRESS": "127.0.0.1",
+            "PRIVATE_ADDRESS": "127.0.0.1",
+            "ADMIN_CERTIFICATES": "internal",
+        }
+        (self.at / ".env").write_text("\n".join(f"{name}={value}" for name, value in values.items()))
+        text = self.watch()
+        for host, by in (
+            ("derived.example", "outside"),
+            ("custom-api.example", "outside"),
+            ("runner.derived.example", "outside"),
+            ("admin.derived.example", "server"),
+            ("admin-api.derived.example", "server"),
+        ):
+            ends = re.search(rf'superseo_certificate_ends_seconds\{{host="{host}",by="{by}"\}} (\d+)', text)
+            self.assertIsNotNone(ends, f"missing cert metric for {host}")
+            self.assertAlmostEqual(int(ends[1]), time.time() + 30 * 86400, delta=120)
+
     def test_the_numbers_of_the_broker(self):
         sys.dont_write_bytecode = True
         loader = SourceFileLoader("superseo_watch", str(WATCH))

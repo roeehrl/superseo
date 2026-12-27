@@ -103,6 +103,8 @@ const makeApproval = (more: Partial<Approval> = {}): Approval => ({
     state: 'pending',
     payload_hash: 'abcd1234ef567890abcd1234ef567890abcd1234ef567890abcd1234ef567890',
     fingerprint,
+    expires_at: '2027-01-19T09:00:00.000Z',
+    payload: { to: 'marit@vindfang.example' },
     may_approve: { allowed: true, why: null },
   }),
   ...more,
@@ -347,5 +349,111 @@ describe('PhoneReply', () => {
     await act(async () => live.platform.setOnline(false));
     await live.settle();
     expect(page.getByTestId('approve-and-send').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('keeps sent-ok visible after thread.get refreshes to handled state', async () => {
+    const drawn = await draw();
+    await drawn.press('Approve and send');
+    drawn.api.answer({
+      'thread.get': ok(makeThread({ state: 'handled' }), { outside: [outsideMsg] }),
+    });
+    await drawn.user.click(within(page.getByTestId('send-sheet')).getByTestId('send-confirm'));
+    await drawn.settle();
+    expect(page.queryByTestId('approve-and-send')).toBeNull();
+    expect(page.getByTestId('sent-ok').textContent).toContain('Approved.');
+  });
+
+  it('gates viewer role across foot-edit, edit-reply, and approve-and-send', async () => {
+    await draw({}, 'viewer');
+    expect(page.getByTestId('foot-edit').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('edit-reply').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('approve-and-send').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('waits on pending approval.get instead of falling back to thread.reply_send and disables null answer_text', async () => {
+    const base = makeThread();
+    if (base.answer === null) throw new Error('Expected base answer');
+    const threadWithPending = makeThread({
+      answer: {
+        ...base.answer,
+        request: {
+          id: approvalId,
+          state: 'pending',
+          waits_because: 'no_standing_approval',
+          standing_approval_id: null,
+          leaves_at: null,
+        },
+      },
+    });
+    const stuckApproval = await draw({
+      'thread.get': ok(threadWithPending, { outside: [outsideMsg] }),
+      'approval.get': stuck,
+    });
+    expect(page.getByTestId('approve-and-send').getAttribute('aria-disabled')).toBe('true');
+    expect(stuckApproval.api.callsOf('thread.reply_send')).toHaveLength(0);
+    stuckApproval.unmount();
+
+    const noText = await draw({
+      'thread.get': ok(makeThread({ answer_text: null }), { outside: [outsideMsg] }),
+    });
+    expect(page.getByTestId('approve-and-send').getAttribute('aria-disabled')).toBe('true');
+    noText.unmount();
+
+    await draw({ 'thread.get': ok(threadWithPending, { outside: [outsideMsg] }) });
+    expect(page.getByTestId('answer-expires').textContent).toContain('Request expires');
+  });
+
+  it('handles KindBar unknown actor/null confidence, flagged check with null approval, gone outbound toggle, and MoreSheet stage sync', async () => {
+    const base = makeThread();
+    if (base.reply === null || base.answer === null) throw new Error('Expected base reply and answer');
+    const outboundId = fixedId('message', 'outbound1');
+    const edge = await draw({
+      'thread.get': ok(
+        makeThread({
+          reply: { ...base.reply, sorted_by: 'person', sorted: null, confidence: null },
+          answer: { ...base.answer, check_state: 'flagged', checks: { passed: 7, of: 8 }, request: null },
+          messages: [
+            record(mailMessageSchema, {
+              id: outboundId,
+              direction: 'outbound',
+              from_address: 'dana@reach.codonic.dev',
+              happened_at: '2027-01-12T07:00:00.000Z',
+              text: 'Old body',
+              is_gone: true,
+              step: 1,
+            }),
+            ...base.messages,
+          ],
+        }),
+        { outside: [outsideMsg] },
+      ),
+      'approval.get': refused('not_found', 'No approval'),
+      'lead.get': stuck,
+    });
+    expect(page.getByTestId('kind-bar').textContent).toContain('A team member set this as Interested.');
+    expect(page.getByTestId('kind-bar').textContent).not.toContain('Vindfang Arkitekter set this');
+    expect(page.getByTestId('check-flagged')).not.toBeNull();
+    expect(page.queryByTestId(`toggle-${outboundId}`)).toBeNull();
+
+    // Open MoreSheet while lead.get is still loading, then resolve lead.get with a newer stage.
+    await edge.user.click(page.getByTestId('more-button'));
+    await edge.settle();
+    const select = within(page.getByTestId('more-sheet')).getByLabelText('New stage') as HTMLSelectElement;
+    expect(select.value).toBe('replied');
+    edge.api.answer({ 'lead.get': ok(makeLead({ stage: 'in_conversation' })) });
+    await edge.settle();
+    expect(select.value).toBe('in_conversation');
+    edge.unmount();
+
+    await draw({
+      'thread.get': ok(
+        makeThread({
+          reply: { ...base.reply, sorted_by: 'model', confidence: null },
+        }),
+        { outside: [outsideMsg] },
+      ),
+    });
+    expect(page.getByTestId('kind-bar').textContent).toContain('Sorted as Interested.');
+    expect(page.getByTestId('kind-bar').textContent).not.toContain('0%');
   });
 });

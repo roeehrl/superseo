@@ -115,28 +115,12 @@ export const answer = {
   'a_role.scoped': 'a scoped admin',
 
   // Beside what was done
-  'answer.done_before': 'This was done before. It was not done twice.',
-  'answer.undo_until': 'You can undo this until {when}.',
 
   // Beside what was read
-  'answer.hidden': 'Hidden at your level: {level}. Shown from {needed}.',
-  'answer.provider_failed': '{provider} did not answer {when}.',
-  'answer.provider_open': 'Open the connection',
-  'answer.outside_origin': 'From {from}, read {when}',
-  'answer.outside_leaves': 'This opens {host}, which is not part of SuperSEO.',
-  'answer.outside_open': 'Open {host}',
 
   // A request that changed while it was open (18a section 6)
-  'request.changed':
-    'The request changed while it was open. This is what it says now: read it before your yes.',
-  'request.withdrawn': 'The request was withdrawn. Nothing went out.',
-  'request.expired': 'The request expired. Nothing went out.',
-  'request.newer': '{who} saved a newer version. This request still sends the one shown here.',
 
   // A sign-in of the last minutes, before what needs one (24 section 4)
-  'answer.fresh_title': 'Sign in again',
-  'answer.fresh_about':
-    'This needs a sign-in of the last {minutes} minutes. You come back to this page afterwards.',
 
   // Rows that are chosen, values that are shown once, and an address that asks for a tab a product has not
   'form.shown_once': 'This is shown once. Copy it now.',

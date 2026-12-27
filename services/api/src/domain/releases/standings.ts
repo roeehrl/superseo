@@ -97,7 +97,7 @@ async function noLongerPossible(ctx: ReadContext, row: StandingRow): Promise<str
   if (row.state === 'ended' || row.state === 'declined') return null;
   try {
     await checkPossible(ctx, row);
-    await describeStanding(readingDesk(ctx), row);
+    if (row.product_id !== null) await describeStanding(readingDesk(ctx), row);
     return null;
   } catch (error) {
     if (error instanceof RefusedError) return error.message;
@@ -247,14 +247,35 @@ export const tripsOf = (kind: StandingKind) =>
     }));
 
 type Moment =
-  'proposed' | 'given' | 'declined' | 'tightened' | 'renewed' | 'paused' | 'rule_read' | 'resumed' | 'ended';
+  | 'proposed'
+  | 'given'
+  | 'declined'
+  | 'tightened'
+  | 'renewed'
+  | 'paused'
+  | 'rule_read'
+  | 'resumed'
+  | 'left'
+  | 'ended';
 
 /**
  * What became of it, the earliest first. It is read from the row itself, which holds the last of each act: the
  * events are kept for 14 days, and a standing approval may work for 90.
  */
 export async function historyOf(ctx: ReadContext, row: StandingRow) {
-  const named = await actorsOf(ctx, actorsIn(row));
+  const snoozed = await ctx.trx
+    .selectFrom('notifications')
+    .select(['updated_at', 'snoozed_until', 'snoozed_by', 'snoozed_via_login_id'])
+    .where('org_id', '=', ctx.orgId)
+    .where('record_kind', '=', 'standing_approval')
+    .where('record_id', '=', row.id)
+    .where('state', '=', 'snoozed')
+    .where('snoozed_until', '>', ctx.now)
+    .execute();
+  const named = await actorsOf(ctx, [
+    ...actorsIn(row),
+    ...snoozed.map((one) => ({ by: one.snoozed_by, via: one.snoozed_via_login_id })),
+  ]);
   const line = (what: Moment, at: Date | null, ref: ActorRef, reason: string | null = null) =>
     at === null ? [] : [{ at, what, by: named(ref), reason }];
   return [
@@ -276,6 +297,16 @@ export async function historyOf(ctx: ReadContext, row: StandingRow) {
     ),
     ...line('rule_read', row.rule_read_at, byAgent(row.rule_read_by)),
     ...line('resumed', row.resumed_at, byAgent(row.resumed_by)),
+    ...snoozed.flatMap((one) =>
+      one.snoozed_until === null
+        ? []
+        : line(
+            'left',
+            one.updated_at,
+            { by: one.snoozed_by, via: one.snoozed_via_login_id },
+            one.snoozed_until.toISOString(),
+          ),
+    ),
     ...line('ended', row.ended_at, byAgent(row.ended_by, row.ended_via_login_id), row.end_reason),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
 }

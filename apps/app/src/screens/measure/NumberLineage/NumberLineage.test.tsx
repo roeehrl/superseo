@@ -6,8 +6,9 @@ import {
   metricValueSchema,
 } from '@superseo/api-contract/ops/main/metric';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
-import { type Answers, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
-import { screen as page } from '@testing-library/react';
+import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
+import { act, cleanup, screen as page } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -222,33 +223,189 @@ describe('NumberLineage', () => {
     expect(page.getByText(/Trace play\.installs/i)).toBeTruthy();
   });
 
-  it('handles loading, refused, broken, and live event re-reads', async () => {
+  it('handles loading, unknown metric catalog, unknown product, withheld raw suppression, refused, away, and offline', async () => {
     await renderScreen('NumberLineage', {
       answers: { ...answers, 'metric.lineage': stuck },
       params: { metric: 'play.installs', product: 'pad', window: '28d' },
     });
     expect(page.getByRole('heading', { level: 1 })).toBeTruthy();
+    cleanup();
 
+    // Unknown metric refusal shows catalog
     await renderScreen('NumberLineage', {
       answers: { ...answers, 'metric.lineage': refused('not_found', 'Unknown metric') },
-      params: { metric: 'play.installs', product: 'pad', window: '28d' },
+      params: { metric: 'no.such_metric', product: 'pad', window: '28d' },
     });
     expect(page.getByText(/Unknown metric/i)).toBeTruthy();
+    expect(page.getByTestId('metric-catalog')).toBeTruthy();
+    cleanup();
+
+    // Unknown product shows explicit error and back link
+    await renderScreen('NumberLineage', {
+      answers,
+      params: { metric: 'play.installs', product: 'nope', window: '28d' },
+    });
+    expect(page.getByTestId('unknown-product')).toBeTruthy();
+    cleanup();
+
+    // Withheld hides raw rows, outside text, and records
+    await renderScreen('NumberLineage', {
+      answers: {
+        ...answers,
+        'metric.lineage': ok(
+          sample('metric.lineage', {
+            value: { ...value, value: null, state: 'withheld' },
+            definition: def,
+            runs: [runRow],
+            runs_in_window: 1,
+            steps: [],
+            raw: [
+              {
+                run_id: runId,
+                source: 'Google Play',
+                deleted_at: null,
+                size_bytes: 2048,
+                files: [{ name: 'secret.csv', link: 'https://files.example.test/secret.csv' }],
+                links_expire_at: '2027-01-13T09:00:00.000Z',
+                rows_shown: 5,
+              },
+            ],
+            freshness: {
+              last_day: null,
+              final_to: null,
+              fetched_at: null,
+              next_run_at: null,
+            },
+            corrections: [],
+            parts: [],
+            records: [
+              {
+                kind: 'file',
+                id: fixedId('file', 'hidden'),
+                at: '2027-01-12T06:25:00.000Z',
+                value: 1,
+                dimensions: {},
+              },
+            ],
+            marks: [],
+          }),
+          {
+            outside: [
+              {
+                from: 'Google Play',
+                source: 'secret.csv',
+                read_at: '2027-01-12T06:25:00.000Z',
+                text: '2027-01-01,1,1',
+              },
+            ],
+          },
+        ),
+      },
+      params: { metric: 'play.installs', product: 'pad', window: '28d' },
+    });
+    expect(page.getByTestId('rows-withheld')).toBeTruthy();
+    expect(page.queryByText(/secret\.csv/)).toBeNull();
+    expect(page.queryByText(/2027-01-01,1,1/)).toBeNull();
+    cleanup();
+
+    // MeaningCard shows def.rules and no undeclared Placements link
+    await renderScreen('NumberLineage', {
+      answers: {
+        ...answers,
+        'metric.lineage': ok(
+          sample('metric.lineage', {
+            value,
+            definition: { ...def, rules: ['Count unique users'] },
+            runs: [runRow],
+            runs_in_window: 1,
+            steps: [],
+            raw: [],
+            freshness: {
+              last_day: '2027-01-10',
+              final_to: '2027-01-05',
+              fetched_at: '2027-01-12T06:25:00.000Z',
+              next_run_at: '2027-01-13T06:25:00.000Z',
+            },
+            corrections: [],
+            parts: [],
+            records: [],
+            marks: [],
+          }),
+        ),
+      },
+      params: { metric: 'play.installs', product: 'pad', window: '28d' },
+    });
+    expect(page.getByText(/Count unique users/i)).toBeTruthy();
+    expect(page.getByTestId('meaning').querySelector('a[href*="/placements"]')).toBeNull();
+    cleanup();
+
+    // file.get refusal shows ActAnswer
+    const user = userEvent.setup();
+    const fileRecId = fixedId('file', 'dl1');
+    await renderScreen('NumberLineage', {
+      answers: {
+        ...answers,
+        'file.get': refused('not_found', 'Raw file expired'),
+        'metric.lineage': ok(
+          sample('metric.lineage', {
+            value,
+            definition: def,
+            runs: [runRow],
+            runs_in_window: 1,
+            steps: [],
+            raw: [],
+            freshness: {
+              last_day: '2027-01-10',
+              final_to: '2027-01-05',
+              fetched_at: '2027-01-12T06:25:00.000Z',
+              next_run_at: '2027-01-13T06:25:00.000Z',
+            },
+            corrections: [],
+            parts: [],
+            records: [
+              {
+                kind: 'file',
+                id: fileRecId,
+                at: '2027-01-12T06:25:00.000Z',
+                value: null,
+                dimensions: {},
+              },
+            ],
+            marks: [],
+          }),
+        ),
+      },
+      params: { metric: 'play.installs', product: 'pad', window: '28d' },
+    });
+    await user.click(page.getByTestId(`download-record-${fileRecId}`));
+    await vi.waitFor(() => {
+      expect(page.getByText(/Raw file expired/i)).toBeTruthy();
+    });
+    cleanup();
 
     await renderScreen('NumberLineage', {
       answers: { ...answers, 'metric.lineage': broken },
       params: { metric: 'play.installs', product: 'pad', window: '28d' },
     });
     expect(page.getByRole('button', { name: /retry/i })).toBeTruthy();
+    cleanup();
 
-    const drawn = await renderScreen('NumberLineage', {
+    await renderScreen('NumberLineage', {
+      answers: { ...answers, 'metric.lineage': away },
+      params: { metric: 'play.installs', product: 'pad', window: '28d' },
+    });
+    expect(page.getByRole('button', { name: /retry/i })).toBeTruthy();
+    cleanup();
+
+    const off = await renderScreen('NumberLineage', {
       answers,
       params: { metric: 'play.installs', product: 'pad', window: '28d' },
     });
-    const before = drawn.api.callsOf('metric.lineage').length;
-    drawn.event('run.done');
+    act(() => off.platform.setOnline(false));
+    const before = off.api.callsOf('metric.lineage').length;
+    await off.event('run.done');
     await vi.waitFor(() => {
-      expect(drawn.api.callsOf('metric.lineage').length).toBeGreaterThan(before);
+      expect(off.api.callsOf('metric.lineage').length).toBeGreaterThan(before);
     });
   });
 });

@@ -2,7 +2,7 @@
 import { Reading } from '@superseo/screens/answer';
 import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Col, Empty, Facts, Link, List, ListRow, Row, Text } from '@superseo/ui';
+import { Button, Card, Chip, Col, Empty, Facts, Link, List, ListRow, Note, Row, Text } from '@superseo/ui';
 import { type Account, codeSourceWords } from './shared.ts';
 
 const { useGo } = screenHooks('Accounts');
@@ -82,24 +82,28 @@ export function CodesCard({
       <Card title={t('accounts.section.codes')} level={3} body="flush">
         <Reading read={events}>
           {(data) => {
+            if (data.missed) return <Note state="watch" title={t('accounts.codes.missed')} />;
             const list = entered(data);
             return list.length === 0 ? (
               <Empty icon="lock">{t('accounts.codes.empty')}</Empty>
             ) : (
-              <List label={t('accounts.section.codes')}>
-                {list.map((event, index) => (
-                  <ListRow
-                    key={event.number}
-                    title={t('accounts.codes.entered')}
-                    last={index === list.length - 1}
-                    meta={
-                      <Text size="small" tone="dim">
-                        {format.dateTime(event.at)}
-                      </Text>
-                    }
-                  />
-                ))}
-              </List>
+              <Col gap={0}>
+                {data.more ? <Note title={t('accounts.codes.more', { count: list.length })} /> : null}
+                <List label={t('accounts.section.codes')}>
+                  {list.map((event, index) => (
+                    <ListRow
+                      key={event.number}
+                      title={t('accounts.codes.entered')}
+                      last={index === list.length - 1}
+                      meta={
+                        <Text size="small" tone="dim">
+                          {format.dateTime(event.at)}
+                        </Text>
+                      }
+                    />
+                  ))}
+                </List>
+              </Col>
             );
           }}
         </Reading>

@@ -39,6 +39,42 @@ export const runStateWords = {
   failed: 'adminEvaluations.run_state.failed',
 } as const satisfies Record<ComparisonRef['state'], string>;
 
+export type RunChipWord =
+  | 'adminEvaluations.run_state.running'
+  | 'adminEvaluations.run_state.done'
+  | 'adminEvaluations.run_state.failed'
+  | 'adminEvaluations.run_state.passed'
+  | 'adminEvaluations.run_state.failed_gate';
+
+export const runChipOf = (
+  state: ComparisonRef['state'],
+  passed: boolean | null,
+): { state: State; word: RunChipWord } => {
+  if (state === 'running') return { state: 'sea', word: 'adminEvaluations.run_state.running' };
+  if (state === 'failed') return { state: 'foul', word: 'adminEvaluations.run_state.failed' };
+  if (passed === true) return { state: 'fair', word: 'adminEvaluations.run_state.passed' };
+  if (passed === false) return { state: 'foul', word: 'adminEvaluations.run_state.failed_gate' };
+  return { state: 'watch', word: 'adminEvaluations.run_state.done' };
+};
+
+export const candidateKindWords = {
+  route: 'adminEvaluations.candidate_kind.route',
+  instruction: 'adminEvaluations.candidate_kind.instruction',
+  playbook: 'adminEvaluations.candidate_kind.playbook',
+} as const satisfies Record<ShadowRun['candidate']['kind'], string>;
+
+export const outcomeWords = {
+  ok: 'adminEvaluations.outcome.ok',
+  rate_limited: 'adminEvaluations.outcome.rate_limited',
+  overloaded: 'adminEvaluations.outcome.overloaded',
+  timeout: 'adminEvaluations.outcome.timeout',
+  refused: 'adminEvaluations.outcome.refused',
+  too_long: 'adminEvaluations.outcome.too_long',
+  invalid_output: 'adminEvaluations.outcome.invalid_output',
+  bad_request: 'adminEvaluations.outcome.bad_request',
+  auth: 'adminEvaluations.outcome.auth',
+} as const;
+
 export const originWords = {
   by_hand: 'adminEvaluations.origin.by_hand',
   own_run: 'adminEvaluations.origin.own_run',

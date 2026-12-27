@@ -3,7 +3,7 @@ import { isHidden, LevelPlaceholder, Reading } from '@superseo/screens/answer';
 import { useWords } from '@superseo/screens/define';
 import { CopyButton } from '@superseo/screens/records';
 import { Card, Chip, Empty, List, ListRow, Note, Prose, Row, Stack, Tag, Text } from '@superseo/ui';
-import { type AssembledPrompt, emptyWhyWords } from './shared.ts';
+import { type AssembledPrompt, authorKindWords, emptyWhyWords } from './shared.ts';
 
 type ReadLike<T> = Parameters<typeof Reading<T>>[0]['read'];
 
@@ -71,7 +71,16 @@ export function AssembledPromptCard({
                             <Chip state="magenta">{t('instructions.prompt.locked')}</Chip>
                           ) : null}
                           {block.version ? (
-                            <Tag>{t('instructions.prompt.version', { version: block.version.version })}</Tag>
+                            <>
+                              <Tag>
+                                {t('instructions.prompt.version', { version: block.version.version })}
+                              </Tag>
+                              <Tag>
+                                {block.version.author.actor
+                                  ? `${t(authorKindWords[block.version.author.kind])} · ${block.version.author.actor.name}`
+                                  : t(authorKindWords[block.version.author.kind])}
+                              </Tag>
+                            </>
                           ) : null}
                         </Row>
                       }
@@ -92,7 +101,7 @@ export function AssembledPromptCard({
                                 anchor={`block-${item.id}`}
                                 meta={
                                   <Text size="small" tone="dim">
-                                    {`v${item.version} · ${item.from}`}
+                                    {`v${item.version} · ${t(authorKindWords[item.from])}`}
                                   </Text>
                                 }
                               />

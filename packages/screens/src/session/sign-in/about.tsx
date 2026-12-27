@@ -116,7 +116,7 @@ export function WhatHolds() {
       </Card>
       {cancelUrl === null ? null : (
         <Row wrap gap={8} align="center" anchor="cancel-purchase">
-          <Link href={cancelUrl} size="small" anchor="cancel-purchase-link">
+          <Link href={cancelUrl} size="small" lang="he" anchor="cancel-purchase-link">
             {t('signIn.cancel.he')}
           </Link>
           <Text size="small" tone="dim">

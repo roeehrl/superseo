@@ -2,11 +2,11 @@
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, PageHead, Row, Stack } from '@superseo/ui';
+import { Button, Note, PageHead, Row, Stack } from '@superseo/ui';
 import { useMemo, useState } from 'react';
 import { ActivityChartCard } from './parts/activity.tsx';
 import { RunningNowSection } from './parts/running.tsx';
-import { parseRange } from './parts/shared.ts';
+import { parseRange, type RunStarter, validStarters } from './parts/shared.ts';
 import { StartRunModal } from './parts/start.tsx';
 import { AllRunsCard } from './parts/table.tsx';
 
@@ -24,15 +24,14 @@ function Runs() {
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
   const chosenProduct =
     params.product === null ? null : (products.find((p) => p.key === params.product) ?? null);
+  const invalidProduct = params.product !== null && productsRead.state === 'ready' && chosenProduct === null;
+  const isKnownStarter = (value: string): value is RunStarter =>
+    (validStarters as readonly string[]).includes(value);
+  const validBy = params.by !== null && isKnownStarter(params.by) ? params.by : null;
+  const invalidBy = params.by !== null && validBy === null;
 
   const { choice: rangeChoice, ms: rangeMs } = parseRange(params.range);
-  const { fromIso, toIso } = useMemo(() => {
-    const end = clock.now().getTime();
-    return {
-      fromIso: new Date(end - rangeMs).toISOString(),
-      toIso: new Date(end).toISOString(),
-    };
-  }, [clock, rangeMs]);
+  const fromIso = useMemo(() => new Date(clock.now().getTime() - rangeMs).toISOString(), [clock, rangeMs]);
 
   const runningRead = useRead(
     'run.list',
@@ -49,7 +48,6 @@ function Runs() {
     'run.activity',
     {
       from: fromIso,
-      to: toIso,
       ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
     },
     { events: ['run.*'] },
@@ -63,9 +61,7 @@ function Runs() {
       ...(params.state === null ? {} : { states: [params.state] }),
       ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
       ...(params.agent === null ? {} : { agent_id: params.agent }),
-      ...(params.by === 'supervisor' || params.by === 'page' || params.by === 'coding_agent'
-        ? { started_from: params.by }
-        : {}),
+      ...(validBy === null ? {} : { started_from: validBy }),
       ...(search.trim() === '' ? {} : { search: search.trim() }),
     },
     { events: ['run.*', 'approval.*', 'handoff.*'] },
@@ -102,7 +98,9 @@ function Runs() {
                 : t('runs.title.waiting.other', { count: waitingCount }),
         });
 
+  const isExportCapped = list.items.length > 50;
   const exportIds = list.items.slice(0, 50).map((r) => r.id);
+  const exportLabel = isExportCapped ? t('runs.action.export.capped') : t('runs.action.export');
 
   return (
     <Stack gap={24}>
@@ -123,7 +121,7 @@ function Runs() {
               <ActButton
                 act={exportTraces}
                 input={{ run_ids: exportIds, to: 'file' }}
-                label={t('runs.action.export')}
+                label={exportLabel}
                 icon="download"
                 anchor="export-traces"
                 elsewhere
@@ -141,12 +139,38 @@ function Runs() {
         }
       />
 
+      {isExportCapped ? <Note state="plain" title={t('runs.action.export.capped_note')} /> : null}
+
+      {invalidProduct && params.product !== null ? (
+        <Note
+          state="watch"
+          title={t('runs.param.invalid_product', { value: params.product })}
+          anchor="invalid-product-note"
+          actions={
+            <Button size="small" label={t('runs.param.clear')} onPress={() => setParams({ product: null })} />
+          }
+        />
+      ) : null}
+
+      {invalidBy && params.by !== null ? (
+        <Note
+          state="watch"
+          title={t('runs.param.invalid_by', { value: params.by })}
+          anchor="invalid-by-note"
+          actions={
+            <Button size="small" label={t('runs.param.clear')} onPress={() => setParams({ by: null })} />
+          }
+        />
+      ) : null}
+
       <ActAnswer
         act={exportTraces}
-        label={t('runs.action.export')}
+        label={exportLabel}
         done={
           exportTraces.now.state === 'ok'
-            ? t('runs.action.export.done', { count: exportTraces.now.data.files.length })
+            ? isExportCapped
+              ? t('runs.action.export.done_capped', { count: exportTraces.now.data.files.length })
+              : t('runs.action.export.done', { count: exportTraces.now.data.files.length })
             : undefined
         }
       />

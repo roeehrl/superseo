@@ -55,3 +55,51 @@ export const parseUsdToMicros = (raw: string): number | null => {
   if (!Number.isFinite(num) || num < 0) return null;
   return Math.round(num * 1_000_000);
 };
+
+export const runStateWords = {
+  queued: 'control.stops.state.queued',
+  running: 'control.stops.state.running',
+  waiting: 'control.stops.state.waiting',
+  done: 'control.stops.state.done',
+  failed: 'control.stops.state.failed',
+  stopped_budget: 'control.stops.state.stopped_budget',
+  stopped: 'control.stops.state.stopped',
+} as const;
+
+export const breakpointWords = {
+  new_person: 'control.breakpoints.label.new_person',
+  new_venue: 'control.breakpoints.label.new_venue',
+  new_account: 'control.breakpoints.label.new_account',
+  pull_request: 'control.breakpoints.label.pull_request',
+  browser_write: 'control.breakpoints.label.browser_write',
+  paid_collection: 'control.breakpoints.label.paid_collection',
+  spend_over: 'control.breakpoints.label.spend_over',
+} as const;
+
+export const directiveKindWords = {
+  budget_share: 'control.directives.kind.budget_share',
+  focus: 'control.directives.kind.focus',
+  hold: 'control.directives.kind.hold',
+  ask: 'control.directives.kind.ask',
+} as const;
+
+const isoDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
+
+/** Parses `range` query param (e.g. `7d`, `24h`, `2027-01-01..2027-01-12`) into ledger `from`/`to` dates. */
+export function parseLedgerRange(range: string | null, now: Date): { from?: string; to?: string } {
+  if (!range) return {};
+  const trimmed = range.trim();
+  const spanMatch = /^(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})$/.exec(trimmed);
+  if (spanMatch) return { from: spanMatch[1], to: spanMatch[2] };
+  const daysMatch = /^(\d+)d$/i.exec(trimmed);
+  if (daysMatch) {
+    const days = Math.max(1, Number.parseInt(daysMatch[1] ?? '28', 10));
+    return { from: isoDay(now.getTime() - (days - 1) * 86_400_000), to: isoDay(now.getTime()) };
+  }
+  const hoursMatch = /^(\d+)h$/i.exec(trimmed);
+  if (hoursMatch) {
+    const hours = Math.max(1, Number.parseInt(hoursMatch[1] ?? '24', 10));
+    return { from: isoDay(now.getTime() - hours * 3_600_000), to: isoDay(now.getTime()) };
+  }
+  return {};
+}

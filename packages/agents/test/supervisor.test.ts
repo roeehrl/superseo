@@ -515,6 +515,33 @@ describe('from a draft to its release', () => {
     byRule();
   });
 
+  it('does not call venue.get when starting an Operator for a browser approval with no venue', async () => {
+    const approval = {
+      id: id(),
+      kind: 'item',
+      route: 'browser',
+      payload: { body: 'Hello' },
+      task_id,
+      venue_id: null,
+    };
+    const session = id();
+    types.answers({ 'approval.get': approval, 'browser.session_open': { id: session } });
+    await types.on(
+      'standing.released',
+      { kind: 'standing_approval', id: id() },
+      { approval_id: approval.id },
+    );
+    expect(types.world.made('venue.get')).toHaveLength(0);
+    expect(started()).toMatchObject([
+      {
+        agent_type: 'operator',
+        mode: 'signed_in',
+        brief: { session_id: session, approval_id: approval.id, payload: { body: 'Hello' } },
+      },
+    ]);
+    byRule();
+  });
+
   it('gives a call that was refused to the model', async () => {
     types.answers({
       'draft.get': { id: draft_id, route: 'api', versions: [{ id: id(), version: 1 }] },
@@ -578,6 +605,15 @@ describe('standing approvals', () => {
     ['a kind that is on no list', like({ standing_kind: null }), []],
   ])('proposes none for %s', async (_name, approvals, standing) => {
     expect(await approve(approvals, standing)).toHaveLength(0);
+  });
+
+  it('returns early without listing approvals when the triggering approval was edited by a person', async () => {
+    const edited = { ...approval, author_kind: 'person' };
+    types.answers({ 'approval.get': edited });
+    await types.on('approval.approved', { kind: 'approval', id: edited.id });
+    expect(types.world.made('approval.list')).toHaveLength(0);
+    expect(types.inputs('standing.propose')).toHaveLength(0);
+    byRule();
   });
 
   it('does not propose a scope again for 28 days after a person declined it', async () => {
@@ -927,6 +963,37 @@ describe('the daily turn', () => {
     });
     await daily();
     expect(types.inputs('standing.tighten')).toHaveLength(1);
+  });
+
+  it('preserves unset caps when tightening and skips standing.tighten when both caps are null', async () => {
+    const weeklyOnly = {
+      id: id(),
+      caps: { per_day: null, per_week: 10 },
+      given_at: '2026-01-01T00:00:00.000Z',
+    };
+    const uncapped = {
+      id: id(),
+      caps: { per_day: null, per_week: null },
+      given_at: '2026-01-01T00:00:00.000Z',
+    };
+    const directive = {
+      kind: 'budget_share',
+      created_at: '2026-01-02T00:00:00.000Z',
+      payload: { share: 0.2, previous_share: 0.4 },
+    };
+    types.answers({
+      'agent.list': { items: [{ kind: 'supervisor', directives: [directive] }] },
+      'standing.list': { items: [weeklyOnly, uncapped] },
+    });
+    await daily();
+    expect(types.inputs('standing.tighten')).toEqual([
+      {
+        standing_approval_id: weeklyOnly.id,
+        caps: { per_week: 5 },
+        reason: "The product's share of the budget was lowered.",
+      },
+    ]);
+    expect(types.inputs('standing.tighten')[0]?.caps).not.toHaveProperty('per_day');
   });
 });
 

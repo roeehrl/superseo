@@ -1,8 +1,10 @@
 /** Insights: `/insights`, `/insights/:insight`. Chapter 18a §12.3, §14 rows 11–12. */
 import { ListReading } from '@superseo/screens/answer';
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
+import { useEveryPage } from '@superseo/screens/data';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { dayIn } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Chip, Empty, Grow, PageHead, Panel, Row, Segments, Stack, Text } from '@superseo/ui';
+import { Button, Chip, Empty, Grow, Note, PageHead, Panel, Row, Segments, Stack, Text } from '@superseo/ui';
 import { useMemo, useState } from 'react';
 import { BottomCards } from './parts/bottom.tsx';
 import { InsightCard } from './parts/card.tsx';
@@ -16,10 +18,11 @@ import {
   useTold,
 } from './parts/shared.tsx';
 
-const { useRead, useReadPages, useParams, useGo } = screenHooks('Insights');
+const { useReadPages, useParams, useGo } = screenHooks('Insights');
 
 function InsightsScreen() {
   const { t, format } = useWords();
+  const { clock, platform } = useEngine();
   const [params, setParams] = useParams();
   const go = useGo();
   const [told, tell] = useTold();
@@ -32,6 +35,8 @@ function InsightsScreen() {
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
 
   const activeProduct = params.product === null ? undefined : products.find((p) => p.key === params.product);
+  const hasUnknownProduct =
+    productsRead.state === 'ready' && params.product !== null && activeProduct === undefined;
   const activeState = params.state as InsightState | null;
 
   const list = useReadPages(
@@ -44,7 +49,7 @@ function InsightsScreen() {
     { events: ['insight.*', 'revision.*'] },
   );
 
-  const revisions = useRead(
+  const revisions = useReadPages(
     'revision.list',
     {
       ...(activeProduct === undefined ? {} : { product_id: activeProduct.id }),
@@ -52,21 +57,17 @@ function InsightsScreen() {
     },
     { events: ['revision.*'] },
   );
+  useEveryPage(revisions);
 
   const revisionByInsight = useMemo(() => {
-    const map = new Map<
-      string,
-      typeof revisions.data extends infer D ? (D extends { items: readonly (infer R)[] } ? R : never) : never
-    >();
-    if (revisions.state === 'ready') {
-      for (const rev of revisions.data.items) {
-        for (const id of rev.insight_ids) {
-          if (!map.has(id)) map.set(id, rev);
-        }
+    const map = new Map<string, (typeof revisions.items)[number]>();
+    for (const rev of revisions.items) {
+      for (const id of rev.insight_ids) {
+        if (!map.has(id)) map.set(id, rev);
       }
     }
     return map;
-  }, [revisions]);
+  }, [revisions.items]);
 
   const isFiltered = activeProduct !== undefined || activeState !== null;
   const title =
@@ -76,12 +77,11 @@ function InsightsScreen() {
         ? isFiltered
           ? t('insights.title.empty')
           : t('insights.title.none_yet')
-        : t('insights.title.summary', { count: list.items.length });
+        : list.hasMore
+          ? t('insights.title.summary_more', { count: list.items.length })
+          : t('insights.title.summary', { count: list.items.length });
 
-  const defaultRemindDate = useMemo(() => {
-    const newest = list.items[0]?.created_at ?? '2027-01-12T00:00:00.000Z';
-    return newest.slice(0, 10);
-  }, [list.items]);
+  const defaultRemindDate = dayIn(clock.now().getTime(), platform.device.timeZone);
 
   const latestAt = list.items[0]?.created_at ?? null;
   const eyebrow =
@@ -109,10 +109,26 @@ function InsightsScreen() {
 
       {told}
 
+      {hasUnknownProduct && params.product !== null ? (
+        <Note
+          state="watch"
+          anchor="unknown-product"
+          title={t('insights.filter.unknown_product', { product: params.product })}
+          actions={
+            <Button
+              label={t('insights.empty.clear_filters')}
+              size="small"
+              kind="ghost"
+              onPress={() => setParams({ product: null })}
+            />
+          }
+        />
+      ) : null}
+
       <Row wrap gap={12}>
         <Segments
           label={t('insights.filter.product')}
-          value={params.product ?? 'all'}
+          value={activeProduct?.key ?? 'all'}
           onChange={(next) => setParams({ product: next === 'all' ? null : next })}
           options={[
             { value: 'all', label: t('insights.filter.product_all') },
@@ -172,10 +188,7 @@ function InsightsScreen() {
           products={products}
           onClose={() => setParams({ insight: null })}
           onDispute={() => setDisputeId(params.insight)}
-          onRemind={() => {
-            const match = list.items.find((one) => one.id === params.insight);
-            if (match !== undefined) setRemindInsight(match);
-          }}
+          onRemind={setRemindInsight}
           onDone={tell}
         />
       )}

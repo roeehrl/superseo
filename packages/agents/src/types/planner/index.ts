@@ -7,6 +7,7 @@ import { defineAgentType, resultOf } from '../../define.ts';
 import { knowledgeFor } from '../../knowledge.ts';
 import {
   isRow,
+  numberOf,
   type Row,
   read,
   readAll,
@@ -68,6 +69,7 @@ interface Known {
   readonly venues: ReadonlyMap<string, Row>;
   readonly audiences: ReadonlySet<string>;
   readonly retired: ReadonlySet<string>;
+  readonly vetoed: ReadonlySet<string>;
   readonly disputed: { readonly id: string; readonly row: Row | null } | null;
 }
 
@@ -109,6 +111,8 @@ function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): stri
   if (waits.length > 0) problems.push(`it waits for work by hand: ${waits.join(', ')}`);
   const retired = item.knowledge_item_ids.filter((id) => known.retired.has(id));
   if (retired.length > 0) problems.push(`it rests on retired knowledge: ${retired.join(', ')}`);
+  const vetoed = item.knowledge_item_ids.filter((id) => known.vetoed.has(id));
+  if (vetoed.length > 0) problems.push(`it rests on vetoed knowledge: ${vetoed.join(', ')}`);
   if (item.knowledge_item_ids.length + item.lesson_ids.length === 0 && item.confidence !== 'low') {
     problems.push('it rests on no item of knowledge, so its confidence is low');
   }
@@ -134,6 +138,85 @@ const venueFields = [
   'self_promotion',
   'rules',
 ];
+
+const phaseOrder: Readonly<Record<string, number>> = { before_launch: 0, launch: 1, weekly: 2 };
+
+const stringsOf = (row: Row | null | undefined, name: string): string[] => {
+  const value = row?.[name];
+  return Array.isArray(value)
+    ? value.filter((one): one is string => typeof one === 'string' && one !== '')
+    : [];
+};
+
+const hasVeto = (row: Row): boolean => rowsOf(row, 'say').some(({ kind }) => kind === 'veto');
+
+/** Traits come from the confirmed profile (08 §1), falling back to `product.traits` only when no profile was read. */
+function traitsOfProduct(product: Row | null, profile: Row | null): ReadonlySet<string> | null {
+  const profileRow = rowOf(profile, 'profile');
+  if (profileRow !== null) {
+    return profileRow.state === 'confirmed' ? new Set(stringsOf(profileRow, 'traits')) : new Set();
+  }
+  return Array.isArray(product?.traits) ? new Set(stringsOf(product, 'traits')) : null;
+}
+
+/** Whether a live tactic applies to this product by live playbook catalog, product types, `also_for`, and `needs`. */
+function tacticApplies(
+  item: Row,
+  listedFits: unknown,
+  type: string | null,
+  traits: ReadonlySet<string> | null,
+): boolean {
+  const playbook = rowOf(item, 'playbook');
+  const productTypes = stringsOf(item, 'product_types');
+  const alsoFor = stringsOf(playbook, 'also_for');
+  const needs = stringsOf(playbook, 'needs');
+  const heldBy = rowsOf(playbook, 'held_by');
+  if (type === null) return productTypes.length === 0 && needs.length === 0;
+  if (traits === null && listedFits === true) return true;
+  const inCatalog = heldBy.some((entry) => textOf(entry, 'product_type') === type);
+  const byType = productTypes.length === 0 || productTypes.includes(type) || inCatalog;
+  const byAlsoFor = traits !== null && alsoFor.some((trait) => traits.has(trait));
+  const needsMet = traits === null ? needs.length === 0 : needs.every((trait) => traits.has(trait));
+  return (byType || byAlsoFor) && needsMet;
+}
+
+/** Formats one applicable live tactic with the playbook fields the Planner needs (08 §2 step 1). */
+function formatTactic(item: Row): string {
+  const playbook = rowOf(item, 'playbook');
+  const key = textOf(playbook, 'key');
+  const phase = textOf(playbook, 'phase');
+  const needs = stringsOf(playbook, 'needs');
+  const gates = stringsOf(item, 'gates');
+  const leadTime = numberOf(item, 'lead_time_days');
+  const route = textOf(playbook, 'route');
+  const textTier = textOf(playbook, 'text_tier');
+  const effort = numberOf(item, 'effort_minutes');
+  const mechanism = textOf(item, 'mechanism');
+  const mechanismCheck = textOf(item, 'mechanism_check');
+  const statement = textOf(item, 'statement') ?? textOf(item, 'summary');
+  const worksWhen = textOf(item, 'works_when');
+  const failsWhen = textOf(item, 'fails_when');
+  const confidence = textOf(item, 'confidence');
+  return [
+    `## ${textOf(item, 'title') ?? ''}`,
+    `Id: ${textOf(item, 'id') ?? ''}`,
+    `Key: ${key ?? 'none'}`,
+    `Version: ${numberOf(item, 'version') ?? 1}`,
+    `Phase: ${phase ?? 'none'}`,
+    `Needs: ${needs.length === 0 ? 'none' : needs.join(', ')}`,
+    `Gates: ${gates.length === 0 ? 'none' : gates.join('; ')}`,
+    `Lead time: ${leadTime === null ? 'none' : `${leadTime} days`}`,
+    `Route: ${route ?? 'none'}. Text tier: ${textTier ?? 'none'}`,
+    `Effort: ${effort === null ? 'none' : `${effort} minutes`}`,
+    ...(mechanism === null ? [] : [`Mechanism: ${mechanism}`]),
+    ...(mechanismCheck === null ? [] : [`Mechanism check: ${mechanismCheck}`]),
+    ...(statement === null ? [] : [statement]),
+    ...(worksWhen === null ? [] : [`Works when: ${worksWhen}`]),
+    ...(failsWhen === null ? [] : [`Fails when: ${failsWhen}`]),
+    ...(confidence === null ? [] : [`Confidence: ${confidence}`]),
+    ...(item.stale === true ? ['Not verified lately: say so where you rest on it.'] : []),
+  ].join('\n');
+}
 
 export default defineAgentType({
   key: 'planner',
@@ -182,17 +265,23 @@ export default defineAgentType({
     const campaigns = await readWhole(kit, 'campaign.list', of);
     const lessons = await readWhole(kit, 'lesson.list', { ...of, state: 'applied' });
     const changes = await read(kit, 'knowledge.search', {
+      ...of,
       query: 'Dated changes ahead',
       kind: 'dated_change',
+    });
+    // `knowledge.search` never returns retired or vetoed items, so read both from `knowledge.list`.
+    const retired = await readAll(kit, 'knowledge.list', { ...of, states: ['retired'] });
+    const mine = await readAll(kit, 'knowledge.list', { ...of, mine: true });
+    const liveTactics = await readAll(kit, 'knowledge.list', {
+      ...of,
+      kind: 'tactic',
+      states: ['live', 'due'],
     });
     const known: Known = {
       venues: new Map(listed.map((row) => [String(row.id), row])),
       audiences: new Set(audiences.data.items.map(({ id }) => String(id))),
-      retired: new Set(
-        rowsOf(changes?.data)
-          .filter(({ state }) => state === 'retired')
-          .map(({ id }) => String(id)),
-      ),
+      retired: new Set(retired.map(({ id }) => String(id))),
+      vetoed: new Set(mine.filter(hasVeto).map(({ id }) => String(id))),
       disputed:
         disputed === undefined
           ? null
@@ -202,6 +291,34 @@ export default defineAgentType({
             },
     };
     const type = textOf(product?.data, 'type');
+    const traits = traitsOfProduct(product?.data ?? null, profile?.data ?? null);
+    // Select every live applicable tactic by code with no nearness limit; fetch full playbook fields from `knowledge.get`.
+    const tactics: Row[] = [];
+    for (const row of liveTactics) {
+      const id = textOf(row, 'id');
+      if (
+        id === null ||
+        row.state === 'retired' ||
+        known.retired.has(id) ||
+        known.vetoed.has(id) ||
+        hasVeto(row) ||
+        row.fits_your_products === false
+      ) {
+        continue;
+      }
+      const detail = await read(kit, 'knowledge.get', { knowledge_item_id: id });
+      if (detail === null || detail.data.state === 'retired' || hasVeto(detail.data)) continue;
+      if (!tacticApplies(detail.data, row.fits_your_products, type, traits)) continue;
+      tactics.push(detail.data);
+    }
+    tactics.sort((a, b) => {
+      const orderOf = (row: Row) => phaseOrder[textOf(rowOf(row, 'playbook'), 'phase') ?? ''] ?? 3;
+      const byPhase = orderOf(a) - orderOf(b);
+      if (byPhase !== 0) return byPhase;
+      const label = (row: Row) =>
+        textOf(rowOf(row, 'playbook'), 'key') ?? textOf(row, 'title') ?? textOf(row, 'id') ?? '';
+      return label(a).localeCompare(label(b)) || (textOf(a, 'id') ?? '').localeCompare(textOf(b, 'id') ?? '');
+    });
     return {
       reference: [
         ...referenceOf('The product', product),
@@ -228,7 +345,17 @@ export default defineAgentType({
         ...referenceOf('The campaigns', campaigns),
         ...referenceOf("The organization's lessons", lessons),
         ...referenceOf('Dated changes', changes),
+        ...(tactics.length === 0
+          ? []
+          : [
+              {
+                title: 'Live tactics that apply to this product',
+                text: tactics.map(formatTactic).join('\n\n'),
+                isKnowledge: true,
+              },
+            ]),
         ...(await knowledgeFor(kit, {
+          ...of,
           query: `What works for ${type ?? 'this product'} and when`,
           limit: 30,
         })),

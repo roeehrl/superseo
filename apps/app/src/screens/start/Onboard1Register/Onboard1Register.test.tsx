@@ -218,7 +218,7 @@ describe('Onboard1Register', () => {
     expect(page.getByRole('link', { name: 'Open settings' })).not.toBeNull();
   });
 
-  it('handles offline/away links check gracefully', async () => {
+  it('handles offline/away links check gracefully and keeps pasted input', async () => {
     const drawn = await renderScreen('Onboard1Register', {
       answers: answers({ 'product.links_check': away }),
     });
@@ -226,5 +226,103 @@ describe('Onboard1Register', () => {
     await drawn.press('Add');
     await drawn.settle();
     expect(page.queryByTestId('source-row-1')).toBeNull();
+    expect((page.getByTestId('field-links') as HTMLInputElement).value).toBe(
+      'https://github.com/codonic/hopsesh',
+    );
+  });
+
+  it('shows refusal message (not "Not found") and keeps draftInput when links_check is refused', async () => {
+    const drawn = await renderScreen('Onboard1Register', {
+      answers: answers({
+        'product.links_check': refused('invalid', 'Private IP addresses are not allowed.'),
+      }),
+    });
+    await drawn.user.type(page.getByTestId('field-links'), 'http://127.0.0.1/secret');
+    await drawn.press('Add');
+    await drawn.settle();
+    expect(page.getByText(/Private IP addresses are not allowed\./)).not.toBeNull();
+    expect(page.queryByText('Not found')).toBeNull();
+    expect((page.getByTestId('field-links') as HTMLInputElement).value).toBe('http://127.0.0.1/secret');
+  });
+
+  it('sends selected type and note in product.register', async () => {
+    const drawn = await renderScreen('Onboard1Register', { answers: answers() });
+    await drawn.user.type(page.getByTestId('field-name'), 'hopsesh');
+    await drawn.user.type(page.getByTestId('field-links'), 'https://github.com/codonic/hopsesh');
+    await drawn.press('Add');
+    await drawn.settle();
+    await drawn.press('Open source or developer tool');
+    await drawn.user.type(page.getByTestId('field-note'), 'Lead with the CLI.');
+    await drawn.press('Start learning');
+    await drawn.settle();
+
+    expect(drawn.api.callsOf('product.register')[0]?.input).toEqual({
+      name: 'hopsesh',
+      links: ['https://github.com/codonic/hopsesh'],
+      type: 'open_source',
+      note: 'Lead with the CLI.',
+    });
+  });
+
+  it('adds a source and confirms source.remove with the actual source name', async () => {
+    const drawn = await renderScreen('Onboard1Register', {
+      answers: answers({
+        'product.register': ok({
+          product_id: productId,
+          product: hopseshProduct,
+          sources: [repoSource],
+          run_id: null,
+        }),
+        'source.remove': (input, { confirm }) =>
+          confirm ? ok({ source: repoSource, facts_marked: 0 }) : needsConfirm(`Remove ${input.source_id}`),
+      }),
+    });
+    await drawn.user.type(page.getByTestId('field-name'), 'hopsesh');
+    await drawn.user.type(page.getByTestId('field-links'), 'https://github.com/codonic/hopsesh');
+    await drawn.press('Add');
+    await drawn.settle();
+    await drawn.press('Start learning');
+    await drawn.settle();
+
+    await drawn.user.type(page.getByTestId('field-links'), 'https://hopsesh.dev');
+    await drawn.press('Add link');
+    await drawn.settle();
+    expect(drawn.api.callsOf('source.add')[0]?.input).toEqual({
+      product_id: productId,
+      url: 'https://hopsesh.dev',
+    });
+    expect(page.getByText('Added codonic/hopsesh.')).not.toBeNull();
+
+    await drawn.press('Remove codonic/hopsesh');
+    await drawn.settle();
+    await within(page.getByTestId('confirm')).getByTestId('confirm-yes').click();
+    await drawn.settle();
+    expect(drawn.api.callsOf('source.remove').some((c) => c.confirm === true)).toBe(true);
+    expect(page.getByText('Removed codonic/hopsesh.')).not.toBeNull();
+  });
+
+  it('translates existing product state, handles failed existing list, and uses h2 on aside cards', async () => {
+    await renderScreen('Onboard1Register', { answers: answers() });
+    expect(page.getByText('Running')).not.toBeNull();
+    expect(page.queryByText('planned')).toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'Limits of this run' })).not.toBeNull();
+    expect(page.getByRole('heading', { level: 2, name: 'Already here' })).not.toBeNull();
+
+    await renderScreen('Onboard1Register', {
+      answers: answers({ 'product.list': refused('role', 'Cannot list products') }),
+    });
+    expect(page.getByText('Cannot list products')).not.toBeNull();
+    expect(page.queryByText('No products registered yet.')).toBeNull();
+  });
+
+  it('disables submit when offline', async () => {
+    const drawn = await renderScreen('Onboard1Register', { answers: answers() });
+    await drawn.user.type(page.getByTestId('field-name'), 'hopsesh');
+    await drawn.user.type(page.getByTestId('field-links'), 'https://github.com/codonic/hopsesh');
+    await drawn.press('Add');
+    await drawn.settle();
+    drawn.platform.setOnline(false);
+    await drawn.settle();
+    expect(page.getByTestId('register-submit').getAttribute('aria-disabled')).toBe('true');
   });
 });

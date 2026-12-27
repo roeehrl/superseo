@@ -42,7 +42,7 @@ async function ensureRoles(maintenance: URL): Promise<void> {
   });
 }
 
-/** Re-applies the database-level grants that `0001_base.sql` and `logins.ts` set, skipped when not using `--create`. */
+/** Re-applies the database-level grants and worker stats role that `0001_base.sql` and `logins.ts` set, skipped when not using `--create`. */
 async function applyDatabaseGrants(maintenance: URL, dbName: string): Promise<void> {
   await withClient(maintenance.href, async (client) => {
     const id = client.escapeIdentifier(dbName);
@@ -52,6 +52,7 @@ async function applyDatabaseGrants(maintenance: URL, dbName: string): Promise<vo
       `grant connect on database ${id} to superseo_api, superseo_admin, superseo_system, superseo_backup`,
     );
     await client.query(`grant connect, create on database ${id} to superseo_worker`);
+    await client.query('grant pg_read_all_stats to superseo_worker');
   });
 }
 
@@ -77,6 +78,9 @@ export async function load(
   if (!exists) {
     // Fresh server with no live database yet: `--create` makes it with its grants and settings.
     await restoreStream(['--create', '--exit-on-error', '--dbname=postgres'], maintenance.href);
+    await withClient(maintenance.href, (client) =>
+      client.query('grant pg_read_all_stats to superseo_worker'),
+    );
     await withClient(address, (client) => client.query('analyze'));
     return;
   }

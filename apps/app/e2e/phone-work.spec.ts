@@ -2,7 +2,7 @@
  * Phone work flows against the real API: taking over and returning a hand-off, reading and skipping or checking a
  * post by hand, browsing the phone inbox, and reading/editing/approving a reply. Chapter 18b sections 6.3 to 6.6.
  */
-import { sampleIds } from '@superseo/testing/world/sample';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });

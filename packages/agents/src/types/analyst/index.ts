@@ -261,6 +261,8 @@ export default defineAgentType({
       tokens: 8_000,
       // The insights are saved here, because a revision and a lesson name the rows that were made of them.
       async record({ revisions, lessons }, { productId, runId, brief }, kit, all) {
+        // A cross-product run returns to the Orchestrator, which holds no write for insights, revisions or lessons.
+        if (productId === null) return;
         const { insights } = insightsSchema.parse(all.read);
         const { reading_id = null, disputed_insight_id } = brief as z.infer<typeof briefSchema>;
         const ids = new Map<string, string>();

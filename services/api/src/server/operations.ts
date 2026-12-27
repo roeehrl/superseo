@@ -18,6 +18,7 @@ import { type CallRequest, UnbuiltOperationError } from '../pipeline/run.ts';
 import type { AnswerSize } from '../pipeline/size.ts';
 import type { Api } from '../wiring/define.ts';
 import { UnbuiltPartError } from '../wiring/unbuilt.ts';
+import { setRequestMeta } from './metrics.ts';
 import { bearerOf, checkSameApp, cookieOf, sessionCookie, supportHeader } from './security.ts';
 
 /** The body of every answer is the envelope. The code only says the same to whatever stands between. */
@@ -141,9 +142,11 @@ export function registerOperations(app: FastifyInstance, api: Api): void {
         caller = await callerOf(request, api, changes, !sentByThePage.has(entry.name));
       } catch (error) {
         if (!(error instanceof RefusedError)) throw error;
+        setRequestMeta(request, { operation: entry.name, callerKind: null, orgId: null });
         const no = refused(error);
         return error.refusal.reason === 'expired' ? reply.code(401).send(no) : sendAnswer(reply, no);
       }
+      setRequestMeta(request, { operation: entry.name, callerKind: caller.kind, orgId: caller.orgId });
       let asked: Asked & AnswerSize & Pick<CallRequest, 'malformed'>;
       try {
         asked = { ...sizeOf(request), ...(await read()) };

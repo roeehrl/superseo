@@ -1,3 +1,4 @@
+import { mailboxSchema } from '@superseo/api-contract/ops/main/outreach';
 import { placementReplySchema } from '@superseo/api-contract/ops/main/placement';
 import {
   mailMessageSchema,
@@ -137,7 +138,19 @@ const bskyReply = record(placementReplySchema, {
   url: 'https://bsky.app/profile/dev/post/123',
 });
 
+const makeMailbox = (more: Partial<DataOf<'main', 'outreach.mailbox_list'>['items'][number]> = {}) =>
+  record(mailboxSchema, {
+    id: fixedId('mailbox', 'dana'),
+    address: 'dana@reach.codonic.dev',
+    state: 'sending',
+    sending_hours: { days: [1, 2, 3, 4, 5], from: '09:00', to: '17:00' },
+    ...more,
+  });
+
+const healthyMailbox = makeMailbox();
+
 const answers: Answers<'main'> = {
+  'outreach.mailbox_list': ok({ items: [healthyMailbox], next_cursor: null }),
   'thread.list': ok(
     { items: [marit, katrin], next_cursor: null, counts: counts() },
     { outside: [outsideMarit] },
@@ -183,11 +196,12 @@ const answers: Answers<'main'> = {
 const draw = (
   more: Answers<'main'> = {},
   params: { kind?: 'interested' | 'not_now' | 'unsubscribe' | 'bounce' | 'out_of_office' } = {},
+  person: 'member' | 'viewer' = 'member',
 ) =>
   renderScreen('PhoneInbox', {
     params,
     answers: { ...answers, ...more },
-    person: 'member',
+    person,
     onPhone: true,
   });
 
@@ -288,5 +302,118 @@ describe('PhoneInbox', () => {
     await act(async () => live.platform.setOnline(false));
     await live.settle();
     expect(page.getByTestId(`thread-${t1Id}`)).not.toBeNull();
+  });
+
+  it('shows no-mailbox state, paused_itself/reconnect_needed mailbox notes, and other group copy', async () => {
+    const noBox = await draw({
+      'outreach.mailbox_list': ok({ items: [], next_cursor: null }),
+    });
+    expect(page.getByTestId('no-mailbox').textContent).toContain('No mailbox connected.');
+    noBox.unmount();
+
+    const pausedMailbox = makeMailbox({
+      id: fixedId('mailbox', 'paused'),
+      address: 'paused@reach.codonic.dev',
+      state: 'paused_itself',
+      state_reason: 'Too many hard bounces.',
+    });
+    const reconnectMailbox = makeMailbox({
+      id: fixedId('mailbox', 'reconn'),
+      address: 'reconn@reach.codonic.dev',
+      state: 'reconnect_needed',
+      state_reason: null,
+    });
+    const closedOther: Thread = record(mailThreadSchema, {
+      id: fixedId('thread', 'closed_other'),
+      lead: { id: fixedId('lead', 'nord'), name: 'Nord Studio', stage: 'closed', snoozed_until: null },
+      person: { id: fixedId('person', 'erik'), name: 'Erik L.', role: null },
+      state: 'closed',
+      reply: null,
+    });
+    await draw({
+      'outreach.mailbox_list': ok({ items: [pausedMailbox, reconnectMailbox], next_cursor: null }),
+      'thread.list': ok({ items: [closedOther], next_cursor: null, counts: counts() }),
+    });
+    expect(page.getByTestId(`mailbox-stopped-${pausedMailbox.id}`).textContent).toContain(
+      'Too many hard bounces.',
+    );
+    expect(page.getByTestId(`mailbox-stopped-${reconnectMailbox.id}`).textContent).toContain(
+      'reconnected on a computer',
+    );
+    expect(page.getByTestId('threads').textContent).toContain('Closed or awaiting reply');
+    expect(page.getByTestId('threads').textContent).not.toContain('No reply was handled without you yet.');
+  });
+
+  it('confirms external community reply URLs in two steps and paginates replies', async () => {
+    const opp2Id = fixedId('opportunity', 'bsky2');
+    const badOppId = fixedId('opportunity', 'badurl');
+    const reply2 = record(placementReplySchema, {
+      opportunity_id: opp2Id,
+      placement_id: placementId,
+      kind: 'thanks',
+      state: 'new',
+      url: 'https://bsky.app/profile/dev/post/456',
+    });
+    const badReply = record(placementReplySchema, {
+      opportunity_id: badOppId,
+      placement_id: placementId,
+      kind: 'question',
+      state: 'new',
+      url: 'javascript:alert(1)',
+    });
+    const drawn = await draw({
+      'placement.reply_list': (input) =>
+        (input as { cursor?: string }).cursor === 'p2'
+          ? ok({ items: [reply2], next_cursor: null })
+          : ok({ items: [bskyReply, badReply], next_cursor: 'p2' }),
+    });
+    // javascript: URL must not render an open control.
+    expect(page.queryByTestId(`reply-open-${badOppId}`)).toBeNull();
+    // Valid URL requires two taps before opening externally.
+    await drawn.user.click(page.getByTestId(`reply-open-${oppId}`));
+    expect(drawn.platform.seen.opened).toHaveLength(0);
+    expect(page.getByText(bskyReply.url)).not.toBeNull();
+    await drawn.user.click(page.getByTestId(`reply-open-confirm-${oppId}`));
+    expect(drawn.platform.seen.opened).toEqual([bskyReply.url]);
+
+    // Load page 2 of CommunityReplies.
+    await drawn.user.click(within(page.getByTestId('community-replies')).getByTestId('more-rows'));
+    await drawn.settle();
+    expect(page.getByTestId(`reply-${opp2Id}`)).not.toBeNull();
+  });
+
+  it('distinguishes gone messages from missing outside text in ReplySheet and gates viewers', async () => {
+    const missingOutside = await draw({ 'thread.get': ok(maritFull, { outside: [] }) });
+    await missingOutside.user.click(page.getByTestId(`preview-${t1Id}`));
+    await missingOutside.settle();
+    expect(within(page.getByTestId('reply-sheet')).getByText(/not available here\./)).not.toBeNull();
+    missingOutside.unmount();
+
+    const goneThread = record(mailThreadFullSchema, {
+      ...marit,
+      messages: [
+        record(mailMessageSchema, {
+          id: msg1Id,
+          direction: 'inbound',
+          from_address: 'marit@vindfang.example',
+          happened_at: '2027-01-12T08:12:00.000Z',
+          text: null,
+          is_gone: true,
+          reply_kind: 'interested',
+        }),
+      ],
+    });
+    const gone = await draw({ 'thread.get': ok(goneThread, { outside: [] }) });
+    await gone.user.click(page.getByTestId(`preview-${t1Id}`));
+    await gone.settle();
+    expect(within(page.getByTestId('reply-sheet')).getByText(/not kept any more\./)).not.toBeNull();
+    gone.unmount();
+
+    const viewer = await draw({}, {}, 'viewer');
+    await viewer.user.click(page.getByTestId(`preview-${t1Id}`));
+    await viewer.settle();
+    const sheet = within(page.getByTestId('reply-sheet'));
+    expect(sheet.getByTestId('sheet-kind-not_now').getAttribute('aria-disabled')).toBe('true');
+    expect(sheet.getByTestId('sheet-close-thread').getAttribute('aria-disabled')).toBe('true');
   });
 });

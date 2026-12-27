@@ -67,6 +67,46 @@ export const pauseScopeWords = {
   organization: 'agents.scope.organization',
   product: 'agents.scope.product',
   agent: 'agents.scope.agent',
+} as const satisfies Record<NonNullable<AgentRow['paused_by']>, string>;
+
+export const outsideTextWords = {
+  no: 'agents.panel.safety.outside_text.no',
+  quotes: 'agents.panel.safety.outside_text.quotes',
+  yes: 'agents.panel.safety.outside_text.yes',
+} as const satisfies Record<AgentTypeShown['safety']['outside_text'], string>;
+
+export const privateDataWords = {
+  no: 'agents.panel.safety.private_data.no',
+  account_standing: 'agents.panel.safety.private_data.account_standing',
+  one_lead: 'agents.panel.safety.private_data.one_lead',
+  yes: 'agents.panel.safety.private_data.yes',
+} as const satisfies Record<AgentTypeShown['safety']['private_data'], string>;
+
+export const outwardReachWords = {
+  no: 'agents.panel.safety.outward_reach.no',
+  staging: 'agents.panel.safety.outward_reach.staging',
+  own_hosts: 'agents.panel.safety.outward_reach.own_hosts',
+  venue_reading: 'agents.panel.safety.outward_reach.venue_reading',
+  yes: 'agents.panel.safety.outward_reach.yes',
+} as const satisfies Record<AgentTypeShown['safety']['outward_reach'], string>;
+
+export const routeKindWords = {
+  fixed: 'agents.panel.route_kind.fixed',
+  rule: 'agents.panel.route_kind.rule',
+  decision: 'agents.panel.route_kind.decision',
+} as const;
+
+export const permissionSetWords = {
+  learner: 'agents.types.permission_set.learner',
+  researcher: 'agents.types.permission_set.researcher',
+  auditor: 'agents.types.permission_set.auditor',
+  planner: 'agents.types.permission_set.planner',
+  listener: 'agents.types.permission_set.listener',
+  drafter: 'agents.types.permission_set.drafter',
+  reviewer: 'agents.types.permission_set.reviewer',
+  outreach: 'agents.types.permission_set.outreach',
+  sorter: 'agents.types.permission_set.sorter',
+  analyst: 'agents.types.permission_set.analyst',
 } as const;
 
 export const agentKindWords = {

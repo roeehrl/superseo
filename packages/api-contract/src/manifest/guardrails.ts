@@ -1488,7 +1488,7 @@ export const autonomyRows = [
   {
     key: 'browser_write_open',
     row: 'A browser write outside any signed-in scope',
-    by_default: 'The Operator does it, with `confirm`, inside the checks',
+    by_default: 'The Operator does it, with confirm, inside the checks',
     admin_may_set: 'It waits for a person',
     person_row: false,
     source: '23 §15 row 4',

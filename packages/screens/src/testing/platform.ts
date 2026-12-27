@@ -94,6 +94,7 @@ export function createFakePlatform({
   return {
     fetch,
     streamFetch: fetch,
+    openSocket: null,
     tab: {
       get: (name) => tab.get(name) ?? null,
       set: (name, value) => void tab.set(name, value),
@@ -154,6 +155,7 @@ export function createFakePlatform({
     },
     outside: {
       open: async (address) => void opened.push(address),
+      go: async (address) => void opened.push(address),
       beforeLeaving: listen(asks),
       setTitle(now) {
         title = now;

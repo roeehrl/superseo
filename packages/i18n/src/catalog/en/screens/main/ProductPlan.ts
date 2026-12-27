@@ -236,6 +236,7 @@ export default screenWords('ProductPlan', {
   'rests.vetoed': 'your organization does not use it',
   'left_out.title': 'Considered and left out',
   'earlier.title': 'Earlier items',
+  'earlier.cap_note': 'Showing the newest 50 withdrawn items.',
   'change.proposed': 'Proposed: {title}',
   'change.revised': 'Changed: {title}',
   'change.withdrawn': 'Withdrawn: {title}',

@@ -125,7 +125,7 @@ export function figureOf(rule: Rule, metric: string, rows: readonly DayRow[]): F
       return {
         ...nothing,
         value: values.length === 0 ? null : sum(values),
-        text: last.length === 1 ? (first?.text ?? null) : null,
+        text: values.length === 0 && last.length === 1 ? (first?.text ?? null) : null,
       };
     }
     case 'yes_of': {

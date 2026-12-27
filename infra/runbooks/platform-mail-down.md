@@ -33,11 +33,11 @@ It is about sign-in links and notices. An outreach mailbox is another thing: [A 
    names on its page:
 
    ```
-   dig +short TXT resend._domainkey.superseo.codonic.dev
+   dig +short TXT resend._domainkey.<base-domain>
    ```
 
    A record that is gone was lost at the DNS host: put it back.
-4. **Delivered, and no reports here.** The webhook at Resend: `https://api.superseo.codonic.dev/hooks/resend`, turned on, with its last answers. When its
+4. **Delivered, and no reports here.** The webhook at Resend: `<API_ORIGIN>/hooks/resend` (`https://api.<base-domain>/hooks/resend` by default), turned on, with its last answers. When its
    secret was made anew: `infra/secrets/secrets.sh put mail_report_secret`.
 5. **One person alone.** Their address bounced, and the platform stopped writing to it. They correct it on their profile.
 6. **The service is gone for more than a day.** Another one is an adapter behind the same interface (`services/api/src/auth/mail`), its key, its records and `MAIL_FROM`.

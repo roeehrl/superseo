@@ -1,8 +1,8 @@
 /** Starter standing approval cards with 3 example drafts for Onboard5Connect (18a §7.6, §14 row 38). */
-import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
-import { useStandingName } from '@superseo/screens/records';
+import { Outside, useStandingName } from '@superseo/screens/records';
 import { Button, Card, Chip, Col, Empty, List, ListRow, Note, Panel, Row, Stack, Text } from '@superseo/ui';
 
 const { useRead, useAct, useGo } = screenHooks('Onboard5Connect');
@@ -10,35 +10,51 @@ const { useRead, useAct, useGo } = screenHooks('Onboard5Connect');
 type StandingPage = DataOf<'main', 'standing.list'>;
 
 function StarterExamples({ standingId }: { standingId: string }) {
-  const { t } = useWords();
+  const { t, format } = useWords();
   const detail = useRead('standing.get', { standing_approval_id: standingId }, { events: ['standing.*'] });
-  if (detail.state !== 'ready' || detail.data.examples.length === 0) return null;
   return (
-    <Col gap={8}>
-      <Text size="tiny" face="mono" tone="faint">
-        {t('onboard5Connect.starters.examples', { count: detail.data.examples.length })}
-      </Text>
-      {detail.data.examples.slice(0, 3).map((example) => {
-        const passed = example.checks.filter((c) => c.stands === 'pass').length;
+    <Reading read={detail}>
+      {(data) => {
+        if (data.examples.length === 0) return null;
+        const outside = detail.state === 'ready' ? detail.outside : [];
         return (
-          <Panel key={example.id} look="well" gap={4}>
-            <Row gap={8} wrap>
-              <Text weight={600} size="small">
-                {example.title}
-              </Text>
-              <Chip state={passed === example.checks.length ? 'fair' : 'watch'}>
-                {`${passed}/${example.checks.length}`}
-              </Chip>
-            </Row>
-            {example.body !== null ? (
-              <Text size="small" tone="dim">
-                {example.body}
-              </Text>
-            ) : null}
-          </Panel>
+          <Col gap={8}>
+            <Text size="tiny" face="mono" tone="faint">
+              {t('onboard5Connect.starters.examples', { count: data.examples.length })}
+            </Text>
+            {data.examples.slice(0, 3).map((example) => {
+              const passed = example.checks.filter((c) => c.stands === 'pass').length;
+              const answeredSource = example.answers?.source ?? null;
+              const matchingOutside =
+                answeredSource !== null ? outside.filter((o) => o.source === answeredSource) : [];
+              return (
+                <Panel key={example.id} look="well" gap={4}>
+                  <Row gap={8} wrap>
+                    <Text weight={600} size="small">
+                      {example.title}
+                    </Text>
+                    <Chip state={passed === example.checks.length ? 'fair' : 'watch'}>
+                      {t('onboard5Connect.starters.checks_passed', {
+                        passed: format.number(passed),
+                        total: format.number(example.checks.length),
+                      })}
+                    </Chip>
+                  </Row>
+                  {matchingOutside.map((entry) => (
+                    <Outside key={`${entry.source}-${entry.read_at}`} text={entry} short />
+                  ))}
+                  {example.body !== null ? (
+                    <Text size="small" tone="dim">
+                      {example.body}
+                    </Text>
+                  ) : null}
+                </Panel>
+              );
+            })}
+          </Col>
         );
-      })}
-    </Col>
+      }}
+    </Reading>
   );
 }
 
@@ -128,6 +144,12 @@ export function StartersCard({ standings }: { standings: ReadPages<StandingPage>
                           size="small"
                           kind="ghost"
                           anchor={`standing-decline-${item.id}`}
+                          disabled={item.may_approve !== null && !item.may_approve.allowed}
+                          reason={
+                            item.may_approve !== null && !item.may_approve.allowed
+                              ? (item.may_approve.why ?? t('onboard5Connect.starters.cannot_approve'))
+                              : undefined
+                          }
                           elsewhere
                         />
                       </Row>

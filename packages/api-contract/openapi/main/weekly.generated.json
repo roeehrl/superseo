@@ -1380,6 +1380,21 @@
                                           { "type": "null" }
                                         ]
                                       },
+                                      "notice": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "properties": {
+                                              "notification_id": { "type": "string", "format": "uuid" },
+                                              "event": { "type": "string" },
+                                              "urgency": { "type": "string", "enum": ["stop", "needs_you"] }
+                                            },
+                                            "required": ["notification_id", "event", "urgency"],
+                                            "additionalProperties": false
+                                          },
+                                          { "type": "null" }
+                                        ]
+                                      },
                                       "created_at": { "type": "string", "format": "date-time" }
                                     },
                                     "required": [
@@ -1434,6 +1449,7 @@
                                       "expired_at",
                                       "placement",
                                       "left_until",
+                                      "notice",
                                       "created_at"
                                     ],
                                     "additionalProperties": false

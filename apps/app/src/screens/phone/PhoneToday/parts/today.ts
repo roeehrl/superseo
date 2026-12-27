@@ -11,15 +11,82 @@ export { startOfYesterday } from '../../../daily/Main/parts/today.ts';
 export function asRead<
   Data extends { readonly items: readonly unknown[]; readonly next_cursor: string | null },
 >(pages: ReadPages<Data>): Read<Data> {
-  if (pages.state !== 'ready') return pages;
+  if (pages.state === 'idle' || pages.state === 'loading') {
+    return {
+      state: pages.state,
+      data: null,
+      refusal: null,
+      fault: null,
+      readAt: pages.readAt,
+      placeholder: pages.placeholder,
+      outside: pages.outside,
+      part: pages.part,
+      isKept: pages.isKept,
+      notRefreshed: pages.notRefreshed,
+      retry: pages.retry,
+    };
+  }
+  if (pages.state === 'refused' && pages.refusal !== null) {
+    return {
+      state: 'refused',
+      data: null,
+      refusal: pages.refusal,
+      fault: null,
+      readAt: pages.readAt,
+      placeholder: pages.placeholder,
+      outside: pages.outside,
+      part: pages.part,
+      isKept: pages.isKept,
+      notRefreshed: pages.notRefreshed,
+      retry: pages.retry,
+    };
+  }
+  if (pages.state === 'failed' && pages.fault !== null) {
+    return {
+      state: 'failed',
+      data: null,
+      refusal: null,
+      fault: pages.fault,
+      readAt: pages.readAt,
+      placeholder: pages.placeholder,
+      outside: pages.outside,
+      part: pages.part,
+      isKept: pages.isKept,
+      notRefreshed: pages.notRefreshed,
+      retry: pages.retry,
+    };
+  }
+  if (pages.state !== 'ready') {
+    return {
+      state: 'loading',
+      data: null,
+      refusal: null,
+      fault: null,
+      readAt: pages.readAt,
+      placeholder: pages.placeholder,
+      outside: pages.outside,
+      part: pages.part,
+      isKept: pages.isKept,
+      notRefreshed: pages.notRefreshed,
+      retry: pages.retry,
+    };
+  }
   return {
-    ...pages,
     state: 'ready',
     data: {
       ...(pages.beside as Omit<Data, 'items' | 'next_cursor'>),
       items: pages.items,
       next_cursor: pages.hasMore ? '' : null,
     } as Data,
+    refusal: null,
+    fault: null,
+    readAt: pages.readAt,
+    placeholder: pages.placeholder,
+    outside: pages.outside,
+    part: pages.part,
+    isKept: pages.isKept,
+    notRefreshed: pages.notRefreshed,
+    retry: pages.retry,
   };
 }
 

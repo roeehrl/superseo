@@ -369,6 +369,16 @@ async function converse(ctx: JobContext, of: RunOf, start: Start): Promise<Came 
       const came = await askInOrder(start, askOnce);
       return { ...came, session_id: null, cost_micros, asked_at };
     } catch (error) {
+      if (
+        error instanceof ConnectorError &&
+        (error.kind === 'rate_limited' || error.kind === 'quota_spent')
+      ) {
+        const at =
+          error.retry_at !== null && error.retry_at > clock.now()
+            ? error.retry_at
+            : new Date(clock.now().getTime() + limitedForMs);
+        return later(at, error.message);
+      }
       const refused = error instanceof ConnectorError ? refusals[error.kind] : undefined;
       if (refused === undefined) throw error;
       // A refused key is written on its connection by the host. It is not asked again in this round.

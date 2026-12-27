@@ -1,7 +1,7 @@
 /** Knowledge review: `/knowledge`. Chapter 18b section 5.12. */
-import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Kpis, MainAside, PageHead, Row, Stack } from '@superseo/ui';
-import { useState } from 'react';
+import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { Button, Kpis, MainAside, Note, PageHead, Row, Stack } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import { BrowseCard, ItemDrawer } from './parts/browse.tsx';
 import { DecidedCard } from './parts/decided.tsx';
 import { ProposeModal, ResearchModal } from './parts/modals.tsx';
@@ -13,11 +13,13 @@ const { useReadPages, useParams } = screenHooks('AdminKnowledge');
 
 function AdminKnowledge() {
   const { t, format } = useWords();
+  const { words } = useEngine();
   const [params, setParams] = useParams();
   const [proposeOpen, setProposeOpen] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
   const [browseOpen, setBrowseOpen] = useState(false);
   const [numbers, setNumbers] = useState<KnowledgeList['numbers'] | undefined>(undefined);
+  const [hasAutoSelection, setHasAutoSelection] = useState(false);
 
   const queue = useReadPages(
     'review.list',
@@ -27,6 +29,7 @@ function AdminKnowledge() {
       ...(params.source === 'all' ? {} : { source: params.source }),
     },
     {
+      hold: params.proposal !== null || hasAutoSelection,
       events: [
         'proposal.proposed',
         'proposal.comparing',
@@ -40,6 +43,10 @@ function AdminKnowledge() {
     },
   );
 
+  useEffect(() => {
+    setHasAutoSelection(queue.items.length > 0);
+  }, [queue.items.length]);
+
   // Also read summary numbers from knowledge.list so KPIs and holdings bars render immediately.
   const knowledgeSummary = useReadPages(
     'knowledge.list',
@@ -48,28 +55,34 @@ function AdminKnowledge() {
   );
 
   const beside = queue.beside;
-  const waitingCounts = beside?.waiting ?? { all: 0, research: 0, results: 0, dated: 0, admin: 0 };
-  const decidedCounts = beside?.decided ?? { approved: 0, rejected: 0, rolled_back: 0 };
+  const hasQueueCounts = beside != null;
+  const waitingCounts = beside?.waiting ?? null;
+  const decidedCounts = beside?.decided ?? null;
   const nextResearch = beside?.next_research ?? null;
   const kpiNumbers = numbers ?? knowledgeSummary.beside?.numbers;
 
   const selectedProposalId = params.proposal ?? queue.items[0]?.id ?? null;
 
   const title =
-    queue.state === 'loading' && beside == null
+    !hasQueueCounts || waitingCounts === null
       ? t('adminKnowledge.title.loading')
       : waitingCounts.all === 0
         ? t('adminKnowledge.title.none')
         : t('adminKnowledge.title.waiting', { count: waitingCounts.all });
 
-  const decidedTotal = decidedCounts.approved + decidedCounts.rejected + decidedCounts.rolled_back;
+  const decidedTotal =
+    decidedCounts === null
+      ? null
+      : decidedCounts.approved + decidedCounts.rejected + decidedCounts.rolled_back;
+
+  const summaryError = knowledgeSummary.state === 'failed' || knowledgeSummary.state === 'refused';
 
   return (
     <Stack gap={24}>
       <PageHead
         eyebrow={t('adminKnowledge.eyebrow', {
-          waiting: waitingCounts.all,
-          stale: kpiNumbers?.stale ?? 0,
+          waiting: waitingCounts?.all ?? '—',
+          stale: kpiNumbers?.stale ?? '—',
         })}
         title={title}
         sub={t('adminKnowledge.sub')}
@@ -101,6 +114,19 @@ function AdminKnowledge() {
         }
       />
 
+      {summaryError ? (
+        <Note
+          state="watch"
+          title={t('adminKnowledge.kpi.summary_error')}
+          anchor="knowledge-summary-error"
+          actions={
+            knowledgeSummary.state === 'failed' ? (
+              <Button label={words('fault.retry')} size="small" onPress={knowledgeSummary.retry} />
+            ) : undefined
+          }
+        />
+      ) : null}
+
       <Kpis
         items={[
           {
@@ -112,22 +138,29 @@ function AdminKnowledge() {
           {
             key: 'waiting',
             label: t('adminKnowledge.kpi.waiting'),
-            value: format.number(waitingCounts.all),
-            source: t('adminKnowledge.kpi.waiting_note', {
-              research: waitingCounts.research,
-              results: waitingCounts.results,
-              dated: waitingCounts.dated,
-            }),
+            value: waitingCounts === null ? '—' : format.number(waitingCounts.all),
+            source:
+              waitingCounts === null
+                ? t('adminKnowledge.kpi.waiting_src')
+                : t('adminKnowledge.kpi.waiting_note', {
+                    research: waitingCounts.research,
+                    results: waitingCounts.results,
+                    dated: waitingCounts.dated,
+                    admin: waitingCounts.admin,
+                  }),
           },
           {
             key: 'decided',
             label: t('adminKnowledge.kpi.decided'),
-            value: format.number(decidedTotal),
-            source: t('adminKnowledge.kpi.decided_note', {
-              approved: decidedCounts.approved,
-              rejected: decidedCounts.rejected,
-              rolled_back: decidedCounts.rolled_back,
-            }),
+            value: decidedTotal === null ? '—' : format.number(decidedTotal),
+            source:
+              decidedCounts === null
+                ? t('adminKnowledge.kpi.decided_src')
+                : t('adminKnowledge.kpi.decided_note', {
+                    approved: decidedCounts.approved,
+                    rejected: decidedCounts.rejected,
+                    rolled_back: decidedCounts.rolled_back,
+                  }),
           },
           {
             key: 'stale',
@@ -142,9 +175,7 @@ function AdminKnowledge() {
         aside={
           <Stack gap={16}>
             <QueueCard
-              items={queue.items}
-              more={queue.hasMore}
-              onMore={() => queue.more()}
+              read={queue}
               waitingCounts={waitingCounts}
               nextResearch={nextResearch}
               selectedId={selectedProposalId}
@@ -155,15 +186,23 @@ function AdminKnowledge() {
           </Stack>
         }
       >
-        <ProposalPanel proposalId={selectedProposalId} queue={queue.items} />
+        <ProposalPanel proposalId={selectedProposalId} queue={queue.items} queueState={queue.state} />
       </MainAside>
 
       {browseOpen ? <BrowseCard onNumbers={setNumbers} /> : null}
 
       <DecidedCard />
 
-      <ProposeModal open={proposeOpen} onClose={() => setProposeOpen(false)} />
-      <ResearchModal open={researchOpen} onClose={() => setResearchOpen(false)} />
+      <ProposeModal
+        key={proposeOpen ? 'propose-open' : 'propose-closed'}
+        open={proposeOpen}
+        onClose={() => setProposeOpen(false)}
+      />
+      <ResearchModal
+        key={researchOpen ? 'research-open' : 'research-closed'}
+        open={researchOpen}
+        onClose={() => setResearchOpen(false)}
+      />
 
       {params.item === null ? null : (
         <ItemDrawer itemId={params.item} onClose={() => setParams({ item: null })} />

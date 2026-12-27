@@ -165,5 +165,8 @@ export const operations: Readonly<Record<string, OperationRule>> = {
 /** What asks for a fresh sign-in first. */
 export const fresh: Readonly<Record<string, FreshRule>> = {
   "support.view_as_start": "always",
-  "approval.approve": "always"
+  "approval.approve": "always",
+  "staff.invite": "always",
+  "staff.role_set": "always",
+  "staff.remove": "always"
 };

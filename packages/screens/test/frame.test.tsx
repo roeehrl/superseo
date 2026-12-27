@@ -2,6 +2,7 @@ import thread, { replyKindSchema } from '@superseo/api-contract/ops/main/thread'
 import { showingWord } from '@superseo/i18n';
 import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import type { DataOf } from '../src/define/types.ts';
 import { useBareFrame } from '../src/shell/index.ts';
 import { expectNoViolation, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
 import {
@@ -525,6 +526,68 @@ describe('the other frames', () => {
     expect(page.queryByRole('button', { name: 'Power' })).toBeNull();
     expect(api.callsOf('gui.view_register')).toHaveLength(1);
     await expectNoViolation(container);
+  });
+
+  it('shows active kill switches as a banner on every admin screen and updates on pause events', async () => {
+    type KillSwitch = DataOf<'admin', 'kill.list'>['switches'][number];
+    const sw = (over: Partial<KillSwitch> = {}): KillSwitch => ({
+      key: 'kill.outbound',
+      name: 'All outbound sending',
+      does: 'Stops outbound work.',
+      on_means: 'stopped',
+      org_id: null,
+      org_name: null,
+      mailbox_id: null,
+      is_on: false,
+      hard_off: false,
+      reason: '',
+      set_by: null,
+      set_at: null,
+      ...over,
+    });
+    const drawn = await admin.renderScreen('AdminRoutes', {
+      framed: true,
+      answers: {
+        ...adminAnswers,
+        'kill.list': ok({ switches: [sw({})] }),
+      },
+    });
+    expect(page.queryByTestId('kill-banner')).toBeNull();
+
+    drawn.api.answer({
+      'kill.list': ok({
+        switches: [
+          sw({
+            is_on: true,
+            reason: 'Bounce spike',
+            set_by: 'Ops Lead',
+            set_at: at,
+          }),
+          sw({
+            key: 'kill.browser',
+            name: 'Browser work',
+            hard_off: true,
+          }),
+          sw({
+            key: 'kill.org_agents',
+            name: 'Organization agents',
+            org_id: tidewater,
+            org_name: 'Tidewater',
+            is_on: true,
+          }),
+        ],
+      }),
+    });
+    await drawn.event('pause.started');
+    const banner = page.getByTestId('kill-banner');
+    expect(banner.textContent).toContain('All outbound sending is on');
+    expect(banner.textContent).toContain('Bounce spike');
+    expect(banner.textContent).toContain('Browser work is set in the server environment.');
+    expect(banner.textContent).toContain('Organization agents is on for Tidewater.');
+    expect(within(banner).getByRole('link', { name: 'Open Operations' }).getAttribute('href')).toBe(
+      '/operations',
+    );
+    await expectNoViolation(drawn.container);
   });
 });
 

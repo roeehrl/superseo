@@ -1,4 +1,5 @@
 /** Records: `/records`. Chapter 18b section 5.5. */
+import { useEveryPage, useReaches } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Kpis, PageHead, Row, Segments, Stack } from '@superseo/ui';
 import { AuditPart } from './parts/audit.tsx';
@@ -13,8 +14,11 @@ const { useReadPages, useParams } = screenHooks('AdminRecords');
 function AdminRecords() {
   const { t, format } = useWords();
   const { clock } = useEngine();
+  const isAdmin = useReaches('admin');
   const [params, setParams] = useParams();
   const bounds = rangeBounds(params.range, clock.now());
+  const validOrg = isUuid(params.org) ? params.org : undefined;
+  const validBy = isUuid(params.by) ? params.by : undefined;
 
   const audit = useReadPages(
     'audit.list',
@@ -24,8 +28,8 @@ function AdminRecords() {
       ...(params.q === null ? {} : { words: params.q }),
       ...(params.effect === 'all' ? {} : { effect: params.effect }),
       ...(params.group === null ? {} : { group: params.group }),
-      ...(params.org === null ? {} : { org_id: params.org }),
-      ...(isUuid(params.by) ? { identity_id: params.by } : {}),
+      ...(validOrg === undefined ? {} : { org_id: validOrg }),
+      ...(validBy === undefined ? {} : { identity_id: validBy }),
     },
     { events: [] },
   );
@@ -35,18 +39,27 @@ function AdminRecords() {
       limit: 25,
       ...bounds,
       ...(params.server === 'all' ? {} : { server: params.server }),
-      ...(params.org === null ? {} : { org_id: params.org }),
-      ...(isUuid(params.by) ? { identity_id: params.by } : {}),
+      ...(validOrg === undefined ? {} : { org_id: validOrg }),
+      ...(validBy === undefined ? {} : { identity_id: validBy }),
     },
     { events: [] },
   );
-  const viewAs = useReadPages('support.view_as_list', { limit: 25 }, { events: [] });
+  const viewAs = useReadPages('support.view_as_list', isAdmin ? { limit: 25 } : null, { events: [] });
   const releases = useReadPages('release.list', { limit: 25 }, { events: [] });
+  useEveryPage(releases);
 
   const auditCounts = audit.beside?.counts ?? null;
   const callCounts = calls.beside?.counts ?? null;
   const viewAsCounts = viewAs.beside?.counts ?? null;
   const live = releases.beside?.live ?? [];
+  const releasesCountText =
+    releases.items.length === 0 && releases.state === 'loading'
+      ? '—'
+      : `${format.number(releases.items.length)}${releases.hasMore ? '+' : ''}`;
+  const ordered = [
+    params.part,
+    ...(['audit', 'logins', 'requests', 'viewas', 'releases'] as const).filter((k) => k !== params.part),
+  ];
 
   const sections = {
     audit: (
@@ -59,6 +72,7 @@ function AdminRecords() {
         group={params.group}
         org={params.org}
         by={params.by}
+        isAdmin={isAdmin}
         onChange={(next) => setParams(next)}
       />
     ),
@@ -66,7 +80,6 @@ function AdminRecords() {
       <LoginsPart
         key="logins"
         calls={calls}
-        range={params.range}
         server={params.server}
         org={params.org}
         by={params.by}
@@ -74,13 +87,9 @@ function AdminRecords() {
       />
     ),
     requests: <RequestsPart key="requests" org={params.org} />,
-    viewas: <ViewAsPart key="viewas" list={viewAs} />,
+    viewas: <ViewAsPart key="viewas" list={viewAs} isAdmin={isAdmin} />,
     releases: <ReleasesPart key="releases" list={releases} />,
   } as const;
-  const ordered = [
-    params.part,
-    ...(['audit', 'logins', 'requests', 'viewas', 'releases'] as const).filter((k) => k !== params.part),
-  ];
 
   return (
     <Stack gap={24}>
@@ -129,18 +138,16 @@ function AdminRecords() {
             key: 'viewas',
             label: t('adminRecords.counts.viewas'),
             value: viewAsCounts === null ? '—' : format.number(viewAsCounts.all),
-            source:
-              viewAs.beside == null
+            source: !isAdmin
+              ? t('adminRecords.needs_admin')
+              : viewAs.beside == null
                 ? ''
                 : t('adminRecords.counts.viewas_open', { count: viewAs.beside.open.length }),
           },
           {
             key: 'releases',
             label: t('adminRecords.counts.releases'),
-            value:
-              releases.items.length === 0 && releases.state === 'loading'
-                ? '—'
-                : format.number(releases.items.length),
+            value: releasesCountText,
             source:
               live.length === 0
                 ? ''

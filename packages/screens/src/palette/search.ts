@@ -36,10 +36,10 @@ export function inParts(
 }
 
 /** A name that begins with the words goes first, then one that has them, then a sentence that does. */
-function rankOf(words: string, name: string): number {
-  const [typed, held] = [plain(words).replaceAll(' ', '_'), plain(name)];
+function rankOf(words: string, name: string, asSnake = true): number {
+  const [typed, held] = [asSnake ? plain(words).replaceAll(' ', '_') : plain(words), plain(name)];
   if (held === typed) return 0;
-  if (held.startsWith(typed) || held.split('.')[1]?.startsWith(typed)) return 1;
+  if (held.startsWith(typed) || (asSnake && held.split('.')[1]?.startsWith(typed))) return 1;
   return held.includes(typed) ? 2 : 3;
 }
 
@@ -57,6 +57,8 @@ export interface FoundScreen {
   /** "Reach / Sequences": where the menu has it. */
   readonly path: string;
   readonly address: string;
+  /** True when the screen needs a product that was not named yet, so `address` opens the product list. */
+  readonly needsProduct?: boolean;
 }
 
 /** The menu in words. The manifest holds the names of the groups and of the screens in English. */
@@ -125,10 +127,20 @@ export function findScreens(options: {
       const sentence = entry?.sentence ?? '';
       const path = pathInWords(app, locale, entry?.menu_path ?? []);
       if (!matches(words, title, sentence, screen.name)) return [];
-      const address = addressWith(screen, known);
-      return address === null ? [] : [{ screen, title, sentence, path, address }];
+      const direct = addressWith(screen, known);
+      if (direct !== null) return [{ screen, title, sentence, path, address: direct }];
+      const missing = screen.params.filter((one) => one.required === true && known[one.name] === undefined);
+      const isProductScoped = missing.length === 1 && missing[0]?.name === 'product';
+      const fallback = isProductScoped
+        ? (addressNear(app, screen.name, known)?.address ??
+          addressNear(app, 'Products', known)?.address ??
+          null)
+        : null;
+      return fallback === null
+        ? []
+        : [{ screen, title, sentence, path, address: fallback, needsProduct: true }];
     })
-    .toSorted((one, other) => rankOf(words, one.title) - rankOf(words, other.title));
+    .toSorted((one, other) => rankOf(words, one.title, false) - rankOf(words, other.title, false));
 }
 
 /* Recent. */

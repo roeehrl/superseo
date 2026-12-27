@@ -4,6 +4,7 @@ import { json } from '@superseo/db';
 import { buildApproval, buildPlacement, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildLead, buildLeadPerson } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
+import { buildNotification } from '@superseo/testing/builders/tenancy';
 import { buildOpportunity, buildVenue, buildVenueVerification } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { asJob } from '../../../src/domain/machines/call.ts';
@@ -1655,6 +1656,53 @@ describe('standing.release_list', () => {
     expect(await agent.refused('standing.release_list', { product_id: other.id })).toMatchObject({
       reason: 'scope',
     });
+  });
+
+  test('includes org-wide standings (product_id null) when filtering by product_id', async () => {
+    const scopedProduct = await buildProduct(app.build, { org_id });
+    const orgWide = await stored({
+      product_id: null,
+      state: 'active',
+      given_at: app.build.at(),
+      given_by: people.dana.membershipId,
+      starts_at: app.build.at(),
+      examples: json([1, 2, 3].map(() => ({ draft_version_id: missing, checks: [] }))) as never,
+    });
+    const listed = await app.as.member.ok('standing.list', {
+      product_id: scopedProduct.id,
+      states: ['active'],
+    });
+    expect(listed.items.map(({ id }) => id)).toContain(orgWide.id);
+    expect(listed.counts.active).toBeGreaterThanOrEqual(1);
+  });
+
+  test('records a left entry in standing.get history when its notice is snoozed', async () => {
+    const row = await stored({
+      state: 'active',
+      given_at: app.build.at(),
+      given_by: people.dana.membershipId,
+      starts_at: app.build.at(),
+      examples: json([1, 2, 3].map(() => ({ draft_version_id: missing, checks: [] }))) as never,
+    });
+    const until = app.build.at(2 * day);
+    await buildNotification(app.build, {
+      org_id,
+      event: 'standing.ending_soon',
+      record_kind: 'standing_approval',
+      record_id: row.id,
+      urgency: 'needs_you',
+      state: 'snoozed',
+      snoozed_until: until,
+      snoozed_by: people.dana.membershipId,
+    });
+    const detail = await get(row.id);
+    expect(detail.history).toContainEqual(
+      expect.objectContaining({
+        what: 'left',
+        by: expect.objectContaining({ id: people.dana.membershipId }),
+        reason: until.toISOString(),
+      }),
+    );
   });
 
   test('keeps an agent to its product', async () => {

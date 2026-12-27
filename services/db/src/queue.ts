@@ -45,6 +45,24 @@ end
 $body$`,
   },
   {
+    signature: 'app.queue_wake(text, text)',
+    roles: ['superseo_api', 'superseo_admin', 'superseo_system'],
+    // Moves a waiting retry of the same key to now, keeping its attempt count, for an on-demand request.
+    body: `(kind text, key text) returns void
+language sql security definer set search_path = pg_catalog, pg_temp as $body$
+  select graphile_worker.reschedule_jobs(
+    array(
+      select j.id from graphile_worker._private_jobs j
+      join graphile_worker._private_tasks t on t.id = j.task_id
+      where j.key = queue_wake.key and t.identifier = queue_wake.kind
+        and j.locked_at is null and j.attempts > 0 and j.attempts < j.max_attempts
+        and j.run_at > app.now()
+    ),
+    run_at => app.now()
+  );
+$body$`,
+  },
+  {
     signature: 'app.queue_rows()',
     roles: ['superseo_admin'],
     body: `() returns table (id bigint, kind text, org_id uuid, queue text, state text, attempts integer,

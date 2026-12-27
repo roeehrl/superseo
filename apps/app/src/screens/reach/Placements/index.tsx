@@ -1,9 +1,20 @@
 /** Placements: `/placements`, `/placements/[placement]`. Chapter 18a section 11.2. */
 import { windowWord } from '@superseo/i18n';
-import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, LevelPlaceholder } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Card, MainAside, PageHead, Row, Segments, Select, Stack, useAnchorRegistry } from '@superseo/ui';
+import {
+  Button,
+  Card,
+  MainAside,
+  Note,
+  PageHead,
+  Row,
+  Segments,
+  Select,
+  Stack,
+  useAnchorRegistry,
+} from '@superseo/ui';
 import { PlacementDrawer } from './parts/detail.tsx';
 import { HowWeKnowCard, RecordByHandCard } from './parts/hand.tsx';
 import { RouteKpis } from './parts/kpis.tsx';
@@ -11,10 +22,12 @@ import {
   askedWindow,
   type PlacementRoute,
   type PlacementState,
+  resolveWindowDates,
   routes,
   routeWords,
   states,
   stateWords,
+  type Window,
 } from './parts/shared.ts';
 import { LinksOverviewCard, PlacementsTable, StandingPlacementsCard } from './parts/table.tsx';
 
@@ -22,7 +35,7 @@ const { useReadPages, useAct, useParams } = screenHooks('Placements');
 
 function Placements() {
   const { t, locale } = useWords();
-  const { platform } = useEngine();
+  const { platform, clock } = useEngine();
   const anchors = useAnchorRegistry();
   const [params, setParams] = useParams();
   const productsRead = useProducts();
@@ -30,39 +43,46 @@ function Placements() {
 
   const chosenProduct =
     params.product === null ? null : (products.find((p) => p.key === params.product) ?? null);
+  const waitingForProducts = params.product !== null && productsRead.state === 'loading';
+  const unknownProduct = params.product !== null && productsRead.state === 'ready' && chosenProduct === null;
+  const blockReads = waitingForProducts || unknownProduct;
+
+  const windowDates = resolveWindowDates(params.window, clock.now(), platform.device.timeZone);
+  const hold = params.placement !== null;
+
   const filter = {
     ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
     ...(params.state === null ? {} : { states: [params.state] }),
     ...(params.route === null ? {} : { route: params.route }),
+    ...(windowDates === null ? {} : windowDates),
   };
 
-  const list = useReadPages(
-    'placement.list',
-    { limit: 50, ...filter },
-    { events: ['placement.*', 'approval.*', 'standing.*'] },
-  );
+  const list = useReadPages('placement.list', blockReads ? null : { limit: 50, ...filter }, {
+    events: ['placement.*', 'approval.*', 'standing.*'],
+    hold,
+  });
   const standingList = useReadPages(
     'placement.list',
-    {
-      limit: 20,
-      released: 'standing',
-      ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
-    },
-    { events: ['placement.*', 'standing.*'] },
-  );
-  const links = useReadPages(
-    'link.list',
-    { limit: 50, ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }) },
-    { events: ['placement.*'] },
+    blockReads
+      ? null
+      : {
+          limit: 20,
+          released: 'standing',
+          ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
+          ...(windowDates === null ? {} : windowDates),
+        },
+    { events: ['placement.*', 'standing.*'], hold },
   );
   const linkStats = useReadPages(
     'link.stats',
-    {
-      limit: 50,
-      window: askedWindow(params.window),
-      ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
-    },
-    { events: ['placement.*'], idOf: (row) => row.link.id },
+    blockReads
+      ? null
+      : {
+          limit: 50,
+          window: askedWindow(params.window),
+          ...(chosenProduct === null ? {} : { product_id: chosenProduct.id }),
+        },
+    { events: ['placement.*'], idOf: (row) => row.link.id, hold },
   );
 
   const exportCsv = useAct('placement.export', {
@@ -99,6 +119,13 @@ function Placements() {
   });
 
   const hasFilters = params.product !== null || params.state !== null || params.route !== null;
+  const isNamedWindow = params.window === '28d' || params.window === 'prev' || params.window === '6w';
+  const windowOptions = [
+    { value: '28d', label: windowWord(locale, '28d') },
+    { value: 'prev', label: windowWord(locale, 'prev') },
+    { value: '6w', label: windowWord(locale, '6w') },
+    ...(isNamedWindow ? [] : [{ value: params.window, label: params.window }]),
+  ];
 
   return (
     <Stack gap={24}>
@@ -139,6 +166,21 @@ function Placements() {
       />
       {summary === null ? null : <RouteKpis summary={summary} />}
 
+      {unknownProduct && params.product !== null ? (
+        <Note
+          state="watch"
+          actions={
+            <Button
+              label={t('placements.table.clear_filters')}
+              size="small"
+              onPress={() => setParams({ product: null })}
+            />
+          }
+        >
+          {t('placements.table.product_unknown', { product: params.product })}
+        </Note>
+      ) : null}
+
       <Card level={2} title={t('placements.table.title')} body="flush">
         <Stack gap={12}>
           <Row wrap gap={12}>
@@ -173,15 +215,24 @@ function Placements() {
             <Select
               label={t('placements.table.filter.window')}
               value={params.window}
-              onChange={(next) => setParams({ window: next })}
-              options={[
-                { value: '28d', label: windowWord(locale, '28d') },
-                { value: 'prev', label: windowWord(locale, 'prev') },
-                { value: '6w', label: windowWord(locale, '6w') },
-              ]}
+              onChange={(next) => setParams({ window: next as Window })}
+              options={windowOptions}
               closeLabel={t('placements.detail.close')}
             />
           </Row>
+          {list.placeholder.map((hidden) => (
+            <LevelPlaceholder key={hidden.subject} hidden={hidden} />
+          ))}
+          {list.waiting > 0 ? (
+            <Row>
+              <Button
+                label={t('placements.table.new_waiting', { count: list.waiting })}
+                size="small"
+                kind="sea"
+                onPress={list.showWaiting}
+              />
+            </Row>
+          ) : null}
           <PlacementsTable
             list={list}
             selectedId={params.placement}
@@ -193,7 +244,7 @@ function Placements() {
       </Card>
 
       <StandingPlacementsCard list={standingList} onSelect={(id) => setParams({ placement: id })} />
-      <LinksOverviewCard links={links} stats={linkStats} />
+      <LinksOverviewCard stats={linkStats} />
 
       <MainAside width="wide" aside={<HowWeKnowCard />}>
         <RecordByHandCard />

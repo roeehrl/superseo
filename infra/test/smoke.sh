@@ -41,7 +41,19 @@ fi
 status() { # <address> [<more for curl> ...]
   curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$@" || true
 }
-app="$(setting APP_ORIGIN .env)" api="$(setting API_ORIGIN .env)"
+base_domain="$(setting BASE_DOMAIN .env)"
+origin_of() { # <NAME> <subdomain-prefix-or-empty>
+  local value
+  value="$(setting "$1" .env)"
+  if [ -n "$value" ]; then
+    printf '%s\n' "$value"
+  elif [ -n "$base_domain" ]; then
+    printf 'https://%s%s\n' "$2" "$base_domain"
+  else
+    fail "Set BASE_DOMAIN (or $1) in infra/.env"
+  fi
+}
+app="$(origin_of APP_ORIGIN '')" api="$(origin_of API_ORIGIN 'api.')"
 page="$(curl --silent --show-error --fail --max-time 15 ${curl_ca[@]+"${curl_ca[@]}"} "$app/sign-in" 2>&1 || true)"
 if grep -qi '<!doctype html' <<<"$page"; then yes "The app: $app/sign-in loads"; else no "The app: $app/sign-in does not load: $(head -c 200 <<<"$page")"; fi
 
@@ -64,7 +76,7 @@ fi
 address="$(setting PUBLIC_ADDRESS .env)"
 port="$(sed -nE 's#^https://[^/:]+:([0-9]+)$#\1#p' <<<"$app")"
 open=''
-for origin in "$(setting ADMIN_ORIGIN .env)" "$(setting ADMIN_API_ORIGIN .env)"; do
+for origin in "$(origin_of ADMIN_ORIGIN 'admin.')" "$(origin_of ADMIN_API_ORIGIN 'admin-api.')"; do
   host="$(sed -E 's#^https://([^/:]+).*#\1#' <<<"$origin")"
   [ "$(status "https://$host:${port:-443}/" --insecure --noproxy '*' --resolve "$host:${port:-443}:$address")" = 000 ] || open+=" $host"
 done

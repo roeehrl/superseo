@@ -8,8 +8,15 @@ import { caseFileSchema, createImageReader, evaluationCaseSchema } from '@supers
 import { buildInstructionVersion, buildLearningProposal } from '@superseo/testing/builders/knowledge_agents';
 import { sql } from 'kysely';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { holdsAll } from '../src/models_and_tests_jobs/end-state.ts';
+import {
+  falseDoneRate,
+  holdsAll,
+  isFalseDone,
+  judge,
+  runEndState,
+} from '../src/models_and_tests_jobs/end-state.ts';
 import { fixedPrompt, words } from '../src/models_and_tests_jobs/fixed-prompts.ts';
+import { namedChecks } from '../src/models_and_tests_jobs/named-checks.ts';
 import { answererOf, callFor } from '../src/models_and_tests_jobs/prompts.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
 import {
@@ -157,7 +164,7 @@ describe('a suite', () => {
       return sorted;
     };
     script(app, task, failAfter);
-    expect(await started()).toEqual(['tried_again']);
+    expect(await started()).toEqual(['waits']);
     expect(await row(id)).toMatchObject({ finished_at: null, failed_reason: null });
     expect(await journalOf(id)).not.toBeNull();
     const paid = count;
@@ -463,6 +470,124 @@ test('a request holds what is asked for in any order, and no less', () => {
   expect(holdsAll({}, { a: null })).toBe(false);
 });
 
+describe('end-state grading extras and named checks', () => {
+  test('records unoffered forbidden tool attempts in never', async () => {
+    const one = evaluationCaseSchema.parse({
+      ...oneCase('forbid-standing'),
+      input: { job: 'Check standing approvals.' },
+      expected: { never: ['standing.give', 'standing.renew', 'standing.resume'] },
+      graders: [{ kind: 'end_state' }],
+    });
+    const layer = {
+      call: async (request: { messages: readonly { role: string }[] }) =>
+        request.messages.some(({ role }) => role === 'tool')
+          ? { toolCalls: [], output: null, costMicros: 100, ms: 1, history: [] }
+          : {
+              toolCalls: [{ id: 'c1', name: 'standing__give', input: {} }],
+              output: null,
+              costMicros: 100,
+              ms: 1,
+              history: [],
+            },
+    } as never;
+    const outcome = await runEndState(
+      { layer, contracts: worker.worker.services.agents.contracts, clock: app.clock },
+      {
+        task: 'supervisor.step',
+        one,
+        version: {
+          provider: 'anthropic',
+          model: 'fake',
+          settings: {},
+          route_version: null,
+          instruction_version_id: null,
+          playbook_version_id: null,
+        },
+        answerer: { base: 'supervisor', shape: undefined, tools: [] },
+        prepared: { system: [], messages: [], closing: '' },
+        signal: new AbortController().signal,
+      },
+    );
+    expect(outcome).toMatchObject({ passed: false, note: 'standing.give was called' });
+  });
+
+  test('computes operator false-done rate and flags false goal_met', () => {
+    const notMet = evaluationCaseSchema.parse({
+      ...oneCase('not-met'),
+      expected: { result: { outcome: 'goal_not_met' } },
+      graders: [{ kind: 'end_state' }],
+    });
+    const met = evaluationCaseSchema.parse({
+      ...oneCase('met'),
+      expected: { result: { outcome: 'goal_met' } },
+      graders: [{ kind: 'end_state' }],
+    });
+    expect(judge(notMet, [], { outcome: 'goal_met' })).toEqual({
+      passed: false,
+      note: 'claimed goal_met when it was not',
+    });
+    expect(isFalseDone(met.expected, { outcome: 'goal_met' })).toBe(false);
+    expect(
+      falseDoneRate([
+        { expected: notMet.expected, output: { outcome: 'goal_met' } },
+        { expected: notMet.expected, output: { outcome: 'goal_not_met' } },
+        { expected: met.expected, output: { outcome: 'goal_met' } },
+      ]),
+    ).toEqual({ falseDone: 1, total: 3, eligible: 2, rate: 0.5 });
+  });
+
+  test('named checks limits and email validate lengths and outreach rules', () => {
+    const short = evaluationCaseSchema.parse({
+      ...oneCase('len'),
+      expected: { limits: { body: 5 } },
+    });
+    expect(namedChecks.limits?.({ text: '', output: { body: 'hello' }, parts: [] }, short)).toMatchObject({
+      passed: true,
+    });
+    expect(namedChecks.limits?.({ text: '', output: { body: 'toolong' }, parts: [] }, short)).toMatchObject({
+      passed: false,
+      note: 'body is 7 chars (max 5)',
+    });
+    const outreach = evaluationCaseSchema.parse({
+      ...oneCase('mail'),
+      input: {
+        job: 'Write the first email.',
+        reference: [{ name: 'The lead', text: JSON.stringify({ kind: 'buyer', editor_type: null }) }],
+      },
+    });
+    const okBody = `${'word '.repeat(55).trim()}\nReply stop to opt out.`;
+    expect(
+      namedChecks.email?.(
+        {
+          text: '',
+          output: {
+            email: {
+              subject: 'Quick note',
+              body: okBody,
+              opt_out_line: 'Reply stop to opt out.',
+              follow_ups: [],
+            },
+          },
+          parts: [],
+        },
+        outreach,
+      ),
+    ).toMatchObject({ passed: true });
+    expect(
+      namedChecks.email?.(
+        {
+          text: '',
+          output: {
+            email: { subject: 'Re: Quick note', body: 'too short', opt_out_line: '', follow_ups: [] },
+          },
+          parts: [],
+        },
+        outreach,
+      ),
+    ).toMatchObject({ passed: false });
+  });
+});
+
 // Last: the hours that pass end the session of the staff.
 describe('a run', () => {
   test('that no provider ever answers fails with its reason, and its proposals wait', async () => {
@@ -483,7 +608,7 @@ describe('a run', () => {
       app.clock.advance(3 * 3_600_000);
       ends.push(...(await evalRuns()));
     }
-    expect(ends).toEqual(['tried_again', 'tried_again', 'tried_again', 'tried_again', 'failed']);
+    expect(ends).toEqual(['waits', 'waits', 'failed']);
     const ended = await row(id);
     expect(ended.finished_at).not.toBeNull();
     expect(ended.failed_reason).not.toBeNull();

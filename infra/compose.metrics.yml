@@ -89,7 +89,7 @@ services:
     user: '472:0'
     networks: [data, edge]
     environment:
-      GF_SERVER_ROOT_URL: ${DASHBOARDS_ORIGIN:?}
+      GF_SERVER_ROOT_URL: ${DASHBOARDS_ORIGIN:-${ADMIN_ORIGIN:-https://admin.${BASE_DOMAIN:?}}:3000}
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana_password
       GF_SECURITY_COOKIE_SECURE: 'true'
       GF_SECURITY_COOKIE_SAMESITE: strict

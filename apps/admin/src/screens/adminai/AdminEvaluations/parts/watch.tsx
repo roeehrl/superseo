@@ -43,7 +43,7 @@ function WatchRow({ item }: { item: WatchItem }) {
             size="small"
             label={t('adminEvaluations.watch.rollback', { task: item.task })}
             anchor={`watch-rollback-${item.task}`}
-            reason={reason.trim().length > 0 ? undefined : t('adminEvaluations.bars.invalid')}
+            reason={reason.trim().length > 0 ? undefined : t('adminEvaluations.watch.need_reason')}
             done={t('adminEvaluations.watch.rollback_done', {
               task: item.task,
               version: item.rolls_back_to,

@@ -44,6 +44,25 @@ export const starterWords = {
   coding_agent: 'runs.table.started_from.coding_agent',
 } as const satisfies Record<RunStarter, string>;
 
+export const validStarters = ['supervisor', 'page', 'coding_agent'] as const satisfies readonly RunStarter[];
+
+export const agentTypeWords = {
+  orchestrator: 'runs.agent_type.orchestrator',
+  supervisor: 'runs.agent_type.supervisor',
+  learner: 'runs.agent_type.learner',
+  researcher: 'runs.agent_type.researcher',
+  auditor: 'runs.agent_type.auditor',
+  planner: 'runs.agent_type.planner',
+  listener: 'runs.agent_type.listener',
+  drafter: 'runs.agent_type.drafter',
+  reviewer: 'runs.agent_type.reviewer',
+  outreach: 'runs.agent_type.outreach',
+  sorter: 'runs.agent_type.sorter',
+  analyst: 'runs.agent_type.analyst',
+  operator: 'runs.agent_type.operator',
+  custom: 'runs.agent_type.custom',
+} as const satisfies Record<RunRow['agent_type'], string>;
+
 export const markWords = {
   approval: 'runs.activity.mark.approval',
   handoff: 'runs.activity.mark.handoff',

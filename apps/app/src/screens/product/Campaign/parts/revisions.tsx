@@ -9,13 +9,18 @@ import { type CampaignFull, type DecisionItem, type RevisionItem, refresh } from
 
 const { useReadPages, useAct, useForm, useGo } = screenHooks('Campaign');
 
-const confidenceWords = {
-  fact: 'campaign.rev.confidence.fact',
-  measured: 'campaign.rev.confidence.measured',
-  likely: 'campaign.rev.confidence.likely',
-  possible: 'campaign.rev.confidence.possible',
-  too_few_to_tell: 'campaign.rev.confidence.too_few_to_tell',
+const rungWords = {
+  fact: 'campaign.rev.rung.fact',
+  measured: 'campaign.rev.rung.holds',
+  likely: 'campaign.rev.rung.direction',
+  possible: 'campaign.rev.rung.counted',
+  too_few_to_tell: 'campaign.rev.rung.counted',
 } as const satisfies Record<RevisionItem['rests_on'][number]['confidence'], string>;
+
+const rungNotes = {
+  possible: 'campaign.rev.rung_note.possible',
+  too_few_to_tell: 'campaign.rev.rung_note.too_few_to_tell',
+} as const satisfies Partial<Record<RevisionItem['rests_on'][number]['confidence'], string>>;
 
 function RejectModal({
   revision,
@@ -179,7 +184,16 @@ export function RevisionsCard({
                                 {evidence.sentence}
                               </Text>
                               <Row wrap gap={6}>
-                                <Tag look="shallows">{t(confidenceWords[evidence.confidence])}</Tag>
+                                <Tag look="shallows">{t(rungWords[evidence.confidence])}</Tag>
+                                {evidence.confidence === 'possible' ? (
+                                  <Text size="tiny" tone="dim">
+                                    {t(rungNotes.possible)}
+                                  </Text>
+                                ) : evidence.confidence === 'too_few_to_tell' ? (
+                                  <Text size="tiny" tone="dim">
+                                    {t(rungNotes.too_few_to_tell)}
+                                  </Text>
+                                ) : null}
                                 <Text size="tiny" tone="faint">
                                   {[
                                     ...(evidence.sources.length === 0
@@ -257,6 +271,20 @@ export function RevisionsCard({
             </List>
           )}
         </ListReading>
+        {list.hasMore ? (
+          <Row wrap gap={12} pad={12} align="center">
+            <Text size="small" tone="dim">
+              {t('campaign.rev.showing', { count: list.items.length })}
+            </Text>
+            <Button
+              label={t('campaign.rev.show_more')}
+              size="small"
+              busy={list.isReadingMore}
+              onPress={list.more}
+              anchor="revisions-show-more"
+            />
+          </Row>
+        ) : null}
       </Stack>
       {rejecting === null ? null : (
         <RejectModal

@@ -163,6 +163,25 @@ describe('an invitation', () => {
     expect((await invited.post('/auth/invitation/accept', { token: second })).status).toBe(200);
   });
 
+  test('retries keep the same token and idempotency key when tokenSecret is set', async () => {
+    const owner = await as(people.dana.email);
+    const made = await invite(owner, `${randomUUID()}@people.example`);
+    const parts = {
+      database: world.app.database.api,
+      mailer: world.mail.mailer,
+      clock: world.app.clock,
+      appOrigin: 'https://app.superseo.example',
+      adminOrigin: 'https://admin.superseo.example',
+      tokenSecret: 'test-session-secret-for-invitations',
+    };
+    expect(await sendInvitation(parts, { orgId: codonic.id, invitationId: made.data.id })).toBe(true);
+    const first = world.mail.sent.at(-1);
+    expect(await sendInvitation(parts, { orgId: codonic.id, invitationId: made.data.id })).toBe(true);
+    const second = world.mail.sent.at(-1);
+    expect(world.mail.linkIn(second)).toBe(world.mail.linkIn(first));
+    expect(second?.key).toBe(first?.key);
+  });
+
   test('withdrawn does nothing more, and its mail does not leave', async () => {
     const owner = await as(people.dana.email);
     const made = await invite(owner, `${randomUUID()}@people.example`);

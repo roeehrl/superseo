@@ -79,7 +79,9 @@ async function countStandings(ctx: ReadContext, productId: string | null) {
     .selectFrom('standing_approvals')
     .select(({ fn }) => ['state', fn.countAll<string>().as('count')])
     .where('org_id', '=', ctx.orgId)
-    .$if(productId !== null, (query) => query.where('product_id', '=', productId))
+    .$if(productId !== null, (query) =>
+      query.where((eb) => eb.or([eb('product_id', '=', productId), eb('product_id', 'is', null)])),
+    )
     .groupBy('state')
     .execute();
   for (const { state, count } of rows) counts[state as keyof typeof counts] = Number(count);
@@ -150,7 +152,9 @@ export async function listStandings(
   const productId = input.product_id ?? ctx.productId;
   const { states, kinds } = input;
   let query = selectStandings(ctx.trx, ctx.orgId);
-  if (productId !== null) query = query.where('product_id', '=', productId);
+  if (productId !== null) {
+    query = query.where((eb) => eb.or([eb('product_id', '=', productId), eb('product_id', 'is', null)]));
+  }
   if (states !== undefined) query = query.where('state', 'in', states);
   if (kinds !== undefined) query = query.where('kind', 'in', kinds);
   for (const key of ['venue_id', 'account_id', 'mailbox_id'] as const) {

@@ -124,14 +124,11 @@ export const shell = {
   'shell.nav.crumbs': 'Where you are',
   'shell.nav.phone': 'Tabs',
   'shell.nav.skip': 'Go to the content',
-  'shell.nav.menu_open': 'Open the menu',
-  'shell.nav.aside': 'Beside the page',
   'shell.nav.related': 'Pages of {screen}',
   'shell.nav.steps': 'Steps of setting a product up',
 
   // The organization
   'shell.organization.switch': 'Change the organization',
-  'shell.organization.now': 'You are in {organization} now.',
   'shell.organization.ends_showing': 'A coding agent that shows its work in this tab stops doing so.',
   'shell.admin.tag': 'ADMIN',
   'shell.admin.platform': 'Platform',
@@ -152,20 +149,25 @@ export const shell = {
   'shell.top.agents_idle': 'Agents idle',
   'shell.top.agents_paused': 'Agents paused',
   'shell.top.budget_spent': 'Budget spent',
-  'shell.top.not_live': 'Not live, last read {time}',
-  'shell.top.live_again': 'Live again',
 
   // A pause, on a line under the top bar
   'shell.pause.agents': '{who} paused all agents, {when}. Records keep their state.',
   'shell.pause.outbound':
     '{who} paused all outbound work, {when}. Nothing leaves, what standing approvals cover included.',
   'shell.pause.product': '{who} paused {product}, {when}.',
-  'shell.pause.by_platform': 'The platform’s operator',
   'shell.pause.platform': 'The platform stopped this, {when}: {what}',
   /** A stop of the platform's configuration has no beginning. */
   'shell.pause.platform_always': 'The platform holds this: {what}',
   'shell.pause.open': 'Open Control',
   'shell.pause.open_status': 'Open Status',
+
+  // An active stop switch, on a line under the top bar in the admin app (18b section 5.1)
+  'shell.kill.active': '{name} is on ({who}, {when}).',
+  'shell.kill.active_plain': '{name} is on.',
+  'shell.kill.org': '{name} is on for {org} ({who}, {when}).',
+  'shell.kill.org_plain': '{name} is on for {org}.',
+  'shell.kill.hard': '{name} is set in the server environment.',
+  'shell.kill.open': 'Open Operations',
 
   // The bell
   'shell.bell.none': 'Notifications',
@@ -219,17 +221,12 @@ export const shell = {
   'shell.person.session_end': 'Sign it out',
   'shell.person.sign_out': 'Sign out',
   'shell.person.still_in': 'You may still be signed in here.',
-  'shell.person.signed_out': 'You are signed out.',
 
   // The session ended while the page was open
-  'shell.ended.session': 'Your session ended. Sign in to go on.',
-  'shell.ended.member': 'You are no longer in {organization}.',
 
   // The agent bar
   'shell.agent.showing': 'is showing you {what}',
   'shell.agent.administering': 'is administering, and showing you {what}',
-  'shell.agent.linked': 'is connected to this tab',
-  'shell.agent.linked_admin': 'is administering, and connected to this tab',
   'shell.agent.stopped': 'may not show you anything here until you press Resume. Its work goes on.',
   'shell.agent.stop': 'Stop showing',
   'shell.agent.resume': 'Resume',
@@ -347,6 +344,20 @@ export const shell = {
   'palette.optional': 'optional',
   'palette.remove': 'Remove {what}',
   'palette.add': 'Add {what}',
+  'palette.list_exact': {
+    one: 'Needs exactly {count} item.',
+    other: 'Needs exactly {count} items.',
+  },
+  'palette.list_min': {
+    one: 'Needs at least {count} item.',
+    other: 'Needs at least {count} items.',
+  },
+  'palette.list_max': {
+    one: 'Up to {count} item.',
+    other: 'Up to {count} items.',
+  },
+  'palette.list_between': 'Between {min} and {max} items.',
+  'palette.pick_product': 'Pick a product first.',
   'palette.pair_name': 'Name',
   'palette.which': 'Which {what}',
   'palette.choose': 'Choose one',
@@ -438,6 +449,8 @@ export const shell = {
   'call.steps.caller': 'Find who calls',
   'call.steps.session': 'See the rows of this organization only',
   'call.steps.role': 'Check the role, and for an agent the level',
+  'call.steps.autonomy': 'Apply the autonomy table and any breakpoint for an agent',
+  'call.steps.release': 'Apply the release step: confirm, wait for a person’s yes, or run',
   'call.steps.handler': 'Do what the line says',
   'call.steps.filter': 'Leave out what the organization’s level hides',
   'call.steps.audit': 'Write the record',
@@ -503,9 +516,5 @@ export const shell = {
   'phone_tab.approvals': 'Approvals',
   'phone_tab.inbox': 'Inbox',
   'phone_tab.status': 'Status',
-  'shell.phone.on_computer': 'This is done on a computer.',
-  'shell.phone.no_chart': 'On a phone, this chart is told in words.',
   'shell.phone.back': 'Back',
-  'shell.push.stop': 'Something stopped',
-  'shell.push.needs_you': 'A yes is asked',
 } as const satisfies Record<string, Message>;

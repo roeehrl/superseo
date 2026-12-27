@@ -1,5 +1,7 @@
 /** Read-only SQL query console, reporting tables, saved queries, history, and call preview. Chapter 18b section 3.5. */
-import { ActAnswer, ActButton, ListReading, Reading } from '@superseo/screens/answer';
+import type { ObservabilityLevel, ObservabilitySubject } from '@superseo/api-contract/manifest/guardrails';
+import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
+import type { Read } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
@@ -23,6 +25,24 @@ const { useRead, useReadPages, useAct } = screenHooks('Data');
 
 type QueryResult = DataOf<'main', 'org.query_run'>;
 
+const obsLevelWords = {
+  outcomes: 'data.query.tables.level.outcomes',
+  summaries: 'data.query.tables.level.summaries',
+  read: 'data.query.tables.level.read',
+  full: 'data.query.tables.level.full',
+} as const satisfies Record<ObservabilityLevel, string>;
+
+const obsSubjectWords = {
+  safety_layers: 'data.query.tables.subject.safety_layers',
+  run_trace: 'data.query.tables.subject.run_trace',
+  base_instructions: 'data.query.tables.subject.base_instructions',
+  playbooks: 'data.query.tables.subject.playbooks',
+  shared_knowledge: 'data.query.tables.subject.shared_knowledge',
+  platform_learning: 'data.query.tables.subject.platform_learning',
+  evaluations: 'data.query.tables.subject.evaluations',
+  model_routes: 'data.query.tables.subject.model_routes',
+} as const satisfies Record<ObservabilitySubject, string>;
+
 const cellText = (value: unknown): string => {
   if (value === null || value === undefined) return 'null';
   if (typeof value === 'string') return value;
@@ -31,7 +51,10 @@ const cellText = (value: unknown): string => {
 };
 
 const toCsv = (columns: readonly string[], rows: readonly (readonly unknown[])[]): string => {
-  const csvCell = (raw: string) => (/[",\n\r]/.test(raw) ? `"${raw.replaceAll('"', '""')}"` : raw);
+  const csvCell = (raw: string) => {
+    const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+    return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+  };
   const header = columns.map(csvCell).join(',');
   const body = rows.map((row) => row.map((cell) => csvCell(cellText(cell))).join(','));
   return [header, ...body].join('\n');
@@ -48,14 +71,18 @@ export function QuerySection() {
   const [editingQueryId, setEditingQueryId] = useState<string | undefined>(undefined);
   const [showCall, setShowCall] = useState(false);
   const [lastResult, setLastResult] = useState<QueryResult | null>(null);
+  const [lastRunSql, setLastRunSql] = useState<string | null>(null);
 
-  useHold('dirty', sql.trim() !== '' && lastResult === null);
+  useHold('dirty', sql.trim() !== '' && sql.trim() !== lastRunSql);
 
-  const meta = useReadPages('org.query_list', { limit: 20 }, { events: [] });
+  const meta = useReadPages('org.query_list', { limit: 20 }, { events: ['org.*'] });
   const opMeta = useRead('mcp.operation_get', showCall ? { name: 'org.query_run' } : null, { events: [] });
   const runAct = useAct('org.query_run', {
     refresh: ['org.query_list'],
-    onDone: (data) => setLastResult(data),
+    onDone: (data, input) => {
+      setLastResult(data);
+      setLastRunSql(input.sql.trim());
+    },
   });
   const saveAct = useAct('org.query_save', {
     refresh: ['org.query_list'],
@@ -68,16 +95,25 @@ export function QuerySection() {
     refresh: ['org.query_list'],
   });
 
-  const tables = meta.beside?.tables ?? [];
-  const saved = meta.beside?.saved ?? [];
-  const filteredTables = tables.filter((table) =>
-    table.name.toLowerCase().includes(tableFilter.trim().toLowerCase()),
-  );
-
-  const runSql = () => {
-    if (sql.trim() === '') return;
-    void runAct.act({ sql: sql.trim() });
+  const commonRead = {
+    readAt: meta.readAt,
+    placeholder: meta.placeholder,
+    outside: meta.outside,
+    part: meta.part,
+    isKept: meta.isKept,
+    notRefreshed: meta.notRefreshed,
+    retry: meta.retry,
   };
+  const metaRead: Read<typeof meta.beside> =
+    meta.state === 'ready'
+      ? { ...commonRead, state: 'ready', data: meta.beside, refusal: null, fault: null }
+      : meta.state === 'refused' && meta.refusal !== null
+        ? { ...commonRead, state: 'refused', data: null, refusal: meta.refusal, fault: null }
+        : meta.state === 'failed' && meta.fault !== null
+          ? { ...commonRead, state: 'failed', data: null, refusal: null, fault: meta.fault }
+          : { ...commonRead, state: 'loading', data: null, refusal: null, fault: null };
+
+  const saved = meta.beside?.saved ?? [];
 
   return (
     <Card
@@ -104,16 +140,13 @@ export function QuerySection() {
                   anchor="query-table-search"
                 />
               </Field>
-              <ListReading
-                read={meta}
-                empty={
-                  <Text size="small" tone="dim">
-                    {t('data.query.tables.empty')}
-                  </Text>
-                }
-              >
-                {() =>
-                  filteredTables.length === 0 ? (
+              <Reading read={metaRead}>
+                {(beside) => {
+                  const tables = beside?.tables ?? [];
+                  const filteredTables = tables.filter((table) =>
+                    table.name.toLowerCase().includes(tableFilter.trim().toLowerCase()),
+                  );
+                  return filteredTables.length === 0 ? (
                     <Text size="small" tone="dim">
                       {t('data.query.tables.empty')}
                     </Text>
@@ -149,8 +182,8 @@ export function QuerySection() {
                                       {column.hidden === null
                                         ? column.type
                                         : t('data.query.tables.hidden', {
-                                            subject: column.hidden.subject,
-                                            level: column.hidden.level_needed,
+                                            subject: t(obsSubjectWords[column.hidden.subject]),
+                                            level: t(obsLevelWords[column.hidden.level_needed]),
                                           })}
                                     </Text>
                                   </Row>
@@ -161,9 +194,9 @@ export function QuerySection() {
                         );
                       })}
                     </Stack>
-                  )
-                }
-              </ListReading>
+                  );
+                }}
+              </Reading>
             </Stack>
 
             <Stack gap={8}>
@@ -227,21 +260,35 @@ export function QuerySection() {
                   {t('data.query.history.empty')}
                 </Text>
               ) : (
-                meta.items.slice(0, 6).map((item) => (
-                  <Row key={item.id} justify="spread" gap={8} anchor={`history-query-${item.id}`}>
-                    <Button
-                      label={item.sql.slice(0, 48)}
-                      size="small"
-                      kind="ghost"
-                      onPress={() => setSql(item.sql)}
-                    />
-                    <Text size="tiny" face="mono" tone={item.row_count === null ? 'foul' : 'faint'}>
-                      {item.row_count === null
-                        ? t('data.query.history.failed')
-                        : format.number(item.row_count)}
-                    </Text>
-                  </Row>
-                ))
+                <Stack gap={4}>
+                  {meta.items.map((item) => (
+                    <Row key={item.id} justify="spread" gap={8} anchor={`history-query-${item.id}`}>
+                      <Button
+                        label={item.sql.length > 48 ? `${item.sql.slice(0, 48)}…` : item.sql}
+                        size="small"
+                        kind="ghost"
+                        onPress={() => setSql(item.sql)}
+                      />
+                      <Text size="tiny" face="mono" tone={item.row_count === null ? 'foul' : 'faint'}>
+                        {item.row_count === null
+                          ? t('data.query.history.failed')
+                          : t('data.query.history.rows', { count: item.row_count })}
+                      </Text>
+                    </Row>
+                  ))}
+                  {meta.hasMore ? (
+                    <Row>
+                      <Button
+                        label={t('data.query.history.show_more')}
+                        size="small"
+                        kind="ghost"
+                        anchor="query-history-more"
+                        busy={meta.isReadingMore}
+                        onPress={meta.more}
+                      />
+                    </Row>
+                  ) : null}
+                </Stack>
               )}
             </Stack>
           </Stack>
@@ -395,17 +442,12 @@ export function QuerySection() {
               )}
             </Stack>
           )}
-          {/* Expose at least one result-row anchor in the table header when a query has not run yet. */}
           {lastResult === null ? (
-            <Button
-              label={t('data.query.run')}
-              size="small"
-              kind="ghost"
-              anchor="result-row-0"
-              disabled={sql.trim() === ''}
-              call={{ operation: 'org.query_run', input: { sql: sql.trim() } }}
-              onPress={runSql}
-            />
+            <Stack anchor="result-row-0">
+              <Text size="small" tone="dim">
+                {t('data.query.result.not_run_yet')}
+              </Text>
+            </Stack>
           ) : null}
         </Stack>
       </MainAside>

@@ -432,6 +432,25 @@ describe('keepCustomer', () => {
     expect(events.at(-1)?.name).toBe('billing.portal_open');
   });
 
+  it('schedules billing.period_end from subscription.access_until when top-level access_until is null', async () => {
+    clearJobs();
+    await inOrg(orgId, (call) =>
+      keepCustomer(
+        call,
+        stateOf({
+          version: 1,
+          access_until: null,
+          subscription: { ...baseSub, access_until: futureAccess },
+        }),
+        'read',
+        moreOf({ of_version: 1 }),
+      ),
+    );
+    expect(jobsOf('billing.period_end')).toMatchObject([
+      { payload: { org_id: orgId }, run_at: new Date(futureAccess) },
+    ]);
+  });
+
   it('clears billing_change when the matching pay, end, or resume is reflected', async () => {
     const payChange = billingChangeSchema.parse({
       approval_id: approvalId,

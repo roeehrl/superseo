@@ -2,17 +2,18 @@
 import { ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Chip, Empty, Link, Table, Text } from '@superseo/ui';
-import { requestStateWords } from './records.ts';
+import { Button, Card, Chip, Col, Empty, Link, Note, Table, Text } from '@superseo/ui';
+import { isUuid, requestStateWords } from './records.ts';
 
 const { useReadPages, useGo } = screenHooks('AdminRecords');
 
 export function RequestsPart({ org }: { org: string | null }) {
   const { t, format } = useWords();
   const go = useGo();
+  const validOrg = isUuid(org) ? org : undefined;
   const list = useReadPages(
     'approval.list',
-    { limit: 25, ...(org === null ? {} : { org_id: org }) },
+    { limit: 25, ...(validOrg === undefined ? {} : { org_id: validOrg }) },
     { events: [] },
   );
 
@@ -97,8 +98,10 @@ export function RequestsPart({ org }: { org: string | null }) {
 
 export function ViewAsPart({
   list,
+  isAdmin,
 }: {
   list: ReadPages<import('@superseo/screens/define').DataOf<'admin', 'support.view_as_list'>>;
+  isAdmin: boolean;
 }) {
   const { t, format } = useWords();
   const go = useGo();
@@ -119,84 +122,94 @@ export function ViewAsPart({
         )
       }
     >
-      <ListReading read={list} empty={<Empty icon="eye">{t('adminRecords.viewas.empty')}</Empty>}>
-        {(items) => (
-          <Table
-            label={t('adminRecords.viewas.title')}
-            rows={items}
-            keyOf={({ id }) => id}
-            anchorOf={({ id }) => `row-${id}`}
-            minWidth={760}
-            columns={[
-              {
-                key: 'started',
-                head: t('adminRecords.viewas.started'),
-                cell: ({ started_at }) => (
-                  <Text size="small" face="mono">
-                    {format.dateTime(started_at)}
-                  </Text>
-                ),
-              },
-              {
-                key: 'org',
-                head: t('adminRecords.viewas.org'),
-                text: ({ organization }) => organization.name,
-                cell: ({ organization }) =>
-                  organization.id === null ? (
-                    <Text weight={600}>{organization.name}</Text>
-                  ) : (
-                    <Link href={go.to('AdminCustomers', { org: organization.id })}>{organization.name}</Link>
+      {!isAdmin ? (
+        <Col pad={16}>
+          <Note state="plain" title={t('adminRecords.viewas.needs_admin')} anchor="viewas-needs-admin" />
+        </Col>
+      ) : (
+        <ListReading read={list} empty={<Empty icon="eye">{t('adminRecords.viewas.empty')}</Empty>}>
+          {(items) => (
+            <Table
+              label={t('adminRecords.viewas.title')}
+              rows={items}
+              keyOf={({ id }) => id}
+              anchorOf={({ id }) => `row-${id}`}
+              minWidth={760}
+              columns={[
+                {
+                  key: 'started',
+                  head: t('adminRecords.viewas.started'),
+                  cell: ({ started_at }) => (
+                    <Text size="small" face="mono">
+                      {format.dateTime(started_at)}
+                    </Text>
                   ),
-              },
-              {
-                key: 'by',
-                head: t('adminRecords.viewas.by'),
-                cell: ({ by }) => <Text size="small">{by.name}</Text>,
-              },
-              {
-                key: 'reason',
-                head: t('adminRecords.viewas.reason'),
-                share: 1.8,
-                cell: ({ reason }) => <Text size="small">{reason}</Text>,
-              },
-              {
-                key: 'mode',
-                head: t('adminRecords.viewas.mode'),
-                cell: ({ writing }) => (
-                  <Chip state={writing === null ? 'plain' : 'watch'}>
-                    {t(
-                      writing === null ? 'adminRecords.viewas.read_only' : 'adminRecords.viewas.with_writes',
-                    )}
-                  </Chip>
-                ),
-              },
-              {
-                key: 'state',
-                head: t('adminRecords.viewas.state'),
-                cell: ({ is_open }) => (
-                  <Chip state={is_open ? 'magenta' : 'plain'}>
-                    {t(is_open ? 'adminRecords.viewas.open' : 'adminRecords.viewas.ended')}
-                  </Chip>
-                ),
-              },
-              {
-                key: 'open',
-                head: t('adminRecords.releases.view'),
-                quiet: true,
-                cell: (one) => (
-                  <Button
-                    label={t('adminRecords.releases.view')}
-                    size="small"
-                    disabled={supportWay.disabled}
-                    reason={supportWay.reason}
-                    href={go.to('AdminSupport', { session: one.id })}
-                  />
-                ),
-              },
-            ]}
-          />
-        )}
-      </ListReading>
+                },
+                {
+                  key: 'org',
+                  head: t('adminRecords.viewas.org'),
+                  text: ({ organization }) => organization.name,
+                  cell: ({ organization }) =>
+                    organization.id === null ? (
+                      <Text weight={600}>{organization.name}</Text>
+                    ) : (
+                      <Link href={go.to('AdminCustomers', { org: organization.id })}>
+                        {organization.name}
+                      </Link>
+                    ),
+                },
+                {
+                  key: 'by',
+                  head: t('adminRecords.viewas.by'),
+                  cell: ({ by }) => <Text size="small">{by.name}</Text>,
+                },
+                {
+                  key: 'reason',
+                  head: t('adminRecords.viewas.reason'),
+                  share: 1.8,
+                  cell: ({ reason }) => <Text size="small">{reason}</Text>,
+                },
+                {
+                  key: 'mode',
+                  head: t('adminRecords.viewas.mode'),
+                  cell: ({ writing }) => (
+                    <Chip state={writing === null ? 'plain' : 'watch'}>
+                      {t(
+                        writing === null
+                          ? 'adminRecords.viewas.read_only'
+                          : 'adminRecords.viewas.with_writes',
+                      )}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'state',
+                  head: t('adminRecords.viewas.state'),
+                  cell: ({ is_open }) => (
+                    <Chip state={is_open ? 'magenta' : 'plain'}>
+                      {t(is_open ? 'adminRecords.viewas.open' : 'adminRecords.viewas.ended')}
+                    </Chip>
+                  ),
+                },
+                {
+                  key: 'open',
+                  head: t('adminRecords.releases.view'),
+                  quiet: true,
+                  cell: (one) => (
+                    <Button
+                      label={t('adminRecords.releases.view')}
+                      size="small"
+                      disabled={supportWay.disabled}
+                      reason={supportWay.reason}
+                      href={go.to('AdminSupport', { session: one.id })}
+                    />
+                  ),
+                },
+              ]}
+            />
+          )}
+        </ListReading>
+      )}
     </Card>
   );
 }

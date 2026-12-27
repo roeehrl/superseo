@@ -23,6 +23,7 @@ export default defineJob({
       clock: ctx.clock,
       appOrigin: ctx.config.api.appOrigin,
       adminOrigin,
+      tokenSecret: ctx.config.api.secret('SESSION_SECRET_FILE'),
     };
     try {
       if ('invitation_id' in about) {

@@ -49,6 +49,8 @@ export const campaignSchema = z.strictObject({
   audience: audienceSchema.pick({ id: true, name: true, state: true }),
   /** The places it uses. */
   venues: z.array(placeRefSchema),
+  /** The email sequence of this campaign when it has exactly one. Null: none, or more than one. */
+  sequence_id: idSchema.nullable(),
   tasks: z.strictObject({
     total: count,
     open: count,

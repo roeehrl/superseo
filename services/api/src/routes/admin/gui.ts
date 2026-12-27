@@ -1,16 +1,18 @@
 import contracts, { adminPageResultSchema } from '@superseo/api-contract/ops/admin/gui';
-import { adminRoutes } from '../../declare.ts';
+import { adminRoutes, beforeTx } from '../../declare.ts';
 import {
+  finishIntent,
+  finishSeeView,
   listViews,
   postResult,
+  prepareIntent,
+  prepareSeeView,
   readPrefs,
   registerView,
   removeLink,
   reportView,
   savePrefs,
   screenManifest,
-  seeView,
-  sendIntent,
   setLink,
   stopShowing,
 } from '../../domain/gui/index.ts';
@@ -18,12 +20,16 @@ import {
 export default adminRoutes(contracts, {
   'gui.manifest': { run: () => screenManifest.admin },
   'gui.view_list': { run: (ctx) => listViews(ctx) },
-  'gui.view_state_get': {
+  'gui.view_state_get': beforeTx({
     // Each intent writes one audit row (18b section 4.6), and this READ sends a look.
     leaves_log: true,
-    run: (ctx, { view_id }) => seeView(ctx, view_id, adminPageResultSchema),
-  },
-  'gui.intent_send': { run: (ctx, input) => sendIntent(ctx, input, adminPageResultSchema) },
+    before: (ctx, { view_id }) => prepareSeeView(ctx, view_id, adminPageResultSchema),
+    run: (ctx, _input, pre) => finishSeeView(ctx, pre),
+  }),
+  'gui.intent_send': beforeTx({
+    before: (ctx, input) => prepareIntent(ctx, input, adminPageResultSchema),
+    run: (ctx, input, pre) => finishIntent(ctx, input, pre),
+  }),
   'gui.link_set': { run: (ctx, { view_id }) => setLink(ctx, view_id) },
   'gui.link_remove': { run: (ctx, { view_id }) => removeLink(ctx, view_id) },
   'gui.prefs_get': {

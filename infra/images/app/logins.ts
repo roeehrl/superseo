@@ -5,9 +5,9 @@
  * gets here. So a password is changed by changing the file and running `migrate`. `superseo_owner` and
  * `superseo_system` get none: nobody signs in as them.
  *
- * The worker signs in as `superseo_worker`. It works as three of the roles in turn, and it owns the queue, whose
- * schema and functions it brings up to date at each start (services/db/src/queue.ts). It is no superuser and passes
- * no policy.
+ * The worker signs in as `superseo_worker`. It works as three of the roles in turn, holds `pg_read_all_stats` so its
+ * monitoring sees open transactions of other sessions, and owns the queue, whose schema and functions it brings up to
+ * date at each start (services/db/src/queue.ts). It is no superuser and passes no policy.
  */
 import { readFileSync } from 'node:fs';
 import { databaseUrl, withClient } from '../../../services/db/src/connection.ts';
@@ -51,6 +51,7 @@ begin
 end
 $$;
 grant superseo_api, superseo_admin, superseo_system to superseo_worker;
+grant pg_read_all_stats to superseo_worker;
 grant usage, create on schema app to superseo_worker;
 
 -- What a run of migrate made in the queue belongs to whoever ran it. It is the worker's.
@@ -72,7 +73,7 @@ begin
     select format('alter routine %s owner to superseo_worker', p.oid::regprocedure)
     from pg_proc p
     where proowner <> 'superseo_worker'::regrole and (pronamespace = 'graphile_worker'::regnamespace
-      or pronamespace = 'app'::regnamespace and proname in ('queue_job', 'queue_rows', 'queue_retry', 'queue_cancel'))
+      or pronamespace = 'app'::regnamespace and proname in ('queue_job', 'queue_wake', 'queue_rows', 'queue_retry', 'queue_cancel'))
     union all
     select format('alter type %s owner to superseo_worker', t.oid::regtype)
     from pg_type t

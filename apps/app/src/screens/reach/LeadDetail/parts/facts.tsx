@@ -1,6 +1,6 @@
 /** Public facts ("Why it fits") and private Notes cards on LeadDetail. Chapter 18a section 11.4. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Outside } from '@superseo/screens/records';
 import {
   Card,
@@ -31,6 +31,7 @@ export function FactsAndNotes({
 }) {
   const { t, format } = useWords();
   const [noteText, setNoteText] = useState('');
+  useHold('dirty', noteText.trim() !== '');
 
   const removeFact = useAct('lead.fact_remove', { refresh: ['lead.get'] });
   const addNote = useAct('lead.note_add', {
@@ -58,9 +59,16 @@ export function FactsAndNotes({
             label={t('leadDetail.facts.remove')}
             done={
               removeFact.now.state === 'ok'
-                ? t('leadDetail.facts.remove_done', {
-                    held: format.number(removeFact.now.data.messages_held),
-                  })
+                ? removeFact.now.data.sequences_returned.length > 0 ||
+                  removeFact.now.data.drafts_stale.length > 0
+                  ? t('leadDetail.facts.remove_done_full', {
+                      held: format.number(removeFact.now.data.messages_held),
+                      sequences: format.number(removeFact.now.data.sequences_returned.length),
+                      drafts: format.number(removeFact.now.data.drafts_stale.length),
+                    })
+                  : t('leadDetail.facts.remove_done', {
+                      held: format.number(removeFact.now.data.messages_held),
+                    })
                 : undefined
             }
           />
@@ -74,7 +82,7 @@ export function FactsAndNotes({
           ) : (
             <List label={t('leadDetail.facts.title')}>
               {lead.facts.map((fact, idx) => {
-                const quote = outside.find((entry) => entry.source === fact.source_url);
+                const quote = outside.find((entry) => entry.source === `lead_fact ${fact.id}`);
                 return (
                   <ListRow
                     key={fact.id}

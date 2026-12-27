@@ -1,6 +1,7 @@
 /** Aside cards for Revision: Answer, Expected effect, Risk, Checks, and Thread. Chapter 18a §12.4, §14 row 39. */
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
 import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { ChangedNote } from '@superseo/screens/form';
 import { ActorName, RecordLink } from '@superseo/screens/records';
 import {
   Button,
@@ -75,7 +76,7 @@ export function AnswerCard({
   });
   const undo = useAct('decision.undo', {
     refresh: ['revision.get', 'insight.get'],
-    onDone: () => onDone(t('revision.state.proposed')),
+    onDone: () => onDone(t('revision.answer.undo_done')),
   });
   const rejectForm = useForm('revision.reject', {
     initial: { revision_id: revision.id, reason: '' },
@@ -111,7 +112,7 @@ export function AnswerCard({
             title={t('revision.answer.replaced_by')}
             actions={
               <RecordLink kind="revisions" id={revision.replaced_by_id}>
-                {t('revision.open_campaign')}
+                {t('revision.answer.open_replacement')}
               </RecordLink>
             }
           />
@@ -193,6 +194,10 @@ export function AnswerCard({
             </Row>
             <ActAnswer act={discuss} label={t('revision.answer.discuss')} />
 
+            <ChangedNote
+              changed={rejectForm.changed}
+              labels={{ reason: t('revision.answer.reject_reason') }}
+            />
             <Field label={t('revision.answer.reject_reason')} error={reason.error}>
               <Textarea
                 value={reason.value ?? ''}
@@ -209,14 +214,18 @@ export function AnswerCard({
 
         <Facts
           items={[
-            {
-              key: 'if_nobody',
-              term: t('revision.answer.if_nobody'),
-              value:
-                autoAccepts && revision.answer_by !== null
-                  ? t('revision.answer.if_nobody_auto', { at: format.dateTime(revision.answer_by) })
-                  : t('revision.answer.if_nobody_wait'),
-            },
+            ...(isOpen
+              ? [
+                  {
+                    key: 'if_nobody',
+                    term: t('revision.answer.if_nobody'),
+                    value:
+                      autoAccepts && revision.answer_by !== null
+                        ? t('revision.answer.if_nobody_auto', { at: format.dateTime(revision.answer_by) })
+                        : t('revision.answer.if_nobody_wait'),
+                  },
+                ]
+              : []),
             ...(revision.decided === null
               ? []
               : [
@@ -227,7 +236,12 @@ export function AnswerCard({
                       revision.decided.by === null ? (
                         <Text size="small">{format.dateTime(revision.decided.at)}</Text>
                       ) : (
-                        <ActorName actor={revision.decided.by} />
+                        <Row wrap gap={8}>
+                          <ActorName actor={revision.decided.by} />
+                          <Text size="small" tone="dim">
+                            {format.dateTime(revision.decided.at)}
+                          </Text>
+                        </Row>
                       ),
                   },
                 ]),

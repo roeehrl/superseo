@@ -1,21 +1,42 @@
 /** Retention periods (`settings.retention_set`) and deleting a class of data (`org.data_delete`). Chapter 18b section 3.5. */
 import { type DataClass, dataClasses } from '@superseo/api-contract/ops/main/org';
 import { ActAnswer, ActButton, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Card, Field, Input, Row, Select, Stack, Table, Text } from '@superseo/ui';
 import { useState } from 'react';
 
 const { useRead, useAct } = screenHooks('Data');
 
+const dataClassWords = {
+  recordings: 'data.kept.class.recordings',
+  raw_files: 'data.kept.class.raw_files',
+  answers: 'data.kept.class.answers',
+  numbers: 'data.kept.class.numbers',
+  run_content: 'data.kept.class.run_content',
+  mail: 'data.kept.class.mail',
+  leads: 'data.kept.class.leads',
+  chats: 'data.kept.class.chats',
+  files: 'data.kept.class.files',
+} as const satisfies Record<DataClass, string>;
+
 export function KeptSection() {
   const { t } = useWords();
-  const settings = useRead('settings.get', {}, { events: [] });
-  const retentionAct = useAct('settings.retention_set', { refresh: ['settings.get'] });
+  const settings = useRead('settings.get', {}, { events: ['settings.*'] });
+  const retentionAct = useAct('settings.retention_set', {
+    refresh: ['settings.get'],
+    onDone: (_, input) =>
+      setDaysDraft((previous) => {
+        const next = { ...previous };
+        delete next[input.kind];
+        return next;
+      }),
+  });
   const deleteAct = useAct('org.data_delete', { refresh: ['settings.get'] });
 
   const [daysDraft, setDaysDraft] = useState<Record<string, string>>({});
   const [dataClass, setDataClass] = useState<DataClass>('recordings');
   const [deleteNote, setDeleteNote] = useState('');
+  useHold('dirty', Object.keys(daysDraft).length > 0 || deleteNote.trim() !== '');
 
   return (
     <Stack gap={16}>
@@ -124,7 +145,7 @@ export function KeptSection() {
                 label={t('data.kept.delete.class')}
                 closeLabel={t('answer.close')}
                 value={dataClass}
-                options={dataClasses.map(({ key, name }) => ({ value: key, label: name }))}
+                options={dataClasses.map(({ key }) => ({ value: key, label: t(dataClassWords[key]) }))}
                 anchor="data-delete-class"
                 onChange={setDataClass}
               />

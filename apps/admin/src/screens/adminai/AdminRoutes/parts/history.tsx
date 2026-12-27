@@ -1,6 +1,6 @@
 /** Section 04: Route change history and version comparison modal. Chapter 18b section 5.9. */
 import { ListReading, Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import {
   Button,
   Card,
@@ -8,6 +8,7 @@ import {
   type Column,
   Del,
   Empty,
+  Facts,
   Field,
   Input,
   Ins,
@@ -21,7 +22,14 @@ import {
   Text,
 } from '@superseo/ui';
 import { useState } from 'react';
-import { changeWords, type RouteDetail, type RouteHistoryItem } from './routes.ts';
+import {
+  changeWords,
+  formatDeadline,
+  type RouteDetail,
+  type RouteHistoryItem,
+  routeKindWords,
+  tierWords,
+} from './routes.ts';
 
 const { useRead, useReadPages, useParams, useGo } = screenHooks('AdminRoutes');
 
@@ -109,7 +117,9 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
         if (item.rolled_back !== null) {
           return (
             <Chip state="foul">
-              {t('adminRoutes.history.rolled_back', { version: item.rolled_back.to_version ?? 0 })}
+              {item.rolled_back.to_version === null
+                ? t('adminRoutes.history.rolled_back_platform')
+                : t('adminRoutes.history.rolled_back', { version: item.rolled_back.to_version })}
             </Chip>
           );
         }
@@ -193,14 +203,9 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
         />
       }
       footer={
-        <Row wrap gap={12} align="center">
-          {list.hasMore ? (
-            <Button size="small" label={t('adminRoutes.history.show_more')} onPress={list.more} />
-          ) : null}
-          <Link href={go.to('AdminRecords', { part: 'audit', group: 'model' })}>
-            {t('adminRoutes.history.all_records')}
-          </Link>
-        </Row>
+        <Link href={go.to('AdminRecords', { part: 'audit', group: 'model' })}>
+          {t('adminRoutes.history.all_records')}
+        </Link>
       }
     >
       <ListReading read={list} empty={<Empty icon="history">{t('adminRoutes.history.empty')}</Empty>}>
@@ -210,11 +215,87 @@ export function HistoryCard({ selectedTask }: { selectedTask: string | null }) {
             columns={columns}
             rows={items}
             keyOf={(item) => item.id}
-            anchorOf={(item) => `version-${item.version}`}
+            anchorOf={(item) =>
+              effectiveTask !== undefined || item.task === selectedTask
+                ? `version-${item.version}`
+                : `version-${item.task}-${item.version}`
+            }
           />
         )}
       </ListReading>
     </Card>
+  );
+}
+
+function VersionSummary({ version, item }: { version: number; item: RouteHistoryItem | undefined }) {
+  const { t, format } = useWords();
+  if (item === undefined) {
+    return (
+      <Stack gap={6}>
+        <Text size="small" weight={600}>
+          {t('adminRoutes.compare.side_heading', { version })}
+        </Text>
+        <Text size="small" tone="faint">
+          {t('adminRoutes.compare.side_missing', { version })}
+        </Text>
+      </Stack>
+    );
+  }
+  const d = formatDeadline(item.deadline_ms);
+  return (
+    <Stack gap={8}>
+      <Text size="small" weight={600}>
+        {t('adminRoutes.compare.side_heading', { version: item.version })}
+      </Text>
+      <Facts
+        items={[
+          {
+            key: 'kind',
+            term: t('adminRoutes.compare.side_kind'),
+            value: t(routeKindWords[item.kind]),
+          },
+          {
+            key: 'pairs',
+            term: t('adminRoutes.compare.side_pairs'),
+            value: (
+              <Row wrap gap={4}>
+                {item.pairs.map((pair) => (
+                  <Tag key={`${pair.place}-${pair.provider}-${pair.model}`}>
+                    {`${pair.provider_name} · ${pair.tier === null ? pair.model : t(tierWords[pair.tier])}`}
+                  </Tag>
+                ))}
+              </Row>
+            ),
+          },
+          {
+            key: 'rules',
+            term: t('adminRoutes.compare.side_rules'),
+            value: t('adminRoutes.compare.rules_count', { count: item.rules.length }),
+          },
+          {
+            key: 'deadline',
+            term: t('adminRoutes.compare.side_deadline'),
+            value:
+              d.unit === 's'
+                ? t('adminRoutes.tasks.seconds', { seconds: format.number(d.value) })
+                : t('adminRoutes.tasks.ms', { ms: format.number(d.value) }),
+          },
+          {
+            key: 'retries',
+            term: t('adminRoutes.compare.side_retries'),
+            value:
+              item.retries === 0
+                ? t('adminRoutes.tasks.retries_none')
+                : t('adminRoutes.tasks.retries_value', { count: item.retries }),
+          },
+          {
+            key: 'note',
+            term: t('adminRoutes.compare.side_note'),
+            value: item.note || t('adminRoutes.pairs.none_data'),
+          },
+        ]}
+      />
+    </Stack>
   );
 }
 
@@ -234,9 +315,11 @@ export function CompareVersionsModal({
   const [fromText, setFromText] = useState(String(compare));
   const [toText, setToText] = useState(version === null ? '' : String(version));
 
+  useHold('dialog', true);
+
   const read = useRead(
     'model.route_history',
-    version === null
+    version === null || version === compare
       ? null
       : {
           task: task as RouteDetail['task']['task'],
@@ -257,32 +340,50 @@ export function CompareVersionsModal({
       <Stack gap={12}>
         <Row wrap gap={8} align="end">
           <Field label={t('adminRoutes.compare.from')}>
-            <Input value={fromText} onChange={setFromText} />
+            <Input value={fromText} anchor="compare-from" onChange={setFromText} />
           </Field>
           <Field label={t('adminRoutes.compare.to')}>
-            <Input value={toText} onChange={setToText} />
+            <Input value={toText} anchor="compare-to" onChange={setToText} />
           </Field>
           <Button
             label={t('adminRoutes.compare.apply')}
             onPress={() => {
               const a = Number.parseInt(fromText, 10);
               const b = Number.parseInt(toText, 10);
-              if (Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 && a !== b) {
+              if (/^\d+$/.test(fromText.trim()) && /^\d+$/.test(toText.trim()) && a > 0 && b > 0 && a !== b) {
                 setParams({ compare: a, version: b });
               }
             }}
           />
         </Row>
-        {version === null ? (
+        {version === null || version === compare ? (
           <Text tone="dim">{t('adminRoutes.compare.empty')}</Text>
         ) : (
           <Reading read={read}>
             {(page) => {
-              const target = page.items.find((i) => i.changes.length > 0) ?? page.items[0];
-              if (target === undefined || target.changes.length === 0) {
-                return <Text tone="dim">{t('adminRoutes.compare.no_diff')}</Text>;
-              }
-              return <ChangeList item={target} />;
+              const low = Math.min(compare, version);
+              const high = Math.max(compare, version);
+              const fromItem = page.items.find((i) => i.version === low);
+              const toItem = page.items.find((i) => i.version === high);
+              const target = page.items.find((i) => i.changes.length > 0) ?? toItem ?? page.items[0];
+              return (
+                <Stack gap={16}>
+                  <Row wrap gap={16} align="start">
+                    <VersionSummary version={low} item={fromItem} />
+                    <VersionSummary version={high} item={toItem} />
+                  </Row>
+                  <Stack gap={6}>
+                    <Text size="small" weight={600}>
+                      {t('adminRoutes.compare.changes_heading')}
+                    </Text>
+                    {target === undefined || target.changes.length === 0 ? (
+                      <Text tone="dim">{t('adminRoutes.compare.no_diff')}</Text>
+                    ) : (
+                      <ChangeList item={target} />
+                    )}
+                  </Stack>
+                </Stack>
+              );
             }}
           </Reading>
         )}

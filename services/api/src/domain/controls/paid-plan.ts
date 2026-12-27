@@ -252,14 +252,23 @@ export function mayStartOwnPlan(
   return sub.cancel_at_period_end && sub.item_key === ownKey;
 }
 
-/** One change at a time when a cancel or resume is waiting on the provider. */
+/** One change at a time: block while a cancel/resume is waiting on the provider or a purchase awaits payment. */
 function checkNoneWaiting(change: BillingChange | null): void {
-  if (change?.state !== 'waiting') return;
-  throw refuse.state(
-    'changing',
-    'A change of the paid plan was approved and is on its way to the payment provider.',
-    'billing.get',
-  );
+  if (change === null) return;
+  if (change.state === 'waiting') {
+    throw refuse.state(
+      'changing',
+      'A change of the paid plan was approved and is on its way to the payment provider.',
+      'billing.get',
+    );
+  }
+  if (change.state === 'to_pay') {
+    throw refuse.state(
+      'changing',
+      'A change of the paid plan is already approved and waiting for payment. Open the payment page to complete it or wait until it expires.',
+      'billing.portal_open',
+    );
+  }
 }
 
 const keepChange = (trx: Trx, orgId: string, change: BillingChange | null) =>
@@ -460,10 +469,15 @@ export async function changePlan(ctx: WriteContext, payload: PlanChange, approva
   const org = await readOrganization(ctx, true);
   checkSame(payload, await planChangeOf(ctx, after.key, after.per ?? undefined, true), 'billing.plan_change');
   const by_agent = await askedByAgent(ctx.trx, ctx.orgId, approval_id);
+  const catalogue = await readCatalogue(ctx.trx);
+  if (does === 'pay' && catalogue === null) {
+    throw refuse.state('on a plan with no payment', 'Nothing is offered to pay for yet.');
+  }
   const state = does === 'pay' ? ('to_pay' as const) : ('waiting' as const);
   const change: BillingChange = billingChangeSchema.parse({
     approval_id,
     does,
+    ...(catalogue === null ? {} : { environment: catalogue.environment }),
     to: { key: after.key, name: after.name, per: after.per ?? 'month' },
     by_agent,
     state,
@@ -535,6 +549,7 @@ export async function endPlan(ctx: WriteContext, payload: PlanEnd, approval_id: 
   const change: BillingChange = billingChangeSchema.parse({
     approval_id,
     does: 'end',
+    ...(snapshot.catalogue === null ? {} : { environment: snapshot.catalogue.environment }),
     to: null,
     by_agent,
     state: 'waiting',

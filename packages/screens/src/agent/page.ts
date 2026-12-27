@@ -302,7 +302,13 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
 
   /* Intents. */
 
-  const heldBy = (): HoldReason | null => holds.get()[0] ?? (overlaysOpen() > 0 ? 'dialog' : null);
+  const heldBy = (): HoldReason | null => {
+    if (holds.has('typing')) return 'typing';
+    if (holds.has('dialog') || overlaysOpen() > 0) return 'dialog';
+    if (holds.has('dirty')) return 'dirty';
+    if (holds.has('session')) return 'session';
+    return null;
+  };
   /** The page is read by an agent of any language, so why it did not move is said in words of the design. */
   const whyHeld: Record<HoldReason, string> = {
     typing: 'holding still: the person is typing',
@@ -446,7 +452,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
         if (await post(intent, 'ok', stateNow())) clear();
         return;
       case 'look': {
-        if (open === null) return;
+        if (open === null) return void (await refuse(intent, 'not_found', 'No view is open'));
         const content = await lookAt({
           server: app.server,
           anchors,

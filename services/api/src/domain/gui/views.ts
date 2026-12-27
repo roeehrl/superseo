@@ -111,9 +111,8 @@ const noPage = () =>
 /** The tab went in the moment between two steps. To its page this says: register again. */
 export const closedView = () => refuse.notFound('open page');
 
-/** One tab by its id, or the one that the person looked at last. */
-export async function openView(ctx: ReadContext, viewId: string | undefined): Promise<View> {
-  const views = await tabsOf(ctx);
+/** Picks one tab by its id, or the one that the person looked at last. */
+export function pickOpenView(views: readonly View[], viewId: string | undefined): View {
   if (viewId === undefined) {
     const [last] = views;
     if (last === undefined) throw noPage();
@@ -122,4 +121,9 @@ export async function openView(ctx: ReadContext, viewId: string | undefined): Pr
   const named = views.find((view) => view.id === viewId);
   if (named === undefined) throw closedView();
   return named;
+}
+
+/** One tab by its id, or the one that the person looked at last. */
+export async function openView(ctx: ReadContext, viewId: string | undefined): Promise<View> {
+  return pickOpenView(await tabsOf(ctx), viewId);
 }

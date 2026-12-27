@@ -40,6 +40,8 @@ export type OptimisticOperation =
 export interface ActOptions<Data, Input = object> {
   /** Of a form, whose input may hold a secret: nothing of it is remembered once it was answered. */
   readonly forgets?: boolean | undefined;
+  /** Omit `answer.data` from the stored `ok` state (still passed to `onDone`), for single-use URLs or secrets. */
+  readonly forgetsAnswer?: boolean | undefined;
   /** The operations whose answers this act changes. The stream says so too, and may be a moment later. */
   readonly refresh?: readonly string[] | undefined;
   readonly onDone?: ((data: Data, input: Input) => void) | undefined;
@@ -173,7 +175,13 @@ export function createAct(engine: Engine, operation: string, optionsNow: () => A
     switch (answer.status) {
       case 'ok':
         end(
-          { state: 'ok', data: answer.data, ...(answer.show === undefined ? {} : { show: answer.show }) },
+          (optionsNow().forgetsAnswer === true
+            ? { state: 'ok', ...(answer.show === undefined ? {} : { show: answer.show }) }
+            : {
+                state: 'ok',
+                data: answer.data,
+                ...(answer.show === undefined ? {} : { show: answer.show }),
+              }) as ActState<unknown>,
           mine,
         );
         cache.refresh(refresh);

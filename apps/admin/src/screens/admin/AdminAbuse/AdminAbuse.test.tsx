@@ -80,6 +80,7 @@ const flag: Flag = {
   level_passed: { hard_bounces_day: 2 },
   raised_at: '2027-01-08T10:13:00.000Z',
   held: { sequences: 1, messages: 6 },
+  stopped_by_platform: false,
   state: 'open',
   resolved_at: null,
   resolved_by: null,

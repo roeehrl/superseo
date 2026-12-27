@@ -4,7 +4,7 @@
  */
 import { designPhrases } from '@superseo/i18n';
 import { Button, Col, List, ListRow, Note, Row, SectionHead, Stack, Text } from '@superseo/ui';
-import { dayMs, Horizon, HorizonBoard, type HorizonLine } from '@superseo/ui/charts';
+import { dayMs, Horizon, HorizonBoard, type HorizonLine, isNear } from '@superseo/ui/charts';
 import { useEngine } from '../define/engine.ts';
 import type { DataOf } from '../define/types.ts';
 import { useFrameWords } from '../shell/words.ts';
@@ -81,6 +81,21 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
     return { at: midnightOf(on, data.time_zone), label: words.format.day(on) };
   });
 
+  const boardAside = (row: Pick<RunsAlone, 'runs_alone_until' | 'first_stop'>) =>
+    row.runs_alone_until === null ? undefined : (
+      <Col gap={4}>
+        <Text size="small" weight={600}>
+          {runsAloneUntil(day(row.runs_alone_until))}
+        </Text>
+        {row.first_stop === null ? null : (
+          <Text size="small" tone={isNear(timeOf(row.first_stop.at), today) ? 'magenta' : 'ink'}>
+            {sayStop(row.first_stop)}
+          </Text>
+        )}
+        {row.first_stop === null ? null : <Moves stop={row.first_stop} />}
+      </Col>
+    );
+
   return (
     <Stack>
       {line === null || dates.runs_alone_until === null ? (
@@ -94,7 +109,7 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
           end={end}
           captions={captions}
           lines={[
-            { ...line, name: t('records.organization') },
+            { ...line, name: t('records.organization'), aside: boardAside(dates) },
             ...data.products.flatMap((row, place) => {
               const own = lineOf(row, row.product_id, false);
               return own === null
@@ -104,7 +119,7 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
                       ...own,
                       name: row.name,
                       product: place,
-                      aside: row.first_stop === null ? undefined : <Moves stop={row.first_stop} />,
+                      aside: boardAside(row),
                     },
                   ];
             }),
@@ -143,13 +158,35 @@ export function RunsAloneUntil({ data, product, board = false }: RunsAloneProps)
   );
 }
 
+const whyLabels = {
+  standing_approval_ends: 'records.why.standing_approval_ends',
+  approvals_run_out: 'records.why.approvals_run_out',
+  budget_runs_out: 'records.why.budget_runs_out',
+  sign_in_lapses: 'records.why.sign_in_lapses',
+  decision_waits: 'records.why.decision_waits',
+  standing_approval_paused: 'records.why.standing_approval_paused',
+  mailbox_paused: 'records.why.mailbox_paused',
+  outbound_paused: 'records.why.outbound_paused',
+  product_paused: 'records.why.product_paused',
+  sequence_paused: 'records.why.sequence_paused',
+  waits_for_yes: 'records.why.waits_for_yes',
+  handoff_waits: 'records.why.handoff_waits',
+  connection_lost: 'records.why.connection_lost',
+  connection_paused: 'records.why.connection_paused',
+  sign_in_lost: 'records.why.sign_in_lost',
+  account_paused: 'records.why.account_paused',
+  place_paused: 'records.why.place_paused',
+  place_unverified: 'records.why.place_unverified',
+  budget_spent: 'records.why.budget_spent',
+} as const satisfies Readonly<Record<FirstStop['why'] | NonNullable<Stream['why']>, string>>;
+
 /** Why it stops, and the one thing that moves the date. It is offered, and never owed. */
 function Moves({ stop }: { stop: FirstStop }) {
   const { t } = useFrameWords();
   return (
     <Col gap={4}>
       <Text size="small" tone="dim">
-        {t(`records.why.${stop.why}`)}
+        {t(whyLabels[stop.why])}
       </Text>
       <MoveLink move={stop.move} />
     </Col>
@@ -186,7 +223,7 @@ function StoppedStream({
       meta={
         <Text size="small" tone="dim">
           {[
-            ...(stream.why === null ? [] : [t(`records.why.${stream.why}`)]),
+            ...(stream.why === null ? [] : [t(whyLabels[stream.why])]),
             ...(stream.waits_for === null ? [] : [t('records.waits_for', { who: stream.waits_for })]),
           ].join(' ')}
         </Text>

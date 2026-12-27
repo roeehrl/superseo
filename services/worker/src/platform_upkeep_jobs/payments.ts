@@ -260,13 +260,37 @@ export async function syncCustomer(
 
   const { environment, customer } = customerAnswer;
   if (customer === null) {
-    await ctx.inOrg(orgId, (call) =>
-      dropCustomer(call, {
+    await ctx.inOrg(orgId, async (call) => {
+      await dropCustomer(call, {
         from: 'read',
         environment: target.system,
         expected: { customer_id: target.customer_id, version: target.version },
-      }),
-    );
+      });
+      // Also clear any `to_pay` approval created in the previous environment when there is no customer yet in this one.
+      await call.trx
+        .updateTable('organizations')
+        .set({ billing_change: null })
+        .where('id', '=', orgId)
+        .where((eb) =>
+          eb.and([
+            eb('billing_change', 'is not', null),
+            eb(eb.fn<string>('jsonb_extract_path_text', ['billing_change', eb.val('does')]), '=', 'pay'),
+            eb.or([
+              eb(
+                eb.fn<string>('jsonb_extract_path_text', ['billing_change', eb.val('environment')]),
+                'is',
+                null,
+              ),
+              eb(
+                eb.fn<string>('jsonb_extract_path_text', ['billing_change', eb.val('environment')]),
+                '!=',
+                target.system,
+              ),
+            ]),
+          ]),
+        )
+        .execute();
+    });
     return { state: 'dropped' };
   }
 
@@ -333,24 +357,39 @@ export async function syncCustomer(
   });
 
   if (targetContact !== null) {
-    try {
-      await host.write(orgId, {
-        provider: paymentProvider,
-        connection_id: null,
-        method: 'update_customer',
-        args: {
-          system: environment,
-          organization_id: orgId,
-          email: targetContact.email,
-          ...(targetContact.locale === null ? {} : { locale: targetContact.locale }),
-        },
-        key: `contact:${orgId}:${customer.version}`,
-        signal: ctx.signal,
-      });
-    } catch (error) {
-      const until = waitsFor(error, ctx.clock.now());
-      if (until !== null) return { state: 'waits', until };
-      throw error;
+    const maxContactKeys = 4;
+    for (let keyNumber = 1; keyNumber <= maxContactKeys; keyNumber += 1) {
+      const key =
+        keyNumber === 1
+          ? `contact:${orgId}:${customer.version}`
+          : `contact:${orgId}:${customer.version}:${keyNumber}`;
+      try {
+        await host.write(orgId, {
+          provider: paymentProvider,
+          connection_id: null,
+          method: 'update_customer',
+          args: {
+            system: environment,
+            organization_id: orgId,
+            email: targetContact.email,
+            ...(targetContact.locale === null ? {} : { locale: targetContact.locale }),
+          },
+          key,
+          signal: ctx.signal,
+        });
+        break;
+      } catch (error) {
+        if (isBrokenKeyError(error) && keyNumber < maxContactKeys) {
+          ctx.log.warn(
+            { org_id: orgId, key, code: error instanceof ConnectorError ? error.code : undefined },
+            'Rotating billing contact write key after NimerPay kept the previous key broken',
+          );
+          continue;
+        }
+        const until = waitsFor(error, ctx.clock.now());
+        if (until !== null) return { state: 'waits', until };
+        throw error;
+      }
     }
     await ctx.inOrg(orgId, (call) => keepContact(call, targetContact));
   }

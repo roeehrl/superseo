@@ -1,7 +1,8 @@
 /** Diagrams: product plan drawings and agent map. `/agents/diagrams`. Chapter 18b section 2.6. */
 import { Reading } from '@superseo/screens/answer';
 import { defineScreen, screenHooks, useWords } from '@superseo/screens/define';
-import { Button, Card, Empty, MainAside, PageHead, Segments, Stack } from '@superseo/ui';
+import { useProducts } from '@superseo/screens/shell';
+import { Button, Card, Empty, MainAside, Note, PageHead, Segments, Stack } from '@superseo/ui';
 import { AgentCallCard } from './parts/agent-call.tsx';
 import { AgentsMapCard } from './parts/agents-map.tsx';
 import { DiagramCard } from './parts/drawing.tsx';
@@ -15,9 +16,12 @@ function Diagrams() {
   const go = useGo();
   const [params, setParams] = useParams();
 
-  const productsRead = useRead('product.list', { limit: 50 }, { events: ['product.*'] });
+  const productsRead = useProducts();
   const products = productsRead.state === 'ready' ? productsRead.data.items : [];
-  const chosenProduct = products.find((p) => p.key === params.product) ?? products[0] ?? null;
+  const matchedProduct =
+    params.product === null ? null : (products.find((p) => p.key === params.product) ?? null);
+  const chosenProduct = matchedProduct ?? products[0] ?? null;
+  const invalidProduct = params.product !== null && productsRead.state === 'ready' && matchedProduct === null;
 
   const diagramKind: DiagramKind = params.diagram ?? 'strategy';
   const diagramRead = useRead(
@@ -29,7 +33,17 @@ function Diagrams() {
           diagram: diagramKind,
           ...(params.node === null ? {} : { node: params.node }),
         },
-    { events: ['plan_item.*', 'task.*', 'campaign.*', 'product.*'] },
+    {
+      events: [
+        'plan_item.*',
+        'task.*',
+        'campaign.*',
+        'product.*',
+        'connection.*',
+        'insight.*',
+        'placement.*',
+      ],
+    },
   );
 
   const insightsRead = useRead(
@@ -39,7 +53,7 @@ function Diagrams() {
   );
 
   const agentMapRead = useRead('agent.map', chosenProduct === null ? {} : { product_id: chosenProduct.id }, {
-    events: ['run.*', 'pause.*'],
+    events: ['run.*', 'pause.*', 'product.*'],
   });
 
   const opRead = useRead('mcp.operation_get', { name: 'product.diagram_get' }, { events: [] });
@@ -100,10 +114,30 @@ function Diagrams() {
 
           return (
             <Stack gap={24}>
+              {invalidProduct && params.product !== null ? (
+                <Note
+                  state="watch"
+                  title={t('diagrams.param.invalid_product', {
+                    value: params.product,
+                    fallback: chosenProduct.name,
+                  })}
+                  anchor="invalid-product-note"
+                  actions={
+                    <Button
+                      size="small"
+                      label={t('diagrams.param.clear')}
+                      onPress={() => setParams({ product: null })}
+                    />
+                  }
+                />
+              ) : null}
+
               <DiagramCard
                 product={chosenProduct}
                 diagramKind={diagramKind}
                 chosenNodeId={params.node}
+                zoom={params.zoom ?? undefined}
+                onZoomChange={(next) => setParams({ zoom: next })}
                 diagramRead={diagramRead}
                 onKindChange={(next) => setParams({ diagram: next, node: null })}
                 onNodeSelect={(id) => setParams({ node: id })}
@@ -114,7 +148,12 @@ function Diagrams() {
                 aside={
                   <Stack gap={16}>
                     <DiagramReadingCard insightsRead={insightsRead} productKey={chosenProduct.key} />
-                    <AgentCallCard opRead={opRead} productId={chosenProduct.id} diagramKind={diagramKind} />
+                    <AgentCallCard
+                      opRead={opRead}
+                      productId={chosenProduct.id}
+                      diagramKind={diagramKind}
+                      chosenNodeId={params.node}
+                    />
                   </Stack>
                 }
               >

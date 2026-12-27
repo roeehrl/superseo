@@ -26,7 +26,12 @@ export default defineConsumer(
                 and t.record_kind = 'approval' and t.record_id = a.id) end
           order by a.id`.execute(trx);
         for (const { id, account_id, mailbox_id } of rows) {
-          const queue = account_id !== null ? `account:${account_id}` : mailbox_id && `mailbox:${mailbox_id}`;
+          const queue =
+            account_id !== null
+              ? `account:${account_id}`
+              : mailbox_id !== null
+                ? `mailbox:${mailbox_id}`
+                : null;
           await call.enqueue({
             kind: 'send.approved',
             payload: { approval_id: id },

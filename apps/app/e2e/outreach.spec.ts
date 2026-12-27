@@ -2,7 +2,7 @@
  * Outreach flow end to end over the sample world: Sequences, SequenceDetail, and Mailboxes.
  * Chapter 18a sections 11.5 to 11.7.
  */
-import { sampleIds } from '@superseo/testing/world/sample';
+import { sampleIds } from '../../../packages/testing/src/world/sample/index.ts';
 import { endsWell, expect, people, test } from './support/index.ts';
 
 test.use({ platformOptions: { sample: true } });

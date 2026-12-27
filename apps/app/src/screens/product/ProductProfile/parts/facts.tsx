@@ -5,6 +5,7 @@
 import { stateWord } from '@superseo/i18n';
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
+import { useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { ActorName, RecordLink } from '@superseo/screens/records';
 import type { Product } from '@superseo/screens/shell';
@@ -30,9 +31,15 @@ import { useState } from 'react';
 import { Asking, separator, useTold, WordsInput } from '../../ProductOverview/parts/shared.tsx';
 import type { Source } from './sources.tsx';
 
-const { useAct, useForm, useParams, useGo } = screenHooks('ProductProfile');
+const { useReadPages, useAct, useForm, useParams, useGo } = screenHooks('ProductProfile');
 
 export type Fact = DataOf<'main', 'fact.list'>['items'][number];
+type Standing = DataOf<'main', 'standing.list'>['items'][number];
+
+const standingStateWords = {
+  active: 'productProfile.fact.standing_state.active',
+  paused: 'productProfile.fact.standing_state.paused',
+} as const satisfies Record<Fact['standing_approvals'][number]['state'], string>;
 
 /** What a change of the sheet makes old: the profile counts what waits, and drafts are checked again. */
 const refresh = ['fact.list', 'product.profile_get', 'product.list', 'draft.list', 'standing.list'] as const;
@@ -268,6 +275,13 @@ export function FactSheet({
   });
   const { whyNot: proposeWhyNot } = useAct('fact.propose');
   const { whyNot: rejectWhyNot } = useAct('fact.reject');
+  const standings = useReadPages(
+    'standing.list',
+    { product_id: product.id, limit: 100 },
+    { events: ['standing.*'] },
+  );
+  useEveryPage(standings);
+  const standingById = new Map<string, Standing>(standings.items.map((one) => [one.id, one]));
 
   const facts = list.items;
   const filter = params.facts ?? 'all';
@@ -375,18 +389,45 @@ export function FactSheet({
             )}
           </Row>
         )}
-        {standing.length === 0 ? null : (
-          <Stack gap={2}>
-            <Text size="small" tone="watch">
-              {t('productProfile.fact.standing', { count: standing.length })}
-            </Text>
-            {standing.map(({ id, sentence }) => (
-              <RecordLink key={id} kind="standing_approvals" id={id}>
-                {sentence}
-              </RecordLink>
-            ))}
-          </Stack>
-        )}
+        {(() => {
+          const active = standing.filter(({ state }) => state === 'active');
+          const paused = standing.filter(({ state }) => state === 'paused');
+          const renderOne = ({ id, sentence, state }: Fact['standing_approvals'][number]) => {
+            const detail = standingById.get(id);
+            const label =
+              detail === undefined
+                ? sentence
+                : t('productProfile.fact.standing_until', { sentence, day: format.day(detail.ends_at) });
+            return (
+              <Row key={id} wrap gap={6} align="center">
+                <Chip state={state === 'active' ? 'sea' : 'watch'}>{t(standingStateWords[state])}</Chip>
+                <RecordLink kind="standing_approvals" id={id}>
+                  {label}
+                </RecordLink>
+              </Row>
+            );
+          };
+          return (
+            <>
+              {active.length === 0 ? null : (
+                <Stack gap={4}>
+                  <Text size="small" tone="watch">
+                    {t('productProfile.fact.standing', { count: active.length })}
+                  </Text>
+                  {active.map(renderOne)}
+                </Stack>
+              )}
+              {paused.length === 0 ? null : (
+                <Stack gap={4}>
+                  <Text size="small" tone="dim">
+                    {t('productProfile.fact.standing_paused', { count: paused.length })}
+                  </Text>
+                  {paused.map(renderOne)}
+                </Stack>
+              )}
+            </>
+          );
+        })()}
       </>
     );
   };

@@ -2,11 +2,42 @@
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
 import { screenHooks, useWords } from '@superseo/screens/define';
 import { useProducts } from '@superseo/screens/shell';
-import { Button, Field, Input, Modal, Select, Stack, Text, Textarea } from '@superseo/ui';
-import { useState } from 'react';
+import { Button, Field, Input, Modal, Note, Select, Stack, Text, Textarea } from '@superseo/ui';
+import { useEffect, useState } from 'react';
 import { kinds, kindWords, type Lead, type LeadKind } from './shared.ts';
 
 const { useAct, useGo } = screenHooks('Leads');
+
+/** RFC-4180 style CSV line parser supporting quoted fields containing commas and escaped quotes. */
+function parseCsvLine(line: string): string[] {
+  const fields: string[] = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const ch = line[i] ?? '';
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') {
+          current += '"';
+          i += 1;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        current += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      fields.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  fields.push(current.trim());
+  return fields;
+}
 
 export function AddLeadModal({
   open,
@@ -31,6 +62,10 @@ export function AddLeadModal({
   const [peopleCountSource, setPeopleCountSource] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [sourceNote, setSourceNote] = useState('');
+
+  useEffect(() => {
+    if (open) setProductId(defaultProductId);
+  }, [open, defaultProductId]);
 
   const add = useAct('lead.add', {
     refresh: ['lead.list'],
@@ -82,6 +117,7 @@ export function AddLeadModal({
               facts: [],
             }}
             label={t('leads.add.submit')}
+            disabled={effectiveProductId === '' || name.trim() === ''}
             kind="ink"
             anchor="add-lead-submit"
           />
@@ -158,6 +194,10 @@ export function ImportLeadsModal({
   const [productId, setProductId] = useState(defaultProductId);
   const [raw, setRaw] = useState('');
 
+  useEffect(() => {
+    if (open) setProductId(defaultProductId);
+  }, [open, defaultProductId]);
+
   const importAct = useAct('lead.import', {
     refresh: ['lead.list'],
     onDone: () => {
@@ -173,7 +213,7 @@ export function ImportLeadsModal({
     .filter((line) => line.length > 0)
     .slice(0, 50)
     .map((line) => {
-      const [name = '', domain, country, city, peopleRaw, sourceUrl] = line.split(',').map((s) => s.trim());
+      const [name = '', domain, country, city, peopleRaw, sourceUrl] = parseCsvLine(line);
       const count = peopleRaw ? Number.parseInt(peopleRaw, 10) : Number.NaN;
       return {
         name,
@@ -185,7 +225,8 @@ export function ImportLeadsModal({
         people: [],
         facts: [],
       };
-    });
+    })
+    .filter((row) => row.name !== '');
 
   return (
     <Modal
@@ -200,6 +241,8 @@ export function ImportLeadsModal({
           <ActButton
             act={importAct}
             input={{ product_id: effectiveProductId, leads: rows }}
+            disabled={effectiveProductId === '' || rows.length === 0}
+            reason={rows.length === 0 ? t('leads.import.no_rows') : undefined}
             label={t('leads.import.submit')}
             kind="ink"
             anchor="import-leads-submit"
@@ -238,6 +281,11 @@ export function ImportLeadsModal({
             anchor="import-leads-rows"
           />
         </Field>
+        {rows.length === 0 ? (
+          <Text size="small" tone="faint">
+            {t('leads.import.no_rows')}
+          </Text>
+        ) : null}
       </Stack>
     </Modal>
   );
@@ -247,11 +295,13 @@ export function FindLeadsModal({
   open,
   defaultProductId,
   defaultProductKey,
+  leads,
   onClose,
 }: {
   open: boolean;
   defaultProductId: string;
   defaultProductKey: string;
+  leads: readonly Lead[];
   onClose: () => void;
 }) {
   const { t } = useWords();
@@ -261,11 +311,20 @@ export function FindLeadsModal({
   const [productId, setProductId] = useState(defaultProductId);
   const [mostRaw, setMostRaw] = useState('20');
 
+  useEffect(() => {
+    if (open) setProductId(defaultProductId);
+  }, [open, defaultProductId]);
+
   const find = useAct('lead.find', {
     refresh: ['run.list', 'lead.list'],
   });
 
   const effectiveProductId = productId || defaultProductId || products[0]?.id || '';
+  const selectedProduct = products.find((p) => p.id === effectiveProductId) ?? null;
+  const profileKey = selectedProduct?.key ?? defaultProductKey;
+  const productLeads = leads.filter((lead) => lead.product_id === effectiveProductId);
+  const hasKnownAudience = productLeads.some((lead) => lead.audience !== null);
+  const confirmedMissingAudience = productLeads.length > 0 && !hasKnownAudience;
   const most = Math.max(1, Math.min(50, Number.parseInt(mostRaw, 10) || 20));
   const data = find.now.state === 'ok' ? find.now.data : null;
 
@@ -282,6 +341,8 @@ export function FindLeadsModal({
           <ActButton
             act={find}
             input={{ product_id: effectiveProductId, most }}
+            disabled={effectiveProductId === '' || confirmedMissingAudience}
+            reason={confirmedMissingAudience ? t('leads.find.no_audience') : undefined}
             label={t('leads.find.submit')}
             kind="sea"
             anchor="find-leads-submit"
@@ -312,15 +373,19 @@ export function FindLeadsModal({
         <Field label={t('leads.find.most')} hint={t('leads.find.most_hint')}>
           <Input value={mostRaw} onChange={setMostRaw} type="number" anchor="find-leads-most" />
         </Field>
-        <Text size="small" tone="dim">
-          {t('leads.find.no_audience')}
-        </Text>
-        {defaultProductKey === '' ? null : (
+        {confirmedMissingAudience ? (
+          <Note state="watch">{t('leads.find.no_audience')}</Note>
+        ) : !hasKnownAudience ? (
+          <Text size="small" tone="dim">
+            {t('leads.find.audience_unknown')}
+          </Text>
+        ) : null}
+        {profileKey === '' ? null : (
           <Button
             label={t('leads.find.profile_link')}
             size="small"
             kind="ghost"
-            href={go.to('ProductProfile', { product: defaultProductKey })}
+            href={go.to('ProductProfile', { product: profileKey })}
           />
         )}
       </Stack>
@@ -341,14 +406,29 @@ export function MergeLeadsModal({
   const [keepId, setKeepId] = useState(leads[0]?.id ?? '');
   const [dropId, setDropId] = useState(leads[1]?.id ?? '');
 
+  useEffect(() => {
+    if (open) {
+      const first = leads[0]?.id ?? '';
+      const second = leads.find((l) => l.id !== first)?.id ?? '';
+      setKeepId(first);
+      setDropId(second);
+    }
+  }, [open, leads]);
+
   const merge = useAct('lead.merge', {
     refresh: ['lead.list'],
     onDone: onClose,
   });
 
-  const effectiveKeep = keepId || leads[0]?.id || '';
-  const effectiveDrop = dropId || leads.find((l) => l.id !== effectiveKeep)?.id || '';
-  const options = leads.map((l) => ({ value: l.id, label: l.name }));
+  const effectiveKeep = leads.some((l) => l.id === keepId) ? keepId : (leads[0]?.id ?? '');
+  const effectiveDrop = leads.some((l) => l.id === dropId && l.id !== effectiveKeep)
+    ? dropId
+    : (leads.find((l) => l.id !== effectiveKeep)?.id ?? '');
+  const keepOptions = leads.map((l) => ({ value: l.id, label: l.name }));
+  const dropOptions = leads
+    .filter((l) => l.id !== effectiveKeep)
+    .map((l) => ({ value: l.id, label: l.name }));
+  const canMerge = effectiveKeep !== '' && effectiveDrop !== '' && effectiveKeep !== effectiveDrop;
 
   return (
     <Modal
@@ -363,6 +443,7 @@ export function MergeLeadsModal({
           <ActButton
             act={merge}
             input={{ lead_id: effectiveKeep, other_lead_id: effectiveDrop }}
+            disabled={!canMerge}
             label={t('leads.merge.submit')}
             kind="ink"
             anchor="merge-leads-submit"
@@ -384,8 +465,13 @@ export function MergeLeadsModal({
         <Field label={t('leads.merge.keep')}>
           <Select
             value={effectiveKeep}
-            onChange={setKeepId}
-            options={options}
+            onChange={(next) => {
+              setKeepId(next);
+              if (next === effectiveDrop) {
+                setDropId(leads.find((l) => l.id !== next)?.id ?? '');
+              }
+            }}
+            options={keepOptions}
             closeLabel={t('leads.cancel')}
           />
         </Field>
@@ -393,7 +479,7 @@ export function MergeLeadsModal({
           <Select
             value={effectiveDrop}
             onChange={setDropId}
-            options={options}
+            options={dropOptions}
             closeLabel={t('leads.cancel')}
           />
         </Field>

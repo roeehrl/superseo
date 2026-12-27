@@ -250,6 +250,7 @@ const releaseOf = (more: Partial<Release> = {}): Release => ({
   expired_at: null,
   placement: null,
   left_until: null,
+  notice: null,
   created_at: now,
   release_state: 'left',
   left_at: now,

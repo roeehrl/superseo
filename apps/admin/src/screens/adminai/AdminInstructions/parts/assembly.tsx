@@ -1,5 +1,5 @@
 /** Four-column prompt assembly overview and full 11-layer modal. Chapter 18b section 5.11. */
-import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
+import { screenHooks, useEngine, useHold, useWords } from '@superseo/screens/define';
 import {
   Card,
   Chip,
@@ -219,6 +219,7 @@ export function AssembledOrderModal({
 }) {
   const { t } = useWords();
   const { words } = useEngine();
+  useHold('dialog', open);
   return (
     <Modal
       open={open}

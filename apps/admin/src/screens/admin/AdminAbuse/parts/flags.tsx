@@ -122,7 +122,12 @@ function OpenFlag({
       edge="magenta"
       anchor={`flag-${flag.id}`}
       note={t('adminAbuse.flag.raised', { at: format.dateTime(flag.raised_at) })}
-      actions={<Chip state="magenta">{t('adminAbuse.flag.open')}</Chip>}
+      actions={
+        <Row gap={6}>
+          {flag.stopped_by_platform ? <Chip state="foul">{t('adminAbuse.sending.is_stopped')}</Chip> : null}
+          <Chip state="magenta">{t('adminAbuse.flag.open')}</Chip>
+        </Row>
+      }
     >
       <Stack>
         <Facts

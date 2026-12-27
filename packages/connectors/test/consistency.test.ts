@@ -2,8 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { argumentsOf, readmeFile, renderReadme } from '../scripts/readme.ts';
-import type { Connector, ConnectorContext } from '../src/core/adapter.ts';
-import { withFormerNames } from '../src/core/former-names.ts';
 import { loadConnectors } from '../src/core/load.ts';
 
 const connectors = await loadConnectors();
@@ -82,27 +80,4 @@ test('the table of the providers is as the generator writes it', async () => {
   const now = readFileSync(readmeFile, 'utf8');
   expect(now).toBe(await renderReadme(now));
   for (const { provider } of connectors) expect(now).toContain(`<br>\`${provider}\``);
-});
-
-test('a former name is found by who asks for it, and by nobody who looks', async () => {
-  const x = connectors.find(({ provider }) => provider === 'x');
-  if (x === undefined) throw new Error('There is no adapter of X');
-  expect(Object.keys(x.writes)).not.toContain('post');
-  expect(x.writes.post).toBe(x.writes.send_post);
-  expect(Object.hasOwn(x.reads, 'read_post')).toBe(true);
-  const { search } = x.reads;
-  expect(search?.args.parse({ query: 'pads', next: 'place-2' })).toMatchObject({ cursor: 'place-2' });
-  expect(search?.args.safeParse({ query: 'pads', next: 'place-2', cursor: 'place-3' }).success).toBe(false);
-
-  const posts = x.reads.account_posts;
-  if (posts === undefined) throw new Error('X has no posts');
-  const made = withFormerNames({
-    ...x,
-    reads: { account_posts: { ...posts, run: async () => ({ posts: [], next_cursor: 'place-2' }) } },
-    writes: {},
-  } as Connector);
-  const answer = await made.reads.account_posts?.run({} as ConnectorContext, {});
-  expect(answer).toEqual({ posts: [], next_cursor: 'place-2' });
-  expect((answer as { next?: string }).next).toBe('place-2');
-  expect(JSON.stringify(answer)).not.toContain('"next"');
 });

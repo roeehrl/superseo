@@ -1,5 +1,5 @@
 /** What no draft may say: the entries of the organization and those of the product, each with its reason. */
-import { ActButton, ListReading } from '@superseo/screens/answer';
+import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
@@ -226,6 +226,7 @@ export function NeverSayList({
       }
     >
       {told}
+      <ActAnswer act={confirm} label={t('productProfile.never.confirm')} />
       <ListReading read={list} empty={<Empty icon="lock">{t('productProfile.never.none')}</Empty>}>
         {() => (
           <List label={title}>
@@ -250,7 +251,11 @@ export function NeverSayList({
                 }
                 trail={
                   <Stack gap={4}>
-                    {entry.stopped_28_days === null ? null : (
+                    {entry.stopped_28_days === null ? (
+                      <Text size="tiny" align="end" tone="faint">
+                        {t('productProfile.never.counted_in_total')}
+                      </Text>
+                    ) : (
                       <Text
                         size="tiny"
                         face="mono"
@@ -269,6 +274,7 @@ export function NeverSayList({
                         size="small"
                         kind="primary"
                         anchor={`confirm-phrase-${entry.id}`}
+                        elsewhere
                       />
                     ) : (
                       <RemoveButton entry={entry} onPress={() => setOpen(entry)} />

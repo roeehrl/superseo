@@ -1,7 +1,7 @@
 /** Export modal for the platform audit log (Admin only). */
 import { ActButton } from '@superseo/screens/answer';
 import { screenHooks, useEngine, useWords } from '@superseo/screens/define';
-import { Button, Col, Modal, Note, Select, Stack, Text } from '@superseo/ui';
+import { Button, Col, Link, Modal, Mono, Note, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
 import { type RecordsRange, rangeDays } from './records.ts';
 
@@ -14,6 +14,7 @@ export function ExportAction({ range }: { range: RecordsRange }) {
   const days = rangeDays(range, clock.now());
   const form = useForm('audit.export', {
     initial: { format: 'csv' as const, ...days },
+    record: range,
   });
   const formatField = form.field('format');
 
@@ -35,6 +36,11 @@ export function ExportAction({ range }: { range: RecordsRange }) {
         <Stack gap={12}>
           <Text size="small" tone="dim">
             {t('adminRecords.export.about')}
+          </Text>
+          <Text size="small" face="mono" anchor="export-range">
+            {days.from && days.to
+              ? t('adminRecords.export.range_days', { from: days.from, to: days.to })
+              : t('adminRecords.export.range_all')}
           </Text>
           <Col gap={4}>
             <Select
@@ -58,7 +64,16 @@ export function ExportAction({ range }: { range: RecordsRange }) {
               })}
               told
               anchor="export-done"
-            />
+            >
+              <Col gap={4}>
+                <Text size="small" tone="dim">
+                  {t('adminRecords.export.download_path')}
+                </Text>
+                <Link href={form.act.now.data.path}>
+                  <Mono>{form.act.now.data.path}</Mono>
+                </Link>
+              </Col>
+            </Note>
           ) : null}
           <ActButton form={form} label={t('adminRecords.export.submit')} kind="ink" anchor="export-submit" />
         </Stack>

@@ -1,6 +1,6 @@
 /** Organization name, time zone, languages, reminder times, learning switches, and organization deletion. Chapter 18b section 3.4. */
 import { ActButton } from '@superseo/screens/answer';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { ChangedNote } from '@superseo/screens/form';
 import { Card, Checkbox, Cols, Field, Input, Row, Select, Stack, Text } from '@superseo/ui';
 import { useState } from 'react';
@@ -46,13 +46,34 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
       share_lessons: settings.general.share_lessons,
     },
     refresh: ['settings.get'],
+    onDone: () => {
+      setOtherLangsText(null);
+      setRemindersText(null);
+    },
   });
 
   const [otherLangsText, setOtherLangsText] = useState<string | null>(null);
   const [remindersText, setRemindersText] = useState<string | null>(null);
 
+  const generalChanged: typeof generalForm.changed =
+    generalForm.changed === null
+      ? null
+      : {
+          ...generalForm.changed,
+          takeTheirs: () => {
+            if (generalForm.changed?.fields.some((field) => field.name === 'other_languages')) {
+              setOtherLangsText(null);
+            }
+            if (generalForm.changed?.fields.some((field) => field.name === 'reminder_times')) {
+              setRemindersText(null);
+            }
+            generalForm.changed?.takeTheirs();
+          },
+        };
+
   const deleteAct = useAct('org.delete', { refresh: ['org.get'] });
   const [deleteNote, setDeleteNote] = useState('');
+  useHold('dirty', deleteNote.trim() !== '');
 
   const lessonReviewOptions = [
     { value: 'review' as const, label: t('settings.org.lesson_review.review') },
@@ -106,7 +127,7 @@ export function OrganizationSection({ org, settings }: { org: OrgData; settings:
           </Row>
 
           <ChangedNote
-            changed={generalForm.changed}
+            changed={generalChanged}
             labels={{
               other_languages: t('settings.org.other_langs'),
               reminder_times: t('settings.org.reminders'),

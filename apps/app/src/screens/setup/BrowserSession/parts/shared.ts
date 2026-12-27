@@ -89,6 +89,22 @@ export const codeSourceWords = {
   both: 'browserSession.code_source.both',
 } as const;
 
+export const endReasonWords = {
+  person_stopped: 'browserSession.end_reason.person_stopped',
+  operator_closed: 'browserSession.end_reason.operator_closed',
+  goal_met: 'browserSession.end_reason.goal_met',
+  waits_for_approval: 'browserSession.end_reason.waits_for_approval',
+  browser_not_started: 'browserSession.end_reason.browser_not_started',
+  signed_out: 'browserSession.end_reason.signed_out',
+  pass_refused: 'browserSession.end_reason.pass_refused',
+  no_progress: 'browserSession.end_reason.no_progress',
+  crashed: 'browserSession.end_reason.crashed',
+  place_lost: 'browserSession.end_reason.place_lost',
+  switch: 'browserSession.end_reason.switch',
+  deadline: 'browserSession.end_reason.deadline',
+  task_cancelled: 'browserSession.end_reason.task_cancelled',
+} as const;
+
 export const isLiveState = (state: SessionFull['state']): boolean =>
   state === 'queued' ||
   state === 'starting' ||

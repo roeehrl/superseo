@@ -10,25 +10,23 @@ export default screenWords('NumberLineage', {
   'title.no_value': '{name}: no value in this window',
   sub: 'Where it was read, when, by which run, and what was done to it.',
   all_numbers: 'All numbers',
-  raw_files: 'Raw files',
   download_file: 'Download {name}',
   downloaded: 'Opened {name}.',
   show_call: 'Show the call',
   all_runs: 'All runs',
   shorten_data: 'Shorten it in Data',
-  open_hand_off: 'Take over in Browser',
   open_insight: 'Open',
   open_main: 'Today',
   open_product_numbers: 'Product numbers',
   open_stores: 'Stores',
-  open_placements: 'Placements',
+  unknown_product: 'No product here has the key {product}.',
+  date_range: '{from} – {to}',
 
   // Unknown metric catalog
   'catalog.title': 'Metrics you can trace',
   'catalog.about': 'Choose a metric to see its full lineage, collector runs, raw rows and definition.',
   'catalog.empty': 'No metrics found in the catalog.',
   'catalog.open': 'Trace {metric}',
-  'catalog.show_more': 'Show more metrics',
 
   // Hero summary
   'hero.title': 'Summary',
@@ -38,12 +36,9 @@ export default screenWords('NumberLineage', {
   'hero.final': 'Final',
   'hero.preliminary': 'Preliminary',
   'hero.missing': 'Not in yet',
-  'hero.read_at': 'read {at}',
-  'hero.withheld': 'Withheld by the source',
   'hero.person_entered': 'Entered by a person',
   'hero.person_note':
     'This value has no collector. Each entry below names who entered it, when, and the note.',
-  'hero.sample_note': 'This value comes from sampled rounds and answers rather than daily raw files.',
 
   // Path (Way)
   'path.title': 'From the source to this screen',
@@ -76,10 +71,6 @@ export default screenWords('NumberLineage', {
   'parts.by_source': 'Source',
   'parts.by_engine': 'Engine',
   'parts.empty': 'No breakdown rows for this split.',
-  'parts.timezone': 'Days in {zone}',
-  'parts.superseded': { one: '{count} day replaced', other: '{count} days replaced' },
-  'parts.final_to': 'Final to {day}',
-  'parts.provisional_to': 'Preliminary to {day}',
   'parts.links_title': 'Tagged links behind this window',
   'parts.links_empty': 'No tagged links recorded for this window.',
   'parts.link_tag': 'Tag',
@@ -87,6 +78,9 @@ export default screenWords('NumberLineage', {
   'parts.link_visits': 'Visits',
   'parts.link_installs': 'Installs',
   'parts.link_none': 'Not reported',
+  'parts.link_under': 'Under {floor}',
+  'parts.link_not_connected': 'Not connected',
+  'parts.link_not_read': 'Not read yet',
 
   // Collector runs
   'runs.title': 'The collector runs that brought it',
@@ -103,6 +97,7 @@ export default screenWords('NumberLineage', {
   'runs.state.failed': 'Failed',
   'runs.try': 'try {n}',
   'runs.footer': 'Every value keeps the run that read it and the stored response when available.',
+  'runs.showing': 'Showing {shown} of {total} runs',
 
   // Steps done to it
   'steps.title': 'What was done to it',
@@ -120,7 +115,6 @@ export default screenWords('NumberLineage', {
   'rows.empty': 'No raw response files are attached to this value.',
   'rows.withheld': 'This source withholds small counts (under {floor}) and returns no raw rows.',
   'rows.records_title': 'Records counted',
-  'rows.records_empty': 'No individual records listed.',
   'rows.record_col_kind': 'Kind',
   'rows.record_col_at': 'At',
   'rows.record_col_value': 'Value',
@@ -164,7 +158,6 @@ export default screenWords('NumberLineage', {
 
   // Insights resting on it
   'insights.title': 'What is worked out from it',
-  'insights.count': { one: '{count} insight', other: '{count} insights' },
   'insights.empty': 'No insights rest on this metric yet.',
   'insights.rung': 'Confidence: {rung}',
 });

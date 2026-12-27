@@ -2,6 +2,7 @@
 import { ActAnswer, ActButton, isHidden, LevelPlaceholder, ListReading } from '@superseo/screens/answer';
 import { type Read, useEveryPage } from '@superseo/screens/data';
 import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
+import { useChatAnswer } from '@superseo/screens/live';
 import {
   AgentBadge,
   Avatar,
@@ -168,6 +169,21 @@ const states = {
   stopped_budget: 'chats.run.stopped_budget',
 } as const satisfies Record<Exclude<Run['state'], 'done'>, string>;
 
+function LiveChatAnswer({ runId }: { runId: string }) {
+  const answer = useChatAnswer(runId);
+  if (answer.text === '' && answer.refusal === null) return null;
+  return (
+    <Stack gap={8} anchor={`chat-stream-${runId}`}>
+      {answer.text === '' ? null : <Prose>{answer.text}</Prose>}
+      {answer.refusal === null ? null : (
+        <Text size="small" tone="dim">
+          {answer.refusal.next?.text ?? answer.refusal.reason}
+        </Text>
+      )}
+    </Stack>
+  );
+}
+
 function Work({
   run,
   message,
@@ -209,6 +225,7 @@ function Work({
           )}
         </Note>
       )}
+      {isWriting(run) ? <LiveChatAnswer runId={run.id} /> : null}
       {state === 'failed' && isLast && thread.may_write ? (
         <Row>
           <ActButton

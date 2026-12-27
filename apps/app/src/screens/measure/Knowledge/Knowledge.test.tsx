@@ -284,9 +284,119 @@ describe('Knowledge', () => {
     const drawn = await renderScreen('Knowledge', { params: {}, answers });
     await page.findByRole('heading', { level: 1 });
     const before = drawn.api.callsOf('knowledge.list').length;
-    drawn.event('knowledge.changed', { kind: 'knowledge_items', id: itemId });
+    await drawn.event('knowledge.changed', { kind: 'knowledge_items', id: itemId });
     await waitFor(() => {
       expect(drawn.api.callsOf('knowledge.list').length).toBeGreaterThan(before);
     });
+  });
+
+  it('shows item.results, mechanism, plan_item link with localized state, and own_results KPI (findings #14, #16, #22)', async () => {
+    await renderScreen('Knowledge', {
+      params: { item: itemId },
+      answers: {
+        ...answers,
+        'knowledge.list': ok(
+          sample('knowledge.list', {
+            items: [itemRow],
+            next_cursor: null,
+            numbers: {
+              total: 1,
+              for_your_products: 1,
+              pinned: 1,
+              vetoed: 0,
+              by_evidence: {
+                documented: 0,
+                measured: 1,
+                vendor_published: 0,
+                practitioner: 0,
+                own_results: 2,
+              },
+              verified_in_90_days: 1,
+              stale: 0,
+            },
+          }),
+        ),
+      },
+    });
+    expect(await page.findByText('Supported by results in several organizations')).toBeTruthy();
+    expect(page.getByText('Retrieval drives citations.')).toBeTruthy();
+    expect(page.getByText('Check cited pages after 14 days.')).toBeTruthy();
+    expect(page.getByText('Accepted')).toBeTruthy();
+    expect(page.getByText(/2 own results/i)).toBeTruthy();
+    const planLink = page.getByRole('link', { name: 'Plan item' });
+    expect(planLink.getAttribute('href')).toContain('/p/mrfix/');
+    expect(planLink.getAttribute('href')).toContain(useId);
+  });
+
+  it('anchors changed_since to clock, not hardcoded 2026-12-13 (finding #7)', async () => {
+    const drawn = await renderScreen('Knowledge', { params: {}, answers });
+    await page.findByRole('heading', { level: 1 });
+    const changedCall = drawn.api
+      .callsOf('knowledge.list')
+      .find((c) => typeof (c.input as { changed_since?: string }).changed_since === 'string');
+    expect(changedCall).toBeTruthy();
+    const expected = new Date(
+      Date.parse(`${drawn.clock.now().toISOString().slice(0, 10)}T00:00:00.000Z`) - 30 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    expect((changedCall?.input as { changed_since?: string } | undefined)?.changed_since).toBe(expected);
+  });
+
+  it('shows Admin-required note on org scope for Viewer (finding #15)', async () => {
+    await renderScreen('Knowledge', {
+      params: { item: itemId },
+      person: 'viewer',
+      answers,
+    });
+    expect(await page.findByTestId('say-role-note')).toBeTruthy();
+    expect(page.getAllByText('Needs an Admin to change organization-wide say.').length).toBeGreaterThan(0);
+  });
+
+  it('holds dialog and shows localized field labels in CompareModal (findings #4, #13)', async () => {
+    const drawn = await renderScreen('Knowledge', {
+      params: { item: itemId },
+      answers: {
+        ...answers,
+        'knowledge.get': ok({
+          ...itemDetail,
+          versions: [
+            {
+              version: 2,
+              at: '2027-01-09T02:00:00.000Z',
+              came_from: 'research',
+              changes: [{ field: 'works_when', before: 'Old', after: 'New' }],
+              content: { title: 'V2 Title', works_when: 'New condition' },
+            },
+            {
+              version: 1,
+              at: '2026-11-02T02:00:00.000Z',
+              came_from: 'start',
+              changes: [],
+              content: { title: 'V1 Title', works_when: 'Old condition' },
+            },
+          ],
+        }),
+      },
+    });
+    fireEvent.click(await page.findByTestId('compare'));
+    expect(drawn.engine.holds.has('dialog')).toBe(true);
+    expect(await page.findByText('Compare versions')).toBeTruthy();
+    expect(page.getAllByText('When it works').length).toBeGreaterThan(0);
+    expect(page.queryByText('works_when')).toBeNull();
+    fireEvent.click(page.getAllByRole('button', { name: 'Close' })[0] as HTMLElement);
+    await waitFor(() => {
+      expect(drawn.engine.holds.has('dialog')).toBe(false);
+    });
+  });
+
+  it('shows Clear search action on empty search results (finding #21)', async () => {
+    await renderScreen('Knowledge', {
+      params: { q: 'nonexistent' },
+      answers: {
+        ...answers,
+        'knowledge.search': ok({ items: [], searched_by: 'words' }),
+      },
+    });
+    expect(await page.findByTestId('search-empty')).toBeTruthy();
+    expect(page.getAllByRole('button', { name: 'Clear search' }).length).toBeGreaterThan(0);
   });
 });

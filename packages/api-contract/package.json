@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./primitives": "./src/primitives/index.ts",
     "./registry": "./src/registry/index.ts",
+    "./registry/types": "./src/registry/types.ts",
     "./screens": "./src/screens/index.ts",
     "./manifest/*": "./src/manifest/*.ts",
     "./ports": "./src/ports/index.ts",

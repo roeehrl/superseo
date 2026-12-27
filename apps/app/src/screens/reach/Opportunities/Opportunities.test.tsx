@@ -3,7 +3,7 @@ import { lessonSchema } from '@superseo/api-contract/ops/main/lesson';
 import { productRowSchema } from '@superseo/api-contract/ops/main/product';
 import { opportunityRowSchema, opportunitySchema } from '@superseo/api-contract/ops/main/venue';
 import { type Answers, away, broken, fixedId, ok, refused, stuck } from '@superseo/screens/testing';
-import { cleanup, fireEvent, screen as page, waitFor } from '@testing-library/react';
+import { fireEvent, screen as page, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { record, sample } from '../../daily/ApprovalDetail/sample.ts';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
@@ -202,14 +202,15 @@ describe('Opportunities', () => {
     });
   });
 
-  it('renders loading, empty, refused, fault, and offline states, and refetches on opportunity event', async () => {
+  it('renders loading state', async () => {
     await renderScreen('Opportunities', {
       address: '/opportunities',
       answers: { ...baseAnswers, 'venue.opportunity_list': stuck },
     });
     expect(page.getByRole('heading', { level: 1 })).toBeTruthy();
-    cleanup();
+  });
 
+  it('renders empty state', async () => {
     await renderScreen('Opportunities', {
       address: '/opportunities',
       answers: {
@@ -222,35 +223,174 @@ describe('Opportunities', () => {
     expect(
       await page.findByText('No conversations match yet. Connect a listening source or add one by hand.'),
     ).toBeTruthy();
-    cleanup();
+  });
 
+  it('renders refused state', async () => {
     await renderScreen('Opportunities', {
       address: '/opportunities',
       answers: { ...baseAnswers, 'venue.opportunity_list': refused('not_found', 'Not found') },
     });
     expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
-    cleanup();
+  });
 
+  it('renders fault state', async () => {
     await renderScreen('Opportunities', {
       address: '/opportunities',
       answers: { ...baseAnswers, 'venue.opportunity_list': broken },
     });
     expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
-    cleanup();
+  });
 
+  it('renders offline state with visible connection message', async () => {
     const offline = await renderScreen('Opportunities', {
       address: `/opportunities/${oppId}`,
       answers: { ...baseAnswers, 'venue.opportunity_list': away },
     });
     expect(offline.api.callsOf('venue.opportunity_list').length).toBeGreaterThanOrEqual(1);
-    cleanup();
+    expect(await page.findByText(/No connection|Could not reach|offline/i)).toBeTruthy();
+  });
 
+  it('refetches on opportunity event', async () => {
     const live = await renderScreen('Opportunities', {
       address: '/opportunities',
       answers: baseAnswers,
     });
     const before = live.api.callsOf('venue.opportunity_list').length;
-    live.event('opportunity.found', { kind: 'opportunities', id: oppId });
+    await live.event('opportunity.found', { kind: 'opportunities', id: oppId });
     await waitFor(() => expect(live.api.callsOf('venue.opportunity_list').length).toBeGreaterThan(before));
+    await live.settle();
+  });
+
+  it('uses single more-rows button on hasMore, shows accurate footer count, and avoids spoofing URL as post text', async () => {
+    const opp2Id = fixedId('opportunity', 'opp2');
+    await renderScreen('Opportunities', {
+      address: `/opportunities/${oppId}`,
+      answers: {
+        ...baseAnswers,
+        'venue.opportunity_list': ok(
+          sample('venue.opportunity_list', {
+            items: [oppRow],
+            next_cursor: 'cur-2',
+            has_source: true,
+          }),
+        ),
+        'venue.opportunity_get': ok(
+          record(opportunitySchema, {
+            ...oppFull,
+            reasons: [
+              {
+                reason: 'Direct comparison question',
+                evidence: { from: 'r/digitalart', source: 'quote:1', read_at: at },
+              },
+            ],
+          }),
+          {
+            outside: [
+              {
+                from: 'r/digitalart',
+                source: 'quote:1',
+                read_at: at,
+                text: 'Quoted proof next to reason.',
+              },
+            ],
+          },
+        ),
+      },
+    });
+    expect(await page.findByText('Showing 1 (more available)')).toBeTruthy();
+    expect(page.queryByTestId('show-more')).toBeNull();
+    expect(page.getByTestId('more-rows')).toBeTruthy();
+    expect(
+      page.getByText('No thread text stored. Open the thread link to read the original post.'),
+    ).toBeTruthy();
+    expect(page.getByText('Quoted proof next to reason.')).toBeTruthy();
+    // Ensure raw enum strings are localized
+    expect(page.getByText('Applied')).toBeTruthy();
+    expect(page.getByText('Standing: Good')).toBeTruthy();
+    void opp2Id;
+  });
+
+  it('renders outside text in ListeningTermsDialog for failing query and live search', async () => {
+    const qId = fixedId('query', 'qfail');
+    await renderScreen('Opportunities', {
+      address: `/opportunities/${oppId}`,
+      answers: {
+        ...baseAnswers,
+        'venue.listen_get': ok(
+          sample('venue.listen_get', {
+            product_id: padId,
+            queries: [
+              {
+                id: qId,
+                query: 'tablet app',
+                language: 'en',
+                state: 'active',
+                health: 'failing',
+                next_poll_at: null,
+                last_polled_at: at,
+                last_ok_at: null,
+                reads_this_month: 1,
+                cost_this_month_micros: 0,
+                set_by: null,
+                updated_at: at,
+              },
+            ],
+          }),
+          {
+            outside: [
+              {
+                from: 'Reddit',
+                source: `listening_query:${qId}`,
+                read_at: at,
+                text: 'Rate limited by upstream',
+              },
+            ],
+          },
+        ),
+        'venue.search': ok(
+          sample('venue.search', {
+            results: [
+              {
+                position: 1,
+                url: 'https://reddit.com/r/digitalart/comments/xyz',
+                kind: 'post',
+                posted_at: at,
+                replies: 3,
+                score: 5,
+              },
+            ],
+            has_more: false,
+          }),
+          {
+            outside: [
+              {
+                from: 'Reddit',
+                source: 'search:0',
+                read_at: at,
+                text: 'Best drawing app for Android?',
+              },
+            ],
+          },
+        ),
+      },
+    });
+    fireEvent.click(await page.findByTestId('open-listening'));
+    expect(await page.findByText('Rate limited by upstream')).toBeTruthy();
+
+    fireEvent.change(page.getByTestId('terms-search-input'), { target: { value: 'drawing app' } });
+    fireEvent.click(page.getByTestId('terms-search-btn'));
+    expect(await page.findByText('Best drawing app for Android?')).toBeTruthy();
+    expect(page.getByText('Post')).toBeTruthy();
+  });
+
+  it('gates Viewer role on add and listening buttons', async () => {
+    await renderScreen('Opportunities', {
+      address: '/opportunities',
+      person: 'viewer',
+      answers: baseAnswers,
+    });
+    expect((await page.findByTestId('open-add')).getAttribute('aria-disabled')).toBe('true');
+    expect(page.getByTestId('open-listening').getAttribute('aria-disabled')).toBe('true');
+    expect(page.getAllByText('Needs a member').length).toBeGreaterThan(0);
   });
 });

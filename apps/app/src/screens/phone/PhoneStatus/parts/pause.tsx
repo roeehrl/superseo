@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const { useAct } = screenHooks('PhoneStatus');
 
-const refresh = ['agent.list', 'queue.runway_get'] as const;
+const refresh = ['org.get', 'agent.list', 'queue.runway_get'] as const;
 
 /** `read` is what the agents say of it. Null: there is no agent to say it, and the last answer here does. */
 export function Pause({ read }: { read: boolean | null }) {

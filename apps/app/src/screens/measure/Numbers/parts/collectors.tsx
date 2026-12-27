@@ -1,7 +1,7 @@
 /** Collectors table, source toggles, free collection, and paid keyword collection (DANGER confirm). */
 import { ActAnswer, ActButton, ListReading } from '@superseo/screens/answer';
 import type { ReadPages } from '@superseo/screens/data';
-import { type DataOf, screenHooks, useWords } from '@superseo/screens/define';
+import { type DataOf, screenHooks, useHold, useWords } from '@superseo/screens/define';
 import type { Product } from '@superseo/screens/shell';
 import {
   Button,
@@ -47,6 +47,7 @@ export function PaidCollectModal({
   onDone: (says: string) => void;
 }) {
   const { t } = useWords();
+  useHold('dialog', open);
   const paidSources = sources.filter((one) => one.is_paid && one.connection !== null);
   const [queriesText, setQueriesText] = useState('');
   const defaultProduct = products[0]?.id ?? '';

@@ -11,6 +11,7 @@ import {
   storeListingRules,
   type TextTier,
 } from '@superseo/api-contract/manifest/guardrails';
+import { networkRoutes } from '@superseo/api-contract/manifest/providers';
 import { trademarkSchema, trademarksKey } from '@superseo/api-contract/ops';
 import { planLimit, type Trx } from '@superseo/db';
 import { sql } from 'kysely';
@@ -147,6 +148,38 @@ const vectorOf = (vector: string | null, model: string | null) =>
 /* ------------------------------------------------------------------------------------- the places */
 
 const listed = new Set<string>(storeListingRules.map(({ key }) => key));
+const routeOfNetwork = new Map<string, (typeof networkRoutes)[number]>(
+  networkRoutes.map((route) => [route.key, route]),
+);
+
+/**
+ * Whether the address is in a thread that the account began on its own feed: one of its posts there, a reply under
+ * one, or a reply that a listener found under one. Matches `services/api/src/domain/release/place.ts`.
+ */
+async function isInOwnChannelThread(
+  trx: Trx,
+  orgId: string,
+  { url, account_id }: { readonly url: string; readonly account_id: string | null },
+): Promise<boolean> {
+  if (account_id === null) return false;
+  const { rows } = await sql<{ is_own: boolean }>`
+    with recursive thread as (
+      select p.id, p.parent_placement_id, p.account_id, p.draft_version_id from placements p
+      where p.org_id = ${orgId} and ((p.url = ${url} and not p.is_shared_url) or p.id in (
+        select o.placement_id from opportunities o
+        where o.org_id = ${orgId} and o.origin = 'reply' and o.url = ${url} and o.placement_id is not null))
+      union
+      select p.id, p.parent_placement_id, p.account_id, p.draft_version_id from placements p
+      join thread t on t.parent_placement_id = p.id where p.org_id = ${orgId})
+    select exists (
+      select from thread t
+      join draft_versions v on v.org_id = ${orgId} and v.id = t.draft_version_id
+      join drafts d on d.org_id = v.org_id and d.id = v.draft_id
+      where t.parent_placement_id is null and t.account_id = ${account_id} and d.answers_url is null) as is_own`.execute(
+    trx,
+  );
+  return rows[0]?.is_own ?? false;
+}
 
 interface Notes {
   /** A value in its shape, or `otherwise` with the checks that it keeps from running. */
@@ -206,6 +239,12 @@ async function readVenue(
       name: entry.name,
       hosts: [...new Set([...entry.hosts, ...(network?.hosts ?? [])].map((host) => hostOf(host) ?? host))],
       text_tier: entry.text_tier as TextTier,
+      own_channel_tier: (() => {
+        const route = routeOfNetwork.get(entry.network);
+        return route !== undefined && route.own_channel_tier !== null && entry.text_tier === route.text_tier
+          ? route.own_channel_tier
+          : null;
+      })(),
       verify_state: entry.verify_state as VenueInput['verify_state'],
       version: entry.version,
       post_route: entry.post_route as PostingRoute,
@@ -482,7 +521,9 @@ async function readOwnAddresses(trx: Trx, productId: string, text: string) {
     minted_hosts: [
       ...shorts.map(({ short_host }) => short_host),
       ...optOut.map(({ opt_out_host }) => opt_out_host),
-    ].filter((host) => host !== null),
+    ]
+      .filter((host) => host !== null)
+      .map((host) => host.trim().toLowerCase().replace(/\.$/, '')),
     minted_urls: minted.map(({ url }) => url),
   };
 }
@@ -1068,6 +1109,10 @@ export async function loadInput(
           .select('id')
           .executeTakeFirst();
   const isReply = subject.answers_url !== null;
+  const inOwnChannelThread =
+    isReply && subject.answers_url !== null && venue.own_channel_tier != null
+      ? await isInOwnChannelThread(trx, orgId, { url: subject.answers_url, account_id: subject.account_id })
+      : false;
   const surface = surfaceOf(subject, venue.network, {
     task_kind: task?.kind ?? null,
     is_review: review !== undefined,
@@ -1169,6 +1214,7 @@ export async function loadInput(
       language: subject.draft_language,
       is_reply: isReply,
       in_own_thread: thread !== undefined || task?.origin === 'own' || task?.origin === 'reply',
+      in_own_channel_thread: inOwnChannelThread,
       is_launch: campaign?.kind === 'launch',
       tags: draftFields.success
         ? [...wordsIn(draftFields.data.tags), ...wordsIn(draftFields.data.flair)]

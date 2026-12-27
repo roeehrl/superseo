@@ -191,8 +191,8 @@ export default mainRoutes(contracts, {
       return {
         items: kept.flatMap(({ row, pinned }, n) => {
           const item = shown[n];
-          const { statement, works_when, fails_when } = row;
-          return item === undefined ? [] : [{ ...item, statement, works_when, fails_when, pinned }];
+          const { key, statement, works_when, fails_when } = row;
+          return item === undefined ? [] : [{ ...item, key, statement, works_when, fails_when, pinned }];
         }),
         searched_by: words === '' ? null : vector === null ? 'words' : 'meaning',
       };

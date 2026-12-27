@@ -160,3 +160,10 @@ test('no workflow signs in to the registry as the repository, which is public an
     expect(readFileSync(`${root}${name}`, 'utf8'), name).not.toContain('opencontainers.image.source');
   }
 });
+
+test('refuses non-GHCR registries unless ALLOW_NON_GHCR_PRIVATE_REGISTRY=1 is set', () => {
+  const denied = images(['build', commit], { REGISTRY: 'registry.example/team/superseo' });
+  expect(denied.status).not.toBe(0);
+  expect(denied.stderr).toContain('ALLOW_NON_GHCR_PRIVATE_REGISTRY=1');
+  expect(denied.stderr).toContain('non-GHCR registry');
+});

@@ -157,6 +157,8 @@ export const abuseFlagSchema = z.strictObject({
   raised_at: timestampSchema,
   /** What waits because of it now. */
   held: heldMailSchema,
+  /** True while the platform has stopped this mailbox, all sending for the organization, or suspended the organization. */
+  stopped_by_platform: z.boolean(),
   state: abuseFlagStateSchema,
   resolved_at: timestampSchema.nullable(),
   resolved_by: z.string().nullable(),

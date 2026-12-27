@@ -279,66 +279,99 @@ async function finish(ctx: JobContext, found: Found, end: TrialEnd, cost_micros:
   });
 }
 
+async function readCheckpoint(
+  ctx: JobContext,
+  key: string,
+): Promise<{ readonly end: TrialEnd; readonly cost_micros: number } | null> {
+  const stored = await ctx.ports.files.get(key);
+  if (stored === null) return null;
+  const chunks: Uint8Array[] = [];
+  for await (const chunk of stored.body) chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8')) as {
+    readonly end: TrialEnd;
+    readonly cost_micros: number;
+  };
+}
+
 async function runTrial(ctx: JobContext, given: Named) {
   const found = await read(ctx, given);
   if (found === null) throw new GiveUpError(`There is no trial ${given.trial_id}`);
   const { trial, agent } = found;
   if (trial.finished_at !== null) return undefined;
-  const { trials } = ctx;
-  if (trials === undefined) return void (await fail(ctx, given, 'The platform has no machine for trials.'));
-  if (trial.product_state === 'archived') return void (await fail(ctx, given, 'The product was archived.'));
-  if (agent === null) return void (await fail(ctx, given, `${trial.agent} is not tried any more.`));
-  const provider = agent.key_of.toLowerCase();
-  const prices = await priceList(ctx, provider);
-  if (prices === null) return void (await fail(ctx, given, 'No model has a price, so nothing would end it.'));
-  // What an earlier try spent was spent, however it ended, and the ceiling is that of the trial.
-  const before = Number(trial.cost_micros);
-  const most_micros = Math.min(
-    trialMostMicros - before,
-    await moneyLeft(ctx, given.org_id, given.product_id),
-  );
-  if (most_micros < leastMicros) {
-    const why =
-      trialMostMicros - before < leastMicros ? 'It was cut short too often.' : 'The budget is spent.';
-    return void (await fail(ctx, given, why));
-  }
-  await ctx.inOrg(given.org_id, ({ trx }) =>
-    trx
-      .updateTable('agent_trials')
-      .set({ started_at: ctx.clock.now() })
-      .where('org_id', '=', given.org_id)
-      .where('id', '=', given.trial_id)
-      .where('started_at', 'is', null)
-      .execute(),
-  );
+  const endKey = orgFileKey(given.org_id, 'trials', `${given.trial_id}.end.json`);
+  let done = await readCheckpoint(ctx, endKey);
+  if (done === null) {
+    const { trials } = ctx;
+    if (trials === undefined) return void (await fail(ctx, given, 'The platform has no machine for trials.'));
+    if (trial.product_state === 'archived') return void (await fail(ctx, given, 'The product was archived.'));
+    if (agent === null) return void (await fail(ctx, given, `${trial.agent} is not tried any more.`));
+    const provider = agent.key_of.toLowerCase();
+    const prices = await priceList(ctx, provider);
+    if (prices === null)
+      return void (await fail(ctx, given, 'No model has a price, so nothing would end it.'));
+    // What an earlier try spent was spent, however it ended, and the ceiling is that of the trial.
+    const before = Number(trial.cost_micros);
+    const most_micros = Math.min(
+      trialMostMicros - before,
+      await moneyLeft(ctx, given.org_id, given.product_id),
+    );
+    if (most_micros < leastMicros) {
+      const why =
+        trialMostMicros - before < leastMicros ? 'It was cut short too often.' : 'The budget is spent.';
+      return void (await fail(ctx, given, why));
+    }
+    await ctx.inOrg(given.org_id, ({ trx }) =>
+      trx
+        .updateTable('agent_trials')
+        .set({ started_at: ctx.clock.now() })
+        .where('org_id', '=', given.org_id)
+        .where('id', '=', given.trial_id)
+        .where('started_at', 'is', null)
+        .execute(),
+    );
 
-  const end = await trials.run(
-    {
-      trial_id: trial.id,
-      agent: { ...agent, image: trial.image },
-      model: trial.model,
-      instruction: trial.instruction,
-      check_command: trial.check_command,
-      hosts: hostsOf(found),
-      most_micros,
-      costOf: prices.costOf,
-      spending: keepSpending(ctx, {
-        ...given,
-        run_id: trial.run_id,
-        provider,
-        before,
-        models: prices.models,
-      }),
-    },
-    ctx.signal,
-  );
-  const cost_micros = before + end.cost_micros;
-  if (end.how === 'interrupted') {
-    return later(ctx.clock.now(), 'The worker had to stop in the middle of a trial');
+    const end = await trials.run(
+      {
+        trial_id: trial.id,
+        agent: { ...agent, image: trial.image },
+        model: trial.model,
+        instruction: trial.instruction,
+        check_command: trial.check_command,
+        hosts: hostsOf(found),
+        most_micros,
+        costOf: prices.costOf,
+        spending: keepSpending(ctx, {
+          ...given,
+          run_id: trial.run_id,
+          provider,
+          before,
+          models: prices.models,
+        }),
+      },
+      ctx.signal,
+    );
+    const cost_micros = before + end.cost_micros;
+    if (end.how === 'interrupted') {
+      return later(ctx.clock.now(), 'The worker had to stop in the middle of a trial');
+    }
+    // Checkpoint TrialEnd before writing the transcript or finishing so retries never re-run the paid agent.
+    done = { end, cost_micros };
+    await ctx.ports.files.put({
+      key: endKey,
+      body: Buffer.from(JSON.stringify(done), 'utf8'),
+      content_type: 'application/json',
+    });
   }
+  const { end, cost_micros } = done;
   await keepTranscript(ctx, found, end);
-  if (end.how === 'not_run') return void (await fail(ctx, given, end.why, { cost_micros, ...modelOf(end) }));
-  await finish(ctx, found, end, cost_micros);
+  if (end.how === 'not_run') {
+    await fail(ctx, given, end.why, { cost_micros, ...modelOf(end) });
+  } else {
+    await finish(ctx, found, end, cost_micros);
+  }
+  await ctx.ports.files.remove(endKey).catch((error: unknown) => {
+    ctx.log.warn({ trial_id: given.trial_id, error: String(error) }, 'The trial checkpoint was not removed');
+  });
   return undefined;
 }
 

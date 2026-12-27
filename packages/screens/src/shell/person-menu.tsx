@@ -210,7 +210,7 @@ function Preferences({ locale }: { locale: Locale }) {
         </Field>
       )}
       {level === null ? null : (
-        <Field label={t('shell.person.showing')} hint={t(`shell.showing.${level}`)}>
+        <Field label={t('shell.person.showing')} hint={t(showingDetail[level])}>
           <Segments
             options={showingLevels.map((value) => ({
               value,
@@ -226,6 +226,13 @@ function Preferences({ locale }: { locale: Locale }) {
     </Stack>
   );
 }
+
+const showingDetail = {
+  off: 'shell.showing.off',
+  result: 'shell.showing.result',
+  checkpoints: 'shell.showing.checkpoints',
+  steps: 'shell.showing.steps',
+} as const;
 
 function Sessions() {
   const { words, session } = useEngine();

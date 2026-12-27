@@ -55,14 +55,20 @@ export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'m
                   const stepLine =
                     run.now === null
                       ? null
-                      : run.now.provider !== null
+                      : run.now.provider !== null && run.now.tier !== null
                         ? t('runs.running.step_route', {
                             seq: run.now.seq,
                             name: run.now.name,
                             provider: run.now.provider,
-                            tier: run.now.tier ?? '',
+                            tier: run.now.tier,
                           })
-                        : t('runs.running.step', { seq: run.now.seq, name: run.now.name });
+                        : run.now.provider !== null
+                          ? t('runs.running.step_provider', {
+                              seq: run.now.seq,
+                              name: run.now.name,
+                              provider: run.now.provider,
+                            })
+                          : t('runs.running.step', { seq: run.now.seq, name: run.now.name });
                   const stepShare = run.max_steps > 0 ? run.steps_used / run.max_steps : 0;
                   const costShare =
                     run.budget_micros > 0 ? run.cost_with_subagents_micros / run.budget_micros : 0;
@@ -106,18 +112,6 @@ export function RunningNowSection({ runningRead }: { runningRead: Read<DataOf<'m
                           })}
                           state="sea"
                         />
-                        <Text size="small" face="mono" tone="faint">
-                          {t('runs.running.steps_of', {
-                            used: run.steps_used,
-                            max: run.max_steps,
-                          })}
-                        </Text>
-                        <Text size="small" face="mono">
-                          {t('runs.running.cost_of', {
-                            spent: format.money(run.cost_with_subagents_micros),
-                            budget: format.money(run.budget_micros),
-                          })}
-                        </Text>
                         <Progress
                           label={t('runs.running.cost_label')}
                           share={costShare}

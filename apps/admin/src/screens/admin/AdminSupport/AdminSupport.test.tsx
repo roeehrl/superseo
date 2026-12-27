@@ -10,7 +10,7 @@ import {
   signedInJustNow,
   stuck,
 } from '@superseo/screens/testing';
-import { act, screen as page } from '@testing-library/react';
+import { act, screen as page, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { conformsToList, renderScreen } from '../../testing.generated.ts';
 import type { CustomerList, StaffList, ViewAsList, ViewAsSession } from './parts/support.ts';
@@ -228,5 +228,97 @@ describe('AdminSupport', () => {
     expect(page.getByTestId('end-session').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('start-submit').getAttribute('aria-disabled')).toBe('true');
     expect(page.getAllByText(/^Needs /).length).toBeGreaterThan(0);
+  });
+
+  it('accepts 3-char reasons and rejects 2-char reasons', async () => {
+    const drawn = await draw(
+      {
+        'support.view_as_list': listOf([openRow], [openRow]),
+        'support.view_as_write_enable': ok({
+          ...openRow,
+          writing: { enabled_at: '2027-01-12T09:00:00.000Z', reason: 'Fix' },
+        }),
+      },
+      { person: personOf('admin', 'owner', signedInJustNow) },
+    );
+    await drawn.user.type(page.getByTestId('write-reason'), 'No');
+    expect(page.getByTestId('allow-writing').getAttribute('aria-disabled')).toBe('true');
+    await drawn.user.type(page.getByTestId('write-reason'), 'x');
+    expect(page.getByTestId('allow-writing').getAttribute('aria-disabled')).toBeNull();
+    await drawn.press('Allow writing');
+    expect(drawn.api.callsOf('support.view_as_write_enable')).toMatchObject([
+      { input: { org_id: codonic, session_id: sessionOpen, reason: 'Nox' } },
+    ]);
+    drawn.unmount();
+
+    const startDrawn = await draw(
+      { 'support.view_as_list': listOf([pastRow], []) },
+      { person: personOf('admin', 'owner', signedInJustNow) },
+    );
+    const select = page.getByTestId('start-org').querySelector('select');
+    if (select === null) throw new Error('Missing start-org select');
+    await startDrawn.user.selectOptions(select, codonic);
+    await startDrawn.user.type(page.getByTestId('start-reason'), 'Hi');
+    expect(page.getByTestId('start-submit').getAttribute('aria-disabled')).toBe('true');
+    await startDrawn.user.type(page.getByTestId('start-reason'), '!');
+    expect(page.getByTestId('start-submit').getAttribute('aria-disabled')).toBeNull();
+  });
+
+  it('shows customer.list loading, refused, and failed states in StartSessionCard', async () => {
+    const loading = await draw({
+      'support.view_as_list': listOf([pastRow], []),
+      'customer.list': stuck,
+    });
+    expect(page.getByTestId('start-org').textContent).toContain('Loading organizations');
+    loading.unmount();
+
+    const ref = await draw({
+      'support.view_as_list': listOf([pastRow], []),
+      'customer.list': refused('scope', 'Orgs forbidden.'),
+    });
+    expect(page.getByTestId('start-orgs-refused').textContent).toContain('Orgs forbidden.');
+    ref.unmount();
+
+    const failed = await draw({
+      'support.view_as_list': listOf([pastRow], []),
+      'customer.list': broken,
+    });
+    expect(page.getByTestId('start-orgs-failed')).not.toBeNull();
+    expect(page.getByTestId('start-orgs-retry')).not.toBeNull();
+    failed.unmount();
+  });
+
+  it('avoids duplicate open-session anchors in SessionDrawer and handles past drawer', async () => {
+    const drawn = await draw({}, { params: { session: sessionOpen } });
+    expect(page.getByTestId('session-drawer')).not.toBeNull();
+    expect(page.getAllByTestId(`banner-${sessionOpen}`)).toHaveLength(1);
+    expect(page.getAllByTestId('end-session')).toHaveLength(1);
+    expect(page.getByTestId('drawer-open-note')).not.toBeNull();
+    drawn.unmount();
+
+    await draw({}, { params: { session: sessionPast } });
+    expect(page.getByTestId('session-drawer')).not.toBeNull();
+    expect(within(page.getByTestId('session-drawer')).getByText('Approvals')).not.toBeNull();
+  });
+
+  it('shows remaining time or expired state on OpenSessionCard and switches filters', async () => {
+    const live = await draw();
+    expect(page.getByTestId(`open-session-${sessionOpen}`).textContent).toMatch(/Ends in|Time ran out/);
+    await live.user.click(page.getByTestId('filter-with_writes'));
+    await live.settle();
+    expect(
+      live.api
+        .callsOf('support.view_as_list')
+        .some((c) => (c.input as { filter?: string }).filter === 'with_writes'),
+    ).toBe(true);
+    live.unmount();
+
+    const expired = makeSession(sessionOpen, {
+      is_open: true,
+      how_ended: null,
+      ends_at: '2020-01-01T00:00:00.000Z',
+    });
+    await draw({ 'support.view_as_list': listOf([expired], [expired]) });
+    expect(page.getByTestId(`banner-${sessionOpen}`).textContent).toContain('Time ran out');
   });
 });

@@ -1,12 +1,65 @@
 /** Comparison result card (`evaluation.run_get`). Chapter 18b section 5.10. */
 import { Reading } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { screenHooks, useHold, useWords } from '@superseo/screens/define';
 import { Outside, type OutsideText } from '@superseo/screens/records';
 import { Button, Card, Chip, type Column, Modal, Note, Row, Stack, Table, Text } from '@superseo/ui';
 import { useState } from 'react';
-import { compareResultWords, type EvalRunDetail, runStateWords } from './evals.ts';
+import { compareResultWords, type EvalRunDetail, runChipOf } from './evals.ts';
 
 const { useRead } = screenHooks('AdminEvaluations');
+
+function OneCaseModal({
+  caseKey,
+  candText,
+  baseText,
+  onClose,
+}: {
+  caseKey: string;
+  candText: OutsideText | null;
+  baseText: OutsideText | null;
+  onClose: () => void;
+}) {
+  const { t } = useWords();
+  useHold('dialog', true);
+
+  return (
+    <Modal
+      open
+      title={t('adminEvaluations.result.one_case_title', { key: caseKey })}
+      closeLabel={t('adminEvaluations.result.one_case_close')}
+      onClose={onClose}
+      anchor="one-case-modal"
+      footer={<Button label={t('adminEvaluations.result.one_case_close')} onPress={onClose} />}
+    >
+      <Stack gap={12}>
+        <Stack gap={4}>
+          <Text size="small" weight={600}>
+            {t('adminEvaluations.result.col_cand')}
+          </Text>
+          {candText === null ? (
+            <Text size="small" tone="faint">
+              {t('adminEvaluations.result.no_answer')}
+            </Text>
+          ) : (
+            <Outside text={candText} anchor="one-case-candidate-answer" />
+          )}
+        </Stack>
+        <Stack gap={4}>
+          <Text size="small" weight={600}>
+            {t('adminEvaluations.result.col_base')}
+          </Text>
+          {baseText === null ? (
+            <Text size="small" tone="faint">
+              {t('adminEvaluations.result.no_answer')}
+            </Text>
+          ) : (
+            <Outside text={baseText} anchor="one-case-baseline-answer" />
+          )}
+        </Stack>
+      </Stack>
+    </Modal>
+  );
+}
 
 function ResultBody({
   data,
@@ -157,9 +210,10 @@ function ResultBody({
       anchor="result"
       actions={
         <Row wrap gap={8}>
-          <Chip state={data.state === 'failed' ? 'foul' : data.passed ? 'fair' : 'watch'}>
-            {t(runStateWords[data.state])}
-          </Chip>
+          {(() => {
+            const chip = runChipOf(data.state, data.passed);
+            return <Chip state={chip.state}>{t(chip.word)}</Chip>;
+          })()}
           {data.gate.is_open && data.gate.holds_until !== null ? (
             <Chip state="fair">
               {t('adminEvaluations.result.gate_open', { until: format.dateTime(data.gate.holds_until) })}
@@ -231,42 +285,12 @@ function ResultBody({
       </Stack>
 
       {oneCase === null ? null : (
-        <Modal
-          open
-          title={t('adminEvaluations.result.one_case_title', { key: oneCase.key })}
-          closeLabel={t('adminEvaluations.result.one_case_close')}
+        <OneCaseModal
+          caseKey={oneCase.key}
+          candText={candText}
+          baseText={baseText}
           onClose={() => onInspectCase(null)}
-          footer={
-            <Button label={t('adminEvaluations.result.one_case_close')} onPress={() => onInspectCase(null)} />
-          }
-        >
-          <Stack gap={12}>
-            <Stack gap={4}>
-              <Text size="small" weight={600}>
-                {t('adminEvaluations.result.col_cand')}
-              </Text>
-              {candText === null ? (
-                <Text size="small" tone="faint">
-                  {t('adminEvaluations.result.no_answer')}
-                </Text>
-              ) : (
-                <Outside text={candText} anchor="one-case-candidate-answer" />
-              )}
-            </Stack>
-            <Stack gap={4}>
-              <Text size="small" weight={600}>
-                {t('adminEvaluations.result.col_base')}
-              </Text>
-              {baseText === null ? (
-                <Text size="small" tone="faint">
-                  {t('adminEvaluations.result.no_answer')}
-                </Text>
-              ) : (
-                <Outside text={baseText} anchor="one-case-baseline-answer" />
-              )}
-            </Stack>
-          </Stack>
-        </Modal>
+        />
       )}
     </Card>
   );

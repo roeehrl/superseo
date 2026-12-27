@@ -92,6 +92,20 @@ export const en = {
     'It stays paused, and the events of that time are not sent later.',
   'notice.webhook.paused_itself.action': 'Mend the address, then resume the webhook.',
 
+  'notice.approval.void.subject': 'Stopped: {name} was voided before sending',
+  'notice.approval.void.line': '{name}{product, select, none {} other { for {product}}} was not sent.',
+  'notice.approval.void.why':
+    'What would have been sent did not match what was approved. Nothing went out, and a security event was recorded.',
+  'notice.approval.void.if_nobody_acts': 'Nothing is sent under this approval.',
+  'notice.approval.void.action': 'Open the approval to inspect what changed before asking again.',
+
+  'notice.task.send_refused.subject': 'Stopped: “{name}” did not leave',
+  'notice.task.send_refused.line': '“{name}”{product, select, none {} other { for {product}}} did not leave.',
+  'notice.task.send_refused.why':
+    'The send stopped with this note: {cause}. Nothing more is tried until a person acts.',
+  'notice.task.send_refused.if_nobody_acts': 'The task keeps waiting for a person.',
+  'notice.task.send_refused.action': 'Check what happened at the provider, then try again or skip it.',
+
   // needs_you
   'notice.approval.requested.subject':
     '{ends_at, select, none {Approve} other {Approve by {ends_at, date}}}: {name}{product, select, none {} other { for {product}}}',

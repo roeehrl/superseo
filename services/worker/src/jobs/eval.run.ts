@@ -16,17 +16,40 @@ import {
 } from '@superseo/llm';
 import { z } from 'zod';
 import type { JobContext } from '../context.ts';
-import { defineJob, GiveUpError } from '../define.ts';
+import { defineJob, GiveUpError, type Later, later } from '../define.ts';
 import { failBench, runBench } from '../models_and_tests_jobs/bench.ts';
-import { runEndState } from '../models_and_tests_jobs/end-state.ts';
+import { falseDoneRate, runEndState } from '../models_and_tests_jobs/end-state.ts';
 import { fixedPrompt } from '../models_and_tests_jobs/fixed-prompts.ts';
 import { openJournal } from '../models_and_tests_jobs/journal.ts';
+import { namedChecks } from '../models_and_tests_jobs/named-checks.ts';
 import { createPictures } from '../models_and_tests_jobs/pictures.ts';
 import { answererOf, callFor, type Prompts, platformLayers } from '../models_and_tests_jobs/prompts.ts';
 import { compareVectors } from '../models_and_tests_jobs/vectors.ts';
 
 /** What one change may spend on its suites. Chapter 26 section 7.4. */
 const ceilingMicros = 5_000_000;
+/** How long transient rate limits/overloads keep deferring before the run gives up (matches `run.step`). */
+const outagePatienceMs = 6 * 3_600_000;
+
+const retryOrGiveUp = (clock: JobContext['clock'], since: Date, error: CallFailed): Later => {
+  if (clock.now().getTime() - since.getTime() >= outagePatienceMs) {
+    throw new GiveUpError(error.message);
+  }
+  return later(new Date(clock.now().getTime() + 10 * 60_000), error.message);
+};
+
+const readBenchStart = async (ctx: JobContext, orgId: string, versionId: string): Promise<Date> => {
+  const row = await ctx.inOrg(orgId, ({ trx }) =>
+    trx
+      .selectFrom('instruction_versions')
+      .select('test_result')
+      .where('org_id', '=', orgId)
+      .where('id', '=', versionId)
+      .executeTakeFirst(),
+  );
+  const started = z.looseObject({ started_at: z.string() }).safeParse(row?.test_result ?? null);
+  return started.success ? new Date(started.data.started_at) : ctx.clock.now();
+};
 
 const ofSuite = z.object({
   org_id: z.null().optional(),
@@ -88,11 +111,12 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
     return { answerer, prepared: callFor(answerer, layers, one, startedAt) };
   }
 
+  const operatorOutcomes: { expected: EvaluationCase['expected']; output: unknown }[] = [];
   const runner = createEvaluationRunner({
     layer: journal.layer,
     platform: admin,
     clock,
-    checks: {},
+    checks: namedChecks,
     async prepare(task, one, version) {
       if (task === 'guard.asset') await putPictures(one);
       const fixed = fixedPrompt(task);
@@ -105,22 +129,49 @@ async function runSuite(ctx: JobContext, evalRunId: string, candidate: unknown, 
       const { answerer, prepared } = await promptOf(task, one, version);
       return runEndState(
         { layer: journal.layer, contracts: prompts.contracts, clock },
-        { task, one, version, answerer, prepared, signal },
+        {
+          task,
+          one,
+          version,
+          answerer,
+          prepared,
+          signal,
+          ...(task === 'operator.act' ? { onOutcome: (entry) => operatorOutcomes.push(entry) } : {}),
+        },
       );
     },
   });
   try {
     const { won, costMicros } = await runner.run(evalRunId, { ceilingMicros, signal });
+    if (operatorOutcomes.length > 0) {
+      const stats = falseDoneRate(operatorOutcomes);
+      const level = stats.rate >= 0.05 ? 'warn' : 'info';
+      ctx.log[level](
+        {
+          eval_run_id: evalRunId,
+          false_done: stats.falseDone,
+          eligible: stats.eligible,
+          total: stats.total,
+          false_done_rate: stats.rate,
+        },
+        'Operator false-done rate computed',
+      );
+    }
     ctx.log.info({ eval_run_id: evalRunId, won, cost_micros: costMicros }, 'A comparison is finished');
+    return undefined;
   } catch (error) {
     if (error instanceof CallFailed || error instanceof CallCancelled || signal.aborted) {
       await reopen(ctx, evalRunId);
+      if (error instanceof CallFailed && (error.kind === 'rate_limited' || error.kind === 'overloaded')) {
+        return retryOrGiveUp(clock, startedAt, error);
+      }
       throw error;
     }
     const run = await readRun(ctx, evalRunId);
     // Not even its end could be written, so the next try begins with what is kept.
     if (run?.finished_at == null) throw error;
     ctx.log.warn({ eval_run_id: evalRunId, why: run.failed_reason }, 'A comparison could not be finished');
+    return undefined;
   }
 }
 
@@ -166,6 +217,10 @@ export default defineJob<Payload>({
       } catch (error) {
         // Tomorrow's budget is for the person to spend: they ask again.
         if (error instanceof CallFailed && error.kind === 'budget') throw new GiveUpError(error.message);
+        if (error instanceof CallFailed && (error.kind === 'rate_limited' || error.kind === 'overloaded')) {
+          const since = await readBenchStart(ctx, org_id, version_id);
+          return retryOrGiveUp(ctx.clock, since, error);
+        }
         throw error;
       }
       return undefined;
@@ -173,7 +228,10 @@ export default defineJob<Payload>({
     const { eval_run_id: id } = given;
     const run = await readRun(ctx, id);
     if (run === undefined) throw new GiveUpError(`There is no run ${id}`);
-    if (run.finished_at === null) await runSuite(ctx, id, run.candidate, run.created_at);
+    if (run.finished_at === null) {
+      const wait: Later | undefined = await runSuite(ctx, id, run.candidate, run.created_at);
+      if (wait !== undefined) return wait;
+    }
     const ended = await readRun(ctx, id);
     // One that failed says nothing about the change. The next run takes its proposals along.
     if (ended?.finished_at != null && ended.failed_reason === null)

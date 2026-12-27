@@ -289,6 +289,14 @@ export async function answerActsOn(ctx: ReadContext, threadId: string): Promise<
   };
 }
 
+/** Pure payload rebuild for `mayLeave` without mutating `mail_threads.state`. */
+export async function buildAnswerPayload(
+  ctx: ReadContext,
+  input: Pick<MainInput<'thread.reply_send'>, 'thread_id' | 'draft_id' | 'draft_version_id'>,
+): Promise<AnswerPayload> {
+  return (await readAnswer(ctx, input)).payload;
+}
+
 export async function askAnswer(
   ctx: WriteContext,
   input: MainInput<'thread.reply_send'>,

@@ -53,6 +53,16 @@ const neverStateKey = {
   rejected: 'onboard3Profile.never.state.rejected',
 } as const;
 
+const surfaceLabelKey = {
+  search: 'onboard3Profile.surface.search',
+  answers: 'onboard3Profile.surface.answers',
+  stores: 'onboard3Profile.surface.stores',
+  oss: 'onboard3Profile.surface.oss',
+  communities: 'onboard3Profile.surface.communities',
+  outreach: 'onboard3Profile.surface.outreach',
+  site: 'onboard3Profile.surface.site',
+} as const;
+
 export function ProfileAside({
   product,
   productKey,
@@ -103,7 +113,7 @@ export function ProfileAside({
 
   return (
     <Stack>
-      <Card body="tight">
+      <Card body="tight" level={2}>
         <ActAnswer
           act={learn}
           label={t('onboard3Profile.read_again')}
@@ -140,6 +150,7 @@ export function ProfileAside({
 
       <Card
         title={t('onboard3Profile.type.title')}
+        level={2}
         anchor="type"
         actions={
           <Button
@@ -195,16 +206,25 @@ export function ProfileAside({
                 {t('onboard3Profile.type.where')}
               </Text>
               <Row gap={4} wrap>
-                {profile.surfaces.map((surface) => (
-                  <Tag key={surface}>{surface}</Tag>
-                ))}
+                {profile.surfaces.map((surface) => {
+                  const key =
+                    surface in surfaceLabelKey
+                      ? surfaceLabelKey[surface as keyof typeof surfaceLabelKey]
+                      : null;
+                  return <Tag key={surface}>{key !== null ? t(key) : surface}</Tag>;
+                })}
               </Row>
             </Col>
           ) : null}
         </Stack>
       </Card>
 
-      <Card title={t('onboard3Profile.never.title')} body="flush" footer={t('onboard3Profile.never.footer')}>
+      <Card
+        title={t('onboard3Profile.never.title')}
+        level={2}
+        body="flush"
+        footer={t('onboard3Profile.never.footer')}
+      >
         <Stack gap={0}>
           <ActAnswer
             act={addNever}
@@ -311,7 +331,7 @@ export function ProfileAside({
         </Stack>
       </Card>
 
-      <Card title={t('onboard3Profile.alts.title')} body="flush">
+      <Card title={t('onboard3Profile.alts.title')} level={2} body="flush">
         {profile !== null && profile.alternatives.length > 0 ? (
           <List label={t('onboard3Profile.alts.title')}>
             {profile.alternatives.map((alt, index) => (

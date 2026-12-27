@@ -43,6 +43,7 @@ const itemId = fixedId('plan_item', 'compare');
 const linkId = fixedId('earned_link', 'blog');
 const trackedId = fixedId('tracked', 'q1');
 const setId = fixedId('page_set', 'cities');
+const ungroupedQueryId = fixedId('query', 'ungrouped1');
 
 const mrfixRow = record(productRowSchema, {
   id: mrfix,
@@ -65,7 +66,7 @@ const groupRow = record(queryGroupSchema, {
   numbers: { clicks: 240, impressions: 4200, click_rate: 0.057, position: 8.2 },
   previous: null,
   share_of_clicks: 0.4,
-  top_queries: [{ id: fixedId('query', '1'), outside_line: 0, numbers: null, results_page: null }],
+  top_queries: [{ id: fixedId('query', '1'), outside_line: 1, numbers: null, results_page: null }],
 });
 
 const pageRow = record(sitePageSchema, {
@@ -185,15 +186,19 @@ const answers: Answers<'main'> = {
     sample('metric.query_group_list', {
       items: [groupRow],
       next_cursor: null,
-      ungrouped: { queries: 3, numbers: null, top_queries: [] },
+      ungrouped: {
+        queries: 1,
+        numbers: null,
+        top_queries: [{ id: ungroupedQueryId, outside_line: 2, numbers: null, results_page: null }],
+      },
     }),
     {
       outside: [
         {
-          from: 'Search Console',
-          source: 'query_line:0',
+          from: 'Google Search Console',
+          source: 'What people typed, from 2026-12-15 to 2027-01-11',
           read_at: '2027-01-12T08:00:00.000Z',
-          text: 'best drawing checker tool',
+          text: '1. best drawing checker tool\n2. plan set qa checklist',
         },
       ],
     },
@@ -201,7 +206,19 @@ const answers: Answers<'main'> = {
   'source.page_list': ok(sample('source.page_list', { items: [pageRow], next_cursor: null })),
   'source.page_set_list': ok(
     sample('source.page_set_list', {
-      items: [record(pageSetSchema, { id: setId, product_id: mrfix, name: 'City guides', state: 'pilot' })],
+      items: [
+        record(pageSetSchema, {
+          id: setId,
+          product_id: mrfix,
+          name: 'City guides',
+          dataset_source: 'cities.csv',
+          required_fields: ['city', 'population'],
+          completeness_min: 0.8,
+          intent: 'Local drawing standards',
+          kill_rule: 'Freeze after 3 windows without impressions',
+          state: 'pilot',
+        }),
+      ],
       next_cursor: null,
     }),
   ),
@@ -229,7 +246,7 @@ const answers: Answers<'main'> = {
     outside: [
       {
         from: 'Auditor',
-        source: `finding:${findingId}`,
+        source: `finding ${findingId}, https://mrfix.example/guide`,
         read_at: '2027-01-12T07:30:00.000Z',
         text: '<meta name="description" content="">',
       },
@@ -296,13 +313,150 @@ describe('ProductSearch', () => {
     answers,
   });
 
-  it('shows key figures, Core Web Vitals speed rows, and outside query text', async () => {
-    await renderScreen('ProductSearch', { params: { product: 'mrfix' }, answers });
+  it('shows real API outside query text, finding passage, translated enums, single audit_get, and site.speed_field lineage links', async () => {
+    const drawn = await renderScreen('ProductSearch', { params: { product: 'mrfix' }, answers });
     expect(await page.findByRole('heading', { level: 1, name: /940 clicks/i })).toBeTruthy();
     expect(page.getByText('best drawing checker tool')).toBeTruthy();
+    expect(page.getByText('<meta name="description" content="">')).toBeTruthy();
     expect(page.getByText('Speed, as visitors felt it')).toBeTruthy();
     expect(page.getByText('Largest paint (LCP)')).toBeTruthy();
     expect(page.getByText('Over threshold')).toBeTruthy();
+    expect(page.getByText('Fail')).toBeTruthy();
+    expect(page.getByText('Pilot')).toBeTruthy();
+    // Single source.audit_get call
+    expect(drawn.api.callsOf('source.audit_get')).toHaveLength(1);
+    // Lineage links point to site.speed_field
+    const links = page.getAllByRole('link', { name: 'Where figures come from' });
+    expect(links.some((a) => a.getAttribute('href')?.includes('site.speed_field'))).toBe(true);
+  });
+
+  it('updates query groups using readable ungrouped query picker instead of raw UUIDs', async () => {
+    const drawn = await renderScreen('ProductSearch', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'metric.query_group_update': ok(groupRow),
+      },
+    });
+    fireEvent.click(await page.findByTestId(`group-edit-${groupId}`));
+    expect(await page.findByText('plan set qa checklist')).toBeTruthy();
+    fireEvent.click(page.getByTestId(`add-query-${ungroupedQueryId}`));
+    fireEvent.click(page.getByTestId('save-group'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('metric.query_group_update')).toHaveLength(1);
+    });
+    expect(drawn.api.callsOf('metric.query_group_update')[0]?.input).toEqual({
+      group_id: groupId,
+      label: 'Choosing a tool',
+      page_id: pageId,
+      add_query_ids: [ungroupedQueryId],
+    });
+  });
+
+  it('opens PageDrawer with findings and query group, and saves page updates', async () => {
+    const drawn = await renderScreen('ProductSearch', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'source.page_get': ok(
+          sample('source.page_get', {
+            page: pageRow,
+            findings: [findingRow],
+            query_group: {
+              id: groupId,
+              label: 'Choosing a tool',
+              intent: 'comparison',
+              branded: false,
+              page_id: pageId,
+              queries: 4,
+              other_page_ids: [],
+            },
+          }),
+        ),
+        'source.page_update': ok(pageRow),
+      },
+    });
+    fireEvent.click(await page.findByTestId(`page-open-${pageId}`));
+    expect(await page.findByTestId('page-drawer')).toBeTruthy();
+    expect(page.getByText('Findings on this page')).toBeTruthy();
+    expect(page.getByText('4 queries in this group')).toBeTruthy();
+    fireEvent.click(page.getByTestId('page-left-alone'));
+    fireEvent.click(page.getByTestId('save-page'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.page_update')).toHaveLength(1);
+    });
+    expect(drawn.api.callsOf('source.page_update')[0]?.input).toMatchObject({
+      page_id: pageId,
+      left_alone: true,
+    });
+  });
+
+  it('runs page_set_update, finding_update, earned_link_update, tracked_query_add/remove, and indexnow_submit', async () => {
+    const drawn = await renderScreen('ProductSearch', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'source.page_set_update': ok(record(pageSetSchema, { id: setId, name: 'City guides' })),
+        'source.finding_update': ok(findingRow),
+        'metric.earned_link_update': ok(record(earnedLinkSchema, { id: linkId, about_product: false })),
+        'sample.tracked_query_add': ok(
+          record(trackedQuerySchema, { id: fixedId('tracked', 'new'), text: 'new query' }),
+        ),
+        'sample.tracked_query_remove': ok(record(trackedQuerySchema, { id: trackedId, state: 'removed' })),
+        'source.pull_request_get': ok(
+          sample('source.pull_request_get', {
+            ...prRow,
+            state: 'merged',
+            live_at: '2027-01-12T08:00:00.000Z',
+            change_set: [
+              { path: 'content/guide.md', change: 'changed', before: null, after: null, url: null },
+            ],
+            indexnow: [],
+          }),
+        ),
+        'source.indexnow_submit': ok(
+          sample('source.indexnow_submit', { placement_id: prId, sites: [], left_out: [] }),
+        ),
+      },
+    });
+    // Page set edit dialog shows completeness_min and state
+    fireEvent.click(await page.findByTestId(`set-edit-${setId}`));
+    expect(await page.findByTestId('set-completeness')).toBeTruthy();
+    expect(page.getByTestId('set-state')).toBeTruthy();
+    fireEvent.click(page.getByTestId('save-page-set'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.page_set_update')).toHaveLength(1);
+    });
+    // Dismiss finding
+    fireEvent.click(await page.findByTestId(`finding-dismiss-${findingId}`));
+    fireEvent.change(await page.findByTestId('finding-reason'), { target: { value: 'Handled externally' } });
+    fireEvent.click(page.getByTestId('submit-finding'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.finding_update')).toHaveLength(1);
+    });
+    // Toggle earned link
+    fireEvent.click(await page.findByTestId(`link-toggle-${linkId}`));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('metric.earned_link_update')).toHaveLength(1);
+    });
+    // Add & remove tracked query
+    fireEvent.click(await page.findByTestId('add-tracked-query'));
+    fireEvent.change(await page.findByTestId('track-query-text'), { target: { value: 'new query' } });
+    fireEvent.click(page.getByTestId('submit-track'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.tracked_query_add')).toHaveLength(1);
+    });
+    fireEvent.click(await page.findByTestId(`tracked-remove-${trackedId}`));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('sample.tracked_query_remove')).toHaveLength(1);
+    });
+    // Open PR drawer & IndexNow submit
+    fireEvent.click(await page.findByTestId(`pr-details-${prId}`));
+    expect(await page.findByText('Changed')).toBeTruthy();
+    fireEvent.click(await page.findByTestId('indexnow-submit'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.indexnow_submit')).toHaveLength(1);
+    });
   });
 
   it('runs the audit immediately without confirm dialog (settled row 29)', async () => {
@@ -325,28 +479,71 @@ describe('ProductSearch', () => {
     expect(page.getByText('Audit started.')).toBeTruthy();
   });
 
-  it('asks confirmation before sending source.pull_request_open with confirm', async () => {
+  it('asks confirmation before sending source.pull_request_open and retries with confirm: true after clicking confirm-yes', async () => {
+    let calls = 0;
     const drawn = await renderScreen('ProductSearch', {
       params: { product: 'mrfix' },
       answers: {
         ...answers,
-        'source.pull_request_open': needsConfirm('Open PR on codonic/mrfix-site', 0),
+        'source.pull_request_open': () => {
+          calls += 1;
+          if (calls === 1) return needsConfirm('Open PR on codonic/mrfix-site', 0);
+          return ok(prRow);
+        },
       },
     });
-    const openBtn = await page.findByTestId(`pr-open-${draftId}`);
-    fireEvent.click(openBtn);
+    fireEvent.click(await page.findByTestId(`pr-open-${draftId}`));
     await waitFor(() => {
       expect(page.getByTestId('confirm-yes')).toBeTruthy();
     });
     expect(drawn.api.callsOf('source.pull_request_open')[0]?.confirm).not.toBeTruthy();
+    fireEvent.click(page.getByTestId('confirm-yes'));
+    await waitFor(() => {
+      expect(drawn.api.callsOf('source.pull_request_open')).toHaveLength(2);
+    });
+    expect(drawn.api.callsOf('source.pull_request_open')[1]?.confirm).toBe(true);
   });
 
-  it('handles loading state', async () => {
+  it('shows MissingNumber placeholder for not_connected and under_floor note for low clicks', async () => {
+    await renderScreen('ProductSearch', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'metric.search_report': ok(
+          sample('metric.search_report', {
+            state: 'not_connected',
+            totals: null,
+            items: [],
+          }),
+        ),
+      },
+    });
+    expect(
+      await page.findByRole('heading', { level: 1, name: /Search Console is not connected/i }),
+    ).toBeTruthy();
+    expect(page.getByText(/Connect Google Search Console or Bing Webmaster Tools/i)).toBeTruthy();
+  });
+
+  it('handles loading state without fake zero clicks', async () => {
     await renderScreen('ProductSearch', {
       params: { product: 'mrfix' },
       answers: { ...answers, 'metric.search_report': stuck },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(await page.findByRole('heading', { level: 1, name: /Search for MrFix/i })).toBeTruthy();
+    expect(page.queryByText(/0 clicks from search/i)).toBeNull();
+  });
+
+  it('handles part state', async () => {
+    await renderScreen('ProductSearch', {
+      params: { product: 'mrfix' },
+      answers: {
+        ...answers,
+        'source.page_list': ok(sample('source.page_list', { items: [], next_cursor: null }), {
+          part: { n: 1, of: 2, narrow: 'Pick a query group.' },
+        }),
+      },
+    });
+    expect(await page.findByTestId('part')).toBeTruthy();
   });
 
   it('handles empty state', async () => {
@@ -371,33 +568,37 @@ describe('ProductSearch', () => {
     expect(await page.findByText('Search report not found.')).toBeTruthy();
   });
 
-  it('handles broken state', async () => {
+  it('handles broken state with fault UI', async () => {
     await renderScreen('ProductSearch', {
       params: { product: 'mrfix' },
-      answers: {
-        ...answers,
-        'metric.search_report': broken,
-      },
+      answers: { ...answers, 'metric.search_report': broken },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(await page.findByTestId('fault')).toBeTruthy();
+    expect(page.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
-  it('handles offline state', async () => {
+  it('handles could not refresh keeping last reading', async () => {
+    const drawn = await renderScreen('ProductSearch', { params: { product: 'mrfix' }, answers });
+    expect(await page.findByRole('heading', { level: 1, name: /940 clicks/i })).toBeTruthy();
+    drawn.api.answer({ 'metric.search_report': broken });
+    await drawn.event('round.closed', { kind: 'sample_rounds', id: runId });
+    expect(await page.findByTestId('not-refreshed')).toBeTruthy();
+    expect(page.getByRole('heading', { level: 1, name: /940 clicks/i })).toBeTruthy();
+  });
+
+  it('handles offline state showing fault UI', async () => {
     await renderScreen('ProductSearch', {
       params: { product: 'mrfix' },
-      answers: {
-        ...answers,
-        'metric.search_report': away,
-      },
+      answers: { ...answers, 'metric.search_report': away },
     });
-    expect(await page.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(await page.findByTestId('fault')).toBeTruthy();
   });
 
   it('refetches on round.* event', async () => {
     const drawn = await renderScreen('ProductSearch', { params: { product: 'mrfix' }, answers });
     await page.findByRole('heading', { level: 1, name: /940 clicks/i });
     const before = drawn.api.callsOf('metric.search_report').length;
-    drawn.event('round.closed', { kind: 'sample_rounds', id: runId });
+    await drawn.event('round.closed', { kind: 'sample_rounds', id: runId });
     await waitFor(() => {
       expect(drawn.api.callsOf('metric.search_report').length).toBeGreaterThan(before);
     });

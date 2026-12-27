@@ -13,10 +13,6 @@ export default screenWords('Rulebook', {
   // Filters
   'filter.route': 'Route',
   'filter.route.all': 'Any route',
-  'filter.route.api': 'API',
-  'filter.route.browser': 'Browser',
-  'filter.route.by_hand': 'By hand',
-  'filter.route.pull_request': 'Pull request',
   'filter.q': 'Search places',
   'filter.q.placeholder': 'Name, network, or community',
   'filter.changed': 'Changed in the last 28 days',
@@ -37,7 +33,6 @@ export default screenWords('Rulebook', {
   'table.empty': 'No places are in the rulebook yet.',
   'table.empty_filtered': 'No places match these filters.',
   'table.empty_ask': 'Ask for a place',
-  'table.open': 'Open {name}',
   'table.preview': 'Preview {name}',
   'table.preview_label': 'Preview',
   'table.by_hand_optional': 'By hand, optional',
@@ -82,7 +77,9 @@ export default screenWords('Rulebook', {
   'dated.empty': 'No dated changes or open gates in the next five weeks.',
   'dated.open_calendar': 'Open calendar',
   'dated.holds': 'Holds: {what}',
-  'dated.task': 'Task due {day}',
+  'dated.change_label': 'Dated change on {surface}',
+  'dated.change_in_plans': 'In your plans',
+  'dated.change_platform': 'Details held by the platform',
 
   // Recent re-verification changes (venue.list)
   'changes.title': 'What re-verification found',
@@ -94,6 +91,8 @@ export default screenWords('Rulebook', {
   'changes.what.edited': 'Edited',
   'changes.in_review': 'Tightened, in review',
   'changes.fields': { one: '1 field changed', other: '{count} fields changed' },
+  'changes.field_diff': '{field}: {before} → {after}',
+  'changes.value_empty': 'none',
 
   // Rulebook among the eight checks (draft.summary)
   'checks.title': 'Where the rulebook sits in the checks',
@@ -114,7 +113,11 @@ export default screenWords('Rulebook', {
   'overrides.route': 'Route override',
   'overrides.paused': 'Paused here',
   'overrides.autopost': 'Posts as you: {accounts}',
-  'overrides.set_by': 'Set by {who} on {at}',
+  'overrides.autopost_by': '{account}: switched on by {who} on {at}',
+  'overrides.autopost_at': '{account}: switched on {at}',
+  'overrides.routes_set_at': 'Route override set {at}',
+  'overrides.paused_at': 'Paused {at}',
+  'overrides.tightened_at': 'Tightened {at}',
   'overrides.open_standing': 'Standing approvals',
 
   // Re-verification schedule (18b §8 row 14: 30 days / 90 days)

@@ -10,12 +10,14 @@ import {
   Col,
   Field,
   Input,
+  Note,
   Row,
   Select,
   Stack,
   Table,
   Tag,
   Text,
+  Waiting,
 } from '@superseo/ui';
 import { useState } from 'react';
 
@@ -57,14 +59,30 @@ export function PeopleSection({
   const list = useReadPages(
     'member.list',
     { include_removed: includeRemoved, limit: 100 },
-    { events: [], idOf: (row) => row.membership_id },
+    { events: ['member.*'], idOf: (row) => row.membership_id },
   );
   const areAll = useEveryPage(list);
   const roleWhy = useWhyNot('member.role_set');
-  const roleAct = useAct('member.role_set', { refresh: ['member.list', 'settings.get', 'standing.list'] });
+  const roleAct = useAct('member.role_set', {
+    refresh: ['member.list', 'settings.get', 'standing.list'],
+    onDone: (data) => {
+      const base =
+        data.standing_approvals_paused > 0
+          ? t('settings.people.role.paused_standing', { count: data.standing_approvals_paused })
+          : t('settings.people.role.changed');
+      setRoleDone(data.was_backup_person ? `${base} ${t('settings.people.role.was_backup')}` : base);
+    },
+  });
   const removeAct = useAct('member.remove', {
     refresh: ['member.list', 'settings.get', 'standing.list'],
-    onDone: (data) => setRemovedDone(t('settings.people.removed_done', { name: data.name })),
+    onDone: (data) => {
+      const base = t('settings.people.removed_done', { name: data.name });
+      const details =
+        data.logins_ended > 0 || data.tokens_ended > 0
+          ? ` ${t('settings.people.remove_details', { logins: data.logins_ended, tokens: data.tokens_ended })}`
+          : '';
+      setRemovedDone(`${base}${details}`);
+    },
   });
   const resendAct = useAct('member.invite_resend', { refresh: ['member.list'] });
   const cancelAct = useAct('member.invite_cancel', { refresh: ['member.list'] });
@@ -184,9 +202,7 @@ export function PeopleSection({
                           onChange={(next) => {
                             if (next === row.role) return;
                             setRoleDone(undefined);
-                            void roleAct.act({ membership_id: row.membership_id, role: next }).then(() => {
-                              setRoleDone(t('settings.people.role.changed'));
-                            });
+                            void roleAct.act({ membership_id: row.membership_id, role: next });
                           }}
                         />
                       );
@@ -355,6 +371,9 @@ export function RoleMatrixCard() {
       <ListReading read={read} empty={<Text tone="dim">{t('settings.roles.empty')}</Text>}>
         {() => {
           const lines = read.items;
+          if (!areAll && read.moreFault === null) {
+            return <Waiting label={t('settings.roles.loading_all', { count: lines.length })} />;
+          }
           if (lines.length === 0) return <Text tone="dim">{t('settings.roles.empty')}</Text>;
           const groups = [
             {
@@ -383,52 +402,61 @@ export function RoleMatrixCard() {
             return rows.filter((line) => (rank[line.role] ?? 4) <= (rank[role] ?? 0)).length;
           };
           return (
-            <Table
-              label={t('settings.roles.title')}
-              rows={groups.map((group) => ({
-                key: group.key,
-                label: group.label,
-                total: format.number(group.rows.length),
-                owner: format.number(minRole(group.rows, 'owner')),
-                admin: format.number(minRole(group.rows, 'admin')),
-                member: format.number(minRole(group.rows, 'member')),
-                viewer: format.number(minRole(group.rows, 'viewer')),
-              }))}
-              keyOf={(row) => row.key}
-              columns={[
-                { key: 'label', head: t('settings.roles.col.kind'), share: 2.2, cell: (row) => row.label },
-                {
-                  key: 'total',
-                  head: t('settings.roles.col.count'),
-                  numeric: true,
-                  cell: (row) => row.total,
-                },
-                {
-                  key: 'owner',
-                  head: t('settings.roles.col.owner'),
-                  numeric: true,
-                  cell: (row) => row.owner,
-                },
-                {
-                  key: 'admin',
-                  head: t('settings.roles.col.admin'),
-                  numeric: true,
-                  cell: (row) => row.admin,
-                },
-                {
-                  key: 'member',
-                  head: t('settings.roles.col.member'),
-                  numeric: true,
-                  cell: (row) => row.member,
-                },
-                {
-                  key: 'viewer',
-                  head: t('settings.roles.col.viewer'),
-                  numeric: true,
-                  cell: (row) => row.viewer,
-                },
-              ]}
-            />
+            <Stack gap={12}>
+              {!areAll ? (
+                <Note
+                  state="watch"
+                  title={t('settings.roles.partial', { count: lines.length })}
+                  anchor="role-matrix-partial"
+                />
+              ) : null}
+              <Table
+                label={t('settings.roles.title')}
+                rows={groups.map((group) => ({
+                  key: group.key,
+                  label: group.label,
+                  total: format.number(group.rows.length),
+                  owner: format.number(minRole(group.rows, 'owner')),
+                  admin: format.number(minRole(group.rows, 'admin')),
+                  member: format.number(minRole(group.rows, 'member')),
+                  viewer: format.number(minRole(group.rows, 'viewer')),
+                }))}
+                keyOf={(row) => row.key}
+                columns={[
+                  { key: 'label', head: t('settings.roles.col.kind'), share: 2.2, cell: (row) => row.label },
+                  {
+                    key: 'total',
+                    head: t('settings.roles.col.count'),
+                    numeric: true,
+                    cell: (row) => row.total,
+                  },
+                  {
+                    key: 'owner',
+                    head: t('settings.roles.col.owner'),
+                    numeric: true,
+                    cell: (row) => row.owner,
+                  },
+                  {
+                    key: 'admin',
+                    head: t('settings.roles.col.admin'),
+                    numeric: true,
+                    cell: (row) => row.admin,
+                  },
+                  {
+                    key: 'member',
+                    head: t('settings.roles.col.member'),
+                    numeric: true,
+                    cell: (row) => row.member,
+                  },
+                  {
+                    key: 'viewer',
+                    head: t('settings.roles.col.viewer'),
+                    numeric: true,
+                    cell: (row) => row.viewer,
+                  },
+                ]}
+              />
+            </Stack>
           );
         }}
       </ListReading>

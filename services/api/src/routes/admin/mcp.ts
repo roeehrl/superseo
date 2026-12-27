@@ -50,7 +50,12 @@ export default adminRoutes(contracts, {
     },
   },
   'mcp.operation_list': { run: (ctx, input) => listOperations('admin', ctx.caller, input) },
-  'mcp.operation_get': { run: (ctx, input) => operationOf('admin', ctx.caller, input.name) },
+  'mcp.operation_get': {
+    async run(ctx, input) {
+      const line = await operationOf('admin', ctx.caller, input.name);
+      return input.input === undefined ? line : { ...line, release_now: null };
+    },
+  },
   'mcp.login_list': {
     async run(ctx, input) {
       const { identity_id } = ctx.who;

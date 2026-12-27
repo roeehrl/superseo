@@ -137,6 +137,14 @@ export default screenWords('Onboard1Register', {
   'existing.title': 'Already here',
   'existing.open_products': 'Products',
   'existing.empty': 'No products registered yet.',
+  'existing.state.registered': 'Registered',
+  'existing.state.learning': 'Learning',
+  'existing.state.profile_proposed': 'Confirm profile',
+  'existing.state.planning': 'Planning',
+  'existing.state.plan_proposed': 'Review plan',
+  'existing.state.planned': 'Running',
+  'existing.state.archived': 'Archived',
+  'existing.state.paused': 'Paused',
 
   // Footer summary
   'summary.ready_auto': {

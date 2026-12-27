@@ -207,9 +207,86 @@ describe('AdminRunners', () => {
   });
 
   it('enforces role guards on admin and owner controls', async () => {
-    await draw({}, { params: { runner: office }, person: 'support' });
+    const drawn = await draw({}, { params: { runner: office }, person: 'support' });
+    expect(drawn.api.callsOf('runner.get')).toMatchObject([
+      { input: { org_id: codonic, runner_id: office, range: '7d' } },
+    ]);
     expect(page.getByTestId('channel-save').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('refuse-submit').getAttribute('aria-disabled')).toBe('true');
     expect(page.getByTestId('policy-save').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('passes org_id to runner.get and renders signed release, challenged count, and translated enums', async () => {
+    const drawn = await draw(
+      {
+        'runner.list': ok({
+          items: [
+            {
+              ...runner,
+              is_current: false,
+              gets_work: false,
+              no_work: { reason: 'too_old', text: 'Release too old' },
+            },
+          ],
+          next_cursor: null,
+          counts: { enrolled: 1, online: 1, off: 0, refused: 0, revoked: 0, current: 0, refused_for_age: 1 },
+        }),
+        'runner.get': ok({
+          ...detail,
+          sessions_in_range: { ...detail.sessions_in_range, challenged: 2 },
+        }),
+      },
+      { params: { runner: office, range: '7d' } },
+    );
+    expect(drawn.api.callsOf('runner.get')).toMatchObject([
+      { input: { org_id: codonic, runner_id: office, range: '7d' } },
+    ]);
+    expect(page.getByTestId('runner-release')).not.toBeNull();
+    expect(page.getByText('Verified')).not.toBeNull();
+    expect(page.getByText(/2 challenged by bot checks/)).not.toBeNull();
+    expect(page.getByText('Outdated')).not.toBeNull();
+    expect(page.getByText(/No work: Release too old/)).not.toBeNull();
+    expect(page.getByText('Running')).not.toBeNull();
+    expect(page.getAllByText('Stable').length).toBeGreaterThan(0);
+  });
+
+  it('validates refuse min(3), cleared policy numbers, and PublishModal malformed images & new_key', async () => {
+    const oneDrawn = await draw({}, { params: { runner: office } });
+    await oneDrawn.user.type(page.getByTestId('refuse-reason'), 'No');
+    expect(page.getByTestId('refuse-submit').getAttribute('aria-disabled')).toBe('true');
+    await oneDrawn.user.type(page.getByTestId('refuse-reason'), 'w');
+    expect(page.getByTestId('refuse-submit').getAttribute('aria-disabled')).toBeNull();
+    oneDrawn.unmount();
+
+    const mainDrawn = await draw();
+    await mainDrawn.user.clear(page.getByTestId('policy-behind'));
+    expect(page.getByTestId('policy-save').getAttribute('aria-disabled')).toBe('true');
+
+    await mainDrawn.press('Publish signed release');
+    await mainDrawn.user.type(page.getByTestId('publish-images'), 'bad-line-without-equals');
+    expect(page.getByText(/Bad image line/)).not.toBeNull();
+    expect(page.getByTestId('publish-submit').getAttribute('aria-disabled')).toBe('true');
+    await mainDrawn.user.click(page.getByTestId('publish-new-key-toggle'));
+    expect(page.getByTestId('publish-new-public-key')).not.toBeNull();
+  });
+
+  it('shows ChangedNote on ChannelCard only when update_channel changes concurrently', async () => {
+    const drawn = await draw({}, { params: { runner: office } });
+    const select = page.getByTestId('channel-select').querySelector('select');
+    if (select === null) throw new Error('Missing channel-select');
+    await drawn.user.selectOptions(select, 'early');
+    drawn.api.answer({
+      'runner.get': ok({ ...detail, last_seen_at: '2027-01-12T09:15:00.000Z' }),
+    });
+    await drawn.engine.cache.queries.refetchQueries();
+    await drawn.settle();
+    expect(page.queryByTestId('changed-while-editing')).toBeNull();
+
+    drawn.api.answer({
+      'runner.get': ok({ ...detail, update_channel: 'pinned' }),
+    });
+    await drawn.engine.cache.queries.refetchQueries();
+    await drawn.settle();
+    expect(page.getByTestId('changed-while-editing')).not.toBeNull();
   });
 });

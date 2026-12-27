@@ -13,11 +13,10 @@ import type { AdminRole } from '@superseo/api-contract/manifest/access';
 import type { AdminOperationName } from '@superseo/api-contract/registry';
 import { z } from 'zod';
 
-/** Where the admin app and its API answer, on the owner's private network only (18b section 5.0, D56). */
-export const adminHosts = {
-  app: 'admin.superseo.codonic.dev',
-  'admin-api': 'admin-api.superseo.codonic.dev',
-} as const;
+/**
+ * The admin app and its API answer on the owner's private network only (18b section 5.0, D56).
+ * Their origins come from ADMIN_ORIGIN and ADMIN_API_ORIGIN (derived from BASE_DOMAIN in infra/compose.yml).
+ */
 
 /** The three groups of the menu, in order. Chapter 18b section 5. */
 export const adminMenuGroups = [

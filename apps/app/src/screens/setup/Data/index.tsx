@@ -46,10 +46,10 @@ function DataScreen() {
           {show('traces') ? <TracesSection /> : null}
         </Cols>
       ) : null}
-      {current === 'all' ? (
+      {show('exports') || show('webhooks') ? (
         <Cols min={340}>
-          <FilesSection />
-          <EventsSection />
+          {show('exports') ? <FilesSection /> : null}
+          {show('webhooks') ? <EventsSection /> : null}
         </Cols>
       ) : null}
       {show('webhooks') ? <WebhooksSection /> : null}

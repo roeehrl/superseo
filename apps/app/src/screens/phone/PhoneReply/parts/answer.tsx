@@ -142,9 +142,16 @@ export function AnswerCard({
               anchor="edit-reply"
             />
             {approval === null ? null : (
-              <Mono size="tiny" tone="faint" anchor="answer-fingerprint">
-                {`${t('phoneReply.answer.approval_fingerprint')} ${approval.fingerprint}`}
-              </Mono>
+              <Stack gap={2} align="end">
+                <Mono size="tiny" tone="faint" anchor="answer-fingerprint">
+                  {`${t('phoneReply.answer.approval_fingerprint')} ${approval.fingerprint}`}
+                </Mono>
+                {approval.state === 'pending' && approval.expires_at !== null ? (
+                  <Text size="tiny" tone="faint" anchor="answer-expires">
+                    {t('phoneReply.answer.approval_expires', { at: format.dateTime(approval.expires_at) })}
+                  </Text>
+                ) : null}
+              </Stack>
             )}
           </Row>
         ) : undefined

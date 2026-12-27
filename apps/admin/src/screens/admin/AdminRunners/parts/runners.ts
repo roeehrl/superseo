@@ -56,3 +56,14 @@ export const sessionKindWords = {
   sign_in: 'adminRunners.session_kind.sign_in',
   keep_alive: 'adminRunners.session_kind.keep_alive',
 } as const satisfies Record<RunnerDetail['sessions'][number]['kind'], string>;
+
+export const sessionStateWords = {
+  queued: 'adminRunners.session_state.queued',
+  starting: 'adminRunners.session_state.starting',
+  running: 'adminRunners.session_state.running',
+  handoff: 'adminRunners.session_state.handoff',
+  closing: 'adminRunners.session_state.closing',
+  finished: 'adminRunners.session_state.finished',
+  stopped: 'adminRunners.session_state.stopped',
+  failed: 'adminRunners.session_state.failed',
+} as const satisfies Record<RunnerDetail['sessions'][number]['state'], string>;

@@ -1,6 +1,6 @@
 /** "Let the platform post here as me" (D60 / Owner Decision 9) + standing.propose. Chapter 18b section 2.8. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
-import { screenHooks, useWords } from '@superseo/screens/define';
+import { type InputOf, screenHooks, useWords } from '@superseo/screens/define';
 import { useStandingName } from '@superseo/screens/records';
 import { useProducts } from '@superseo/screens/shell';
 import {
@@ -20,7 +20,7 @@ import {
   Textarea,
 } from '@superseo/ui';
 import { useState } from 'react';
-import type { StandingRow, VenueData } from './shared.ts';
+import { type StandingRow, standingStateWords, standingTripWords, type VenueData } from './shared.ts';
 
 const { useAct, useGo } = screenHooks('VenueDetail');
 
@@ -37,7 +37,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
   const propose = useAct('standing.propose', {
     refresh: ['standing.list'],
     onDone: (data) => {
-      go.to('StandingApprovalDetail', { standing: data.standing_approval.id });
+      go('StandingApprovalDetail', { standing: data.standing_approval.id });
     },
   });
 
@@ -52,7 +52,15 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
   const autopost = venue.autopost;
   const onAccounts = autopost.accounts.filter((a) => a.is_on);
   const browserStandings = standings.filter((s) => s.kind === 'browser_post');
-  const pausedByTrip = browserStandings.find((s) => s.state === 'paused' && s.paused?.trip !== null);
+  const pausedByTrips = browserStandings.filter((s) => s.state === 'paused' && s.paused?.trip !== null);
+
+  const requestedOn = (toggle.asked() as InputOf<'main', 'venue.autopost_set'> | null)?.is_on;
+  const toggleDialogLabel =
+    requestedOn === false
+      ? t('venueDetail.autopost.turn_off')
+      : requestedOn === true
+        ? t('venueDetail.autopost.turn_on')
+        : t('venueDetail.autopost.title');
 
   const chosenProductId = productId ?? products[0]?.id ?? null;
   const chosenAccountId = accountId ?? autopost.accounts[0]?.account.id ?? null;
@@ -104,21 +112,28 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
           </Stack>
         )}
 
-        {pausedByTrip?.paused ? (
-          <Note
-            state="foul"
-            title={t('venueDetail.autopost.standing_paused_trip', {
-              trip: pausedByTrip.paused.trip ?? '',
+        {pausedByTrips.length === 0 ? null : (
+          <Stack gap={8}>
+            {pausedByTrips.map((standing) => {
+              const trip = standing.paused?.trip;
+              const tripLabel = trip ? t(standingTripWords[trip]) : t('venueDetail.autopost.trip.unknown');
+              return (
+                <Note
+                  key={standing.id}
+                  state="foul"
+                  title={t('venueDetail.autopost.standing_paused_trip', { trip: tripLabel })}
+                  actions={
+                    <Button
+                      label={t('venueDetail.autopost.standing_open')}
+                      size="small"
+                      href={go.to('StandingApprovalDetail', { standing: standing.id })}
+                    />
+                  }
+                />
+              );
             })}
-            actions={
-              <Button
-                label={t('venueDetail.autopost.standing_open')}
-                size="small"
-                href={go.to('StandingApprovalDetail', { standing: pausedByTrip.id })}
-              />
-            }
-          />
-        ) : null}
+          </Stack>
+        )}
 
         {/* Product facts: automated-posting rule and account risk (D60) */}
         <Stack gap={8}>
@@ -206,7 +221,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                         is_on: !acc.is_on,
                       }}
                       label={t(acc.is_on ? 'venueDetail.autopost.turn_off' : 'venueDetail.autopost.turn_on')}
-                      {...(acc.is_on ? {} : { kind: 'danger' })}
+                      kind="danger"
                       size="small"
                       anchor={`autopost-toggle-${acc.account.id}`}
                       elsewhere
@@ -217,11 +232,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
             </List>
             <ActAnswer
               act={toggle}
-              label={
-                toggle.now.state === 'asks'
-                  ? t('venueDetail.autopost.turn_on')
-                  : t('venueDetail.autopost.title')
-              }
+              label={toggleDialogLabel}
               done={
                 toggle.now.state === 'ok'
                   ? t(
@@ -254,7 +265,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                   href={go.to('StandingApprovalDetail', { standing: s.id })}
                   trail={
                     <Chip state={s.state === 'active' ? 'sea' : s.state === 'paused' ? 'foul' : 'plain'}>
-                      {s.state}
+                      {t(standingStateWords[s.state])}
                     </Chip>
                   }
                 />
@@ -277,7 +288,7 @@ export function AutopostCard({ venue, standings }: { venue: VenueData; standings
                   anchor="propose-product"
                 />
                 <Select
-                  label={t('venueDetail.autopost.title')}
+                  label={t('venueDetail.autopost.propose_account')}
                   value={chosenAccountId}
                   onChange={setAccountId}
                   options={autopost.accounts.map((a) => ({ value: a.account.id, label: a.account.handle }))}

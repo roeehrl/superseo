@@ -9,6 +9,7 @@ import {
 } from '@superseo/testing/builders/draft';
 import { buildCampaign } from '@superseo/testing/builders/plans';
 import { buildAudience, buildProduct } from '@superseo/testing/builders/product';
+import { buildNotification } from '@superseo/testing/builders/tenancy';
 import { buildOrgVenueOverride } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
@@ -983,6 +984,30 @@ describe('approval.cancel', () => {
     expect(await app.find('tasks', task.id)).toMatchObject({ state: 'needs_person', queue_group: 'approve' });
     expect((await app.find('drafts', draft.id))?.state).toBe('ready');
     expect((await app.find('standing_approvals', standing.id))?.state).toBe('active');
+  });
+
+  test('returns the open notice for notification.snooze on approval.list and approval.get', async () => {
+    const row = await world.waiting();
+    expect((await get(row.id)).notice).toBeNull();
+    const notice = await buildNotification(app.build, {
+      org_id,
+      event: 'approval.needed',
+      record_kind: 'approval',
+      record_id: row.id,
+      urgency: 'needs_you',
+      state: 'sent',
+    });
+    expect((await get(row.id)).notice).toEqual({
+      notification_id: notice.id,
+      event: 'approval.needed',
+      urgency: 'needs_you',
+    });
+    const found = (await list({ states: ['pending'] })).items.find(({ id }) => id === row.id);
+    expect(found?.notice).toEqual({
+      notification_id: notice.id,
+      event: 'approval.needed',
+      urgency: 'needs_you',
+    });
   });
 
   test('is too late once it leaves, and keeps an agent to its product', async () => {

@@ -57,7 +57,7 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
     return { text: schedule.cron, cron: parseCron(schedule.cron) };
   }
 
-  async function queue(schedule: Schedule): Promise<number> {
+  async function queue(schedule: Schedule, due: Date): Promise<number> {
     const { kind, each, platform } = schedule;
     const now = clock.now();
     const add = (trx: Trx, orgId: string | null, target: Target) =>
@@ -72,7 +72,7 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
       const targets: readonly Target[] =
         platform === undefined
           ? [{ id: 'platform', payload: {} }]
-          : await admin.transaction({ kind: 'job', app: 'admin' }, (trx) => platform(trx, now));
+          : await admin.transaction({ kind: 'job', app: 'admin' }, (trx) => platform(trx, due));
       await app.transaction({ kind: 'job', app: 'app' }, async (trx) => {
         for (const target of targets) await add(trx, null, target);
       });
@@ -84,8 +84,8 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
       queued += await app.transaction({ kind: 'job', app: 'app', orgId }, async (trx) => {
         const targets =
           own === undefined
-            ? await each(trx, { orgId, now })
-            : (await own(trx, { orgId, now })).map((payload) => ({
+            ? await each(trx, { orgId, now: due })
+            : (await own(trx, { orgId, now: due })).map((payload) => ({
                 id: [orgId, ...Object.values(payload)].join(':'),
                 payload,
               }));
@@ -118,7 +118,7 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
         const due = lastDue(cronOf(schedule, overrides).cron, runs.get(kind) ?? now, now);
         if (due === null) continue;
         try {
-          queued += await queue(schedule);
+          queued += await queue(schedule, due);
           runs.set(kind, due);
         } catch (error) {
           log.error({ error, kind }, 'A schedule could not be queued. The next minute tries again');

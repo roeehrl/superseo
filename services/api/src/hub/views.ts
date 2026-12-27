@@ -131,6 +131,31 @@ redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
 redis.call('PUBLISH', ARGV[3], 'answered')
 return 1`;
 
+/**
+ * Links the tab in one step, only when it has no link yet. Also removes any older link of the same agent
+ * on another tab of this person so the agent always holds at most one link.
+ * Returns {'gone'} if the tab vanished, {'held', json} if already linked, or {'taken', ...removedViewIds}.
+ */
+const takeLink = `
+if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 0 then return {'gone'} end
+local held = redis.call('HGET', KEYS[1], ARGV[2])
+if held then return {'held', held} end
+local left = {}
+local all = redis.call('HGETALL', KEYS[1])
+for i = 1, #all, 2 do
+  local field = all[i]
+  if string.sub(field, 1, 5) == 'link:' and field ~= ARGV[2] then
+    local ok, data = pcall(cjson.decode, all[i + 1])
+    if ok and data.agent == ARGV[4] then
+      redis.call('HDEL', KEYS[1], field)
+      table.insert(left, string.sub(field, 6))
+    end
+  end
+end
+redis.call('HSET', KEYS[1], ARGV[2], ARGV[3])
+redis.call('PEXPIRE', KEYS[1], ARGV[5])
+return {'taken', unpack(left)}`;
+
 export function createViews(parts: { redis: Redis; clock: Clock }): Views {
   const { redis, clock } = parts;
   const bus = busOf(redis);
@@ -210,12 +235,6 @@ export function createViews(parts: { redis: Redis; clock: Clock }): Views {
       const [front] = await list(owner);
       if (front === undefined) return null;
       const agent = callerKey(caller);
-      // An agent has one link at a time: it moves with the person to the tab in front.
-      const left = (await list(owner)).filter((view) => view.link?.agent === agent && view.id !== front.id);
-      for (const view of left) {
-        await redis.hdel(keyOf(owner), `link:${view.id}`);
-        await tellBar(owner, view.id);
-      }
       const link: ViewLink = {
         agent,
         name:
@@ -223,7 +242,24 @@ export function createViews(parts: { redis: Redis; clock: Clock }): Views {
         login_id: caller.kind === 'person_agent' ? caller.loginId : null,
         linked_at: now(),
       };
-      await put(owner, { [`link:${front.id}`]: JSON.stringify(link) });
+      // Take the tab only if unlinked, and drop any older link of this agent in the same atomic step.
+      const [status, ...rest] = (await redis.eval(
+        takeLink,
+        1,
+        keyOf(owner),
+        `state:${front.id}`,
+        `link:${front.id}`,
+        JSON.stringify(link),
+        agent,
+        String(keyLasts),
+      )) as string[];
+      if (status === 'gone') return null;
+      if (status === 'held') {
+        const held = rest[0];
+        if (held === undefined) return null;
+        return { ...front, link: JSON.parse(held) as ViewLink };
+      }
+      for (const viewId of rest) await tellBar(owner, viewId);
       return tellBar(owner, front.id);
     },
 

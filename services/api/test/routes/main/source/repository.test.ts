@@ -63,7 +63,7 @@ describe('source.release_draft_save', () => {
       product_id: repository.product_id,
       write: {
         connection_id: repository.connection_id,
-        method: 'release.save_draft',
+        method: 'save_release_draft',
         args: {
           repository: repository.repository,
           tag: 'v0.9.0',
@@ -253,7 +253,7 @@ describe('source.label_set', () => {
           number: 12,
           write: {
             connection_id: repository.connection_id,
-            method: 'issue.set_labels',
+            method: 'set_issue_labels',
             args: { repository: repository.repository, ...issues[0] },
           },
         },

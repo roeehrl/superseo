@@ -1,5 +1,6 @@
 /** Agents: the live map. `/agents`. Chapter 18b section 2.1. */
 import { ActAnswer, ActButton } from '@superseo/screens/answer';
+import { useEveryPage } from '@superseo/screens/data';
 import { defineScreen, screenHooks, useEngine, useWords } from '@superseo/screens/define';
 import { Button, Kpis, MainAside, Note, PageHead, Progress, Row, Stack, Text } from '@superseo/ui';
 import { CostTodayCard } from './parts/cost.tsx';
@@ -28,11 +29,12 @@ function Agents() {
     { limit: 20, states: ['waiting'], order: 'newest' },
     { events: ['run.*', 'approval.*', 'handoff.*'] },
   );
-  const decisionsRead = useRead(
+  const decisionsRead = useReadPages(
     'decision.list',
     { state: 'waiting', limit: 50 },
     { events: ['decision.*', 'run.*'] },
   );
+  useEveryPage(decisionsRead);
   const budgetRead = useRead('budget.get', {}, { events: ['run.*', 'budget.*'] });
   const ledgerRead = useRead(
     'budget.ledger',
@@ -41,8 +43,12 @@ function Agents() {
   );
   const typesRead = useRead('agent.type_list', {}, { events: ['pause.*', 'run.*'] });
 
-  const pauseAll = useAct('org.agents_pause', { refresh: ['org.get', 'agent.list', 'run.list'] });
-  const resumeAll = useAct('org.agents_resume', { refresh: ['org.get', 'agent.list', 'run.list'] });
+  const pauseAll = useAct('org.agents_pause', {
+    refresh: ['org.get', 'agent.list', 'agent.get', 'run.list'],
+  });
+  const resumeAll = useAct('org.agents_resume', {
+    refresh: ['org.get', 'agent.list', 'agent.get', 'run.list'],
+  });
 
   const orgPaused = orgRead.state === 'ready' ? orgRead.data.pauses.agents.is_on : false;
   const platformStops = orgRead.state === 'ready' ? orgRead.data.platform_stops : [];
@@ -283,7 +289,12 @@ function Agents() {
             onRangeChange={(next) => setParams({ range: next })}
           />
           <WaitingRunsCard waitingRead={waitingRead} decisionsRead={decisionsRead} />
-          <CostTodayCard budgetRead={budgetRead} ledgerRead={ledgerRead} runsRead={runsRead} />
+          <CostTodayCard
+            budgetRead={budgetRead}
+            ledgerRead={ledgerRead}
+            runsRead={runsRead}
+            dayStartedAt={agentsRead.state === 'ready' ? agentsRead.data.day_started_at : null}
+          />
           <OwnTypesCard typesRead={typesRead} />
         </Stack>
       </MainAside>

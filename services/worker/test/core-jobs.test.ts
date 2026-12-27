@@ -6,6 +6,7 @@ import { startShadowRun } from '@superseo/llm';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { unembeddedKnowledge } from '../src/schedule/targets.ts';
 import { createTestWorker, type TestWorker } from '../src/testing.ts';
 
 let app: TestApp;
@@ -70,18 +71,66 @@ describe('draft.run_checks', () => {
     expect(gemini.asked('reviewer.check')).toHaveLength(1);
     expect(anthropic.asked('reviewer.check')).toEqual([]);
   });
+
+  it('retries when guardrails checking fails', async () => {
+    const { guardrails } = worker.worker.services.ports;
+    const original = guardrails.runChecks;
+    guardrails.runChecks = async () => {
+      throw new Error('guardrails unavailable');
+    };
+    try {
+      await worker.add('draft.run_checks', { org_id, draft_version_id: app.main.api.ids.next() });
+      expect(done(await worker.work(), 'draft.run_checks')).toEqual(['tried_again']);
+    } finally {
+      guardrails.runChecks = original;
+    }
+  });
 });
 
 describe('the agents', () => {
-  it('get an event through `run.trigger`, and a run that is gone is left alone', async () => {
+  it('handle run.trigger, run.step, and run.orchestrator_turn side effects and errors', async () => {
+    const product = await buildProduct(app.build, { org_id, name: 'AgentsTest' });
     const [event] = await app.events();
     if (event === undefined) throw new Error('No event');
     await worker.add('run.trigger', { org_id, event_number: Number(event.number) });
-    await worker.add('run.step', { org_id, run_id: app.main.api.ids.next() });
+    expect(done(await worker.work(), 'run.trigger')).toEqual(['done']);
+
+    const { agents, engine } = worker.worker.services;
+    const { runId } = await agents.asJob({ orgId: org_id, jobKind: 'run.trigger' }, (call) =>
+      startRun(call, agents, {
+        orgId: org_id,
+        productId: product.id,
+        agent: { type: 'researcher' },
+        trigger: 'event',
+        brief: { question: 'What changed?' },
+      }),
+    );
+    expect(await app.find('runs', runId)).toMatchObject({ state: 'queued' });
+    await worker.work();
+    expect(await app.find('runs', runId)).not.toMatchObject({ state: 'queued' });
+
     await worker.add('run.orchestrator_turn', { org_id });
-    const ends = await worker.work();
-    for (const kind of ['run.trigger', 'run.step', 'run.orchestrator_turn']) {
-      expect(done(ends, kind)).toEqual(['done']);
+    expect(done(await worker.work(), 'run.orchestrator_turn')).toEqual(['done']);
+
+    const origWork = engine.work;
+    const origAsJob = agents.asJob;
+    engine.work = async () => {
+      throw new Error('engine down');
+    };
+    agents.asJob = (async () => {
+      throw new Error('agent db down');
+    }) as typeof agents.asJob;
+    try {
+      await worker.add('run.trigger', { org_id, event_number: Number(event.number) });
+      await worker.add('run.step', { org_id, run_id: app.main.api.ids.next() });
+      await worker.add('run.orchestrator_turn', { org_id });
+      const ends = await worker.work();
+      expect(done(ends, 'run.trigger')).toEqual(['tried_again']);
+      expect(done(ends, 'run.step')).toEqual(['tried_again']);
+      expect(done(ends, 'run.orchestrator_turn')).toEqual(['tried_again']);
+    } finally {
+      engine.work = origWork;
+      agents.asJob = origAsJob;
     }
   });
 });
@@ -232,5 +281,80 @@ describe('knowledge.embed', () => {
     await worker.add('knowledge.embed', { knowledge_item_id: id });
     expect(done(await worker.work(), 'knowledge.embed')).toEqual(['done']);
     expect((await app.find('knowledge_items', id))?.embedding_model).toBeTruthy();
+  });
+
+  it('retries when the embedding model fails', async () => {
+    const { id } = await app.build.row('knowledge_items', {
+      kind: 'tactic',
+      title: 'Fails',
+      statement: 'Embedding throws.',
+      surface: 'oss',
+      evidence_strength: 'documented',
+      confidence: 'high',
+    });
+    const { model } = worker.worker.services.ports;
+    const original = model.embed;
+    model.embed = async () => {
+      throw new Error('embedding outage');
+    };
+    try {
+      await worker.add('knowledge.embed', { knowledge_item_id: id });
+      expect(done(await worker.work(), 'knowledge.embed')).toEqual(['tried_again']);
+    } finally {
+      model.embed = original;
+    }
+  });
+
+  it('is queued by the schedule target only when a non-retired item lacks a current vector', async () => {
+    const check = () =>
+      app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+        unembeddedKnowledge(trx, app.clock.now()),
+      );
+    // Mark all existing non-retired items embedded with the current model first.
+    const current = await app.owner.transaction({ kind: 'job', app: 'admin' }, async (trx) => {
+      const { loadRoute } = await import('@superseo/llm');
+      return (await loadRoute(trx, 'embed.text', null))?.pairs[0]?.model ?? null;
+    });
+    expect(current).toBeTruthy();
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx
+        .updateTable('knowledge_items')
+        .set({ embedding: `[${Array(1536).fill(0).join(',')}]`, embedding_model: current })
+        .where('state', '!=', 'retired')
+        .execute(),
+    );
+    expect(await check()).toEqual([]);
+
+    // A retired item without a vector does not trigger a run.
+    await app.build.row('knowledge_items', {
+      kind: 'tactic',
+      title: 'Retired without vector',
+      statement: 'Ignored by the schedule.',
+      surface: 'oss',
+      evidence_strength: 'documented',
+      confidence: 'high',
+      state: 'retired',
+      retired_at: app.clock.now(),
+    });
+    expect(await check()).toEqual([]);
+
+    // A live item without a vector triggers a single `knowledge.embed:all` run with `{}`.
+    const live = await app.build.row('knowledge_items', {
+      kind: 'tactic',
+      title: 'Missing vector',
+      statement: 'Triggers the schedule.',
+      surface: 'oss',
+      evidence_strength: 'documented',
+      confidence: 'high',
+    });
+    expect(await check()).toEqual([{ id: 'all', payload: {} }]);
+    await app.owner.transaction({ kind: 'job', app: 'admin' }, (trx) =>
+      trx
+        .updateTable('knowledge_items')
+        .set({ embedding: `[${Array(1536).fill(0).join(',')}]`, embedding_model: 'old-embedding-model' })
+        .where('id', '=', live.id)
+        .execute(),
+    );
+    expect(await check()).toEqual([{ id: 'all', payload: {} }]);
   });
 });
