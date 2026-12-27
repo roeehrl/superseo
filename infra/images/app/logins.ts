@@ -73,7 +73,7 @@ begin
     select format('alter routine %s owner to superseo_worker', p.oid::regprocedure)
     from pg_proc p
     where proowner <> 'superseo_worker'::regrole and (pronamespace = 'graphile_worker'::regnamespace
-      or pronamespace = 'app'::regnamespace and proname in ('queue_job', 'queue_wake', 'queue_rows', 'queue_retry', 'queue_cancel'))
+      or pronamespace = 'app'::regnamespace and proname in ('queue_job', 'queue_sweep_job', 'queue_wake', 'queue_rows', 'queue_retry', 'queue_cancel'))
     union all
     select format('alter type %s owner to superseo_worker', t.oid::regtype)
     from pg_type t
