@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { shapeDifferences } from '../../../packages/connectors/src/core/recording.ts';
 import { createIds, realFaults } from '../old-client/ids.ts';
 import { findForms } from '../switched-off.ts';
-import { jobs, notRun, partProblems } from '../test.ts';
+import { jobs, mayBeSkipped, notRun, partProblems } from '../test.ts';
 
 describe('the test jobs', () => {
   const part = { name: 'One', packages: ['packages/ui'], shards: 1, when: 'change' } as const;
@@ -34,6 +34,12 @@ test('a test that did not run is told, unless its file is on the list', () => {
   };
   expect(notRun(report, new Set(), '/r')).toEqual(['x.test.ts: "b" did not run (skipped)']);
   expect(notRun(report, new Set(['x.test.ts']), '/r')).toEqual([]);
+});
+
+test('a test that runs on one system alone may not be skipped there', () => {
+  const list = [{ file: 'a.test.ts' }, { file: 'b.test.ts', runs_on: 'linux' }] as const;
+  expect([...mayBeSkipped(list, 'linux')]).toEqual(['a.test.ts']);
+  expect([...mayBeSkipped(list, 'darwin')]).toEqual(['a.test.ts', 'b.test.ts']);
 });
 
 describe('a test that is switched off', () => {

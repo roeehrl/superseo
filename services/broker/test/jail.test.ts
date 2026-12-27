@@ -9,12 +9,15 @@ import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { systemClock } from '@superseo/api-contract/primitives';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { launchBrowser, openDisplay } from '../src/chrome/launch.ts';
 import { createProxy } from '../src/chrome/proxy.ts';
 import { relayPort } from '../src/chrome/relay.ts';
 import { createSite, type Site } from './site.ts';
-import { programsOf, workDir } from './world.ts';
+import { hasJail, programsOf, workDir } from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 let site: Site;
 let work: string;

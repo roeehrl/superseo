@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Signs a runner release (chapter 24 section 11, chapter 25 section 6). It runs on the owner's own machine, where
-# the release key is, and never on a server or in the build. It needs OpenSSL 3 and, to look up a digest, Docker.
+# the release key is, and never on a server or in the build. It needs OpenSSL 3 or later and, to look up a digest, Docker.
 #
 #   sign.sh new-key <id> [--signed-by <id>]       a new key pair. The public half goes into infra/runner/keys
 #   sign.sh sign <version> <commit> <image>       <image>: sha256:... or a name with its tag or digest
@@ -22,9 +22,9 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 usage() { sed -n '2,15s/^# \{0,1\}//p' "${BASH_SOURCE[0]}"; }
-# The openssl that macOS brings is LibreSSL, which signs no Ed25519.
-"$openssl" version | grep -q '^OpenSSL 3' ||
-  fail "This needs OpenSSL 3, and $("$openssl" version) is something else. On a Mac: brew install openssl@3, then OPENSSL=\$(brew --prefix openssl@3)/bin/openssl"
+# The openssl that macOS brings is LibreSSL, which signs no Ed25519. That of Homebrew is OpenSSL 4, and Debian's 3.
+grep -qE '^OpenSSL ([3-9]|[1-9][0-9])\.' <<<"$("$openssl" version)" ||
+  fail "This needs OpenSSL 3 or later, and $("$openssl" version) is something else. On a Mac: brew install openssl@3, then OPENSSL=\$(brew --prefix openssl@3)/bin/openssl"
 
 is_key_id() { [[ "$1" =~ ^[0-9A-Za-z][0-9A-Za-z-]{0,39}$ ]]; }
 base64_line() { "$openssl" base64 -A; }

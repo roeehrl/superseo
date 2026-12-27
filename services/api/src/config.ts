@@ -48,9 +48,12 @@ const schema = z.discriminatedUnion('ROUTE_TABLE', [
   z.strictObject({ ROUTE_TABLE: z.literal('admin'), ...shared }),
 ]);
 
-/** What a system, Node, a package manager and a container put into the environment of every program. */
+/**
+ * What a system, Node, a package manager and a container put into the environment of every program.
+ * `__CF_USER_TEXT_ENCODING` is of macOS, which gives it to a program that is started without it, also after `env -i`.
+ */
 const notOurs =
-  /^(?:PATH|HOME|PWD|OLDPWD|SHLVL|SHELL|USER|LOGNAME|HOSTNAME|TERM|COLORTERM|LANG|LANGUAGE|LC_.*|TZ|TMPDIR|_|NODE_.*|YARN_VERSION|npm_.*|PNPM_.*|COREPACK_.*|INIT_CWD|XDG_.*|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy|SSL_CERT_FILE|SSL_CERT_DIR)$/;
+  /^(?:PATH|HOME|PWD|OLDPWD|SHLVL|SHELL|USER|LOGNAME|HOSTNAME|TERM|COLORTERM|LANG|LANGUAGE|LC_.*|TZ|TMPDIR|_|__CF_USER_TEXT_ENCODING|NODE_.*|YARN_VERSION|npm_.*|PNPM_.*|COREPACK_.*|INIT_CWD|XDG_.*|HTTPS?_PROXY|https?_proxy|NO_PROXY|no_proxy|SSL_CERT_FILE|SSL_CERT_DIR)$/;
 
 type Values = z.output<typeof schema>;
 export type SecretFile = Extract<keyof Extract<Values, { ROUTE_TABLE: 'main' }>, `${string}_FILE`>;

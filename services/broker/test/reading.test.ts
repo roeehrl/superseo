@@ -1,6 +1,9 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { type Answer, createSite, type Site } from './site.ts';
-import { createSessionWorld, type SessionWorld, until } from './world.ts';
+import { createSessionWorld, hasJail, type SessionWorld, until } from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 const front = `
 <h1>The forum of growers</h1>

@@ -12,7 +12,7 @@ import { existsSync, globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { finish, output, root, say, summarize } from './common.ts';
-import { readList } from './switched-off.ts';
+import { readList, type SwitchedOff } from './switched-off.ts';
 
 interface Part {
   /** What the job is called. A name with "Isolation" in it is not run a second time: see attempts.ts. */
@@ -113,6 +113,12 @@ export function notRun(report: Report, listed: ReadonlySet<string>, from = root)
   });
 }
 
+/** The files of the list in which a test may be skipped here. One that waits for this very system may not. */
+export const mayBeSkipped = (
+  list: readonly Pick<SwitchedOff, 'file' | 'runs_on'>[],
+  here: NodeJS.Platform,
+): ReadonlySet<string> => new Set(list.filter(({ runs_on }) => runs_on !== here).map(({ file }) => file));
+
 function runPart(key: string, shard: string | undefined): void {
   const part = parts[key];
   if (part === undefined) throw new Error(`The parts are ${Object.keys(parts).join(', ')}`);
@@ -121,7 +127,7 @@ function runPart(key: string, shard: string | undefined): void {
     throw new Error(`${key} is not divided`);
   const work = mkdtempSync(join(tmpdir(), 'superseo-tests-'));
   const problems: string[] = [];
-  const listed = new Set(readList().map(({ file }) => file));
+  const listed = mayBeSkipped(readList(), process.platform);
   const slowest: { file: string; seconds: number }[] = [];
   let passed = 0;
   let failed = 0;

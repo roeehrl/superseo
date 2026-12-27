@@ -30,14 +30,17 @@ import { buildProduct, buildProductSource } from '@superseo/testing/builders/pro
 import { buildCaptureScript } from '@superseo/testing/builders/stores_oss';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { sessionOf } from '@superseo/testing/world';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { forgetQueued } from '../../api/test/routes/main/browser/world.ts';
 import { type Broker, type BrokerParts, createBroker } from '../src/broker.ts';
 import { createLog } from '../src/log.ts';
 import { createCloudPlace } from '../src/place/cloud.ts';
 import { openSocket } from '../src/socket.ts';
 import { type Answer, createSite, type Site } from './site.ts';
-import { programsOf, until, volumeDir, workDir } from './world.ts';
+import { hasJail, programsOf, until, volumeDir, workDir } from './world.ts';
+
+// Most of them start a browser in its jail, which only Linux has. Those that start none are a `test`, and run anywhere.
+const it = test.runIf(hasJail);
 
 const org_id = codonic.id;
 const host = 'forum.example';
@@ -376,7 +379,7 @@ describe('what goes wrong', () => {
     await inState(second.id, 'running');
   });
 
-  it('takes no key for passes from the line alone', async () => {
+  test('takes no key for passes from the line alone', async () => {
     const theirs = Buffer.from(newIdentityKey().public_key).toString('base64');
     const volume = await folder(volumeDir());
     const { broker } = await start({ volume, place: placeOn(volume, [{ id: '', public_key: theirs }]) });
@@ -387,7 +390,7 @@ describe('what goes wrong', () => {
     expect(logged.join('\n')).toContain('no known key vouches for');
   });
 
-  it('deletes the file of a profile that is reset, now or when it is back', async () => {
+  test('deletes the file of a profile that is reset, now or when it is back', async () => {
     const volume = await folder(volumeDir());
     const { build } = live.app;
     const venue = await buildVenue(build, { hosts: [host], url: `https://${host}/` });
@@ -416,7 +419,7 @@ describe('what goes wrong', () => {
     expect(existsSync(kept.file)).toBe(true);
   });
 
-  it('opens nothing that the platform did not sign', async () => {
+  test('opens nothing that the platform did not sign', async () => {
     const asked: string[] = [];
     // Somebody on the line adds a site to the list of the session.
     const socket: OpenSocket = (url, protocol, events) =>
@@ -499,7 +502,7 @@ describe('what goes wrong', () => {
     expect((await session(late.id))?.state).not.toBe('running');
   });
 
-  it('ends for good when another broker with its keys has taken its place', async () => {
+  test('ends for good when another broker with its keys has taken its place', async () => {
     const { ended } = await start();
     await cloudOf(live);
     expect(await ended).toEqual({ is: 'ended', why: 'replaced' });

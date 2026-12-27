@@ -6,7 +6,7 @@
  * Template names start superseo_tpl_, and copies superseo_test_. Nothing here touches another database.
  */
 import type pg from 'pg';
-import { withClient, withDatabase } from '../connection.ts';
+import { NEW_DATABASE, withClient, withDatabase } from '../connection.ts';
 import { checksumOf, type Migration, migrate } from '../migrate.ts';
 
 const TEMPLATE_LOCK = 7_260_113;
@@ -20,7 +20,8 @@ export async function copyTemplate(
   migrations: readonly Migration[],
   name: string,
 ): Promise<void> {
-  const template = `superseo_tpl_${checksumOf(migrations).slice(0, 24)}`;
+  // The "c" is the locale C.UTF-8 of NEW_DATABASE: a template of another locale is not taken for this one.
+  const template = `superseo_tpl_c_${checksumOf(migrations).slice(0, 24)}`;
   await withClient(withDatabase(server, 'postgres'), async (client) => {
     for (;;) {
       // Copies are made side by side under the shared lock. Building and tidying take it alone.
@@ -57,7 +58,7 @@ async function build(
   await dropStale(client);
   const unfinished = `${template}_new`;
   await client.query(`drop database if exists "${unfinished}" with (force)`);
-  await client.query(`create database "${unfinished}" template template0`);
+  await client.query(`create database "${unfinished}" ${NEW_DATABASE}`);
   try {
     await withClient(withDatabase(server, unfinished), (inside) => migrate(inside, migrations));
   } catch (error) {

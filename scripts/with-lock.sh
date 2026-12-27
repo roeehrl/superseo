@@ -4,20 +4,47 @@
 #   bash scripts/with-lock.sh pnpm --filter @superseo/ui test
 # A command inside one that holds the lock already runs at once. WITH_LOCK_WAIT is how many seconds to wait
 # for the lock, an hour without it. WITH_LOCK_LIMIT is how long the command may take, half an hour without it.
+# WITH_LOCK_SLOTS is how many such commands a big machine bears at once, one without it. With more than one,
+# what writes a build folder or takes fixed ports (the web build, Playwright, the gallery, the pictures) still
+# runs alone, under a lock of its own.
 set -euo pipefail
 [ "$#" -gt 0 ] || { echo "with-lock.sh <command> [arguments]" >&2; exit 2; }
 if [ -n "${WITH_LOCK_HELD:-}" ]; then exec "$@"; fi
 
 # One place for everyone, whatever TMPDIR says.
-lock="/tmp/superseo-heavy-$(id -u).lock"
-holder="$lock.holder"
 wait="${WITH_LOCK_WAIT:-3600}"
+slots="${WITH_LOCK_SLOTS:-1}"
+name=heavy
+if [ "$slots" -gt 1 ]; then
+  case " $* " in
+    *playwright* | *gallery* | *screen-shot* | *e2e* | *" build"* | *" export"* | *dev-web*) name=alone slots=1 ;;
+  esac
+fi
 
 command -v flock >/dev/null || { echo "with-lock.sh needs flock (macOS: brew install flock)." >&2; exit 2; }
-exec 9>"$lock"
-if ! flock --nonblock 9; then
-  echo "Waiting for the heavy lock. It runs: $(cat "$holder" 2>/dev/null || echo unknown)" >&2
-  flock --timeout "$wait" 9 || { echo "Waited $wait seconds for the heavy lock." >&2; exit 75; }
+if [ "$slots" -le 1 ]; then
+  lock="/tmp/superseo-$name-$(id -u).lock"
+  holder="$lock.holder"
+  exec 9>"$lock"
+  if ! flock --nonblock 9; then
+    echo "Waiting for the $name lock. It runs: $(cat "$holder" 2>/dev/null || echo unknown)" >&2
+    flock --timeout "$wait" 9 || { echo "Waited $wait seconds for the $name lock." >&2; exit 75; }
+  fi
+else
+  # Several places: the first free one. flock cannot wait for any one of several files, so this looks again.
+  until=$((SECONDS + wait))
+  said=no
+  while :; do
+    for slot in $(seq 1 "$slots"); do
+      lock="/tmp/superseo-$name-$(id -u).$slot.lock"
+      exec 9>"$lock"
+      if flock --nonblock 9; then break 2; fi
+    done
+    if [ "$said" = no ]; then echo "Waiting for one of the $slots places of the $name lock." >&2; said=yes; fi
+    [ "$SECONDS" -lt "$until" ] || { echo "Waited $wait seconds for the $name lock." >&2; exit 75; }
+    sleep 2
+  done
+  holder="$lock.holder"
 fi
 printf '%s\n' "$*" >"$holder"
 

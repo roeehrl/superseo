@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { systemClock } from '@superseo/api-contract/primitives';
 import { Logger } from 'graphile-worker';
 import pg from 'pg';
-import { databaseUrl, testServerUrl, withClient, withDatabase } from './connection.ts';
+import { databaseUrl, NEW_DATABASE, testServerUrl, withClient, withDatabase } from './connection.ts';
 import { migrate, pendingMigrations, readMigrations } from './migrate.ts';
 import { type DatabaseRole, databaseRoles } from './pool.ts';
 import { prepareQueue } from './queue.ts';
@@ -88,7 +88,7 @@ const commands: Record<string, (argument: string | undefined) => Promise<void>> 
     const name = scratchName(argument);
     await dropScratch(name);
     await withClient(withDatabase(testServerUrl(), 'postgres'), (client) =>
-      client.query(`create database "${name}" template template0`),
+      client.query(`create database "${name}" ${NEW_DATABASE}`),
     );
     const url = withDatabase(testServerUrl(), name);
     await migrateAndSeed(url);

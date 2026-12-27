@@ -177,7 +177,7 @@ for 30 days at the most: FileVault is what protects them. If you back this machi
 
 ## Signing a release
 
-On the owner's own machine, with OpenSSL 3. The secret key never goes to a server or into the build.
+On the owner's own machine, with OpenSSL 3 or later. The secret key never goes to a server or into the build.
 
 ```
 infra/runner/sign.sh new-key 2027-1                          once. Commit infra/runner/keys/2027-1.pem
@@ -197,7 +197,11 @@ the new one: `SUPERSEO_RELEASE_KEY=2028-1 sign.sh sign ... --new-key 2028-1`.
 ```
 pnpm --filter @superseo/broker test               with a real browser, on pages of this machine
 pnpm --filter @superseo/broker test:images        builds both images and runs them in Docker
+bash scripts/broker-tests.sh [<words>]            the first of them in a Linux container, for a Mac
 ```
 
-`test:images` needs Docker, and removes its containers, networks and images. `BUILD_CA=<file>` names the certificate
+A session needs the namespaces of Linux and an X server. So on macOS the tests that start a browser are skipped, and
+`scripts/broker-tests.sh` runs all of them in the stage `machine` of our own images, with PostgreSQL and Redis beside it.
+
+`test:images` needs Docker on a Linux machine, and removes its containers, networks and images. `BUILD_CA=<file>` names the certificate
 of a proxy that the builder is behind.

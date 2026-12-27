@@ -4,9 +4,12 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { systemClock } from '@superseo/api-contract/primitives';
 import type { CaptureTake, CaptureToMake } from '@superseo/browser-protocol';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test } from 'vitest';
 import { createSite, type Site } from './site.ts';
-import { createSessionWorld, programsOf, type SessionWorld, until } from './world.ts';
+import { createSessionWorld, hasJail, programsOf, type SessionWorld, until } from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 const address = 'https://demo.example/app';
 const fileId = (n: number) => `20000000-0000-4000-8000-${String(n).padStart(12, '0')}`;

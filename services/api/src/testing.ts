@@ -283,6 +283,10 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
     };
     const watch = watched(options.log ?? silentLog);
     const noNetwork = () => Promise.reject(new Error('A test reaches no network'));
+    // What a connector reaches. A plain error reads as "unavailable", and the connector then waits on the test's
+    // clock, which stands still while a job runs. This is the answer for an address that is not public: no second try.
+    const noOutside = () =>
+      Promise.reject(Object.assign(new Error('A test reaches no network'), { code: 'BLOCKED_ADDRESS' }));
     // The two that reach outside the platform by themselves.
     const faked = new Set<JoinedPort>(['files', 'browser', ...(options.fake ?? [])]);
     const real = (Object.keys(portFolders) as JoinedPort[]).filter((name) => !faked.has(name));
@@ -310,7 +314,7 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
         ids,
         log: watch.log,
         fetch: options.fetch ?? noNetwork,
-        outside: options.outside ?? noNetwork,
+        outside: options.outside ?? noOutside,
         providers: Object.values(fakes.providers),
         ...more,
         ports,

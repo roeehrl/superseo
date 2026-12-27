@@ -1,8 +1,11 @@
 /** A released write, on real forms: to the character, once, and nothing that was not released. */
 import { createHash } from 'node:crypto';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { type Answer, createSite, type Site } from './site.ts';
-import { createSessionWorld, ids, type SessionWorld, until } from './world.ts';
+import { createSessionWorld, hasJail, ids, type SessionWorld, until } from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 const form = `
 <title>Submit a tool</title><h1>Submit a tool</h1>

@@ -15,6 +15,13 @@ export function databaseUrl(env: NodeJS.ProcessEnv = process.env): string {
 export const testServerUrl = (env: NodeJS.ProcessEnv = process.env): string =>
   env.TEST_DATABASE_URL ?? DEVELOPMENT_SERVER;
 
+/**
+ * What a new database is made with. It names the locale of production (infra/compose.yml), because a database
+ * takes that of its cluster otherwise, and clusters differ: Debian's follow the machine, Homebrew's are en_US, and
+ * so is that of the plain container image. In en_US a list by name has "cookie" before "Zustimmung".
+ */
+export const NEW_DATABASE = "template template0 locale 'C.UTF-8'";
+
 export function withDatabase(url: string, database: string): string {
   const other = new URL(url);
   other.pathname = `/${database}`;

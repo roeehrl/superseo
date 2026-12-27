@@ -15,10 +15,13 @@ import { systemClock } from '@superseo/api-contract/primitives';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { letTimePass } from '../runner-world.ts';
 import { type Answer, createSite, type Site } from '../site.ts';
 import { until } from '../world.ts';
+
+// It answers on the gateway of a network of Docker, which is this machine only where Docker needs no virtual one.
+const it = test.runIf(process.platform === 'linux');
 
 const root = resolve(import.meta.dirname, '../../../..');
 const infra = join(root, 'infra/runner');

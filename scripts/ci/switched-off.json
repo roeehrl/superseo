@@ -40,11 +40,92 @@
     "why": "Waits for the operation that sends an experiment back, and runs when it is built"
   },
   {
+    "file": "services/broker/test/approved-post.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/broker.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/capture.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/images/images.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Answers on the gateway of a network of Docker, which is the machine itself only on Linux. On macOS Docker has a virtual machine",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/jail.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/reading.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
     "file": "services/broker/test/release.test.ts",
     "form": "describe.runIf",
     "times": 1,
     "since": "2026-12-27",
     "owner": "services/broker",
     "why": "The updater installs a release for the whole machine, so it is tried as root alone. The job of the broker runs it as root"
+  },
+  {
+    "file": "services/broker/test/runner.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/session.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
+  },
+  {
+    "file": "services/broker/test/writing.test.ts",
+    "form": "test.runIf",
+    "times": 1,
+    "since": "2026-12-27",
+    "owner": "services/broker",
+    "why": "Starts a browser in its jail of namespaces, which only Linux has. On macOS scripts/broker-tests.sh runs it in a container",
+    "runs_on": "linux"
   }
 ]

@@ -168,6 +168,13 @@ describe('values', () => {
 });
 
 describe('test databases', () => {
+  it('sort text as production does, whatever the locale of the cluster', async () => {
+    const { rows } = await withClient(db.url, (client) =>
+      client.query("select word from unnest(array['cookie', 'Zustimmung', 'ähnlich']) word order by word"),
+    );
+    expect(rows.map(({ word }) => word)).toEqual(['Zustimmung', 'cookie', 'ähnlich']);
+  });
+
   it('are made side by side, and leave nothing behind', async () => {
     const made = await Promise.all([1, 2, 3, 4].map(() => createTestDatabase()));
     expect(new Set(made.map(({ name }) => name)).size).toBe(4);

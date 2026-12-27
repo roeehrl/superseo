@@ -1,0 +1,20 @@
+# The tests go in as well, and nothing that this machine built for itself.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!vitest.config.ts
+!packages
+!services
+!infra
+!knowledge
+!scripts
+**/node_modules
+**/dist
+**/coverage
+**/.turbo
+**/.env*
+**/*.key
+**/*.log

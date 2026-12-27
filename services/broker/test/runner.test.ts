@@ -22,7 +22,7 @@ import { FaultError, newIdentityKey, vouchFor } from '@superseo/browser-protocol
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
-import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { forgetQueued } from '../../api/test/routes/main/browser/world.ts';
 import { createLog } from '../src/log.ts';
 import { enroll } from '../src/runner/enroll.ts';
@@ -32,7 +32,10 @@ import { createRunner, type Runner } from '../src/runner/runner.ts';
 import { openSocket } from '../src/socket.ts';
 import { createSigner, digestOf, letTimePass, machineClock, machineFolders } from './runner-world.ts';
 import { type Answer, createSite, type Site } from './site.ts';
-import { programsOf, until, workDir } from './world.ts';
+import { hasJail, programsOf, until, workDir } from './world.ts';
+
+// Most of them start a browser in its jail, which only Linux has. Those that start none are a `test`, and run anywhere.
+const it = test.runIf(hasJail);
 
 const org_id = codonic.id;
 const host = 'forum.example';
@@ -204,7 +207,7 @@ const inState = (id: string, state: string) =>
     },
   );
 
-it('enrols with the code of the app, and is a machine that the app shows', async () => {
+test('enrols with the code of the app, and is a machine that the app shows', async () => {
   const machine = await machineOf();
   const runner = machine.start();
   // Nobody enrolled it: it waits and says so, and it does not end.
@@ -231,7 +234,7 @@ it('enrols with the code of the app, and is a machine that the app shows', async
   await expect((await machineOf()).enrol(code)).rejects.toThrow('used already');
 });
 
-it('refuses a code after its ten minutes, and keeps its keys for the next one', async () => {
+test('refuses a code after its ten minutes, and keeps its keys for the next one', async () => {
   const machine = await machineOf();
   const late = await newCode('Late');
   await live.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
@@ -350,7 +353,7 @@ it('deletes the profile, the secret and the film that were removed while it was 
   );
 });
 
-it('opens no site that its own list does not have, whoever signed the pass', async () => {
+test('opens no site that its own list does not have, whoever signed the pass', async () => {
   const machine = await enrolled('With a list', { sites: ['elsewhere.example'] });
   const { open } = await signedInWork(machine.id);
   const asked = site.asked.length;
@@ -360,7 +363,7 @@ it('opens no site that its own list does not have, whoever signed the pass', asy
   expect(site.asked).toHaveLength(asked);
 });
 
-it('hands a signed release to the updater, refuses any other, and reports what became of it', async () => {
+test('hands a signed release to the updater, refuses any other, and reports what became of it', async () => {
   await takeAnyKind(live);
   const machine = await enrolled('With releases');
   const offered = join(machine.folders.offers, 'next.release');
@@ -400,7 +403,7 @@ it('hands a signed release to the updater, refuses any other, and reports what b
   expect(existsSync(offered)).toBe(false);
 });
 
-it('believes a new key for passes only when the one it was enrolled with vouches for it', async () => {
+test('believes a new key for passes only when the one it was enrolled with vouches for it', async () => {
   const machine = await enrolled('Key change');
   await machine.runner.stop(0);
   const { secrets } = live.app.main.api.ports;
@@ -457,7 +460,7 @@ it('is empty after a revocation, and comes back only as a new machine', async ()
   expect(machine.store.read()?.identity.public_key).not.toEqual(before?.identity.public_key);
 });
 
-it('learns that it was revoked when it was off, and deletes what it has', async () => {
+test('learns that it was revoked when it was off, and deletes what it has', async () => {
   const machine = await enrolled('Off');
   await machine.runner.stop(0);
   await signInAgain(live);

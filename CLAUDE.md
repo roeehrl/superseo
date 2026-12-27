@@ -45,6 +45,12 @@ node scripts/check-conventions.ts <path>           the rules the linter cannot s
 pnpm check                                         everything
 ```
 
+**On a Mac.** Node 22, PostgreSQL 16 with pgvector, Redis, `flock`, `coreutils` and `bash` come from Homebrew, and
+`dev-services.sh` says what is missing. The broker's sessions need the jail of Linux: `pnpm --filter @superseo/broker
+test` skips those tests with their reason, and `bash scripts/broker-tests.sh [<words>]` runs the whole suite in a
+Linux container on Docker. On a machine with many processors `WITH_LOCK_SLOTS=2` lets two heavy commands run at
+once; what builds the web app or drives a browser still runs alone.
+
 **Adding a dependency.** Write it in the package's `package.json` and run `bash scripts/install.sh`. A version
 that two packages share is in the `catalog` of `pnpm-workspace.yaml`, and is written `"zod": "catalog:"`.
 Another package of this repository is `"workspace:*"`. Two packages may not depend on each other.

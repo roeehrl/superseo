@@ -21,6 +21,8 @@ export interface SwitchedOff {
   /** Whose it is: the area that has to switch it on again. */
   owner: string;
   why: string;
+  /** The one system that has what it needs, as `process.platform` says it. There it may not be skipped. */
+  runs_on?: NodeJS.Platform;
 }
 
 const forms =

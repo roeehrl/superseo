@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { testEnvironment } from '@superseo/api/testing';
 import { describe, expect, test } from 'vitest';
 import { ConfigError, readConfig } from '../../src/config.ts';
@@ -31,6 +32,13 @@ describe('the configuration', () => {
     expect(words).toContain('APP_ORIGIN: An origin');
     expect(words).toContain('EXTRA: not a variable of this program');
     expect(problems({ ...testEnvironment('admin'), ROUTE_TABLE: 'both' })).toContain('ROUTE_TABLE');
+  });
+
+  test('knows what the system itself gives to a program that is started with nothing', () => {
+    const given = JSON.parse(
+      execFileSync(process.execPath, ['-p', 'JSON.stringify(process.env)'], { env: {}, encoding: 'utf8' }),
+    );
+    expect(problems({ ...given, ...testEnvironment('main') })).toBe('');
   });
 
   test('the admin server takes no variable that only the main server has', () => {

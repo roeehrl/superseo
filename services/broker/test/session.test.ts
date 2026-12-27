@@ -7,9 +7,21 @@ import { join } from 'node:path';
 import { sealTo } from '@superseo/api/secrets/broker';
 import { systemClock } from '@superseo/api-contract/primitives';
 import { packSignIn, sealBox } from '@superseo/browser-protocol';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, test } from 'vitest';
 import { type Answer, type Asked, createSite, type Pages, type Site } from './site.ts';
-import { createSessionWorld, ids, newKeys, profileOf, type SessionWorld, until, volumeDir } from './world.ts';
+import {
+  createSessionWorld,
+  hasJail,
+  ids,
+  newKeys,
+  profileOf,
+  type SessionWorld,
+  until,
+  volumeDir,
+} from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 const password = 'Tr0ub4dor&3-long';
 const seed = 'JBSWY3DPEHPK3PXP';

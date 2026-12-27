@@ -7,7 +7,7 @@ import { codonic } from '@superseo/api/testing';
 import { createLiveApp, type LiveApp, signedInAt } from '@superseo/api/testing/browser';
 import { systemClock } from '@superseo/api-contract/primitives';
 import { buildTask } from '@superseo/testing/builders/plans';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, expect, test } from 'vitest';
 import { createPlaces } from '../../api/test/routes/main/approval/world.ts';
 // By its path: the images of the broker are built without the worker, so the package does not depend on it.
 import { createTestWorker, type TestWorker } from '../../worker/src/testing.ts';
@@ -16,7 +16,10 @@ import { createLog } from '../src/log.ts';
 import { createCloudPlace } from '../src/place/cloud.ts';
 import { openSocket } from '../src/socket.ts';
 import { createSite, type Site } from './site.ts';
-import { programsOf, until, volumeDir, workDir } from './world.ts';
+import { hasJail, programsOf, until, volumeDir, workDir } from './world.ts';
+
+// Each of them starts a browser in its jail, which only Linux has.
+const it = test.runIf(hasJail);
 
 const org_id = codonic.id;
 const rule = JSON.stringify({ may_write: true, search_fields: [] });

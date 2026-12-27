@@ -40,7 +40,14 @@ export const programsOf = (site: Site) => ({
   ffmpeg: pathOf('/usr/bin/ffmpeg', '/usr/local/bin/ffmpeg'),
   more_flags: site.flags,
 });
-export const workDir = () => mkdtemp('/dev/shm/broker-test-');
+/**
+ * A session runs in a jail of namespaces with a display of its own (../src/chrome/launch.ts). Both are of Linux alone:
+ * on macOS the tests that start a browser are left out, and `bash scripts/broker-tests.sh` runs them in a container.
+ */
+export const hasJail = process.platform === 'linux';
+/** In memory, as `/work` is in production. macOS has no such folder, so there it is the one for temporary files. */
+const memory = hasJail ? '/dev/shm' : tmpdir();
+export const workDir = () => mkdtemp(join(memory, 'broker-test-'));
 export const volumeDir = () => mkdtemp(join(tmpdir(), 'broker-volume-'));
 
 type Told = {
