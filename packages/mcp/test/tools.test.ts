@@ -249,7 +249,7 @@ test('the set for a public directory names nothing that it leaves out', async ()
 
 test('the set for a public directory asks for no release through the browser', async () => {
   const platform = createPlatform();
-  platform.answers({ 'approval.request': { status: 'needs_confirm', would: { what: 'It would ask.' } } });
+  platform.answers({ 'approval.request': { status: 'refused', refusal: { reason: 'not_found' } } });
   const { use } = await connect(platform, 'new', true);
   const draft = { what: 'draft', draft_version_id: version };
   for (const input of [draft, { ...draft, route: 'browser' }]) {
@@ -258,7 +258,7 @@ test('the set for a public directory asks for no release through the browser', a
   }
   expect(platform.calls).toEqual([]);
   const api = await use('superseo_release_request', { ...draft, route: 'api' });
-  expect(api.answer.status).toBe('needs_confirm');
+  expect(api.answer.status).toBe('refused');
   expect(platform.calls[0]?.input).toMatchObject({ route: 'api' });
 });
 

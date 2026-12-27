@@ -2,8 +2,10 @@
  * What a scheduled job is queued for: the records of one organization that its kind reads. Each answers the
  * rest of the payload, and `id` for the key that keeps the same work from being queued twice.
  */
+import { rankSampling } from '@superseo/api-contract/manifest/metrics';
 import type { Trx } from '@superseo/db';
 import { type RawBuilder, sql } from 'kysely';
+import { scanPairsOf } from '../api.ts';
 
 export interface Target {
   readonly id: string;
@@ -17,6 +19,8 @@ interface When {
   readonly now: Date;
 }
 export type FindTargets = (trx: Trx, when: When) => Promise<Target[]>;
+/** For the platform's own work. The transaction is one of the admin app. */
+export type FindPlatformTargets = (trx: Trx, now: Date) => Promise<Target[]>;
 
 const list =
   <Row extends { id: string }>(
@@ -80,7 +84,24 @@ const queries = (store: boolean): FindTargets =>
       where t.state = 'active' and (t.source_id is not null) = ${store} and p.state <> 'archived' order by t.id`,
     ({ id }) => ({ id, payload: { tracked_query_id: id } }),
   );
-export const webQueries = queries(false);
+const everyWebQuery = queries(false);
+/** Queries whose own page changed in the last days, the last changed first, and so many of one product (09 section 4). */
+const changedWebQueries = list(
+  ({ now }) => sql<{ id: string }>`
+    select id from (
+      select t.id, row_number() over (partition by t.product_id order by max(s.content_changed_at) desc, t.id) as n
+      from tracked_queries t join products p on p.org_id = t.org_id and p.id = t.product_id
+        join query_groups g on g.org_id = t.org_id and g.id = t.group_id
+        join site_pages s on s.org_id = g.org_id and (s.id = g.page_id or s.query_group_id = g.id)
+      where t.state = 'active' and t.source_id is null and p.state <> 'archived'
+        and s.content_changed_at > ${now}::timestamptz - make_interval(days => ${rankSampling.daily_days_around_a_change})
+      group by t.id, t.product_id) q
+    where n <= ${rankSampling.daily_queries_max} order by id`,
+  ({ id }) => ({ id, payload: { tracked_query_id: id } }),
+);
+/** All of them on a Monday, and on the other days those around a change. */
+export const webQueries: FindTargets = (trx, when) =>
+  (when.now.getUTCDay() === 1 ? everyWebQuery : changedWebQueries)(trx, when);
 export const storeTerms = queries(true);
 
 export const accounts = list(
@@ -121,22 +142,22 @@ export const openPullRequests = list(
   placement,
 );
 
-const productTypes = [
-  'store_app',
-  'browser_extension',
-  'desktop_plugin',
-  'open_source',
-  'appliance',
-  'business_platform',
-] as const;
-/** The surfaces a tactic can be for. `measure` and `knowledge` hold the platform's own rules (08 section 1). */
-const surfaces = ['search', 'answers', 'stores', 'oss', 'communities', 'outreach'] as const;
+/** A listing experiment that its store has to say something about. */
+export const openExperiments = list(
+  () => sql<{ id: string }>`
+    select e.id from store_experiments e where e.state in ('in_review', 'running') order by e.id`,
+  ({ id }) => ({ id, payload: { experiment_id: id } }),
+);
 
 /** Each pair of product type and surface once in 28 days, so about nine a week (16 section 5.4). */
-export function scanPairs(now: Date): Target[] {
-  const day = Math.floor(now.getTime() / 86_400_000);
-  return productTypes
-    .flatMap((product_type) => surfaces.map((surface) => ({ product_type, surface })))
-    .filter((_pair, n) => (day + n) % 28 === 0)
-    .map((pair) => ({ id: `${pair.product_type}:${pair.surface}`, payload: pair }));
-}
+export const scanPairs = (now: Date): Target[] =>
+  scanPairsOf(now).map((pair) => ({ id: `${pair.product_type}:${pair.surface}`, payload: pair }));
+
+/** The platform's own applications that are in use and hold a credential (18b section 5.7). */
+export const connectors: FindPlatformTargets = async (trx) => {
+  const { rows } = await sql<{ id: string }>`
+    select a.id from app.provider_app_facts() a where a.is_enabled and a.has_credential order by a.id`.execute(
+    trx,
+  );
+  return rows.map(({ id }) => ({ id, payload: { connector_id: id } }));
+};

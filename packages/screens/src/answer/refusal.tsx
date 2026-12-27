@@ -2,7 +2,8 @@
 import type { ApiFault } from '@superseo/api-client';
 import type { Refusal } from '@superseo/api-contract/primitives';
 import { observabilityWord } from '@superseo/i18n';
-import { Button, Link, Note, Placeholder, Stack, Text } from '@superseo/ui';
+import { Button, Link, Note, Placeholder, Row, Stack, Text } from '@superseo/ui';
+import { NotNow } from '../data/cache.ts';
 import type { Placeholders } from '../data/read.ts';
 import { addressOf } from '../define/address.ts';
 import { screenOf } from '../define/app.ts';
@@ -40,6 +41,27 @@ export function RefusalNote({ refusal, anchor = 'refusal' }: { refusal: Refusal;
         {address === null ? null : <Link href={address}>{words('refused.next')}</Link>}
       </Stack>
     </Note>
+  );
+}
+
+/** The time, with its day where that is another one: what a phone kept may be from last week. */
+export function whenRead({ words, clock }: Engine, at: string): string {
+  const { format } = words;
+  const isToday = format.date(at) === format.date(clock.now().toISOString());
+  return isToday ? format.time(at) : format.dateTime(at);
+}
+
+/** What stands where a reading, or the next part of it, did not come. */
+export function NoReading({ fault, onRetry }: { fault: ApiFault; onRetry: () => void }) {
+  const { words } = useEngine();
+  if (!(fault instanceof NotNow)) return <FaultNote fault={fault} onRetry={onRetry} />;
+  return (
+    <Stack gap={8}>
+      <RefusalNote refusal={fault.refusal} />
+      <Row>
+        <Button label={words('fault.retry')} size="small" onPress={onRetry} />
+      </Row>
+    </Stack>
   );
 }
 

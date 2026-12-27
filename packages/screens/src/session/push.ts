@@ -65,7 +65,7 @@ export function usePush(): PushHere {
 export function useNotices(): void {
   const engine = useEngine();
   const session = useSession();
-  const { platform, cache } = engine;
+  const { platform } = engine;
   const isMain = engine.app.server === 'main';
   const sessionId = session.state === 'signed_in' && !session.is_kept ? session.person.session_id : null;
 
@@ -84,12 +84,10 @@ export function useNotices(): void {
       .permission()
       .then((now) => (now === 'yes' ? register(engine) : null))
       .catch(() => {});
-    return engine.session.beforeSignOut(async () => {
-      const id = platform.tab.get(idName);
-      if (id !== null)
-        await cache.call('notification.device_remove', { device_id: id }, { idempotencyKey: cache.newKey() });
+    // The server takes the device of a session off its list when the session ends.
+    return engine.session.onSignedOut(async () => {
       platform.tab.remove(idName);
       await platform.push.forget();
     });
-  }, [engine, platform, cache, isMain, sessionId]);
+  }, [engine, platform, isMain, sessionId]);
 }

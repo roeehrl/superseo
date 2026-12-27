@@ -185,6 +185,8 @@ describe('queue.get', () => {
       network: 'forum-net',
       community: 'editors',
       pacing: { community: { posts: 2, days: 14 } },
+      verify_state: 'verified',
+      last_verified_at: app.build.at(),
     });
     const account = await buildAccount(app.build, { org_id, venue_id: network.id });
     const found = await buildOpportunity(app.build, {

@@ -9,6 +9,7 @@ import type { Trx } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { raiseTask } from '../machines/raise-task.ts';
 import { deskOf, follow } from '../release/desk.ts';
+import { lookAtSignIn } from './door.ts';
 import type { HandoffRow, SessionRow } from './records.ts';
 
 /** Nothing goes to a runner that is not the organization's, or that the platform gives no work. */
@@ -56,6 +57,36 @@ function openSignInTasks(trx: Trx, orgId: string, profileId: string) {
     .execute();
 }
 
+const asksFor = {
+  sign_in: 'The page still asks for the sign-in.',
+  captcha: 'The page still shows a check that a person passes.',
+  code: 'The page still asks for a code.',
+  device_approval: 'The page still waits for a yes on another device.',
+  passkey: 'The page still asks for a passkey.',
+} as const;
+
+/**
+ * A sign-in counts when the page shows it (24 section 10). A person who hands back too early keeps the keyboard and
+ * reads why. Where the page tells nothing, their word counts: they hand it back a second time from the same page.
+ */
+async function mustBeSignedIn(ctx: WriteContext, sessionId: string): Promise<void> {
+  const seen = await lookAtSignIn(ctx, sessionId);
+  if (seen === null || seen.shows === 'signed_in') return;
+  if (seen.shows === 'asks') {
+    throw refuse.state(
+      'not signed in',
+      `${asksFor[seen.wall ?? 'sign_in']} Finish it there, and then hand the session back.`,
+      'browser.handoff_return',
+    );
+  }
+  if (seen.is_same_page) return;
+  throw refuse.state(
+    'perhaps not signed in',
+    'The page still offers a sign-in. Look whether the account is signed in. If it is, hand the session back once more.',
+    'browser.handoff_return',
+  );
+}
+
 /**
  * The person signed in and handed the session back. A cloud profile gets the name of its file and a key of its
  * own, wrapped with the organization's data key: the broker writes the cookies there when the session closes.
@@ -75,6 +106,7 @@ export async function finishSignIn(
     .forUpdate()
     .executeTakeFirst();
   if (profile?.state !== 'signing_in') return;
+  await mustBeSignedIn(ctx, session.id);
   // A host such as `*.forum.example` stays as it is: a write anywhere under it is one in a signed-in scope.
   const sites = session.allow_list.map((host) => `https://${host}`);
   const file =

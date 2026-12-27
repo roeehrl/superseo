@@ -36,6 +36,14 @@ export function daysOfWindow(value: string): Window | null {
   return isDay(from) && isDay(to) && from <= to ? { from, to } : null;
 }
 
+/**
+ * A step of a run has an id, and a step of a recording only its number. The server takes both for `step`
+ * (`isId` in `services/api/src/domain/gui/screens.ts`), so a link that it gives out opens here.
+ */
+const isId = (name: string, text: string): boolean =>
+  uuid.test(text) || (name === 'step' && /^\d+$/.test(text));
+/** The id of a record, which no other organization has. */
+export const isRecordId = (text: string): boolean => uuid.test(text);
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** The value, or undefined where the text is none. */
@@ -48,7 +56,7 @@ function typedValue(param: ScreenManifestParam, text: string): ParamValue | unde
     case 'date':
       return isDay(text) ? text : undefined;
     case 'id':
-      return uuid.test(text) ? text : undefined;
+      return isId(param.name, text) ? text : undefined;
     default: {
       if (param.values === undefined || param.values.includes(text)) return text;
       const days = param.two_dates === true ? daysOfWindow(text) : null;

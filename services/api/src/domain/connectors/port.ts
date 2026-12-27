@@ -11,13 +11,19 @@ import {
 import type { Trx } from '@superseo/db';
 import { definePort, laterPort, type Parts } from '../../wiring/define.ts';
 import { notOnAdmin } from '../../wiring/unbuilt.ts';
+import { holdTasks } from '../connections/waiting.ts';
 import { asJob } from '../machines/call.ts';
 import { raiseReconnect } from '../machines/reconnect.ts';
+import { actOf } from '../release/desk.ts';
 import type { Secrets } from '../secrets/secrets.ts';
 
 /** The port's one method for a handler, and the whole host for the connecting operations and the jobs. */
 export interface ConnectorsPort extends ConnectorPort<Trx> {
   readonly host: ConnectorHost;
+  /** Where the consent page of a provider sends the person back to. */
+  readonly returnAddress: (provider: string) => string;
+  /** The host of the page behind each opt-out link. */
+  readonly opt_out_host: string;
 }
 
 async function createHost(parts: Parts): Promise<ConnectorHost> {
@@ -39,6 +45,7 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
     ids,
     async whenLost(call, lost) {
       await raiseReconnect(call, lost);
+      await holdTasks(actOf(call), lost.id, 'lost');
     },
   });
 }
@@ -46,6 +53,12 @@ async function createHost(parts: Parts): Promise<ConnectorHost> {
 export default definePort(['connectors'], async (parts) => {
   if (parts.server === 'admin') return { connectors: notOnAdmin('connectors') as ConnectorsPort };
   const host = await createHost(parts);
-  const connectors: ConnectorsPort = { ...createConnectorPort(host), host };
+  const { apiOrigin } = parts.config;
+  const connectors: ConnectorsPort = {
+    ...createConnectorPort(host),
+    host,
+    returnAddress: (provider) => new URL(`/connect/${provider}/return`, apiOrigin).href,
+    opt_out_host: new URL(apiOrigin).host,
+  };
   return { connectors };
 });

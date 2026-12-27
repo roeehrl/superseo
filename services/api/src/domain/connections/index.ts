@@ -29,7 +29,6 @@ export { type ChangeAhead, changesAhead, changesOf, changeWarningDays } from './
 export {
   type Following,
   openConnection,
-  type ReturnAddress,
   refusalOfConnecting,
   renewConnection,
   storeConnection,

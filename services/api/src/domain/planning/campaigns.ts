@@ -272,7 +272,13 @@ async function showVenues(ctx: ReadContext, row: CampaignRow): Promise<VenueShow
     .execute();
   const standing = await ctx.trx
     .selectFrom('standing_approvals')
-    .select(['id', 'kind', 'venue_id', 'ends_at'])
+    .select([
+      'id',
+      'kind',
+      'venue_id',
+      'ends_at',
+      sql<string | null>`scope ->> 'directory_kind'`.as('directory_kind'),
+    ])
     .where('org_id', '=', ctx.orgId)
     .where('product_id', '=', row.product_id)
     .where('state', '=', 'active')
@@ -308,7 +314,12 @@ async function showVenues(ctx: ReadContext, row: CampaignRow): Promise<VenueShow
       rules_changed_at: changed.length === 0 ? null : new Date(Math.max(...changed)),
       placements: placed.find(({ venue_id }) => venue_id === one.venue_id)?.placements ?? 0,
       standing_approvals: standing
-        .filter(({ venue_id }) => venue_id === one.venue_id)
+        // One for directories names no place: it holds in every directory of its kind.
+        .filter(({ kind, venue_id, directory_kind }) =>
+          kind === 'directory_form'
+            ? directory_kind !== null && directory_kind === place.entry.directory_kind
+            : venue_id === one.venue_id,
+        )
         .map(({ id, kind, ends_at }) => ({ id, kind: kind as StandingKind, ends_at })),
     });
   }

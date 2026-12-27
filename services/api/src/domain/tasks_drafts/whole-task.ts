@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
 import { readPlace } from '../release/place.ts';
+import { labelChangesOf } from '../sources/repository-writes.ts';
 import { afterOf, stepsOf } from './by-hand.ts';
 import { storedGates } from './gates.ts';
 import { ownersOf, showTask, type TaskView } from './tasks.ts';
@@ -174,6 +175,7 @@ export async function wholeTask(ctx: ReadContext, task: TaskView): Promise<FullT
   });
   const named = await actorsOf(ctx, [...ownersOf([task]), createdBy, completedBy, ...events.map(refOf)]);
   const place = task.venue_id === null ? null : await rulesOfPlace(ctx, task.venue_id);
+  const labels = labelChangesOf(task);
   const stateOf = (value: string | null) => taskStateSchema.nullable().catch(null).parse(value);
   return {
     ...showTask(task, named),
@@ -182,6 +184,9 @@ export async function wholeTask(ctx: ReadContext, task: TaskView): Promise<FullT
     gates_checked_at: task.gates_checked_at,
     place,
     draft: await draftOf(ctx, task.draft_id),
+    ...(labels === null
+      ? {}
+      : { labels: { state: task.labels_state as 'queued' | 'done' | 'refused', issues: labels.issues } }),
     opportunity: await tellConversation(ctx, task.opportunity_id),
     steps: await stepsOf(ctx, task, place),
     after: await afterOf(ctx, task),

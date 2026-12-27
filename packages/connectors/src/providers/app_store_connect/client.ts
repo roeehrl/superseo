@@ -353,6 +353,11 @@ export const isRefusedAddress = (error: unknown): boolean =>
 // ---------------------------------------------------------------------------------------------- arguments
 
 export const appId = z.string().regex(/^\d+$/, 'Give the Apple ID of the app: a number');
+/**
+ * For what Apple knows by an id of its own, and nowhere says of which app. Where a person chose some of the apps for
+ * the connection, the host wants to hear which one it is.
+ */
+export const ofApp = () => ({ app_id: appId.optional() });
 /** An id goes into an address. */
 export const recordId = z.string().regex(/^[\w.~=-]+$/);
 export const locale = z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/);

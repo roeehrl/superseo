@@ -106,7 +106,7 @@ function Signed({ screen, chrome, onInset, counts, children }: InsideProps & { c
   if (width === 'phone')
     return (
       <Chrome registry={chrome}>
-        <PhoneShell screen={screen} pattern={pattern} counts={counts}>
+        <PhoneShell screen={screen} pattern={pattern} counts={counts} product={product}>
           <OfPage>
             {screen?.shell === 'phone' ? null : over}
             {children}

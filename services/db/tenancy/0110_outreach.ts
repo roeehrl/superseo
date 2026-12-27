@@ -105,6 +105,6 @@ export default {
     }),
   },
   functions: {
-    'app.opt_out_by_token(bytea)': ['superseo_system'],
+    'app.opt_out_by_token(bytea)': ['superseo_api', 'superseo_system'],
   },
 } satisfies TenancyPart;

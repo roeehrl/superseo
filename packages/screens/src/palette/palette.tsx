@@ -111,7 +111,7 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
   const handle = useRef<ChosenHandle | null>(null);
 
   const owner = `${person?.person.identity_id ?? ''}.${person?.org_id ?? app.server}`;
-  const recent = useMemo(() => createRecent(platform.tab, owner), [platform, owner]);
+  const recent = useMemo(() => createRecent(platform.onDevice, owner), [platform, owner]);
   const [recents] = useState(recent.read);
 
   const entries = (manifest.data as { screens?: readonly ManifestEntry[] } | null)?.screens;
@@ -257,6 +257,12 @@ export function Palette({ screen, onClose }: { screen: ScreenInfo | null; onClos
       onWindow(
         'keydown',
         (event) => {
+          // A key that is held is one press: held over a form or a button it would run the operation again and again.
+          if (event.key === 'Enter' && event.repeat && !(event.target instanceof HTMLTextAreaElement)) {
+            event.preventDefault();
+            event.stopPropagation();
+            return;
+          }
           const { open: run, count, chosen: one, chosenLine: line, place: now } = latest.current;
           if (event.key === 'Enter' && isCommand(event)) {
             if (line === undefined || showCall === null) return;

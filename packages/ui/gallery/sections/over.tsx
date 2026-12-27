@@ -148,7 +148,7 @@ const Bars = () => (
       acts={[{ key: 'stop', label: 'Stop showing', onPress: nothing }]}
     />
     <AgentBar
-      name="The operator's agent"
+      name="Another operator's agent"
       sentence="waits, because a dialog is open."
       administering
       held

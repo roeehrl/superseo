@@ -85,6 +85,14 @@ export interface FailedAnswer {
   readonly body: unknown;
 }
 
+/** What a quota is counted by. */
+export interface SentRequest {
+  readonly method: string;
+  readonly url: URL;
+  /** Undefined for a request that sends no JSON. */
+  readonly json: unknown;
+}
+
 export interface HttpOptions {
   readonly provider: string;
   /** The provider's name for a person. */
@@ -102,6 +110,8 @@ export interface HttpOptions {
   readonly pace?: (signal?: AbortSignal) => Promise<void>;
   /** Given every answer as it came, before anything reads it. What it throws ends the call. */
   readonly keep?: (exchange: Exchange) => Promise<void>;
+  /** Told of every request that goes out with the credential, a repeated one too: what a quota counts. */
+  readonly sent?: (request: SentRequest) => void;
   /** Called when a request that is not safe to repeat has arrived, or may have. */
   readonly arrived?: () => void;
   readonly signal?: AbortSignal;
@@ -290,6 +300,9 @@ export function createHttp(options: HttpOptions): Http {
 
   async function once(request: HttpRequest<unknown>, url: URL, safe: boolean): Promise<HttpAnswer<unknown>> {
     await pace?.(signal);
+    if (request.authorize !== false) {
+      options.sent?.({ method: request.method ?? 'GET', url, json: request.json });
+    }
     const { response, bytes } = await inTime(request, url, safe);
     const { status, headers } = response;
     const isOk = response.ok || request.also_ok?.includes(status) === true;

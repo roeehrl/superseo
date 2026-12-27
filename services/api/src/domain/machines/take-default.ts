@@ -155,7 +155,12 @@ export function createDefaults(parts: DefaultsParts) {
     if (answer.status !== 'refused') throw new Error(`${operation} did not decide ${kind} ${id} by default`);
     const { reason } = answer.refusal;
     if (reason === 'state' || reason === 'not_found') return 'answered';
-    if (reason === 'switch') return 'paused';
+    if (reason === 'switch') {
+      // No pause is on where a lesson waits for its grader: what it rests on is not known yet.
+      return inOrg(orgId, async (call) =>
+        (await check(call, kind, await lock(call, kind, id))) === 'go' ? 'cannot_check' : 'paused',
+      );
+    }
     if (!['guardrail', 'budget', 'limit', 'expired', 'never'].includes(reason)) {
       throw new Error(`${operation} refused the default of ${kind} ${id}: ${reason}`);
     }

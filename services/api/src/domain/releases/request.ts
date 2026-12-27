@@ -11,7 +11,7 @@ import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { flagged, readChecks } from '../release/checks.ts';
 import { payloadHash } from '../release/index.ts';
-import { type Place, readPlace } from '../release/place.ts';
+import { type Place, postsAs, readPlace } from '../release/place.ts';
 import { zoneOf } from '../release/slots.ts';
 import { momentOf } from '../release/zone.ts';
 import { assertAccount, isPromotional } from '../tasks_drafts/create.ts';
@@ -207,8 +207,8 @@ function routeOf(input: Input, draft: DraftView, place: Place, accountId: string
   if (route === 'pull_request' && usual !== 'pull_request') {
     throw refuse.invalid('route', `${place.name} takes no pull request.`);
   }
-  const postsAs = accountId !== null && place.posts_as.has(accountId);
-  if (route === 'browser' && usual !== 'browser' && usual !== 'api' && !postsAs) {
+  const isSwitchedOn = postsAs(place, accountId, draft.answers_url === null ? 'post' : 'reply');
+  if (route === 'browser' && usual !== 'browser' && usual !== 'api' && !isSwitchedOn) {
     throw refuse.invalid('route', `The platform does not post in ${place.name}. A person does it by hand.`);
   }
   return route as Route;
@@ -260,12 +260,15 @@ async function prepare(ctx: ReadContext, input: Input, lock = false) {
   if (accountId === null && route === 'api') {
     throw refuse.invalid('account_id', 'Say from which account it is posted.');
   }
-  if (place.text_tier === 'brief_only') {
+  // The admin let the platform post here as this account, so its own draft may go out. Chapter 28 section 3.
+  const isSwitchedOn =
+    route === 'browser' && postsAs(place, accountId, draft.answers_url === null ? 'post' : 'reply');
+  if (!isSwitchedOn && place.text_tier === 'brief_only') {
     throw refuse.guardrail('text_tier', `${place.name} takes only what a person wrote and posts by hand.`, {
       operation: 'placement.record',
     });
   }
-  if (place.text_tier === 'assisted_draft' && draft.author_kind !== 'person') {
+  if (!isSwitchedOn && place.text_tier === 'assisted_draft' && draft.author_kind !== 'person') {
     throw refuse.guardrail(
       'text_tier',
       `Text for ${place.name} has to be written over by a person. Save your own version first.`,
@@ -310,7 +313,8 @@ export async function requestActsOn(ctx: ReadContext, input: Input): Promise<Act
  * text go. A text that came back too often waits because of its check either way, so the request says that too.
  */
 async function noteOfCheck(ctx: ReadContext, { draft_version_id, note }: Input): Promise<string> {
-  const found = flagged(await readChecks(ctx.trx, ctx.orgId, draft_version_id));
+  const checks = await readChecks(ctx.trx, ctx.orgId, draft_version_id);
+  const found = checks.find(({ stands }) => stands === 'fail') ?? flagged(checks);
   if (found === undefined) {
     throw refuse.invalid('waits_because', 'No check of this version found anything. Leave it out.');
   }
@@ -335,6 +339,7 @@ export async function askForRelease(ctx: WriteContext, input: Input): Promise<Re
     route: payload.route,
     sends_total: 1,
     note: note ?? null,
+    ...(input.waits_because === undefined ? {} : { waits_because: input.waits_because }),
   };
 }
 

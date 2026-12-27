@@ -78,7 +78,7 @@ async function auditorRun(sourceId: string, engine: string, values: object, resu
       direction,
       kind,
       seq: 0,
-      content: json(content as never),
+      content: content as never,
     });
   await piece('job', 'input', { request: { brief } });
   if (result !== undefined) await piece('result', 'output', result);
@@ -124,6 +124,34 @@ describe('source.audit_start', () => {
       audit: { state: 'running', finished_at: null, stopped_reason: null },
       findings: [],
     });
+  });
+
+  test('waits for a yes where the reading of an agent does, and runs with it', async () => {
+    const site = await newSource();
+    const wait = { value: 'wait', set_by: null, set_at: app.clock.now().toISOString() };
+    const autonomy = (value: object) =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx
+          .updateTable('org_settings')
+          .set({ autonomy: json(value) as never })
+          .where('org_id', '=', org_id)
+          .execute(),
+      );
+    await autonomy({ research_and_drafts: wait });
+    const asked = await app.agent.operate.call('source.audit_start', { source_id: site.id });
+    if (asked.status !== 'pending_approval') throw new Error(JSON.stringify(asked));
+    const audits = () =>
+      app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+        trx.selectFrom('audits').select('id').where('source_id', '=', site.id).execute(),
+      );
+    expect(await audits()).toEqual([]);
+    await app.approve(asked.approval.id);
+    expect(await app.runApproved(asked.approval.id)).toMatchObject({
+      status: 'ok',
+      data: { engine: 'search' },
+    });
+    expect(await audits()).toHaveLength(1);
+    await autonomy({});
   });
 
   test('a run that ended without a result makes room for the next', async () => {

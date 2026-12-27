@@ -17,6 +17,7 @@ import { openStates, stopPeople } from './people.ts';
 import {
   checksOfPlan,
   expectOf,
+  factProblems,
   firstOf,
   type Loaded,
   lastOf,
@@ -32,6 +33,7 @@ import {
   planOf,
   problemsOf,
   type SequencePayload,
+  stoppedAbove,
 } from './plan.ts';
 import { findSequence, type SequenceRow, showSequences } from './sequence.ts';
 import { coveringNow, standingKindFor } from './standing.ts';
@@ -123,6 +125,11 @@ const refusalOf = ({ text, check, state, operation }: Problem) =>
   check === undefined
     ? refuse.state(state ?? 'not ready', text, operation)
     : refuse.guardrail(check, text, operation === undefined ? {} : { operation });
+
+async function refuseStopped(ctx: ReadContext, row: SequenceRow): Promise<void> {
+  const problem = await stoppedAbove(ctx, row);
+  if (problem !== null) throw refusalOf(problem);
+}
 
 const plain = (fingerprint: string): string => fingerprint.replaceAll(/\s/g, '').toLowerCase();
 
@@ -294,6 +301,7 @@ export async function startSequence(
   const { payload } = item;
   const row = await findSequence(ctx, payload.sequence_id, true);
   mayBeAsked(row);
+  await refuseStopped(ctx, row);
   const loaded = await loadPlan(ctx, row);
   if (loaded.messages.length === 0) {
     throw refuse.state('empty', 'Everybody was taken out of it since.', 'outreach.sequence_enroll');
@@ -372,6 +380,7 @@ export async function planToResume(
       'outreach.sequence_get',
     );
   }
+  await refuseStopped(ctx, row);
   const loaded = await loadPlan(ctx, row);
   if (loaded.mailbox === null || !sendingStates.includes(loaded.mailbox.state)) {
     throw refuse.state(
@@ -406,6 +415,8 @@ export async function planToResume(
       operation: 'outreach.sequence_create',
     });
   }
+  const [fact] = factProblems(ctx, loaded);
+  if (fact !== undefined) throw refusalOf(fact);
   const placed = place(loaded, ctx.now, row.not_after);
   if (placed.not_placed > 0) {
     throw refuse.state(

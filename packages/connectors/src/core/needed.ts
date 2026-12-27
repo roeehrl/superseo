@@ -14,6 +14,8 @@ const services: readonly ProviderKey[] = [
   'web_search',
   // Paid readings of a ranking that has no public page: chapter 11 section 4.3.
   'store_rank_vendor',
+  // The payment provider, whose calls go out like all others: D47 and chapter 20 section 3.
+  'nimerpay',
 ];
 
 /** Public sources that are pages and not an API: the open-web browser reads them, and no connector can. */

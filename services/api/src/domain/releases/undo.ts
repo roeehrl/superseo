@@ -4,10 +4,11 @@ import type { MachinePort } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { findLesson, takeOut } from '../instructions/index.ts';
 import { decisionName, decisionRecords } from '../machines/decision-records.ts';
 import { undoDecision } from '../machines/index.ts';
 import type { Values } from '../machines/side-fields.ts';
-import { type DecisionRef, decisionId, readDecisionId } from './decisions.ts';
+import { type DecisionRef, decidersOf, decisionId, readDecisionId } from './decisions.ts';
 
 /** How many of the runs that used a lesson are named. All of them are counted. */
 const namedRuns = 50;
@@ -68,10 +69,12 @@ export async function undo(
 ): Promise<Wire<MainData<'decision.undo'>>> {
   const ref = refOf(input);
   const { record_kind, record_id } = ref;
-  const { table, decidedBy } = decisionRecords[record_kind];
+  const { table } = decisionRecords[record_kind];
   const before = await findRecord(ctx, ref);
   const used_by = await runsWith(ctx, record_kind === 'org_lesson' ? before.instruction_version_id : null);
+  const lesson = record_kind === 'org_lesson' ? await findLesson(ctx, record_id, true) : null;
   const { state, cancelled_task_ids } = await undoDecision(ctx.port, machinesOf(ctx), ref);
+  if (lesson !== null) await takeOut(ctx, lesson);
   if (record_kind === 'revision' && input.reason !== undefined) {
     await ctx.trx
       .updateTable('revisions')
@@ -105,7 +108,7 @@ export async function undo(
     title,
     product_id,
     record_state: state,
-    decided_by: decidedBy,
+    decided_by: (await decidersOf(ctx, [ref]))(ref),
     cancelled_tasks,
     used_by,
   };

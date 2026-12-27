@@ -132,6 +132,7 @@ export function ConnectForm({ provider }: { provider: Provider }) {
   const save = useSaveWords(provider);
   const { asks } = provider;
   const form = useForm('connection.connect', {
+    record: provider.provider,
     initial: {
       provider: provider.provider,
       label: '',

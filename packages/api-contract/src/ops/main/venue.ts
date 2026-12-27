@@ -288,9 +288,9 @@ const accountPaceSchema = z.strictObject({
   per_week: capSchema,
   /**
    * What the place leaves the organization when it posts as this account. For one that the platform posts as it is
-   * less than for the others. `community_links` is as in `pace_left`.
+   * less than for the others. Both are as in `pace_left`.
    */
-  community: capSchema,
+  community: capSchema.nullable(),
   community_links: capSchema.nullable(),
   /** Everything of this account in this place, for one that the platform posts as. Null for the others. */
   posts_as_you: capSchema.nullable(),
@@ -315,8 +315,11 @@ export const venueSchema = venueRowSchema.extend({
   /** What the pacing leaves. Null for a place where nobody posts, such as mail or a store's listing. */
   pace_left: z
     .strictObject({
-      /** Of the whole organization, for a post without a link, or for any where links are not counted apart. */
-      community: capSchema,
+      /**
+       * Of the whole organization, for a post without a link, or for any where links are not counted apart. Null: the
+       * place is a whole network that writes no such cap, and what holds there are the caps of each account.
+       */
+      community: capSchema.nullable(),
       /**
        * For a post with a link, where the place counts them apart: "one mention or three links in 60 days". The one
        * kind has no room while the other stands in the window. Null: a post with a link counts like any other.
@@ -349,7 +352,8 @@ export const venueSchema = venueRowSchema.extend({
       pace: z.strictObject({
         account_per_day: count,
         account_per_week: z.strictObject({ posts: count, days: z.number() }),
-        community: z.strictObject({ posts: count, days: z.number() }),
+        /** Null for a whole network that writes no such cap. */
+        community: z.strictObject({ posts: count, days: z.number() }).nullable(),
       }),
     })
     .nullable(),

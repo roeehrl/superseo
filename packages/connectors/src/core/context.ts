@@ -11,7 +11,7 @@ import {
 } from './adapter.ts';
 import type { Capture } from './capture.ts';
 import { ConnectorError } from './errors.ts';
-import { createHttp } from './http.ts';
+import { createHttp, type SentRequest } from './http.ts';
 import { createPace } from './pace.ts';
 import { createRedactor, type Redactor } from './redact.ts';
 
@@ -58,7 +58,15 @@ export interface ContextOf {
   readonly longest_wait_ms?: number;
   readonly capture?: Capture;
   readonly signal?: AbortSignal;
+  /** Told of every request that goes out with the credential. */
+  readonly sent?: (request: SentRequest) => void;
 }
+
+/** What a context needs of an adapter. The platform's own app has it too, for its check. */
+export type Speaker = Pick<
+  Connector,
+  'provider' | 'hosts' | 'downloads' | 'public_fields' | 'limits' | 'authorize' | 'readError'
+>;
 
 export interface MadeContext {
   readonly context: ConnectorContext;
@@ -83,9 +91,9 @@ export function secretsIn(credential: unknown, publicFields: readonly string[] =
   );
 }
 
-export const nameOf = (connector: Connector): string => manifestEntry(connector).name;
+export const nameOf = (connector: Pick<Connector, 'provider'>): string => manifestEntry(connector).name;
 
-export function createContext(parts: ContextParts, connector: Connector, of: ContextOf): MadeContext {
+export function createContext(parts: ContextParts, connector: Speaker, of: ContextOf): MadeContext {
   const { clock, ids, mints } = parts;
   const { provider, public_fields } = connector;
   const { orgId, credential = null, app = null, connection = null, signal } = of;
@@ -126,6 +134,7 @@ export function createContext(parts: ContextParts, connector: Connector, of: Con
       quota_shares: of.quota_shares ?? {},
       ...(of.longest_wait_ms === undefined ? {} : { longest_wait_ms: of.longest_wait_ms }),
     }),
+    ...(of.sent === undefined ? {} : { sent: of.sent }),
     arrived: () => {
       arrived += 1;
     },

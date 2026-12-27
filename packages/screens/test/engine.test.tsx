@@ -143,13 +143,12 @@ describe('notices on this device', () => {
     registered_at: '2027-01-12T09:00:00.000Z',
     is_this_one: true,
   };
-  it('are turned on by the person, opened inside the app, and taken off before a sign-out', async () => {
+  it('are turned on by the person, opened inside the app, and forgotten at a sign-out', async () => {
     const drawn = await renderScreen('ProductProfile', {
       params: { product },
       answers: {
         ...answers,
         'notification.device_register': ok(device),
-        'notification.device_remove': ok({ device_id: product, removed: true }),
       },
     });
     const { api, platform, address, settle } = drawn;
@@ -168,7 +167,10 @@ describe('notices on this device', () => {
     await act(async () => platform.pressNotice('https://evil.example/today'));
     expect(address()).toBe('/today');
     await act(async () => void (await drawn.engine.session.signOut(false)));
-    expect(api.callsOf('notification.device_remove')).toMatchObject([{ input: { device_id: product } }]);
+    // The server takes the device of a session off its list with the session, so nothing is asked of it before.
+    expect(api.callsOf('notification.device_remove')).toEqual([]);
+    expect(platform.tab.get('push_device')).toBeNull();
+    expect(platform.seen.forgot_push()).toBe(1);
   });
 });
 

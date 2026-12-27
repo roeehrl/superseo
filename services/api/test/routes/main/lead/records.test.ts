@@ -11,7 +11,7 @@ import {
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { complete, mailVenue, missing, person, started, studio, withOptOutHost } from '../outreach/world.ts';
+import { complete, mailVenue, missing, person, started, studio } from '../outreach/world.ts';
 import { answerDraft, asking, running } from '../thread/world.ts';
 import { idsUnder, linesOf } from './world.ts';
 
@@ -23,7 +23,6 @@ let world: Awaited<ReturnType<typeof running>>;
 const org_id = codonic.id;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;

@@ -123,7 +123,8 @@ export const apiAsks = {
   ending: {
     args: z.strictObject({
       ...ofSession,
-      why: z.enum(['goal_met', 'no_progress', 'deadline', 'budget']),
+      /** `challenge`: the site asked whether a person is there, at a visit that nobody waits for. */
+      why: z.enum(['goal_met', 'no_progress', 'deadline', 'budget', 'challenge']),
       detail: z.string().max(1000).default(''),
     }),
     answer: nothing,

@@ -11,6 +11,10 @@ import type { Cdp } from '../chrome/cdp.ts';
 
 type Cookie = Protocol.Network.Cookie;
 const keptFile = (home: string) => join(home, 'kept', 'session-cookies.json');
+/** Which cookies the last sign-in brought: their names alone. */
+const signInFile = (home: string) => join(home, 'kept', 'sign-in-cookies.json');
+const keyOf = ({ domain, path, name }: Pick<Cookie, 'domain' | 'path' | 'name'>) =>
+  JSON.stringify([domain, path, name]);
 
 /** Counters and the marks of balancers and shields, which change at each request and sign nobody in. */
 const noise =
@@ -29,6 +33,10 @@ const belongs = (cookie: Cookie, origins: readonly string[]) =>
 export function createCookies(cdp: Cdp, home: string) {
   const salt = randomBytes(32);
   let copied: string | null = null;
+  /** How each stood before the sign-in, and those that the sign-in brought. */
+  let before: ReadonlyMap<string, string> | null = null;
+  let ofSignIn: ReadonlySet<string> = new Set();
+  const stampOf = ({ value }: Cookie) => createHmac('sha256', salt).update(value).digest('hex');
   const markOf = (all: readonly Cookie[]) => {
     const lines = all
       .filter(({ name }) => !noise.test(name))
@@ -74,6 +82,15 @@ export function createCookies(cdp: Cdp, home: string) {
       );
       if (cookies.length > 0) await cdp.send('Storage.setCookies', { cookies }, null);
       copied = markOf(await readAll(cdp));
+      try {
+        ofSignIn = new Set(JSON.parse(await readFile(signInFile(home), 'utf8')) as string[]);
+      } catch {
+        // The profile is new.
+      }
+    },
+    /** A sign-in begins. What the site sets from here on is what the sign-in brought. */
+    async beforeSignIn(): Promise<void> {
+      before = new Map((await readAll(cdp)).map((cookie) => [keyOf(cookie), stampOf(cookie)]));
     },
     /** The site set, changed or took away something that may be the sign-in. */
     async haveChanged(): Promise<boolean> {
@@ -84,19 +101,33 @@ export function createCookies(cdp: Cdp, home: string) {
       const ending = (await readAll(cdp)).filter(({ session }) => session);
       await mkdir(dirname(keptFile(home)), { recursive: true, mode: 0o700 });
       await writeFile(keptFile(home), JSON.stringify(ending), { mode: 0o600 });
+      await writeFile(signInFile(home), JSON.stringify([...ofSignIn]), { mode: 0o600 });
     },
     /**
-     * When the sign-in of these sites lapses by their own cookies: the first end among those that scripts cannot
-     * read, which is where a sign-in is kept. Null: none has a date.
+     * When the sign-in of these sites lapses by their own cookies. It is held by those that the sign-in brought and
+     * that scripts cannot read, and it lasts as long as the longest of them: the short ones beside it are renewed
+     * from that one. The marks that a site gives every visitor were there before, and count for nothing. Null:
+     * none has a date.
      */
     async signInEndsAt(origins: readonly string[], now: Date): Promise<Date | null> {
-      const ends = (await readAll(cdp))
+      const all = await readAll(cdp);
+      if (before !== null) {
+        const stood = before;
+        const brought = all.filter((cookie) => stood.get(keyOf(cookie)) !== stampOf(cookie)).map(keyOf);
+        if (brought.length > 0) ofSignIn = new Set(brought);
+        before = null;
+      }
+      const isKnown = all.some((cookie) => ofSignIn.has(keyOf(cookie)));
+      const ends = all
+        .filter((cookie) => !isKnown || ofSignIn.has(keyOf(cookie)))
         .filter((cookie) => cookie.httpOnly && !cookie.session && !noise.test(cookie.name))
         .filter((cookie) => belongs(cookie, origins))
         .map(({ expires }) => expires * 1000)
         // One that is gone within the hour is renewed at each visit, or belongs to a step of the sign-in.
         .filter((at) => at > now.getTime() + 3_600_000);
-      return ends.length === 0 ? null : new Date(Math.min(...ends));
+      if (ends.length === 0) return null;
+      // Of a sign-in that nobody watched, the first end is the one that is safe.
+      return new Date(isKnown ? Math.max(...ends) : Math.min(...ends));
     },
   };
 }

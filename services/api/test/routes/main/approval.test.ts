@@ -9,6 +9,7 @@ import {
 } from '@superseo/testing/builders/draft';
 import { buildCampaign } from '@superseo/testing/builders/plans';
 import { buildAudience, buildProduct } from '@superseo/testing/builders/product';
+import { buildOrgVenueOverride } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
 import { createPlaces, type Places, yes } from './approval/world.ts';
@@ -259,6 +260,39 @@ describe('approval.request', () => {
     });
   });
 
+  test("asks for the platform's own text where the admin lets it post as the account, whatever the tier", async () => {
+    for (const text_tier of ['brief_only', 'assisted_draft']) {
+      const own = await createPlaces(app);
+      const place = await own.placeWith({ text_tier, post_route: 'by_hand', reply_route: 'by_hand' });
+      const switched = await own.accountWith({ owner_id: people.lin.membershipId });
+      const { version } = await own.text({ account_id: switched.id }, { venue_id: place.id });
+      const input = { draft_version_id: version.id, route: 'browser' as const };
+      expect((await app.agent.operate.call('approval.request', input)).status, text_tier).toBe('refused');
+      await buildOrgVenueOverride(app.build, {
+        org_id,
+        venue_id: place.id,
+        autopost: json({ [switched.id]: { by: people.dana.membershipId, at: app.build.at() } }) as never,
+      });
+      const answer = await app.agent.operate.call('approval.request', input);
+      if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+      expect(await get(answer.approval.id)).toMatchObject({
+        standing_kind: 'browser_post',
+        account_id: switched.id,
+        payload: { route: 'browser' },
+      });
+      // The switch is of one account. The text of another one is held to the tier.
+      const other = await own.text({}, { venue_id: place.id });
+      expect(
+        (
+          await app.agent.operate.call('approval.request', {
+            draft_version_id: other.version.id,
+            route: 'browser',
+          })
+        ).status,
+      ).toBe('refused');
+    }
+  });
+
   test('refuses a link that leads nowhere, an image with no file, and a finding that nobody made', async () => {
     const link = await buildLink(app.build, {
       org_id,
@@ -454,6 +488,30 @@ describe('approval.list', () => {
     });
   });
 
+  test('says that a second reader reads it now, and leaves it out for good once it was released', async () => {
+    const own = await createPlaces(app);
+    const product_id = own.product.id;
+    const standing = await own.give();
+    const { version, answer } = await own.ask();
+    if (answer.status !== 'pending_approval') throw new Error(JSON.stringify(answer));
+    const asked = answer.approval.id;
+    const waits = (await get(asked)).waits;
+    expect(waits?.says).toContain(
+      'A second reader is reading it now. It leaves by itself if the reader agrees',
+    );
+    expect(waits?.says).not.toContain('could not run');
+    const [id = ''] = (await own.readAgain(version.id, standing.id, 'agreed', 'It fits')).released;
+    expect(await app.find('approvals', asked)).toMatchObject({
+      state: 'cancelled',
+      second_reader: 'not_run',
+    });
+    expect((await get(asked)).waits?.says).toBe('It waited for a second reader, and for no person');
+    const page = await list({ product_id });
+    expect(page.items.map((item) => item.id)).toEqual([id]);
+    expect(page.summary).toMatchObject({ waiting: 0, asked: 0, expired: 0, approved: 1 });
+    expect((await app.as.member.ok('standing.get', { standing_approval_id: standing.id })).held).toBe(0);
+  });
+
   test('pages without its numbers, and keeps an agent to its product', async () => {
     const own = await createPlaces(app);
     const product_id = own.product.id;
@@ -511,6 +569,29 @@ describe('approval.get', () => {
       paused: 'All outbound work of the organization is paused.',
       says: expect.stringContaining('waits while this is on'),
     });
+  });
+
+  test('names an account or a mailbox that would hold it', async () => {
+    const own = await createPlaces(app);
+    const { id } = await own.waiting();
+    await own.change('accounts', own.account.id, { paused_at: app.build.at() });
+    expect((await get(id)).after_yes).toMatchObject({
+      paused: `The account ${own.account.handle} is paused.`,
+      says: expect.stringContaining('waits while this is on'),
+    });
+    const { mailbox } = await own.mail();
+    const mail = await row({
+      product_id: own.product.id,
+      operation: 'outreach.note_send',
+      mailbox_id: mailbox.id,
+      route: 'api',
+      payload: json({ to: 'ada@maker.example', text: 'Hello' }) as never,
+    });
+    expect((await get(mail.id)).after_yes?.paused).toBeNull();
+    await own.change('mailboxes', mailbox.id, { state: 'paused' });
+    expect((await get(mail.id)).after_yes?.paused).toBe(`The mailbox ${mailbox.address} is not sending.`);
+    await own.change('mailboxes', mailbox.id, { state: 'reconnect_needed' });
+    expect((await get(mail.id)).after_yes?.paused).toContain('needs to be connected again');
   });
 
   test('shows what became of one that is over', async () => {
@@ -667,9 +748,6 @@ describe('approval.give', () => {
     await own.recheck(version.id, 'rulebook', 'fail');
     expect(await both(id, fingerprint)).toMatchObject({ reason: 'guardrail' });
     await own.recheck(version.id, 'rulebook', 'pass');
-    await own.change('accounts', own.account.id, { paused_at: app.build.at() });
-    expect(await both(id, fingerprint)).toMatchObject({ reason: 'switch' });
-    await own.change('accounts', own.account.id, { paused_at: null });
     await own.change('approvals', id, { expires_at: app.build.at(-1000), created_at: app.build.at(-day) });
     expect(await both(id, fingerprint)).toMatchObject({ reason: 'expired' });
     expect((await app.find('approvals', id))?.state).toBe('pending');

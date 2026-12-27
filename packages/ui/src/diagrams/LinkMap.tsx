@@ -71,7 +71,7 @@ export function linkMapShapes(
     {
       top: columns === undefined ? 0 : 32,
       between: 14,
-      gap: lines === 'curved' ? 72 : 64,
+      apart: lines === 'curved' ? 72 : 64,
       extra: ({ label }) => (label === undefined ? 0 : textWidth(label, linkText) + 8),
     },
   );

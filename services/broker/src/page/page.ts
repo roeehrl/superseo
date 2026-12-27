@@ -7,10 +7,18 @@ import type { Clock } from '@superseo/api-contract/primitives';
 import type { Picture } from '@superseo/browser-protocol';
 import { type Answer, mayOpen, type RequestKind } from '@superseo/guardrails/browser';
 import { type Cdp, CdpError } from '../chrome/cdp.ts';
-import { emptyField, type FieldFacts, type FrameFacts, factsOfFrame, fieldsOfPage } from './in-page.ts';
+import {
+  emptyField,
+  type FieldFacts,
+  type FrameFacts,
+  factsOfFrame,
+  fieldsOfPage,
+  type Said,
+  saidOf,
+} from './in-page.ts';
 import type { AddressList, Tabs } from './tabs.ts';
 import { createNames, framesOf, type PageText, readTree } from './tree.ts';
-import { type AsksFor, asksFor, holdsCode, type Wall, wallOf } from './wall.ts';
+import { type AsksFor, asksFor, type Check, checkOf, holdsCode, type Wall, wallOf } from './wall.ts';
 import { createWorld, type FrameRef, type NodeRef } from './world.ts';
 
 export interface FieldOnPage {
@@ -41,8 +49,9 @@ export function createPage(options: {
   readonly tabs: Tabs;
   readonly rules: AddressList;
   readonly clock: Clock;
+  readonly pace: Clock;
 }) {
-  const { cdp, tabs, rules, clock } = options;
+  const { cdp, tabs, rules, clock, pace } = options;
   const world = createWorld(cdp);
   const names = createNames();
 
@@ -171,6 +180,35 @@ export function createPage(options: {
       const frames = await page.facts();
       const fields = await page.fields();
       return wallOf({ frames, fields: fields.map(({ facts }) => facts), host: page.host });
+    },
+    /** Whether the page has a check that a person is there, and how it stands. */
+    async check(): Promise<Check> {
+      return /^https?:/.test(page.url) ? checkOf(await page.facts()) : 'none';
+    },
+    /**
+     * The same, after a moment in which a check may pass by itself: many need nobody to press them.
+     */
+    async checkInTime(signal: AbortSignal): Promise<Check> {
+      for (let turn = 0; ; turn += 1) {
+        const check = await page.check();
+        if (check !== 'asks' || turn >= 12) return check;
+        await pace.wait(500, signal);
+      }
+    },
+    /** What the page says of what was sent to it, in every frame that belongs to a site of the list. */
+    async said(): Promise<Said> {
+      const all: Said[] = [];
+      for (const { url, session, frame } of await page.frames()) {
+        const own = /^about:|^$/.test(url) ? tabs.front.url : url;
+        if (!mayOpen(own, rules, 'frame').ok) continue;
+        const said = await world.run({ session, frame }, saidOf).catch(() => null);
+        if (said !== null) all.push(said);
+      }
+      return {
+        errors: all.flatMap(({ errors }) => errors),
+        notices: all.flatMap(({ notices }) => notices),
+        invalid: all.reduce((sum, { invalid }) => sum + invalid, 0),
+      };
     },
     async asksFor(): Promise<AsksFor> {
       return asksFor(await page.facts());

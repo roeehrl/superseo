@@ -3,9 +3,14 @@
  * operations is built, and until then it is listed as skipped, with no change here.
  */
 import { codonic, people, staff } from '@superseo/api/testing';
+import { guardrailChecks } from '@superseo/api-contract/manifest/guardrails';
 import type { Server } from '@superseo/api-contract/ops';
+import { prepareQueue } from '@superseo/db/queue';
+import { buildConnection } from '@superseo/testing/builders/connections_browser';
+import { buildAgent } from '@superseo/testing/builders/knowledge_agents';
 import { buildFact, buildNeverSay, buildProduct } from '@superseo/testing/builders/product';
-import { buildVenue } from '@superseo/testing/builders/venue';
+import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
+import pg from 'pg';
 import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
 import { type Agent, builtOf, createMcpTest, type McpTest, toolWaitsFor, waitsFor } from './app.ts';
 
@@ -19,6 +24,10 @@ beforeAll(async () => {
   mcp = await createMcpTest();
   product = (await buildProduct(mcp.app.build, { org_id: codonic.id, key: 'pad' })).id;
   venue = (await buildVenue(mcp.app.build)).id;
+  await buildAgent(mcp.app.build, { org_id: codonic.id, kind: 'orchestrator' });
+  const pool = new pg.Pool({ connectionString: mcp.app.database.url, max: 1 });
+  await prepareQueue(pool);
+  await pool.end();
   dana = mcp.agent();
   ravi = mcp.agent('administer', people.ravi.identityId);
   owner = mcp.agent('administer', staff.owner.identityId, 'admin');
@@ -60,6 +69,25 @@ const buildRun = () =>
 const text = { body: 'Pad opens a large file fast.', title: 'Pad' };
 const newDraft = () =>
   dana.use('draft_save', { product_id: product, venue_id: venue, ...text, save_with_problems: true });
+
+/** What the job `draft.run_checks` does with a text that has nothing wrong. */
+const passes = (draftId: string, versionId: string) =>
+  mcp.app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+    await trx.deleteFrom('guardrail_checks').where('draft_version_id', '=', versionId).execute();
+    for (const { key } of guardrailChecks) {
+      const about = { org_id: codonic.id, product_id: product, draft_version_id: versionId };
+      await trx
+        .insertInto('guardrail_checks')
+        .values({ ...about, check_key: key, result: 'pass' })
+        .execute();
+    }
+    await trx
+      .updateTable('draft_versions')
+      .set({ check_state: 'passed' })
+      .where('id', '=', versionId)
+      .execute();
+    await trx.updateTable('drafts').set({ state: 'ready' }).where('id', '=', draftId).execute();
+  });
 
 over(['overview'], 'superseo_overview reads the whole organization, and nothing of another', async () => {
   const told = await dana.use('overview');
@@ -120,23 +148,28 @@ over(['draft_save'], 'superseo_draft_save checks without saving, and saves', asy
 });
 
 over(['draft_save', 'release_request'], "an agent's own text waits for a person", async () => {
-  await newDraft();
-  const [version] = await mcp.app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
-    trx
-      .selectFrom('draft_versions')
-      .select('id')
-      .where('org_id', '=', codonic.id)
-      .orderBy('created_at', 'desc')
-      .limit(1)
-      .execute(),
-  );
-  const input = { what: 'draft', draft_version_id: version?.id };
-  expect((await dana.use('release_request', input)).answer.status).toBe('needs_confirm');
-  const asked = await dana.use('release_request', { ...input, confirm: true });
+  const place = await buildVenue(mcp.app.build, {
+    post_route: 'api',
+    verify_state: 'verified',
+    text_tier: 'draft_ok',
+  });
+  const account = await buildAccount(mcp.app.build, {
+    org_id: codonic.id,
+    venue_id: place.id,
+    connection_id: (await buildConnection(mcp.app.build, { org_id: codonic.id })).id,
+  });
+  const saved = await dana.use('draft_save', {
+    product_id: product,
+    venue_id: place.id,
+    body: 'One file holds the whole document.',
+    save_with_problems: true,
+  });
+  const { id: draft_id, version_id } = saved.answer.data.draft;
+  await passes(draft_id, version_id);
+  const input = { what: 'draft', draft_version_id: version_id, account_id: account.id };
+  const asked = await dana.use('release_request', input);
   expect(asked.answer.status).toBe('pending_approval');
-  expect((await ravi.use('release_request', { ...input, confirm: true })).answer.refusal.reason).toBe(
-    'not_found',
-  );
+  expect((await ravi.use('release_request', input)).answer.refusal.reason).toBe('not_found');
 });
 
 over(['placement_record'], 'superseo_placement_record keeps the address of a post', async () => {

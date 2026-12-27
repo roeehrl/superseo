@@ -442,14 +442,17 @@ function SortBy<Row>({ sort, columns }: { sort: Sort; columns: readonly Column<R
           />
         </Field>
       </View>
-      <IconButton
-        icon={direction === 'ascending' ? 'arrowup' : 'arrowdown'}
-        label={words[other]}
-        disabled={now === undefined}
-        onPress={() => {
-          if (now !== undefined) onChange({ key: now.key, direction: other });
-        }}
-      />
+      {/* A button places itself at the start of a row, and this one is level with its field. */}
+      <View>
+        <IconButton
+          icon={direction === 'ascending' ? 'arrowup' : 'arrowdown'}
+          label={words[other]}
+          disabled={now === undefined}
+          onPress={() => {
+            if (now !== undefined) onChange({ key: now.key, direction: other });
+          }}
+        />
+      </View>
     </View>
   );
 }

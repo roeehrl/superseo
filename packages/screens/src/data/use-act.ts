@@ -60,11 +60,19 @@ export interface Act<Data, Input> {
   readonly isBusy: boolean;
   /** Whether `now` is about this input. One act may serve every row of a list. */
   readonly isAbout: (input: Input) => boolean;
+  /**
+   * What became of this input: `now` where that is about it, and `failed` for a row that still has no answer while
+   * the act went on to another one.
+   */
+  readonly stateOf: (input: Input) => ActState<Data>;
   /** Why the person cannot do it, or null. */
   readonly whyNot: string | null;
+  /** The input that a yes would send, while it asks for one. */
+  readonly asked: () => object | null;
   readonly act: (input: Input) => Promise<void>;
   readonly confirm: () => Promise<void>;
-  readonly retry: () => Promise<void>;
+  /** Without an input, what `now` is about. */
+  readonly retry: (input?: Input) => Promise<void>;
   readonly close: () => void;
 }
 
@@ -88,7 +96,9 @@ export function useActOperation(
     now,
     isBusy: now.state === 'busy',
     isAbout: core.isAbout,
+    stateOf: core.stateOf,
     whyNot: useWhyNot(operation),
+    asked: core.asked,
     act: core.act,
     confirm: core.confirm,
     retry: core.retry,

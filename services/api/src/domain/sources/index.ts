@@ -11,6 +11,7 @@
  * For the jobs that ask GitHub, the IndexNow engines and the coding agents. Each `...To...` answers what is
  * asked, or null when nothing waits, and each `record...` stores the answer:
  *   send.pull_request     pullRequestToOpen, recordPullRequest, recordReplaced, refuseRepository
+ *   placement.verify      recordMerged, once GitHub says that a person merged one
  *   send.release_draft    releaseDraftToSave, recordReleaseDraft, refuseRepository
  *   send.labels           labelsToSet, recordLabels
  *   send.indexnow         indexNowToSubmit, recordIndexNow
@@ -69,12 +70,14 @@ export {
 } from './pages.ts';
 export {
   changesOf,
+  checkLeftAlone,
   mayOpen,
   openMost,
   type PullRequestFilter,
   type PullRequestToOpen,
   pullRequestToOpen,
   readPullRequests,
+  recordMerged,
   recordPullRequest,
   recordReplaced,
   showPullRequests,

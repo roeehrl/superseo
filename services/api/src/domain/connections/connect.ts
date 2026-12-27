@@ -17,7 +17,6 @@ import { type Connector, ConnectorError, type ConnectorHost, refusalOf } from '@
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
-import type { ConnectorsPort } from '../connectors/port.ts';
 import { actOf } from '../release/desk.ts';
 import { adapters } from './adapters.ts';
 import { platformApps } from './apps.ts';
@@ -32,19 +31,6 @@ export type Values = Readonly<Record<string, string>>;
 export interface Opened {
   readonly id: string;
   readonly consent: { readonly url: string; readonly expires_at: Date } | null;
-}
-
-/** The part of the connectors port that knows where a provider sends the person back to. */
-export interface ReturnAddress {
-  /** `/connect/:provider/return` on this server's own address (`connection_return` of the other routes). */
-  returnAddress(provider: string): string;
-}
-
-export function returnAddressOf(port: ConnectorsPort & Partial<ReturnAddress>, key: string): string {
-  if (port.returnAddress === undefined) {
-    throw new Error('The connectors port does not say where a provider sends a person back to');
-  }
-  return port.returnAddress(key);
 }
 
 /** The words of a provider about a credential that was only tried belong to that field. */
@@ -160,7 +146,7 @@ export async function openConnection(
   };
   const at = { provider: key, can_write, ...(server === null ? {} : { host: server }) };
   if (hasConsent(adapter)) {
-    const redirect_uri = returnAddressOf(ctx.connectors, key);
+    const redirect_uri = ctx.connectors.returnAddress(key);
     const prepared = await asking(() => connect.prepare(ctx.orgId, { ...at, redirect_uri }));
     const { connection_id, url, expires_at } = await connect.begin(ctx.port, prepared, about);
     return { id: connection_id, consent: { url, expires_at } };
@@ -188,7 +174,7 @@ export async function renewConnection(
   const { connect } = ctx.connectors.host;
   const at = { provider: key, can_write, ...(row.host === '' ? {} : { host: row.host }) };
   if (hasConsent(adapter)) {
-    const redirect_uri = returnAddressOf(ctx.connectors, key);
+    const redirect_uri = ctx.connectors.returnAddress(key);
     const prepared = await asking(() => connect.prepare(ctx.orgId, { ...at, redirect_uri }));
     const { url, expires_at } = await asking(() =>
       connect.begin(ctx.port, prepared, { connection_id: row.id }),

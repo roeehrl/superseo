@@ -5,7 +5,7 @@ import { type Locale, menuGroupName, screenName } from '@superseo/i18n';
 import type { OperationLine } from '../call/print.ts';
 import { addressOf } from '../define/address.ts';
 import { type AppDefinition, type ScreenInfo, screenOf } from '../define/app.ts';
-import type { TabStore } from '../platform/types.ts';
+import type { DeviceStore } from '../platform/types.ts';
 
 export type ManifestEntry = Pick<ScreenManifestEntry, 'name' | 'sentence' | 'menu_path' | 'operations'>;
 
@@ -106,12 +106,15 @@ export interface RecentEntry {
 
 const recentKept = 6;
 
-/** What this person opened and ran from the box, on this device. No input is kept: it may hold anything. */
-export function createRecent(tab: TabStore, owner: string) {
+/**
+ * What this person opened and ran from the box, kept on this device: another tab has it too, until they sign out. No
+ * input is kept: it may hold anything.
+ */
+export function createRecent(device: DeviceStore | null, owner: string) {
   const name = `palette.recent.${owner}`;
   const read = (): readonly RecentEntry[] => {
     try {
-      const held: unknown = JSON.parse(tab.get(name) ?? '[]');
+      const held: unknown = JSON.parse(device?.get(name) ?? '[]');
       return Array.isArray(held) ? (held as readonly RecentEntry[]) : [];
     } catch {
       return [];
@@ -121,7 +124,7 @@ export function createRecent(tab: TabStore, owner: string) {
     read,
     add(entry: RecentEntry) {
       const others = read().filter(({ kind, key }) => kind !== entry.kind || key !== entry.key);
-      tab.set(name, JSON.stringify([entry, ...others].slice(0, recentKept)));
+      device?.set(name, JSON.stringify([entry, ...others].slice(0, recentKept)));
     },
   };
 }

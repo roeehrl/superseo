@@ -91,7 +91,7 @@ describe('from a product to its plan', () => {
     ]);
     byRule();
     await types.on('plan_item.accepted', { kind: 'plan_item', id: item_id });
-    expect(types.shown('supervisor.step')).toContain('make or extend its campaign');
+    expect(types.shown('supervisor.step')).toContain('make its campaign, or add it to one');
   });
 
   it('cancels the tasks of a decision that was undone', async () => {
@@ -117,16 +117,20 @@ describe('from a draft to its release', () => {
     id: draft_id,
     task_id,
     review_rounds: rounds,
-    current_version: {
-      id: id(),
-      author_kind,
-      checks: [
-        {
-          key: 'reviewer',
-          problems: [{ words: 'the best', rule: 'never say', reason: 'It is on the list.' }],
-        },
-      ],
-    },
+    current_version: 1,
+    versions: [
+      {
+        version: 1,
+        id: id(),
+        author_kind,
+        checks: [
+          {
+            key: 'reviewer',
+            problems: [{ words: 'the best', rule: 'never say', reason: 'It is on the list.' }],
+          },
+        ],
+      },
+    ],
   });
   const flag = (draft: unknown) => {
     types.answers({ 'draft.get': draft });
@@ -316,8 +320,8 @@ describe('standing approvals', () => {
       'standing.release_list': { items: [{ draft_version_id: version, route: 'api' }] },
       'standing.list': {
         items: [
-          { id: standing_approval_id, scope: { campaign_id } },
-          { id: id(), scope: { campaign_id: id() } },
+          { id: standing_approval_id, campaign_id, scope: { campaign_id } },
+          { id: id(), campaign_id: id(), scope: {} },
         ],
       },
     });

@@ -9,6 +9,7 @@
  *   ./reports.ts    delivery and feedback reports
  */
 import { type CapabilityState, defineConnector } from '../../core/adapter.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import { hosts, provider, readGmailError } from './client.ts';
 import { signInCode } from './code.ts';
 import { authorize, connect, readProfile, renew, resourceOf, scope } from './connect.ts';
@@ -22,6 +23,8 @@ const connector = defineConnector({
   provider,
   hosts,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('Gmail')],
   connect,
   authorize,
   renew,

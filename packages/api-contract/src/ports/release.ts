@@ -41,6 +41,11 @@ export interface ReleaseItem<Payload extends ReleasePayload = ReleasePayload> {
   readonly route?: 'api' | 'browser' | 'pull_request' | null;
   /** How many sends this one yes covers. 1 when it is left out. */
   readonly sends_total?: number;
+  /**
+   * The caller asks because a check found something. It is the reason that is stored where the release step has no
+   * stronger one of its own, and with it a platform agent gives a person a text that failed (22 section 3).
+   */
+  readonly waits_because?: 'check';
   /** The caller's own words on why. The approval page shows them apart from the payload. */
   readonly note?: string | null;
 }

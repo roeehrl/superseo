@@ -103,19 +103,22 @@ const smallControls = (page: Page) =>
       // A box or a dot to tick is pressed by its whole label.
       .map((one) => (one.matches('input') ? (one.closest('label') ?? one) : one))
       .map((one) => ({ one, box: one.getBoundingClientRect() }));
-    const middle = ({ box }: (typeof all)[number]) =>
-      [box.x + box.width / 2, box.y + box.height / 2] as const;
     return all
       .filter(({ one, box }) => {
         if (box.width >= least - 0.5 && box.height >= least - 0.5) return false;
         if (one.matches('a') && getComputedStyle(one).display === 'inline') return false;
-        // Two things of a drawing can be nearer than that to each other: a press goes to the nearer one.
-        if (one.closest('[data-targets]') === null) return true;
-        const [x, y] = middle({ one, box });
-        return !all.some((other) => {
-          const [toX, toY] = middle(other);
-          return other.one !== one && Math.abs(toX - x) < least && Math.abs(toY - y) < least;
-        });
+        // Two things of a drawing can be nearer than that to each other. Their buttons then meet between them, so
+        // that a press goes to the nearer one. A small one that meets none is too small.
+        if (!one.matches('[data-target]')) return true;
+        return !all.some(
+          (other) =>
+            other.one !== one &&
+            other.one.matches('[data-target]') &&
+            other.box.left <= box.right + 1 &&
+            box.left <= other.box.right + 1 &&
+            other.box.top <= box.bottom + 1 &&
+            box.top <= other.box.bottom + 1,
+        );
       })
       .map(
         ({ one, box }) =>
@@ -124,22 +127,18 @@ const smallControls = (page: Page) =>
   });
 
 /** The diagrams that are wider than their window. */
-const cutDiagrams = (page: Page) =>
-  page.evaluate(() =>
-    [...document.querySelectorAll('[data-testid=diagram]')].flatMap((one) => {
-      const drawing = one.querySelector('[role=img]');
-      const room = drawing?.parentElement?.parentElement?.parentElement;
-      if (drawing == null || room == null) return [];
-      return room.scrollWidth <= room.clientWidth + 1
-        ? []
-        : [
-            {
-              name: drawing.getAttribute('aria-label') ?? '',
-              says: one.querySelector('[data-testid=diagram-goes-on]') !== null,
-            },
-          ];
-    }),
-  );
+async function cutDiagrams(page: Page) {
+  const { found, cut } = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('[data-stage]')].map((room) => ({
+      name: room.querySelector('[role=img]')?.getAttribute('aria-label') ?? '',
+      cut: room.scrollWidth > room.clientWidth + 1,
+      says: room.parentElement?.querySelector('[data-testid=diagram-goes-on]') != null,
+    }));
+    return { found: all.length, cut: all.filter((one) => one.cut) };
+  });
+  if (found === 0) throw new Error('No diagram was found, so nothing was looked at');
+  return cut;
+}
 
 async function look(page: Page, name: string) {
   // What comes in with a movement is looked at when it has come.
@@ -202,7 +201,8 @@ try {
       wrong.push(`${name}: a diagram is cut after "All of it": ${diagram}`);
 
     await page.goto(`${gallery.address}?${query}&part=Agent+bar+over+a+dialog`);
-    await page.getByRole('button', { name: 'Show a dialog under an agent' }).click();
+    // By the keys, as after a press of the pointer a browser draws no ring on what is given the focus.
+    await page.getByRole('button', { name: 'Show a dialog under an agent' }).press('Enter');
     await look(page, `${name}-dialog-under-an-agent`);
     const [ends, saves] = ['End it', 'Save the name'].map((label) =>
       page.getByRole('button', { name: label }),
@@ -215,7 +215,7 @@ try {
     await page.goto(`${gallery.address}?${query}&part=Overlays`);
     for (const label of overlays) {
       const button = page.getByRole('button', { name: label, exact: true });
-      await button.click();
+      await button.press('Enter');
       await page.locator('[data-scrim]').waitFor();
       await look(page, `${name}-${label.replaceAll(' ', '-').toLowerCase()}`);
       await page.keyboard.press('Escape');

@@ -2,17 +2,20 @@
 import { type GuardrailCheckKey, guardrailChecks } from '@superseo/api-contract/manifest/guardrails';
 import type { CheckResultState } from '@superseo/api-contract/manifest/machines/check_result';
 import { standingKind, standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
-import type { Wire } from '@superseo/api-contract/ops';
+import { RefusedError, type Wire } from '@superseo/api-contract/ops';
 import type { standingExampleSchema } from '@superseo/api-contract/ops/main/standing';
 import { sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
 import { readChecks } from '../release/checks.ts';
-import type { StandingRow } from '../release/index.ts';
+import { type Desk, readScope, type StandingRow, setExamples } from '../release/index.ts';
 import type { KindAndScope } from '../release/scope.ts';
 import { idsIn } from './names.ts';
 
 export type ShownExample = Wire<z.output<typeof standingExampleSchema>>;
+
+/** What reading them takes, for a handler and for a job alike. */
+type Rows = Pick<ReadContext, 'trx' | 'orgId'>;
 
 /** A scope with everything beside it that a draft can be held against. */
 export interface WholeScope {
@@ -28,7 +31,7 @@ export interface WholeScope {
  * coding agent wrote is not among them, because it never leaves under a standing approval. The Drafter makes what is
  * missing. Answers the ids of the versions.
  */
-export async function pickExamples(ctx: ReadContext, scope: WholeScope): Promise<string[]> {
+export async function pickExamples(ctx: Rows, scope: WholeScope): Promise<string[]> {
   const { read } = scope;
   const campaign = 'campaign' in read.scope ? read.scope.campaign : undefined;
   const textKinds: readonly string[] | null = 'text_kinds' in read.scope ? read.scope.text_kinds : null;
@@ -100,7 +103,7 @@ interface StoredExample {
 
 /** The examples as a page shows them: the whole text, its checks, and what a second reader said of it. */
 export async function showExamples(
-  ctx: ReadContext,
+  ctx: Rows,
   versionIds: readonly string[],
   /** The checks as they stood at the yes. A version that is not in it has them as they stand now. */
   held: ReadonlyMap<string, ShownExample['checks']> = new Map(),
@@ -156,7 +159,7 @@ export async function showExamples(
 }
 
 /** Those that a stored one holds. Until the yes their checks are read as they stand today. */
-export function examplesOf(ctx: ReadContext, row: StandingRow): Promise<ShownExample[]> {
+export function examplesOf(ctx: Rows, row: StandingRow): Promise<ShownExample[]> {
   const stored = row.examples as unknown as readonly StoredExample[];
   const ids = stored.flatMap(({ draft_version_id }) => draft_version_id ?? []);
   if (row.state === 'proposed') return showExamples(ctx, ids);
@@ -177,3 +180,78 @@ export function examplesOf(ctx: ReadContext, row: StandingRow): Promise<ShownExa
 
 export const missingExamples = (examples: readonly unknown[]): number =>
   Math.max(0, standingLimits.examples - examples.length);
+
+const passes = ({ checks }: ShownExample): boolean =>
+  checks.length === guardrailChecks.length && checks.every(({ stands }) => stands === 'pass');
+
+/**
+ * Gives an open proposal the drafts that it lacks: those that are named first, then those it holds that still pass
+ * their checks, then the newest made under its scope since. One of each draft, three at most. Null: it holds just
+ * these already.
+ */
+export async function fillExamples(
+  desk: Desk,
+  row: StandingRow,
+  named: readonly string[] = [],
+): Promise<StandingRow | null> {
+  const stored = await examplesOf(desk, row);
+  const held = stored.filter(passes);
+  if (named.length === 0 && held.length === standingLimits.examples) return null;
+  const picked = await pickExamples(desk, {
+    product_id: row.product_id ?? '',
+    venue_id: row.venue_id,
+    account_id: row.account_id,
+    mailbox_id: row.mailbox_id,
+    read: readScope(row.kind, row.scope),
+  });
+  const idOf = ({ id }: ShownExample): string => String(id);
+  const found = await showExamples(desk, [...named, ...held.map(idOf), ...picked]);
+  const drafts = new Set<string>();
+  const versions = [
+    // What is named and not there is refused by the release rule, by its name.
+    ...named.filter((id) => found.every((example) => idOf(example) !== id)),
+    ...found
+      .filter(({ draft_id }) => (drafts.has(String(draft_id)) ? false : drafts.add(String(draft_id))))
+      .map(idOf),
+  ].slice(0, standingLimits.examples);
+  if (versions.join() === stored.map(idOf).join()) return null;
+  return setExamples(desk, row.id, versions);
+}
+
+/**
+ * For what settles the checks of a draft: a draft that passes them is an example of each open proposal of its place
+ * that lacks one, so a proposal made before its drafts can be given once they are there. Answers the ids of those
+ * that it changed.
+ */
+export async function fillOpenProposals(desk: Desk, draftVersionId: string): Promise<string[]> {
+  const draft = await desk.trx
+    .selectFrom('draft_versions as version')
+    .innerJoin('drafts as draft', (join) =>
+      join.onRef('draft.id', '=', 'version.draft_id').onRef('draft.org_id', '=', 'version.org_id'),
+    )
+    .select(['draft.product_id', 'draft.venue_id'])
+    .where('version.org_id', '=', desk.orgId)
+    .where('version.id', '=', draftVersionId)
+    .executeTakeFirst();
+  if (draft === undefined) return [];
+  const rows = await desk.trx
+    .selectFrom('standing_approvals')
+    .selectAll()
+    .where('org_id', '=', desk.orgId)
+    .where('product_id', '=', draft.product_id)
+    .where('state', '=', 'proposed')
+    .where((eb) => eb.or([eb('venue_id', 'is', null), eb('venue_id', '=', draft.venue_id)]))
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+  const filled: string[] = [];
+  for (const row of rows) {
+    try {
+      if ((await fillExamples(desk, row)) !== null) filled.push(row.id);
+    } catch (error) {
+      // A scope that is no longer possible takes no example. Its page says why.
+      if (!(error instanceof RefusedError)) throw error;
+    }
+  }
+  return filled;
+}

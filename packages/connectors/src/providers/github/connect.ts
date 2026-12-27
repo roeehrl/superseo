@@ -13,13 +13,15 @@
  */
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import type {
-  CheckResult,
-  ConnectorContext,
-  ConsentConnect,
-  Grant,
-  GrantedResource,
-  Renewal,
+import {
+  type CheckResult,
+  type ConnectorContext,
+  type ConsentConnect,
+  type Grant,
+  type GrantedResource,
+  oauthClientParts,
+  type PlatformApp,
+  type Renewal,
 } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
 import {
@@ -34,6 +36,8 @@ import {
   kindOfGrantError,
   ofInstallation,
   problem,
+  provider,
+  readError,
   readList,
   signIn,
   suspended,
@@ -313,7 +317,7 @@ export const connect = {
 } satisfies ConsentConnect;
 
 /** `connection.disconnect`: the App is taken off the account. GitHub keeps nothing that lets it back in. */
-export async function revoke(context: ConnectorContext): Promise<void> {
+export async function revoke(context: ConnectorContext): Promise<boolean> {
   await context.http.send({
     method: 'DELETE',
     url: `${api}/app/installations/${encodeURIComponent(installationOf(context))}`,
@@ -322,7 +326,61 @@ export async function revoke(context: ConnectorContext): Promise<void> {
     also_ok: [404],
     answer: 'nothing',
   });
+  return true;
 }
+
+// -------------------------------------------------------------------------------------------- the platform's App
+
+/**
+ * Whether GitHub knows the App by its key, and its client by the secret. GitHub answers 404 to the check of a token
+ * that was never given, once it has taken the client.
+ * https://docs.github.com/en/rest/apps/apps#get-the-authenticated-app
+ * https://docs.github.com/en/rest/apps/oauth-applications#check-a-token
+ */
+export const githubApp: PlatformApp = {
+  key: provider,
+  hosts: ['api.github.com'],
+  public_fields: ['slug'],
+  credential: {
+    text: null,
+    parts: [
+      ...oauthClientParts,
+      { name: 'slug', required: true },
+      { name: 'private_key', required: true },
+      // Signs the notices of the App: ./notices.ts.
+      { name: 'webhook_secret', required: false },
+    ],
+  },
+  readError,
+  async check(context) {
+    const { client_id, client_secret, slug } = appOf(context);
+    const { body } = await context.http.send({
+      url: `${api}/app`,
+      headers: await asApp(context),
+      authorize: false,
+      answer: z.object({ slug: z.string() }),
+    });
+    if (body.slug.toLowerCase() !== slug.toLowerCase()) {
+      throw problem(
+        'app_refused',
+        `This key is that of the App ${body.slug}, and the credential names ${slug}`,
+      );
+    }
+    const basic = Buffer.from(`${client_id}:${client_secret}`).toString('base64');
+    await context.http.send({
+      method: 'POST',
+      url: `${api}/applications/${client_id}/token`,
+      headers: { ...bearer(''), authorization: `Basic ${basic}` },
+      json: { access_token: 'a-check-of-the-client' },
+      authorize: false,
+      repeat: 'safe',
+      also_ok: [404, 422],
+      answer: 'nothing',
+    });
+    // GitHub counts each installation, so the busiest of them is what the host shows.
+    return { quotas: [] };
+  },
+};
 
 // ------------------------------------------------------------------------------------------------ the check
 

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import type { FailedAnswer, ReadError } from '../../core/http.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import { authorizeWithKey, readGoogleError } from './google.ts';
 
 const provider = 'pagespeed_insights';
@@ -143,6 +144,8 @@ async function labRun(context: ConnectorContext, { url, strategy }: z.infer<type
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('PageSpeed Insights', { limit: 25_000 })],
   hosts: ['www.googleapis.com'],
   capabilities: ['lab.read'],
   // The default quota of a Google Cloud project for this API. All organizations share the platform's one.

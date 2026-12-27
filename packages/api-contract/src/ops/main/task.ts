@@ -207,6 +207,23 @@ export const taskFullSchema = taskSchema.extend({
       check_state: z.enum(['checking', 'passed', 'flagged', 'not_run']).nullable(),
     })
     .nullable(),
+  /** For labels on issues of the repository: what was asked of GitHub and what came of it. Left out: nothing was. */
+  labels: z
+    .strictObject({
+      state: z.enum(['queued', 'done', 'refused']),
+      issues: z.array(
+        z.strictObject({
+          number: z.int(),
+          add: z.array(z.string()),
+          remove: z.array(z.string()),
+          /** All that the issue has since. Null until they were set. */
+          labels: z.array(z.string()).nullable(),
+          /** Why GitHub did not set them. */
+          error: z.string().nullable(),
+        }),
+      ),
+    })
+    .optional(),
   /** The conversation it answers. Its words are in `outside`. */
   opportunity: z
     .strictObject({

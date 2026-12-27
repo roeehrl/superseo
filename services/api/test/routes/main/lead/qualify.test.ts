@@ -8,7 +8,7 @@ import {
 } from '@superseo/testing/builders/outreach';
 import { buildAudience, buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { complete, mailVenue, missing, noteDraft, started, withOptOutHost } from '../outreach/world.ts';
+import { complete, mailVenue, missing, noteDraft, started } from '../outreach/world.ts';
 import { answerDraft, asking, running } from '../thread/world.ts';
 import { eventsOf, idsUnder, linesOf } from './world.ts';
 
@@ -21,7 +21,6 @@ const org_id = codonic.id;
 const traits = ['Builds sites for clients', 'Fewer than ten people'];
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;

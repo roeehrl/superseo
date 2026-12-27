@@ -12,6 +12,7 @@ import {
 } from '@superseo/testing/builders/outreach';
 import { buildCampaign, buildPlan, buildPlanItem, buildTask } from '@superseo/testing/builders/plans';
 import { buildAudience, buildFact, buildProduct } from '@superseo/testing/builders/product';
+import { buildSitePage } from '@superseo/testing/builders/search_answers';
 import { buildAsset, buildInstallPath, buildStoreExperiment } from '@superseo/testing/builders/stores_oss';
 import {
   buildAccount,
@@ -775,6 +776,7 @@ describe('task.gate_check', () => {
 
   test('reads the experiments and the changes of a listing', async () => {
     let experiment = '';
+    let stopping = '';
     await reads({ key: 'no_experiment_running' }, [
       [null, 'met'],
       [
@@ -784,15 +786,53 @@ describe('task.gate_check', () => {
         'not_met',
       ],
       [
-        () => update('store_experiments', experiment, { state: 'stopped', stopped_at: app.build.at() }),
-        'met',
+        // The store shows its variant until the task of stopping it is done.
+        async (product_id) => {
+          const stop = await buildTask(app.build, { org_id, product_id, state: 'needs_person' });
+          stopping = stop.id;
+          await update('store_experiments', experiment, {
+            state: 'stopped',
+            stopped_at: app.build.at(),
+            task_id: stop.id,
+          });
+        },
+        'not_met',
       ],
+      [() => update('tasks', stopping, { state: 'done', completed_at: app.build.at() }), 'met'],
       [
         (product_id) =>
           buildTask(app.build, { org_id, product_id, kind: 'stores.listing_change', state: 'done' }),
         'not_met',
       ],
     ]);
+  });
+
+  test('makes no change of a page that is to be left alone, and says what came of the labels', async () => {
+    const product_id = (await buildProduct(app.build, { org_id })).id;
+    const page = await buildSitePage(app.build, { org_id, product_id, left_alone: true });
+    const work = {
+      ...asked(),
+      product_id,
+      kind: 'search.site_fix',
+      record: { kind: 'site_page', id: page.id },
+    } as const;
+    expect(await app.as.member.refused('task.create', { ...work, route: 'pull_request' })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'source.page_update' },
+    });
+    await update('site_pages', page.id, { left_alone: false });
+    const { id } = await app.as.member.ok('task.create', { ...work, route: 'pull_request' });
+    expect(await app.as.viewer.ok('task.get', { task_id: id })).not.toHaveProperty('labels');
+    const issue = { number: 4, add: ['good first issue'], remove: [], labels: null, error: 'It is closed.' };
+    await update('tasks', id, {
+      label_changes: json({ source_id: page.id, issues: [issue] }),
+      labels_state: 'refused',
+      labels_asked_at: app.build.at(),
+    });
+    expect((await app.as.viewer.ok('task.get', { task_id: id })).labels).toEqual({
+      state: 'refused',
+      issues: [issue],
+    });
   });
 
   test('an experiment holds the changes of its own store and language, and no others', async () => {

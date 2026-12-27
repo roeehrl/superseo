@@ -40,6 +40,8 @@ export function refusalOf(error: ConnectorError): Error {
     case 'forbidden':
     case 'read_only':
       return refuse.state('degraded', message, 'connection.reconnect');
+    case 'not_selected':
+      return refuse.state('not_selected', message, 'connection.update');
     case 'already_connected':
       return refuse.state('healthy', message);
     case 'unexpected_answer':
@@ -51,7 +53,7 @@ export function refusalOf(error: ConnectorError): Error {
 
 export function createConnectorPort(host: Pick<ConnectorHost, 'read'>): ConnectorPort<Trx> {
   return {
-    async call({ orgId }, { provider, connection_id, method, args }) {
+    async call({ orgId, caller }, { provider, connection_id, method, args }) {
       if (orgId === null) throw new Error('A connector is called for an organization');
       try {
         const { answer } = await host.read(orgId, {
@@ -59,6 +61,7 @@ export function createConnectorPort(host: Pick<ConnectorHost, 'read'>): Connecto
           connection_id,
           method,
           args,
+          run_id: caller.kind === 'platform_agent' ? caller.runId : null,
           keep_raw: false,
           longest_wait_ms: longestWaitMs,
         });

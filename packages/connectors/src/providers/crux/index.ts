@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import { authorizeWithKey, readGoogleError } from '../pagespeed_insights/google.ts';
 
 const provider = 'crux';
@@ -220,6 +221,8 @@ async function history(context: ConnectorContext, args: z.infer<typeof historyAr
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('Chrome UX Report')],
   hosts: ['chromeuxreport.googleapis.com'],
   capabilities: ['field.read'],
   // One project, one quota for both methods, and all organizations share the platform's one.

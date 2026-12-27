@@ -10,7 +10,14 @@ import { type ReplyDetail, type ReplyKind, replyDetails } from '@superseo/api-co
 import { heldUntil } from '@superseo/guardrails/sending';
 import { sql } from 'kysely';
 import type { WriteContext } from '../../context.ts';
-import { type EntrySource, openStates, plainValue, putOnList, stopPeople } from '../outreach/index.ts';
+import {
+  type EntrySource,
+  keepTextsOfFewer,
+  openStates,
+  plainValue,
+  putOnList,
+  stopPeople,
+} from '../outreach/index.ts';
 import { deskOf, follow } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { spoilAnswer } from './answer.ts';
@@ -186,6 +193,7 @@ async function listAddress(
   if (address == null || address === '') return;
   const value = plainValue('address', address, 'message_id');
   const { stopped } = await putOnList(deskOf(ctx), { kind: 'address', value, reason, source });
+  await keepTextsOfFewer(ctx, stopped.sequence_ids);
   if (!done.do_not_contact.includes(value)) done.do_not_contact.push(value);
   done.people_stopped += stopped.people;
   done.messages_cancelled += stopped.messages;

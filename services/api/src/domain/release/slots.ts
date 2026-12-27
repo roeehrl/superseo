@@ -6,6 +6,7 @@ import { postPacing } from '@superseo/api-contract/manifest/guardrails';
 import type { StandingKind } from '@superseo/api-contract/manifest/standing-kinds';
 import type { ReleasePayload } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
+import { type Cap, halved } from '@superseo/guardrails/limits';
 import type { ItemFacts } from './facts.ts';
 import { type Load, loadOf } from './payload.ts';
 import type { Pacing } from './place.ts';
@@ -242,6 +243,13 @@ async function underOwnPost(trx: Trx, orgId: string, facts: ItemFacts): Promise<
   return own !== undefined;
 }
 
+/** A cap of nothing lets no time be found: the Pacing check holds it, and not this. */
+const windowOf = (times: readonly number[], { posts: most, days }: Cap): Window => ({
+  times,
+  most: Math.max(1, most),
+  within: days * day,
+});
+
 function windowsFor(
   went: readonly Gone[],
   pacing: Pacing,
@@ -253,25 +261,30 @@ function windowsFor(
     windows.push({
       times: timesOf((gone) => gone.account),
       most: 1,
-      within: pacing.minutes_between * minute,
+      within: pacing.minutes_after_last_post * minute,
     });
   }
-  const half = what.byBrowser ? postPacing.posts_as_you.pace_factor : 1;
+  // One in 14 days cannot be halved: it becomes one in 28.
+  const paced = (cap: Cap): Cap => (what.byBrowser ? halved(cap) : cap);
   if (what.promotes && !what.ownThread) {
     const ofAccount = timesOf((gone) => gone.account && gone.promotes);
     windows.push(
-      { times: ofAccount, most: Math.max(1, Math.floor(pacing.account_per_day * half)), within: day },
-      { times: ofAccount, most: Math.max(1, Math.floor(pacing.account_per_week * half)), within: 7 * day },
+      {
+        times: ofAccount,
+        most: what.byBrowser
+          ? postPacing.posts_as_you.per_account_per_place_per_day_most
+          : pacing.account_per_day,
+        within: day,
+      },
+      windowOf(ofAccount, paced({ posts: pacing.account_per_week, days: 7 })),
     );
     if (pacing.community !== null) {
-      const { posts: most, days } = pacing.community;
-      const halved = Math.floor(most * half);
-      windows.push({
-        times: timesOf((gone) => gone.place && gone.promotes),
-        most: Math.max(1, halved),
-        // One in 14 days cannot be halved: it becomes one in 28.
-        within: (halved === 0 ? days / half : days) * day,
-      });
+      windows.push(
+        windowOf(
+          timesOf((gone) => gone.place && gone.promotes),
+          paced(pacing.community),
+        ),
+      );
     }
   }
   if (what.byBrowser) {

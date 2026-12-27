@@ -113,8 +113,7 @@ const replan: Rule = async (event, about, kit) => {
 async function askToRelease(draft: Row, kit: RunKit, more: Row = {}) {
   const hand = hands(kit);
   const versions = rowsOf(draft, 'versions');
-  const newest =
-    versions.toSorted((a, b) => Number(b.version) - Number(a.version))[0] ?? rowOf(draft, 'current_version');
+  const newest = versions.toSorted((a, b) => Number(b.version) - Number(a.version))[0];
   const at = { draft_id: draft.id, draft_version_id: newest?.id ?? null, ...more };
   const thread_id = textOf(draft, 'mail_thread_id');
   if (thread_id !== null) await hand.call('thread.reply_send', { thread_id, ...at });
@@ -138,7 +137,7 @@ const releaseReady: Rule = async (event, _about, kit) => {
 const writeAgain: Rule = async (event, about, kit) => {
   const draft = (await read(kit, 'draft.get', { draft_id: event.record.id }))?.data ?? null;
   if (draft === null) return 'model';
-  const current = rowOf(draft, 'current_version') ?? rowsOf(draft, 'versions').at(-1) ?? null;
+  const current = rowsOf(draft, 'versions').at(-1) ?? null;
   // What a person or their coding agent wrote is theirs to change.
   if (textOf(current, 'author_kind') !== null && current?.author_kind !== 'platform_agent') return 'settled';
   // The versions say it too, so that a count nobody kept cannot send a draft round for ever.
@@ -499,7 +498,7 @@ const endItsStanding: Rule = async (event, about, kit) => {
   );
   const hand = hands(kit);
   for (const row of standing) {
-    if (rowOf(row, 'scope')?.campaign_id !== event.record.id) continue;
+    if (row.campaign_id !== event.record.id) continue;
     await hand.call('standing.end', { standing_approval_id: row.id, reason: 'Its campaign ended.' });
   }
   return hand.verdict;

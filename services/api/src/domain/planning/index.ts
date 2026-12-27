@@ -8,7 +8,8 @@
  *   findItem, showItems, showItemFull, aboutItem     a plan item: its row, `planItemSchema`, `planItemFullSchema`
  *   proposeItem, reviseItem           a new item, and a change of one that waits
  *   findCampaign, showCampaigns, showCampaignFull, aboutCampaign     the same for a campaign
- *   saveCampaign, confirmCampaign     a campaign that is made or changed, and the yes to it
+ *   saveCampaign, confirmCampaign     a campaign that is made or changed, and the yes to it. `apply-revision.ts` has
+ *                                     what a revision does to it, and the way back from one that was undone
  *   findRevision, showRevisions, showRevisionFull, aboutRevision     the same for a revision
  *   proposeRevision                   a new revision, in the place of an open one on its subject
  *   acceptItem, disputeItem, withdrawItem, closeItem     the answers to an item and its ends
@@ -38,7 +39,7 @@ export { acceptItem, closeItem, disputeItem, withdrawItem } from './decide-item.
 export { acceptRevision, discussRevision, rejectRevision } from './decide-revision.ts';
 export { campaignPaused, itemDisputed } from './held-work.ts';
 export { aboutItem, findItem, type ItemRow, showItemFull, showItems } from './items.ts';
-export { threadsOf, todayOf } from './names.ts';
+export { threadsOf } from './names.ts';
 export { showPlan } from './plan.ts';
 export {
   currentVersion,

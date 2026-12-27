@@ -2,6 +2,7 @@
  * A write in a session: what goes out, whose yes it needs, and doing it once. Chapter 23 section 14, chapter
  * 21 sections 14 and 15, D26 and D60.
  */
+import { createHash } from 'node:crypto';
 import { type StandingKind, standingKinds } from '@superseo/api-contract/manifest/standing-kinds';
 import { refuse } from '@superseo/api-contract/ops';
 import type { ReleaseItem, ReleasePayload } from '@superseo/api-contract/ports';
@@ -13,11 +14,26 @@ import { readChecks, stopping, whyStopped } from '../release/checks.ts';
 import { deskOf, follow } from '../release/desk.ts';
 import { beginSending, type Leave, markRefused, markSent, mayLeave } from '../release/index.ts';
 import { payloadHash } from '../release/payload.ts';
+import { canBeUsed } from '../stores/assets.ts';
 import { doorOf } from './door.ts';
 import { holdForPerson } from './hold.ts';
 import { type BrowserPlace, placeOfPage } from './places.ts';
 import { askBroker } from './protocol.ts';
 import { findSession, type SessionRow } from './records.ts';
+import { noteUnknown } from './settling.ts';
+
+/** So long the broker has to fetch a file of a write. */
+const linkSeconds = 5 * 60;
+
+/** One asset in one file field. The bytes are named by their hash, so that a yes is for them and no others. */
+const writtenFileSchema = z.strictObject({
+  field: z.string(),
+  asset_id: z.uuid(),
+  name: z.string(),
+  content_type: z.string(),
+  size_bytes: z.int().positive(),
+  sha256: z.string().regex(/^[0-9a-f]{64}$/),
+});
 
 /** What the person reads and what the broker does, to the character. It names no session: a new one may do it. */
 export const writePayloadSchema = z.strictObject({
@@ -26,6 +42,8 @@ export const writePayloadSchema = z.strictObject({
   fields: z.array(z.strictObject({ name: z.string(), value: z.string() })),
   control: z.string().nullable(),
   draft_version_id: z.uuid().nullable(),
+  /** The files that go into the page's file fields. Left out where there is none, so that no hash of before changes. */
+  files: z.array(writtenFileSchema).min(1).max(20).optional(),
 });
 export type WritePayload = z.output<typeof writePayloadSchema>;
 
@@ -35,6 +53,8 @@ export interface AskedWrite {
   readonly fields: readonly { readonly name: string; readonly value: string }[];
   readonly control: string | null;
   readonly draft_version_id?: string | undefined;
+  /** An asset for each file field, by the name or the label of the field. */
+  readonly files?: readonly { readonly field: string; readonly asset_id: string }[] | undefined;
 }
 
 export interface PreparedWrite {
@@ -76,6 +96,7 @@ async function readTexts(ctx: ReadContext, versionId: string) {
       'version.id',
       'version.body',
       'version.fields',
+      'version.asset_ids',
       'draft.title',
       'draft.product_id',
       'draft.state',
@@ -89,6 +110,10 @@ type Texts = NonNullable<Awaited<ReturnType<typeof readTexts>>>;
 
 const heldIn = (version: Texts) =>
   new Set([version.title, ...textsIn([version.body, version.fields, version.draft_fields])]);
+
+/** Whether each file is one that the approved version names. */
+const holdsFiles = (approved: readonly string[], { files = [] }: Pick<WritePayload, 'files'>): boolean =>
+  files.every(({ asset_id }) => approved.includes(asset_id));
 
 interface ApprovedText {
   readonly draft_version_id: string | null;
@@ -116,6 +141,7 @@ async function putsApprovedText(
   const version =
     approved.draft_version_id === null ? undefined : await readTexts(ctx, approved.draft_version_id);
   const held = new Set([...textsIn(stated), ...(version === undefined ? [] : heldIn(version))]);
+  if (!holdsFiles(version?.asset_ids ?? [], payload)) return false;
   const values = payload.fields.map(({ value }) => value).filter((value) => value !== '');
   // A form has the text in parts, and a post has it whole.
   const isForm = version !== undefined && textsIn(version.fields).length > 0;
@@ -188,6 +214,113 @@ async function isSignedIn(ctx: ReadContext, session: SessionRow, address: string
   );
 }
 
+/** Read once in a call: a handler prepares the same write for its state, its question and its act. */
+const hashes = new WeakMap<ReadContext['trx'], Map<string, string>>();
+
+async function hashOf(ctx: ReadContext, key: string): Promise<string> {
+  const known = hashes.get(ctx.trx) ?? new Map<string, string>();
+  hashes.set(ctx.trx, known);
+  const before = known.get(key);
+  if (before !== undefined) return before;
+  const file = await ctx.files.get(key);
+  if (file === null) throw refuse.state('gone', 'The file of an asset is not there any more.', 'asset.get');
+  const hash = createHash('sha256');
+  for await (const piece of file.body) hash.update(piece);
+  const found = hash.digest('hex');
+  known.set(key, found);
+  return found;
+}
+
+/**
+ * The assets that go into the file fields of the page: of the product of the session, with a file, and past their
+ * demo-data check (chapter 11 section 3). A form for an app or a listing needs its pictures (chapter 19 section 10).
+ */
+async function filesToWrite(
+  ctx: ReadContext,
+  session: SessionRow,
+  asked: NonNullable<AskedWrite['files']>,
+): Promise<NonNullable<WritePayload['files']>> {
+  const rows = await ctx.trx
+    .selectFrom('assets as asset')
+    .leftJoin('files as file', (join) =>
+      join.onRef('file.id', '=', 'asset.file_id').onRef('file.org_id', '=', 'asset.org_id'),
+    )
+    .select([
+      'asset.id',
+      'asset.product_id',
+      'asset.state',
+      'asset.demo_check_result',
+      'file.state as file_state',
+      'file.name',
+      'file.r2_key',
+      'file.content_type',
+      'file.size_bytes',
+    ])
+    .where('asset.org_id', '=', ctx.orgId)
+    .where(
+      'asset.id',
+      'in',
+      asked.map(({ asset_id }) => asset_id),
+    )
+    .execute();
+  const files: z.output<typeof writtenFileSchema>[] = [];
+  for (const { field, asset_id } of asked) {
+    const row = rows.find(({ id }) => id === asset_id);
+    if (row === undefined) throw refuse.notFound('asset');
+    ctx.inScope(row.product_id);
+    if (session.product_id !== null && row.product_id !== session.product_id) {
+      throw refuse.invalid('files', 'An asset of another product does not go into this page.');
+    }
+    if (!canBeUsed(row)) {
+      throw refuse.guardrail('demo_data', 'An asset has not passed its demo-data check.', {
+        operation: 'asset.get',
+      });
+    }
+    const { file_state, name, r2_key, content_type, size_bytes } = row;
+    if (file_state !== 'ready' || name === null || r2_key === null || content_type === null) {
+      throw refuse.state('without a file', 'This asset has no file that a page could take.', 'asset.get');
+    }
+    files.push({
+      field,
+      asset_id,
+      name,
+      content_type,
+      size_bytes: Number(size_bytes),
+      sha256: await hashOf(ctx, r2_key),
+    });
+  }
+  return files;
+}
+
+/** The files as the broker fetches them: each from an address that lasts minutes and is in no row and no log. */
+async function linksOf(ctx: WriteContext, { files = [] }: WritePayload) {
+  if (files.length === 0) return [];
+  const rows = await ctx.trx
+    .selectFrom('assets as asset')
+    .innerJoin('files as file', (join) =>
+      join.onRef('file.id', '=', 'asset.file_id').onRef('file.org_id', '=', 'asset.org_id'),
+    )
+    .select(['asset.id', 'file.r2_key'])
+    .where('asset.org_id', '=', ctx.orgId)
+    .where('file.state', '=', 'ready')
+    .where(
+      'asset.id',
+      'in',
+      files.map(({ asset_id }) => asset_id),
+    )
+    .execute();
+  const links = [];
+  for (const { asset_id, ...file } of files) {
+    const row = rows.find(({ id }) => id === asset_id);
+    if (row === undefined)
+      throw refuse.state('gone', 'The file of an asset is not there any more.', 'asset.get');
+    // The broker holds what it fetched to the hash that was approved.
+    const link = await ctx.files.downloadLink(row.r2_key, { name: file.name, lasts_seconds: linkSeconds });
+    links.push({ ...file, link });
+  }
+  return links;
+}
+
 /** Reads what the write is about and refuses what no yes could allow. */
 export async function prepareWrite(ctx: ReadContext, input: AskedWrite): Promise<PreparedWrite> {
   const session = await findSession(ctx, input.session_id);
@@ -198,7 +331,8 @@ export async function prepareWrite(ctx: ReadContext, input: AskedWrite): Promise
       'browser.session_open',
     );
   }
-  if (input.fields.length === 0 && input.control === null) {
+  const asked = input.files ?? [];
+  if (input.fields.length === 0 && asked.length === 0 && input.control === null) {
     throw refuse.invalid('fields', 'Name a field to fill in or a control to press.');
   }
   const opens = mayOpen(input.address, {
@@ -230,6 +364,7 @@ export async function prepareWrite(ctx: ReadContext, input: AskedWrite): Promise
     fields: input.fields.map(({ name, value }) => ({ name, value })),
     control: input.control,
     draft_version_id: input.draft_version_id ?? null,
+    ...(asked.length === 0 ? {} : { files: await filesToWrite(ctx, session, asked) }),
   };
   const signed_in = await isSignedIn(ctx, session, input.address);
   const carries = await approvalOf(ctx, session, { place, payload, signed_in });
@@ -265,7 +400,7 @@ export function mustRun(session: SessionRow): void {
  * once. Every field holds a text of that version, to the character.
  */
 export async function textWasApproved(ctx: ReadContext, { session, payload }: PreparedWrite): Promise<void> {
-  if (payload.fields.length === 0) return;
+  if (payload.fields.length === 0 && payload.files === undefined) return;
   const { trx, orgId } = ctx;
   if (payload.draft_version_id === null) {
     throw refuse.invalid('draft_version_id', 'Name the approved version whose text is written.');
@@ -295,6 +430,11 @@ export async function textWasApproved(ctx: ReadContext, { session, payload }: Pr
       'A person approves the text once, and then it may be written on each listed site.',
       'approval.request',
     );
+  }
+  if (!holdsFiles(version.asset_ids, payload)) {
+    throw refuse.guardrail('approved_text', 'A file is not one of the approved version.', {
+      operation: 'draft.get',
+    });
   }
   const held = heldIn(version);
   const foreign = payload.fields.find(({ value }) => value !== '' && !held.has(value));
@@ -375,25 +515,52 @@ export type Done =
   | { readonly state: 'done'; readonly url: string | null; readonly step: number }
   | { readonly state: 'handoff'; readonly handoff_id: string };
 
+export interface ToWrite {
+  readonly session: SessionRow;
+  readonly payload: WritePayload;
+  readonly once: string;
+  /** The item that it carries out. Left out: that of the session, if any. */
+  readonly approval_id?: string;
+}
+
 /** Has the broker do it, once for one key. What the page does not allow becomes a hand-off. */
-export async function writeOnPage(
+export async function writeOnPage(ctx: WriteContext, write: ToWrite): Promise<Done> {
+  return (await askToWrite(ctx, write)).done;
+}
+
+async function askToWrite(
   ctx: WriteContext,
-  { session, payload, once }: { session: SessionRow; payload: WritePayload; once: string },
-): Promise<Done> {
+  { session, payload, once, approval_id }: ToWrite,
+): Promise<{ readonly done: Done; readonly was_pressed: boolean }> {
   const said = await askBroker(ctx, session.id, 'act', {
     once,
     address: payload.address,
     fields: payload.fields,
     control: payload.control,
+    files: await linksOf(ctx, payload),
     rules: { hosts: session.allow_list, platform_hosts: [...doorOf(ctx).platform_hosts], may_write: true },
   });
-  if (said.outcome === 'done') return { state: 'done', url: said.url, step: said.step };
-  const { reason, detail, origin } = said;
+  if (said.outcome === 'done') {
+    return { done: { state: 'done', url: said.url, step: said.step }, was_pressed: true };
+  }
+  const { reason, detail, origin, was_pressed } = said;
+  if (was_pressed) {
+    // The person who comes says whether it was sent, and then the records are made from this.
+    await noteUnknown(ctx, session, once, {
+      approval_id: approval_id ?? session.approval_id,
+      draft_version_id: payload.draft_version_id,
+      submits: submitsText(payload),
+    });
+  }
   const { handoff } = await holdForPerson(ctx, session, { reason, detail, origin });
-  return { state: 'handoff', handoff_id: handoff.id };
+  return { done: { state: 'handoff', handoff_id: handoff.id }, was_pressed };
 }
 
-interface Posted {
+/** It put something on the page, pressed a control, and names the version that it is of: that is a post. */
+const submitsText = ({ fields, files = [], control, draft_version_id }: WritePayload): boolean =>
+  fields.length + files.length > 0 && control !== null && draft_version_id !== null;
+
+export interface Posted {
   readonly product_id: string | null;
   readonly campaign_id: string | null;
   readonly task_id: string | null;
@@ -408,7 +575,7 @@ interface Posted {
 }
 
 /** The address of the post, for the live check and for its replies (21 section 9). */
-async function recordPlacement(ctx: WriteContext, posted: Posted): Promise<string> {
+export async function recordPlacement(ctx: WriteContext, posted: Posted): Promise<string> {
   const { address, url, ...about } = posted;
   const made = await ctx.trx
     .insertInto('placements')
@@ -456,7 +623,7 @@ const wayToDone: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The post stands, so its task is done. One that waits for another yes goes on waiting. */
-async function endTask(ctx: WriteContext, taskId: string | null): Promise<void> {
+export async function endTask(ctx: WriteContext, taskId: string | null): Promise<void> {
   if (taskId === null) return;
   const task = await ctx.trx
     .selectFrom('tasks')
@@ -491,15 +658,40 @@ export async function recordSubmission(
   { session, place, payload, carries }: PreparedWrite,
   url: string | null,
 ): Promise<string | null> {
-  const { draft_version_id } = payload;
-  const submits = payload.fields.length > 0 && payload.control !== null && draft_version_id !== null;
+  return recordSubmitted(ctx, {
+    session,
+    venue_id: place.id,
+    approval_id: carries?.id ?? null,
+    draft_version_id: payload.draft_version_id,
+    submits: submitsText(payload),
+    address: payload.address,
+    url,
+  });
+}
+
+export interface Submitted {
+  readonly session: SessionRow;
+  readonly venue_id: string;
+  readonly approval_id: string | null;
+  readonly draft_version_id: string | null;
+  readonly submits: boolean;
+  /** The page that was written on, and the address that the site gave the post, if any. */
+  readonly address: string;
+  readonly url: string | null;
+}
+
+/** The same for a write that a person found on the site (`settling.ts`). */
+export async function recordSubmitted(
+  ctx: WriteContext,
+  { session, venue_id, approval_id, draft_version_id, submits, address, url }: Submitted,
+): Promise<string | null> {
   if (!submits && session.task_id === null) return null;
   const before = await ctx.trx
     .selectFrom('placements')
     .select(['id', 'url', 'state'])
     .where('org_id', '=', ctx.orgId)
     .where('route', '=', 'browser')
-    .where('venue_id', '=', place.id)
+    .where('venue_id', '=', venue_id)
     .where('task_id', 'is not distinct from', session.task_id)
     .$if(submits, (query) => query.where('draft_version_id', '=', draft_version_id))
     .orderBy('posted_at', 'desc')
@@ -541,10 +733,10 @@ export async function recordSubmission(
     campaign_id: task?.campaign_id ?? null,
     task_id: session.task_id,
     draft_version_id,
-    approval_id: carries?.id ?? null,
-    venue_id: place.id,
+    approval_id,
+    venue_id,
     account_id: session.account_id,
-    address: payload.address,
+    address,
     url,
   });
   await endTask(ctx, session.task_id);
@@ -577,9 +769,17 @@ export async function sendApproved(
   if (!(await beginSending(desk, approval_id))) {
     throw refuse.state('being sent', 'Another call sends it now.', 'approval.get');
   }
-  const done = await writeOnPage(ctx, { session, payload, once: item.once ?? approval_id });
+  const once = item.once ?? approval_id;
+  const { done, was_pressed } = await askToWrite(ctx, { session, payload, once, approval_id });
   if (done.state === 'handoff') {
-    await markRefused(desk, approval_id, 'The page asked for something that a person has to do');
+    // It is not sent a second time by this: after a press, only the word of a person makes its key free again.
+    await markRefused(
+      desk,
+      approval_id,
+      was_pressed
+        ? 'It was pressed, and nobody knows yet whether it was sent. A person looks on the site'
+        : 'The page asked for something that a person has to do',
+    );
     return done;
   }
   await markSent(desk, approval_id);

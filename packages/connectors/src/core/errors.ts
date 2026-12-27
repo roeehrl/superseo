@@ -34,6 +34,8 @@ export type ConnectorErrorKind =
   /** The month's budget for paid reads of this connection is spent. Chapter 23 section 16. */
   | 'budget_spent'
   | 'already_connected'
+  /** A person chose which resources of the account may be used, and this is not one of them. */
+  | 'not_selected'
   | 'cancelled';
 
 /** The kinds after which the same call may work later. */

@@ -25,19 +25,10 @@ import {
 } from '@superseo/testing/builders/outreach';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import type { Insertable } from 'kysely';
-import type { OptOutHost } from '../../../../src/domain/outreach/index.ts';
 
 export const org_id = codonic.id;
 export const missing = '00000000-0000-4000-8000-000000000001';
 export const dayMs = 24 * 3_600_000;
-
-/** Where `/u/:token` answers: the host of the main API, as the connectors port is to say it. */
-export const platformHost = 'api.superseo.example';
-/** Gives the port that address where the program does not yet. The tests are about what comes after. */
-export function withOptOutHost(app: TestApp): void {
-  const port: object & Partial<OptOutHost> = app.main.api.ports.connectors as object;
-  if (port.opt_out_host === undefined) Object.assign(port, { opt_out_host: platformHost });
-}
 
 /** A mailbox of Dana's that sends, unless the values say something else. */
 export async function mailbox(app: TestApp, values: Partial<Insertable<Mailboxes>> = {}) {
@@ -237,7 +228,6 @@ export async function complete(
     mailbox?: Partial<Insertable<Mailboxes>>;
   } = {},
 ) {
-  withOptOutHost(app);
   const from = await mailbox(app, { checked_at: app.clock.now(), ...given.mailbox });
   const { id, name } = await app.as.member.ok('outreach.sequence_create', {
     product_id,

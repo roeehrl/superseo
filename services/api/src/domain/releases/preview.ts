@@ -19,14 +19,13 @@ import { loadOf, timesOf } from '../release/payload.ts';
 import { type ApprovalRow, aboutRow } from '../release/rows.ts';
 import { type Caps, capSlot, type Released, releasedUnder, zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf } from '../release/zone.ts';
-import { covers } from '../runway/covers.ts';
-import { readRows } from '../runway/rows.ts';
-import type { StandingRow as PlannedUnder } from '../runway/types.ts';
 import { isTold, whyItWaits } from './approvals.ts';
 import { asBefore, couldCover, wouldCover } from './covering.ts';
 import { examplesOf, missingExamples, pickExamples, showExamples } from './examples.ts';
+import { checkPossible } from './held-by.ts';
 import { shownScope, storedScope } from './scope-words.ts';
 import { capsOf, findStanding, readingDesk } from './standings.ts';
+import { plannedUnder } from './start-examples.ts';
 
 type Preview = Wire<MainData<'standing.preview'>>;
 type Input = MainInput<'standing.preview'>;
@@ -226,6 +225,54 @@ async function past(ctx: ReadContext, { row, caps, zone }: Under): Promise<Previ
   };
 }
 
+/** What it let out already and has not left yet: inside its hold, behind a cap, or on the day of its slot. */
+async function releasedAndUnsent(ctx: ReadContext, id: string) {
+  const rows = await ctx.trx
+    .selectFrom('approvals')
+    .leftJoin('tasks as task', (join) =>
+      join.onRef('task.id', '=', 'approvals.task_id').onRef('task.org_id', '=', 'approvals.org_id'),
+    )
+    .leftJoin('draft_versions as version', (join) =>
+      join
+        .onRef('version.id', '=', 'approvals.draft_version_id')
+        .onRef('version.org_id', '=', 'approvals.org_id'),
+    )
+    .leftJoin('drafts as draft', (join) =>
+      join.onRef('draft.id', '=', 'version.draft_id').onRef('draft.org_id', '=', 'version.org_id'),
+    )
+    .leftJoin('sequences as sequence', (join) =>
+      join
+        .onRef('sequence.id', '=', 'approvals.record_id')
+        .onRef('sequence.org_id', '=', 'approvals.org_id')
+        .on('approvals.record_kind', '=', 'sequence'),
+    )
+    .select([
+      'approvals.id',
+      'approvals.task_id',
+      'approvals.leaves_at',
+      'task.title as task_title',
+      'task.due_date',
+      'draft.title as draft_title',
+      'sequence.name as sequence_name',
+    ])
+    .where('approvals.org_id', '=', ctx.orgId)
+    .where('approvals.standing_approval_id', '=', id)
+    .where('approvals.kind', '=', 'standing')
+    .where('approvals.state', '=', 'approved')
+    .where('approvals.refused_at', 'is', null)
+    .where('approvals.sending_since', 'is', null)
+    .where('approvals.sends_done', '=', 0)
+    .where('approvals.leaves_at', 'is not', null)
+    .orderBy('approvals.leaves_at')
+    .orderBy('approvals.id')
+    .execute();
+  return rows.flatMap(({ leaves_at, task_title, draft_title, sequence_name, ...row }) =>
+    leaves_at === null
+      ? []
+      : [{ ...row, leaves_at, title: task_title || draft_title || sequence_name || '' }],
+  );
+}
+
 async function next(
   ctx: ReadContext,
   { row, caps, zone }: Under,
@@ -233,19 +280,19 @@ async function next(
 ): Promise<Preview['next']> {
   const today = localTime(ctx.now, zone).date;
   const last = addDays(today, nextDays - 1);
-  const rows = await readRows(ctx.trx, { orgId: ctx.orgId, now: ctx.now, hard: ctx.hard });
-  const under: PlannedUnder = {
-    ...row,
-    product_id: row.product_id ?? '',
-    budget_micros: Number(row.budget_cents) * 10_000,
-    spent_micros: 0,
-  };
+  const { rows, tasks } = await plannedUnder(ctx, row);
+  const waiting = storedId === null ? [] : await releasedAndUnsent(ctx, storedId);
   const released: Released[] =
     storedId === null ? [] : [...(await releasedUnder(ctx.trx, ctx.orgId, storedId))];
-  const planned = rows.tasks
-    // What a person approved already leaves by that yes.
-    .filter((task) => !['approved', 'used'].includes(task.approval?.state ?? '') && task.due_date <= last)
-    .filter((task) => covers(under, task, rows))
+  const out = new Set(waiting.map(({ task_id }) => task_id));
+  const planned = tasks
+    // What was approved already leaves by that yes. What this one released itself is counted from its own rows.
+    .filter(
+      (task) =>
+        !out.has(task.id) &&
+        !['approved', 'used'].includes(task.approval?.state ?? '') &&
+        task.due_date <= last,
+    )
     .map((task) => {
       const due = momentOf({ date: task.due_date, minutes: task.due_minutes ?? 0 }, zone);
       return { task, at: new Date(Math.max(due.getTime(), ctx.now.getTime())) };
@@ -268,8 +315,20 @@ async function next(
         ).map(({ id, title }) => [id, title] as const),
   );
   const until = new Date(ctx.now.getTime() + standingLimits.max_days * day);
-  const items: { task_id: string; title: string; due_date: string; leaves_on: string }[] = [];
+  const items: {
+    task_id: string | null;
+    approval_id: string | null;
+    title: string;
+    due_date: string | null;
+    leaves_on: string;
+  }[] = [];
   let later = 0;
+  // Their days are in the caps already: `releasedUnder` counted them.
+  for (const { id, task_id, title, due_date, leaves_at } of waiting) {
+    const leaves_on = localTime(new Date(Math.max(leaves_at.getTime(), ctx.now.getTime())), zone).date;
+    if (leaves_on > last) later += 1;
+    else items.push({ task_id, approval_id: id, title, due_date, leaves_on });
+  }
   for (const { task, at } of planned) {
     const sequence = rows.sequences.find(({ id }) => id === task.sequence_id);
     const units = Math.max(1, sequence?.enrollments.length ?? 1);
@@ -283,8 +342,15 @@ async function next(
     const leaves_on = localTime(leavesAt, zone).date;
     if (leaves_on > last) later += 1;
     else
-      items.push({ task_id: task.id, title: titles.get(task.id) ?? '', due_date: task.due_date, leaves_on });
+      items.push({
+        task_id: task.id,
+        approval_id: null,
+        title: titles.get(task.id) ?? '',
+        due_date: task.due_date,
+        leaves_on,
+      });
   }
+  items.sort((a, b) => (a.leaves_on < b.leaves_on ? -1 : a.leaves_on > b.leaves_on ? 1 : 0));
   return {
     from: today,
     to: last,
@@ -326,6 +392,15 @@ function mostItems(caps: Caps, days: number, pastCount: number, nextCount: numbe
 export async function previewScope(ctx: ReadContext, input: Input): Promise<Preview> {
   const { scope, row } = await scopeOf(ctx, input);
   const described = await describeScope(readingDesk(ctx), scope);
+  if (row === null) {
+    await checkPossible(ctx, {
+      kind: scope.kind,
+      route: described.route,
+      venue_id: scope.venue_id ?? null,
+      account_id: scope.account_id ?? null,
+      mailbox_id: scope.mailbox_id ?? null,
+    });
+  }
   const kind = scope.kind as StandingKind;
   const caps = input.caps === undefined ? ((row?.caps ?? {}) as Caps) : capsGiven(input.caps);
   const same = await ctx.trx
@@ -354,8 +429,9 @@ export async function previewScope(ctx: ReadContext, input: Input): Promise<Prev
   const under: Under = { row: asRow, caps, zone: await zoneOf(ctx.trx, ctx.orgId) };
   const before = await past(ctx, under);
   const ahead = await next(ctx, under, row?.id ?? null);
+  // Of one that is stored, the drafts that it holds: a person gives it by these, and by no others.
   const picked =
-    row === null || (row.examples as unknown as unknown[]).length === 0
+    row === null
       ? await showExamples(
           ctx,
           await pickExamples(ctx, {

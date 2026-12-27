@@ -6,11 +6,13 @@
 import { postPacing } from '@superseo/api-contract/manifest/guardrails';
 import type { MainData, Wire } from '@superseo/api-contract/ops';
 import type { Accounts } from '@superseo/db';
+import { halved } from '@superseo/guardrails/limits';
 import { accountGatesShape, autopostShape, type Pacing, pacingShape } from '@superseo/guardrails/shapes';
 import { type Selectable, sql } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
 import { firstFree } from '../release/slots.ts';
+import { placesOf } from '../venues/override.ts';
 import { activityOf, type Stop, stopsOf } from './stopped.ts';
 
 export type AccountRow = Selectable<Accounts>;
@@ -56,14 +58,6 @@ export interface Limits {
   readonly age_days: number;
 }
 
-/** Half the pace of the entry. One that cannot be halved in posts is halved in time: one in 14 days is one in 28. */
-export function halved(posts: number, days: number): { posts: number; days: number } {
-  const half = Math.floor(posts * postPacing.posts_as_you.pace_factor);
-  return half >= 1
-    ? { posts: half, days }
-    : { posts: Math.min(posts, 1), days: days / postPacing.posts_as_you.pace_factor };
-}
-
 /** The entry's numbers, the platform's where it has none, and the organization's own where they are stricter. */
 export function limitsFor(
   { pacing, own, age_gate, isUnverified }: Entry,
@@ -82,7 +76,7 @@ export function limitsFor(
   );
   // Only the entry's own pace is halved (23 section 14.2). The organization's cap holds beside it as it is.
   const entryWeek = room(pacing.account_per_week, postPacing.account_promotional_per_week);
-  const week = account.isHalved ? halved(entryWeek, 7) : { posts: entryWeek, days: 7 };
+  const week = account.isHalved ? halved({ posts: entryWeek, days: 7 }) : { posts: entryWeek, days: 7 };
   const mine = own.account_per_week;
   const isOwnWeek = mine !== undefined && mine / 7 < week.posts / week.days;
   const gap = pacing.minutes_after_last_post ?? postPacing.minutes_after_last_post;
@@ -205,40 +199,23 @@ function pacingOf(
   };
 }
 
-export async function entriesOf({ trx, orgId }: ReadContext, venueIds: readonly string[]) {
-  const rows = await trx
-    .selectFrom('venues as v')
-    .leftJoin('org_venue_overrides as o', (join) =>
-      join.onRef('o.venue_id', '=', 'v.id').on('o.org_id', '=', orgId),
-    )
-    .select([
-      'v.id',
-      'v.name',
-      'v.network',
-      'v.community',
-      'v.pacing',
-      'v.account_gates',
-      'v.verify_state',
-      'v.post_route',
-      'v.reply_route',
-      'o.pacing as own_pacing',
-      'o.post_route as own_post_route',
-      'o.reply_route as own_reply_route',
-      'o.autopost',
-    ])
-    .where('v.id', 'in', venueIds)
-    .execute();
+/** The entries as they hold for the organization: the rule of what stands before what is that of `domain/venues`. */
+export async function entriesOf(
+  { trx, orgId }: Pick<ReadContext, 'trx' | 'orgId'>,
+  venueIds: readonly string[],
+) {
+  const rows = await trx.selectFrom('venues').selectAll().where('id', 'in', venueIds).execute();
+  const held = await placesOf({ trx, orgId }, rows);
   return new Map(
-    rows.map((row) => {
+    held.map(({ entry: row, own_pacing, routes, posts_as }) => {
       const gate = read(accountGatesShape, row.account_gates)?.age_days;
       const entry: Entry = {
         pacing: read(pacingShape, row.pacing) ?? {},
-        own: read(pacingShape, row.own_pacing) ?? {},
+        own: own_pacing,
         age_gate: typeof gate === 'number' ? gate : null,
         isUnverified: row.verify_state === 'unverified',
       };
-      const posts_as = new Set(Object.keys(read(autopostShape, row.autopost) ?? {}));
-      return [row.id, { row, entry, posts_as }] as const;
+      return [row.id, { row, entry, routes, posts_as }] as const;
     }),
   );
 }
@@ -283,7 +260,7 @@ export async function pacesOf(ctx: ReadContext, rows: readonly AccountRow[]): Pr
       const posted = placed.filter(({ account_id }) => account_id === row.id);
       const share = shareOf(row, posted);
       const posts_as_you = switches.flatMap(({ place, accounts }) => (accounts.has(row.id) ? [place] : []));
-      const isHalved = posts_as_you.some((place) => place.id === row.venue_id);
+      const isHalved = found.posts_as.has(row.id);
       const limits = limitsFor(found.entry, {
         isBrand: row.is_brand_account,
         shareIsUnknown: share === null,
@@ -313,8 +290,8 @@ export async function pacesOf(ctx: ReadContext, rows: readonly AccountRow[]): Pr
           }),
           stopped,
           route: {
-            post: (found.row.own_post_route ?? found.row.post_route) as Pace['route']['post'],
-            reply: (found.row.own_reply_route ?? found.row.reply_route) as Pace['route']['reply'],
+            post: found.routes.post_route,
+            reply: found.routes.reply_route,
           },
           posts_as_you,
         },

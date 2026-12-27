@@ -28,9 +28,13 @@ const within = (box: HTMLElement) =>
 
 /** The open ones, the last on top. Only that one hears the keyboard. */
 const open: HTMLElement[] = [];
+/** Those that wait for an answer of the person. */
+const asking = new Set<HTMLElement>();
 
 /** How many are open now: a page is held while one is. */
 export const overlaysOpen = (): number => open.length;
+/** Whether one that is open asks the person something, so that nothing else may open over it. */
+export const isAsking = (): boolean => asking.size > 0;
 
 /** What stays in use over every overlay: the bar of a linked agent. */
 const free: HTMLElement[] = [];
@@ -144,6 +148,14 @@ function Opened({ onClose, role, label, scrim, top, loose, children }: Omit<Over
       host.remove();
       settle();
       if (before instanceof HTMLElement && before.isConnected) before.focus();
+    };
+  }, [host, role]);
+
+  useLayoutEffect(() => {
+    if (role !== 'alertdialog') return;
+    asking.add(host);
+    return () => {
+      asking.delete(host);
     };
   }, [host, role]);
 

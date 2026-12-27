@@ -1,0 +1,88 @@
+# The rules of prometheus/rules/watch.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/watch.yml
+evaluation_interval: 30s
+
+tests:
+  - name: ServerWatchSilent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_host_watch_last_seconds', values: '0x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ServerWatchSilent", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ServerWatchSilent", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ServerWatchSilent", alertstate="firing", level="page", says="superseo-watch on the server has not run for 10 minutes. Until it runs no alarm in a log is seen"})', eval_time: 15m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ServerWatchSilent
+    interval: 30s
+    input_series:
+      - { series: 'up{job="host"}', values: '1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ServerWatchSilent", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ServerWatchSilent", alertstate="firing", level="page", says="superseo-watch on the server has not run for 10 minutes. Until it runs no alarm in a log is seen"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: NothingToRead
+    interval: 30s
+    input_series:
+      - { series: 'up{job="grafana"}', values: '1x5 0x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NothingToRead", alertstate="firing"})', eval_time: 12m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NothingToRead", alertstate="firing", level="warn", says="The metrics store cannot read the numbers of grafana"})', eval_time: 13m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RulesFail
+    interval: 30s
+    input_series:
+      - { series: 'prometheus_rule_evaluation_failures_total', values: '0x5 1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RulesFail", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RulesFail", alertstate="firing"})', eval_time: 30m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RulesFail", alertstate="firing", level="warn", says="The metrics store could not work out one of its rules"})', eval_time: 3m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: NotifyingFails
+    interval: 30s
+    input_series:
+      - { series: 'grafana_alerting_notifications_failed_total', values: '0x5 1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NotifyingFails", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NotifyingFails", alertstate="firing"})', eval_time: 30m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NotifyingFails", alertstate="firing", level="warn", says="A page or the daily summary could not be delivered on one of its two ways"})', eval_time: 3m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  # All that the worker always gives out is there but one number.
+  - name: NumberMissing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="worker"}', values: '1x100' }
+      - { series: 'superseo_worker_info', values: '1x100' }
+      - { series: 'superseo_worker_oldest_waiting_job_seconds', values: '1x100' }
+      - { series: 'superseo_worker_waiting_jobs', values: '1x100' }
+      - { series: 'superseo_worker_running_jobs', values: '1x100' }
+      - { series: 'superseo_worker_dispatcher_lag_seconds', values: '1x100' }
+      - { series: 'superseo_worker_sweep_age_seconds', values: '1x100' }
+      - { series: 'superseo_worker_failed_jobs_last_hour', values: '1x100' }
+      - { series: 'superseo_worker_partitions_missing', values: '1x100' }
+      - { series: 'superseo_worker_platform_mail_day', values: '1x100' }
+      - { series: 'superseo_worker_platform_mail_unreported_seconds', values: '1x100' }
+      - { series: 'superseo_worker_platform_mail_failing_seconds', values: '1x100' }
+      - { series: 'superseo_worker_push_tokens_refused_day', values: '1x100' }
+      - { series: 'superseo_worker_push_failing_seconds', values: '1x100' }
+      - { series: 'superseo_worker_cloud_session_wait_seconds', values: '1x100' }
+      - { series: 'superseo_worker_browser_sessions_without_progress_last_hour', values: '1x100' }
+      - { series: 'superseo_worker_model_cost_last_hour_micros', values: '1x100' }
+      - { series: 'superseo_worker_database_connections', values: '1x100' }
+      - { series: 'superseo_worker_database_connections_most', values: '1x100' }
+      - { series: 'superseo_worker_database_longest_transaction_seconds', values: '1x100' }
+      - { series: 'superseo_worker_security_events_last_hour', values: '1x100' }
+      - { series: 'superseo_worker_file_store_requests_total', values: '1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NumberMissing", alertstate="firing"})', eval_time: 14m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="NumberMissing", alertstate="firing"})', eval_time: 15m, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="NumberMissing", alertstate="firing", number="superseo_worker_failed_jobs"})', eval_time: 15m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  # A program that does not answer is told of once, and not number by number.
+  - name: NumberMissing
+    interval: 30s
+    input_series:
+      - { series: 'up{job="worker"}', values: '0x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="NumberMissing", alertstate="firing"})', eval_time: 40m, exp_samples: [] }

@@ -12,6 +12,7 @@ export interface LeavesFrom {
   readonly account_id: string | null;
   readonly mailbox_id: string | null;
   readonly route: string | null;
+  readonly campaign_id?: string | null;
 }
 
 /** The switches that hold an item when they are on. A new one that stops everything is in it by itself. */
@@ -62,14 +63,28 @@ export async function pauseOn(
       .executeTakeFirst();
     if (product?.paused === true) return `${product.name} is paused.`;
   }
-  if (from.venue_id !== null) {
-    const place = await trx
-      .selectFrom('org_venue_overrides')
-      .select('paused_at')
+  if (from.campaign_id != null) {
+    const campaign = await trx
+      .selectFrom('campaigns')
+      .select(['name', 'state'])
       .where('org_id', '=', orgId)
-      .where('venue_id', '=', from.venue_id)
+      .where('id', '=', from.campaign_id)
       .executeTakeFirst();
-    if (place !== undefined && place.paused_at !== null) return 'The place is paused.';
+    if (campaign?.state === 'paused') return `The campaign "${campaign.name}" is paused.`;
+  }
+  if (from.venue_id !== null) {
+    // The pause of a whole site holds in each community of it (13 section 5.2).
+    const place = await trx
+      .selectFrom('venues as place')
+      .innerJoin('venues as entry', 'entry.network', 'place.network')
+      .innerJoin('org_venue_overrides as own', 'own.venue_id', 'entry.id')
+      .select('own.id')
+      .where('own.org_id', '=', orgId)
+      .where('own.paused_at', 'is not', null)
+      .where('place.id', '=', from.venue_id)
+      .where((eb) => eb.or([eb('entry.id', '=', from.venue_id), eb('entry.is_network', '=', true)]))
+      .executeTakeFirst();
+    if (place !== undefined) return 'The place is paused.';
   }
   return null;
 }

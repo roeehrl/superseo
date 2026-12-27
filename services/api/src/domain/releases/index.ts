@@ -12,6 +12,8 @@
  *   wouldRenew, renew, tighten, pause, end, wouldResume, resume   the changes of one that was given
  *   listReleases                                   what left under one, what will, what was stopped, what was held
  *   previewScope, pickExamples, showExamples       what a scope would do, and its three drafts
+ *   fillExamples, fillOpenProposals                the drafts that an open proposal lacked, once they passed their checks
+ *   checkPossible, heldBy                          why a scope is no longer possible, and what a send waits for now
  *   scopeInput, capsGiven, storedScope, shownScope the scope as the API has it and as it is stored
  *   pageOfDecisions, showDecisions, decisionId, readDecisionId   decisions and their ids
  *   undo                                           one that was taken by default waits for a person again
@@ -32,7 +34,15 @@ export {
   showDecisions,
   waitHours,
 } from './decisions.ts';
-export { examplesOf, missingExamples, pickExamples, showExamples } from './examples.ts';
+export {
+  examplesOf,
+  fillExamples,
+  fillOpenProposals,
+  missingExamples,
+  pickExamples,
+  showExamples,
+} from './examples.ts';
+export { checkPossible, heldBy } from './held-by.ts';
 export { leftUntil } from './left-until.ts';
 export { listApprovals, listStandings } from './lists.ts';
 export { capsGiven, previewScope, scopeInput } from './preview.ts';

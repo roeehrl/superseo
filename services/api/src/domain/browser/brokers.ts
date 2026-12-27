@@ -36,7 +36,12 @@ export interface BrokerEntry {
   readonly seen_at: number;
   /** Since when no socket is there. It may come back within the grace. */
   readonly dropped_at: number | null;
+  /** How many sessions it takes at once, as it says itself. Null: it did not say. */
+  readonly sessions_most: number | null;
+  /** It ends what it has and takes nothing new. */
+  readonly is_draining: boolean;
 }
+type Proved = Omit<BrokerEntry, 'seen_at' | 'dropped_at'>;
 
 export type LinkMessage =
   | {
@@ -60,6 +65,8 @@ export class NoBrokerError extends Error {
   }
 }
 
+/** What an entry says that was written before a broker said it. */
+const unsaid = { sessions_most: null, is_draining: false } as const;
 const entries = 'browser:brokers';
 const busyOrgs = 'browser:orgs';
 const orgKey = (sessionId: string) => `browser:org_of:${sessionId}`;
@@ -95,7 +102,7 @@ export function createBrokers({ redis, clock, ids }: BrokersParts) {
 
   const find = async (place: BrokerPlace): Promise<BrokerEntry | null> => {
     const held = await redis.hget(entries, place);
-    return held === null ? null : (JSON.parse(held) as BrokerEntry);
+    return held === null ? null : { ...unsaid, ...(JSON.parse(held) as BrokerEntry) };
   };
   const writeIfSame = async (place: BrokerPlace, linkId: string, entry: BrokerEntry | null) =>
     Number(
@@ -106,7 +113,7 @@ export function createBrokers({ redis, clock, ids }: BrokersParts) {
     find,
 
     /** A socket was proved. The one before it, on whatever process, is told to go. */
-    async up(place: BrokerPlace, entry: Omit<BrokerEntry, 'seen_at' | 'dropped_at'>): Promise<void> {
+    async up(place: BrokerPlace, entry: Proved): Promise<void> {
       const before = await find(place);
       const next: BrokerEntry = { ...entry, seen_at: now(), dropped_at: null };
       await redis.hset(entries, place, JSON.stringify(next));
@@ -120,7 +127,7 @@ export function createBrokers({ redis, clock, ids }: BrokersParts) {
     },
 
     /** It gave a sign of life. False: another socket has the place now. */
-    async seen(place: BrokerPlace, entry: Omit<BrokerEntry, 'seen_at' | 'dropped_at'>): Promise<boolean> {
+    async seen(place: BrokerPlace, entry: Proved): Promise<boolean> {
       const next: BrokerEntry = { ...entry, seen_at: now(), dropped_at: null };
       const held = await find(place);
       // Redis may have lost everything, or another process took a silent socket for gone.
@@ -147,6 +154,7 @@ export function createBrokers({ redis, clock, ids }: BrokersParts) {
       const held = await find(place);
       if (held === null) {
         const unknown: BrokerEntry = {
+          ...unsaid,
           link_id: '',
           org_id: null,
           sealing_key: '',

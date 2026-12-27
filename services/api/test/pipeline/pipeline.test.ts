@@ -2,7 +2,7 @@
 import { codonic, createTestApp, people, type TestApp } from '@superseo/api/testing';
 import { json } from '@superseo/db';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { did, linesOf } from './lines.ts';
+import { did, linesOf, own } from './lines.ts';
 
 let app: TestApp;
 /** With a release step that answers as the test says. The rest of the file has the real one. */
@@ -32,17 +32,17 @@ const mcpCalls = async () =>
 
 describe('a line with `agents: never`', () => {
   test('is refused to every agent, with the screen and its link', async () => {
-    const refusal = await app.agent.administer.refused('approval.give', { approval_id: thread });
+    const refusal = await app.agent.administer.refused('approval.give', own({ approval_id: thread }));
     expect(refusal).toMatchObject({
       reason: 'never',
       next: { screen: 'ApprovalDetail', link: expect.stringMatching(/^https:\/\/app\.superseo\.example\//) },
     });
     expect(
-      (await app.platformAgent('supervisor').refused('approval.give', { approval_id: thread })).reason,
+      (await app.platformAgent('supervisor').refused('approval.give', own({ approval_id: thread }))).reason,
     ).toBe('never');
-    expect((await app.job('decision.default').refused('approval.give', { approval_id: thread })).reason).toBe(
-      'never',
-    );
+    expect(
+      (await app.job('decision.default').refused('approval.give', own({ approval_id: thread }))).reason,
+    ).toBe('never');
   });
 
   test('says what an agent may do about a standing approval instead', async () => {
@@ -95,31 +95,31 @@ describe('a `person` line', () => {
     const asked = await app.agent.operate.call('thread.reply_send', reply);
     if (asked.status !== 'pending_approval') throw new Error(asked.status);
     const { id } = asked.approval;
-    expect((await app.as.member.refused('approval.give', { approval_id: id })).reason).toBe('state');
+    expect((await app.as.member.refused('approval.give', own({ approval_id: id }))).reason).toBe('state');
     await app.approve(id);
-    expect(await app.as.member.ok('approval.give', { approval_id: id })).toEqual({
+    expect(await app.as.member.ok('approval.give', own({ approval_id: id }))).toEqual({
       ran: 'thread.reply_send',
     });
     expect(did).toEqual(['sent Thank you.']);
-    expect((await app.as.member.refused('approval.give', { approval_id: id })).reason).toBe('state');
+    expect((await app.as.member.refused('approval.give', own({ approval_id: id }))).reason).toBe('state');
     expect(did).toHaveLength(1);
   });
 
   test('`by_state` is a person line in one state and a confirm line in the other', async () => {
-    expect((await app.as.member.call('browser.act', { signed_in: true }, { confirm: true })).status).toBe(
-      'pending_approval',
-    );
-    expect(await app.as.member.call('browser.act', { signed_in: false })).toMatchObject({
+    expect(
+      (await app.as.member.call('browser.act', own({ signed_in: true }), { confirm: true })).status,
+    ).toBe('pending_approval');
+    expect(await app.as.member.call('browser.act', own({ signed_in: false }))).toMatchObject({
       status: 'needs_confirm',
       would: { what: 'It clicks.', cost_micros: 1000 },
     });
     expect(did).toEqual([]);
-    await app.as.member.ok('browser.act', { signed_in: false });
+    await app.as.member.ok('browser.act', own({ signed_in: false }));
     expect(did).toEqual(['clicked']);
   });
 
   test('of the admin server waits for the owner', async () => {
-    expect((await app.staff.owner.call('customer.delete', { org_id: codonic.id })).status).toBe(
+    expect((await app.staff.owner.call('customer.delete', own({ org_id: codonic.id }))).status).toBe(
       'pending_approval',
     );
     expect(did).toEqual([]);
@@ -130,8 +130,8 @@ describe('the autonomy step', () => {
   test('catches the call of an agent, and never that of a person', async () => {
     scripted.fakes.release.catchBy('spend_over');
     const input = { fact: 'caught', after: 'ok' };
-    expect((await scripted.agent.operate.call('run.start', input)).status).toBe('pending_approval');
-    expect((await scripted.platformAgent('orchestrator').call('run.start', input)).status).toBe(
+    expect((await scripted.agent.operate.call('run.start', own(input))).status).toBe('pending_approval');
+    expect((await scripted.platformAgent('orchestrator').call('run.start', own(input))).status).toBe(
       'pending_approval',
     );
     // Whether the handler would refuse it was tried and undone: nothing of it is kept.
@@ -141,7 +141,7 @@ describe('the autonomy step', () => {
       'pending_approval',
       'pending_approval',
     ]);
-    await scripted.as.member.ok('run.start', input);
+    await scripted.as.member.ok('run.start', own(input));
     expect(await facts('caught', scripted)).toHaveLength(1);
   });
 
@@ -156,12 +156,12 @@ describe('the autonomy step', () => {
       );
     await set({ browser_write_open: { value: 'wait', set_by: null, set_at: '2027-01-12T09:00:00.000Z' } });
     const input = { signed_in: false };
-    const asked = await app.agent.operate.call('browser.act', input, { confirm: true });
+    const asked = await app.agent.operate.call('browser.act', own(input), { confirm: true });
     if (asked.status !== 'pending_approval') throw new Error(asked.status);
     expect(did).toEqual([]);
     expect(app.fakes.release.considered.at(-1)).toMatchObject({ operation: 'browser.act', item: null });
     await app.approve(asked.approval.id);
-    expect(await app.as.member.ok('approval.give', { approval_id: asked.approval.id })).toEqual({
+    expect(await app.as.member.ok('approval.give', own({ approval_id: asked.approval.id }))).toEqual({
       ran: 'browser.act',
     });
     expect(did).toEqual(['clicked']);
@@ -171,7 +171,7 @@ describe('the autonomy step', () => {
 
 describe('one transaction', () => {
   test('holds the change, the event, the audit row and the job', async () => {
-    const answer = await app.agent.operate.call('run.start', { fact: 'kept', after: 'ok' });
+    const answer = await app.agent.operate.call('run.start', own({ fact: 'kept', after: 'ok' }));
     if (answer.status !== 'ok') throw new Error(answer.status);
     expect((await app.events()).at(-1)).toMatchObject({
       number: answer.event,
@@ -192,7 +192,7 @@ describe('one transaction', () => {
     async (then) => {
       const fact = `undone ${then}`;
       const events = (await app.events()).length;
-      const call = app.agent.operate.call('run.start', { fact, after: then });
+      const call = app.agent.operate.call('run.start', own({ fact, after: then }));
       if (then === 'refuse') {
         expect(await call).toMatchObject({
           status: 'refused',
@@ -212,20 +212,23 @@ describe('the idempotency key', () => {
   test('gives the first answer back, for 24 hours', async () => {
     const input = { fact: 'once', after: 'ok' };
     const options = { key: 'key-once-1' };
-    const first = await app.agent.operate.call('run.start', input, options);
+    const first = await app.agent.operate.call('run.start', own(input), options);
     expect(first).not.toHaveProperty('replayed');
     // The same answer, marked: an agent does not take it for a second act.
-    expect(await app.agent.operate.call('run.start', input, options)).toEqual({ ...first, replayed: true });
+    expect(await app.agent.operate.call('run.start', own(input), options)).toEqual({
+      ...first,
+      replayed: true,
+    });
     expect(await facts('once')).toHaveLength(1);
     // The key belongs to the caller.
-    await app.as.member.call('run.start', input, options);
+    await app.as.member.call('run.start', own(input), options);
     expect(await facts('once')).toHaveLength(2);
   });
 
   test('two at once are one act', async () => {
     const input = { fact: 'together', after: 'ok' };
     const answers = await Promise.all(
-      [1, 2, 3].map(() => app.agent.operate.call('run.start', input, { key: 'key-together' })),
+      [1, 2, 3].map(() => app.agent.operate.call('run.start', own(input), { key: 'key-together' })),
     );
     const first = answers.filter((answer) => answer.replayed === undefined);
     expect(first).toHaveLength(1);
@@ -235,12 +238,12 @@ describe('the idempotency key', () => {
   });
 
   test('is refused for another input, and when it is missing or too short', async () => {
-    await app.agent.operate.call('run.start', { fact: 'a', after: 'ok' }, { key: 'key-other-1' });
+    await app.agent.operate.call('run.start', own({ fact: 'a', after: 'ok' }), { key: 'key-other-1' });
     expect(
-      await app.agent.operate.refused('run.start', { fact: 'b', after: 'ok' }, { key: 'key-other-1' }),
+      await app.agent.operate.refused('run.start', own({ fact: 'b', after: 'ok' }), { key: 'key-other-1' }),
     ).toMatchObject({ reason: 'invalid', field: 'idempotency_key' });
     expect(
-      await app.agent.operate.refused('run.start', { fact: 'b', after: 'ok' }, { key: 'short' }),
+      await app.agent.operate.refused('run.start', own({ fact: 'b', after: 'ok' }), { key: 'short' }),
     ).toMatchObject({ field: 'idempotency_key' });
     const caller = await app.main.api.identify({
       kind: 'token',
@@ -253,11 +256,12 @@ describe('the idempotency key', () => {
 
   test('a call without confirm does not use the key up', async () => {
     const options = { key: 'key-confirm-1' };
-    expect((await app.as.member.call('browser.act', { signed_in: false }, options)).status).toBe(
+    expect((await app.as.member.call('browser.act', own({ signed_in: false }), options)).status).toBe(
       'needs_confirm',
     );
     expect(
-      (await app.as.member.call('browser.act', { signed_in: false }, { ...options, confirm: true })).status,
+      (await app.as.member.call('browser.act', own({ signed_in: false }), { ...options, confirm: true }))
+        .status,
     ).toBe('ok');
   });
 
@@ -296,11 +300,11 @@ describe('the idempotency key', () => {
 describe('the answer', () => {
   test('has a placeholder where the level is too low', async () => {
     const setLevel = (level_own: 'read' | null) => app.as.owner.ok('settings.update', { level_own });
-    expect(await app.agent.read_only.ok('run.get', {})).toMatchObject({
+    expect(await app.agent.read_only.ok('run.get', own({}))).toMatchObject({
       prompt: { text: 'You are the Drafter.' },
     });
     await setLevel('read');
-    const answer = await app.agent.read_only.call('run.get', {});
+    const answer = await app.agent.read_only.call('run.get', own({}));
     expect(answer).toMatchObject({
       status: 'ok',
       data: { state: 'done', prompt: { subject: 'base_instructions', level_needed: 'full' } },
@@ -308,14 +312,14 @@ describe('the answer', () => {
     });
     expect(JSON.stringify(answer)).not.toContain('Drafter');
     // The agents of the platform work with the material itself.
-    expect(await app.job('run.step').ok('run.get', {})).toMatchObject({
+    expect(await app.job('run.step').ok('run.get', own({}))).toMatchObject({
       prompt: { text: expect.any(String) },
     });
     await setLevel(null);
   });
 
   test('keeps text from outside apart from the data', async () => {
-    const answer = await app.agent.read_only.call('lead.list', { count: 1 });
+    const answer = await app.agent.read_only.call('lead.list', own({ count: 1 }));
     expect(answer.outside).toEqual([
       {
         from: 'A stranger',
@@ -343,7 +347,7 @@ describe('the answer', () => {
     } while (part <= of);
     expect(of).toBeGreaterThan(2);
     expect(seen).toEqual(Array.from({ length: 600 }, (_, n) => n));
-    const whole = await app.as.viewer.call('lead.list', input);
+    const whole = await app.as.viewer.call('lead.list', own(input));
     expect(whole.part).toBeUndefined();
   });
 });
@@ -351,9 +355,9 @@ describe('the answer', () => {
 describe('the call log', () => {
   test('has one row for each call of an agent, with no bodies', async () => {
     const before = (await mcpCalls()).length;
-    await app.agent.operate.call('run.start', { fact: 'a very private fact', after: 'ok' });
-    await app.agent.read_only.refused('run.start', { fact: 'a very private fact', after: 'ok' });
-    await app.as.member.call('run.start', { fact: 'by hand', after: 'ok' });
+    await app.agent.operate.call('run.start', own({ fact: 'a very private fact', after: 'ok' }));
+    await app.agent.read_only.refused('run.start', own({ fact: 'a very private fact', after: 'ok' }));
+    await app.as.member.call('run.start', own({ fact: 'by hand', after: 'ok' }));
     const rows = await mcpCalls();
     expect(rows).toHaveLength(before + 2);
     expect(rows).toContainEqual(expect.objectContaining({ outcome: 'refused', refusal_reason: 'level' }));
@@ -363,11 +367,13 @@ describe('the call log', () => {
 
 describe('refusals before the handler', () => {
   test('invalid names the field, not_found an operation that is not there', async () => {
-    expect(await app.agent.operate.refused('run.start', { fact: 'x', after: 'ok', more: 1 })).toMatchObject({
+    expect(
+      await app.agent.operate.refused('run.start', own({ fact: 'x', after: 'ok', more: 1 })),
+    ).toMatchObject({
       reason: 'invalid',
       field: 'more',
     });
-    expect(await app.agent.operate.refused('run.start', { fact: 3, after: 'ok' })).toMatchObject({
+    expect(await app.agent.operate.refused('run.start', own({ fact: 3, after: 'ok' }))).toMatchObject({
       field: 'fact',
     });
     const caller = await app.main.api.identify({
@@ -386,12 +392,12 @@ describe('refusals before the handler', () => {
     const retry_at = new Date('2027-01-12T09:00:30Z');
     app.fakes.rates.stopUntil(retry_at);
     const rows = (await app.audit('run.start')).length;
-    expect(await app.agent.operate.refused('run.start', { fact: 'x', after: 'ok' })).toMatchObject({
+    expect(await app.agent.operate.refused('run.start', own({ fact: 'x', after: 'ok' }))).toMatchObject({
       reason: 'limit',
       next: { retry_at: retry_at.toISOString() },
     });
     expect(
-      (await app.platformAgent('orchestrator').call('run.start', { fact: 'agent', after: 'ok' })).status,
+      (await app.platformAgent('orchestrator').call('run.start', own({ fact: 'agent', after: 'ok' }))).status,
     ).toBe('ok');
     app.fakes.rates.stopUntil(null);
     expect(
@@ -411,11 +417,11 @@ describe('refusals before the handler', () => {
       );
     await pause(true);
     const input = { fact: 'paused', after: 'ok' };
-    expect(await app.platformAgent('orchestrator').refused('run.start', input)).toMatchObject({
+    expect(await app.platformAgent('orchestrator').refused('run.start', own(input))).toMatchObject({
       reason: 'switch',
       next: { operation: 'org.agents_resume' },
     });
-    await app.as.member.ok('run.start', input);
+    await app.as.member.ok('run.start', own(input));
     await pause(false);
   });
 

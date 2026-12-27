@@ -7,12 +7,14 @@ import { buildPlacement } from '@superseo/testing/builders/draft';
 import { buildTask } from '@superseo/testing/builders/plans';
 import { buildProduct, buildProductSource } from '@superseo/testing/builders/product';
 import { buildPageSet, buildSitePage } from '@superseo/testing/builders/search_answers';
+import { buildAsset } from '@superseo/testing/builders/stores_oss';
 import { buildOrgVenueOverride, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import {
   indexNowToSubmit,
   pullRequestToOpen,
   recordIndexNow,
+  recordMerged,
   recordPullRequest,
   recordReplaced,
   refuseRepository,
@@ -411,6 +413,28 @@ describe('source.pull_request_open', () => {
       closes_at: null,
     });
     expect((await get({ draft_id })).placement_id, 'the newest of the draft').toBe(second);
+  });
+
+  test('once it is merged, the demo recording that its README shows is linked there', async () => {
+    const repository = await buildRepository(app);
+    const { product_id } = repository;
+    const asset = (kind: string) =>
+      buildAsset(app.build, { org_id, product_id, kind, state: 'current', demo_check_result: 'pass' });
+    const demo = await asset('demo_recording');
+    const icon = await asset('icon');
+    const readme = { path: 'content/README.md', before: 'Pad', after: 'Pad ![demo](demo.gif)' };
+    const { draft_id, version_id } = await buildChange(app, repository, { files: [readme] });
+    await patch(app, 'draft_versions', version_id, { asset_ids: [demo.id, icon.id] });
+    await open(draft_id);
+    const id = (await opened(draft_id, 9, repository)) ?? '';
+    const merged = () => asJob(app, 'placement.verify', (call) => recordMerged(call, id));
+    expect(await merged()).toBe(true);
+    expect(await merged(), 'only once').toBe(false);
+    expect(await app.find('placements', id)).toMatchObject({ pr_state: 'merged', pr_close_at: null });
+    expect(await app.find('assets', demo.id)).toMatchObject({
+      where_used: [{ kind: 'readme', name: 'content/README.md' }],
+    });
+    expect(await app.find('assets', icon.id)).toMatchObject({ where_used: [] });
   });
 
   test('what GitHub refuses stands on the draft, and may be asked for again', async () => {

@@ -39,7 +39,7 @@ const confirmField = {
     .boolean()
     .default(false)
     .describe(
-      'True only after the person said yes to this act. Without it nothing is done, and the answer says what would happen and what it would cost.',
+      'True only after the person said yes to this act. Without it an operation with the release "confirm" does nothing, and the answer says what would happen and what it would cost.',
     ),
 };
 
@@ -186,10 +186,10 @@ export function callTools(server: Server): readonly Tool[] {
       effect: 'act',
       outward: true,
       operations: { every: 'DANGER' },
-      description: `Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name.${about} Call it without "confirm" first: nothing is done, and the answer says what would happen and what it costs. Tell the person, and call it again with "confirm": true only after their yes. ${
+      description: `Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name.${about} One with the release "confirm" does nothing without "confirm": true: call it without it first, tell the person what the answer says would happen and what it costs, and confirm only after their yes. ${
         admin
-          ? 'An operation that needs the platform owner answers "pending_approval" and waits in the admin app.'
-          : 'An operation that only a person can release answers "pending_approval" with a link, or "released" when an active standing approval covers it.'
+          ? 'One with the release "person" is asked for at once: it answers "pending_approval" and waits in the admin app for the platform owner.'
+          : 'One with the release "person" is asked for at once: it answers "pending_approval" with the link where a person decides, or "released" when an active standing approval covers it.'
       }`,
       input: z.strictObject({
         operation: operationName,

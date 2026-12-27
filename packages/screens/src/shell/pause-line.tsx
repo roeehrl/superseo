@@ -11,7 +11,7 @@ const pauses = { events: ['pause.*'] } as const;
 
 export function PauseLine({ product }: { product: { readonly id: string; readonly name: string } | null }) {
   const { app, words } = useEngine();
-  const { colors } = useTheme();
+  const { colors, width } = useTheme();
   const { t } = useFrameWords();
   const organization = useMainRead('org.get', {}, { events: ['pause.*'] });
   // The list says that a product is paused, and only its own record says by whom.
@@ -50,7 +50,9 @@ export function PauseLine({ product }: { product: { readonly id: string; readonl
       }),
     });
   if (lines.length === 0) return null;
-  const control = screenOf(app, 'Control');
+  // On a phone what stands still is on the Status tab, where a pause is also ended (18b section 6.7).
+  const isPhone = width === 'phone';
+  const control = screenOf(app, isPhone ? 'Agents' : 'Control');
   return (
     <View
       role="status"
@@ -75,7 +77,7 @@ export function PauseLine({ product }: { product: { readonly id: string; readonl
       </View>
       {control === undefined ? null : (
         <Link href={addressOf(control)} anchor="pause-control">
-          {t('shell.pause.open')}
+          {t(isPhone ? 'shell.pause.open_status' : 'shell.pause.open')}
         </Link>
       )}
     </View>

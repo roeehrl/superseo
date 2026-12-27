@@ -15,7 +15,7 @@ import { hashOf } from '../../pipeline/canonical.ts';
 import { ChangedApprovalError } from '../../pipeline/release.ts';
 import { namedBy } from '../../pipeline/who.ts';
 import { scopeOf } from '../controls/scope.ts';
-import { approvePlatform, rejectPlatform } from '../release/index.ts';
+import { approvePlatform, platformOwner, rejectPlatform } from '../release/index.ts';
 import { shownHash } from '../release/payload.ts';
 import { showsHash } from '../release/requests.ts';
 import { namesOfPeople } from './team.ts';
@@ -181,12 +181,7 @@ export async function sayApproval(
   ctx: ReadContext,
   yes: { approval_id: string; fingerprint: string },
 ): Promise<{ what: string }> {
-  if (ctx.caller.kind !== 'person' || ctx.caller.sessionId === null) {
-    throw refuse.never({
-      text: 'Only the platform owner does this, under their own session.',
-      screen: 'AdminCustomers',
-    });
-  }
+  platformOwner(ctx.caller);
   const request = await readRequest(ctx, yes);
   if (request.state === 'expired') throw refuse.expired('The request has expired. Ask for it again.');
   if (request.state !== 'pending') throw refuse.state(request.state, 'It no longer waits. Ask for it again.');
@@ -196,7 +191,10 @@ export async function sayApproval(
     .where('id', '=', yes.approval_id)
     .executeTakeFirstOrThrow();
   if (!showsHash(yes.fingerprint, input_hash.toString('hex'))) {
-    throw refuse.state('changed', 'The page showed another fingerprint. Open the request again.');
+    throw new ChangedApprovalError(
+      yes.approval_id,
+      'The page showed another fingerprint. Open the request again.',
+    );
   }
   if (!hashOf(input).equals(input_hash)) {
     throw new ChangedApprovalError(

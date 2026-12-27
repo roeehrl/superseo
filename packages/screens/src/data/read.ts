@@ -4,7 +4,7 @@ import { type InfiniteData, useInfiniteQuery, useQuery } from '@tanstack/react-q
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type Engine, useEngine } from '../define/engine.ts';
 import { usePageContext } from '../define/page-context.ts';
-import type { Reading } from './cache.ts';
+import type { Dependence, Reading } from './cache.ts';
 import { canonical } from './cache.ts';
 import type { DependsOn } from './events.ts';
 
@@ -22,7 +22,9 @@ interface About {
   readonly outside: OutsideTexts;
   /** Set when the answer was cut. */
   readonly part: Part | null;
-  /** The last reading failed, and what is shown is older: "Could not refresh". */
+  /** This phone had it, because nothing came back. It may be hours old. */
+  readonly isKept: boolean;
+  /** The last reading failed, and what is shown is older: "Could not refresh". A `NotNow` was refused, and says why. */
   readonly notRefreshed: ApiFault | null;
   readonly retry: () => void;
 }
@@ -41,7 +43,7 @@ export type Read<Data> = About &
       }
   );
 
-const nothing = { placeholder: [], outside: [], part: null, notRefreshed: null } as const;
+const nothing = { placeholder: [], outside: [], part: null, isKept: false, notRefreshed: null } as const;
 
 /** What went wrong with no answer. A fault of our own code is not hidden behind "could not reach". */
 const faultOf = (error: Error | null): ApiFault | null => {
@@ -61,13 +63,14 @@ function readOf(
     if (fault !== null) return { ...common, state: 'failed', fault };
     return { ...common, state: isIdle ? 'idle' : 'loading', fault: null };
   }
-  const { answer, read_at: readAt } = reading;
+  const { answer, read_at: readAt, is_kept: isKept } = reading;
   const common = {
     readAt,
     retry,
     placeholder: answer.placeholder ?? [],
     outside: answer.outside ?? [],
     part: answer.part ?? null,
+    isKept,
     notRefreshed: fault,
     fault: null,
   } as const;
@@ -88,7 +91,14 @@ function useSteady<Value>(value: Value): Value {
 function useDepends(engine: Engine, key: readonly unknown[], on: DependsOn): void {
   const steady = useSteady(on);
   const steadyKey = useSteady(key);
-  useEffect(() => engine.cache.dependsOn(steadyKey, steady), [engine, steadyKey, steady]);
+  const said = useRef<{ readonly key: readonly unknown[]; readonly on: Dependence } | null>(null);
+  useEffect(() => {
+    // Of the same question it says this instead. What it said of another one stays with that one.
+    if (said.current?.key === steadyKey) said.current.on.drop();
+    const on = engine.cache.dependsOn(steadyKey, steady);
+    said.current = { key: steadyKey, on };
+    return () => on.rest();
+  }, [engine, steadyKey, steady]);
 }
 
 export function useReadOperation(operation: string, input: object | null, on: DependsOn): Read<unknown> {
@@ -131,6 +141,8 @@ export type ReadPages<Data> = Omit<Read<Data>, 'data'> & {
   readonly showWaiting: () => void;
   readonly hasMore: boolean;
   readonly isReadingMore: boolean;
+  /** The next page did not come, or was refused. What is above it stays, and `more` asks again. */
+  readonly moreFault: ApiFault | null;
   readonly more: () => void;
 };
 
@@ -148,30 +160,42 @@ const idOfRow = (row: Row): string => {
   throw new Error('A row of this list has no `id`. Give `idOf`');
 };
 
+interface Shown {
+  readonly question: string;
+  readonly ids: readonly string[];
+  readonly pages: number;
+}
+
 /**
  * The rows as the person last saw them. A row that changed changes in its place, and one that is gone goes. A new
- * one waits while the list is held, unless the person asked for more and it came with that.
+ * one waits while the list is held, unless the person asked for more and it came with that. New rows push the last
+ * ones over the end of what is read. While there is more to read, one that is missing from the end is taken to be
+ * there, and is drawn as it was last seen.
  */
 function useSteadyRows(
   pages: readonly (readonly Row[])[],
   question: string,
   hold: boolean,
+  hasMore: boolean,
   idOf: (row: Row) => string,
 ) {
-  const [shown, setShown] = useState<{ question: string; ids: readonly string[]; pages: number }>({
+  const [shown, setShown] = useState<Shown>({
     question,
     ids: [],
     pages: 0,
   });
-  const rows = new Map(pages.flat().map((row) => [idOf(row), row]));
+  const rows = new Map<string, Row>(pages.flat().map((row) => [idOf(row), row]));
   const isOther = shown.question !== question || shown.pages === 0;
   const loose = !hold || isOther;
   const asked = new Set(pages.slice(shown.pages).flat().map(idOf));
   const known = new Set(shown.ids);
   const all = [...rows.keys()];
+  const seen = useRef<ReadonlyMap<string, Row>>(new Map());
+  const last = shown.ids.findLastIndex((id) => rows.has(id));
+  const isThere = (id: string, at: number) => rows.has(id) || (hasMore && rows.size > 0 && at > last);
   const ids = loose
     ? all
-    : [...shown.ids.filter((id) => rows.has(id)), ...all.filter((id) => !known.has(id) && asked.has(id))];
+    : [...shown.ids.filter(isThere), ...all.filter((id) => !known.has(id) && asked.has(id))];
   const text = ids.join('\n');
   useEffect(() => {
     if (pages.length === 0) return;
@@ -181,10 +205,15 @@ function useSteadyRows(
         : { question, ids: text === '' ? [] : text.split('\n'), pages: pages.length },
     );
   }, [question, text, pages.length]);
-  const drawn = ids.flatMap((id) => rows.get(id) ?? []);
+  const drawn = ids
+    .map((id) => rows.get(id) ?? seen.current.get(id))
+    .filter((row): row is Row => row !== undefined);
+  useEffect(() => {
+    seen.current = new Map<string, Row>(drawn.map((row) => [idOf(row), row]));
+  });
   return {
     rows: drawn,
-    waiting: rows.size - drawn.length,
+    waiting: all.length - ids.filter((id) => rows.has(id)).length,
     showWaiting: () => setShown({ question, ids: all, pages: pages.length }),
   };
 }
@@ -210,7 +239,7 @@ export function useReadPagesOperation(
           operation,
           { ...input, ...(pageParam === null ? {} : { cursor: pageParam }) },
           // The phone keeps the first page: the rest is asked for by hand.
-          { signal, keep: keep && pageParam === null },
+          { signal, keep: keep && pageParam === null, isMore: pageParam !== null },
         ),
       getNextPageParam: (last) => listOf(last)?.next_cursor ?? null,
     },
@@ -219,12 +248,12 @@ export function useReadPagesOperation(
   useDepends(engine, queryKey, on);
 
   const readings = query.data?.pages ?? [];
-  // A later page that was refused does not take away the rows above it. The person sees why where they asked.
-  const refused = readings.find(({ answer }) => answer.status === 'refused');
   const [first] = readings;
+  // A later page that was refused does not take away the rows above it. The person sees why where they asked.
+  const moreFault = query.isFetchNextPageError ? faultOf(query.error) : null;
   const { data: _, ...read } = readOf(
-    refused ?? first,
-    query.error,
+    first,
+    query.isFetchNextPageError ? null : query.error,
     input === null,
     () => void query.refetch(),
   );
@@ -234,11 +263,28 @@ export function useReadPagesOperation(
     lists.map(({ items }) => items),
     question,
     hold,
+    query.hasNextPage,
     idOf as (row: Row) => string,
   );
   const beside =
     lists[0] === undefined ? null : (({ items: _items, next_cursor: _next, ...rest }) => rest)(lists[0]);
   const isReading = useRef(false);
+  const [isAsked, setAsked] = useState(false);
+  async function more(): Promise<void> {
+    if (isReading.current || !query.hasNextPage) return;
+    isReading.current = true;
+    setAsked(true);
+    try {
+      // To ask for the next page stops a refresh that is on its way, and what became old would stay on the page.
+      // The answer is there a moment before the cache says that it is.
+      while (cache.queries.getQueryState(queryKey)?.fetchStatus === 'fetching')
+        await query.refetch({ cancelRefetch: false });
+      await query.fetchNextPage({ cancelRefetch: false });
+    } finally {
+      isReading.current = false;
+      setAsked(false);
+    }
+  }
   return {
     ...read,
     items: rows as never,
@@ -246,13 +292,8 @@ export function useReadPagesOperation(
     waiting,
     showWaiting,
     hasMore: query.hasNextPage,
-    isReadingMore: query.isFetchingNextPage,
-    more() {
-      if (isReading.current || !query.hasNextPage) return;
-      isReading.current = true;
-      void query.fetchNextPage().finally(() => {
-        isReading.current = false;
-      });
-    },
+    isReadingMore: isAsked || query.isFetchingNextPage,
+    moreFault,
+    more: () => void more(),
   };
 }

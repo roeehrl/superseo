@@ -1,0 +1,112 @@
+# The rules of prometheus/rules/server.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/server.yml
+evaluation_interval: 30s
+
+tests:
+  - name: MemoryHigh
+    interval: 30s
+    input_series:
+      - { series: 'node_memory_MemTotal_bytes', values: '1000x60' }
+      - { series: 'node_memory_MemAvailable_bytes', values: '150x5 149x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MemoryHigh", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MemoryHigh", alertstate="firing"})', eval_time: 12m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MemoryHigh", alertstate="firing", level="warn", says="Over 85% of the server''s memory has been in use for 10 minutes"})', eval_time: 13m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: KilledForMemory
+    interval: 30s
+    input_series:
+      - { series: 'superseo_container_out_of_memory_total{service="worker"}', values: '0x9 1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="KilledForMemory", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="KilledForMemory", alertstate="firing"})', eval_time: 40m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="KilledForMemory", alertstate="firing", level="page", says="Something in the container worker was killed for memory"})', eval_time: 5m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="KilledForMemory", alertstate="firing", level="page", says="Something in the container worker was killed for memory"})', eval_time: 15m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DiskFills
+    interval: 30s
+    input_series:
+      - { series: 'node_filesystem_size_bytes{mountpoint="/watched/database"}', values: '1100x60' }
+      - { series: 'node_filesystem_free_bytes{mountpoint="/watched/database"}', values: '401x5 399x50' }
+      - { series: 'node_filesystem_avail_bytes{mountpoint="/watched/database"}', values: '301x5 299x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DiskFills", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DiskFills", alertstate="firing", level="warn", says="Over 70% of the database disk is used"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DiskNearlyFull
+    interval: 30s
+    input_series:
+      - { series: 'node_filesystem_size_bytes{mountpoint="/watched/server"}', values: '1100x60' }
+      - { series: 'node_filesystem_free_bytes{mountpoint="/watched/server"}', values: '251x5 249x50' }
+      - { series: 'node_filesystem_avail_bytes{mountpoint="/watched/server"}', values: '151x5 149x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DiskNearlyFull", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DiskNearlyFull", alertstate="firing", level="page", says="Over 85% of the server disk is used"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DatabaseConnectionsMany
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_database_connections_most', values: '100x60' }
+      - { series: 'superseo_worker_database_connections', values: '80x5 81x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DatabaseConnectionsMany", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DatabaseConnectionsMany", alertstate="firing", level="warn", says="Over 80% of the database''s connections are in use"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DatabaseConnectionsGone
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_database_connections_most', values: '100x60' }
+      - { series: 'superseo_worker_database_connections', values: '95x5 96x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DatabaseConnectionsGone", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DatabaseConnectionsGone", alertstate="firing", level="page", says="Over 95% of the database''s connections are in use"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: TransactionOpen
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_database_longest_transaction_seconds', values: '300x5 301x50' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="TransactionOpen", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="TransactionOpen", alertstate="firing", level="warn", says="A transaction has been open in the database for over 5 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CertificateEnds
+    interval: 30s
+    input_series:
+      - { series: 'superseo_certificate_ends_seconds{host="api.example", by="outside"}', values: '1210200x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CertificateEnds", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CertificateEnds", alertstate="firing", level="warn", says="The certificate of api.example ends in under 14 days"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CertificateNearlyGone
+    interval: 30s
+    input_series:
+      - { series: 'superseo_certificate_ends_seconds{host="api.example", by="outside"}', values: '432600x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CertificateNearlyGone", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CertificateNearlyGone", alertstate="firing", level="page", says="The certificate of api.example ends in under 5 days"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: CertificateEnds
+    interval: 30s
+    input_series:
+      - { series: 'superseo_certificate_ends_seconds{host="api.example", by="server"}', values: '36600x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="CertificateEnds", alertstate="firing"})', eval_time: 1m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="CertificateEnds", alertstate="firing"})', eval_time: 20m, exp_samples: [] }
+
+  - name: OwnCertificateEnds
+    interval: 30s
+    input_series:
+      - { series: 'superseo_certificate_ends_seconds{host="api.example", by="server"}', values: '11400x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="OwnCertificateEnds", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="OwnCertificateEnds", alertstate="firing", level="warn", says="The certificate of api.example was not signed again in time by the server itself"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: OwnCertificateNearlyGone
+    interval: 30s
+    input_series:
+      - { series: 'superseo_certificate_ends_seconds{host="api.example", by="server"}', values: '4200x60' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="OwnCertificateNearlyGone", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="OwnCertificateNearlyGone", alertstate="firing", level="page", says="The certificate of api.example ends in under an hour, and the server does not sign it again"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }

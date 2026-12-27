@@ -277,7 +277,116 @@ describe('copies of a run', () => {
     expect(world.made('draft.save')).toHaveLength(2);
   });
 
-  it('retries only a run that did not finish', async () => {
+  /** A supervisor that handed a question to a Researcher, which searched once. */
+  const handedOver = async (then: object) => {
+    world.script(
+      'researcher.report',
+      { toolCalls: [{ name: 'browser__search', input: { id: 'a' } }] },
+      { output: { answer: 'One' } },
+    );
+    await started({ question: 'Who are the rivals?' });
+    await world.drain();
+    const [turn] = await runs('supervisor');
+    const [child] = await runs('researcher');
+    if (turn === undefined || child === undefined) throw new Error('Nothing was handed over');
+    const step = (await world.run(turn.id)).steps.find(({ kind }) => kind === 'handoff');
+    const replay = (input: Readonly<Record<string, unknown>>) =>
+      by('run.replay', (call) =>
+        replayRun(call, world.deps, {
+          orgId: world.orgId,
+          runId: turn.id,
+          step: step?.seq ?? -1,
+          input: { ...(step?.input.input as object), ...input },
+        }),
+      );
+    world.script('supervisor.step', { text: 'Recorded' });
+    world.script(
+      'researcher.report',
+      {
+        toolCalls: [
+          { name: 'browser__search', input: { id: 'a' } },
+          { name: 'browser__search', input: { id: 'new' } },
+        ],
+      },
+      then,
+    );
+    return { turn, child, replay };
+  };
+
+  it('replays a hand-off with another brief, and its subagent reaches nothing outside', async () => {
+    const { turn, child, replay } = await handedOver({ output: { answer: 'Two' } });
+    const again = await replay({ brief: { question: 'Who is cheaper?' } });
+    await world.drain();
+    const [, second, ...more] = await runs('researcher');
+    expect(more).toEqual([]);
+    expect(second).toMatchObject({
+      state: 'done',
+      parent_run_id: again,
+      source_run_id: child.id,
+      source_kind: 'replay',
+    });
+    expect(JSON.stringify(world.asked('researcher.report').at(-1))).toContain('Who is cheaper?');
+    // The search of the first run is answered from its steps, and the new one is not made.
+    expect(world.made('browser.search')).toHaveLength(1);
+    expect((await world.run(again)).run).toMatchObject({ state: 'done', sourceRunId: turn.id });
+    expect(JSON.stringify(world.asked('supervisor.step').at(-1)?.messages)).toContain('Two');
+  });
+
+  it('tries a changed subagent that failed no second time, and tells nobody', async () => {
+    const { replay } = await handedOver({ output: { wrong: true } });
+    const again = await replay({ brief: { question: 'Who is cheaper?' } });
+    await world.drain();
+    expect((await runs('researcher')).map(({ source_kind }) => source_kind)).toEqual([null, 'replay']);
+    expect(world.made('task.create')).toHaveLength(0);
+    expect((await world.run(again)).run.state).toBe('done');
+  });
+
+  it('changes the brief of a hand-off alone, to one that its type takes', async () => {
+    const { replay } = await handedOver({ output: { answer: 'Two' } });
+    for (const input of [{ agent_type: 'drafter' }, { brief: { ask: 'x' } }]) {
+      await expect(replay(input)).rejects.toMatchObject({ refusal: { reason: 'invalid', field: 'input' } });
+    }
+  });
+
+  it('copies a run that waits, from a step that is done, and leaves it as it is', async () => {
+    world.handlers.set('fact.list', () => ok({ job: randomIds.next() }));
+    world.script('drafter.write', { toolCalls: [{ name: 'fact__list', input: {} }] });
+    const id = await world.draft();
+    await world.work(id);
+    const { run, steps } = await world.run(id);
+    expect(run.state).toBe('waiting');
+    const done = steps.find(({ state, kind }) => state === 'done' && kind === 'model_call')?.seq ?? -1;
+    const waits = steps.find(({ state }) => state === 'waiting')?.seq ?? -1;
+    const copy = (name: string, make: typeof replayRun, step: number) =>
+      by(name, (call) => make(call, world.deps, { orgId: world.orgId, runId: id, step }));
+    for (const again of [await copy('run.replay', replayRun, done), await copy('run.fork', forkRun, done)]) {
+      expect((await world.run(again)).run).toMatchObject({ state: 'queued', sourceRunId: id });
+    }
+    expect((await world.run(id)).run.state).toBe('waiting');
+    await expect(copy('run.replay', replayRun, waits)).rejects.toMatchObject({
+      refusal: { reason: 'state' },
+    });
+  });
+
+  it('retries no replay, and nothing that a person stopped', async () => {
+    const id = await finished();
+    const again = await by('run.replay', (call) =>
+      replayRun(call, world.deps, { orgId: world.orgId, runId: id, step: 0 }),
+    );
+    world.script('drafter.write', { output: { wrong: true } });
+    expect(await world.work(again)).toEqual({ state: 'failed' });
+    const stopped = await world.draft();
+    await world.asPerson('run.stop', (call) =>
+      stopRuns(call, world.deps, { orgId: world.orgId, runId: stopped }),
+    );
+    for (const runId of [again, stopped]) {
+      await expect(
+        by('run.retry', (call) => retryRun(call, world.deps, { orgId: world.orgId, runId })),
+      ).rejects.toMatchObject({ refusal: { reason: 'state' } });
+    }
+  });
+
+  it('retries only a run that failed', async () => {
     const id = await finished();
     await expect(
       by('run.retry', (call) => retryRun(call, world.deps, { orgId: world.orgId, runId: id })),

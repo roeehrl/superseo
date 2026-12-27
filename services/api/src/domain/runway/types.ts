@@ -101,6 +101,8 @@ export interface ConnectionRow {
   readonly label: string;
   readonly owner_id: string | null;
   readonly state: string;
+  /** SuperSEO switched its provider off for everybody. */
+  readonly switched_off: boolean;
   /** When its access ends, where only a person can renew it. */
   readonly ends_at: Date | null;
 }

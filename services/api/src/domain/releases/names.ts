@@ -1,7 +1,7 @@
 /** The names of what approvals and standing approvals point at, read at once for a whole page. */
 import type { TextTier } from '@superseo/api-contract/manifest/guardrails';
 import type { ReadContext } from '../../context.ts';
-import { tierOf } from '../release/place.ts';
+import { readPlaces } from '../release/place.ts';
 
 /** The columns that a row of `approvals` and one of `standing_approvals` share. */
 export interface Pointing {
@@ -71,26 +71,7 @@ export async function namesOf(
           .where('id', 'in', ids.campaigns)
           .execute(),
   );
-  const venues =
-    ids.venues.length === 0
-      ? []
-      : await trx
-          .selectFrom('venues')
-          .leftJoin('org_venue_overrides as own', (join) =>
-            join.onRef('own.venue_id', '=', 'venues.id').on('own.org_id', '=', orgId),
-          )
-          .select([
-            'venues.id',
-            'venues.name',
-            'venues.network',
-            'venues.community',
-            'venues.text_tier',
-            'venues.verify_state',
-            'own.text_tier as own_tier',
-          ])
-          .where('venues.id', 'in', ids.venues)
-          .execute();
-  const places = byId(venues);
+  const places = await readPlaces(trx, orgId, ids.venues);
   const accounts = byId(
     ids.accounts.length === 0
       ? await none<{ id: string; handle: string; label: string }>()
@@ -120,7 +101,7 @@ export async function namesOf(
         place === undefined
           ? null
           : { id: place.id, name: place.name, network: place.network, community: place.community },
-      text_tier: place === undefined ? null : tierOf(place, place.own_tier),
+      text_tier: place === undefined ? null : place.text_tier,
       account: accounts.get(row.account_id ?? '') ?? null,
       mailbox: mailboxes.get(row.mailbox_id ?? '') ?? null,
     };

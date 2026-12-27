@@ -172,11 +172,23 @@ const isPressed = ({ onPress, href }: Target) => onPress !== undefined || href !
  * What can be chosen or pointed at in a drawing. What can be chosen is a real button over the drawing, so that
  * Tab reaches it and a screen reader names it, on every platform. The rest is a place for an agent's mark.
  */
-export function Targets({ targets, zoom = 1 }: { targets: readonly Target[]; zoom?: number }) {
+export function Targets({
+  targets,
+  size,
+  zoom = 1,
+}: {
+  targets: readonly Target[];
+  /** Of the drawing under them, before it is brought nearer. */
+  size: { readonly width: number; readonly height: number };
+  zoom?: number;
+}) {
   const { width } = useTheme();
   const shown = ({ x, y, w, h }: Target) => ({ x: x * zoom, y: y * zoom, w: w * zoom, h: h * zoom });
   const pressed = targets.filter(isPressed);
-  const boxes = grown(pressed.map(shown), width === 'phone' ? touchTarget : forPointer);
+  const boxes = grown(pressed.map(shown), width === 'phone' ? touchTarget : forPointer, {
+    w: size.width * zoom,
+    h: size.height * zoom,
+  });
   return targets.map((target) => {
     const box = boxes[pressed.indexOf(target)] ?? shown(target);
     const place: ViewStyle = {
@@ -208,7 +220,8 @@ function Choice({
   return (
     <BarePress
       {...{ anchor, label, onPress, href, call }}
-      more={{ 'aria-pressed': chosen }}
+      // The mark is for the check of the gallery: two of them may meet where their things are near.
+      more={{ 'aria-pressed': chosen, dataSet: { target: '' } }}
       style={() => place}
     >
       {() => null}

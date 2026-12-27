@@ -130,7 +130,7 @@ describe('the approvals of the platform', () => {
 
   it('waits for the owner, runs once, and is asked for once', async () => {
     const asked = await ask();
-    expect(asked.link).toBe(`https://admin.example/approve/${asked.id}`);
+    expect(asked.link).toBe(`https://admin.example/customers/${codonic.id}#request-${asked.id}`);
     expect((await ask()).id).toBe(asked.id);
     expect(await world.app.find('platform_approvals', asked.id)).toMatchObject({
       state: 'pending',

@@ -22,7 +22,7 @@ import { createEngine, type Engine } from '../define/engine.ts';
 import { EngineRoot } from '../define/layout.tsx';
 import { Page } from '../define/page.tsx';
 import { createMemoryRouter } from '../define/router.ts';
-import { useStore } from '../define/store.ts';
+import { createStore, useStore } from '../define/store.ts';
 import type { GivenParams, PageName, Server } from '../define/types.ts';
 import type { Person } from '../session/session.ts';
 import type { Answers } from './answers.ts';
@@ -43,6 +43,9 @@ export interface RenderOptions<Of extends Server, Name extends PageName = PageNa
   readonly width?: 'wide' | 'medium' | 'phone' | undefined;
   /** As the app of a phone, and not a narrow browser: a bearer, the lock, and readings that are kept. */
   readonly onPhone?: boolean | undefined;
+  /** What a page before this one left in the tab, or in the browser: a reload, or a second tab. */
+  readonly tab?: Map<string, string> | undefined;
+  readonly onDevice?: Map<string, string> | undefined;
   /** With the frame of the app around the screen. Without it a test is about the screen alone. */
   readonly framed?: boolean | undefined;
 }
@@ -62,6 +65,8 @@ export interface Rendered<Of extends Server> extends RenderResult {
   settle(): Promise<void>;
   /** Moves the clock, and lets what fell due be drawn. */
   pass(ms: number): Promise<void>;
+  /** The window becomes as wide as this. */
+  resize(width: 'wide' | 'medium' | 'phone'): Promise<void>;
   /** One event of the stream, and the reading that follows it. */
   event(name: string, record?: { kind: string; id: string } | null): Promise<void>;
 }
@@ -85,7 +90,7 @@ export async function renderPage<Of extends Server>(
   const { person = 'owner', onPhone = false } = options;
   const address =
     options.address ?? addressOf(screen, options.params as Readonly<Record<string, ParamValue | undefined>>);
-  const width = options.width ?? (screen.shell === 'phone' || onPhone ? 'phone' : 'wide');
+  const width = createStore(options.width ?? (screen.shell === 'phone' || onPhone ? 'phone' : 'wide'));
 
   const api = createFakeApi<Of>({
     app,
@@ -93,7 +98,12 @@ export async function renderPage<Of extends Server>(
     answers: options.answers,
     auth: options.auth,
   });
-  const platform = createFakePlatform({ fetch: api.fetch, phone: onPhone });
+  const platform = createFakePlatform({
+    fetch: api.fetch,
+    phone: onPhone,
+    tab: options.tab,
+    onDevice: options.onDevice,
+  });
   const clock = createTestClock();
   const ids = createTestIds();
   const router = createMemoryRouter(app.screens, address);
@@ -113,9 +123,10 @@ export async function renderPage<Of extends Server>(
   /** The screen that the address opens now: an act may have gone elsewhere, and the page then says where. */
   function Drawn() {
     const place = useStore(router.place);
+    const wide = useStore(width);
     const isHere = screen?.addresses.includes(place.pattern) === true;
     return (
-      <EngineRoot engine={engine} place={place} width={width} still anchors={anchors}>
+      <EngineRoot engine={engine} place={place} width={wide} still anchors={anchors}>
         {isHere ? <Page name={name} /> : null}
       </EngineRoot>
     );
@@ -163,6 +174,10 @@ export async function renderPage<Of extends Server>(
       if (one === undefined || found.length > 1)
         throw new Error(`${found.length} controls are called ${String(control)}`);
       await user.click(one);
+      await settle();
+    },
+    async resize(to) {
+      await act(async () => width.set(to));
       await settle();
     },
     pass,

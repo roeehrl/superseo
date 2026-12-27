@@ -126,8 +126,21 @@ export function createFakeBroker(options: FakeBrokerOptions) {
     comes_up: true,
     /** A session that has to close does so by itself. */
     closes: true,
+    /** How many sessions it takes at once. It says so in its dial-in and with each beat. */
+    sessions_most: 2 as number | null,
+    /** It was told to stop: it ends what it has and takes nothing new. */
+    is_draining: false,
   };
 
+  /** Sessions that are closing, and those among them whose browser is gone and whose end is not told yet. */
+  const closing = new Set<string>();
+  const freed = new Set<string>();
+  const room = () => ({ sessions_most: settings.sessions_most, is_draining: settings.is_draining });
+  const hasRoom = (id: string) =>
+    !settings.is_draining &&
+    (sessions.has(id) ||
+      settings.sessions_most === null ||
+      sessions.size - freed.size < settings.sessions_most);
   const own = (id: string): FakeSession => {
     const session = sessions.get(id);
     if (session === undefined) throw new FaultError('no_session', 'There is no such session here');
@@ -164,39 +177,50 @@ export function createFakeBroker(options: FakeBrokerOptions) {
 
   async function close(id: string): Promise<void> {
     const session = sessions.get(id);
-    if (session === undefined) return;
-    const { profile, recording_id } = session.open;
-    let profile_lost = false;
-    if (profile !== null && (session.cookies_changed || session.signed_in_here)) {
-      const saved = await link.report('profile_save', {
+    if (session === undefined || closing.has(id)) return;
+    closing.add(id);
+    // The platform may refuse what it says of a session that is over there. The browser is gone all the same.
+    try {
+      const { profile, recording_id } = session.open;
+      let profile_lost = false;
+      if (profile !== null && (session.cookies_changed || session.signed_in_here)) {
+        const saved = await link.report('profile_save', {
+          session_id: id,
+          profile_id: profile.id,
+          signed_in_here: session.signed_in_here,
+        });
+        profile_lost = !saved.may && session.cookies_changed;
+      }
+      const film = { recording_id, content_type: 'video/webm', size_bytes: 1000, duration_ms: 5000 };
+      if (dialer === 'broker') {
+        const { recording_id: _, duration_ms: __, ...file } = film;
+        await link.report('recording_upload', {
+          session_id: id,
+          recording_id,
+          ...file,
+          content_type: 'video/webm',
+        });
+      }
+      // As a machine does it: the place is free before the platform hears of the end and gives it to the next.
+      freed.add(id);
+      await link.report('closed', {
         session_id: id,
-        profile_id: profile.id,
-        signed_in_here: session.signed_in_here,
+        profile_lost,
+        recording: { ...film, ended_at: now() },
       });
-      profile_lost = !saved.may && session.cookies_changed;
+    } finally {
+      sessions.delete(id);
+      freed.delete(id);
+      closing.delete(id);
     }
-    const film = { recording_id, content_type: 'video/webm', size_bytes: 1000, duration_ms: 5000 };
-    if (dialer === 'broker') {
-      const { recording_id: _, duration_ms: __, ...file } = film;
-      await link.report('recording_upload', {
-        session_id: id,
-        recording_id,
-        ...file,
-        content_type: 'video/webm',
-      });
-    }
-    await link.report('closed', {
-      session_id: id,
-      profile_lost,
-      recording: { ...film, ended_at: now() },
-    });
-    sessions.delete(id);
   }
 
   const answers: { [Name in BrokerAskName]: Handler<Name> } = {
-    beat: () => ({ health: { sessions: sessions.size }, sessions: heldSessions() }),
+    beat: () => ({ health: { sessions: sessions.size }, sessions: heldSessions(), ...room() }),
+    session_room: ({ session_id }) => ({ has_room: hasRoom(session_id), ...room() }),
     session_open(open) {
       checkPass(open);
+      if (!hasRoom(open.session_id)) throw new FaultError('limit', 'There is no room for another session');
       sessions.set(open.session_id, {
         open,
         hands: 'agent',
@@ -224,10 +248,15 @@ export function createFakeBroker(options: FakeBrokerOptions) {
         step: session.steps,
       };
     },
-    async act({ session_id, once, address }) {
+    /** What the page shows of the sign-in. A test answers for a page that still asks. */
+    sign_in_look({ session_id }) {
+      own(session_id);
+      return { shows: 'signed_in', wall: null, is_same_page: false };
+    },
+    async act({ session_id, once, address, again }) {
       const session = own(session_id);
       if (session.hands !== 'agent') throw new FaultError('state', 'A person has the keyboard');
-      const before = session.written.get(once);
+      const before = again ? undefined : session.written.get(once);
       if (before !== undefined) return before;
       session.steps += 1;
       const done = { outcome: 'done' as const, url: `${address}#written`, step: session.steps };
@@ -338,6 +367,7 @@ export function createFakeBroker(options: FakeBrokerOptions) {
       installed_at: null,
       last_update: null,
       health: {},
+      ...room(),
       ...options.about,
     }),
     sessions: heldSessions,

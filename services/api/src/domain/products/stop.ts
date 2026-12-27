@@ -8,17 +8,20 @@ import { refuse } from '@superseo/api-contract/ops';
 import type { MachinePort } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { wakeForWordsOf } from '../conversations/wake.ts';
 import { actOf, deskOf, follow } from '../release/desk.ts';
 import { cancelRow } from '../release/rows.ts';
 import { endItself } from '../release/standing-stop.ts';
+import { productPaused as pausedReason } from '../tasks_drafts/hold-reasons.ts';
+import { letGo } from '../tasks_drafts/let-go.ts';
 import { mustBeInUse, type Product, some } from './find.ts';
 
 const activeRuns = runMachine.states.filter((state) => !('end' in state)).map(({ key }) => key);
 const openTasks = ['scheduled', 'preparing', 'needs_person', 'held'] as const;
 const openStanding = ['proposed', 'active', 'paused'] as const;
 
-/** Why a task of a paused product waits. Resuming lets go what waits for this and for nothing else. */
-export const pausedReason = 'The product is paused';
+export { pausedReason };
+
 const archivedReason = 'The product was archived';
 
 const runsOf = async (ctx: ReadContext, productId: string): Promise<string[]> => {
@@ -112,12 +115,12 @@ export async function holdTasks(ctx: WriteContext, productId: string): Promise<n
 }
 
 export async function goOn(ctx: WriteContext, productId: string): Promise<{ runs: number; tasks: number }> {
-  const ids = await tasksOf(ctx, productId, ['held'], pausedReason);
-  for (const id of ids) {
-    await follow(actOf(ctx.port), 'tasks', id, { from: ['held'], to: 'scheduled', event: 'task.released' });
-  }
+  let tasks = 0;
+  for (const id of await tasksOf(ctx, productId, ['held'], pausedReason))
+    if (await letGo(actOf(ctx.port), id, [pausedReason])) tasks += 1;
   const runs = await resumeHeld(ctx.port, { orgId: ctx.orgId, productId });
-  return { runs, tasks: ids.length };
+  await wakeForWordsOf(ctx, productId);
+  return { runs, tasks };
 }
 
 /** The two refusals of the machine, for the question that comes before the archive. */

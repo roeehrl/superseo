@@ -907,7 +907,7 @@ describe('gui.view_result_post', () => {
     const page = (cells: number) => ({
       controls: [],
       fields: [],
-      texts: [],
+      texts: [] as { testid: null; text: string }[],
       tables: [
         {
           label: '',

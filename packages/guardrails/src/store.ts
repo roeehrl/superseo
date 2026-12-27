@@ -108,6 +108,8 @@ export async function writeFinding(
       evidence: json(evidence),
       ran_at: now,
       provider: finding.provider ?? null,
+      // The run that asked for it, where an agent did. A job that checks has none.
+      run_id: call.caller.kind === 'platform_agent' ? call.caller.runId : null,
       stale_reason: null,
       not_run_reason: isNotRun ? (finding.not_run_reason ?? 'The check could not run.') : null,
       // The sweep tries again at `retry_at` for an hour, and then queues a task in the group `unblock`.

@@ -7,7 +7,8 @@ import { ApiFault } from '@superseo/api-client';
 import type { Answer, Clock, Refusal } from '@superseo/api-contract/primitives';
 import { createStore, type Store } from '../define/store.ts';
 import type { Server } from '../define/types.ts';
-import type { GoogleBack, KeptStore, SecretStore, TabStore } from '../platform/types.ts';
+import { readKept } from '../platform/keep.ts';
+import type { GoogleBack, KeptStore, SecretStore, TabStore, Tabs } from '../platform/types.ts';
 
 export interface Organization {
   readonly org_id: string;
@@ -27,9 +28,30 @@ export interface Person {
   readonly signed_in_at: string;
   readonly fresh_until: string;
   readonly view_as: { readonly id: string; readonly may_write: boolean } | null;
+  /** The server compares `organizationHeader` of each call with the organization of the session. */
+  readonly checks_organization?: true | undefined;
 }
 
+/**
+ * The organization that the page believes it is in. The session of a browser is one for all its tabs, so a switch in
+ * one of them moves the calls of the others. A server that reads this header refuses such a call with `needs:
+ * 'organization'`. It goes only to a server that says so in `checks_organization`: another one does not name the
+ * header to the browser, which then sends nothing at all.
+ */
+export const organizationHeader = 'x-superseo-organization';
+
+/** The tab believes that it is in another organization than the session. Nothing was done. */
+export const isAboutOrganization = ({ needs }: Refusal): boolean => needs === 'organization';
+/** "View as" lasts 30 minutes (chapter 24 section 12). The person of the platform is still signed in. */
+export const isAboutViewAs = ({ reason, next }: Refusal): boolean =>
+  reason === 'expired' && next?.screen === 'AdminSupport';
+
+/** Whose the page is. Another one of these is another page, with nothing of the first in it. */
+export const ownerOf = ({ person, org_id, view_as }: Person): string =>
+  [person.identity_id, org_id ?? '', view_as?.id ?? ''].join(' ');
+
 export type SessionState =
+  /** Nobody has said yet who is signed in and where: at the start, and while the organization changes. */
   | { readonly state: 'starting' }
   /** `why`: what the server said when it ended. Null where the person was never signed in, or left. */
   | { readonly state: 'signed_out'; readonly why: string | null }
@@ -63,6 +85,7 @@ export interface SessionOptions {
   readonly fetch: typeof fetch;
   readonly clock: Clock;
   readonly tab: TabStore;
+  readonly tabs: Tabs;
   readonly secrets: SecretStore | null;
   readonly kept: KeptStore | null;
   readonly deviceName: string;
@@ -73,8 +96,10 @@ export interface Session extends Store<SessionState> {
   start(): Promise<void>;
   /** For the client of the API. Undefined in a browser. */
   readonly bearer: (() => string | null) | undefined;
-  /** Whether a sensitive act needs no new sign-in now. */
+  /** Whether a sensitive act needs no new sign-in now, by the clock of the server. */
   isFresh(): boolean;
+  /** The person is on the way to sign in. What comes back is a new session, and says how the clocks differ. */
+  goesToSignIn(): void;
   /** The server said that the session is over. */
   ended(why: string | null): Promise<void>;
   /** Where the browser goes to sign in with Google, on the way to `next`. */
@@ -86,27 +111,49 @@ export interface Session extends Store<SessionState> {
   finishLink(token: string, next: string | null): Promise<AuthAnswer<{ open: string | null }>>;
   readInvitation(token: string): Promise<AuthAnswer<Invitation>>;
   acceptInvitation(token: string): Promise<AuthAnswer<{ open: string }>>;
+  /**
+   * From the moment that it is sent, nobody is shown as signed in until the server has said where. Throws the fault
+   * when no answer came and the session is still where it was.
+   */
   switchOrganization(orgId: string): Promise<AuthAnswer<null>>;
-  signOut(everywhere: boolean): Promise<AuthAnswer<null>>;
-  /** What has to happen while the session still holds, such as taking this device off the list for push. */
-  beforeSignOut(work: () => Promise<void>): () => void;
+  /**
+   * Which of the person's organizations holds a record that is not in this one. Null: none of them, and also when the
+   * server does not say, for then the page is what it was: a record that is not there.
+   */
+  organizationOf(recordId: string): Promise<string | null>;
+  /** `is_reached` false: a phone with no connection forgot its session, and the server has not heard of it. */
+  signOut(everywhere: boolean): Promise<AuthAnswer<{ is_reached: boolean }>>;
+  /** What this device undoes once the person has left, such as taking no push any more. */
+  onSignedOut(work: () => Promise<void>): () => void;
   /** Called when nothing that was read may be shown any more: another person, or another organization. */
-  onOtherOwner(work: () => void): () => void;
+  onOtherOwner(work: () => void | Promise<void>): () => void;
   /** The "View as" session that the admin app has open, which every call then names. */
-  readonly viewAs: { get(): string | null; set(id: string | null): void };
+  readonly viewAs: {
+    get(): string | null;
+    /** Reads the session again under it, or without one. Nothing of before is on the page meanwhile. */
+    set(id: string | null): Promise<void>;
+    /** Its 30 minutes are over, and the person is themselves again. */
+    onOver(work: (why: string | null) => void): () => void;
+  };
   /** Writes down which screen "View as" showed (chapter 24 section 12). */
   noteScreen(screen: string): Promise<void>;
 }
 
 const viewAsName = 'view_as';
 const keptName = 'session';
+/** The session that the person had when they went to sign in. */
+const fromName = 'signs_in_from';
+const aheadName = 'server_ahead';
 
 export function createSession(options: SessionOptions): Session {
-  const { server, apiOrigin, clock, tab, secrets, kept, deviceName } = options;
+  const { server, apiOrigin, clock, tab, tabs, secrets, kept, deviceName } = options;
   const store = createStore<SessionState>({ state: 'starting' });
   const leaving = new Set<() => Promise<void>>();
-  const forgetting = new Set<() => void>();
+  const forgetting = new Set<() => void | Promise<void>>();
+  const viewEnds = new Set<(why: string | null) => void>();
   let token: string | null = null;
+  /** The clock of the server less the clock of this device, as the last sign-in on this device showed it. */
+  let ahead = Number(tab.get(aheadName) ?? 0);
 
   async function ask<Data>(method: 'GET' | 'POST', path: string, body?: object): Promise<AuthAnswer<Data>> {
     const headers: Record<string, string> = { accept: 'application/json', 'x-superseo-app': '1' };
@@ -130,46 +177,85 @@ export function createSession(options: SessionOptions): Session {
     throw new ApiFault(`auth/${path}`, response.status, response.headers.get('x-request-id'));
   }
 
-  async function forget(): Promise<void> {
-    for (const work of [...forgetting]) work();
-    await kept?.clear().catch(() => {});
+  /** One after another, so that what is forgotten is never written again behind it. */
+  let writing: Promise<void> = Promise.resolve();
+  function onKept(work: (store: KeptStore) => Promise<void>): Promise<void> {
+    if (kept === null) return writing;
+    writing = writing.then(() => work(kept)).catch(() => {});
+    return writing;
   }
 
-  /** One session after another: the last word of the server wins, and not the last to arrive. */
+  async function forget(): Promise<void> {
+    await Promise.allSettled([...forgetting].map(async (work) => work()));
+    await onKept((all) => all.clear());
+  }
+
+  /** A sign-in just happened, so the two clocks are read at one moment. */
+  function measure(person: Person, isNew: boolean): void {
+    const from = tab.get(fromName);
+    if (!isNew && (from === null || from === person.session_id)) return;
+    tab.remove(fromName);
+    ahead = new Date(person.signed_in_at).getTime() - clock.now().getTime();
+    tab.set(aheadName, String(ahead));
+    // Whoever comes back from Google is new to the other tabs.
+    if (!isNew) tabs.tell();
+  }
+
+  /** One reading after another: the last word of the server wins, and not the last to arrive. */
   let reading = 0;
-  async function read(): Promise<void> {
+  async function read(isNew = false): Promise<void> {
     const mine = ++reading;
-    const before = store.get();
     let answer: AuthAnswer<Person>;
     try {
       answer = await ask<Person>('GET', 'session');
     } catch (error) {
       if (!(error instanceof ApiFault)) throw error;
-      if (mine !== reading || before.state === 'signed_in') return;
-      const last = token === null ? null : await kept?.read(keptName).catch(() => null);
-      if (last) store.set({ state: 'signed_in', person: JSON.parse(last) as Person, is_kept: true });
-      else store.set({ state: 'unreachable', fault: error });
-      return;
+      return notReached(mine, error);
     }
     if (mine !== reading) return;
-    if (answer.status === 'refused') return over(answer.refusal.next?.text ?? null, before);
+    if (answer.status === 'refused') return refused(mine, answer.refusal);
     const { data: person } = answer;
-    if (before.state === 'signed_in') {
-      const { person: old } = before;
-      const isOther = old.person.identity_id !== person.person.identity_id || old.org_id !== person.org_id;
-      if (isOther) await forget();
-    }
-    await kept?.write(keptName, JSON.stringify(person)).catch(() => {});
+    const before = store.get();
+    const old = before.state === 'signed_in' ? before.person : ((await readKept(kept, keptName)) as Person);
+    if (old !== null && ownerOf(old) !== ownerOf(person)) await forget();
+    // The page reads again by itself. What the phone kept was read under the old role.
+    else if (old !== null && old.role !== person.role) await onKept((all) => all.clear());
+    if (mine !== reading) return;
+    measure(person, isNew);
+    const written = onKept((all) => all.write(keptName, JSON.stringify(person)));
     store.set({ state: 'signed_in', person, is_kept: false });
+    await written;
   }
 
-  async function over(why: string | null, before: SessionState = store.get()): Promise<void> {
+  async function notReached(mine: number, fault: ApiFault): Promise<void> {
+    if (mine !== reading || store.get().state === 'signed_in') return;
+    const last = token === null ? null : ((await readKept(kept, keptName)) as Person | null);
+    if (mine !== reading) return;
+    if (last === null) store.set({ state: 'unreachable', fault });
+    else store.set({ state: 'signed_in', person: last, is_kept: true });
+  }
+
+  async function refused(mine: number, refusal: Refusal): Promise<void> {
+    const why = refusal.next?.text ?? null;
+    // Too many calls, or a server that is closed for now: neither says anything about the session.
+    if (refusal.reason === 'limit' || refusal.reason === 'switch')
+      return notReached(mine, new ApiFault('auth/session', refusal.reason === 'limit' ? 429 : 503, null));
+    if (!isAboutViewAs(refusal) || tab.get(viewAsName) === null) return over(why);
+    tab.remove(viewAsName);
+    store.set({ state: 'starting' });
+    await forget();
+    await read();
+    for (const work of [...viewEnds]) work(why);
+  }
+
+  async function over(why: string | null): Promise<void> {
+    const wasIn = store.get().state === 'signed_in';
     reading += 1;
     token = null;
     tab.remove(viewAsName);
     await secrets?.clear('session').catch(() => {});
     await forget();
-    store.set({ state: 'signed_out', why: before.state === 'signed_in' ? why : null });
+    store.set({ state: 'signed_out', why: wasIn ? why : null });
   }
 
   /** A phone's session comes in the answer, and goes nowhere but into the store of the system. */
@@ -177,7 +263,26 @@ export function createSession(options: SessionOptions): Session {
     await forget();
     token = session;
     await secrets?.write('session', session);
-    await read();
+    await read(true);
+  }
+
+  /** While it runs nobody can say where the session is, and what is asked of it meanwhile waits for the end. */
+  let moving: Promise<unknown> | null = null;
+  async function move<Result>(work: () => Promise<Result>): Promise<Result> {
+    await moving;
+    reading += 1;
+    store.set({ state: 'starting' });
+    const result = work();
+    const end = result.then(
+      () => {},
+      () => {},
+    );
+    moving = end;
+    try {
+      return await result;
+    } finally {
+      if (moving === end) moving = null;
+    }
   }
 
   const next = (to: string | null) => (to === null ? {} : { next: to });
@@ -188,8 +293,23 @@ export function createSession(options: SessionOptions): Session {
     bearer: secrets === null ? undefined : () => token,
 
     async start() {
+      if (moving !== null) return void (await moving);
       if (secrets !== null) {
-        token = await secrets.read('session').catch(() => null);
+        const since = reading;
+        let held: string | null;
+        try {
+          held = await secrets.read('session');
+        } catch (error) {
+          // A store that does not open, as while the phone is locked, does not say that there is no session.
+          if (token === null) {
+            if (since === reading)
+              store.set({ state: 'unreachable', fault: new ApiFault('auth/session', null, null, error) });
+            return;
+          }
+          held = token;
+        }
+        if (since !== reading) return;
+        token = held;
         if (token === null) return over(null);
       }
       await read();
@@ -197,7 +317,13 @@ export function createSession(options: SessionOptions): Session {
 
     isFresh() {
       const now = store.get();
-      return now.state === 'signed_in' && new Date(now.person.fresh_until).getTime() > clock.now().getTime();
+      if (now.state !== 'signed_in') return false;
+      return new Date(now.person.fresh_until).getTime() > clock.now().getTime() + ahead;
+    },
+
+    goesToSignIn() {
+      const now = store.get();
+      tab.set(fromName, now.state === 'signed_in' ? now.person.session_id : 'none');
     },
 
     ended: (why) => over(why),
@@ -244,7 +370,8 @@ export function createSession(options: SessionOptions): Session {
       if (answer.status === 'refused') return answer;
       await secrets?.clear('link_key');
       if (answer.data.session !== undefined) await opened(answer.data.session);
-      else await read();
+      else await read(true);
+      tabs.tell();
       return { status: 'ok', data: { open: answer.data.open ?? null } };
     },
 
@@ -256,25 +383,57 @@ export function createSession(options: SessionOptions): Session {
       return answer.status === 'ok' ? { status: 'ok', data: { open: answer.data.open } } : answer;
     },
 
-    async switchOrganization(orgId) {
-      const answer = await ask('POST', 'organization', { org_id: orgId });
-      if (answer.status === 'refused') return answer;
-      await forget();
-      await read();
-      return { status: 'ok', data: null };
+    switchOrganization(orgId) {
+      const before = store.get();
+      return move<AuthAnswer<null>>(async () => {
+        let lost: unknown = null;
+        try {
+          const answer = await ask('POST', 'organization', { org_id: orgId });
+          if (answer.status === 'refused') {
+            store.set(before);
+            return answer;
+          }
+        } catch (error) {
+          // It may have been done all the same, and the session says so.
+          lost = error;
+        }
+        await forget();
+        tabs.tell();
+        await read();
+        const now = store.get();
+        if (lost !== null && !(now.state === 'signed_in' && now.person.org_id === orgId)) throw lost;
+        return { status: 'ok', data: null };
+      });
+    },
+
+    async organizationOf(recordId) {
+      const answer = await ask<{ org_id: string | null }>('POST', 'organization/of', { id: recordId }).catch(
+        () => null,
+      );
+      const now = store.get();
+      if (answer?.status !== 'ok' || now.state !== 'signed_in') return null;
+      const { org_id: found } = answer.data;
+      return now.person.organizations.some(({ org_id }) => org_id === found) ? found : null;
     },
 
     async signOut(everywhere) {
-      // Each may fail on its own. The person leaves all the same.
+      let isReached = true;
+      try {
+        const answer = await ask('POST', 'sign-out', { everywhere });
+        if (answer.status === 'refused') return answer;
+      } catch (error) {
+        // The cookie of a browser goes with the answer alone. A phone holds its session itself, and drops it.
+        if (secrets === null || !(error instanceof ApiFault)) throw error;
+        isReached = false;
+      }
+      // Each may fail on its own. The person has left all the same.
       await Promise.allSettled([...leaving].map((work) => work()));
-      const answer = await ask('POST', 'sign-out', { everywhere });
-      if (answer.status === 'refused') return answer;
       await over(null);
-      store.set({ state: 'signed_out', why: null });
-      return { status: 'ok', data: null };
+      tabs.tell();
+      return { status: 'ok', data: { is_reached: isReached } };
     },
 
-    beforeSignOut(work) {
+    onSignedOut(work) {
       leaving.add(work);
       return () => leaving.delete(work);
     },
@@ -288,9 +447,16 @@ export function createSession(options: SessionOptions): Session {
       get: () => tab.get(viewAsName),
       set(id) {
         if (server !== 'admin') throw new Error('"View as" belongs to the admin app');
-        if (id === null) tab.remove(viewAsName);
-        else tab.set(viewAsName, id);
-        for (const work of [...forgetting]) work();
+        return move(async () => {
+          if (id === null) tab.remove(viewAsName);
+          else tab.set(viewAsName, id);
+          await forget();
+          await read();
+        });
+      },
+      onOver(work) {
+        viewEnds.add(work);
+        return () => viewEnds.delete(work);
       },
     },
 

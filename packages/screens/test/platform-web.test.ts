@@ -6,7 +6,7 @@ import { files } from '../src/platform/web/files.ts';
 import { life } from '../src/platform/web/life.ts';
 import { outside } from '../src/platform/web/outside.ts';
 import { push } from '../src/platform/web/push.ts';
-import { keptStore, secretStore, tabStore } from '../src/platform/web/storage.ts';
+import { keptStore, secretStore, tabStore, tabs } from '../src/platform/web/storage.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -36,6 +36,26 @@ describe('storage', () => {
     tabStore.remove('one');
     expect(tabStore.get('one')).toBeNull();
     expect([keptStore, secretStore]).toEqual([null, null]);
+  });
+  it('tells the other tabs of the browser that the session changed, and hears of it from them', async () => {
+    const other = new BroadcastChannel('superseo.session');
+    try {
+      const heard = new Promise((resolve) => {
+        other.onmessage = resolve;
+      });
+      tabs.tell();
+      await heard;
+      const told = new Promise<void>((resolve) => {
+        const stop = tabs.onTold(() => {
+          stop();
+          resolve();
+        });
+      });
+      other.postMessage('changed');
+      await told;
+    } finally {
+      other.close();
+    }
   });
   it('does without where the browser refuses it', () => {
     vi.stubGlobal('sessionStorage', {

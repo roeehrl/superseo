@@ -4,6 +4,7 @@ import type contracts from '@superseo/api-contract/ops/main/draft';
 import { type JsonObject, json } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { readPlace } from '../release/place.ts';
+import { checkLeftAlone } from '../sources/pull-requests.ts';
 import { assertAccount, assertCampaign, isPromotional } from './create.ts';
 import { type DraftView, findDraft, type VersionRow } from './drafts.ts';
 import { assertWorkedOn, type Target, targetOf } from './save-target.ts';
@@ -241,6 +242,7 @@ export async function saveDraft(ctx: WriteContext, input: SaveInput): Promise<st
   if (link_id != null) await linkOf(ctx, link_id, product_id);
   if (input.asset_ids !== undefined) await assertAssets(ctx, input.asset_ids, product_id);
   await assertPageSets(ctx, input, product_id);
+  await checkLeftAlone(ctx, product_id, input.change_set ?? []);
   const personId = target?.lead_person_id ?? draft?.lead_person_id ?? null;
   const facts_used =
     input.facts_used === undefined

@@ -13,7 +13,13 @@
  * https://docs.joinmastodon.org/methods/apps/
  */
 import { z } from 'zod';
-import type { ConnectorContext, ConsentConnect, Credential } from '../../core/adapter.ts';
+import {
+  type ConnectorContext,
+  type ConsentConnect,
+  type Credential,
+  oauthClientParts,
+  type PlatformApp,
+} from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind } from '../../core/errors.ts';
 import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { createOAuth, readOAuthError } from '../../core/oauth.ts';
@@ -144,8 +150,8 @@ export function authorize({ credential }: ConnectorContext, { headers }: Outgoin
   headers.set('authorization', bearer(credential));
 }
 
-/** A token that is gone already is answered the same way. */
-export async function revoke(context: ConnectorContext): Promise<void> {
+/** True: the token is ended. One that is gone already is answered the same way. */
+export async function revoke(context: ConnectorContext): Promise<boolean> {
   const { access_token } = tokenSchema.parse(context.credential);
   await context.http.send({
     method: 'POST',
@@ -155,4 +161,42 @@ export async function revoke(context: ConnectorContext): Promise<void> {
     repeat: 'safe',
     answer: 'nothing',
   });
+  return true;
 }
+
+const longestMs = 24 * 3_600_000;
+
+/**
+ * The app that was registered at this server. A token of the app itself, which its secret gives, is made once a
+ * day, because a server keeps each one, and asking whose it is shows each time that the app is still there.
+ */
+export const mastodonApp: PlatformApp = {
+  key: provider,
+  hosts: (host) => [host],
+  credential: { text: null, parts: oauthClientParts },
+  readError,
+  async check(context) {
+    const token = await context.mint('app', async () => {
+      const { body } = await context.http.send({
+        method: 'POST',
+        url: at(context, '/oauth/token'),
+        form: { ...appSchema.parse(context.app), grant_type: 'client_credentials', scope: readScope },
+        authorize: false,
+        repeat: 'safe',
+        answer: tokenSchema,
+      });
+      return {
+        value: body.access_token,
+        expires_at: new Date(context.clock.now().getTime() + longestMs),
+      };
+    });
+    await context.http.send({
+      url: at(context, '/api/v1/apps/verify_credentials'),
+      headers: { authorization: `Bearer ${token}` },
+      authorize: false,
+      answer: z.object({ name: z.string() }),
+    });
+    // Each server counts an account, so the busiest of them is what the host shows.
+    return { quotas: [] };
+  },
+};

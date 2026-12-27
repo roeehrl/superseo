@@ -1,4 +1,5 @@
 /** What is read for a store, a site and mail, the demo-data check, and a whole sequence. */
+import { createHash } from 'node:crypto';
 import { json } from '@superseo/db';
 import { fixedId } from '@superseo/testing';
 import { people } from '@superseo/testing/world';
@@ -314,6 +315,22 @@ describe('mail', () => {
     expect(first.messages.map(({ results }) => flagsOf(results))).toEqual([[]]);
     expect(first).toMatchObject({ refused: [], passes: true, lines: { state: 'pass' } });
 
+    // The platform's own way out beside a link of the text is no second link.
+    const link = `https://out.example/u/${'t'.repeat(32)}`;
+    const both = await enrol('Lab three', 'See https://codonic.dev/pad for more.', `\n\n${optOut} ${link}`);
+    const flagsOfBoth = async () => {
+      const { messages } = await check();
+      return flagsOf(messages.find(({ message_id }) => message_id === both.id)?.results ?? []);
+    };
+    expect(await flagsOfBoth()).toContain('mail_not_plain_one_link');
+    await build.row('opt_out_tokens', {
+      org_id,
+      token_hash: createHash('sha256').update('t'.repeat(32)).digest(),
+      address: 'maya@lab-three.example',
+      mailbox_id: box.id,
+    });
+    expect(await flagsOfBoth()).not.toContain('mail_not_plain_one_link');
+
     const bad = await enrol('Lab two', 'Your group meets on Mondays.', '');
     const second = await check();
     expect(second.passes).toBe(false);
@@ -607,6 +624,27 @@ describe('the demo-data check of an asset', () => {
     });
     await world.run(held.version_id);
     expect(await world.results(held.version_id)).toMatchObject({ mechanical: 'pass' });
+  });
+
+  test('writes nothing of a picture that another took the place of meanwhile', async () => {
+    const { id } = await asset();
+    see(['Dana Reyes']);
+    let opened = 0;
+    const open: typeof world.open = async (work) => {
+      const result = await world.open(work);
+      opened += 1;
+      if (opened === 1)
+        await world.db.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+          trx
+            .updateTable('assets')
+            .set({ video_url: 'https://video.example/b' })
+            .where('id', '=', id)
+            .execute(),
+        );
+      return result;
+    };
+    expect(await world.framed.runAssetCheck(open, { asset_id: id })).toBeNull();
+    expect(await resultOf(id)).toMatchObject({ result: 'pending', demo_check_result: null });
   });
 
   test('that nobody could read stays unchecked and is tried again', async () => {

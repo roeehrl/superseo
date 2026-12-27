@@ -13,6 +13,8 @@
  *   await markSent(desk, approval_id);
  */
 import type { ReleasePayload } from '@superseo/api-contract/ports';
+import { stopsOf } from '../placements/stopped.ts';
+import { accountWaits } from '../tasks_drafts/hold-reasons.ts';
 import { giverGone } from './approvers.ts';
 import { flagged, type HeldCheck, readChecks, stopping, whyStopped } from './checks.ts';
 import { type Desk, follow } from './desk.ts';
@@ -22,7 +24,7 @@ import { pauseOn } from './pauses.ts';
 import { holdsMessage, loadOf, payloadHash, recipientsOf, storedAs, timesOf, useBy } from './payload.ts';
 import { readPlace } from './place.ts';
 import { type ApprovalRow, aboutRow, cancelRow, draftOf, recordsReturn } from './rows.ts';
-import { type Caps, capSlot, paceSlot, releasedUnder, zoneOf } from './slots.ts';
+import { type Caps, capSlot, paceSlot, promotes, releasedUnder, zoneOf } from './slots.ts';
 import { endItself, lockStanding, pauseItself, stopUnsent } from './standing-stop.ts';
 
 export type Leave =
@@ -39,22 +41,36 @@ const never = (reason: string): Leave => ({ outcome: 'never', reason });
 const held = (reason: string): Leave => ({ outcome: 'held', reason });
 
 type Kind = 'approval_hash_mismatch' | 'standing_release_invalid';
-async function alarm(desk: Desk, kind: Kind, approvalId: string): Promise<void> {
+async function alarm(
+  desk: Desk,
+  kind: Kind,
+  id: string,
+  record_kind: 'approval' | 'standing_approval' = 'approval',
+): Promise<void> {
   await desk.trx
     .insertInto('security_events')
-    .values({ org_id: desk.orgId, at: desk.now, kind, record_kind: 'approval', record_id: approvalId })
+    .values({ org_id: desk.orgId, at: desk.now, kind, record_kind, record_id: id })
     .execute();
 }
 
 /**
- * For the pipeline, after the yes or the run was refused because the stored payload has another hash. An
+ * For the pipeline, after the yes or the run was refused because a hash did not match. Where the stored payload
+ * has another one, the row can never run. An
  * approved row is void. A request that still waits is closed, so that the same can be asked for again.
  */
 export async function closeChanged(desk: Desk, approvalId: string): Promise<void> {
   const row = await find(desk, approvalId);
-  if (row === undefined) return;
+  if (row === undefined) {
+    // A standing approval whose fingerprint was not the one that the page showed when it was given.
+    await alarm(desk, 'approval_hash_mismatch', approvalId, 'standing_approval');
+    return;
+  }
   const stored = { operation: row.operation, payload: row.payload, payload_hash: row.payload_hash };
-  if (storedAs(stored) !== null) return;
+  if (storedAs(stored) !== null) {
+    // The row is whole: it was the page of the yes that showed something else.
+    await alarm(desk, 'approval_hash_mismatch', row.id);
+    return;
+  }
   if (row.state === 'approved') {
     await voidIt(desk, row, payloadHash(row.payload as ReleasePayload));
     return;
@@ -224,6 +240,7 @@ async function rowHolds(desk: Desk, row: ApprovalRow): Promise<Leave | null> {
       .executeTakeFirst();
     if (account === undefined || account.removed_at !== null) return never('Its account was removed');
     if (account.paused_at !== null) return held('Its account is paused');
+    if ((await stopsOf(desk.trx, desk.orgId, [row.account_id])).size > 0) return held(accountWaits.warned);
   }
   if (row.mailbox_id !== null) {
     const mailbox = await desk.trx
@@ -270,6 +287,9 @@ export async function mayLeave(
       await cancelRow(desk, row, { reason });
       return { outcome: 'skip', reason };
     }
+  }
+  if (facts.account?.standing === 'restricted' && (await promotes(desk.trx, desk.orgId, facts))) {
+    return held('The network restricted its account, which posts nothing that promotes');
   }
   const full = await capsHold(desk, row);
   if (full !== null) return full;

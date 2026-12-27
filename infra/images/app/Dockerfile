@@ -1,0 +1,45 @@
+# syntax=docker/dockerfile:1
+# superseo/app (25 sections 2 and 6): the API, the admin API, the worker and the commands that run once. One image,
+# and the word after it says what runs: api, admin, worker, migrate, backup or ops.
+#
+#   bash scripts/build-images.sh app
+ARG NODE_IMAGE=node:22-trixie-slim@sha256:45721e27b64d8e502e2f73c1662ecc4ec1e21da6c750402cbff7b508b4e42298
+# The database of infra/compose.yml: the programs that make and read a backup are those of the server itself.
+ARG POSTGRES_IMAGE=pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
+
+FROM ${POSTGRES_IMAGE} AS postgres
+
+# No program loads a package with a binary of its own, so what the machine that builds installs runs on any other.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS source
+# A builder behind a proxy with its own certificate names it: --secret id=ca,src=<file>. No layer keeps it.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca \
+  if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
+  npm install --global --no-fund --no-audit pnpm@10.28.0
+WORKDIR /app
+COPY . .
+# Node runs the source itself, so nothing is compiled here.
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca --mount=type=cache,id=superseo-pnpm,target=/pnpm \
+  if [ -f /run/secrets/ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
+  rm -rf apps services/broker scripts CLAUDE.md README.md biome.json turbo.json vitest.config.ts \
+  && pnpm install --prod --frozen-lockfile --store-dir /pnpm \
+    --filter '@superseo/api...' --filter '@superseo/worker...' --filter '@superseo/db...' \
+  && chmod -R u=rwX,go=rX /app
+
+FROM ${NODE_IMAGE}
+# ffmpeg and ffprobe read the demo videos that a check looks at. The libraries after them are those of pg_dump.
+RUN apt-get update \
+  && apt-get install --yes --no-install-recommends ca-certificates ffmpeg libpq5 liblz4-1 libzstd1 \
+  && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /opt/yarn-*
+COPY --from=postgres /usr/lib/postgresql/16/bin/pg_dump /usr/lib/postgresql/16/bin/pg_restore \
+  /usr/local/bin/
+RUN groupadd --gid 10001 superseo && useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp superseo \
+  && ffprobe -version >/dev/null && pg_dump --version && pg_restore --version
+COPY --from=source /app /app
+WORKDIR /app
+ARG RELEASE=development
+ENV NODE_ENV=production RELEASE=${RELEASE}
+LABEL org.opencontainers.image.revision=${RELEASE}
+USER 10001:10001
+ENTRYPOINT ["/app/infra/images/app/entry.sh"]
+CMD ["help"]

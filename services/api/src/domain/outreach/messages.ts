@@ -13,15 +13,12 @@ interface OptOut {
   readonly token_id: string;
 }
 
-/** The part of the connectors port that knows this server's own address, as `returnAddress` does. */
-export interface OptOutHost {
-  /** The host where `/u/:token` answers, for a mailbox whose own domain has no such record yet. */
-  readonly opt_out_host: string;
-}
-
-/** The host of the opt-out link: the mailbox's own, or else the platform's. Chapter 14 section 7. */
-export const optOutHostOf = (ctx: ReadContext, own: string | null): string | null =>
-  own ?? (ctx.connectors as Partial<OptOutHost>).opt_out_host ?? null;
+/**
+ * The host of the opt-out link: the mailbox's own, or the platform's while the domain of the mailbox has no such
+ * record. Chapter 14 section 7.
+ */
+export const optOutHostOf = (ctx: ReadContext, own: string | null): string =>
+  own ?? ctx.connectors.opt_out_host;
 
 /**
  * The opt-out link of an address: `https://<host>/u/<token>`. Only the hash of the token is kept beside the

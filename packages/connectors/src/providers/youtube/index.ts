@@ -3,6 +3,8 @@
  * channel by the API. Chapter 04 section 4, chapter 13 sections 4 and 5.
  */
 import { type CheckResult, type ConnectorContext, defineConnector } from '../../core/adapter.ts';
+import type { SentRequest } from '../../core/http.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import { authorize, connect, hosts, provider, readChannel, readError, renew, scope } from './client.ts';
 import { reads } from './reads.ts';
 import { writes } from './writes.ts';
@@ -35,9 +37,27 @@ async function check(context: ConnectorContext): Promise<CheckResult> {
   };
 }
 
+type Weigh = (request: SentRequest) => number;
+/** https://developers.google.com/youtube/v3/determine_quota_cost */
+const searchesOf: Weigh = ({ url }) => (url.pathname.endsWith('/v3/search') ? 1 : 0);
+/** The file itself goes to an address that the first request gives, and costs nothing more. */
+const uploadsOf: Weigh = ({ method, url }) =>
+  method === 'POST' && url.pathname.startsWith('/upload/') && !url.searchParams.has('upload_id') ? 1 : 0;
+const unitsOf: Weigh = (request) => {
+  const { method, url } = request;
+  if (searchesOf(request) > 0 || url.pathname.startsWith('/upload/')) return 0;
+  return method === 'GET' ? 1 : 50;
+};
+
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [
+    googleDay('YouTube', { limit: 10_000, unit: 'units today', weigh: unitsOf }),
+    googleDay('YouTube, searches', { limit: 100, unit: 'searches today', weigh: searchesOf }),
+    googleDay('YouTube, uploads', { limit: 100, unit: 'uploads today', weigh: uploadsOf }),
+  ],
   hosts,
   capabilities: ['posts.search', 'posts.read', 'posts.write', 'replies.write'],
   /**

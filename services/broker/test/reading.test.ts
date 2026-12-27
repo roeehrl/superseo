@@ -58,6 +58,15 @@ beforeAll(async () => {
         return '<h1>Private</h1><img src="http://inside.example/secret.png"><img src="https://cdn.example/ok.png">';
       if (path === '/captcha')
         return '<h1>One more step</h1><iframe src="https://challenges.cloudflare.com/x" width="300" height="80"></iframe>';
+      if (path === '/boxed')
+        return `<h1>An answer</h1><p>${'Words of a long answer. '.repeat(120)}</p><form><label>Your reply <textarea name="r"></textarea></label><iframe src="https://www.google.com/recaptcha/api2/anchor?k=x&size=normal" width="304" height="78"></iframe><button>Reply</button></form>`;
+      if (path === '/contact')
+        return '<h1>Write to us</h1><form><label>Name <input name="n"></label><label>Message <textarea name="m"></textarea></label><iframe src="https://newassets.hcaptcha.com/captcha/v1/x/static/hcaptcha.html#frame=checkbox&size=normal" width="303" height="78"></iframe><button>Send</button></form>';
+      if (path === '/puzzle')
+        return '<h1>Write to us</h1><form><label>Name <input name="n"></label></form><iframe src="https://www.google.com/recaptcha/api2/bframe?k=x" width="400" height="580"></iframe>';
+      if (path === '/asks-consent')
+        return `<title>Shop</title><main><p>Seeds and pots.</p></main><div id="c" role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff"><h2>We value your privacy</h2><p>This site uses cookies.</p><button onclick="fetch('/chose?all')">Accept all</button><button onclick="fetch('/chose?needed').then(()=>c.remove())">Only what is needed</button></div>`;
+      if (path === '/chose' || path === '/logout') return 'ok';
       if (path === '/consent')
         return '<title>Shop</title><div role="dialog" aria-modal="true" style="position:fixed;inset:0;background:#fff"><h2>We value your privacy</h2><p>This site uses cookies.</p><button>Accept all</button></div>';
       return null;
@@ -269,11 +278,59 @@ describe('what stands in the way', () => {
     expect(world.platform.of('hand_off')).toEqual([]);
   });
 
+  it('answers a consent with the one control that the rule names, and presses no other', async () => {
+    const step = { kind: 'open', address: 'https://forum.example/asks-consent' } as const;
+    // A name that does not stand there presses nothing.
+    expect(await world.read(step, { consent_controls: ['Refuse'] })).toMatchObject({ wall: 'consent' });
+    expect(site.asked.filter(({ path }) => path.startsWith('/chose'))).toEqual([]);
+    const page = await world.read(step, { consent_controls: ['Refuse', 'Only what is needed'] });
+    expect(page.wall).toBeNull();
+    expect(page.tree).toContain('Seeds and pots.');
+    expect(site.asked.filter(({ path }) => path.startsWith('/chose')).map(({ path }) => path)).toEqual([
+      '/chose?needed',
+    ]);
+    expect(world.platform.log().filter(({ what, by }) => what === 'press' && by === 'broker')).toMatchObject([
+      { by: 'broker', element: 'Only what is needed' },
+    ]);
+  });
+
+  it('opens no address that the rule of the place closes, however it is written', async () => {
+    const closed = { closed_addresses: ['/logout*', '/*?do=delete*'] };
+    for (const path of ['/logout', '/%6Cogout?next=/', '//LOGOUT', '/thread/7?do=delete&id=1']) {
+      const step = { kind: 'open', address: `https://forum.example${path}` } as const;
+      await expect(world.read(step, closed), path).rejects.toMatchObject({ fault: { code: 'blocked' } });
+    }
+    expect(site.asked.filter(({ path }) => /logout|delete/i.test(path))).toEqual([]);
+    const other = { kind: 'open', address: 'https://forum.example/chose' } as const;
+    expect((await world.read(other, closed)).tree).toContain('ok');
+  });
+
+  it('reads a page whose form has a box for people in it, and holds nobody for it', async () => {
+    const before = world.platform.of('hand_off').length;
+    for (const [path, words] of [
+      ['/boxed', 'Words of a long answer.'],
+      ['/contact', 'Message'],
+    ]) {
+      const page = await world.read({ kind: 'open', address: `https://forum.example${path}` });
+      expect(page.wall, path).toBeNull();
+      expect(page.tree).toContain(words);
+    }
+    expect(world.platform.of('hand_off')).toHaveLength(before);
+    // The puzzle over the page is another matter.
+    expect((await world.read({ kind: 'open', address: 'https://forum.example/puzzle' })).wall).toBe(
+      'captcha',
+    );
+    await until(() => world.platform.of('hand_off').length === before + 1);
+    await world.session.changeHands('person');
+    await world.session.changeHands('agent');
+  });
+
   it('asks a person for a captcha, and nobody types until it is handed back', async () => {
+    const before = world.platform.of('hand_off').length;
     const page = await world.read({ kind: 'open', address: 'https://forum.example/captcha' });
     expect(page.wall).toBe('captcha');
-    await until(() => world.platform.of('hand_off').length === 1);
-    expect(world.platform.of('hand_off')[0]).toMatchObject({
+    await until(() => world.platform.of('hand_off').length === before + 1);
+    expect(world.platform.of('hand_off').at(-1)).toMatchObject({
       reason: 'captcha',
       origin: 'https://forum.example',
     });

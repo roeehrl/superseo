@@ -512,7 +512,10 @@ export default mainContracts('run', {
     input: z.strictObject({
       run_id: idSchema,
       seq: aStep,
-      /** For a tool call: the input it gets instead. */
+      /**
+       * For a tool call: the input it gets instead. For a hand-off too, where the brief, what it becomes and its
+       * budget can differ: the subagent then runs as a replay.
+       */
       input: z.record(z.string(), z.unknown()).optional(),
       /** For a model call: what is added to what it is told. */
       note: aNote.optional(),

@@ -538,7 +538,7 @@ language sql stable security definer set search_path = pg_catalog, public, app, 
   select t.org_id, t.id, t.address, t.mailbox_id, t.used_at, t.undone_at
   from public.opt_out_tokens t where t.token_hash = hash
 $$;
-select app.expose('app.opt_out_by_token(bytea)', 'superseo_system');
+select app.expose('app.opt_out_by_token(bytea)', 'superseo_api', 'superseo_system');
 
 -- ---------------------------------------------------------------------------------------------------
 -- sequence_messages: the exact text of one step for one person. 14 sections 3.1 and 6, 21 section 12.

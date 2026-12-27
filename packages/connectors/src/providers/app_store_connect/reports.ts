@@ -22,6 +22,7 @@ import {
   day,
   flag,
   isRefusedAddress,
+  ofApp,
   recordId,
   ref,
   resource,
@@ -241,7 +242,7 @@ function adder<Facts extends object, Count extends string>(names: readonly Count
 
 const report = read({
   capability: 'reports.read',
-  args: z.strictObject({ report: z.enum(reportKinds), file_id: recordId }),
+  args: z.strictObject({ ...ofApp(), report: z.enum(reportKinds), file_id: recordId }),
   async run(context, { report: kind, file_id }) {
     const api = apiOf(context, 'read');
     // A file comes in parts, and the numbers of a day are spread over them: all or none.

@@ -1,5 +1,8 @@
 /** The live counts of the side menu: records in the state that the item is about. Chapter 18a section 2.1. */
+import { useEffect } from 'react';
+import { useEngine } from '../define/engine.ts';
 import type { DataOf } from '../define/types.ts';
+import { dayAndTimeOf, momentOf } from '../palette/schema.ts';
 import { type Count, countOf, mostCounted, useAdminRead, useMainRead } from './reads.ts';
 
 export type CountKey = 'approvals' | 'inbox' | 'opportunities' | 'insights' | 'abuse' | 'knowledge';
@@ -13,6 +16,30 @@ export interface MenuCounts {
 interface Week {
   readonly is_due?: boolean;
   readonly closed?: unknown;
+}
+
+const oneDay = 86_400_000;
+
+/** Reads an answer again when a day begins where the person is: it depends on the day, and no event tells of that. */
+function useNextDay(zone: string | null, operation: string): void {
+  const { cache, clock } = useEngine();
+  useEffect(() => {
+    if (zone === null) return;
+    const life = new AbortController();
+    void (async () => {
+      while (!life.signal.aborted) {
+        const now = clock.now();
+        const { day } = dayAndTimeOf(now.toISOString(), zone);
+        const next = new Date(Date.parse(day) + oneDay).toISOString().slice(0, 10);
+        const begins = momentOf(next, '00:00', zone);
+        if (begins === undefined) return;
+        // A second later, so that the server is in the new day too.
+        await clock.wait(Date.parse(begins) - now.getTime() + 1000, life.signal);
+        cache.refresh([operation]);
+      }
+    })().catch(() => {});
+    return () => life.abort();
+  }, [cache, clock, zone, operation]);
 }
 
 export function useMainCounts(): MenuCounts {
@@ -32,6 +59,7 @@ export function useMainCounts(): MenuCounts {
     useMainRead('insight.list', { limit, states: ['new'] }, { events: ['insight.*'] }),
   );
   const week = useMainRead('weekly.get', {}, { events: [] });
+  useNextDay(week.state === 'ready' ? week.data.time_zone : null, 'weekly.get');
   const review = week.state === 'ready' ? (week.data as Week) : null;
   return {
     counts: {

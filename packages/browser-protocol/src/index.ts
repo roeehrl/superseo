@@ -6,6 +6,8 @@ export * from './link.ts';
 export * from './live.ts';
 export * from './pass-keys.ts';
 export * from './peer.ts';
+export * from './rules.ts';
 export * from './shared.ts';
 export * from './to-api.ts';
 export * from './to-broker.ts';
+export * from './vault-value.ts';

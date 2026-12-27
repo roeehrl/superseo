@@ -58,6 +58,8 @@ export function createTabs(options: TabsOptions) {
   const now = () => pace.now().getTime();
   let front: Tab | null = null;
   let isAsked = false;
+  /** Set while a released press is under way: the first question that the page asks of it, and no other. */
+  let expected: { readonly tab: Tab; text: string | null } | null = null;
 
   /** What nobody waits for. A page that went away meanwhile is no fault. */
   const aside = <Name extends CommandName>(method: Name, params: ParamsOf<Name>, session: string | null) =>
@@ -248,8 +250,12 @@ export function createTabs(options: TabsOptions) {
         tab.stirredAt = now();
         break;
       case 'Page.javascriptDialogOpening': {
-        // Nobody sees it, and nobody was asked: a question of the page is answered with no.
-        const accept = event.params.type === 'alert' || event.params.type === 'beforeunload';
+        // Nobody sees it, and nobody was asked: a question of the page is answered with no. The one that a released
+        // press brings up, "Send it?", is a part of that press, and was released with it.
+        const { type, message } = event.params;
+        const isOfPress = type === 'confirm' && expected?.tab === tab && expected.text === null;
+        if (isOfPress && expected !== null) expected.text = message;
+        const accept = isOfPress || type === 'alert' || type === 'beforeunload';
         void aside('Page.handleJavaScriptDialog', { accept }, sessionId);
         break;
       }
@@ -288,6 +294,21 @@ export function createTabs(options: TabsOptions) {
     },
     get count(): number {
       return Math.max(1, tabs.length);
+    },
+    /**
+     * Does `press`, a released one, and says yes to the question that it brings up on this page. The answer is the
+     * text of that question, or null. Every other question gets its no.
+     */
+    async confirming(press: () => Promise<void>): Promise<string | null> {
+      if (front === null) throw new BrowserGoneError();
+      const mine = { tab: front, text: null as string | null };
+      expected = mine;
+      try {
+        await press();
+        return mine.text;
+      } finally {
+        if (expected === mine) expected = null;
+      }
     },
     /** The tab with this number, from 1. */
     change(number: number): boolean {

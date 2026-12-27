@@ -2,7 +2,7 @@
  * A single note to one person: chapter 14 section 6.6. It is a draft like any other, sent from a mailbox to one
  * person of a lead, once a person said yes to exactly this text or a standing approval covers it.
  */
-import { type MainData, refuse, type Wire } from '@superseo/api-contract/ops';
+import { type MainData, type MainInput, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { notePayloadSchema } from '@superseo/api-contract/ops/main/outreach';
 import type { ActsOn, ApprovedItem, ReleaseItem } from '@superseo/api-contract/ports';
 import type { z } from 'zod';
@@ -107,9 +107,6 @@ async function withOptOut(
   { payload, mailbox }: Pick<Awaited<ReturnType<typeof readNote>>, 'payload' | 'mailbox'>,
 ): Promise<string> {
   const host = optOutHostOf(ctx, mailbox.opt_out_host);
-  if (host === null) {
-    throw refuse.guardrail('rulebook', 'There is no address for its opt-out link, so it cannot be sent.');
-  }
   const before = await ctx.trx
     .selectFrom('approvals')
     .select('payload')
@@ -129,9 +126,11 @@ async function withOptOut(
 
 export async function askNote(
   ctx: WriteContext,
-  input: { readonly draft_version_id: string; readonly note?: string | undefined },
+  input: MainInput<'outreach.note_send'>,
 ): Promise<ReleaseItem<NotePayload>> {
   const note = await readNote(ctx, input.draft_version_id, true);
+  if (input.draft_id !== undefined && input.draft_id !== note.draft.id)
+    throw refuse.invalid('draft_version_id', 'It is a version of another draft.');
   const { draft, person, mailbox } = note;
   const payload = { ...note.payload, body: await withOptOut(ctx, note) };
   await checkMailboxAgain(ctx, mailbox);
@@ -149,6 +148,7 @@ export async function askNote(
     route: 'api',
     sends_total: 1,
     note: input.note ?? null,
+    ...(input.waits_because === undefined ? {} : { waits_because: input.waits_because }),
   };
 }
 

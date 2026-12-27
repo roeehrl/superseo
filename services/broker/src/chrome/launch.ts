@@ -8,6 +8,7 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:net';
 import { dirname, join } from 'node:path';
 import type { Readable, Writable } from 'node:stream';
 import type { Clock } from '@superseo/api-contract/primitives';
@@ -130,25 +131,60 @@ const flags: readonly string[] = [
   '--disable-features=Translate,MediaRouter,OptimizationHints,InterestFeedContentSuggestions,GlobalMediaControls',
 ];
 
-/** Its own X server, with no socket that another jail could reach. Answers the number of the display. */
-async function openDisplay(program: string): Promise<{ number: string; process: ChildProcess }> {
+/** So many displays are tried. Other programs of the machine may have some. */
+const displaysMost = 64;
+
+/**
+ * Holds a number for this process, and for no other one of the machine. The X server makes no lock where it is asked
+ * to say when it is up, so two that start together take the same number, and one browser would end with the display
+ * of the other. A name in the abstract namespace is given once, and is free when its process is gone.
+ */
+async function claimNumber(number: number): Promise<Server | null> {
+  const claim = createServer().unref();
+  return new Promise((resolve, reject) => {
+    claim.once('error', (error: NodeJS.ErrnoException) => {
+      if (error.code === 'EADDRINUSE') resolve(null);
+      else reject(error);
+    });
+    claim.listen(`\0superseo-display-${number}`, () => resolve(claim));
+  });
+}
+
+/** Starts one there, and answers when it is up. Null: the number is that of another program's display. */
+async function startDisplay(program: string, number: number): Promise<ChildProcess | null> {
   const size = `${windowSize.width}x${windowSize.height}x24`;
-  const process = spawn(
-    program,
-    ['-displayfd', '3', '-screen', '0', size, '-nolisten', 'tcp', '-nolisten', 'local', '-noreset'],
-    { stdio: ['ignore', 'ignore', 'ignore', 'pipe'] },
-  );
+  const local = ['-nolisten', 'tcp', '-nolisten', 'local', '-noreset'];
+  const process = spawn(program, [`:${number}`, '-displayfd', '3', '-screen', '0', size, ...local], {
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
+  });
   const said = process.stdio[3] as Readable;
-  const number = await new Promise<string>((resolve, reject) => {
-    let text = '';
+  return new Promise((resolve, reject) => {
     said.on('data', (piece) => {
-      text += String(piece);
-      if (text.includes('\n')) resolve(text.trim());
+      if (String(piece).includes('\n')) resolve(process);
     });
     process.once('error', () => reject(new Error('The display server could not be started')));
-    process.once('exit', () => reject(new Error('The display server ended')));
+    process.once('exit', () => resolve(null));
   });
-  return { number, process };
+}
+
+/** Its own X server, with no socket that another jail could reach. Answers the number of the display. */
+export async function openDisplay(program: string): Promise<{ number: string; process: ChildProcess }> {
+  for (let number = 0; number < displaysMost; number += 1) {
+    const claim = await claimNumber(number);
+    if (claim === null) continue;
+    try {
+      const process = await startDisplay(program, number);
+      if (process !== null) {
+        process.once('exit', () => claim.close());
+        return { number: String(number), process };
+      }
+    } catch (error) {
+      claim.close();
+      throw error;
+    }
+    claim.close();
+  }
+  throw new Error('The display server ended');
 }
 
 /** Every process under this one, from the table of the kernel. */

@@ -225,22 +225,5 @@ export async function judgeMailbox(
     event: 'mailbox.paused_itself',
     params: { signal: arrived },
   });
-  const running = await ctx.trx
-    .selectFrom('sequences')
-    .select('id')
-    .where('org_id', '=', ctx.orgId)
-    .where('mailbox_id', '=', row.id)
-    .where('state', '=', 'running')
-    .orderBy('id')
-    .execute();
-  for (const { id } of running) {
-    await follow(desk, 'sequences', id, {
-      from: ['running'],
-      to: 'paused_itself',
-      set: { state_reason: 'Its mailbox stopped sending.' },
-      event: 'sequence.paused_itself',
-      params: { mailbox_id: row.id },
-    });
-  }
   return { paused: true, standing: await ctx.trip('mail_health', { kind: 'mailbox', id: row.id }) };
 }

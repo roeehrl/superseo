@@ -435,7 +435,7 @@ export function Rose({ label, petals, format, words, form = 'drawing', anchor = 
           label={label}
           mirrored={false}
         />
-        <Targets targets={targets} zoom={zoom} />
+        <Targets targets={targets} size={drawn} zoom={zoom} />
       </View>
       {drawn.called
         ? null

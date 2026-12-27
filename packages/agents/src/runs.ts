@@ -389,6 +389,10 @@ async function copyRun(
     readonly before: number;
     readonly request: (request: RunRequest) => RunRequest;
     readonly fromStep?: number;
+    /** The replay that starts it with another brief. It then waits for the result. */
+    readonly parent?: RunRow;
+    /** The most it may cost, where that is not what the first run was passed. */
+    readonly passedMicros?: number | null;
     /** Whether the prompt is taken over as it was, or is put together again. */
     readonly keepsPrompt: boolean;
   },
@@ -413,14 +417,14 @@ async function copyRun(
       run.agentType === 'custom'
         ? ownSubagentTypes.model_task
         : (agentType(base).model_tasks[0] ?? 'supervisor.step'),
-    passedMicros: request.passed_micros,
+    passedMicros: how.passedMicros === undefined ? request.passed_micros : how.passedMicros,
   });
   const started = await insertRun(call, deps, {
     run,
     request: how.request(request),
     values: {
       // Nobody waits for the result of a run that a person made from another one.
-      parent_run_id: how.kind === 'retry' ? run.parentRunId : null,
+      parent_run_id: how.kind === 'retry' ? run.parentRunId : (how.parent?.id ?? null),
       trigger: asked.byParent === true ? 'parent' : 'person',
       trigger_detail: { ...run.triggerDetail },
       budget_micros: budget,
@@ -535,12 +539,22 @@ async function copySteps(
   }
 }
 
-/** `run.retry`: a run that did not finish, again from its beginning with the same brief. */
+/**
+ * `run.retry`: a failed run, again from its beginning with the same brief. A replay is not run again: the new run
+ * would be a live one, which reaches outward with what somebody was only trying out.
+ */
 export async function retryRun(call: PortCall<Trx>, deps: RunDeps, asked: CopyRun): Promise<Started> {
   const run = await readRun(call.trx, asked.orgId, asked.runId);
   if (run === null) throw refuse.notFound('run');
-  if (!hasEnded(run.state) || run.state === 'done') {
-    throw refuse.state(run.state, 'Only a run that did not finish is tried again.', 'run.replay');
+  if (run.state !== 'failed') {
+    throw refuse.state(run.state.replace('_', ' '), 'Only a run that failed is tried again.', 'run.replay');
+  }
+  if (run.sourceKind === 'replay') {
+    throw refuse.state(
+      'a replay',
+      'It cannot reach outward, and a run that is tried again can.',
+      'run.replay',
+    );
   }
   return copyRun(call, deps, asked, {
     kind: 'retry',
@@ -553,7 +567,7 @@ export async function retryRun(call: PortCall<Trx>, deps: RunDeps, asked: CopyRu
 export interface FromStep extends CopyRun {
   /** `run_steps.seq`. */
   readonly step: number;
-  /** For a tool call: the input it gets instead. */
+  /** For a tool call or a hand-off: the input it gets instead. */
   readonly input?: Readonly<Record<string, unknown>>;
   /** For a model call: what the person adds to it. */
   readonly note?: string;
@@ -563,8 +577,12 @@ async function stepOf(call: PortCall<Trx>, asked: FromStep) {
   const { trace } = await sourceOf(call.trx, asked.orgId, asked.runId);
   const step = trace.steps.findLast(({ seq }) => seq === asked.step);
   if (step === undefined) throw refuse.notFound('step');
-  if (!hasEnded(trace.run.state)) {
-    throw refuse.state(trace.run.state, 'A run is copied once it has ended.', 'run.stop');
+  // What is before a step that is done changes no more, also in a run that waits, for a yes for example.
+  if (!hasEnded(trace.run.state) && !(trace.run.state === 'waiting' && step.state === 'done')) {
+    throw refuse.state(
+      trace.run.state,
+      'A run is copied once it has ended, or while it waits, from a step that is done.',
+    );
   }
   return { trace, step };
 }
@@ -578,11 +596,82 @@ const changedAt = (key: string, { input, note }: FromStep): RunRequest['changed'
         ...(note === undefined ? {} : { note }),
       };
 
+/** The fields of a hand-off that a replay may change: what the subagent is told, and what it may cost. */
+const changeable = new Set(['brief', 'becomes', 'budget_micros']);
+const fixedOf = (input: Readonly<Record<string, unknown>>) =>
+  JSON.stringify(
+    Object.entries(input)
+      .filter(([name, value]) => !changeable.has(name) && value !== undefined)
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
+
+/** A hand-off keeps its subagent, its product and its place, and gets another brief that its type takes. */
+async function checkHandOff(call: PortCall<Trx>, deps: RunDeps, asked: FromStep, step: Step): Promise<void> {
+  const { input = {} } = asked;
+  const child = step.childRunId === null ? null : await readRun(call.trx, asked.orgId, step.childRunId);
+  if (step.operation !== 'run.start' || child === null) {
+    throw refuse.invalid('input', 'This hand-off started no run that can be tried with another brief.');
+  }
+  if (fixedOf(input) !== fixedOf((step.input.input ?? {}) as Record<string, unknown>)) {
+    throw refuse.invalid('input', `Of a hand-off only these can be changed: ${[...changeable].join(', ')}.`);
+  }
+  const shape = child.agentType === 'custom' ? ownTypeBriefSchema : deps.catalog.get(child.agentType).brief;
+  const brief = shape.safeParse(input.brief);
+  if (!brief.success) throw refuse.invalid('input', z.prettifyError(brief.error));
+}
+
+/**
+ * The subagent of a changed hand-off, started by the replay that changes it. It is a replay itself, of the run
+ * that the first hand-off started: what it asks of the world outside is answered from the steps of that run.
+ */
+export async function replayChild(
+  call: PortCall<Trx>,
+  deps: RunDeps,
+  asked: {
+    readonly orgId: string;
+    /** The run that the first hand-off started. */
+    readonly runId: string;
+    readonly parentRunId: string;
+    readonly input: Readonly<Record<string, unknown>>;
+  },
+): Promise<Started> {
+  const { orgId, runId, parentRunId, input } = asked;
+  const parent = await readRun(call.trx, orgId, parentRunId);
+  const child = await readRun(call.trx, orgId, runId);
+  if (parent === null || child === null) throw refuse.notFound('run');
+  const childBase = await baseOfRun(call.trx, child);
+  if (childBase === undefined) throw refuse.notFound('subagent type');
+  const left = leftOfParent({ ...parent, base: (await baseOfRun(call.trx, parent)) ?? childBase }, childBase);
+  const wanted = typeof input.budget_micros === 'number' ? input.budget_micros : null;
+  const passed = [left, wanted].filter((micros) => micros !== null);
+  return copyRun(
+    call,
+    deps,
+    { orgId, runId, byParent: true },
+    {
+      kind: 'replay',
+      before: 0,
+      keepsPrompt: false,
+      parent,
+      passedMicros: passed.length === 0 ? null : Math.min(...passed),
+      request: ({ changed: _before, ...request }) => ({
+        ...request,
+        brief: input.brief,
+        ...(typeof input.becomes === 'string' ? { becomes: input.becomes } : {}),
+      }),
+    },
+  );
+}
+
 /** `run.replay`: from one step on, with changed inputs. Nothing of it reaches outward. */
 export async function replayRun(call: PortCall<Trx>, deps: RunDeps, asked: FromStep): Promise<Started> {
   const { step } = await stepOf(call, asked);
-  if (asked.input !== undefined && step.kind !== 'tool_call') {
-    throw refuse.invalid('input', 'Only the input of a tool call can be changed. A model call takes a note.');
+  if (asked.input !== undefined && step.kind === 'handoff') await checkHandOff(call, deps, asked, step);
+  else if (asked.input !== undefined && step.kind !== 'tool_call') {
+    throw refuse.invalid(
+      'input',
+      'Only the input of a tool call or a hand-off can be changed. A model call takes a note.',
+    );
   }
   if (asked.note !== undefined && step.kind !== 'model_call') {
     throw refuse.invalid('note', 'Only a model call takes a note.');

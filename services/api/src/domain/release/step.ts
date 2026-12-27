@@ -17,6 +17,7 @@ import type {
 import { ChangedApprovalError } from '../../pipeline/release.ts';
 import { raiseTask, unblocking } from '../machines/raise-task.ts';
 import { releaseAnswer } from './answers.ts';
+import { flagged, type HeldCheck, stopping } from './checks.ts';
 import { judge, type Verdict } from './conditions.ts';
 import { type Act, type Desk, follow } from './desk.ts';
 import { type AboutItem, readFacts } from './facts.ts';
@@ -111,6 +112,14 @@ const readerDone = (desk: Act, draftId: string) =>
     .where('id', '=', draftId)
     .execute();
 
+/** The reason that the caller gave, where the only other one is that nothing covers the item. */
+function named(item: StoredItem, checks: readonly HeldCheck[], verdict: Verdict): Verdict {
+  const found = item.waits_because === undefined ? undefined : flagged(checks);
+  return found !== undefined && verdict.outcome === 'wait' && verdict.wait.because === 'no_standing'
+    ? { outcome: 'wait', wait: { because: 'check', check: found.check } }
+    : verdict;
+}
+
 /** The one line of the release step: what one item becomes. */
 export async function decideItem(desk: Desk, item: ReleaseItem, appOrigin: string): Promise<ReleaseDecision> {
   const stored = storedItem(item);
@@ -128,9 +137,15 @@ export async function decideItem(desk: Desk, item: ReleaseItem, appOrigin: strin
   const went = await releasedBefore(desk, stored, hash);
   if (went !== undefined) return answer(went);
   const facts = await readFacts(desk.trx, desk.orgId, stored);
-  const checks = await checkFit(desk.trx, desk.orgId, stored, facts, desk.now);
+  const asksReading = stored.waits_because === 'check' && desk.call.caller.kind === 'platform_agent';
+  const checks = await checkFit(desk.trx, desk.orgId, stored, facts, desk.now, { reads: asksReading });
   const older = await withdrawOlder(desk, stored, hash);
-  const verdict = await judge(desk, { item: stored, operation, facts, checks, counts: true });
+  // A text that failed is only there to be read. The yes to it is refused until a person has accepted the flag.
+  const failed = stopping(checks);
+  const verdict: Verdict =
+    failed === undefined
+      ? named(stored, checks, await judge(desk, { item: stored, operation, facts, checks, counts: true }))
+      : { outcome: 'wait', wait: { because: 'check', check: failed.check } };
   const row = await store(desk, stored, hash, operation, verdict);
   await replacedBy(desk, older, row.id);
   return answer(row);
@@ -162,11 +177,10 @@ async function store(
   hash: string,
   operation: string,
   verdict: Verdict,
-  reason: string | null = null,
 ): Promise<ApprovalRow> {
   if (verdict.outcome === 'release') {
     const { standing, leaves_at } = verdict;
-    return bornReleased(desk, { item, hash, operation, standing, leaves_at, reason });
+    return bornReleased(desk, { item, hash, operation, standing, leaves_at, reading: null });
   }
   const told = verdict.outcome === 'wait';
   const wait: Wait =
@@ -188,7 +202,7 @@ async function releaseWaiting(
   item: AboutItem,
   standing: StandingRow,
   leaves_at: Date,
-  reason: string | null,
+  reading: Reading,
 ): Promise<ApprovalRow> {
   await cancelRow(desk, row, { reason: 'Released under a standing approval', keepsRecords: true });
   const born = await bornReleased(desk, {
@@ -197,7 +211,7 @@ async function releaseWaiting(
     operation: row.operation,
     standing,
     leaves_at,
-    reason,
+    reading,
   });
   await replacedBy(desk, [row], born.id);
   return born;
@@ -330,7 +344,7 @@ export async function finishReading(
         aboutRow(row),
         standing,
         leaves_at,
-        reading.reason ?? null,
+        reading,
       );
       released.push(born.id);
     } else if (verdict?.outcome === 'wait') {
@@ -468,6 +482,7 @@ const sentLater = new Set([
   'outreach.sequence_start',
   'sample.set_release',
   'store.experiment_start',
+  'store.experiment_stop',
   'browser.act',
 ]);
 

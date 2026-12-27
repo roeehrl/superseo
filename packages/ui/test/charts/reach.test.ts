@@ -31,3 +31,15 @@ it('makes nothing smaller than it is drawn', () => {
     expect(box.h).toBe(24);
   }
 });
+
+it('grows inwards at the edge of a drawing, so that nothing sticks out of it', () => {
+  const size = { w: 200, h: 90 };
+  expect(grown([dot(194, 84), dot(6, 6)], 44, size)).toEqual([
+    { x: 156, y: 46, w: 44, h: 44 },
+    { x: 0, y: 0, w: 44, h: 44 },
+  ]);
+  // Two at the edge still part between them.
+  const [over, under] = grown([dot(194, 30), dot(194, 60)], 44, size);
+  expect(over).toMatchObject({ x: 156, y: 8, h: 37 });
+  expect(under).toMatchObject({ x: 156, y: 45, h: 37 });
+});

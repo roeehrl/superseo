@@ -612,7 +612,7 @@ describe('browser_post', () => {
     const override = await world.build.row('org_venue_overrides', {
       org_id: world.org_id,
       venue_id: world.place.id,
-      autopost: { [world.account.id]: { set_at: '2027-01-12T09:00:00.000Z' } },
+      autopost: { [world.account.id]: { by: people.dana.membershipId, at: '2027-01-12T09:00:00.000Z' } },
     });
     const scope = { kind: 'browser_post', caps: { per_day: 1 } };
     expect(

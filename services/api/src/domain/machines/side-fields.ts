@@ -161,6 +161,7 @@ export const emptied: Readonly<Record<string, Readonly<Record<string, readonly s
     dismissed: ['dismissed_at', 'dismissed_by', 'dismissed_via_login_id', 'dismissed_reason'],
   },
   insights: { disputed: ['disputed_at', 'disputed_by', 'disputed_via_login_id', 'objection'] },
+  knowledge_items: { retired: ['retired_at', 'retired_note', 'retired_reason', 'superseded_by'] },
   playbook_versions: { in_shadow: ['shadow_ends_at'], retired: ['retired_at'] },
   webhooks: { failing: ['failing_since'], paused: ['paused_at', 'failing_since'] },
   notifications: { snoozed: ['snoozed_until', 'snoozed_by', 'snoozed_via_login_id'] },
@@ -238,7 +239,7 @@ const rules: Readonly<Record<string, Rule>> = {
       : { given_at: now, given_by: who.membershipId, starts_at: now };
   },
   placements: ({ to, from, row, now }) => {
-    if (from === null) return { next_check_at: nextPlacementCheck(asDate(row.posted_at) ?? now, now) };
+    if (from === null) return { next_check_at: nextPlacementCheck(asDate(row.created_at) ?? now, now) };
     return to === 'live' ? { missed_checks: 0, first_missed_at: null } : {};
   },
   leads: ({ operation, to, from, now, row }) => {
@@ -391,11 +392,11 @@ const rules: Readonly<Record<string, Rule>> = {
     from === 'open' && to === 'open' ? { sent_at: now, expires_at: after(now, 7 * day) } : {},
 };
 
-/** 10 minutes, 2, 24 and 48 hours after it was posted, then day 7 and day 28. Null after the last one. */
-export function nextPlacementCheck(postedAt: Date, now: Date): Date | null {
+/** 10 minutes, 2, 24 and 48 hours after it was recorded (21 section 9), then day 7 and day 28. Null after the last one. */
+export function nextPlacementCheck(recordedAt: Date, now: Date): Date | null {
   return (
     (timer('placement_live_check').lasts?.counts ?? [])
-      .map((minutes) => after(postedAt, minutes * minute))
+      .map((minutes) => after(recordedAt, minutes * minute))
       .find((at) => at > now) ?? null
   );
 }

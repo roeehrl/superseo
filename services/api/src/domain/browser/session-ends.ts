@@ -8,6 +8,7 @@ import type { Trx } from '@superseo/db';
 import { recordingDays } from '../../files/kept.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { localTime } from '../release/zone.ts';
+import { nextTry } from './keep-alive.ts';
 import type { SessionRow } from './records.ts';
 import { raiseSignIn } from './sign-ins.ts';
 
@@ -107,21 +108,36 @@ async function loseRecording(call: PortCall<Trx>, sessionId: string): Promise<vo
 }
 
 /**
- * Its task waited for the person who was asked, and with no session left there is nothing to hand back. It is
- * tried again like one whose hand-off lapsed, 3 times at most (21 sections 4 and 14).
+ * "A session is never moved to the other place: its task is tried again" (21 section 14). It goes back to today's
+ * queue, wherever it stood: with the person who was asked, in preparation, or being sent. Like one whose hand-off
+ * lapsed it is tried 3 times at most, and then it waits for a person.
  */
 async function tryTaskAgain(call: PortCall<Trx>, session: SessionRow): Promise<void> {
   if (session.task_id === null) return;
   const task = await call.trx
     .selectFrom('tasks as task')
     .innerJoin('organizations as org', 'org.id', 'task.org_id')
-    .select(['task.queue_group', 'task.handoff_tries', 'org.time_zone'])
+    .select(['task.state', 'task.queue_group', 'task.handoff_tries', 'org.time_zone'])
     .where('task.org_id', '=', call.orgId ?? '')
     .where('task.id', '=', session.task_id)
     .executeTakeFirst();
   const most = timer('task_retry_after_handoff').tries ?? 3;
   // An approved item that did not leave stays approved, and the session of the next try carries it out.
-  if (task?.queue_group !== 'unblock' || task.handoff_tries >= most) return;
+  if (task === undefined) return;
+  const isWorking = task.state === 'preparing' || task.state === 'sending';
+  // A task that waits for a yes goes on waiting for it.
+  if (!isWorking && !(task.state === 'needs_person' && task.queue_group === 'unblock')) return;
+  const isLast = task.handoff_tries >= most;
+  if (isWorking) {
+    // Both changes are of this one moment, and the last one tells the event.
+    await follow(actOf(call), 'tasks', session.task_id, {
+      from: ['preparing', 'sending'],
+      to: 'needs_person',
+      set: { queue_group: 'unblock' },
+      ...(isLast ? { event: 'task.needs_person' as const } : {}),
+    });
+  }
+  if (isLast) return;
   await follow(actOf(call), 'tasks', session.task_id, {
     from: ['needs_person'],
     to: 'scheduled',
@@ -155,7 +171,7 @@ export async function failSession(
     await endSession({ call, machines }, sessionId);
     outcome = 'ended';
   } else if (['starting', 'running', 'handoff'].includes(session.state)) {
-    const wasHeld = await cancelHandoff(call, sessionId);
+    await cancelHandoff(call, sessionId);
     await machines.transition(call, {
       table: 'browser_sessions',
       id: sessionId,
@@ -164,7 +180,7 @@ export async function failSession(
       set: { end_reason: reason, end_detail: detail.slice(0, 1000), needs_fresh_sign_in: isStale },
       params: { reason },
     });
-    if (wasHeld) await tryTaskAgain(call, session);
+    await tryTaskAgain(call, session);
     outcome = 'failed';
   } else if (isStale && session.state === 'failed') {
     // The place was lost first, and the machine says only now what became of the sign-in.
@@ -199,9 +215,11 @@ export async function endSession({ call, machines }: Ending, sessionId: string):
   await leaveUnfinished(call, session, 'The sign-in was not finished');
   if (session.profile_id !== null && session.running_at !== null) {
     const now = call.clock.now();
+    // One that a site stopped with a question kept nothing alive.
+    const wasVisit = session.kind === 'keep_alive' && to === 'finished';
     await call.trx
       .updateTable('browser_profiles')
-      .set({ last_used_at: now, ...(session.kind === 'keep_alive' ? { kept_alive_at: now } : {}) })
+      .set({ last_used_at: now, ...(wasVisit ? { kept_alive_at: now } : {}) })
       .where('org_id', '=', call.orgId ?? '')
       .where('id', '=', session.profile_id)
       .where('state', '=', 'ready')
@@ -278,14 +296,51 @@ export async function beginClosing(
     if (wasHeld) await tryTaskAgain(call, session);
     return true;
   }
-  if (session.state === 'starting' && reason === 'switch') {
+  if (session.state === 'starting') {
     // From there it can only fail, and it has done nothing yet.
     await failSession(ending, sessionId, {
-      reason: 'switch',
-      detail: 'Browser work was stopped by the platform',
+      reason: reason === 'switch' ? 'switch' : 'browser_not_started',
+      detail:
+        reason === 'switch'
+          ? 'Browser work was stopped by the platform'
+          : (detail ?? 'It ended before its page was there'),
       cookies_changed: false,
     });
     return true;
   }
   return false;
+}
+
+/**
+ * The site showed a check to a visit that keeps a sign-in alive. That says nothing about the sign-in, which stays
+ * ready, and nobody is asked at night for a visit: it counts as a challenge of this place, and is made again later.
+ */
+export async function endChallenged(
+  ending: Ending,
+  session: SessionRow,
+  detail: string | null,
+): Promise<void> {
+  const { trx, orgId, clock } = ending.call;
+  const words = detail ?? 'The site showed a check, so the visit ended';
+  if (!(await beginClosing(ending, session.id, 'no_progress', words))) return;
+  await trx
+    .updateTable('browser_sessions')
+    .set((eb) => ({ challenge_count: eb('challenge_count', '+', 1) }))
+    .where('org_id', '=', orgId ?? '')
+    .where('id', '=', session.id)
+    .execute();
+  if (session.kind !== 'keep_alive' || session.profile_id === null) return;
+  const profile = await trx
+    .selectFrom('browser_profiles')
+    .select('sign_in_ends_at')
+    .where('org_id', '=', orgId ?? '')
+    .where('id', '=', session.profile_id)
+    .executeTakeFirst();
+  await trx
+    .updateTable('browser_profiles')
+    .set({ keep_alive_due_at: nextTry(clock.now(), profile?.sign_in_ends_at ?? null) })
+    .where('org_id', '=', orgId ?? '')
+    .where('id', '=', session.profile_id)
+    .where('state', '=', 'ready')
+    .execute();
 }

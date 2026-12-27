@@ -228,6 +228,7 @@ async function zonesOrRefuse(context: ConnectorContext) {
 export default defineConnector({
   provider,
   hosts: [apiHost, ...addressHosts],
+  resources: { arg: 'zone', none: [] },
   capabilities: [capability],
   limits: [
     // 300 GraphQL queries in 5 minutes for a user.

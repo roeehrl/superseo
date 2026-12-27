@@ -1,23 +1,22 @@
 /**
  * Where a queued session runs, and starting it there. Chapter 04 section 7.1 and chapter 21 section 14.1: the
  * runner first and the cloud profile as the second place, by the account's `runs_on`. The account's lock holds
- * across both, and the cloud broker has two slots for everybody.
+ * across both, and each broker says how many sessions it takes: the cloud's are everybody's.
  */
 import { randomBytes } from 'node:crypto';
-import { sessionPlace } from '@superseo/api-contract/manifest/machines/browser_session';
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import { type SessionToOpen, sealBox, sessionLimits } from '@superseo/browser-protocol';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import type { Switches } from '../../pipeline/switches.ts';
-import { type RunnerPolicyRow, readRunnerPolicy } from '../fleet/policy.ts';
-import { noWork, type RunnerRelease, readRunnerReleases } from '../fleet/versions.ts';
+import { readRunnerPolicy } from '../fleet/policy.ts';
 import type { Secrets } from '../secrets/secrets.ts';
 import { sealedEntriesForSession } from '../secrets/vault.ts';
 import type { BrokerEntry, BrokerPlace } from './brokers.ts';
 import { placeOf } from './brokers.ts';
-import { effectiveRunsOn, type WaitsFor } from './places.ts';
+import { cloudSlots, type WaitsFor } from './places.ts';
 import type { SessionRow } from './records.ts';
+import { awaySince, type ProfileOf, profilesOf, readFleet, whereSignedIn } from './where.ts';
 
 export interface Placing {
   readonly call: PortCall<Trx>;
@@ -29,6 +28,10 @@ export interface Placing {
   readonly connected: ReadonlyMap<BrokerPlace, BrokerEntry>;
 }
 
+interface Waiting {
+  readonly waits_for: WaitsFor | null;
+  readonly runner_offline_since: Date | null;
+}
 type Chosen =
   | {
       readonly place: 'cloud' | 'runner';
@@ -36,69 +39,43 @@ type Chosen =
       readonly profile: ProfileOf | null;
       readonly runner_offline_since: Date | null;
     }
-  | { readonly waits_for: WaitsFor | null; readonly runner_offline_since: Date | null };
-
-const cloudSlots = 2;
-const minute = 60_000;
-
-async function profilesOf(call: PortCall<Trx>, accountId: string) {
-  return call.trx
-    .selectFrom('browser_profiles as profile')
-    .leftJoin('runners as runner', (join) =>
-      join.onRef('runner.id', '=', 'profile.runner_id').onRef('runner.org_id', '=', 'profile.org_id'),
-    )
-    .select([
-      'profile.id',
-      'profile.place',
-      'profile.runner_id',
-      'profile.state as profile_state',
-      'profile.revision',
-      'profile.reset_revision',
-      'profile.signed_in_at',
-      'profile.signed_in_origins',
-      'profile.file_key',
-      'profile.wrapped_key',
-      'runner.state',
-      'runner.refused_at',
-      'runner.refused_reason',
-      'runner.version',
-      'runner.update_channel',
-      'runner.online_since',
-      'runner.offline_since',
-    ])
-    .where('profile.org_id', '=', call.orgId ?? '')
-    .where('profile.account_id', '=', accountId)
-    .orderBy('profile.last_used_at', (order) => order.desc().nullsLast())
-    .orderBy('profile.id')
-    .execute();
-}
-type ProfileOf = Awaited<ReturnType<typeof profilesOf>>[number];
-
-interface Fleet {
-  readonly policy: RunnerPolicyRow['policy'];
-  readonly releases: readonly RunnerRelease[];
-}
+  | Waiting;
 
 const waits = (waits_for: WaitsFor | null, since: Date | null = null): Chosen => ({
   waits_for,
   runner_offline_since: since,
 });
 
-/** Whether the runner of a profile is connected and gets work. */
-function canRun(placing: Placing, profile: ProfileOf, { policy, releases }: Fleet): boolean {
-  const { state, runner_id, refused_at, refused_reason, version, update_channel, online_since } = profile;
-  if (runner_id === null || state === null || online_since === null) return false;
-  const standing = { state, refused_at, refused_reason, version, update_channel: update_channel ?? 'stable' };
-  return (
-    placing.connected.has(placeOf(runner_id)) &&
-    noWork(standing, policy, releases, placing.call.clock.now()) === null
-  );
+/** The sessions that hold a place on this runner. */
+async function liveOn(call: PortCall<Trx>, runnerId: string): Promise<number> {
+  const { count } = await call.trx
+    .selectFrom('browser_sessions')
+    .select((eb) => eb.fn.countAll().as('count'))
+    .where('org_id', '=', call.orgId ?? '')
+    .where('runner_id', '=', runnerId)
+    .where('state', 'in', ['starting', 'running', 'handoff', 'closing'])
+    .executeTakeFirstOrThrow();
+  return Number(count);
+}
+
+/** The runners among these that are connected and have room for one more. */
+async function withRoom({ call, connected }: Placing, profiles: readonly ProfileOf[]): Promise<Set<string>> {
+  const ids = [...new Set(profiles.flatMap(({ runner_id }) => (runner_id === null ? [] : [runner_id])))];
+  const free = new Set<string>();
+  for (const id of ids) {
+    const broker = connected.get(placeOf(id));
+    if (broker === undefined || broker.is_draining) continue;
+    if (broker.sessions_most === null || (await liveOn(call, id)) < broker.sessions_most) free.add(id);
+  }
+  return free;
 }
 
 async function takeCloudSlot({ call, connected }: Placing): Promise<boolean> {
-  if (!connected.has('cloud')) return false;
+  const broker = connected.get('cloud');
+  if (broker === undefined || broker.is_draining) return false;
+  const most = broker.sessions_most ?? cloudSlots;
   const { rows } = await sql<{ used: number }>`select app.lock_cloud_slots() as used`.execute(call.trx);
-  return (rows[0]?.used ?? cloudSlots) < cloudSlots;
+  return (rows[0]?.used ?? most) < most;
 }
 
 async function choose(placing: Placing, session: SessionRow): Promise<Chosen> {
@@ -121,11 +98,10 @@ async function choose(placing: Placing, session: SessionRow): Promise<Chosen> {
     .where('state', 'in', ['starting', 'running', 'handoff', 'closing'])
     .executeTakeFirst();
   if (locked !== undefined) return waits('account');
-  const profiles = await profilesOf(call, session.account_id);
-  const fleet = {
-    policy: (await readRunnerPolicy(call.trx)).policy,
-    releases: await readRunnerReleases(call.trx),
-  };
+  const profiles = await profilesOf(call.trx, call.orgId ?? '', session.account_id);
+  const fleet = await readFleet(call.trx);
+  const free = await withRoom(placing, profiles);
+  const takes = ({ runner_id }: ProfileOf) => runner_id !== null && free.has(runner_id);
   const onRunner = (profile: ProfileOf): Chosen => ({
     place: 'runner',
     runner_id: profile.runner_id,
@@ -133,48 +109,39 @@ async function choose(placing: Placing, session: SessionRow): Promise<Chosen> {
     runner_offline_since: null,
   });
 
-  if (session.kind === 'sign_in') {
-    // The person named the place, and the profile is made there and in no other.
+  if (session.kind === 'sign_in' || session.kind === 'keep_alive') {
+    // The person named the place, and the profile is made there and in no other. A visit that keeps a sign-in
+    // alive is to the one sign-in that is about to end.
     const profile = profiles.find(({ id }) => id === session.profile_id);
-    if (profile === undefined) return waits(null);
+    if (profile === undefined || (session.kind === 'keep_alive' && profile.profile_state !== 'ready')) {
+      return waits(null);
+    }
     if (profile.place === 'cloud') return inCloud(profile);
-    return canRun(placing, profile, fleet) ? onRunner(profile) : waits('runner', profile.offline_since);
+    const away = awaySince(profile, fleet, now);
+    return away === null && takes(profile) ? onRunner(profile) : waits('runner', away);
   }
 
-  const account = await call.trx
+  const { runs_on } = await call.trx
     .selectFrom('accounts')
     .select('runs_on')
     .where('org_id', '=', call.orgId ?? '')
     .where('id', '=', session.account_id)
     .executeTakeFirstOrThrow();
-  const ready = profiles.filter(({ profile_state }) => profile_state === 'ready');
-  const cloud = ready.find(({ place }) => place === 'cloud') ?? null;
-  const runners = ready.filter(({ place, state }) => place === 'runner' && state === 'enrolled');
   const cloudIsOn = switches.on.has('cloud_signed_in');
-  const rule = sessionPlace(effectiveRunsOn(account.runs_on, cloudIsOn));
-  const usesRunners = rule.runner_online.order[0] === 'runner';
-  const online = usesRunners ? runners.find((profile) => canRun(placing, profile, fleet)) : undefined;
-  if (online !== undefined) return onRunner(online);
-
-  const mayUseCloud = [...rule.runner_online.order, ...rule.runner_offline.order].includes('cloud');
-  if (!usesRunners || runners.length === 0) {
-    // It was opened while the switch was on, and is signed in nowhere else.
-    if (cloud !== null && !cloudIsOn && account.runs_on !== 'runner_only') return waits('switch');
-    // With no sign-in in any place that it may use, a person signs in first: the task for that is there.
-    return cloud !== null && mayUseCloud ? inCloud(cloud) : waits(null);
+  const where = whereSignedIn({ runs_on, cloudIsOn, profiles, fleet, now, takes });
+  switch (where.is) {
+    case 'runner':
+      return onRunner(where.profile);
+    case 'cloud':
+      return inCloud(where.profile, where.since);
+    case 'waits':
+      return waits('runner', where.since);
+    case 'switched_off':
+      return waits('switch');
+    // A person signs in first: the task for that is there.
+    case 'nowhere':
+      return waits(null);
   }
-  // One that was never heard of has been away for longer than any wait.
-  const last = Math.max(
-    ...runners.map(({ offline_since, online_since }) =>
-      online_since !== null ? now.getTime() : (offline_since?.getTime() ?? 0),
-    ),
-  );
-  const since = last === 0 ? null : new Date(last);
-  const isAway = now.getTime() - last >= fleet.policy.cloud_after_minutes * minute;
-  if (isAway && cloud !== null && mayUseCloud && rule.runner_offline.order[0] === 'cloud') {
-    return inCloud(cloud, since);
-  }
-  return waits('runner', since);
 }
 
 /** The key of the profile's file, for this one session. It is made with the first sign-in there. */
@@ -222,39 +189,76 @@ export interface ToOpen {
   readonly open: SessionToOpen;
 }
 
-/**
- * Starts one queued session, or notes what it waits for. The row says `starting`, with its pass, when this is
- * committed, and only then is the broker asked. Null: it still waits, or somebody else has it.
- */
-export async function tryStart(placing: Placing, sessionId: string): Promise<ToOpen | null> {
-  const { call, machines, secrets, connected } = placing;
-  const org_id = call.orgId ?? '';
-  const session = await call.trx
+const findQueued = ({ call }: Placing, sessionId: string): Promise<SessionRow | undefined> =>
+  call.trx
     .selectFrom('browser_sessions')
     .selectAll()
-    .where('org_id', '=', org_id)
+    .where('org_id', '=', call.orgId ?? '')
     .where('id', '=', sessionId)
     .where('state', '=', 'queued')
     .forUpdate()
     .skipLocked()
     .executeTakeFirst();
+
+/** The row says what it waits for. */
+async function noteWait({ call }: Placing, session: SessionRow, waiting: Waiting): Promise<void> {
+  const { waits_for, runner_offline_since } = waiting;
+  const isSame =
+    session.waits_for === waits_for &&
+    session.runner_offline_since?.getTime() === runner_offline_since?.getTime();
+  if (isSame) return;
+  await call.trx
+    .updateTable('browser_sessions')
+    .set({ waits_for, runner_offline_since })
+    .where('org_id', '=', call.orgId ?? '')
+    .where('id', '=', session.id)
+    .execute();
+}
+
+/**
+ * Where one queued session would start now, or null, with what it waits for in its row. The broker of that place is
+ * asked for room before anything is started there (`session_room`): only it knows what it still clears away.
+ */
+export async function placeFor(placing: Placing, sessionId: string): Promise<BrokerPlace | null> {
+  const session = await findQueued(placing, sessionId);
+  if (session === undefined) return null;
+  const chosen = await choose(placing, session);
+  if ('place' in chosen) return placeOf(chosen.runner_id);
+  await noteWait(placing, session, chosen);
+  return null;
+}
+
+/** The broker of the place has no room, or is about to stop. The session stays in its queue. */
+export async function waitForRoom(placing: Placing, sessionId: string, place: BrokerPlace): Promise<void> {
+  const session = await findQueued(placing, sessionId);
+  if (session === undefined) return;
+  const { runner_offline_since } = session;
+  await noteWait(placing, session, {
+    waits_for: place === 'cloud' ? 'cloud_slot' : 'runner',
+    runner_offline_since,
+  });
+}
+
+/**
+ * Starts one queued session at the place that has room for it. The row says `starting`, with its pass, when this is
+ * committed, and only then is the broker asked. Null: it waits after all, or somebody else has it.
+ */
+export async function tryStart(
+  placing: Placing,
+  sessionId: string,
+  roomAt: BrokerPlace,
+): Promise<ToOpen | null> {
+  const { call, machines, secrets, connected } = placing;
+  const org_id = call.orgId ?? '';
+  const session = await findQueued(placing, sessionId);
   if (session === undefined) return null;
   const chosen = await choose(placing, session);
   if (!('place' in chosen)) {
-    const { waits_for, runner_offline_since } = chosen;
-    const isSame =
-      session.waits_for === waits_for &&
-      session.runner_offline_since?.getTime() === runner_offline_since?.getTime();
-    if (!isSame) {
-      await call.trx
-        .updateTable('browser_sessions')
-        .set({ waits_for, runner_offline_since })
-        .where('org_id', '=', org_id)
-        .where('id', '=', session.id)
-        .execute();
-    }
+    await noteWait(placing, session, chosen);
     return null;
   }
+  // Another place is right by now. It is asked for room with the next look.
+  if (placeOf(chosen.runner_id) !== roomAt) return null;
   const { profile, runner_id } = chosen;
   const place = placeOf(runner_id);
   const broker = connected.get(place);

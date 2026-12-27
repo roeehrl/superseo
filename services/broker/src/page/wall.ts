@@ -12,6 +12,8 @@ export type AsksFor = 'authenticator_code' | 'mail_code' | 'sms_code' | 'unknown
 /** Frames of the services that ask whether a person is there. */
 const captchaFrames =
   /(?:recaptcha\/(?:api2|enterprise)\/(?:anchor|bframe)|hcaptcha\.com|challenges\.cloudflare\.com|arkoselabs\.com|funcaptcha|captcha-delivery\.com|geetest|friendlycaptcha|mtcaptcha|\bcaptcha\b)/i;
+/** The picture puzzle that opens over the page, when the box alone was not enough. */
+const puzzleFrames = /recaptcha\/(?:api2|enterprise)\/bframe|hcaptcha\.com.*[#&?]frame=challenge/i;
 const captchaPages =
   /^(?:just a moment|attention required|security check|are you (?:a )?(?:human|robot)|human verification|verify (?:that )?you are (?:a )?human|checking your browser)|\b(?:verify(?:ing)? (?:that )?you are (?:a )?(?:human|not a robot)|i'?m not a robot|press (?:and|&) hold to confirm|complete the (?:captcha|security check)|unusual traffic from your)/i;
 const signInWords =
@@ -54,17 +56,35 @@ export const holdsCode = (fields: readonly FieldFacts[]): FieldFacts[] => {
   );
 };
 
+/**
+ * A check that a person is there, on a page that can be read: a box in a form, or beside it. `asks`: it stands
+ * there and has no answer yet. `open`: its puzzle lies over the page. `passed`: it has its answer, which holds for
+ * a few minutes.
+ */
+export type Check = 'none' | 'asks' | 'open' | 'passed';
+export function checkOf(frames: readonly FrameFacts[]): Check {
+  const shown = frames.flatMap((frame) => frame.frames);
+  const isBox = (address: string) => captchaFrames.test(address) && !/[?&#]size=invisible/.test(address);
+  const answers = frames.flatMap((frame) => frame.answers);
+  if (answers.length > 0 && answers.every(({ is_filled }) => is_filled)) return 'passed';
+  if (shown.some((address) => puzzleFrames.test(address))) return 'open';
+  return answers.length > 0 || shown.some(isBox) ? 'asks' : 'none';
+}
+
 export function wallOf({ frames, fields, host }: Seen): Wall | null {
   const main = frames[0];
   if (main === undefined) return null;
   const isShort = main.text_length < 1_500;
   const all = words(main);
-  const hasCaptcha = frames.some((frame) =>
-    frame.frames.some((address) => captchaFrames.test(address) && !/[?&]size=invisible/.test(address)),
+  // A page that is there for the check alone has nothing else to fill in, and little to read. A box in the form of
+  // a page is the form's, and is met when the form is sent (24 section 10).
+  const check = checkOf(frames);
+  const hasForm = fields.some(
+    ({ how, type, is_closed }) => !is_closed && how !== 'tick' && type !== 'search',
   );
-  if (hasCaptcha || (isShort && (captchaPages.test(main.title) || captchaPages.test(main.text)))) {
-    return 'captcha';
-  }
+  const isForCheck = check === 'asks' && isShort && !hasForm;
+  const saysSo = captchaPages.test(main.title) || (!hasForm && captchaPages.test(main.text));
+  if (check === 'open' || isForCheck || (check !== 'passed' && isShort && saysSo)) return 'captcha';
   const passwords = fields.filter(({ type, is_closed }) => type === 'password' && !is_closed);
   const hasCode = codeFieldsOf(fields).length > 0 || boxesOf(fields).length > 0;
   if (hasCode && passwords.length === 0 && main.text_length < 4_000) return 'code';

@@ -15,6 +15,7 @@ import type { IdSource } from '@superseo/api-contract/primitives';
 import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
+import { stillShown } from '../stores/listings.ts';
 import { assertRecord } from './records.ts';
 
 export type GateInput = z.output<typeof gateInputSchema>;
@@ -279,12 +280,6 @@ async function demo(desk: GateDesk, task: GatedTask): Promise<Reading> {
     : { state: 'not_met', evidence: 'The recording is ready, and the README does not link it.' };
 }
 
-/** One entry of `install_paths.tested_systems`, with the tag of the release it was tested on. */
-const testedSchema = z.object({
-  ...testedSystemSchema.pick({ system: true, result: true }).shape,
-  tag: z.string().nullish(),
-});
-
 async function install(desk: GateDesk, task: GatedTask, tag: string | null): Promise<Reading> {
   if (tag === null) return noTag;
   const paths = await desk.trx
@@ -302,7 +297,7 @@ async function install(desk: GateDesk, task: GatedTask, tag: string | null): Pro
     systems: z
       .array(z.unknown())
       .parse(tested_systems)
-      .flatMap((value) => testedSchema.safeParse(value).data ?? [])
+      .flatMap((value) => testedSystemSchema.safeParse(value).data ?? [])
       .filter((one) => one.tag === tag),
   }));
   const good = tested.find(
@@ -376,7 +371,8 @@ async function experiments(desk: GateDesk, task: GatedTask): Promise<Reading> {
     .select(['store', 'locale', 'element'])
     .where('org_id', '=', desk.orgId)
     .where('product_id', '=', task.product_id)
-    .where('state', 'in', ['in_review', 'running', 'ended']);
+    // One that was stopped is over once the store shows its variant no more.
+    .where((eb) => eb.or([eb('state', 'in', ['in_review', 'running', 'ended']), stillShown]));
   if (store !== null) live = live.where('store', '=', store);
   if (language !== null) live = live.where(sameLanguage('locale', language));
   const running = await live.limit(1).executeTakeFirst();

@@ -1,6 +1,6 @@
 /** The mechanical rules of mail. Chapter 14 sections 6.2 and 15, chapter 23 section 17. */
 import { emailPacing } from '@superseo/api-contract/manifest/guardrails';
-import type { CheckInput, MailInput } from '../input.ts';
+import { type CheckInput, type MailInput, withoutOptOut } from '../input.ts';
 import { type Flag, flag } from '../result.ts';
 import { type MessagePace, waitRefused } from '../sending.ts';
 import type { Pacing } from '../shapes.ts';
@@ -133,7 +133,7 @@ const redirects =
 export function mailRules(input: CheckInput): Flag[] {
   const { mail, version } = input;
   if (mail === null) return [];
-  const body = version.body ?? '';
+  const body = withoutOptOut(version.body ?? '', mail);
   const flags: Flag[] = [];
   const message = messageOnly(body, mail.opt_out_line);
 

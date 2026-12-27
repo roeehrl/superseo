@@ -6,7 +6,7 @@
 import { openBox } from '@superseo/browser-protocol';
 import { buildAccount } from '@superseo/testing/builders/venue';
 import { Redis } from 'ioredis';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   buildOpenWeb,
   buildSignedIn,
@@ -403,8 +403,16 @@ describe('what stops everything at once', () => {
     const { runner_id, machine } = await onRunner('Revoked in silence');
     await endAll(live);
     await change(live.app, 'runners', runner_id, { state: 'revoked', revoked_at: live.app.clock.now() });
-    await live.app.main.api.redis.del('browser:orgs');
+    // Whatever says that its socket has to go is lost on the way.
+    const { redis } = live.app.main.api;
+    const publish = redis.publish.bind(redis);
+    const lost = vi
+      .spyOn(redis, 'publish')
+      .mockImplementation(async (channel, message) =>
+        String(message).startsWith('{"is":"close"') ? 0 : publish(channel, message),
+      );
     await live.passUntil(() => machine.states.at(-1)?.is === 'ended', 25_000);
+    lost.mockRestore();
     expect(machine.states.at(-1)).toEqual({ is: 'ended', why: 'revoked' });
     expect(machine.askedFor('revoked')).toHaveLength(1);
   });

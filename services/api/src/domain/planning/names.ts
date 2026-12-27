@@ -1,7 +1,5 @@
 /** The records that a plan item, a campaign and a revision point at, with their names. */
 import type { ReadContext } from '../../context.ts';
-import { zoneOf } from '../release/slots.ts';
-import { localTime } from '../release/zone.ts';
 
 export const present = (ids: readonly (string | null | undefined)[]): string[] => [
   ...new Set(ids.filter((id) => typeof id === 'string')),
@@ -15,10 +13,6 @@ export async function byIds<Row extends { readonly id: string }>(
   const wanted = present(ids);
   return new Map((wanted.length === 0 ? [] : await read(wanted)).map((row) => [row.id, row]));
 }
-
-/** The day of the organization. */
-export const todayOf = async (ctx: ReadContext): Promise<string> =>
-  localTime(ctx.now, await zoneOf(ctx.trx, ctx.orgId)).date;
 
 /** The newest chat thread about each record that the caller may read, by the record's id. */
 export async function threadsOf(

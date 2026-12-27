@@ -155,12 +155,12 @@ export async function goOnWithTask(ctx: WriteContext, session: SessionRow): Prom
   if (session.task_id === null) return;
   const task = await ctx.trx
     .selectFrom('tasks')
-    .select('queue_group')
+    .select(['state', 'queue_group'])
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', session.task_id)
     .executeTakeFirst();
-  // One that waits for an approval too goes on waiting for it.
-  if (task?.queue_group !== 'unblock') return;
+  // One that waits for an approval too goes on waiting for it. One whose post the person found is done.
+  if (task?.state !== 'needs_person' || task.queue_group !== 'unblock') return;
   const isSending = await hasUnsentItem(ctx, session, session.task_id);
   await follow(deskOf(ctx), 'tasks', session.task_id, {
     from: ['needs_person'],

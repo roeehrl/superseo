@@ -38,6 +38,13 @@ export interface Desk {
   gate(): void;
   /** Writes a line of the action log. `n` again: the end of a line that was written before. */
   line(line: Line, given?: { n?: number; is_progress?: boolean }): { n: number; sent: Promise<unknown> };
+  /** A sign-in begins: the broker types it, or a person is asked for it. */
+  signingIn(): Promise<void>;
+  /**
+   * `work` waits for something from outside, such as the mail with a code. That time is neither work nor a lack of
+   * progress (24 section 10.1).
+   */
+  waiting<Result>(work: () => Promise<Result>): Promise<Result>;
   /** Nothing is filmed or shown while `work` types a secret. */
   unseen<Result>(why: 'vault_fill' | 'code', work: () => Promise<Result>): Promise<Result>;
 }

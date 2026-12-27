@@ -664,39 +664,13 @@ describe('the undo', () => {
     expect(await undo('revision', id)).toMatchObject({ cancelled_task_ids: [added] });
   });
 
-  it('is always open for a lesson, and takes its change out of the instructions', async () => {
+  it('is always open for a lesson', async () => {
     const wait = await asked((call) => waits.lesson(call, { rests_on_outside_text: false }));
-    const instruction_id = await world.insert('instructions', { current_version_id: null });
-    const kept = { id: idOf('kept'), rule: 'Answer first', version: 1 };
-    const learned = { id: idOf('learned'), rule: 'Name the version of Android', version: 1 };
-    const later = { id: idOf('added later'), rule: 'Write short', version: 1 };
-    const version = (number: number, state: string, items: object[]) =>
-      world.insert('instruction_versions', {
-        instruction_id,
-        version: number,
-        state,
-        items: JSON.stringify(items),
-        author_kind: 'lesson',
-        made_current_at: at(number),
-      });
-    await version(1, 'superseded', [kept]);
-    const instruction_version_id = await version(2, 'superseded', [kept, learned]);
-    await version(3, 'current', [kept, learned, later]);
-    const id = await world.insert('org_lessons', {
-      rests_on_outside_text: false,
-      instruction_version_id,
-      ...wait,
-    });
+    const id = await world.insert('org_lessons', { rests_on_outside_text: false, ...wait });
     world.clock.set(passed);
     await take('org_lesson', id);
     await undo('org_lesson', id);
     expect(await world.row('org_lessons', id)).toMatchObject({ state: 'proposed', applied_at: null });
-    const versions = await world.query<{ version: number; state: string; items: unknown }>(
-      'select version, state, items from instruction_versions where instruction_id = $1 order by version desc',
-      [instruction_id],
-    );
-    expect(versions[0]).toEqual({ version: 4, state: 'current', items: [kept, later] });
-    expect(versions.filter((one) => one.state === 'current')).toHaveLength(1);
     expect((await nameOf(id)).at(-1)).toBe('decision.undone');
   });
 

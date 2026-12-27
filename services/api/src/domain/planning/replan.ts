@@ -117,12 +117,29 @@ async function mustBePlannable(ctx: ReadContext, product: Product): Promise<void
   }
 }
 
+/** One Planner works on a plan at a time. Its run is the answer only to whoever asks for the same thing. */
+function mustBeTheSame(open: { readonly item_id: string | null }, item: ItemRow | null): void {
+  if (open.item_id === (item?.id ?? null)) return;
+  throw refuse.state(
+    'planning',
+    open.item_id === null
+      ? 'The Planner is at work on the whole plan. Wait until it is done.'
+      : 'The Planner is at work on one item of this plan. Wait until it is done.',
+    'run.get',
+  );
+}
+
 /** The budget of the run that a call would start. One that is at work already costs nothing more. */
 export async function costOfPlanning(ctx: ReadContext, asked: Asked): Promise<number> {
   const product = await findProduct(ctx, asked.product_id);
-  if ((await planning(ctx, product.id)) !== undefined) return 0;
   await mustBePlannable(ctx, product);
-  const brief = await briefOf(ctx, product.id, await itemToPlan(ctx, asked));
+  const item = await itemToPlan(ctx, asked);
+  const open = await planning(ctx, product.id);
+  if (open !== undefined) {
+    mustBeTheSame(open, item);
+    return 0;
+  }
+  const brief = await briefOf(ctx, product.id, item);
   return budgetItWouldGet(ctx, (port, deps) =>
     startRun(port, deps, {
       orgId: ctx.orgId,
@@ -149,13 +166,7 @@ export async function replan(ctx: WriteContext, asked: Asked) {
   ctx.record(about(product));
 
   const open = await planning(ctx, product.id);
-  if (open !== undefined && open.item_id !== null && open.item_id !== item?.id) {
-    throw refuse.state(
-      'planning',
-      'The Planner is at work on one item of this plan. Wait until it is done.',
-      'run.get',
-    );
-  }
+  if (open !== undefined) mustBeTheSame(open, item);
   const answer = { product_id: product.id, item_id: item?.id ?? null };
   if (open !== undefined) {
     ctx.unchanged();

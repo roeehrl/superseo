@@ -386,6 +386,49 @@ describe('a copy of a run', () => {
     });
   });
 
+  test('a run that waits can be tried differently, and stays as it is', async () => {
+    const { run } = await endedRun('waiting');
+    const replay = await app.as.member.ok('run.replay', {
+      run_id: run.id,
+      seq: 1,
+      input: { state: 'proposed' },
+    });
+    const fork = await app.as.member.ok('run.fork', { run_id: run.id, seq: 1 });
+    for (const { run_id } of [replay, fork]) {
+      expect(await app.find('runs', run_id)).toMatchObject({ state: 'queued', source_run_id: run.id });
+    }
+    expect(await app.find('runs', run.id)).toMatchObject({ state: 'waiting' });
+    const working = await endedRun('running');
+    expect((await app.as.member.refused('run.fork', { run_id: working.run.id, seq: 1 })).reason).toBe(
+      'state',
+    );
+  });
+
+  test('replay takes another brief for a hand-off, and nothing else of it', async () => {
+    const { run, product_id } = await endedRun('done');
+    const child = await askedRun(app, {}, { product_id, state: 'done', parent_run_id: run.id });
+    const input = { agent_type: 'researcher', product_id, brief };
+    await tracedStep(app, run.id, {
+      seq: 2,
+      key: 'tool:0:0:1',
+      kind: 'handoff',
+      input: { input, confirm: false },
+      output: { answer: { status: 'ok', data: { run_id: child.id } } },
+      values: { name: 'run.start', operation: 'run.start', child_run_id: child.id },
+    });
+    const other = { ...input, brief: { question: 'Who is cheaper?' } };
+    const made = await app.as.member.ok('run.replay', { run_id: run.id, seq: 2, input: other });
+    expect(await requestOf(made.run_id)).toMatchObject({ changed: { key: 'tool:0:0:1', input: other } });
+    for (const wrong of [
+      { ...other, agent_type: 'drafter' },
+      { ...other, brief: { ask: 'x' } },
+    ]) {
+      expect(
+        await app.as.member.refused('run.replay', { run_id: run.id, seq: 2, input: wrong }),
+      ).toMatchObject({ reason: 'invalid', field: 'input' });
+    }
+  });
+
   test('needs a run that has ended and whose job is still kept', async () => {
     const running = await askedRun(app, {}, { state: 'running' });
     expect((await app.as.member.refused('run.retry', { run_id: running.id })).reason).toBe('state');

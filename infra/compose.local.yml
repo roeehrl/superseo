@@ -1,0 +1,24 @@
+# The same stack on a developer's machine: ports of its own on 127.0.0.1, no certificate from outside, and
+# its volumes are Docker's own.
+# It is used over compose.yml, and infra/images/local.sh does it all: the secrets, the file .env, the release step.
+#
+#   bash scripts/build-images.sh
+#   bash infra/images/local.sh up            then https://superseo.localhost:8443 and https://admin.superseo.localhost:9443
+#   bash infra/images/local.sh down
+name: superseo-local
+
+services:
+  caddy:
+    ports: !override
+      - '127.0.0.1:8480:8080'
+      - '127.0.0.1:8443:8443'
+      - '127.0.0.1:9480:9080'
+      - '127.0.0.1:9443:9443'
+      - '127.0.0.1:9300:9300'
+    environment:
+      PUBLIC_CERTIFICATES: internal
+
+volumes:
+  # Volumes of Docker, in place of the folders of the server's own disk.
+  pgdata: !override { driver: local }
+  profiles: !override { driver: local }

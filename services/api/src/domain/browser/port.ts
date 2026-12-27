@@ -16,17 +16,16 @@ import {
 } from '@superseo/browser-protocol';
 import { createOutsideFetch } from '@superseo/connectors';
 import type { Trx } from '@superseo/db';
-import { sql } from 'kysely';
 import { definePort, laterPort, type Parts } from '../../wiring/define.ts';
 import { notOnAdmin } from '../../wiring/unbuilt.ts';
-import { readLog } from './action-log.ts';
 import { type BrokerKeys, brokerKeysOf } from './broker-keys.ts';
 import { type BrokerPlace, type Brokers, createBrokers, NoBrokerError, placeOf } from './brokers.ts';
-import type { BrowserDoor, MachineDoor } from './door.ts';
+import type { BrowserDoor, MachineDoor, SignInDoor } from './door.ts';
 import { createPageFetcher } from './fetcher.ts';
+import { endOf } from './settling.ts';
 
 /** What the operations and the jobs have of the port beside `command`. */
-export interface WholeBrowserPort extends BrowserPort<Trx>, BrowserDoor, MachineDoor {
+export interface WholeBrowserPort extends BrowserPort<Trx>, BrowserDoor, MachineDoor, SignInDoor {
   /**
    * Has the sessions of the organization looked at at once: one that waits is placed, one that is closing is
    * told so, the gate follows the hand-off. Call it when the transaction is over. Without it an event of the
@@ -84,28 +83,27 @@ function refusalOf(error: unknown): unknown {
   }
 }
 
-/**
- * What a write with this key did before, also in another session of the same approval. The broker remembers its
- * own, and a session that crashed after the press has no broker any more.
- */
-async function doneBefore(call: PortCall<Trx>, sessionId: string, once: string) {
-  const { rows } = await sql<{ action_log: unknown; gaps: unknown }>`
-    select r.action_log, r.gaps from recordings r
-      join browser_sessions s on s.org_id = r.org_id and s.id = r.session_id
-    where r.org_id = ${call.orgId} and (s.id = ${sessionId} or s.approval_id = (
-      select approval_id from browser_sessions where org_id = ${call.orgId} and id = ${sessionId})
-      or s.approval_id::text = ${once})`.execute(call.trx);
-  const lines = rows.flatMap((row) => readLog(row).actions).filter((line) => line.once === once);
-  const done = lines.find(({ outcome }) => outcome === 'done');
-  if (done !== undefined) return { outcome: 'done', url: done.address, step: done.n } as const;
-  const unknown = lines.find(({ outcome }) => outcome === 'failed');
-  if (unknown === undefined) return null;
-  return {
-    outcome: 'hand_off',
-    reason: 'outside_payload',
-    detail: 'The browser stopped while this was being sent. Look on the site whether it is there already.',
-    origin: URL.parse(unknown.address ?? '')?.origin ?? null,
-  } as const;
+/** What the broker is spared: a write that was done, and one whose end nobody knows, is not pressed again. */
+async function answerOf(call: PortCall<Trx>, sessionId: string, once: string) {
+  const before = await endOf(call.trx, call.orgId ?? '', sessionId, once);
+  if (before === null) return { again: false } as const;
+  switch (before.is) {
+    case 'done':
+      return { answer: { outcome: 'done', url: before.url, step: before.step } } as const;
+    case 'not_sent':
+      return { again: true } as const;
+    case 'unknown':
+      return {
+        answer: {
+          outcome: 'hand_off',
+          reason: 'outside_payload',
+          detail:
+            'It was pressed before, and its end is not known. Look on the site whether it is there already.',
+          origin: URL.parse(before.address ?? '')?.origin ?? null,
+          was_pressed: true,
+        },
+      } as const;
+  }
 }
 
 export interface BrowserPortOptions {
@@ -150,13 +148,29 @@ export function createBrowserPort(parts: Parts, options: BrowserPortOptions = {}
       if (!Object.hasOwn(commands, command)) throw new Error(`There is no command ${command}`);
       const name = command as CommandName;
       const place = await sessionOf(call, session_id, name);
+      let asked: unknown = brokerAsks[name].args.parse({ ...args, session_id });
       if (name === 'act') {
-        const before = await doneBefore(call, session_id, commands.act.args.parse(args).once);
-        if (before !== null) return before;
+        const said = await answerOf(call, session_id, commands.act.args.parse(args).once);
+        if ('answer' in said) return said.answer;
+        asked = brokerAsks.act.args.parse({ ...args, session_id, again: said.again });
       }
-      const asked = brokerAsks[name].args.parse({ ...args, session_id });
       try {
         return (await brokers.ask(place, name, asked as never)) as Readonly<Record<string, unknown>>;
+      } catch (error) {
+        throw refusalOf(error);
+      }
+    },
+
+    async lookAtSignIn(call, sessionId) {
+      const session = await call.trx
+        .selectFrom('browser_sessions')
+        .select('runner_id')
+        .where('org_id', '=', call.orgId ?? '')
+        .where('id', '=', sessionId)
+        .executeTakeFirst();
+      if (session === undefined) throw refuse.notFound('browser session');
+      try {
+        return await brokers.ask(placeOf(session.runner_id), 'sign_in_look', { session_id: sessionId });
       } catch (error) {
         throw refusalOf(error);
       }

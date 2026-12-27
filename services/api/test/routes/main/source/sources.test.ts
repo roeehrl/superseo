@@ -569,6 +569,20 @@ describe('source.read', () => {
       reason: 'invalid',
     });
   });
+
+  test('an upload is read once its bytes are there, before a job has looked for them', async () => {
+    const about = { org_id, kind: 'upload', name: 'New.md', content_type: 'text/markdown' } as const;
+    const file = await buildFile(app.build, { ...about, state: 'preparing', size_bytes: 5 });
+    const { id } = await source({ kind: 'documents', file_id: file.id });
+    const { content_type } = about;
+    expect((await app.as.member.refused('source.read', { source_id: id })).reason).toBe('state');
+    await app.fakes.files.files.put({ key: file.r2_key, body: Buffer.from('Another'), content_type });
+    expect((await app.as.member.refused('source.read', { source_id: id })).reason).toBe('state');
+    await app.fakes.files.files.put({ key: file.r2_key, body: Buffer.from('Notes'), content_type });
+    expect(await app.as.member.call('source.read', { source_id: id })).toMatchObject({
+      outside: [{ text: 'Notes' }],
+    });
+  });
 });
 
 describe('what other units use', () => {

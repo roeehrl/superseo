@@ -1,11 +1,14 @@
 /** The answers to a plan item and its two ends. Chapter 21 section 3, chapter 19 section 18. */
 import { refuse } from '@superseo/api-contract/ops';
+import { json } from '@superseo/db';
 import type { WriteContext } from '../../context.ts';
 import { findProduct, mustBeInUse } from '../products/index.ts';
 import { actOf, follow } from '../release/desk.ts';
-import { endTasks, holdTasks, itemDisputed, releaseTasks, withdrawRequests } from './held-work.ts';
+import { findCampaign } from './campaigns.ts';
+import { endTasks, holdTasks, itemDisputed, openItems, releaseTasks, withdrawRequests } from './held-work.ts';
 import { aboutItem, findItem, type ItemRow } from './items.ts';
 import { openPlan, recordPlanChange } from './plan-row.ts';
+import { disputedWordsOf, sayingOf } from './same-item.ts';
 import { openThread } from './threads.ts';
 
 /** The item, held for a change, behind the lock of its product: the state of both can change here. */
@@ -27,11 +30,26 @@ export async function acceptItem(ctx: WriteContext, id: string): Promise<void> {
       isOver(item) ? 'plan.item_propose' : 'plan.item_get',
     );
   }
+  if (item.campaign_id !== null) {
+    const campaign = await findCampaign(ctx, item.campaign_id);
+    ctx.show({ item: item.id });
+    if (campaign.state === 'finished' || campaign.state === 'discarded') {
+      throw refuse.state(
+        item.state,
+        `Its campaign "${campaign.name}" was ${campaign.state} and takes no new work. Give the item another one, or withdraw it.`,
+        'plan.item_revise',
+      );
+    }
+  }
   await ctx.transition({
     table: 'plan_items',
     id: item.id,
     from: ['proposed', 'disputed'],
     to: 'accepted',
+    // Whoever takes a disputed item as it stands takes back the last thing that was said against it.
+    ...(item.state === 'disputed'
+      ? { set: { disputed_words: json(disputedWordsOf(item).slice(0, -1)) } }
+      : {}),
   });
   if (product.state === 'plan_proposed') {
     await ctx.transition({ table: 'products', id: product.id, from: ['plan_proposed'], to: 'planned' });
@@ -70,13 +88,49 @@ export async function disputeItem(ctx: WriteContext, id: string, reason: string)
     id: item.id,
     from: ['proposed', 'accepted', 'running'],
     to: 'disputed',
-    set: { dispute_reason: reason, chat_thread_id: thread_id },
+    set: {
+      dispute_reason: reason,
+      chat_thread_id: thread_id,
+      // A person answered, so nothing about it was decided without them any more (21 section 26).
+      defaulted_at: null,
+      disputed_words: json([...disputedWordsOf(item), sayingOf(item)]),
+    },
   });
   // The requests go first: a task that was approved comes back to the queue with its request, and is held from there.
   const requests = await withdrawRequests(ctx, { plan_item_id: item.id }, 'Its plan item is disputed');
   const tasks = await holdTasks(ctx, { plan_item_id: item.id }, itemDisputed);
   ctx.record(aboutItem(item));
   ctx.audit({ reason, details: { thread_id, tasks_held: tasks, requests_withdrawn: requests } });
+}
+
+/** The open items of a campaign that ends. Answers how many. */
+export async function withdrawOpenItems(
+  ctx: WriteContext,
+  campaign: { readonly id: string; readonly product_id: string },
+  reason: string,
+): Promise<number> {
+  const items = await ctx.trx
+    .selectFrom('plan_items')
+    .select(['id', 'title'])
+    .where('org_id', '=', ctx.orgId)
+    .where('campaign_id', '=', campaign.id)
+    .where('state', 'in', [...openItems])
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+  for (const { id, title } of items) {
+    await endTasks(ctx, { plan_item_id: id }, reason);
+    await follow(actOf(ctx.port), 'plan_items', id, {
+      from: openItems,
+      to: 'withdrawn',
+      set: { withdrawn_reason: reason },
+      event: 'plan_item.withdrawn',
+      params: { reason },
+    });
+    const plan = await openPlan(ctx, campaign.product_id, ctx.who.run_id);
+    await recordPlanChange(ctx, plan, { item_id: id, title, change: 'withdrawn' });
+  }
+  return items.length;
 }
 
 export async function withdrawItem(ctx: WriteContext, id: string, reason: string): Promise<void> {

@@ -815,7 +815,14 @@ export default mainContracts('outreach', {
   }),
 
   'outreach.note_send': operation({
-    input: z.strictObject({ draft_version_id: idSchema, ...releaseInputFields }),
+    input: z.strictObject({
+      /** For a caller that wants to be told when the version is of another draft. */
+      draft_id: idSchema.optional(),
+      draft_version_id: idSchema,
+      ...releaseInputFields,
+      /** What the caller knows of a check that is not clean. The release step finds out itself why it waits. */
+      waits_because: z.literal('check').optional(),
+    }),
     output: z.strictObject({
       approval_id: idSchema,
       draft_id: idSchema,

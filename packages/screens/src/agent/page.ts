@@ -44,6 +44,10 @@ export interface AgentPage extends Store<AgentState> {
   readonly viewId: () => string | null;
   /** What is open now. Null: a page that takes no part, such as a sign-in page, a consent page and a phone. */
   show(screen: ScreenInfo | null, place: Place): void;
+  /** A window as narrow as a phone takes no part (D36). Its view and its link are there again when it is wide. */
+  setNarrow(is: boolean): void;
+  /** The browser takes this document away, for a reload perhaps, or brings back one that it had put aside. */
+  setLeaving(is: boolean): void;
   /** Something changed that the server is to know: the page went behind another, or it holds edits. */
   report(): void;
   setHost(host: PageHost | null): void;
@@ -65,6 +69,11 @@ interface Intent {
   readonly body: Readonly<Record<string, unknown>>;
 }
 type Word = 'ok' | 'held' | 'stopped' | 'not_found' | 'forbidden' | 'unsupported';
+/** A view, and whose it is: another organization is another view. */
+interface OwnView {
+  readonly id: string;
+  readonly owner: string;
+}
 interface PageState {
   readonly screen: string;
   readonly params: Readonly<Record<string, string>>;
@@ -74,6 +83,11 @@ interface PageState {
 
 const nothing: AgentState = { link: null, stopped: false, waiting: null, marks: [] };
 const stoppedKey = 'agent.stopped';
+/**
+ * The view of the document before this one in the tab. It stands there between two documents alone: a tab that is
+ * duplicated copies what the first one holds, and two pages would answer for one view.
+ */
+const viewKey = 'agent.view';
 const tryAgainAfter = 5000;
 const twiceWithin = 1000;
 /** A mark may follow the `show` whose screen is still loading: so long its anchors are waited for. */
@@ -93,6 +107,18 @@ const readLink = (value: unknown): AgentLink | null =>
         linked_at: String(value.linked_at ?? ''),
       }
     : null;
+
+function readView(text: string | null): OwnView | null {
+  if (text === null) return null;
+  try {
+    const held: unknown = JSON.parse(text);
+    return isRecord(held) && typeof held.id === 'string' && typeof held.owner === 'string'
+      ? { id: held.id, owner: held.owner }
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 /** What the address says, and no more: what an agent gave wrong is not repeated to it. */
 function paramsOf(screen: ScreenInfo, raw: Place['raw']): Record<string, string> {
@@ -126,8 +152,10 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
 
   let host: PageHost | null = null;
   let open: { readonly screen: ScreenInfo; readonly place: Place } | null = null;
-  /** The view of this tab, and whose it is: another organization is another view. */
-  let view: { readonly id: string; readonly owner: string } | null = null;
+  let view: OwnView | null = null;
+  /** That of the document before. "The agent or the person ends it", so a reload does not end the link. */
+  let before: OwnView | null = null;
+  let isNarrow = false;
   let sent = '';
   let isReporting = false;
   let isOld = false;
@@ -148,7 +176,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
   const stateOf = (screen: ScreenInfo, raw: Place['raw']): PageState => ({
     screen: screen.name,
     params: paramsOf(screen, raw),
-    focused: isSeen(),
+    focused: isSeen() && !isNarrow,
     dirty: holds.has('dirty'),
   });
 
@@ -184,6 +212,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
 
   function forget(): void {
     view = null;
+    before = null;
     sent = '';
     live.setView(null);
     clear();
@@ -203,18 +232,22 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
       return true;
     }
     if (view !== null && view.owner !== mine) forget();
+    if (before !== null && before.owner !== mine) before = null;
+    // Nobody is told of a window that was narrow from its beginning.
+    if (view === null && isNarrow) return true;
     const state = stateOf(open.screen, open.place.raw);
     const text = JSON.stringify(state);
     const { stopped } = store.get();
     let answer: Awaited<ReturnType<typeof call>>;
-    if (view === null)
+    const known = view ?? before;
+    if (known === null)
       answer = await call('gui.view_register', { ...state, ...(stopped ? { stopped } : {}) });
-    else if (text === sent) return true;
-    else answer = await call('gui.view_state_put', { view_id: view.id, ...state });
+    else if (view !== null && text === sent) return true;
+    else answer = await call('gui.view_state_put', { view_id: known.id, ...state });
     if (life.signal.aborted) return true;
     if (answer.status === 'refused') {
       // A tab that slept for a minute is gone at the server. Nothing else is worth another try.
-      if (answer.refusal.reason !== 'not_found' || view === null) return true;
+      if (answer.refusal.reason !== 'not_found' || known === null) return true;
       forget();
       return false;
     }
@@ -223,6 +256,7 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
     // Somebody signed out, or into another organization, while the answer was on its way.
     if (typeof id !== 'string' || owner() !== mine) return false;
     view = { id, owner: mine };
+    before = null;
     sent = text;
     live.setView(id);
     hear(readLink(link));
@@ -294,9 +328,17 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
   const stateNow = () => (open === null ? {} : { state: stateOf(open.screen, open.place.raw) });
   const refuse = (intent: Intent, answer: Word, why: string) => post(intent, answer, { ...stateNow(), why });
 
+  /** The person's page stays where it is, and the bar offers what the agent wanted. */
+  function offer(reason: HoldReason, work: () => void): void {
+    const go = () => {
+      change({ waiting: null });
+      work();
+    };
+    change({ waiting: { reason, go } });
+  }
   /** The bar offers what the agent wanted, and the person lets it happen or does not. */
-  async function wait(intent: Intent, reason: HoldReason, go: () => void): Promise<void> {
-    if (await refuse(intent, 'held', whyHeld[reason])) change({ waiting: { reason, go } });
+  async function wait(intent: Intent, reason: HoldReason, work: () => void): Promise<void> {
+    if (await refuse(intent, 'held', whyHeld[reason])) offer(reason, work);
   }
 
   async function show(intent: Intent): Promise<void> {
@@ -320,16 +362,13 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
       return void (await refuse(intent, 'not_found', `Not known on ${screen.name}: ${faults.join(', ')}`));
 
     const address = addressOf(screen, read);
-    const goThere = () => {
-      change({ waiting: null });
-      engine.go(address);
-    };
+    const goThere = () => engine.go(address);
     const reason = heldBy();
     if (reason !== null) return wait(intent, reason, goThere);
     if (!(await post(intent, 'ok', { state: { ...stateOf(screen, raw) } }))) return;
     // The person may have begun to type while the answer was on its way: their page stays where it is.
     const since = heldBy();
-    if (since !== null) change({ waiting: { reason: since, go: goThere } });
+    if (since !== null) offer(since, goThere);
     else {
       change({ waiting: null });
       engine.go(address, { by: 'agent' });
@@ -372,24 +411,30 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
     const drawNow = () => {
       if (pathOf(open) === path) draw(marks, first);
     };
-    // Under a dialog nobody would see them.
-    if (marks.length > 0 && overlaysOpen() > 0)
-      return wait(intent, 'dialog', () => {
-        change({ waiting: null });
-        drawNow();
-      });
+    // To draw them may scroll the page, and that takes a field away from whoever types in it as `show` does.
+    const reason = marks.length > 0 ? heldBy() : null;
+    if (reason !== null) return wait(intent, reason, drawNow);
     const word =
       marks.length > 0
         ? 'ok'
         : answers.some((one) => one.answer === 'not_found')
           ? 'not_found'
           : 'unsupported';
-    if (await post(intent, word, { ...stateNow(), marks: answers })) drawNow();
+    if (!(await post(intent, word, { ...stateNow(), marks: answers }))) return;
+    const since = marks.length > 0 ? heldBy() : null;
+    if (since !== null) offer(since, drawNow);
+    else drawNow();
   }
 
   async function take(intent: Intent): Promise<void> {
     if (store.get().stopped)
       return void (await refuse(intent, 'stopped', 'The person pressed Stop showing in this tab'));
+    if (isNarrow)
+      return void (await refuse(
+        intent,
+        'unsupported',
+        'The window is as narrow as a phone, and takes no part',
+      ));
     switch (intent.kind) {
       case 'show':
         return show(intent);
@@ -448,6 +493,20 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
       open = next;
       report();
     },
+    setNarrow(is) {
+      if (is === isNarrow) return;
+      isNarrow = is;
+      if (is) {
+        clear();
+        change({ waiting: null });
+      }
+      report();
+    },
+    setLeaving(is) {
+      const mine = view ?? before;
+      if (is && mine !== null) platform.tab.set(viewKey, JSON.stringify(mine));
+      else platform.tab.remove(viewKey);
+    },
     report,
     setHost(next) {
       host = next;
@@ -474,6 +533,8 @@ export function createAgentPage(options: AgentPageOptions): AgentPage {
     },
     start() {
       life = new AbortController();
+      before = readView(platform.tab.get(viewKey));
+      platform.tab.remove(viewKey);
       const ends = [
         engine.listenAs(ear),
         holds.subscribe(report),

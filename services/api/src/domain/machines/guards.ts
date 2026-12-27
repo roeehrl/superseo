@@ -49,10 +49,10 @@ export async function decisionsPaused(
   if (productId === null) return false;
   const product = await call.trx
     .selectFrom('products')
-    .select('paused')
+    .select(['paused', 'state'])
     .where('id', '=', productId)
     .executeTakeFirst();
-  return product?.paused ?? false;
+  return product !== undefined && (product.paused || product.state === 'archived');
 }
 
 /** Chapter 21 section 26. A default is taken only while the record still says so and its time has passed. */

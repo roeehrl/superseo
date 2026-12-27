@@ -76,8 +76,11 @@ export default mainContracts('weekly', {
       /** The Monday of the week. Left out: the last whole week before the caller's review day. */
       week: dateSchema.optional(),
       product_id: idSchema.optional(),
-      /** The page of the review is opened: the first time is kept, for a person in their own session. */
-      opens: z.boolean().default(false),
+      /**
+       * The first reading of a person in their own session is kept as when they opened the week. False: what only
+       * counts, such as the mark in the menu, opens nothing.
+       */
+      opens: z.boolean().default(true),
     }),
     output: z.strictObject({
       /** Its first and its last day, in `time_zone`. */

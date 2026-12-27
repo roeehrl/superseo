@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./shapes": "./src/shapes.ts",
+    "./limits": "./src/limits.ts",
     "./sending": "./src/sending.ts",
     "./budgets": "./src/budgets.ts",
     "./browser": "./src/browser.ts",

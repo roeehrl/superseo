@@ -7,6 +7,7 @@ import { emailPacing, postPacing } from '@superseo/api-contract/manifest/guardra
 import { standingKind, standingLimits } from '@superseo/api-contract/manifest/standing-kinds';
 import { refuse } from '@superseo/api-contract/ops';
 import { type JsonObject, json } from '@superseo/db';
+import { ChangedApprovalError } from '../../pipeline/release.ts';
 import { checkApprover, signedIn } from './approvers.ts';
 import { allPass, readChecks } from './checks.ts';
 import { byWhom, type Desk } from './desk.ts';
@@ -474,11 +475,19 @@ export async function giveStanding(
     throw wrongState(row, 'Only a proposed one can be given. Propose the scope again.', 'standing.propose');
   }
   if (!showsHash(yes.fingerprint, row.fingerprint)) {
-    throw refuse.state('changed', 'The page showed another fingerprint. Open it again.', 'standing.get');
+    throw new ChangedApprovalError(
+      row.id,
+      'The page showed another fingerprint. Open it again.',
+      'standing.get',
+    );
   }
   const known = await checkScope(desk, scopeInputOf(row));
   if (known.fingerprint !== row.fingerprint) {
-    throw refuse.state('changed', 'What is stored is not the scope that was proposed.', 'standing.propose');
+    throw new ChangedApprovalError(
+      row.id,
+      'What is stored is not the scope that was proposed.',
+      'standing.propose',
+    );
   }
   await checkApprover(desk, person, row);
   const endsAt = yes.ends_at ?? row.ends_at;

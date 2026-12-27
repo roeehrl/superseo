@@ -53,10 +53,14 @@ export interface BrokerParts {
 /** Sessions get so long to end by themselves when the program is told to stop (25 section 6). */
 export const drainMs = 5 * 60_000;
 const measureEveryMs = 15_000;
+/** How long a place is kept for a session whose pass is on its way. The pass itself is good for as long. */
+const roomKeptMs = 60_000;
 
 export async function createBroker(parts: BrokerParts) {
   const { place, clock, pace, log, sessions_most, work, volume } = parts;
-  const sessions = new Map<string, { readonly session: Session; readonly slot: number }>();
+  const sessions = new Map<string, { readonly session: Session; readonly slot: number; hasLeft: boolean }>();
+  /** Places kept for sessions that were announced, with until when. */
+  const kept = new Map<string, number>();
   const reads = new Map<string, Date[]>();
   const counts = newCounts();
   let passKeys = place.pass_keys;
@@ -72,6 +76,14 @@ export async function createBroker(parts: BrokerParts) {
   await removeHalfWritten(volume);
   const ledger = await createLedger(join(volume, 'live.json'));
   const gate = createPassGate({ keys: () => passKeys, clock });
+
+  /** Whether there is room for this one, beside those that run and those that were announced before it. */
+  function hasRoomFor(id: string): boolean {
+    const now = clock.now().getTime();
+    for (const [other, until] of kept) if (until <= now) kept.delete(other);
+    const running = [...sessions.values()].filter(({ hasLeft }) => !hasLeft).length;
+    return running + kept.size - (kept.has(id) ? 1 : 0) < sessions_most;
+  }
 
   const own = (id: string): Session => {
     const one = sessions.get(id);
@@ -125,7 +137,7 @@ export async function createBroker(parts: BrokerParts) {
     try {
       if (isDraining) throw new FaultError('limit', 'This broker is about to stop');
       if (sessions.has(session_id)) throw new FaultError('state', 'This session runs here already');
-      if (sessions.size >= sessions_most) {
+      if (!hasRoomFor(session_id)) {
         throw new FaultError('limit', `This place takes ${sessions_most} sessions at once`);
       }
       checkPass(asked);
@@ -133,6 +145,7 @@ export async function createBroker(parts: BrokerParts) {
       counts.sessions_not_taken += 1;
       throw error;
     }
+    kept.delete(session_id);
     const taken = new Set([...sessions.values()].map(({ slot }) => slot));
     let slot = 0;
     while (taken.has(slot)) slot += 1;
@@ -154,9 +167,13 @@ export async function createBroker(parts: BrokerParts) {
           .changed(session_id, changed)
           .catch((error: unknown) => log.error({ error }, 'The list of sessions was not written'));
       },
+      onRoom() {
+        const one = sessions.get(session_id);
+        if (one !== undefined) one.hasLeft = true;
+      },
       onOver: () => forget(session_id),
     });
-    sessions.set(session_id, { session, slot });
+    sessions.set(session_id, { session, slot, hasLeft: false });
     counts.sessions_started += 1;
     await ledger.add({ session_id, org_id, cookies_changed: false });
     log.info({ session_id, org_id, kind: asked.kind }, 'A session begins');
@@ -169,7 +186,12 @@ export async function createBroker(parts: BrokerParts) {
 
   const handlers: Handlers<BrokerAsks> = {
     async beat() {
-      return { health: await health(), sessions: ledger.all() };
+      return { health: await health(), sessions: ledger.all(), sessions_most, is_draining: isDraining };
+    },
+    session_room({ session_id }) {
+      const has_room = !isDraining && hasRoomFor(session_id);
+      if (has_room) kept.set(session_id, clock.now().getTime() + roomKeptMs);
+      return { has_room, sessions_most, is_draining: isDraining };
     },
     session_open: open,
     read: ({ session_id, ...args }) => own(session_id).read({ session_id, ...args }),
@@ -179,6 +201,7 @@ export async function createBroker(parts: BrokerParts) {
       await own(session_id).changeHands(hands);
       return {};
     },
+    sign_in_look: ({ session_id }) => own(session_id).lookAtSignIn(),
     session_close({ session_id }) {
       // The answer does not wait for the write-back. `closed` says when it is over.
       void own(session_id).close();
@@ -210,7 +233,12 @@ export async function createBroker(parts: BrokerParts) {
     open: parts.socket,
     identity: place.identity,
     sealing_key: place.sealing_key,
-    about: () => ({ ...place.about(), health: last === null ? {} : healthWith(last) }),
+    about: () => ({
+      ...place.about(),
+      health: last === null ? {} : healthWith(last),
+      sessions_most,
+      is_draining: isDraining,
+    }),
     sessions: () => ledger.all(),
     holds: () => place.holds(),
     enroll_code: place.enroll_code,

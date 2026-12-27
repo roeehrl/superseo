@@ -5,18 +5,14 @@
  *   holdTasks(desk, connectionId, reason)   when it is paused, lost, removed or switched off
  *   releaseTasks(desk, connectionId)        when it works again
  *
- * It is the platform's own step after an act on the connection, whoever called, as `follow` says. Nothing here
- * lets go a task that waits for something else as well: only one that is held for one of these reasons.
+ * It is the platform's own step after an act on the connection, whoever called, as `follow` says. A task that
+ * waits for something else as well keeps waiting for that (`letGo`).
  */
 import { type Act, follow } from '../release/desk.ts';
+import { type ConnectionWait, connectionWaits } from '../tasks_drafts/hold-reasons.ts';
+import { letGo } from '../tasks_drafts/let-go.ts';
 
-export const connectionWaits = {
-  paused: 'The connection of its account is paused.',
-  lost: 'The connection of its account was lost.',
-  removed: 'The connection of its account was removed.',
-  switched_off: 'SuperSEO has switched the provider of its account off.',
-} as const;
-export type ConnectionWait = keyof typeof connectionWaits;
+export { type ConnectionWait, connectionWaits };
 
 /** `connectionId` with every task of its accounts that goes out by the API. */
 const tasksThrough = (desk: Act, connectionId: string) =>
@@ -57,13 +53,6 @@ export async function releaseTasks(desk: Act, connectionId: string): Promise<num
     .where('t.held_reason', 'in', Object.values(connectionWaits))
     .execute();
   let released = 0;
-  for (const { id } of tasks) {
-    const moved = await follow(desk, 'tasks', id, {
-      from: ['held'],
-      to: 'scheduled',
-      event: 'task.released',
-    });
-    if (moved !== null) released += 1;
-  }
+  for (const { id } of tasks) if (await letGo(desk, id, Object.values(connectionWaits))) released += 1;
   return released;
 }

@@ -4,9 +4,15 @@
  * LinkedIn's flow for a web application has no PKCE, so this is not `createOAuth` from beginning to end.
  */
 import { z } from 'zod';
-import type { ConnectorContext, ConsentConnect } from '../../core/adapter.ts';
-import { ConnectorError } from '../../core/errors.ts';
+import {
+  type ConnectorContext,
+  type ConsentConnect,
+  oauthClientParts,
+  type PlatformApp,
+} from '../../core/adapter.ts';
+import { ConnectorError, isConnectorError } from '../../core/errors.ts';
 import { createOAuth } from '../../core/oauth.ts';
+import { readLinkedInError } from './errors.ts';
 
 const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
 const authorizeUrl = 'https://www.linkedin.com/oauth/v2/authorization';
@@ -120,5 +126,41 @@ export const linkedInConnect: ConsentConnect = {
       can_write: granted.includes(writeScope),
       resources: [],
     };
+  },
+};
+
+/**
+ * Asks what a token is that LinkedIn never gave. It looks at the client first, and answers 401 to a wrong secret.
+ * To an id that it does not know it answers 400, as it may to the token, and only the words tell.
+ * https://learn.microsoft.com/en-us/linkedin/shared/authentication/token-introspection
+ */
+export const linkedInApp: PlatformApp = {
+  key: 'linkedin',
+  hosts: ['www.linkedin.com'],
+  public_fields: ['more_scopes'],
+  credential: { text: null, parts: [...oauthClientParts, { name: 'more_scopes', required: false }] },
+  readError: readLinkedInError,
+  async check(context) {
+    const { client_id, client_secret } = appSchema.parse(context.app);
+    const refused = (message: string) => new ConnectorError('app_refused', message, { provider: 'linkedin' });
+    try {
+      const { status, body } = await context.http.send({
+        method: 'POST',
+        url: 'https://www.linkedin.com/oauth/v2/introspectToken',
+        form: { client_id, client_secret, token: 'a-check-of-the-client' },
+        authorize: false,
+        repeat: 'safe',
+        also_ok: [400],
+        answer: z.object({ error: z.string().optional(), error_description: z.string().optional() }),
+      });
+      const words = `${body.error ?? ''} ${body.error_description ?? ''}`;
+      if (status === 400 && /client/i.test(words)) {
+        throw refused(`LinkedIn does not take the client: ${words.trim()}`);
+      }
+    } catch (error) {
+      if (isConnectorError(error, 'credential_refused')) throw refused(error.message);
+      throw error;
+    }
+    return { quotas: [] };
   },
 };

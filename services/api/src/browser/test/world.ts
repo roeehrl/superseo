@@ -3,10 +3,12 @@
  * to it. The broker and the runner are tested against the same: a test of theirs dials `origin`.
  */
 import type { AddressInfo } from 'node:net';
+import type { Transition } from '@superseo/api-contract/ports';
 import { type KeyPair, newIdentityKey, newSealingKey } from '@superseo/browser-protocol';
 import { buildBrowserProfile } from '@superseo/testing/builders/connections_browser';
 import { createFakeBroker, type FakeBroker } from '@superseo/testing/fakes/browser-broker';
 import { sql } from 'kysely';
+import type { WriteContext } from '../../context.ts';
 import { createBrowserPort, type WholeBrowserPort } from '../../domain/browser/port.ts';
 import { codonic, createTestApp, type TestApp, type TestAppOptions } from '../../testing.ts';
 import type { Parts } from '../../wiring/define.ts';
@@ -22,6 +24,32 @@ export const signInAgain = ({ app }: LiveApp) =>
   app.owner.transaction(job, (trx) =>
     trx.updateTable('sessions').set({ signed_in_at: app.clock.now() }).execute(),
   );
+
+/** What a handler works with, for a function of the domain that no operation calls by itself. */
+export const asHandler = <Result>(
+  { app, port }: LiveApp,
+  work: (ctx: WriteContext) => Promise<Result>,
+): Promise<Result> => {
+  const { api } = app.main;
+  return inOrg({ api }, org_id, (call) =>
+    work({
+      port: call,
+      trx: call.trx,
+      orgId: org_id,
+      now: call.clock.now(),
+      ids: call.ids,
+      emit: call.emit,
+      hard: {},
+      browser: port,
+      files: api.ports.files,
+      secrets: api.ports.secrets,
+      transition: (change: Transition) => api.ports.machines.transition(call, change),
+      inScope: () => {},
+      record: () => {},
+      trip: async () => {},
+    } as unknown as WriteContext),
+  );
+};
 
 /** What the security list says about a runner, or about the platform's own broker. */
 export const noted = ({ app }: LiveApp, runnerId: string | null, kind: MachineEvent) =>
@@ -85,7 +113,7 @@ export const endAll = (live: LiveApp) =>
   live.app.owner.transaction(job, async (trx) => {
     await trx
       .updateTable('handoffs')
-      .set({ state: 'cancelled', ended_at: live.app.clock.now() })
+      .set({ state: 'cancelled', ended_at: live.app.clock.now(), next_reminder_at: null })
       .where('state', 'in', ['open', 'taken'])
       .execute();
     await trx

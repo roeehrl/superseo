@@ -211,6 +211,8 @@ export async function createScriptToken(
       server: ctx.server,
       level,
       label: label.trim(),
+      // The table holds the 90 days against it, so both times are of one moment.
+      created_at: ctx.now,
       expires_at,
     })
     .execute();

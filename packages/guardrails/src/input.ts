@@ -180,6 +180,11 @@ export interface MailInput {
   /** Other people at this lead that were written to or are in a sequence. */
   readonly others_at_lead: readonly { id: string; name: string }[];
   readonly opt_out_line: string | null;
+  /**
+   * The link of this one address that the platform puts behind the line. It is no link of the text and promotes
+   * nothing, so no check reads it.
+   */
+  readonly opt_out_link: string | null;
   readonly attachments: number;
   readonly mailbox: { readonly cap_today: number; readonly planned_today: number } | null;
   /** Other lines of the same sequence, each with the person and the fact it rests on. */
@@ -328,6 +333,9 @@ const fileFields = new Set<string>(
   ),
 );
 
+export const withoutOptOut = (body: string, mail: Pick<MailInput, 'opt_out_link'> | null): string =>
+  mail?.opt_out_link == null ? body : body.replaceAll(mail.opt_out_link, '').trimEnd();
+
 /** Every text that would go out, each with the field it stands in. */
 export function partsOf(input: Pick<CheckInput, 'version' | 'draft' | 'mail'>): TextPart[] {
   const { version, draft, mail } = input;
@@ -335,7 +343,8 @@ export function partsOf(input: Pick<CheckInput, 'version' | 'draft' | 'mail'>): 
   const title = mail === null ? draft.title : (mail.subject ?? '');
   // The title of a change to a site is the title of the pull request, which goes out as well.
   if (title !== '') parts.push({ field: 'title', text: title });
-  if (version.body !== null && version.body !== '') parts.push({ field: 'body', text: version.body });
+  const body = withoutOptOut(version.body ?? '', mail);
+  if (body !== '') parts.push({ field: 'body', text: body });
   for (const [field, value] of Object.entries(version.fields ?? {})) {
     if (typeof value === 'string' && value !== '') parts.push({ field, text: value });
     else if (Array.isArray(value) && !fileFields.has(field)) {

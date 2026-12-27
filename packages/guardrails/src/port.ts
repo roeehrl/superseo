@@ -660,7 +660,8 @@ export function createGuardrails(parts: GuardrailParts): Guardrails {
             sql`(v.facts_used @> ${json([{ fact_id: record.id }])} or v.author_kind <> 'platform_agent'
                 or exists (select from guardrail_checks c where c.draft_version_id = v.id
                      and c.check_key in ('fact_sheet', 'mechanical') and c.result in ('fail', 'pending', 'not_run')))`
-          : record.kind === 'venue'
+          : // An override is named by its place: that of a whole site holds in each community of it.
+            record.kind === 'venue' || record.kind === 'org_venue_override'
             ? sql`(d.venue_id = ${record.id} or exists (select from venues place join venues entry
                      on entry.network = place.network where place.id = d.venue_id and entry.id = ${record.id}
                        and entry.community is null))`

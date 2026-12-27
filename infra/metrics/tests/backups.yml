@@ -1,0 +1,46 @@
+# The rules of prometheus/rules/server.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/server.yml
+evaluation_interval: 5m
+
+tests:
+  - name: BackupOld
+    interval: 5m
+    input_series:
+      - { series: 'superseo_backup_last_success_seconds', values: '0x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BackupOld", alertstate="firing"})', eval_time: 26h, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BackupOld", alertstate="firing", level="page", says="The last good backup is older than 26 hours"})', eval_time: 26h5m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BackupNone
+    interval: 5m
+    input_series:
+      - { series: 'up{job="host"}', values: '1x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BackupNone", alertstate="firing"})', eval_time: 25h55m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BackupNone", alertstate="firing", level="page", says="There has been no good backup for 26 hours"})', eval_time: 26h, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BackupNone
+    interval: 5m
+    input_series:
+      - { series: 'superseo_backup_last_success_seconds', values: '0x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BackupNone", alertstate="firing"})', eval_time: 26h, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BackupNone", alertstate="firing"})', eval_time: 30h, exp_samples: [] }
+
+  - name: DrillOld
+    interval: 1h
+    input_series:
+      - { series: 'superseo_restore_drill_last_success_seconds', values: '0x900' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DrillOld", alertstate="firing"})', eval_time: 35d, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DrillOld", alertstate="firing", level="warn", says="The last passed restore drill is older than 35 days"})', eval_time: 35d1h, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: DrillNone
+    interval: 5m
+    input_series:
+      - { series: 'up{job="host"}', values: '1x400' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="DrillNone", alertstate="firing"})', eval_time: 23h55m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="DrillNone", alertstate="firing", level="warn", says="No restore drill has passed yet"})', eval_time: 24h, exp_samples: [{ labels: '{}', value: 1 }] }

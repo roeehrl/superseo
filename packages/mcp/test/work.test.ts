@@ -251,28 +251,17 @@ const released = {
 test('a release answers what the pipeline decided, and neither answer is an error', async () => {
   const platform = createPlatform();
   platform.answers({
-    'approval.request': ({ confirm, input }) =>
-      confirm !== true
-        ? { status: 'needs_confirm', would: { what: 'It would ask for the release.' } }
-        : input.draft_version_id === id(1)
-          ? pending
-          : released,
+    'approval.request': ({ input }) => (input.draft_version_id === id(1) ? pending : released),
   });
   const { use } = await connect(platform);
-  const ask = (n: number, confirm?: boolean) =>
-    use('superseo_release_request', {
-      what: 'draft',
-      draft_version_id: id(n),
-      ...(confirm ? { confirm } : {}),
-    });
-  expect((await ask(1)).answer.status).toBe('needs_confirm');
-  const waits = await ask(1, true);
+  const ask = (n: number) => use('superseo_release_request', { what: 'draft', draft_version_id: id(n) });
+  const waits = await ask(1);
   expect([waits.isError, waits.answer.status, waits.answer.approval.id]).toEqual([
     false,
     'pending_approval',
     id(6),
   ]);
-  const left = await ask(2, true);
+  const left = await ask(2);
   expect([left.isError, left.answer.status]).toEqual([false, 'released']);
   expect(left.answer.released_under.standing_approval_id).toBe(id(7));
 });
@@ -281,29 +270,24 @@ test('a sequence is previewed first, and started with the fingerprint that was s
   const platform = createPlatform();
   platform.answers({
     'outreach.sequence_preview': { fingerprint: 'abc', people: [1, 2, 3], messages: [1, 2] },
-    'outreach.sequence_start': ({ confirm }) =>
-      confirm === true
-        ? pending
-        : { status: 'needs_confirm', would: { what: 'It would ask for the release.' } },
+    'outreach.sequence_start': pending,
   });
   const { use } = await connect(platform);
-  const input = { what: 'sequence', sequence_id: id(1) };
-  const asked = await use('superseo_release_request', input);
-  expect(asked.answer.would.what).toContain('3 people and 2 messages');
-  await use('superseo_release_request', { ...input, confirm: true });
-  expect(platform.calls.at(-1)).toMatchObject({ input: { fingerprint: 'abc' }, confirm: true });
+  const asked = await use('superseo_release_request', { what: 'sequence', sequence_id: id(1) });
+  expect(asked.answer.status).toBe('pending_approval');
+  expect(platform.names()).toEqual(['outreach.sequence_preview', 'outreach.sequence_start']);
+  expect(platform.calls.at(-1)).toMatchObject({ input: { fingerprint: 'abc' } });
 });
 
 test('a note and a reply go through their own lines', async () => {
   const platform = createPlatform();
   platform.answers({ 'outreach.note_send': pending, 'thread.reply_send': pending });
   const { use } = await connect(platform);
-  await use('superseo_release_request', { what: 'note', draft_version_id: id(1), confirm: true });
+  await use('superseo_release_request', { what: 'note', draft_version_id: id(1) });
   await use('superseo_release_request', {
     what: 'reply',
     draft_version_id: id(1),
     thread_id: id(2),
-    confirm: true,
   });
   expect(platform.names()).toEqual(['outreach.note_send', 'thread.reply_send']);
   const missing = await use('superseo_release_request', { what: 'reply', draft_version_id: id(1) });

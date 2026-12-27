@@ -1,0 +1,106 @@
+# The rules of prometheus/rules/security.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/security.yml
+evaluation_interval: 30s
+
+tests:
+  - name: SecurityEvent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="refresh_token_reuse"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing", level="warn", says="A security event: refresh_token_reuse"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityEvent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="failed_sign_ins"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing", level="warn", says="A security event: failed_sign_ins"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityEvent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="runner_new_address"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing", level="warn", says="A security event: runner_new_address"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="approval_hash_mismatch"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: approval_hash_mismatch"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="policy_refusal"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: policy_refusal"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="admin_name_public"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: admin_name_public"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityBreach
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="secret_in_log"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecurityBreach", alertstate="firing", level="page", says="A security event: secret_in_log"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SecurityEvent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_security_events_last_hour{kind="possible_injection"}', values: '1x20' }
+      - { series: 'superseo_worker_security_events_last_hour{kind="runner_pass_refused"}', values: '1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecurityEvent", alertstate="firing"})', eval_time: 5m, exp_samples: [] }
+
+  - name: SecretInLog
+    interval: 30s
+    input_series:
+      - { series: 'superseo_log_secret_last_seconds{service="api", shape="GitHub token"}', values: '_x5 120x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SecretInLog", alertstate="firing"})', eval_time: 2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecretInLog", alertstate="firing"})', eval_time: 1h2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SecretInLog", alertstate="firing", level="page", says="Something shaped like a secret is in the log of api: GitHub token. Change it at once"})', eval_time: 2m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+      - { expr: 'count(ALERTS{alertname="SecretInLog", alertstate="firing", level="page", says="Something shaped like a secret is in the log of api: GitHub token. Change it at once"})', eval_time: 1h1m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: LoggedWarning
+    interval: 30s
+    input_series:
+      - { series: 'superseo_log_alert_last_seconds{service="worker", alert="send_unknown", level="warn"}', values: '_x5 120x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="LoggedWarning", alertstate="firing"})', eval_time: 2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="LoggedWarning", alertstate="firing"})', eval_time: 1h2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="LoggedWarning", alertstate="firing", level="warn", says="The worker raised an alarm in its log: send_unknown"})', eval_time: 2m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: LoggedAlarm
+    interval: 30s
+    input_series:
+      - { series: 'superseo_log_alert_last_seconds{service="worker", alert="queue_lost", level="page"}', values: '_x5 120x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="LoggedAlarm", alertstate="firing"})', eval_time: 2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="LoggedAlarm", alertstate="firing"})', eval_time: 1h2m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="LoggedAlarm", alertstate="firing", level="page", says="The worker raised an alarm in its log: queue_lost"})', eval_time: 2m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: LoggedAlarm
+    interval: 30s
+    input_series:
+      - { series: 'superseo_log_alert_last_seconds{service="worker", alert="stop_reached_nobody", level="page"}', values: '_x5 120x200' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="LoggedAlarm", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="LoggedAlarm", alertstate="firing"})', eval_time: 30m, exp_samples: [] }

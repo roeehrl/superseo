@@ -51,8 +51,8 @@ export async function giveApproval(
     });
   }
   if (!showsHash(yes.fingerprint, row.payload_hash)) {
-    throw refuse.state(
-      'changed',
+    throw new ChangedApprovalError(
+      row.id,
       'The page showed another fingerprint. Open the request again.',
       'approval.get',
     );
@@ -72,7 +72,7 @@ export async function giveApproval(
   if (is === 'item') {
     const item = aboutRow(row);
     const facts = await readFacts(desk.trx, desk.orgId, item);
-    await checkFit(desk.trx, desk.orgId, item, facts, desk.now);
+    await checkFit(desk.trx, desk.orgId, item, facts, desk.now, { holds: true });
     const { send_at } = timesOf(payload);
     const from = new Date(Math.max(desk.now.getTime(), send_at?.getTime() ?? 0));
     leavesAt = await paceSlot(desk.trx, desk.orgId, { ...item, approval_id: row.id }, facts, from);

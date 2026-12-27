@@ -241,6 +241,22 @@ describe('approval.approve', () => {
     expect((await asked(org.id)).approval_id).not.toBe(yes.approval_id);
   });
 
+  test('gives no second yes to an altered request that is asked for again', async () => {
+    const org = await buildOrganization(app.build, { name: 'Asked Again Works' });
+    const first = await asked(org.id);
+    expect((await asked(org.id)).approval_id).toBe(first.approval_id);
+    await app.database
+      .pool('superseo_owner')
+      .query(
+        `update platform_approvals set input = jsonb_set(input, '{organization}', '"Other"') where id = $1`,
+        [first.approval_id],
+      );
+    const next = await asked(org.id);
+    expect(next.approval_id).not.toBe(first.approval_id);
+    expect(await app.find('platform_approvals', first.approval_id)).toMatchObject({ state: 'expired' });
+    expect(await app.staff.owner.ok('approval.approve', next)).toMatchObject({ state: 'used' });
+  });
+
   test('says with the ops tool what the confirmed call does', async () => {
     const org = await buildOrganization(app.build, { name: 'Server Works' });
     const { approval_id, fingerprint } = await asked(org.id);
@@ -248,7 +264,9 @@ describe('approval.approve', () => {
     const command = ['call', 'approval.approve', '--approval_id', approval_id, '--fingerprint', fingerprint];
     const said = await runOps(app.admin.api, command, io);
     const done = await runOps(app.admin.api, [...command, '--confirm'], io);
-    expect(said.status === 'refused').toBe(done.status === 'refused');
+    expect(said.status).toBe('needs_confirm');
+    expect(done.status).toBe('ok');
+    expect(await app.find('platform_approvals', approval_id)).toMatchObject({ state: 'used' });
   });
 
   test('says what runs, then runs it once, and the customer finds it in their access log', async () => {

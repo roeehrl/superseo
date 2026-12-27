@@ -10,6 +10,7 @@ import {
   instant,
   linked,
   moment,
+  ofApp,
   pick,
   provider,
   recordId,
@@ -104,7 +105,7 @@ const reviews = read({
 
 const review = read({
   capability: 'reviews.read',
-  args: z.strictObject({ review_id: recordId }),
+  args: z.strictObject({ ...ofApp(), review_id: recordId }),
   async run(context, { review_id }) {
     const { data, included } = await apiOf(context, 'read').get(
       `/v1/customerReviews/${review_id}`,
@@ -124,7 +125,7 @@ const replyIs = async (api: Api, reviewId: string, body: string) => {
 const replyToReview = write({
   capability: 'reviews.reply',
   // Apple's limit, from its help for replies.
-  args: z.strictObject({ review_id: recordId, body: z.string().trim().min(1).max(5970) }),
+  args: z.strictObject({ ...ofApp(), review_id: recordId, body: z.string().trim().min(1).max(5970) }),
   answer: z.object({ reply_id: z.string() }),
   repeat: 'find',
   find: (context, { review_id, body }) => replyIs(apiOf(context, 'write'), review_id, body),

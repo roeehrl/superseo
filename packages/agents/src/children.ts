@@ -86,7 +86,17 @@ export async function handOff(
       });
       return { ...started, text, childRunId: run.id };
     }
-    if (run.state === 'failed' && attempt === 1) {
+    if (session.run.sourceKind === 'replay') {
+      // A replay starts nothing live. What failed then has the second try that it had then, and tells nobody.
+      const second =
+        run.state === 'failed' && attempt === 1 && run.sourceKind !== 'replay'
+          ? await session.childBefore(`${key}:retry`)
+          : null;
+      if (second !== null) {
+        childId = second;
+        continue;
+      }
+    } else if (run.state === 'failed' && attempt === 1) {
       const again = await session.act(
         `${key}:retry`,
         { kind: 'handoff', name: 'run.retry', input: { run_id: run.id } },
@@ -102,7 +112,7 @@ export async function handOff(
       childId = again.childRunId ?? childId;
       continue;
     }
-    if (run.state === 'failed') {
+    if (run.state === 'failed' && session.run.sourceKind !== 'replay') {
       const { as, operation, input } = couldNotFinish(run);
       await session.callOperation(`${key}:unblock`, {
         operation,

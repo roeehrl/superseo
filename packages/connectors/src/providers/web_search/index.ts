@@ -15,9 +15,17 @@
  * https://api-dashboard.search.brave.com/documentation/guides/rate-limiting and /guides/authentication
  */
 import { z } from 'zod';
-import { type ConnectorContext, type Credential, defineConnector, read } from '../../core/adapter.ts';
+import {
+  type AppQuota,
+  type ConnectorContext,
+  type Credential,
+  defineConnector,
+  oneKey,
+  type PlatformApp,
+  read,
+} from '../../core/adapter.ts';
 import { ConnectorError, type ConnectorErrorKind } from '../../core/errors.ts';
-import type { FailedAnswer, ReadError } from '../../core/http.ts';
+import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { nextMonth } from '../../core/paid-reads.ts';
 import { decodeEntities } from './entities.ts';
 import { countryOf, defaultLanguage, languageOf } from './targeting.ts';
@@ -183,12 +191,16 @@ async function ask(context: ConnectorContext, query: Asked, key?: string) {
 }
 
 /** `X-RateLimit-Limit: 50, 15000` is a second's limit and the month's. A month of 0 has no limit. */
-function quotaUsed(headers: Headers): number | null {
+function monthOf(headers: Headers): { limit: number; remaining: number } | null {
   const month = (name: string) => Number(headers.get(name)?.split(',')[1]?.trim() || Number.NaN);
   const limit = month('x-ratelimit-limit');
   const remaining = month('x-ratelimit-remaining');
-  if (!(limit > 0) || Number.isNaN(remaining)) return null;
-  return Math.min(1, Math.max(0, 1 - remaining / limit));
+  return !(limit > 0) || Number.isNaN(remaining) ? null : { limit, remaining };
+}
+
+function quotaUsed(headers: Headers): number | null {
+  const month = monthOf(headers);
+  return month === null ? null : Math.min(1, Math.max(0, 1 - month.remaining / month.limit));
 }
 
 const plain = (text: string): string => decodeEntities(text).replaceAll('\u00a0', ' ').trim();
@@ -266,9 +278,60 @@ async function search(
   };
 }
 
+/**
+ * A search without its words, which is free. Brave looks at the key first, so only a good one gets as far
+ * as being told that `q` is missing. Whether there is credit left, the next real search says.
+ */
+async function tryKey(context: ConnectorContext): Promise<Headers> {
+  const { status, headers, body } = await send(context, checkSchema, { also_ok: [422] });
+  if ('error' in body) {
+    const { code } = body.error;
+    if (code !== 'VALIDATION') {
+      // Without Brave's own words: they may repeat the key.
+      throw new ConnectorError(refusalOf(code) ?? 'invalid', `Brave answered ${status}: ${code}`, {
+        provider,
+        status,
+        code,
+      });
+    }
+  } else {
+    context.cost(searchMicros);
+  }
+  return headers;
+}
+
+const authorize = (context: ConnectorContext, { headers }: OutgoingRequest) =>
+  headers.set('x-subscription-token', platformKey(context));
+
+const searches: AppQuota = {
+  name: 'Brave Search',
+  unit: 'searches this month',
+  of: 'app',
+  limit: null,
+  ends: nextMonth,
+};
+const braveApp: PlatformApp = {
+  key: provider,
+  hosts: ['api.search.brave.com'],
+  credential: { text: oneKey, parts: [{ name: 'api_key', required: true }] },
+  authorize,
+  readError: readFailure,
+  async check(context) {
+    const month = monthOf(await tryKey(context));
+    if (month === null) return { quotas: [] };
+    const { name, unit } = searches;
+    const used = Math.max(0, month.limit - month.remaining);
+    return {
+      quotas: [{ name, unit, used, limit: month.limit, resets_at: nextMonth(context.clock.now()) }],
+    };
+  },
+};
+
 export default defineConnector({
   provider,
   app: provider,
+  platform_app: braveApp,
+  app_quotas: [searches],
   hosts: ['api.search.brave.com'],
   capabilities: [capability],
   limits: [
@@ -311,30 +374,11 @@ export default defineConnector({
       };
     },
   },
-  authorize(context, { headers }) {
-    headers.set('x-subscription-token', platformKey(context));
-  },
+  authorize,
   readError: readFailure,
-  /**
-   * A search without its words, which is free. Brave looks at the key first, so only a good one gets as far
-   * as being told that `q` is missing. Whether there is credit left, the next real search says.
-   */
   async check(context) {
-    const { status, headers, body } = await send(context, checkSchema, { also_ok: [422] });
-    if ('error' in body) {
-      const { code } = body.error;
-      if (code !== 'VALIDATION') {
-        // Without Brave's own words: they may repeat the key.
-        throw new ConnectorError(refusalOf(code) ?? 'invalid', `Brave answered ${status}: ${code}`, {
-          provider,
-          status,
-          code,
-        });
-      }
-    } else {
-      context.cost(searchMicros);
-    }
-    return { capabilities: { [capability]: { state: 'works' } }, quota_used: quotaUsed(headers) };
+    const quota_used = quotaUsed(await tryKey(context));
+    return { capabilities: { [capability]: { state: 'works' } }, quota_used };
   },
   reads: { search: read({ args: searchSchema, capability, run: search }) },
   writes: {},

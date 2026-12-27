@@ -134,7 +134,11 @@ export async function waitHoursOf(trx: Trx, table: string, kind: string, row: Va
           .orderBy('number', 'desc')
           .limit(1)
           .executeTakeFirst();
-  const from = asked?.at ?? (row.release_requested_at as Date | null | undefined) ?? (row.created_at as Date);
+  const from =
+    asked?.at ??
+    (row.release_requested_at as Date | null | undefined) ??
+    (row.proposed_at as Date | null | undefined) ??
+    (row.created_at as Date);
   const until = row.answer_by as Date | null;
   return until === null ? 0 : Math.max(0, Math.round((until.getTime() - from.getTime()) / hour));
 }

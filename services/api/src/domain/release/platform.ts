@@ -14,7 +14,6 @@ import { type JsonObject, json, type PlatformApprovals, type Trx } from '@supers
 import type { Selectable } from 'kysely';
 import { hashOf } from '../../pipeline/canonical.ts';
 import { ChangedApprovalError } from '../../pipeline/release.ts';
-import { approvalLink } from './answers.ts';
 import { shownHash } from './payload.ts';
 import { showsHash } from './requests.ts';
 
@@ -31,7 +30,8 @@ const answerOf = (row: PlatformApprovalRow, appOrigin: string): ReleaseDecision 
     state: row.state as 'pending',
     fingerprint: shownHash(row.input_hash.toString('hex')),
     expires_at: row.expires_at.toISOString(),
-    link: approvalLink(appOrigin, row.id),
+    // The page of the organization lists its requests, and this is the mark of the one that is meant.
+    link: `${appOrigin}/customers${row.org_id === null ? '' : `/${row.org_id}`}#request-${row.id}`,
   },
 });
 
@@ -46,7 +46,7 @@ export async function decidePlatform(
   }
   const now = call.clock.now();
   const hash = hashOf(item.payload);
-  const open = await trx
+  const same = await trx
     .selectFrom('platform_approvals')
     .selectAll()
     .where('operation', '=', operation)
@@ -54,16 +54,17 @@ export async function decidePlatform(
     .where('state', 'in', ['pending', 'approved'])
     .where('expires_at', '>', now)
     .forUpdate()
-    .executeTakeFirst();
+    .execute();
+  // One that was changed after it was asked can never be used, so it does not stand for this request.
+  const open = same.find(({ input }) => hashOf(input as ReleasePayload).equals(hash));
   if (open !== undefined) return answerOf(open, appOrigin);
-  // One whose time passed before the sweep saw it makes room for the new request.
+  // One whose time passed before the sweep saw it makes room for the new request, and so does a changed one.
   await trx
     .updateTable('platform_approvals')
     .set({ state: 'expired' })
     .where('operation', '=', operation)
     .where('input_hash', '=', hash)
     .where('state', '=', 'pending')
-    .where('expires_at', '<=', now)
     .execute();
   const org =
     orgId === null
@@ -99,10 +100,13 @@ async function lock(call: PortCall<Trx>, id: string): Promise<PlatformApprovalRo
   return row;
 }
 
-/** The platform owner, under their own session. The pipeline has checked the role and the fresh sign-in. */
-function ownerOf(call: PortCall<Trx>): string {
-  const { caller } = call;
-  if (caller.kind !== 'person' || caller.server !== 'admin' || caller.sessionId === null) {
+/**
+ * The platform owner, under their own session or at the server itself (25 section 5). The pipeline has checked the
+ * role and the fresh sign-in.
+ */
+export function platformOwner(caller: PortCall<Trx>['caller']): string {
+  const isThere = caller.kind === 'person' && (caller.sessionId !== null || caller.channel === 'ops');
+  if (caller.kind !== 'person' || caller.server !== 'admin' || !isThere) {
     throw refuse.never({
       text: 'Only the platform owner does this, under their own session.',
       screen: 'AdminCustomers',
@@ -122,12 +126,12 @@ export async function approvePlatform(
   call: PortCall<Trx>,
   yes: { readonly approval_id: string; readonly fingerprint?: string },
 ): Promise<PlatformApprovalRow> {
-  const owner = ownerOf(call);
+  const owner = platformOwner(call.caller);
   const now = call.clock.now();
   const row = await lock(call, yes.approval_id);
   mustWait(row, now);
   if (yes.fingerprint !== undefined && !showsHash(yes.fingerprint, row.input_hash.toString('hex'))) {
-    throw refuse.state('changed', 'The page showed another fingerprint. Open the request again.');
+    throw new ChangedApprovalError(row.id, 'The page showed another fingerprint. Open the request again.');
   }
   if (!hashOf(row.input as ReleasePayload).equals(row.input_hash)) {
     throw new ChangedApprovalError(
@@ -147,7 +151,7 @@ export async function rejectPlatform(
   call: PortCall<Trx>,
   no: { readonly approval_id: string; readonly reason: string },
 ): Promise<PlatformApprovalRow> {
-  const owner = ownerOf(call);
+  const owner = platformOwner(call.caller);
   const now = call.clock.now();
   const reason = no.reason.trim();
   if (reason === '') throw refuse.invalid('reason', 'Say why.');
@@ -200,8 +204,7 @@ export async function redeemPlatform(call: PortCall<Trx>, id: string): Promise<R
  * it: it is refused at each try, and expires with its time.
  */
 export async function changedPlatform(call: PortCall<Trx>, id: string): Promise<void> {
-  const row = await lock(call, id);
-  if (hashOf(row.input as ReleasePayload).equals(row.input_hash)) return;
+  await lock(call, id);
   await call.trx
     .insertInto('security_events')
     .values({

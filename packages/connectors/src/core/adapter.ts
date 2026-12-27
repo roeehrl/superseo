@@ -14,6 +14,19 @@ import type { Clock, IdSource } from '@superseo/api-contract/primitives';
 import type { z } from 'zod';
 import type { FailedAnswer, Http, OutgoingRequest, ReadError } from './http.ts';
 import type { ProviderLimit } from './pace.ts';
+import type { AppQuota, PlatformApp } from './platform-app.ts';
+
+export type {
+  AppCheck,
+  AppCredential,
+  AppPart,
+  AppQuota,
+  CheckedApp,
+  OpenedApp,
+  PlatformApp,
+  QuotaReading,
+} from './platform-app.ts';
+export { oauthClientParts, oneKey } from './platform-app.ts';
 
 /** A credential, as the adapter gave it: tokens, keys, and what belongs to them. It is stored sealed. */
 export type Credential = Readonly<Record<string, unknown>>;
@@ -140,6 +153,8 @@ export interface ReadOperation<Args = unknown, Answer = unknown> {
   readonly slot?: Slot;
   /** For a provider that is paid per read: the most it can cost, in micros. Chapter 23 section 16. */
   cost_micros?(args: Args): number;
+  /** Which resource of the connection it is about, where its arguments say so in another way than all others. */
+  target?(args: Args): string | null;
   run(context: ConnectorContext, args: Args): Promise<Answer>;
 }
 
@@ -158,6 +173,8 @@ export interface WriteOperation<Args = unknown, Answer = unknown> {
   readonly capability: string;
   readonly slot?: Slot;
   readonly repeat: Repeat;
+  /** As that of a read. */
+  target?(args: Args): string | null;
   /** For `find`: what the write made, or null when it did not happen. */
   find?(context: ConnectorContext, args: Args, write: { key: string; since: Date }): Promise<Answer | null>;
   /** `key` is the same at every try: it goes to the provider wherever it takes one. */
@@ -182,6 +199,20 @@ export interface CheckResult {
 
 // ------------------------------------------------------------------------------------------------- adapter
 
+/**
+ * How an operation says which property, app or repository it is about. Where a person chose some of those that
+ * were granted (`connections.selected_resources`), the host refuses every other one, and an operation that does
+ * not say which.
+ */
+export interface Resources {
+  /** The argument that names it, as `GrantedResource.ref` does. */
+  readonly arg: string;
+  /** The operations that are about none of them, such as the list of all. */
+  readonly none: readonly string[];
+  /** What was never granted is public there, and may be named all the same. */
+  readonly are_public?: true;
+}
+
 export interface Connector {
   readonly provider: string;
   /**
@@ -193,6 +224,10 @@ export interface Connector {
   readonly downloads?: readonly string[];
   /** Whose app of the platform it uses: a row of `provider_apps`, often of another provider (`google`). */
   readonly app?: string;
+  /** What that app's credential is made of, how it is tried, and its quota. The same object for all it serves. */
+  readonly platform_app?: PlatformApp;
+  /** The quotas of the platform's app that its calls use. Left out: its calls of a day are counted. */
+  readonly app_quotas?: readonly AppQuota[];
   /** For a provider with many servers: makes `social.example` of what a person typed, or null. */
   readHost?(typed: string): string | null;
   /** For a server where the platform has no app yet: registers one. */
@@ -205,6 +240,8 @@ export interface Connector {
   readonly credential_place?: 'provider_apps' | 'none';
   /** The fields of a credential that are no secret, such as an account id: they may be seen in raw files. */
   readonly public_fields?: readonly string[];
+  /** Left out: a connection of it has no resources among which a person chooses. */
+  readonly resources?: Resources;
   /** Every key of `connections.capabilities` that it can have. */
   readonly capabilities: readonly string[];
   readonly limits: readonly ProviderLimit[];
@@ -217,8 +254,17 @@ export interface Connector {
   renew?(context: ConnectorContext, held: { readonly ends_at: Date | null }): Promise<Renewal>;
   /** One cheap call for each capability. Throws `credential_refused` when the credential is no good. */
   check(context: ConnectorContext): Promise<CheckResult>;
-  /** Ends the access at the provider, when a person disconnects. */
-  revoke?(context: ConnectorContext): Promise<void>;
+  /**
+   * Ends the access at the provider, when a person disconnects. It throws when the provider did not do it, and
+   * answers false when the provider did all that a call can do and the access stays there all the same.
+   */
+  // biome-ignore lint/suspicious/noConfusingVoidType: an end that answers nothing has ended the access.
+  revoke?(context: ConnectorContext): Promise<boolean | void>;
+  /**
+   * What `revoke` can end, for what a person is told before they disconnect. `access`, when it is left out.
+   * `less`: a session or the notices alone, and a person ends the access at the provider.
+   */
+  readonly revoke_ends?: 'access' | 'less';
   readonly reads: Readonly<Record<string, ReadOperation>>;
   readonly writes: Readonly<Record<string, WriteOperation>>;
 }
@@ -257,6 +303,21 @@ export function connectorProblems(connector: Connector): string[] {
       problems.push(`${name} has the repeat ${operation.repeat}, and find belongs to that of find`);
     }
   }
+  for (const name of connector.resources?.none ?? []) {
+    if (!Object.hasOwn(reads, name) && !Object.hasOwn(writes, name)) {
+      problems.push(`It says of ${name} that it is about no resource, and has no such operation`);
+    }
+  }
+  if (connector.revoke_ends !== undefined && connector.revoke === undefined) {
+    problems.push('It says what revoke ends, and has no revoke');
+  }
+  if (connector.platform_app !== undefined && connector.platform_app.key !== connector.app) {
+    problems.push(
+      `It uses the app ${connector.app ?? 'of nobody'} and describes ${connector.platform_app.key}`,
+    );
+  }
+  const quotaNames = connector.app_quotas?.map(({ name }) => name) ?? [];
+  if (new Set(quotaNames).size !== quotaNames.length) problems.push('Two of its quotas have one name');
   const paid = Object.values(reads).some((operation) => operation.cost_micros !== undefined);
   if (paid && connector.month_budget_micros === undefined)
     problems.push('Paid reads need month_budget_micros');
@@ -270,7 +331,7 @@ export function defineConnector<const Made extends Connector>(connector: Made): 
   return connector;
 }
 
-export const manifestEntry = (connector: Connector): ReturnType<typeof providerEntry> => {
+export const manifestEntry = (connector: Pick<Connector, 'provider'>): ReturnType<typeof providerEntry> => {
   const { provider } = connector;
   if (!isProviderKey(provider)) throw new Error(`${provider} is not a provider of the manifest`);
   return providerEntry(provider);

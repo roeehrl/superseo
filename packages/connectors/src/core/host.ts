@@ -7,7 +7,7 @@
  */
 import type { PortCall } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
-import type { Grant, ReadOperation, WriteOperation } from './adapter.ts';
+import type { Connector, Grant, ReadOperation, WriteOperation } from './adapter.ts';
 import { createCapture, type RawFile } from './capture.ts';
 import { createConnecting } from './connecting.ts';
 import { type ContextOf, nameOf } from './context.ts';
@@ -16,7 +16,9 @@ import { createEngine, type HostOptions, type Loaded } from './engine.ts';
 import { ConnectorError } from './errors.ts';
 import type { Look } from './health.ts';
 import { nextMonth, reservePaidRead, returnPaidRead } from './paid-reads.ts';
+import { createPlatformApps } from './platform-app.ts';
 import { redactText } from './redact.ts';
+import type { Use } from './use.ts';
 import { beginWrite, finishWrite, forgetWrite, leaveWriteOpen, writeLeaseMs } from './writes.ts';
 
 export interface ReadRequest {
@@ -26,6 +28,8 @@ export interface ReadRequest {
   readonly method: string;
   readonly args: unknown;
   readonly membership_id?: string;
+  /** The agent's run that it is for. `connection.get` shows whose the last one was. */
+  readonly run_id?: string | null;
   /** False: the raw answers are not kept, as for a page that a person looks at. */
   readonly keep_raw?: boolean;
   /** Told where the raw answers are, also when the read failed. */
@@ -41,15 +45,24 @@ export interface ReadResult {
   readonly cost_micros: number;
 }
 
-export interface WriteRequest {
-  readonly connection_id: string;
+/**
+ * Where a write goes. Without a connection: a public source, such as IndexNow, or a provider whose credential the
+ * platform holds itself, such as the payment provider.
+ */
+export type WriteTo =
+  | { readonly connection_id: string; readonly provider?: undefined }
+  | { readonly connection_id: null; readonly provider: string };
+
+export type WriteRequest = WriteTo & {
   readonly method: string;
   readonly args: unknown;
   /** The same for every try of the same write: the id of the placement, the message or the task. */
   readonly key: string;
   readonly membership_id?: string;
+  /** As that of a read. */
+  readonly run_id?: string | null;
   readonly signal?: AbortSignal;
-}
+};
 
 export interface WriteResult {
   readonly answer: unknown;
@@ -65,16 +78,42 @@ export function createConnectorHost(options: HostOptions) {
   const { inOrg, clock, ids, files } = options;
   const engine = createEngine(options);
   const { store, health, connectorOf, wrong, appOf, load, renew, withCredential, look } = engine;
-  const { loadForWork, note, operation, parse } = engine;
+  const { loadForWork, note, operation, parse, mayReach, useBy, keepUse } = engine;
 
-  const markUsed = (orgId: string, id: string) =>
-    inOrg(orgId, (call) =>
-      call.trx
+  /** The call worked: who used the connection last, and what it took of the platform's quotas. */
+  const markUsed = async (orgId: string, id: string | null, runId: string | null | undefined, use: Use) => {
+    if (id === null) return keepUse(orgId, use);
+    await inOrg(orgId, async (call) => {
+      await use.write(call);
+      await call.trx
         .updateTable('connections')
-        .set({ last_used_at: call.clock.now() })
+        .set({
+          last_used_at: call.clock.now(),
+          last_used_run_id:
+            runId == null
+              ? null
+              : // A run that is gone, or not there yet, must not fail what was read for it.
+                (query) =>
+                  query.selectFrom('runs').select('id').where('org_id', '=', orgId).where('id', '=', runId),
+        })
+        .where('org_id', '=', orgId)
         .where('id', '=', id)
-        .execute(),
-    );
+        .execute();
+    });
+  };
+
+  /** What belongs to the provider itself, with no credential of a customer. */
+  const withNoConnection = (orgId: string, connector: Connector): Promise<Loaded> =>
+    inOrg(orgId, async (call) => ({
+      connector,
+      facts: null,
+      state: 'healthy',
+      last_error: null,
+      slowed_until: null,
+      secret: null,
+      at: null,
+      app: await appOf(call, connector, ''),
+    }));
 
   /** A connection's provider, to find its adapter before anything else is loaded. */
   const providerOf = (orgId: string, id: string) =>
@@ -98,16 +137,7 @@ export function createConnectorHost(options: HostOptions) {
     const args = parse(connector, op.args, request.args);
     const loaded: Loaded =
       id === null
-        ? await inOrg(orgId, async (call) => ({
-            connector,
-            facts: null,
-            state: 'healthy',
-            last_error: null,
-            slowed_until: null,
-            secret: null,
-            at: null,
-            app: await appOf(call, connector, ''),
-          }))
+        ? await withNoConnection(orgId, connector)
         : await loadForWork(orgId, id, op.slot ?? 'read', membership_id);
     if (loaded.connector !== connector) {
       throw wrong(connector, 'invalid', `This connection is not one of ${nameOf(connector)}`);
@@ -115,6 +145,7 @@ export function createConnectorHost(options: HostOptions) {
     if (id === null && connector.connect.kind !== 'none' && connector.app === undefined) {
       throw wrong(connector, 'not_connected', `${nameOf(connector)} needs a connection`);
     }
+    mayReach(loaded, method, op, args);
 
     const most = op.cost_micros?.(args) ?? 0;
     const reservedAt = clock.now();
@@ -146,7 +177,9 @@ export function createConnectorHost(options: HostOptions) {
         ? null
         : createCapture({ files, clock, ids, orgId, provider: connector.provider, method });
     let cost: number | null = null;
+    const use = useBy(loaded);
     const more: Partial<ContextOf> = {
+      sent: use.sent,
       ...(capture === null ? {} : { capture }),
       ...(signal === undefined ? {} : { signal }),
       ...(request.longest_wait_ms === undefined ? {} : { longest_wait_ms: request.longest_wait_ms }),
@@ -163,7 +196,7 @@ export function createConnectorHost(options: HostOptions) {
       if (raw !== null) request.onRaw?.(raw);
       const cost_micros = cost ?? most;
       await settleCost(cost_micros);
-      if (id !== null) await markUsed(orgId, id);
+      await markUsed(orgId, id, request.run_id, use);
       return { answer, raw, cost_micros };
     } catch (error) {
       const raw = (await capture?.finish()) ?? null;
@@ -171,6 +204,7 @@ export function createConnectorHost(options: HostOptions) {
       // A refused read costs nothing. One that broke off may have been counted.
       const refused = error instanceof ConnectorError && error.happened === 'no' && raw === null;
       await settleCost(cost ?? (refused ? 0 : most));
+      await keepUse(orgId, use);
       await note(orgId, id, error, op.capability);
       throw error;
     }
@@ -179,11 +213,17 @@ export function createConnectorHost(options: HostOptions) {
   async function write(orgId: string, request: WriteRequest): Promise<WriteResult> {
     const { connection_id, method, key, membership_id = null } = request;
     if (key === '') throw new Error('A write needs a key');
-    const connector = connectorOf(await providerOf(orgId, connection_id));
+    const connector = connectorOf(
+      connection_id === null ? request.provider : await providerOf(orgId, connection_id),
+    );
     const name = nameOf(connector);
+    const isOurs = connector.connect.kind === 'none' || connector.credential_place === 'provider_apps';
+    if (connection_id === null && !isOurs) {
+      throw wrong(connector, 'not_connected', `${name} needs a connection`);
+    }
     const op = operation<WriteOperation>(connector, 'writes', method);
     const args = parse(connector, op.args, request.args);
-    const at = { connection_id, method, key, args };
+    const at = { owner: connection_id ?? connector.provider, method, key, args };
     const begun = await inOrg(orgId, (call) => beginWrite(call, at));
     if (begun.state === 'done') return { answer: op.answer.parse(begun.answer), repeated: true };
     if (begun.state === 'other_content') {
@@ -193,6 +233,7 @@ export function createConnectorHost(options: HostOptions) {
       throw wrong(connector, 'in_progress', `This is being sent to ${name} now`, { retry_at: begun.until });
     }
 
+    let use: Use | null = null;
     let mayHaveHappened = begun.state === 'open';
     const over = new AbortController();
     const done = new AbortController();
@@ -213,11 +254,17 @@ export function createConnectorHost(options: HostOptions) {
           },
         );
       }
-      const loaded = await loadForWork(orgId, connection_id, op.slot ?? 'read', membership_id);
-      if (loaded.facts?.can_write !== true) {
+      const loaded =
+        connection_id === null
+          ? await withNoConnection(orgId, connector)
+          : await loadForWork(orgId, connection_id, op.slot ?? 'read', membership_id);
+      if (connection_id !== null && loaded.facts?.can_write !== true) {
         throw wrong(connector, 'read_only', `The connection to ${name} may only read`);
       }
-      const result = await withCredential(orgId, loaded, { signal }, async (made) => {
+      mayReach(loaded, method, op, args);
+      const counted = useBy(loaded);
+      use = counted;
+      const result = await withCredential(orgId, loaded, { signal, sent: counted.sent }, async (made) => {
         if (begun.state === 'open' && op.repeat === 'find') {
           const found = await op.find?.(made.context, args, { key, since: begun.since });
           if (found !== null && found !== undefined) return { answer: found, repeated: true };
@@ -235,11 +282,12 @@ export function createConnectorHost(options: HostOptions) {
       const answer = op.answer.parse(result.answer);
       mayHaveHappened = true;
       await inOrg(orgId, (call) => finishWrite(call, at, answer));
-      await markUsed(orgId, connection_id);
+      await markUsed(orgId, connection_id, request.run_id, counted);
       return { answer, repeated: result.repeated };
     } catch (error) {
       const open = mayHaveHappened;
       await inOrg(orgId, (call) => (open ? leaveWriteOpen(call, at) : forgetWrite(call, at)));
+      if (use !== null) await keepUse(orgId, use);
       await note(orgId, connection_id, error, op.capability);
       if (
         open &&
@@ -321,9 +369,14 @@ export function createConnectorHost(options: HostOptions) {
     /** A person looked at the provider and says what became of a write whose outcome is not known. */
     decideWrite: (
       call: PortCall<Trx>,
-      at: { readonly connection_id: string; readonly key: string },
+      { key, ...to }: WriteTo & { readonly key: string },
       outcome: { readonly happened: true; readonly answer: unknown } | { readonly happened: false },
-    ): Promise<void> => (outcome.happened ? finishWrite(call, at, outcome.answer) : forgetWrite(call, at)),
+    ): Promise<void> => {
+      const at = { owner: to.connection_id ?? to.provider, key };
+      return outcome.happened ? finishWrite(call, at, outcome.answer) : forgetWrite(call, at);
+    },
+
+    ...createPlatformApps(options, engine),
   };
 }
 export type ConnectorHost = ReturnType<typeof createConnectorHost>;

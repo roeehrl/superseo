@@ -29,6 +29,7 @@ async function resourcesOf(
 export default defineConnector({
   provider,
   hosts: ['ssl.bing.com'],
+  resources: { arg: 'site', none: ['sites', 'keyword_volumes', 'related_keywords'] },
   capabilities: ['search.read', 'keywords.read'],
   // Bing states no quota, only that it slows down who asks too often. So we begin slowly.
   limits: [{ name: 'calls', scope: 'connection', amount: 60, per_ms: 60_000, burst: 10 }],

@@ -5,7 +5,7 @@
  */
 import { defineConnector } from '../../core/adapter.ts';
 import { authorize, provider, readError } from './client.ts';
-import { capabilities, check, connect, memberConnect, renew, revoke } from './connect.ts';
+import { capabilities, check, connect, githubApp, memberConnect, renew, revoke } from './connect.ts';
 import { memberWrites } from './member.ts';
 import { ownWrites } from './pull-requests.ts';
 import { repositoryReads } from './repository.ts';
@@ -23,6 +23,16 @@ export default defineConnector({
   connect,
   /** The second consent: a member's own, for the slot `member`. */
   member_connect: memberConnect,
+  platform_app: githubApp,
+  app_quotas: [
+    { name: 'REST API', unit: 'calls this hour, the busiest installation', of: 'connection', limit: 5_000 },
+  ],
+  resources: {
+    arg: 'repository',
+    none: ['repositories', 'search.issues', 'search.discussions', 'account.activity'],
+    // Whatever is public is read with any installation, and answered at by the member themselves.
+    are_public: true,
+  },
   /** What GitHub's answers may hold that lets its reader in. No raw file may have it. */
   secret_answer_fields: ['temp_clone_token', 'download_url'],
   public_fields: ['installation_id', 'login', 'app_id', 'slug', 'external_id', 'account'],

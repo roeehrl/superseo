@@ -5,21 +5,17 @@
  *   askForLook(ctx, account, productId)  the task `communities.standing_check`, one while it is open
  *   releaseTasks(ctx, accountId)         when a person says that it goes on
  *
- * Only what waits for one of these reasons is let go: a task that waits for something else as well stays.
+ * A task that waits for something else as well keeps waiting for that (`letGo`).
  */
 import type { WriteContext } from '../../context.ts';
 import { raiseTask } from '../machines/raise-task.ts';
 import { follow } from '../release/desk.ts';
+import { accountWaits } from '../tasks_drafts/hold-reasons.ts';
+import { letGo } from '../tasks_drafts/let-go.ts';
 import { asideOf } from './aside.ts';
-import { heldOverPace } from './over-pace.ts';
 import type { AccountRow } from './pace.ts';
 
-export const accountWaits = {
-  paused: 'Its account is paused.',
-  warned: 'Something happened to its account. A person decides whether it goes on.',
-  removal: 'A post of its account was removed. A person decides whether the account goes on.',
-  over_pace: heldOverPace,
-} as const;
+export { accountWaits };
 
 export const openTasks = ['scheduled', 'preparing', 'needs_person', 'held'] as const;
 
@@ -70,10 +66,10 @@ export const heldTasks = async (
 /** Answers how many go on. */
 export async function releaseTasks(ctx: WriteContext, accountId: string): Promise<number> {
   const desk = asideOf(ctx);
-  const ids = await heldTasks(ctx, accountId);
-  for (const id of ids)
-    await follow(desk, 'tasks', id, { from: ['held'], to: 'scheduled', event: 'task.released' });
-  return ids.length;
+  let released = 0;
+  for (const id of await heldTasks(ctx, accountId))
+    if (await letGo(desk, id, Object.values(accountWaits))) released += 1;
+  return released;
 }
 
 /**

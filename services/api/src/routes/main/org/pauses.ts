@@ -6,6 +6,7 @@ import type { MachinePort } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { wakeForWordsOf } from '../../../domain/conversations/index.ts';
 import {
   type OwnPause,
   platformStops,
@@ -126,6 +127,7 @@ export const pauseRoutes = mainPart(contracts, {
     async run(ctx, { reason }) {
       const lifted = await turn(ctx, 'agents', false, reason);
       const runs_resumed = lifted ? await resumeHeld(ctx.port, { orgId: ctx.orgId }) : 0;
+      if (lifted) await wakeForWordsOf(ctx, null);
       return { agents: await pauseOf(ctx, 'agents'), runs_resumed };
     },
   },

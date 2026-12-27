@@ -13,7 +13,6 @@ import {
   cancelApproval,
   deskOf,
   giveApproval,
-  pauseOn,
   sendBackApproval,
   shownHash,
   showsHash,
@@ -21,6 +20,7 @@ import {
 import { storedAs, useBy } from '../release/payload.ts';
 import { aboutRow } from '../release/rows.ts';
 import { findApproval, type ShownApproval, showApprovals } from './approvals.ts';
+import { heldBy } from './held-by.ts';
 import { readingDesk } from './standings.ts';
 import { afterYes } from './whole.ts';
 
@@ -67,8 +67,8 @@ export async function wouldApprove(ctx: ReadContext, input: MainInput<'approval.
     });
   }
   if (!showsHash(input.fingerprint, row.payload_hash)) {
-    throw refuse.state(
-      'changed',
+    throw new ChangedApprovalError(
+      row.id,
       'The page showed another fingerprint. Open the request again.',
       'approval.get',
     );
@@ -85,7 +85,9 @@ export async function wouldApprove(ctx: ReadContext, input: MainInput<'approval.
   checkFreshSignIn({ name: row.operation }, ctx.caller, payload, ctx.now);
   if (is === 'item') {
     const item = aboutRow(row);
-    await checkFit(ctx.trx, ctx.orgId, item, await readFacts(ctx.trx, ctx.orgId, item), ctx.now);
+    await checkFit(ctx.trx, ctx.orgId, item, await readFacts(ctx.trx, ctx.orgId, item), ctx.now, {
+      holds: true,
+    });
   }
   const after = await afterYes(ctx, row);
   if (after === null) throw new Error('A request that waits has something that a yes sets off');
@@ -124,7 +126,7 @@ export async function approve(
   if (row.state !== 'approved' || row.leaves_at === null) {
     return { approval, starts: { operation, leaves_at: null, paused: null, says: 'It was done at once.' } };
   }
-  const paused = await pauseOn(ctx.trx, ctx.orgId, ctx.hard, row);
+  const paused = await heldBy(ctx, row);
   const when = row.leaves_at <= ctx.now ? 'now' : `at ${row.leaves_at.toISOString()}`;
   return {
     approval,

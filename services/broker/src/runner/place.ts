@@ -8,7 +8,7 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { type MachineAbout, openBox, type PinnedPassKey, type Welcome } from '@superseo/browser-protocol';
 import type { Log } from '../log.ts';
-import type { Place } from '../place/place.ts';
+import type { Measured, Place } from '../place/place.ts';
 import { idsIn } from './files.ts';
 import type { EnrolledAs, Identity } from './identity.ts';
 import type { Recordings } from './recordings.ts';
@@ -23,7 +23,7 @@ const mb = (bytes: number) => Math.round(bytes / 1024 / 1024);
 export interface RunnerPlaceParts {
   readonly identity: Identity;
   readonly runner: EnrolledAs;
-  readonly about: Omit<MachineAbout, 'health' | 'last_update'>;
+  readonly about: Omit<MachineAbout, Measured | 'last_update'>;
   /** The volume, and the folder with the person's list of sites. */
   readonly data: string;
   readonly config: string;

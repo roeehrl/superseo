@@ -80,6 +80,23 @@ describe('what a member may end', () => {
   });
 });
 
+test('a token lasts the 90 days it can, on a clock that moves', async () => {
+  const { clock } = app;
+  const still = clock.now;
+  let read = 0;
+  clock.now = () => new Date(still().getTime() + ++read);
+  try {
+    const made = await app.as.owner.ok('mcp.token_create', {
+      label: 'Long',
+      level: 'read_only',
+      expires_in_days: 90,
+    });
+    expect(made.token).toBeDefined();
+  } finally {
+    clock.now = still;
+  }
+});
+
 describe('the audit row of an answer and of an end', () => {
   const rowOf = async (operation: string, id: string) =>
     (await app.audit(operation)).find((row) => row.record_id === id);

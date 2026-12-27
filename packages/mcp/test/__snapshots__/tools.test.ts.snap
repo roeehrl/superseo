@@ -214,7 +214,7 @@ exports[`the committed tool list, as an agent reads it: admin 1`] = `
       "readOnlyHint": false,
       "title": "Act, with a confirmation",
     },
-    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. Give "org_id" when it touches one customer. Call it without "confirm" first: nothing is done, and the answer says what would happen and what it costs. Tell the person, and call it again with "confirm": true only after their yes. An operation that needs the platform owner answers "pending_approval" and waits in the admin app.",
+    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. Give "org_id" when it touches one customer. One with the release "confirm" does nothing without "confirm": true: call it without it first, tell the person what the answer says would happen and what it costs, and confirm only after their yes. One with the release "person" is asked for at once: it answers "pending_approval" and waits in the admin app for the platform owner.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -227,7 +227,7 @@ exports[`the committed tool list, as an agent reads it: admin 1`] = `
         },
         "confirm": {
           "default": false,
-          "description": "True only after the person said yes to this act. Without it nothing is done, and the answer says what would happen and what it would cost.",
+          "description": "True only after the person said yes to this act. Without it an operation with the release "confirm" does nothing, and the answer says what would happen and what it would cost.",
           "type": "boolean",
         },
         "idempotency_key": {
@@ -2224,7 +2224,7 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
       "readOnlyHint": false,
       "title": "Ask for a release",
     },
-    "description": "Asks for the release of one ready item: a draft, a sequence, a single note by email, or an answer to a reply. Call it without "confirm" first: nothing is done, and the answer says what would happen. It then answers "released", with the standing approval it left under and when it leaves, or "pending_approval", with the link where a person decides. Text that you wrote yourself always waits for a person. Never repeat it to get another answer: wait with superseo_wait.",
+    "description": "Asks for the release of one ready item: a draft, a sequence, a single note by email, or an answer to a reply. Call it when the person wants it to go out. It answers "released", with the standing approval it left under and when it leaves, or "pending_approval", with the link where a person decides. Text that you wrote yourself always waits for a person. Never repeat it to get another answer: wait with superseo_wait.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2240,11 +2240,6 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
           "maximum": 60000,
           "minimum": 1000,
           "type": "integer",
-        },
-        "confirm": {
-          "default": false,
-          "description": "True only after the person said yes to asking for this release.",
-          "type": "boolean",
         },
         "draft_version_id": {
           "description": "For a draft, a note and a reply: the exact version, as superseo_draft_save or draft.get gave it.",
@@ -2695,7 +2690,7 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
       "readOnlyHint": false,
       "title": "Act, with a confirmation",
     },
-    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. Call it without "confirm" first: nothing is done, and the answer says what would happen and what it costs. Tell the person, and call it again with "confirm": true only after their yes. An operation that only a person can release answers "pending_approval" with a link, or "released" when an active standing approval covers it.",
+    "description": "Runs one DANGER operation by its name: something that is hard to undo, costs money or leaves in a person's name. One with the release "confirm" does nothing without "confirm": true: call it without it first, tell the person what the answer says would happen and what it costs, and confirm only after their yes. One with the release "person" is asked for at once: it answers "pending_approval" with the link where a person decides, or "released" when an active standing approval covers it.",
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
@@ -2708,7 +2703,7 @@ exports[`the committed tool list, as an agent reads it: main 1`] = `
         },
         "confirm": {
           "default": false,
-          "description": "True only after the person said yes to this act. Without it nothing is done, and the answer says what would happen and what it would cost.",
+          "description": "True only after the person said yes to this act. Without it an operation with the release "confirm" does nothing, and the answer says what would happen and what it would cost.",
           "type": "boolean",
         },
         "idempotency_key": {

@@ -1,0 +1,134 @@
+# The API, the queue and the worker (25 section 9).
+#
+# In every file here: `level` is page or warn, as the chapter has it. A page goes to the owner's phone and by email at
+# once, a warn into the daily summary. `says` is the sentence that is sent. It names ids and kinds, and never a text.
+# `runbook` is the heading in section 13. They are labels and no annotations, since Grafana reads labels alone.
+groups:
+  - name: programs
+    rules:
+      # The health check: the program answers, and so do the database and Redis behind it.
+      - record: superseo:program_healthy
+        expr: min by (job) (up{job=~"api|admin-api"} or superseo_api_ready)
+      - alert: HealthCheckFailed
+        expr: superseo:program_healthy == 0
+        labels:
+          level: warn
+          says: 'The health check of {{ $labels.job }} failed. It also tests the database and Redis'
+      # It is counted once a minute: the third failure stands two minutes after the first.
+      - alert: HealthCheckFailing
+        expr: superseo:program_healthy == 0
+        for: 2m
+        labels:
+          level: page
+          says: 'The health check of {{ $labels.job }} failed three times in 3 minutes. It also tests the database and Redis'
+
+      # One failure among few requests is a large share. It has left the window before the time below is over.
+      - alert: RequestsFail
+        expr: |
+          sum by (job) (rate(superseo_api_requests_total{outcome="failed"}[5m]))
+            / sum by (job) (rate(superseo_api_requests_total[5m])) > 0.01
+        for: 10m
+        labels:
+          level: warn
+          says: 'Over 1% of the requests to {{ $labels.job }} have failed in the server for 10 minutes'
+      - alert: RequestsFailOften
+        expr: |
+          sum by (job) (rate(superseo_api_requests_total{outcome="failed"}[2m]))
+            / sum by (job) (rate(superseo_api_requests_total[2m])) > 0.05
+        for: 5m
+        labels:
+          level: page
+          says: 'Over 5% of the requests to {{ $labels.job }} have failed in the server for 5 minutes'
+
+      - record: superseo:request_slowest_twentieth_seconds
+        expr: histogram_quantile(0.95, sum by (job, le) (rate(superseo_api_request_duration_seconds_bucket[5m])))
+      - alert: RoutesSlow
+        expr: superseo:request_slowest_twentieth_seconds > 1
+        for: 10m
+        labels:
+          level: warn
+          says: 'The slowest twentieth of the requests to {{ $labels.job }} has taken over 1 second for 10 minutes'
+      - alert: RoutesVerySlow
+        expr: superseo:request_slowest_twentieth_seconds > 3
+        for: 10m
+        labels:
+          level: page
+          says: 'The slowest twentieth of the requests to {{ $labels.job }} has taken over 3 seconds for 10 minutes'
+
+  - name: queue
+    rules:
+      - alert: DispatcherLags
+        expr: superseo_worker_dispatcher_lag_seconds > 10
+        labels:
+          level: warn
+          says: 'The event dispatcher is more than 10 seconds behind'
+      - alert: DispatcherStands
+        expr: superseo_worker_dispatcher_lag_seconds > 60
+        labels:
+          level: page
+          says: 'The event dispatcher is more than 60 seconds behind'
+
+      - alert: AgentRunsWait
+        expr: superseo_worker_oldest_waiting_job_seconds{class="agents"} > 5 * 60
+        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the agent runs has waited over 5 minutes }
+      - alert: AgentRunsStand
+        expr: superseo_worker_oldest_waiting_job_seconds{class="agents"} > 30 * 60
+        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the agent runs has waited over 30 minutes }
+      - alert: MailJobsWait
+        expr: superseo_worker_oldest_waiting_job_seconds{class="mail"} > 10 * 60
+        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the mail has waited over 10 minutes }
+      - alert: MailJobsStand
+        expr: superseo_worker_oldest_waiting_job_seconds{class="mail"} > 60 * 60
+        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the mail has waited over 60 minutes }
+      - alert: NoticeJobsWait
+        expr: superseo_worker_oldest_waiting_job_seconds{class="notices"} > 2 * 60
+        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the notices has waited over 2 minutes }
+      - alert: NoticeJobsStand
+        expr: superseo_worker_oldest_waiting_job_seconds{class="notices"} > 10 * 60
+        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the notices has waited over 10 minutes }
+      - alert: CollectorJobsWait
+        expr: superseo_worker_oldest_waiting_job_seconds{class="collectors"} > 30 * 60
+        labels: { level: warn, runbook: A queue backs up, says: The oldest waiting job of the collectors has waited over 30 minutes }
+      - alert: CollectorJobsStand
+        expr: superseo_worker_oldest_waiting_job_seconds{class="collectors"} > 6 * 3600
+        labels: { level: page, runbook: A queue backs up, says: The oldest waiting job of the collectors has waited over 6 hours }
+
+      - alert: SweepLate
+        expr: superseo_worker_sweep_age_seconds > 5 * 60
+        labels:
+          level: warn
+          says: 'The sweep of stored timers has not run for 5 minutes'
+      - alert: SweepStands
+        expr: superseo_worker_sweep_age_seconds > 15 * 60
+        labels:
+          level: page
+          says: 'The sweep of stored timers has not run for 15 minutes. Nudges, defaults and the ends of standing approvals all hang on it'
+
+      - alert: JobsFailed
+        expr: superseo_worker_failed_jobs > 0
+        labels:
+          level: warn
+          runbook: A queue backs up
+          says: 'Jobs failed for good, and nobody has looked at them on AdminOperations'
+      - alert: ManyJobsFailed
+        expr: superseo_worker_failed_jobs_last_hour > 10
+        labels:
+          level: page
+          runbook: A queue backs up
+          says: 'More than 10 jobs failed for good in an hour'
+
+      # The outside checker hears the same silence. This is the one that comes when only the worker is down.
+      - alert: WorkerSilent
+        expr: up{job="worker"} == 0
+        for: 10m
+        labels:
+          level: page
+          says: 'The worker has given no sign of life for 10 minutes. No run, no job and no send goes on'
+
+      # Not in the table of the chapter. A row of the next month would have no place to go.
+      - alert: PartitionsMissing
+        expr: superseo_worker_partitions_missing > 0
+        for: 1h
+        labels:
+          level: warn
+          says: 'A table that is kept by month has no partition for the next month. The job db.create_partitions makes it'

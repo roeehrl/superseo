@@ -7,7 +7,7 @@ import { life } from '#platform/life.ts';
 import { outside } from '#platform/outside.ts';
 import { push } from '#platform/push.ts';
 import { signInWay } from '#platform/sign-in.ts';
-import { keptStore, secretStore, tabStore } from '#platform/storage.ts';
+import { deviceStore, keptStore, secretStore, tabStore, tabs } from '#platform/storage.ts';
 import { unlocker } from '#platform/unlock.ts';
 import type { Platform } from '../define/engine.ts';
 
@@ -19,6 +19,8 @@ export const thisPlatform = (): Platform => ({
   fetch: (...request) => globalThis.fetch(...request),
   streamFetch,
   tab: tabStore,
+  onDevice: deviceStore,
+  tabs,
   kept: keptStore,
   secrets: secretStore,
   life,

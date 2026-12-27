@@ -211,8 +211,22 @@ export async function checkAsset(
     );
   }
   const result = flags.length > 0 ? 'fail' : words === null ? 'not_run' : 'pass';
-  await open(async (call) => {
+  const isStored = await open(async (call) => {
     const now = call.clock.now();
+    // A new picture may have taken its place while the model read. That one has a check of its own to wait for.
+    const held = await call.trx
+      .selectFrom('assets')
+      .where('id', '=', id)
+      .select(['file_id', 'video_url', 'state'])
+      .forUpdate()
+      .executeTakeFirst();
+    if (
+      held === undefined ||
+      held.state === 'missing' ||
+      held.file_id !== asset.file_id ||
+      held.video_url !== asset.video_url
+    )
+      return false;
     const row = await call.trx
       .selectFrom('guardrail_checks')
       .where('asset_id', '=', id)
@@ -249,8 +263,9 @@ export async function checkAsset(
         state_after: result,
         params: { check: 'demo_data' },
       });
+    return true;
   });
-  return asset.product_id;
+  return isStored ? asset.product_id : null;
 }
 
 /** The words of a picture as a text that only the never-say list is read against. */

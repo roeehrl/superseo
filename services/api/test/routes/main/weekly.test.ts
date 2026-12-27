@@ -94,13 +94,13 @@ async function start() {
       created_at: wednesday,
       ...values,
     });
-  const get = (input: object = {}) => app.as.member.ok('weekly.get', { product_id, ...input });
+  const get = (input: object = {}) => app.as.member.ok('weekly.get', { product_id, opens: false, ...input });
   return { ...world, product_id, standing, left, held, get };
 }
 
 describe('weekly.get', () => {
   test('finds the last whole week, in the zone and on the day of the person', async () => {
-    const week = await app.as.member.ok('weekly.get', {});
+    const week = await app.as.member.ok('weekly.get', { opens: false });
     expect(week).toMatchObject({
       week: '2027-01-04',
       ends_on: '2027-01-10',
@@ -117,7 +117,7 @@ describe('weekly.get', () => {
       membership_id: people.lin.membershipId,
       review_day: 'friday',
     });
-    const later = await app.as.member.ok('weekly.get', {});
+    const later = await app.as.member.ok('weekly.get', { opens: false });
     expect(later).toMatchObject({ week: '2026-12-28', review: { day: 'friday', next_on: '2027-01-15' } });
     await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
       await trx.deleteFrom('notification_schedules').where('id', '=', schedule.id).execute();
@@ -293,13 +293,16 @@ describe('weekly.get', () => {
           .where('membership_id', '=', people.lin.membershipId)
           .executeTakeFirst(),
       );
-    await own.get();
-    await app.agent.operate.ok('weekly.get', { opens: true });
+    // What only counts opens nothing, nor does a coding agent that reads the week for its person.
+    await own.get({ opens: false });
+    const { review } = await app.agent.operate.ok('weekly.get', {});
+    expect(review?.opened_at).toBeNull();
     expect(await row()).toBeUndefined();
     const opened = app.clock.now();
-    expect((await own.get({ opens: true })).review?.opened_at).toBe(opened.toISOString());
+    const read = () => app.as.member.ok('weekly.get', { product_id: own.product_id });
+    expect((await read()).review?.opened_at).toBe(opened.toISOString());
     app.clock.advance(10 * 60_000);
-    expect((await own.get({ opens: true })).review?.opened_at).toBe(opened.toISOString());
+    expect((await read()).review?.opened_at).toBe(opened.toISOString());
     expect((await row())?.opened_at).toEqual(opened);
   });
 
@@ -319,6 +322,16 @@ describe('weekly.get', () => {
       closed: app.build.at(-hour + 14 * 60_000).toISOString(),
       review: { minutes: 14, closed_by: { id: people.dana.membershipId } },
     });
+  });
+
+  test('counts the warnings of the accounts that the product works with', async () => {
+    const own = await start();
+    const other = await start();
+    await own.change('accounts', own.account.id, { standing: 'limited', standing_at: wednesday });
+    expect((await own.get()).how_it_did.account_warnings).toBe(1);
+    expect((await other.get()).how_it_did.account_warnings).toBe(0);
+    const all = await app.as.member.ok('weekly.get', { opens: false });
+    expect(all.how_it_did.account_warnings).toBeGreaterThanOrEqual(1);
   });
 
   test('answers an agent that works for nobody without a review', async () => {
@@ -409,4 +422,21 @@ conforms('main', 'weekly', () => app, {
     nextWeek += 1;
     return { week: new Date(Date.UTC(2026, 10, 2 + 7 * (nextWeek % 7))).toISOString().slice(0, 10) };
   },
+});
+
+// Last, because it moves the clock past the end of the logins of the coding agents.
+describe('weekly.get after a second reading', () => {
+  test('counts a release that a second reader agreed to as one that left, and never as held', async () => {
+    const own = await createPlaces(app);
+    const product_id = own.product.id;
+    const { id } = await own.give();
+    const { version } = await own.ask();
+    await own.readAgain(version.id, id, 'agreed', 'It fits');
+    app.clock.advance(hour);
+    const week = await app.as.member.ok('weekly.get', { product_id, week: '2027-01-11', opens: false });
+    expect(week.held).toEqual([]);
+    expect(week.how_it_did).toMatchObject({ held: 0, held_by_the_second_reader: 0 });
+    expect(week.how_it_did.by_standing).toMatchObject([{ standing_approval: { id }, held: 0 }]);
+    expect(week.how_it_did.days.every(({ held }) => held === 0)).toBe(true);
+  });
 });

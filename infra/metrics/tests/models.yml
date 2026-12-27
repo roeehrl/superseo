@@ -1,0 +1,73 @@
+# The rules of prometheus/rules/models.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/models.yml
+evaluation_interval: 30s
+
+tests:
+  - name: ProviderFails
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_calls_10m{provider="one", outcome="ok"}', values: '90x40' }
+      - { series: 'superseo_worker_model_calls_10m{provider="one", outcome="failed"}', values: '10x5 11x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ProviderFails", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ProviderFails", alertstate="firing", level="warn", says="Over 10% of the calls to one have failed in 10 minutes"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: PairMarkedDown
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_pairs_down{provider="one"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PairMarkedDown", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PairMarkedDown", alertstate="firing", level="warn", says="A pair of one is marked down"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: RouteDown
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_route_failing_seconds{task="drafter.write"}', values: '0+30x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="RouteDown", alertstate="firing"})', eval_time: 4m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="RouteDown", alertstate="firing", level="page", says="Every pair of the route drafter.write has been down for 5 minutes"})', eval_time: 5m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: FallbackOften
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_tasks_last_hour{task="drafter.write", served_by="first"}', values: '70x40' }
+      - { series: 'superseo_worker_model_tasks_last_hour{task="drafter.write", served_by="fallback"}', values: '30x5 31x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="FallbackOften", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="FallbackOften", alertstate="firing", level="warn", says="A fallback took over in more than 30% of the calls of drafter.write for an hour"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: BudgetNearlySpent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_budget_used_ratio{organization="o1", subject="product", period="day"}', values: '0.79x5 0.8x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="BudgetNearlySpent", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="BudgetNearlySpent", alertstate="firing", level="warn", says="80% of a budget is spent: the day of the product in the organization o1"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SpendingFast
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_cost_usual_hour_micros', values: '100x40' }
+      - { series: 'superseo_worker_model_cost_last_hour_micros', values: '300x5 301x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SpendingFast", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SpendingFast", alertstate="firing", level="page", says="Model spending in the last hour is over three times the usual rate"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: SpendingFast
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_model_cost_last_hour_micros', values: '9999x40' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="SpendingFast", alertstate="firing"})', eval_time: 3m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="SpendingFast", alertstate="firing"})', eval_time: 15m, exp_samples: [] }
+
+  - name: PlatformBudgetSpent
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_platform_budget_used_ratio{provider="one"}', values: '0.99x5 1x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="PlatformBudgetSpent", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="PlatformBudgetSpent", alertstate="firing", level="page", says="The own budget of the platform at one is spent"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }

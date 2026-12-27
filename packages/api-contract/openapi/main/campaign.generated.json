@@ -1482,6 +1482,7 @@
                         "items": { "type": "string", "format": "uuid" }
                       },
                       "revision_id": { "type": "string", "format": "uuid" },
+                      "not_applied_reason": { "type": "string", "minLength": 1, "maxLength": 2000 },
                       "run_id": { "anyOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }] }
                     },
                     "additionalProperties": false

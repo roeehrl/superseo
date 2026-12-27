@@ -12,6 +12,7 @@ import {
 import { adminContractLoaders } from './ops/admin/index.generated.ts';
 import { type GroupContracts, isBuiltContract, type Server } from './ops/contract.ts';
 import { mainContractLoaders } from './ops/main/index.generated.ts';
+import { fieldTag } from './ops/tags.ts';
 import { answerSchema } from './primitives/answer.ts';
 import {
   adminGroups,
@@ -51,8 +52,9 @@ function schemaOf(schema: z.ZodType, io: 'input' | 'output'): Json {
     unrepresentable: 'throw',
     reused: 'inline',
     // A format says it: the pattern behind it is long, and the same everywhere.
-    override: ({ jsonSchema }) => {
+    override: ({ zodSchema, jsonSchema }) => {
       if (jsonSchema.format !== undefined) delete jsonSchema.pattern;
+      if (fieldTag(zodSchema)?.kind === 'secret') jsonSchema.writeOnly = true;
     },
   });
   return rest;

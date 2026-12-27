@@ -3,7 +3,11 @@
  * out of it: whether it fits the budgets, what its gates come to, and which standing approval could let it out.
  * Chapter 08 section 2, chapter 21 sections 3 and 26, chapter 28 section 2.
  */
-import type { StandingKind } from '@superseo/api-contract/manifest/standing-kinds';
+import {
+  type StandingKind,
+  standingKind,
+  standingKinds,
+} from '@superseo/api-contract/manifest/standing-kinds';
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/plan';
 import { json } from '@superseo/db';
@@ -11,11 +15,12 @@ import { sql } from 'kysely';
 import type { ReadContext } from '../../context.ts';
 import { fitsBudgets } from '../machines/conditions.ts';
 import { findAudience } from '../products/index.ts';
-import { lacksOf } from '../tasks_drafts/gates.ts';
+import { assertGateRecords, gateOf, lacksOf } from '../tasks_drafts/gates.ts';
+import { gateDeskOf } from '../tasks_drafts/tasks.ts';
 import { isSame } from '../venues/entry.ts';
-import { gateStateOf, gatesOf } from './gates.ts';
+import { gateStateOf, gatesOf, showGates } from './gates.ts';
 import type { ItemRow } from './items.ts';
-import { present, todayOf } from './names.ts';
+import { present } from './names.ts';
 
 type Operations = (typeof contracts)['operations'];
 export type ProposeInput = InputOf<Operations['plan.item_propose']>;
@@ -24,18 +29,46 @@ type Given = Omit<ReviseInput, 'item_id' | 'run_id' | 'left_out'>;
 
 const microsPerCent = 10_000;
 
-/** The kind of standing approval that could let such an item out, where that follows from what it says. 28 §2.2. */
-function standingKindOf(
-  item: Pick<ItemRow, 'route' | 'surface' | 'text_tier'>,
-  directory: string | null,
-): StandingKind | null {
-  const isDraftOk = item.text_tier === 'draft_ok';
-  if (item.route !== 'api' && item.route !== 'browser') return null;
-  if (item.surface === 'stores') return 'listing_change';
-  if (item.route === 'browser' && directory !== null) return 'directory_form';
-  if (!isDraftOk) return null;
-  if (item.surface === 'communities') return item.route === 'api' ? 'post_api' : 'browser_post';
-  return item.surface === 'outreach' && item.route === 'api' ? 'email_first' : null;
+interface Leaving extends Pick<ItemRow, 'route' | 'surface' | 'text_tier'> {
+  /** The place, where one is named. */
+  readonly venue: { readonly directory_kind: string | null } | null;
+}
+
+/** What speaks against the kind for such an item. Null: nothing. Chapter 28 section 2.2. */
+function whyNotKind(kind: StandingKind, { route, surface, text_tier, venue }: Leaving): string | null {
+  const { routes, place_tier, task_kinds } = standingKind(kind);
+  if (!(routes as readonly (string | null)[]).includes(route)) {
+    return `A standing approval of the kind ${kind} covers what leaves by ${routes.join(' or ')}.`;
+  }
+  if (!task_kinds.some((task) => task.startsWith(`${surface}.`))) {
+    return `A standing approval of the kind ${kind} covers no work of the surface ${surface}.`;
+  }
+  if (place_tier !== null && text_tier !== null && text_tier !== place_tier) {
+    return `A standing approval of the kind ${kind} covers only texts of the tier ${place_tier}.`;
+  }
+  return kind === 'directory_form' && venue !== null && venue.directory_kind === null
+    ? 'A standing approval of the kind directory_form covers directories, and the place is none.'
+    : null;
+}
+
+/**
+ * The kind of standing approval that could let such an item out, where what it says leaves one alone. A post and a
+ * reply, or a listing and an answer to a review, leave by one route on one surface: there the item has to say which.
+ */
+function standingKindOf(item: Leaving): StandingKind | null {
+  const possible = standingKinds
+    .map(({ key }) => key)
+    .filter((kind) => {
+      if (whyNotKind(kind, item) !== null) return false;
+      const isDirectory = (item.venue?.directory_kind ?? null) !== null;
+      // A form is sent to a directory and a post is not. An answer by mail follows a first mail that the plan names.
+      if (kind === 'directory_form' || kind === 'browser_post')
+        return (kind === 'directory_form') === isDirectory;
+      return kind !== 'email_answer';
+    })
+    // The place decides on the tier, and nobody read it yet.
+    .filter((kind) => standingKind(kind).place_tier === null || item.text_tier !== null);
+  return possible.length === 1 ? (possible[0] ?? null) : null;
 }
 
 async function campaignOf(ctx: ReadContext, id: string | null, productId: string) {
@@ -154,10 +187,17 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     const lacks = 'key' in gate ? lacksOf(gate) : null;
     if (lacks !== null) throw refuse.invalid('gates', lacks);
   }
+  const desk = await gateDeskOf(ctx);
+  await assertGateRecords(
+    desk,
+    productId,
+    (given.gates ?? []).flatMap((gate) => ('key' in gate ? [gateOf(ctx.ids, gate)] : [])),
+  );
 
   const route = orHeld(given.route, (held?.route ?? null) as NonNullable<Given['route']> | null);
   // Somebody asked for a yes each time where a standing approval of a kind would be possible.
-  const heldHow = held?.runs_how === 'yes_each' && held.standing_kind !== null ? 'yes_each' : null;
+  const couldRun = held !== null && (held.standing_kind !== null || held.route === 'pull_request');
+  const heldHow = held?.runs_how === 'yes_each' && couldRun ? 'yes_each' : null;
   const asked =
     given.runs_how === undefined
       ? held?.runs_how === 'by_hand' && given.route === undefined
@@ -172,17 +212,16 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
   const isElsewhere = [given.route, given.surface, given.text_tier, given.venue_id].some(
     (one) => one !== undefined,
   );
+  const leaving = { route, surface, text_tier, venue };
   const standing_kind =
     given.standing_kind !== undefined
       ? given.standing_kind
       : held !== null && !isElsewhere
         ? (held.standing_kind as StandingKind | null)
-        : standingKindOf({ route, surface, text_tier }, venue?.directory_kind ?? null);
-  if (given.standing_kind && route !== 'api' && route !== 'browser') {
-    throw refuse.invalid(
-      'standing_kind',
-      'A standing approval covers what leaves by the API or the browser.',
-    );
+        : standingKindOf(leaving);
+  if (given.standing_kind) {
+    const why = whyNotKind(given.standing_kind, leaving);
+    if (why !== null) throw refuse.invalid('standing_kind', why);
   }
 
   const restsAnew = held === null || given.knowledge_item_ids !== undefined;
@@ -210,13 +249,14 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     lead_time_days: orHeld(given.lead_time_days, held?.lead_time_days ?? null),
     route,
     text_tier,
-    // `alone`: it may go alone once a standing approval covers it. Which one does is read when it is shown.
+    // `alone`: it may go alone once a standing approval covers it. Which one does is read when it is shown. The
+    // platform opens a pull request on the customer's own repository by itself (08 section 3).
     runs_how:
       route === 'by_hand' || asked === 'by_hand'
         ? 'by_hand'
         : route === null
           ? null
-          : standing_kind === null || asked === 'yes_each'
+          : asked === 'yes_each' || (standing_kind === null && route !== 'pull_request')
             ? 'yes_each'
             : 'alone',
     standing_kind,
@@ -228,7 +268,7 @@ export async function contentOf(ctx: ReadContext, productId: string, given: Give
     }),
     needs_new_connection: given.needs_new_connection ?? held?.needs_new_connection ?? false,
     gates,
-    ...gateStateOf(gates, await todayOf(ctx)),
+    ...gateStateOf(await showGates(desk, { product_id: productId, campaign_id, venue_id }, gates)),
     knowledge_item_ids,
     lesson_ids,
     after_titles: given.after ?? held?.after_titles ?? [],

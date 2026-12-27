@@ -19,6 +19,19 @@ export function onResize(run: () => void): () => void {
   return () => window.removeEventListener('resize', run);
 }
 
+/** True when the browser takes the document away, and false when it brings back one that it had put aside. */
+export function onLeaving(run: (isLeaving: boolean) => void): () => void {
+  if (typeof document === 'undefined') return () => {};
+  const leave = () => run(true);
+  const back = () => run(false);
+  window.addEventListener('pagehide', leave);
+  window.addEventListener('pageshow', back);
+  return () => {
+    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('pageshow', back);
+  };
+}
+
 /** Whether a key that is pressed now writes something. */
 export function isWriting(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;

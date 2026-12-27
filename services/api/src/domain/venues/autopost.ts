@@ -91,7 +91,7 @@ export async function sayAutopost(ctx: ReadContext, asked: Asked): Promise<strin
     reach,
     ruleSaid(entry),
     `What the account risks: ${risk}`,
-    `Its pace is half of what the place allows, and never more than one post a day: at most ${account_per_day} a day, ${account_per_week.posts} in ${account_per_week.days} days, and ${community.posts} in ${community.days} days in one community.`,
+    `Its pace is half of what the place allows, and never more than one post a day: at most ${account_per_day} a day, and ${account_per_week.posts} in ${account_per_week.days} days${community === null ? '' : `, and ${community.posts} in ${community.days} days in this place`}.`,
     'Each post still waits for a yes, for the item or by a standing approval, and passes every check.',
     selfPromotionOf(entry) === 'banned'
       ? `${entry.name} bans self-promotion, and the switch does not change that: no post about the product goes there.`
@@ -189,7 +189,7 @@ export async function setAutopost(ctx: WriteContext, asked: Asked) {
       standing_paused.push(...(await pauseAutopost(deskOf(ctx), place.entry.id, account.id)));
     // Of a whole site it takes the drafts for its communities too.
     ({ drafts: drafts_checked_again } = await ctx.guardrails.sheetChanged(ctx.port, {
-      record: { kind: 'venue', id: entry.id },
+      record: { kind: 'org_venue_override', id: entry.id },
       product_id: null,
     }));
     await ctx.enqueue(runwayJob(ctx.orgId));

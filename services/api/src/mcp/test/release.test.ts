@@ -18,7 +18,7 @@ afterEach(() => world.app.close());
 
 const ask = (version: { id: string; text: string }) => {
   world.post(version);
-  return dana.use('release_request', { what: 'draft', draft_version_id: version.id, confirm: true });
+  return dana.use('release_request', { what: 'draft', draft_version_id: version.id });
 };
 
 test("the platform's text inside a standing approval leaves under it, and can be stopped until then", async () => {

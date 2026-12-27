@@ -1,4 +1,6 @@
 /** The person's own menu: who they are, how they see the app, where they are signed in. Chapter 18a section 3. */
+import { ApiFault } from '@superseo/api-client';
+import type { Refusal } from '@superseo/api-contract/primitives';
 import { type Locale, showingWord, themeWord } from '@superseo/i18n';
 import {
   Field,
@@ -14,17 +16,19 @@ import {
   Select,
   Stack,
   Text,
+  useTheme,
 } from '@superseo/ui';
 import { useRef, useState } from 'react';
 import { type HostInstance, View } from 'react-native';
 import { showingLevels } from '../agent/bar.tsx';
 import { ActAnswer, ActButton } from '../answer/act.tsx';
 import { Reading } from '../answer/read.tsx';
+import { FaultNote, RefusalNote } from '../answer/refusal.tsx';
 import { useActOperation } from '../data/use-act.ts';
 import { addressOf } from '../define/address.ts';
 import { screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
-import { usePreferences, useSession, useSignOut } from '../session/use-session.ts';
+import { setsPreference, usePreferences, useSession, useSignOut } from '../session/use-session.ts';
 import { useMainRead } from './reads.ts';
 import { useFrameWords } from './words.ts';
 
@@ -34,11 +38,24 @@ export function PersonMenu() {
   const { t, locale } = useFrameWords();
   const session = useSession();
   const signOut = useSignOut();
+  const isPhone = useTheme().width === 'phone';
   const [open, setOpen] = useState<'menu' | 'you' | null>(null);
   const button = useRef<HostInstance>(null);
+  const [wrong, setWrong] = useState<Refusal | ApiFault | null>(null);
+  async function leave(): Promise<void> {
+    setWrong(null);
+    try {
+      const answer = await signOut();
+      if (answer?.status === 'refused') setWrong(answer.refusal);
+    } catch (error) {
+      if (!(error instanceof ApiFault)) throw error;
+      setWrong(error);
+    }
+  }
   if (session.state !== 'signed_in') return null;
   const { person, role } = session.person;
-  const logins = screenOf(app, 'AgentLogins');
+  // No agent takes part on a phone, so neither its logins nor how much it shows are there (18b section 6.0).
+  const logins = isPhone ? undefined : screenOf(app, 'AgentLogins');
   const close = () => setOpen(null);
   const items: readonly MenuItem[] = [
     {
@@ -66,7 +83,7 @@ export function PersonMenu() {
       divided: true,
       onPress: () => {
         close();
-        void signOut();
+        void leave();
       },
     },
   ];
@@ -95,6 +112,11 @@ export function PersonMenu() {
         closeLabel={words('answer.close')}
         items={items}
       />
+      {wrong === null ? null : wrong instanceof ApiFault ? (
+        <FaultNote fault={wrong} about={t('shell.person.still_in')} onRetry={() => void leave()} />
+      ) : (
+        <RefusalNote refusal={wrong} />
+      )}
       <Modal
         open={open === 'you'}
         onClose={close}
@@ -130,7 +152,7 @@ function Profile({ name }: { name: string }) {
   const { platform, locale: own, app } = useEngine();
   const { t } = useFrameWords();
   const act = useActOperation('member.profile_update', { refresh: ['member.list'] });
-  const [change, setChange] = useState<{ name?: string; language?: string; time_zone?: string }>({});
+  const [change, setChange] = useState<{ name?: string; locale?: string; time_zone?: string }>({});
   const zones = useState(zonesOf)[0];
   const languages = useMainRead('org.get', {}, { events: [] });
   const nameOf = namesOfLanguages(own.tag);
@@ -149,14 +171,14 @@ function Profile({ name }: { name: string }) {
         <View style={{ flex: 1, minWidth: 180 }}>
           <Field label={t('shell.person.language')}>
             <Select
-              value={change.language ?? null}
+              value={change.locale ?? null}
               empty={t('shell.person.as_is')}
               closeLabel={t('answer.close')}
               options={[...new Set(['en', ...known])].map((value) => ({
                 value,
                 label: nameOf(value),
               }))}
-              onChange={(language) => setChange({ ...change, language })}
+              onChange={(locale) => setChange({ ...change, locale })}
             />
           </Field>
         </View>
@@ -187,23 +209,32 @@ function Preferences({ locale }: { locale: Locale }) {
   const { app } = useEngine();
   const { t } = useFrameWords();
   const prefs = usePreferences();
+  const level = useTheme().width === 'phone' ? null : prefs.showing_level;
   return (
     <Stack>
       {/* The admin app is always on the night chart (17 section 3). */}
       {app.server === 'admin' || (prefs.scheme === 'system' && prefs.showing_level === null) ? null : (
         <Field label={t('shell.person.theme')}>
           <Segments
-            options={(['day', 'night'] as const).map((value) => ({ value, label: themeWord(locale, value) }))}
+            options={(['day', 'night'] as const).map((value) => ({
+              value,
+              label: themeWord(locale, value),
+              call: setsPreference({ theme: value }),
+            }))}
             value={prefs.scheme === 'night' ? 'night' : 'day'}
             onChange={(theme) => prefs.set({ theme })}
           />
         </Field>
       )}
-      {prefs.showing_level === null ? null : (
-        <Field label={t('shell.person.showing')} hint={t(`shell.showing.${prefs.showing_level}`)}>
+      {level === null ? null : (
+        <Field label={t('shell.person.showing')} hint={t(`shell.showing.${level}`)}>
           <Segments
-            options={showingLevels.map((value) => ({ value, label: showingWord(locale, value) }))}
-            value={prefs.showing_level}
+            options={showingLevels.map((value) => ({
+              value,
+              label: showingWord(locale, value),
+              call: setsPreference({ showing_level: value }),
+            }))}
+            value={level}
             onChange={(showing_level) => prefs.set({ showing_level })}
           />
         </Field>

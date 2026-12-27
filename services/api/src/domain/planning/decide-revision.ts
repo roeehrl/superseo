@@ -76,8 +76,11 @@ export async function rejectRevision(ctx: WriteContext, id: string, reason: stri
   ctx.audit({ reason });
 }
 
-/** Opening a discussion is an answer, so nothing is decided by default any more. */
-export async function discussRevision(ctx: WriteContext, id: string): Promise<void> {
+/**
+ * Opening a discussion is an answer, so nothing is decided by default any more. Answers the thread of the person: a
+ * newer one that somebody shared is not theirs.
+ */
+export async function discussRevision(ctx: WriteContext, id: string): Promise<string> {
   const revision = await heldRevision(ctx, id);
   const { thread_id, is_new } = await openThread(ctx, 'revision', revision.id);
   ctx.record(aboutRevision(revision));
@@ -85,4 +88,5 @@ export async function discussRevision(ctx: WriteContext, id: string): Promise<vo
     await ctx.transition({ table: 'revisions', id: revision.id, from: ['proposed'], to: 'in_discussion' });
   } else if (!is_new) ctx.unchanged();
   ctx.audit({ details: { thread_id } });
+  return thread_id;
 }

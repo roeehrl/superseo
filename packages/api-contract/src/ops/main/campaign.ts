@@ -181,13 +181,19 @@ export default mainContracts('campaign', {
           .array(z.strictObject({ venue_id: idSchema, account_id: idSchema.nullable().default(null) }))
           .max(50)
           .optional(),
-        /** Items of the plan that become part of it. */
+        /** Items of the plan that become part of it. An agent adds those that were agreed to one that has begun. */
         plan_item_ids: z.array(idSchema).max(50).optional(),
         /**
          * The accepted revision that this change applies. The tasks that the revision adds and drops are changed
-         * before, because the revision is `applied` with this call.
+         * before, because the revision is `applied` with this call. Or one that a person undid: named alone, the
+         * campaign says again what it said before the revision was applied.
          */
         revision_id: idSchema.optional(),
+        /**
+         * Why the accepted revision could not be applied. Nothing changes: it stays accepted with this reason, and a task
+         * asks a person.
+         */
+        not_applied_reason: z.string().trim().min(1).max(2000).optional(),
         /** The run that proposes it. Only the platform's agents name one. */
         run_id: idSchema.nullable().optional(),
       })
@@ -198,6 +204,10 @@ export default mainContracts('campaign', {
       .refine((input) => input.campaign_id !== undefined || input.name !== undefined, {
         path: ['name'],
         error: 'A new campaign needs a name',
+      })
+      .refine((input) => input.not_applied_reason === undefined || input.revision_id !== undefined, {
+        path: ['revision_id'],
+        error: 'Name the revision that could not be applied',
       }),
     output: campaignFullSchema,
   }),

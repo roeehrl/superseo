@@ -1,0 +1,19 @@
+#!/bin/sh
+# Leaves the moment of a success for the metrics store, whole or not at all. For the backup and the restore drill:
+#
+#   superseo-say backup            the last good backup ended now
+#   superseo-say restore_drill     a restore drill passed now
+#
+# A script calls it as its last step, after everything else went well.
+set -eu
+folder="${SUPERSEO_METRICS_DIR:-/var/lib/superseo/metrics}"
+case "${1:-}" in
+  backup) name=superseo_backup_last_success_seconds what='When the last good backup ended.' ;;
+  restore_drill) name=superseo_restore_drill_last_success_seconds what='When a restore drill last passed.' ;;
+  *) echo 'superseo-say <backup | restore_drill>' >&2; exit 2 ;;
+esac
+mkdir -p "$folder"
+new="$(mktemp "$folder/.new-XXXXXX")"
+printf '# HELP %s %s\n# TYPE %s gauge\n%s %s\n' "$name" "$what" "$name" "$name" "$(date +%s)" >"$new"
+chmod 0644 "$new"
+mv "$new" "$folder/$1.prom"

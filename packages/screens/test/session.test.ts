@@ -1,7 +1,7 @@
 /** Who is signed in: a cookie in a browser, and a bearer on a phone. Chapter 24 sections 4 and 5. */
 import { createTestClock } from '@superseo/testing/clock';
 import { describe, expect, it, vi } from 'vitest';
-import { createSession } from '../src/session/session.ts';
+import { createSession, type Session } from '../src/session/session.ts';
 import { type AuthAnswers, apiOrigin, createFakeApi } from '../src/testing/api.ts';
 import { away, broken, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
 import { createFakePlatform } from '../src/testing/platform.ts';
@@ -36,6 +36,7 @@ function world(
     fetch: platform.fetch,
     clock,
     tab: platform.tab,
+    tabs: platform.tabs,
     secrets: platform.secrets,
     kept: platform.kept,
     deviceName: 'Sample',
@@ -112,16 +113,16 @@ describe('in a browser', () => {
     expect(forgets).toHaveBeenCalled();
   });
 
-  it('does what has to be done before a sign-out, and leaves when that fails', async () => {
+  it('undoes what is on this device after a sign-out, and leaves when that fails', async () => {
     const { session, api } = world();
     await session.start();
-    session.beforeSignOut(async () => {
+    session.onSignedOut(async () => {
       throw new Error('No connection');
     });
-    const before = vi.fn(async () => {});
-    session.beforeSignOut(before);
+    const after = vi.fn(async () => {});
+    session.onSignedOut(after);
     await session.signOut(true);
-    expect(before).toHaveBeenCalledOnce();
+    expect(after).toHaveBeenCalledOnce();
     expect(api.authCalls).toEqual([{ path: 'sign-out', body: { everywhere: true } }]);
     expect(session.get()).toEqual({ state: 'signed_out', why: null });
   });
@@ -201,14 +202,203 @@ describe('on a phone', () => {
   });
 });
 
+const signedIn = (session: Session) => {
+  const now = session.get();
+  if (now.state !== 'signed_in') throw new Error(`The session is ${now.state}`);
+  return now.person;
+};
+
+describe('a switch of which nobody knows the end', () => {
+  it('shows nobody as signed in while it is on its way, and where the server says they are after it', async () => {
+    let arrives = false;
+    const { session, api, platform } = world({
+      auth: {
+        organization: () => {
+          if (arrives) api.setPerson(personOf('main', 'viewer', { org_id: tidewater }));
+          return away;
+        },
+      },
+    });
+    await session.start();
+    const seen: string[] = [];
+    session.subscribe(() => seen.push(session.get().state));
+    // The answer was lost, and nothing was done.
+    await expect(session.switchOrganization(tidewater)).rejects.toThrow();
+    expect(seen).toEqual(['starting', 'signed_in']);
+    expect(signedIn(session).org_id).not.toBe(tidewater);
+    // The answer was lost, and it was done.
+    arrives = true;
+    expect(await session.switchOrganization(tidewater)).toEqual({ status: 'ok', data: null });
+    expect(signedIn(session).org_id).toBe(tidewater);
+    expect(platform.seen.told_tabs()).toBe(2);
+  });
+
+  it('does not stay in the first when the session cannot be read after it', async () => {
+    const { session, api } = world({
+      auth: {
+        organization: () => {
+          api.isAway = true;
+          return ok({});
+        },
+      },
+    });
+    const forgets = vi.fn();
+    session.onOtherOwner(forgets);
+    await session.start();
+    await session.switchOrganization(tidewater);
+    expect(session.get().state).toBe('unreachable');
+    expect(forgets).toHaveBeenCalled();
+  });
+});
+
+describe('the clock of the device', () => {
+  it('may be a quarter of an hour ahead, and a new sign-in is still fresh', async () => {
+    const { session, clock, api } = world({ auth: { 'link/complete': ok({ open: null }) } });
+    await session.start();
+    api.setPerson(
+      personOf('main', 'owner', {
+        session_id: 'another',
+        signed_in_at: '2027-01-12T09:00:00.000Z',
+        fresh_until: '2027-01-12T09:15:00.000Z',
+      }),
+    );
+    clock.set('2027-01-12T09:16:00.000Z');
+    await session.finishLink('token', null);
+    expect(session.isFresh()).toBe(true);
+    clock.set('2027-01-12T09:31:00.000Z');
+    expect(session.isFresh()).toBe(false);
+  });
+
+  it('is measured after Google too, which leaves the page', async () => {
+    const { session, clock, api } = world();
+    await session.start();
+    session.goesToSignIn();
+    clock.set('2027-01-12T09:16:00.000Z');
+    // The person came back without a new sign-in: nothing is known of the clocks.
+    await session.start();
+    expect(session.isFresh()).toBe(false);
+    api.setPerson(
+      personOf('main', 'owner', {
+        session_id: 'another',
+        signed_in_at: '2027-01-12T09:00:00.000Z',
+        fresh_until: '2027-01-12T09:15:00.000Z',
+      }),
+    );
+    await session.start();
+    expect(session.isFresh()).toBe(true);
+  });
+});
+
+describe('what is no end of a session', () => {
+  it('is a store that does not open, before and after it was read', async () => {
+    const { session, platform } = world({ phone: true });
+    platform.setSecretsOpen(false);
+    await session.start();
+    expect(session.get().state).toBe('unreachable');
+    platform.setSecretsOpen(true);
+    await session.start();
+    expect(session.get()).toMatchObject({ state: 'signed_in', is_kept: false });
+    platform.setSecretsOpen(false);
+    await session.start();
+    expect(session.get()).toMatchObject({ state: 'signed_in', is_kept: false });
+    expect(platform.seen.secrets.get('session')).toBe('session-of-the-test');
+  });
+
+  it.each(['limit', 'switch'] as const)('is a refusal for now: %s', async (reason) => {
+    let isRefused = false;
+    const person = personOf('main', 'member');
+    const { session, platform } = world({
+      phone: true,
+      auth: { session: () => (isRefused ? refused(reason, 'Not now.') : ok(person)) },
+    });
+    await session.start();
+    isRefused = true;
+    await session.start();
+    expect(session.get().state).toBe('signed_in');
+    expect(platform.seen.secrets.has('session')).toBe(true);
+  });
+});
+
+describe('what a phone kept', () => {
+  it('is read as nothing when it is broken, and is taken away', async () => {
+    const { session, platform } = world({ phone: true, auth: { session: away } });
+    platform.seen.kept.set('session', '{"person":');
+    await session.start();
+    expect(session.get().state).toBe('unreachable');
+    expect(platform.seen.kept.has('session')).toBe(false);
+  });
+
+  it('goes when the role changed since', async () => {
+    const { session, platform } = world({ phone: true, person: personOf('main', 'viewer') });
+    platform.seen.kept.set('session', JSON.stringify({ ...personOf('main', 'viewer'), role: 'owner' }));
+    platform.seen.kept.set('a reading of an owner', '{}');
+    await session.start();
+    expect([...platform.seen.kept.keys()]).toEqual(['session']);
+  });
+
+  it('is not written again behind a sign-out', async () => {
+    const { session, platform, api } = world({ phone: true });
+    await session.start();
+    const reading = session.start();
+    api.setPerson(null);
+    await Promise.all([reading, session.signOut(false)]);
+    expect(platform.seen.kept.size).toBe(0);
+    expect(session.get().state).toBe('signed_out');
+  });
+});
+
+describe('a sign-out that got no answer', () => {
+  it('leaves the session of a browser open, and does nothing on the device', async () => {
+    const { session, api } = world();
+    await session.start();
+    const after = vi.fn(async () => {});
+    session.onSignedOut(after);
+    api.isAway = true;
+    await expect(session.signOut(false)).rejects.toThrow();
+    expect(session.get().state).toBe('signed_in');
+    expect(after).not.toHaveBeenCalled();
+  });
+
+  it('forgets the session of a phone, and says that the server has not heard of it', async () => {
+    const { session, api, platform } = world({ phone: true });
+    await session.start();
+    api.isAway = true;
+    expect(await session.signOut(false)).toEqual({ status: 'ok', data: { is_reached: false } });
+    expect(session.get().state).toBe('signed_out');
+    expect(platform.seen.secrets.size).toBe(0);
+    expect(platform.seen.kept.size).toBe(0);
+  });
+});
+
 describe('"View as"', () => {
+  it('ends without a sign-out, and the person is themselves again', async () => {
+    const { session, api, platform } = world({ admin: true, person: personOf('admin', 'support') });
+    const why = vi.fn();
+    const forgets = vi.fn();
+    await session.start();
+    session.viewAs.onOver(why);
+    session.onOtherOwner(forgets);
+    await session.viewAs.set('support-1');
+    expect(forgets).toHaveBeenCalledOnce();
+    api.setSession((headers) =>
+      headers.has('x-superseo-support-session')
+        ? refused('expired', 'The 30 minutes are over.', { screen: 'AdminSupport' })
+        : null,
+    );
+    await session.start();
+    expect(session.get().state).toBe('signed_in');
+    expect(session.viewAs.get()).toBeNull();
+    expect(platform.tab.get('view_as')).toBeNull();
+    expect(why).toHaveBeenCalledWith('The 30 minutes are over.');
+  });
+
   it('goes with every call, notes each screen, and belongs to the admin app', async () => {
     const { session, headers, api } = world({ admin: true });
-    session.viewAs.set('support-1');
+    await session.viewAs.set('support-1');
     await session.noteScreen('AdminOverview');
     expect(headers()['x-superseo-support-session']).toBe('support-1');
     expect(api.authCalls).toEqual([{ path: 'view-as/screen', body: { screen: 'AdminOverview' } }]);
-    session.viewAs.set(null);
+    await session.viewAs.set(null);
     await session.noteScreen('AdminOverview');
     expect(api.authCalls).toHaveLength(1);
     expect(() => world().session.viewAs.set('x')).toThrow('admin');

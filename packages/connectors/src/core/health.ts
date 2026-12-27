@@ -10,7 +10,7 @@ import { connectionHealth } from '@superseo/api-contract/manifest/providers';
 import type { MachinePort, PortCall } from '@superseo/api-contract/ports';
 import { type JsonObject, json, type Trx } from '@superseo/db';
 import type { CapabilityState, CheckResult } from './adapter.ts';
-import type { ConnectorError } from './errors.ts';
+import { ConnectorError } from './errors.ts';
 
 const minute = 60_000;
 
@@ -45,6 +45,32 @@ const update = (call: PortCall<Trx>, id: string, set: Record<string, unknown>) =
 
 const after = (call: PortCall<Trx>, minutes: number) =>
   new Date(call.clock.now().getTime() + minutes * minute);
+
+/** Two people connected the same account at once: the index of the table lets one of them have it. */
+const isTaken = (error: unknown): boolean => {
+  const { code, constraint } = error as { code?: unknown; constraint?: unknown };
+  return code === '23505' && constraint === 'connections_external_key';
+};
+const taken = ({ provider, external_name }: Pick<Row, 'provider' | 'external_name'>) =>
+  new ConnectorError('already_connected', `${external_name ?? 'This account'} is connected already`, {
+    provider,
+  });
+
+/** Told before the index has to say it, because after that nothing more can be done in the transaction. */
+async function isConnectedAlready(call: PortCall<Trx>, row: Row): Promise<boolean> {
+  if (row.external_id === null) return false;
+  const other = await call.trx
+    .selectFrom('connections')
+    .select('id')
+    .where('org_id', '=', row.org_id)
+    .where('provider', '=', row.provider)
+    .where('host', '=', row.host)
+    .where('external_id', '=', row.external_id)
+    .where('state', 'not in', ['connecting', 'removed'])
+    .where('id', '<>', row.id)
+    .executeTakeFirst();
+  return other !== undefined;
+}
 
 export function createHealth({ machines, whenLost }: HealthParts) {
   const inUse = (state: string) => state === 'healthy' || state === 'degraded';
@@ -120,7 +146,9 @@ export function createHealth({ machines, whenLost }: HealthParts) {
     /**
      * Writes down what a check found, for the caller of `call`: the job of the check, the member who asked
      * for one, the admin who resumes (`connection.resume`) or the person who reconnects
-     * (`connection.reconnect`). Answers the state it is in now.
+     * (`connection.reconnect`). Answers the state it is in now. Throws `already_connected` for a new connection
+     * to an account that another one of the organization has got in the meantime: it stays `connecting`, and
+     * goes with its consent.
      */
     async settle(call: PortCall<Trx>, connectionId: string, look: Look): Promise<ConnectionState | null> {
       const row = await lockRow(call, connectionId);
@@ -155,7 +183,12 @@ export function createHealth({ machines, whenLost }: HealthParts) {
         (row.state === 'lost' && operation === 'connection.reconnect');
       let state = row.state as ConnectionState;
       if (mayBeWell && state !== 'healthy' && !(state === 'degraded' && reason !== null)) {
-        await machines.transition(call, { table: 'connections', id: row.id, to: 'healthy' });
+        if (state === 'connecting' && (await isConnectedAlready(call, row))) throw taken(row);
+        try {
+          await machines.transition(call, { table: 'connections', id: row.id, to: 'healthy' });
+        } catch (error) {
+          throw isTaken(error) ? taken(row) : error;
+        }
         state = 'healthy';
       }
       await update(call, row.id, {

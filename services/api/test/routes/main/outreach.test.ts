@@ -11,7 +11,6 @@ import {
   sequence,
   started,
   studio,
-  withOptOutHost,
 } from './outreach/world.ts';
 
 let app: TestApp;
@@ -19,7 +18,6 @@ let pad: string;
 let email: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id: codonic.id, key: 'pad' })).id;
   email = (await mailVenue(app)).id;
 });

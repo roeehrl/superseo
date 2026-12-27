@@ -11,7 +11,15 @@ import {
   defineConnector,
 } from '../../core/adapter.ts';
 import { isConnectorError } from '../../core/errors.ts';
-import { api, credentialSchema, memberSchema, renewThreads, scope, threadsConnect } from './connect.ts';
+import {
+  api,
+  credentialSchema,
+  memberSchema,
+  renewThreads,
+  scope,
+  threadsApp,
+  threadsConnect,
+} from './connect.ts';
 import { readThreadsError } from './errors.ts';
 import { account_posts, find_post, read_post, replies, search } from './post.ts';
 import { readUse } from './quota.ts';
@@ -39,6 +47,15 @@ async function searchesAll(context: ConnectorContext, username: string): Promise
 export default defineConnector({
   provider: 'threads',
   app: 'threads',
+  platform_app: threadsApp,
+  app_quotas: [
+    {
+      name: 'Publishing',
+      unit: '% of the posts or answers of 24 hours, the busiest member',
+      of: 'connection',
+      limit: 100,
+    },
+  ],
   hosts: ['graph.threads.com'],
   connect: threadsConnect,
   capabilities: ['posts.search', 'posts.read', 'replies.read', 'posts.write', 'replies.write'],

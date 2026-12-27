@@ -4,23 +4,39 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { sealTo } from '@superseo/api/secrets/broker';
-import { sealBox } from '@superseo/browser-protocol';
+import { packSignIn, sealBox } from '@superseo/browser-protocol';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { type Answer, type Asked, createSite, type Site } from './site.ts';
+import { type Answer, type Asked, createSite, type Pages, type Site } from './site.ts';
 import { createSessionWorld, ids, newKeys, profileOf, type SessionWorld, until, volumeDir } from './world.ts';
 
 const password = 'Tr0ub4dor&3-long';
 const seed = 'JBSWY3DPEHPK3PXP';
 const origin = 'https://forum.example';
 let site: Site;
+let pages: Pages;
 const worlds: SessionWorld[] = [];
 /** What the site asks for behind the password, and how it behaves. */
 let second: 'nothing' | 'authenticator' | 'mail' | 'sms' = 'nothing';
 let codeIsRefused = 0;
 /** The site says no without a new page: what was typed stands on in its field, and the page is red for so long. */
 let codeStays = false;
+/** The name comes on a page of its own, and the site knows nobody by it before. */
+let nameFirst = false;
+/** Every page asks whether a person is there. */
+let isShielded = false;
 const codes: string[] = [];
 
+/** What a site gives everybody who comes by, and renews at each answer. */
+const visitor = {
+  'set-cookie': [
+    'device=d1; Path=/; HttpOnly; Secure; Max-Age=63072000',
+    'burst=1; Path=/; HttpOnly; Secure; Max-Age=7200',
+  ],
+};
+const nameStep =
+  '<title>Sign in</title><h1>Sign in</h1><form action="/login" method="post"><label>E-mail <input name="email" type="email"></label><button>Next</button></form>';
+const passwordStep =
+  '<title>Sign in</title><h1>Welcome</h1><form action="/login" method="post"><input type="hidden" name="email" value="maya@codonic.example"><label>Password <input name="password" type="password"></label><button>Sign in</button></form>';
 const isIn = ({ cookie }: Asked) => /sid=in/.test(cookie);
 const signIn =
   '<title>Log in</title><h1>Log in</h1><form action="/login" method="post"><label>E-mail <input name="email" type="email" value="maya@codonic.example"></label><label>Password <input name="password" type="password"></label><button>Log in</button></form>';
@@ -37,8 +53,18 @@ const asksCode = () => {
 };
 
 beforeAll(async () => {
-  site = await createSite((asked): Answer | string | null => {
+  pages = (asked): Answer | string | null => {
     const { path, method, body } = asked;
+    if (isShielded)
+      return '<title>Just a moment...</title><h1>One more step</h1><iframe src="https://challenges.cloudflare.com/x" width="300" height="80"></iframe>';
+    if (path === '/account')
+      return { headers: visitor, body: '<h1>Your page</h1><a href="/login">Log in</a>' };
+    if (nameFirst && path === '/login') {
+      const given = new URLSearchParams(body);
+      const name = given.get('email');
+      if (method === 'GET') return nameStep;
+      if (name === 'maya@codonic.example' && given.get('password') === null) return passwordStep;
+    }
     if (path === '/' || path === '/home') {
       if (isIn(asked)) {
         const visits = Number(/visits=(\d+)/.exec(asked.cookie)?.[1] ?? 0) + 1;
@@ -78,13 +104,16 @@ beforeAll(async () => {
       };
     }
     return null;
-  });
+  };
+  site = await createSite(pages);
 });
 afterEach(async () => {
   for (const world of worlds.splice(0)) await world.end();
   second = 'nothing';
   codeIsRefused = 0;
   codeStays = false;
+  nameFirst = false;
+  isShielded = false;
   codes.length = 0;
 });
 afterAll(() => site.close());
@@ -98,7 +127,7 @@ const make = async (
 };
 const passwordId = '30000000-0000-4000-8000-000000000001';
 const seedId = '30000000-0000-4000-8000-000000000002';
-async function vaultOf(keys: ReturnType<typeof newKeys>) {
+async function vaultOf(keys: ReturnType<typeof newKeys>, given = password) {
   const box = async (kind: 'password' | 'totp_seed', value: string) =>
     Buffer.from(
       await sealTo(keys.sealing.public_key, value, {
@@ -109,12 +138,12 @@ async function vaultOf(keys: ReturnType<typeof newKeys>) {
       }),
     ).toString('base64');
   return [
-    { id: passwordId, kind: 'password' as const, origin, sealed: await box('password', password) },
+    { id: passwordId, kind: 'password' as const, origin, sealed: await box('password', given) },
     { id: seedId, kind: 'totp_seed' as const, origin, sealed: await box('totp_seed', seed) },
   ];
 }
 /** An account whose profile knows nothing of the site yet, and whose password is in the vault. */
-async function signingIn(code_source: 'none' | 'both' = 'none', volume?: string) {
+async function signingIn(code_source: 'none' | 'both' = 'none', volume?: string, given = password) {
   const keys = newKeys();
   const world = await make({
     keys,
@@ -122,7 +151,7 @@ async function signingIn(code_source: 'none' | 'both' = 'none', volume?: string)
     open: {
       kind: 'signed_in',
       profile: profileOf(keys, { exists: false, revision: 0 }),
-      sign_in: { by_platform: true, code_source, vault: await vaultOf(keys) },
+      sign_in: { by_platform: true, code_source, vault: await vaultOf(keys, given) },
     },
   });
   return { world, keys };
@@ -150,6 +179,29 @@ describe('signing in by the rule', () => {
     expect(gaps.map(({ until }) => until === null)).toEqual([true, false]);
     expect(everything(world)).not.toContain(password);
     expect(everything(world)).not.toContain(encodeURIComponent(password));
+  });
+
+  it('types the name of the account that is stored with the password, on a page of its own too', async () => {
+    nameFirst = true;
+    const { world } = await signingIn(
+      'none',
+      undefined,
+      packSignIn({ name: 'maya@codonic.example', password }),
+    );
+    await world.isUp();
+    expect((await world.read({ kind: 'look' })).tree).toContain('Welcome back');
+    expect(world.platform.of('hand_off')).toEqual([]);
+    expect(world.platform.log().filter(({ what }) => what === 'vault_fill')).toHaveLength(2);
+    expect(everything(world)).not.toContain(password);
+    expect(everything(world)).not.toContain('maya@codonic.example');
+
+    // With the password alone it says what is missing.
+    const { world: other } = await signingIn();
+    await until(() => other.platform.of('hand_off').length > 0);
+    expect(other.platform.of('hand_off')[0]).toMatchObject({
+      reason: 'sign_in',
+      detail: expect.stringContaining('none is stored with the password'),
+    });
   });
 
   it('asks a person when the switch is off, and when the platform says no', async () => {
@@ -280,9 +332,10 @@ describe('a one-time code', () => {
     const asked = { session_id: ids.session, bytes_most: 500_000 };
     await until(async () => (await session.frame(asked).catch(() => null)) !== null, 'No picture');
     expect(isRed((await session.frame(asked)).base64)).toBe(false);
-    const seen = await world.read({ kind: 'look' });
-    expect(seen.wall).toBe('code');
-    expect(JSON.stringify(seen)).not.toContain('733519');
+    // The site still asks for the code, so the person is asked again, and told why.
+    await until(() => world.platform.of('hand_off').length === 2);
+    expect(world.platform.of('hand_off')[1]?.detail).toContain('The sign-in is not finished');
+    expect(everything(world)).not.toContain('733519');
     await until(() => frames().length > from);
     expect(
       frames()
@@ -367,6 +420,28 @@ describe('a one-time code', () => {
     expect(world.platform.of('code_entered')).toMatchObject([{ source: 'mailbox_rule' }]);
     expect(everything(world)).not.toContain('802461');
   });
+
+  it('may take ten minutes, which count neither as work nor as a lack of progress', async () => {
+    second = 'mail';
+    const { world } = await signingIn('both');
+    let isOver = false;
+    world.platform.answers.code_source = () =>
+      isOver
+        ? { from: 'nobody', reason: 'code_without_source' }
+        : { from: 'wait', again_at: new Date(world.clock.now().getTime() + 10_000).toISOString() };
+    await until(() => world.platform.of('code_source').length > 0);
+    for (let turn = 1; turn <= 62; turn += 1) {
+      const before = world.platform.of('code_source').length;
+      await world.clock.advance(10_000);
+      await until(() => world.platform.of('code_source').length > before);
+    }
+    expect(world.platform.of('ending')).toEqual([]);
+    expect(world.platform.of('hand_off')).toEqual([]);
+    isOver = true;
+    await world.clock.advance(10_000);
+    await until(() => world.platform.of('hand_off').length > 0);
+    expect(world.platform.of('ending')).toEqual([]);
+  }, 60_000);
 
   it('with no source is a hand-off, and nothing types until it is handed back', async () => {
     second = 'sms';
@@ -513,6 +588,108 @@ describe('from open to close', () => {
     });
     await until(() => world.platform.of('session_failed').length > 0);
     expect(world.platform.of('session_failed')).toMatchObject([{ reason: 'signed_out' }]);
+  });
+
+  it('takes a check for people at such a visit for no sign-out: the visit is over, and nobody is asked', async () => {
+    isShielded = true;
+    const keys = newKeys();
+    const world = await make({
+      keys,
+      open: { kind: 'keep_alive', profile: profileOf(keys, { exists: false, revision: 0 }) },
+    });
+    await until(() => world.platform.of('ending').length > 0);
+    expect(world.platform.of('ending')).toMatchObject([{ why: 'challenge' }]);
+    expect(world.platform.of('session_failed')).toEqual([]);
+    expect(world.platform.of('hand_off')).toEqual([]);
+    expect(world.platform.log().at(-1)).toMatchObject({ outcome: 'blocked', reason: 'captcha' });
+  });
+
+  it('closes by itself when it asked for its end and nobody answered', async () => {
+    const world = await make({
+      open: { limits: { actions_most: 60, working_ms: 60_000, no_progress_ms: 600_000 } },
+    });
+    await world.isUp();
+    await world.clock.advance(65_000);
+    expect(world.platform.of('ending')).toHaveLength(1);
+    await world.clock.advance(100_000);
+    expect(world.isOver).toBe(false);
+    await world.clock.advance(30_000);
+    await until(() => world.isOver);
+    expect(world.platform.of('closed')).toHaveLength(1);
+    // Its room is free before the platform hears of it and sends the next one.
+    expect(world.toldBeforeRoom).toContain('ending');
+    expect(world.toldBeforeRoom).not.toContain('closed');
+  });
+
+  it('says that a sign-in lasts as long as what the sign-in brought, whatever else the site sets', async () => {
+    const keys = newKeys();
+    const world = await make({
+      keys,
+      open: {
+        kind: 'signed_in',
+        start_at: `${origin}/account`,
+        profile: profileOf(keys, { exists: false, revision: 0 }),
+        sign_in: { by_platform: true, code_source: 'none', vault: await vaultOf(keys) },
+      },
+    });
+    await world.isUp();
+    const days = 86_400_000;
+    const ends = world.platform.of('signed_in').map(({ sign_in_ends_at }) => sign_in_ends_at);
+    expect(ends.length).toBeGreaterThan(0);
+    // The device mark of two years was there before, and the one of two hours is renewed at every page. The site
+    // dates its cookies by the time of this machine.
+    for (const at of ends) {
+      const left = Date.parse(at ?? '') - Date.now();
+      expect(left / days).toBeGreaterThan(99);
+      expect(left / days).toBeLessThan(101);
+    }
+  });
+
+  it('looks at the page before a sign-in counts as done', async () => {
+    const keys = newKeys();
+    const world = await make({
+      keys,
+      open: {
+        kind: 'sign_in',
+        start_at: `${origin}/login`,
+        profile: profileOf(keys, { exists: false, revision: 0 }),
+      },
+    });
+    await until(() => world.platform.of('hand_off').length > 0);
+    await world.session.changeHands('person');
+    const { session } = world;
+    expect(await session.lookAtSignIn()).toEqual({ shows: 'asks', wall: 'sign_in', is_same_page: false });
+    // Back on the front page of a stranger, which still offers the sign-in.
+    const go = (to: 'back' | 'reload') =>
+      session.input({ session_id: ids.session, events: [{ kind: 'go', to }] });
+    site.serve(() => '<h1>The forum</h1><a href="/login">Log in</a>');
+    await go('reload');
+    await until(async () => (await session.lookAtSignIn()).wall === null);
+    // Asked again on the same page, it is the person who says so.
+    expect(await session.lookAtSignIn()).toEqual({ shows: 'unsure', wall: null, is_same_page: true });
+    await world.session.close();
+    expect(world.platform.of('profile_save')).toMatchObject([{ signed_in_here: true }]);
+    site.serve(pages);
+  });
+
+  it('is never kept as signed in when the person hands back an open sign-in', async () => {
+    const keys = newKeys();
+    const world = await make({
+      keys,
+      open: {
+        kind: 'signed_in',
+        start_at: `${origin}/login`,
+        profile: profileOf(keys, { exists: false, revision: 0 }),
+      },
+    });
+    await until(() => world.platform.of('hand_off').length === 1);
+    await world.session.changeHands('person');
+    await world.session.changeHands('agent');
+    await until(() => world.platform.of('hand_off').length === 2);
+    expect(world.platform.of('signed_in')).toEqual([]);
+    expect(world.platform.of('session_running')).toEqual([]);
+    await world.session.close();
+    expect(world.platform.of('profile_save')).toMatchObject([{ signed_in_here: false }]);
   });
 
   it('leaves the sign-in to the person it is for', async () => {

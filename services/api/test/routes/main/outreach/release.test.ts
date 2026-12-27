@@ -20,7 +20,6 @@ import {
   sequence,
   started,
   studio,
-  withOptOutHost,
 } from './world.ts';
 
 let app: TestApp;
@@ -29,7 +28,6 @@ let other: string;
 let email: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;
@@ -778,6 +776,43 @@ describe('outreach.sequence_pause and outreach.sequence_resume', () => {
     expect((await app.as.member.refused('outreach.sequence_pause', { sequence_id: draft.id })).reason).toBe(
       'state',
     );
+  });
+
+  test('no campaign that stands still, no archived product and no fact that is gone is written for', async () => {
+    const audience = await buildAudience(app.build, { org_id, product_id: other });
+    const campaign = await buildCampaign(app.build, {
+      org_id,
+      product_id: other,
+      audience_id: audience.id,
+      state: 'active',
+    });
+    const input = { campaign_id: campaign.id, not_after: day(40).toISOString() };
+    const draft = await complete(app, other, { input });
+    const waits = await complete(app, other, { input });
+    const approval_id = await asked(waits.id);
+    const { id, studios } = await started(app, other, { input });
+    await pause(id);
+
+    await set('campaigns', campaign.id, { state: 'paused', paused_at: day(0) });
+    expect(await refusedStart(draft.id)).toMatchObject({ next: { operation: 'campaign.resume' } });
+    expect((await preview(draft.id)).problems[0]).toContain('is paused');
+    expect(await refusedResume(id)).toMatchObject({ next: { operation: 'campaign.resume' } });
+    await app.approve(approval_id);
+    expect(await app.runApproved(approval_id)).toMatchObject({ status: 'refused' });
+    expect((await app.find('sequences', waits.id))?.state).toBe('waiting_for_approval');
+    await set('campaigns', campaign.id, { state: 'finished', paused_at: null, finished_at: day(0) });
+    expect((await refusedResume(id)).next?.text).toContain('is finished');
+    await set('campaigns', campaign.id, { state: 'active', finished_at: null });
+
+    await set('products', other, { state: 'archived' });
+    expect((await refusedResume(id)).next?.text).toContain('product is archived');
+    await set('products', other, { state: 'registered' });
+
+    const fact = studios[0]?.fact.id ?? '';
+    await set('lead_facts', fact, { changed_at: day(0) });
+    expect(await refusedResume(id)).toMatchObject({ reason: 'guardrail', field: 'fact_sheet' });
+    await set('lead_facts', fact, { changed_at: null });
+    expect((await resume(id)).sequence.state).toBe('running');
   });
 
   test('a resume goes on under the same approval, from now and with nothing caught up', async () => {

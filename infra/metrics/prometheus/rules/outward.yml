@@ -1,0 +1,50 @@
+# Mailboxes, connections, sources that forget, quotas and the file store (25 section 9).
+groups:
+  - name: outward
+    rules:
+      - alert: MailboxComplaint
+        expr: superseo_worker_mailbox_complaints_day > 0
+        labels:
+          level: warn
+          says: 'Someone marked a mail of a mailbox of the organization {{ $labels.organization }} as spam'
+      - alert: MailboxReconnect
+        expr: superseo_worker_mailboxes{state="reconnect_needed"} > 0
+        labels:
+          level: warn
+          runbook: A mailbox pauses itself
+          says: 'A mailbox of the organization {{ $labels.organization }} has a token that needs reconnecting'
+      - alert: MailboxPausedItself
+        expr: superseo_worker_mailboxes{state="paused_itself"} > 0
+        labels:
+          level: page
+          runbook: A mailbox pauses itself
+          says: 'A mailbox of the organization {{ $labels.organization }} paused itself: bounces, complaints or a policy block'
+      - alert: ConnectionLost
+        expr: superseo_worker_connections{state="lost"} > 0
+        labels:
+          level: warn
+          runbook: A data provider is down, or a connection lost its health
+          says: 'A connection of the organization {{ $labels.organization }} to {{ $labels.provider }} lost its health'
+      - alert: ForgettingSourceLate
+        expr: superseo_worker_forgetting_source_age_seconds > 2 * 86400
+        labels:
+          level: warn
+          runbook: A data provider is down, or a connection lost its health
+          says: '{{ $labels.source }} of the organization {{ $labels.organization }} was not collected for 2 days, and that source forgets'
+      - alert: ForgettingSourceNearlyLost
+        expr: superseo_worker_forgetting_source_age_seconds > 5 * 86400
+        labels:
+          level: page
+          runbook: A data provider is down, or a connection lost its health
+          says: '{{ $labels.source }} of the organization {{ $labels.organization }} was not collected for 5 days, and that source forgets'
+      - alert: QuotaNearlyUsed
+        expr: superseo_worker_provider_quota_used_ratio > 0.8
+        labels:
+          level: warn
+          says: 'Over 80% of the quota or the paid credit at {{ $labels.provider }} is used'
+      - alert: FileStoreErrors
+        expr: |
+          sum(rate({__name__=~"superseo_(api|worker)_file_store_requests_total", outcome="failed"}[5m]))
+            / sum(rate({__name__=~"superseo_(api|worker)_file_store_requests_total"}[5m])) > 0.01
+        for: 10m
+        labels: { level: warn, says: Over 1% of the requests to R2 have failed for 10 minutes }

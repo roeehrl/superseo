@@ -122,9 +122,10 @@ export async function showProfiles(
 
 /**
  * Which of the profiles that a machine says it holds have to go from it: the organization has no such row there
- * any more, or its sign-in is void, or it was reset and nothing was written since. The mark of a reset stays whatever the state becomes,
- * so a sign-in that was asked for while the machine was off does not keep the old cookies. A profile whose
- * session is live is being made just now, and is left alone. Null: the cloud broker, which serves everybody.
+ * any more, or its sign-in is void, or it was reset and nothing was written since. The mark of a reset stays
+ * whatever the state becomes, so a sign-in that was asked for while the machine was off does not keep the old
+ * cookies. A profile whose session is live is being made just now, and is left alone. Null: the cloud broker,
+ * which serves everybody.
  */
 export async function profilesToForget(
   trx: Trx,

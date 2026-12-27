@@ -26,7 +26,7 @@
             "name": "opens",
             "in": "query",
             "required": false,
-            "content": { "application/json": { "schema": { "default": false, "type": "boolean" } } }
+            "content": { "application/json": { "schema": { "default": true, "type": "boolean" } } }
           },
           {
             "name": "x-superseo-characters",

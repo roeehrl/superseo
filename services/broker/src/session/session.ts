@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import type { Clock } from '@superseo/api-contract/primitives';
 import {
   type AnswerOf,
+  type ApiAsks,
   type ArgsOf,
   type BrokerAsks,
   FaultError,
@@ -24,6 +25,7 @@ import type { Log } from '../log.ts';
 import { createHands } from '../page/hands.ts';
 import { createPage, type Page } from '../page/page.ts';
 import { createTabs, type Tabs } from '../page/tabs.ts';
+import type { Wall } from '../page/wall.ts';
 import type { Place } from '../place/place.ts';
 import { ProfileDoesNotOpenError, packProfile, unpackProfile } from '../profile/archive.ts';
 import { type Cookies, createCookies } from '../profile/cookies.ts';
@@ -33,11 +35,12 @@ import { type Desk, gateOf, type HandOff } from './desk.ts';
 import { createEyes, type Eyes } from './eyes.ts';
 import { createFilm, type FilmReel } from './film.ts';
 import { createLiveViews, type LiveViews } from './live.ts';
-import { faultOf, lineOfStep, takeStep } from './read.ts';
+import { faultOf, lineOfStep, passConsent, takeStep } from './read.ts';
 import { goToSignIn, handOffOfWall, passWalls, signInControlOn } from './sign-in.ts';
 
 type Args<Name extends keyof BrokerAsks> = ArgsOf<BrokerAsks, Name>;
 type Answer<Name extends keyof BrokerAsks> = AnswerOf<BrokerAsks, Name>;
+type Ending = ArgsOf<ApiAsks, 'ending'>['why'];
 
 export interface SessionParts {
   readonly open: SessionToOpen;
@@ -56,6 +59,9 @@ export interface SessionParts {
   /** The reads of each place in the last hour, over all the sessions of this program. */
   readonly reads: Map<string, Date[]>;
   readonly onCookies: (changed: boolean) => void;
+  /** Its browser and its files are gone, so another session may come. Called before the platform is told. */
+  readonly onRoom: () => void;
+  /** The platform knows that it is over, or it never will. */
   readonly onOver: () => void;
 }
 
@@ -75,6 +81,11 @@ interface Up {
 
 const watchEveryMs = 5_000;
 const uploadTries = 3;
+/**
+ * It asked the platform to end it and nothing came back. Then it closes by itself, so that no browser stays signed in
+ * to a site with nobody at it. The platform learns of it from `closed`.
+ */
+const endingWaitsMs = 2 * 60_000;
 
 export function createSession(parts: SessionParts) {
   const { open, place, link, clock, pace, log, dir } = parts;
@@ -94,8 +105,14 @@ export function createSession(parts: SessionParts) {
   let lines = 0;
   let actions = 0;
   let personFrom: string | null = null;
-  let isEnding = false;
-  const written = new Map<string, { pressed: boolean; outcome: Promise<Acted> }>();
+  let endingSince: number | null = null;
+  /** It waits for something from outside, such as the mail with a code. */
+  let isWaiting = false;
+  /** The last page that was looked at while the person was signing in. */
+  let lookedAt: string | null = null;
+  /** The check that a person was asked for stood before a sign-in that the broker does by itself. */
+  let isCheckBeforeSignIn = false;
+  const written = new Map<string, { pressed: boolean; isOver: boolean; outcome: Promise<Acted> }>();
   const marks = new Set<string>();
 
   /** The time that counts: it stands still while a person is asked or has the keyboard. */
@@ -104,7 +121,7 @@ export function createSession(parts: SessionParts) {
   let progressAt = 0;
   let deadSince: number | null = null;
   const work = () => {
-    if (hands === 'agent') workedMs += now() - countedAt;
+    if (hands === 'agent' && !isWaiting) workedMs += now() - countedAt;
     countedAt = now();
     return workedMs;
   };
@@ -139,7 +156,7 @@ export function createSession(parts: SessionParts) {
 
   const line: Desk['line'] = (given, { n, is_progress = false } = {}) => {
     if (n === undefined) lines += 1;
-    const { address = null, element = null, reason = null } = given;
+    const { address = null, element = null, reason = null, text = null } = given;
     const frame = up?.film.frame ?? null;
     const sent = link.report('step', {
       session_id,
@@ -155,6 +172,7 @@ export function createSession(parts: SessionParts) {
         address: address === null ? null : veil.hide(address).slice(0, 2_000),
         element: element === null ? null : veil.hide(element).slice(0, 500),
         reason: reason === null ? null : veil.hide(reason).slice(0, 1_000),
+        text: text === null ? null : veil.hide(text).slice(0, 100_000),
       },
     });
     aside(sent, 'step');
@@ -190,6 +208,17 @@ export function createSession(parts: SessionParts) {
     if (hands !== 'person') film.resume();
     eyes.open();
   }
+  async function waiting<Result>(work_: () => Promise<Result>): Promise<Result> {
+    work();
+    isWaiting = true;
+    try {
+      return await work_();
+    } finally {
+      work();
+      isWaiting = false;
+      progress();
+    }
+  }
   async function gap<Result>(why: 'vault_fill' | 'code', secret: () => Promise<Result>): Promise<Result> {
     if (up === null) throw new Error('There is no browser');
     await cover(why);
@@ -202,10 +231,15 @@ export function createSession(parts: SessionParts) {
 
   /* ------------------------------------------------------------------------------------ a person */
 
-  function askPerson({ reason, detail, origin }: HandOff): void {
+  async function askPerson({ reason, detail, origin }: HandOff): Promise<void> {
     work();
     hands = 'nobody';
-    if (reason !== 'outside_payload' && reason !== 'captcha') askedToSignIn = true;
+    if (reason !== 'outside_payload' && reason !== 'captcha') {
+      askedToSignIn = true;
+      lookedAt = null;
+      await up?.cookies.beforeSignIn().catch(() => {});
+    }
+    isCheckBeforeSignIn = reason === 'captcha' && !isRunningTold && open.profile !== null;
     line({ what: 'handoff', by: 'broker', address: origin, reason });
     const told = link.report('hand_off', {
       session_id,
@@ -239,7 +273,6 @@ export function createSession(parts: SessionParts) {
       await cover('person', personFrom ?? at);
       line({ what: 'person_worked', by: 'person', address: up?.page.url ?? null });
       line({ what: 'handed_back', by: 'person' });
-      if (askedToSignIn) signedInHere = true;
       if (next === 'nobody') void inTurn(uncover).catch(() => {});
     }
     if (next === 'agent' && before !== 'agent') {
@@ -259,10 +292,55 @@ export function createSession(parts: SessionParts) {
     await tabs.settle(5_000, interrupted.signal);
     await uncover();
     const wall = await page.wall().catch(() => null);
-    if (wall !== null && wall !== 'consent') return;
-    if (askedToSignIn) await tellSignedIn([page.origin]);
+    if (isCheckBeforeSignIn) {
+      // The person did the check in the form of the sign-in. The rest of it is the broker's again.
+      isCheckBeforeSignIn = false;
+      const stop = await passWalls(up.desk);
+      if (stop !== null) return askPerson(stop);
+      await tellSignedIn([page.origin]);
+      return tellRunning();
+    }
+    if (wall !== null && wall !== 'consent') {
+      // It is asked for again, and says why. A step of the agent would only find the same page.
+      if (askedToSignIn) await askPerson(notFinished(up.desk, wall));
+      return;
+    }
+    if (askedToSignIn) {
+      signedInHere = true;
+      await tellSignedIn([page.origin]);
+    }
     askedToSignIn = false;
     tellRunning();
+  }
+  const notFinished = (desk: Desk, wall: Exclude<Wall, 'consent'>): HandOff => {
+    const { reason, detail, origin } = handOffOfWall(desk, wall);
+    return { reason, detail: `The sign-in is not finished. ${detail}`, origin };
+  };
+
+  /**
+   * What the page shows of the sign-in, before the platform takes a hand-back for one that is done. The person still
+   * has the keyboard, so it only looks.
+   */
+  async function lookAtSignIn(): Promise<Answer<'sign_in_look'>> {
+    if (up === null || state !== 'live') throw new FaultError('no_session', 'The session has no page');
+    if (hands === 'agent') throw new FaultError('state', 'Nobody has the keyboard of this session');
+    const { page, tabs, desk } = up;
+    try {
+      await tabs.settle(5_000, over.signal);
+      const seen = await page.wall();
+      const wall = seen === 'consent' ? null : seen;
+      // By its address and its headline: a page that counts something would never be the same twice.
+      const at = `${page.url}\n${await page.title()}`;
+      const is_same_page = lookedAt === at;
+      lookedAt = at;
+      if (wall !== null) return { shows: 'asks', wall, is_same_page };
+      // Many a page keeps its "Log in" for a second account, or draws it before it knows its reader.
+      const isOffered = /^https?:/.test(page.url) && (await signInControlOn(desk)) !== null;
+      if (!isOffered || is_same_page) signedInHere = true;
+      return { shows: isOffered ? 'unsure' : 'signed_in', wall, is_same_page };
+    } catch (error) {
+      throw faultOf(error);
+    }
   }
 
   function tellRunning(): void {
@@ -350,7 +428,7 @@ export function createSession(parts: SessionParts) {
       log.warn({ session_id }, 'A page of a session crashed');
       end('no_progress', 'The page crashed');
     });
-    const page = createPage({ cdp, tabs, rules, clock });
+    const page = createPage({ cdp, tabs, rules, clock, pace });
     const cookies = createCookies(cdp, home);
     const front = () => tabs.front;
     const desk: Desk = {
@@ -367,6 +445,8 @@ export function createSession(parts: SessionParts) {
       signal: () => interrupted.signal,
       gate,
       line,
+      signingIn: () => cookies.beforeSignIn(),
+      waiting,
       unseen: gap,
     };
     const live = createLiveViews({ session_id, link, eyes, page, pace });
@@ -445,6 +525,18 @@ export function createSession(parts: SessionParts) {
           } else if (how === 'not_open') {
             tellRunning();
             end('no_progress', 'The site did not open');
+          } else if (how.reason === 'captcha' && (await mine.page.wall()) === 'captcha') {
+            // The site asks whether a person is there, and says nothing of the sign-in. Nobody is called for a visit
+            // that nobody waits for: it is over, it counts as a challenge, and another day will do (24 section 10).
+            tellRunning();
+            line({
+              what: 'look',
+              by: 'broker',
+              address: mine.page.url,
+              outcome: 'blocked',
+              reason: 'captcha',
+            });
+            end('challenge', how.detail);
           } else await fail('signed_out', how.detail);
           return;
         }
@@ -452,7 +544,7 @@ export function createSession(parts: SessionParts) {
         if (how === 'signed_in' && open.kind === 'signed_in') {
           await tellSignedIn([mine.page.origin, ...(open.profile?.signed_in_origins ?? [])]);
         }
-        if (typeof how !== 'string') askPerson(how);
+        if (typeof how !== 'string') await askPerson(how);
       } catch (error) {
         if (state !== 'live') return;
         const fault = faultOf(error);
@@ -460,7 +552,7 @@ export function createSession(parts: SessionParts) {
         // The person who takes it finds the page as it stands.
         if (hands !== 'agent') return;
         if (open.kind === 'signed_in') {
-          askPerson({
+          await askPerson({
             reason: 'sign_in',
             detail: 'The platform could not finish the sign-in by itself.',
             origin: mine.page.origin === 'null' ? null : mine.page.origin,
@@ -534,6 +626,9 @@ export function createSession(parts: SessionParts) {
         keepPace(args);
         const { element } = await takeStep(desk, args);
         let wall = await page.wall();
+        if (wall === 'consent' && (await passConsent(desk, args.rules.consent_controls))) {
+          wall = await page.wall();
+        }
         // The cookies may have run out in the middle. A sign-in by the rule goes on where it stood.
         if (open.profile !== null && (wall === 'sign_in' || wall === 'code')) {
           const at = page.url;
@@ -556,7 +651,7 @@ export function createSession(parts: SessionParts) {
         answered();
         // Nobody is asked to sign in to a site that is read as a stranger: the reader is told what stands there.
         const isStrangers = open.kind === 'open_web' && wall !== 'captcha' && wall !== 'device_approval';
-        if (wall !== null && wall !== 'consent' && !isStrangers) askPerson(handOffOfWall(desk, wall));
+        if (wall !== null && wall !== 'consent' && !isStrangers) await askPerson(handOffOfWall(desk, wall));
         return {
           url: veil.hide(page.url),
           title: veil.hide(await page.title()),
@@ -581,15 +676,19 @@ export function createSession(parts: SessionParts) {
 
   /** The page in which a write that was not finished left its text. */
   let touched: string | null = null;
+  /** The write that is filled in and waits for a person's check in its form. */
+  let held: string | null = null;
   async function act(args: Act): Promise<Acted> {
     // What was done under this key is answered whoever has the keyboard now.
     const before = written.get(args.once);
-    if (before !== undefined) return before.outcome;
+    if (before !== undefined && !(args.again && before.isOver)) return before.outcome;
     ready();
-    const entry = { pressed: false, outcome: undefined as unknown as Promise<Acted> };
+    const entry = { pressed: false, isOver: false, outcome: undefined as unknown as Promise<Acted> };
     entry.outcome = inTurn(async () => {
       const { desk, browser, page } = ready();
       countAction();
+      const is_held = held === args.once && !args.again;
+      held = null;
       try {
         const done = await carryOut(desk, {
           act: args,
@@ -597,6 +696,10 @@ export function createSession(parts: SessionParts) {
           home,
           fetch: parts.fetch,
           is_touched: touched === page.url,
+          is_held,
+          onHeld() {
+            held = args.once;
+          },
           onTouch() {
             touched = page.url;
           },
@@ -619,6 +722,7 @@ export function createSession(parts: SessionParts) {
     written.set(args.once, entry);
     // While nothing was pressed it may be tried again, such as after a person. After the press it never is.
     const settled = () => {
+      entry.isOver = true;
       if (!entry.pressed) written.delete(args.once);
     };
     entry.outcome.then(settled, settled);
@@ -675,9 +779,9 @@ export function createSession(parts: SessionParts) {
   /* -------------------------------------------------------------------------------- limits and end */
 
   /** It asks the platform to end it, which then asks for the close (21 section 14). */
-  function end(why: 'goal_met' | 'no_progress' | 'deadline' | 'budget', detail: string): void {
-    if (isEnding || state === 'closing' || state === 'over') return;
-    isEnding = true;
+  function end(why: Ending, detail: string): void {
+    if (endingSince !== null || state === 'closing' || state === 'over') return;
+    endingSince = now();
     aside(link.report('ending', { session_id, why, detail }), 'ending');
   }
 
@@ -685,7 +789,14 @@ export function createSession(parts: SessionParts) {
     while (state === 'live') {
       await clock.wait(watchEveryMs, over.signal);
       if (covered !== null) void inTurn(uncover).catch(() => {});
-      if (state !== 'live' || hands !== 'agent' || isEnding) continue;
+      if (state !== 'live') return;
+      if (endingSince !== null) {
+        if (now() - endingSince < endingWaitsMs) continue;
+        log.warn({ session_id }, 'The platform did not end a session that asked for it');
+        void close();
+        return;
+      }
+      if (hands !== 'agent') continue;
       const worked = work();
       const minutes = (ms: number) => `${Math.round(ms / 60_000)} minutes`;
       if (worked >= limits.working_ms) end('deadline', `It worked for ${minutes(limits.working_ms)}`);
@@ -762,19 +873,31 @@ export function createSession(parts: SessionParts) {
     }
   }
 
+  /** Everything that takes room is gone: the browser, its connections, its files. Asked twice, it is done once. */
+  let emptying: Promise<void> | null = null;
+  function empty(): Promise<void> {
+    emptying ??= (async () => {
+      up?.live.end();
+      up?.film.drop();
+      up?.browser.kill();
+      await up?.browser.exited;
+      await up?.proxy.close();
+      // Its last processes may still write while the kernel ends them.
+      await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+      parts.onRoom();
+    })();
+    return emptying;
+  }
   async function cleanUp(): Promise<void> {
     if (state === 'over') return;
     state = 'over';
     over.abort();
     stopSteps('The session is over');
-    up?.live.end();
-    up?.film.drop();
-    up?.browser.kill();
-    await up?.browser.exited;
-    await up?.proxy.close();
-    // Its last processes may still write while the kernel ends them.
-    await rm(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
-    parts.onOver();
+    try {
+      await empty();
+    } finally {
+      parts.onOver();
+    }
   }
 
   async function fail(
@@ -788,6 +911,9 @@ export function createSession(parts: SessionParts) {
     up?.live.end();
     up?.browser.kill();
     await up?.browser.exited;
+    const film = await finishFilm();
+    // The platform places the next session as soon as it hears of this one, so the room is free before.
+    await empty();
     const told = link.report('session_failed', {
       session_id,
       reason,
@@ -795,7 +921,6 @@ export function createSession(parts: SessionParts) {
       cookies_changed: cookiesChanged,
     });
     aside(told, 'session_failed');
-    const film = await finishFilm();
     if (film !== null) {
       const recording = {
         recording_id: open.recording_id,
@@ -829,6 +954,7 @@ export function createSession(parts: SessionParts) {
       if (mine === null || wasStarting) {
         // No site has seen it, so there is nothing to write back.
         const last = { session_id, profile_lost: false, recording: null };
+        await empty();
         aside(link.report('closed', last), 'closed');
         await cleanUp();
         return;
@@ -855,9 +981,11 @@ export function createSession(parts: SessionParts) {
               ...film,
               ended_at: clock.now().toISOString(),
             };
+      // The platform places the next session as soon as it hears of this one, so the room is free before.
+      await empty();
       const told = link.report('closed', { session_id, profile_lost, recording });
       aside(told, 'closed');
-      // Its place is free when the platform knows that it is over.
+      // It is named in every sign of life until the platform knows that it is over.
       await told.catch(() => {});
       await cleanUp();
     })().catch(async (error: unknown) => {
@@ -882,6 +1010,7 @@ export function createSession(parts: SessionParts) {
     frame,
     input,
     changeHands,
+    lookAtSignIn,
     close,
     /** With no write-back: the machine was revoked. */
     destroy: cleanUp,

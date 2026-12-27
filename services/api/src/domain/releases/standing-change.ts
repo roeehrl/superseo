@@ -8,6 +8,7 @@ import {
 import { type MainData, type MainInput, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import type { Would } from '../../declare.ts';
+import { ChangedApprovalError } from '../../pipeline/release.ts';
 import { checkApprover, signedIn } from '../release/approvers.ts';
 import { sendingStates } from '../release/fit.ts';
 import {
@@ -24,9 +25,11 @@ import {
 } from '../release/index.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
-import { examplesOf, missingExamples, pickExamples } from './examples.ts';
+import { examplesOf, fillExamples, missingExamples, pickExamples } from './examples.ts';
+import { checkPossible } from './held-by.ts';
 import { capsGiven, scopeInput } from './preview.ts';
 import { capsOf, findStanding, readingDesk, type ShownStanding, showStanding } from './standings.ts';
+import { startExamples } from './start-examples.ts';
 
 const day = 86_400_000;
 
@@ -40,6 +43,13 @@ export async function propose(
   const desk = deskOf(ctx);
   const scope = scopeInput(input);
   const described = await describeScope(desk, scope);
+  await checkPossible(ctx, {
+    kind: input.kind,
+    route: described.route,
+    venue_id: input.venue_id ?? null,
+    account_id: input.account_id ?? null,
+    mailbox_id: input.mailbox_id ?? null,
+  });
   const examples =
     input.examples ??
     (await pickExamples(ctx, {
@@ -49,7 +59,7 @@ export async function propose(
       mailbox_id: input.mailbox_id ?? null,
       read: readScope(input.kind, described.scope),
     }));
-  const { row, is_new } = await proposeStanding(desk, {
+  const { row: proposed, is_new } = await proposeStanding(desk, {
     ...scope,
     caps: capsGiven(input.caps),
     budget_cents: input.budget_cents,
@@ -58,17 +68,25 @@ export async function propose(
     examples,
     reason: input.reason,
   });
-  if (is_new) {
+  // The same scope again takes up the drafts that were made since: without three nobody could ever give it.
+  const filled = is_new ? null : await fillExamples(desk, proposed, input.examples);
+  const row = filled ?? proposed;
+  const examples_missing = missingExamples(row.examples as unknown as unknown[]);
+  const examples_started = await startExamples(ctx, row, examples_missing);
+  if (is_new || filled !== null || examples_started > 0) {
     ctx.record({ kind: 'standing_approval', id: row.id, name: nameOf(row), product_id: row.product_id });
-    ctx.audit({ reason: input.reason, details: { kind: row.kind, fingerprint: shownHash(row.fingerprint) } });
+    ctx.audit({
+      reason: input.reason,
+      details: {
+        kind: row.kind,
+        fingerprint: shownHash(row.fingerprint),
+        ...(is_new ? {} : { examples_missing, examples_started }),
+      },
+    });
   } else {
     ctx.unchanged();
   }
-  return {
-    standing_approval: await showStanding(ctx, row),
-    is_new,
-    examples_missing: missingExamples(row.examples as unknown as unknown[]),
-  };
+  return { standing_approval: await showStanding(ctx, row), is_new, examples_missing, examples_started };
 }
 
 /** Nothing leaves from an account or a mailbox that is stopped, so nobody gives a yes for one. */
@@ -131,6 +149,26 @@ export function checkEnd(ctx: ReadContext, ends: Date): void {
 export const dayOf = async (ctx: ReadContext, at: Date): Promise<string> =>
   localTime(at, await zoneOf(ctx.trx, ctx.orgId)).date;
 
+/** The three drafts that a person judges it by. Proposing the scope again takes up those that were made since. */
+async function checkExamples(ctx: ReadContext, row: StandingRow): Promise<void> {
+  const examples = await examplesOf(ctx, row);
+  if (examples.length !== standingLimits.examples) {
+    throw refuse.state(
+      'proposed',
+      `It has ${examples.length} of its ${standingLimits.examples} example drafts. Propose the same scope again once the others are made: it takes them up.`,
+      'standing.propose',
+    );
+  }
+  const found = examples.flatMap(({ checks }) => checks).find(({ stands }) => stands !== 'pass');
+  if (found !== undefined) {
+    throw refuse.guardrail(
+      found.check,
+      `One of its example drafts no longer passes the check ${guardrailCheck(found.check).name}. Propose the same scope again: it takes up a newer one.`,
+      { operation: 'standing.propose', screen: 'StandingApprovalDetail' },
+    );
+  }
+}
+
 /** What giving it would do. It refuses what giving it refuses: `giveStanding` of the release rule. */
 export async function wouldGive(ctx: ReadContext, input: MainInput<'standing.give'>): Promise<Would> {
   const desk = readingDesk(ctx);
@@ -144,33 +182,27 @@ export async function wouldGive(ctx: ReadContext, input: MainInput<'standing.giv
     );
   }
   if (!showsHash(input.fingerprint, row.fingerprint)) {
-    throw refuse.state('changed', 'The page showed another fingerprint. Open it again.', 'standing.get');
+    throw new ChangedApprovalError(
+      row.id,
+      'The page showed another fingerprint. Open it again.',
+      'standing.get',
+    );
   }
+  await checkPossible(ctx, row);
   const { sentence, fingerprint, cap_ceiling } = await describeStanding(desk, row);
   if (fingerprint !== row.fingerprint) {
-    throw refuse.state('changed', 'What is stored is not the scope that was proposed.', 'standing.propose');
+    throw new ChangedApprovalError(
+      row.id,
+      'What is stored is not the scope that was proposed.',
+      'standing.propose',
+    );
   }
   await checkApprover(desk, person, row);
   const ends = input.ends_at === undefined ? row.ends_at : new Date(input.ends_at);
   checkCaps(row, cap_ceiling);
   checkEnd(ctx, ends);
   await checkSource(ctx, row);
-  const examples = await examplesOf(ctx, row);
-  if (examples.length !== standingLimits.examples) {
-    throw refuse.state(
-      'proposed',
-      `It has ${examples.length} of its ${standingLimits.examples} example drafts. It can be given once all are made.`,
-      'standing.get',
-    );
-  }
-  const found = examples.flatMap(({ checks }) => checks).find(({ stands }) => stands !== 'pass');
-  if (found !== undefined) {
-    throw refuse.guardrail(
-      found.check,
-      `One of its example drafts no longer passes the check ${guardrailCheck(found.check).name}. Give it once a new example is made.`,
-      { operation: 'standing.get', screen: 'StandingApprovalDetail' },
-    );
-  }
+  await checkExamples(ctx, row);
   return {
     what: `Until ${await dayOf(ctx, ends)} the platform lets this out by itself: ${sentence} You can pause or end it at any moment.`,
     cost_micros: Number(row.budget_cents) * 10_000,
@@ -179,6 +211,8 @@ export async function wouldGive(ctx: ReadContext, input: MainInput<'standing.giv
 
 export async function give(ctx: WriteContext, input: MainInput<'standing.give'>): Promise<ShownStanding> {
   const before = await findStanding(ctx, input.standing_approval_id);
+  // The second step refuses what the first one does, in the same words.
+  await wouldGive(ctx, input);
   const row = await giveStanding(deskOf(ctx), {
     id: before.id,
     fingerprint: input.fingerprint,

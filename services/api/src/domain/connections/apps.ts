@@ -10,7 +10,7 @@ export interface PlatformApps {
   lacksApp(provider: string): boolean;
 }
 
-export async function platformApps(ctx: ReadContext, adapters: Adapters): Promise<PlatformApps> {
+export async function platformApps(ctx: Pick<ReadContext, 'trx'>, adapters: Adapters): Promise<PlatformApps> {
   const rows = await ctx.trx
     .selectFrom('provider_apps')
     .select(['provider', 'host', 'is_enabled', sql<boolean>`ciphertext is not null`.as('has_key')])

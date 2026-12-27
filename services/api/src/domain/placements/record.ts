@@ -8,11 +8,13 @@ import { nextPlacementCheck } from '../machines/side-fields.ts';
 import { actOf, follow } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { type DraftView, findDraft } from '../tasks_drafts/drafts.ts';
+import { heldOverPace } from '../tasks_drafts/hold-reasons.ts';
+import { launchesNotMade, releaseFollowers } from '../tasks_drafts/let-go.ts';
 import { findTask, type TaskView } from '../tasks_drafts/tasks.ts';
 import { findAccount, mustBeKept } from './accounts.ts';
 import { assertNew, postAddress } from './address.ts';
 import { findLink, type LinkView } from './links.ts';
-import { heldOverPace, type OverPace, overPace } from './over-pace.ts';
+import { type OverPace, overPace } from './over-pace.ts';
 import { findPlacement } from './placements.ts';
 
 export type RecordInput = InputOf<(typeof contracts)['operations']['placement.record']>;
@@ -357,6 +359,11 @@ export async function recordPlacement(ctx: WriteContext, input: RecordInput): Pr
       .execute();
   await submitListing(ctx, origin);
   const withdrawn = await closeOrigin(ctx, origin);
+  // A launch that was given up and posted all the same is recorded without its task.
+  await releaseFollowers(
+    actOf(ctx.port),
+    task === null ? await launchesNotMade(actOf(ctx.port), { product_id, venue_id }) : [task.id],
+  );
   await ctx.trx
     .updateTable('product_venues')
     .set({ last_activity_at: sql<Date>`greatest(last_activity_at, ${posted_at}::timestamptz)` })

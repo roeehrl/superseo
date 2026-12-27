@@ -309,6 +309,7 @@ export async function askAnswer(
     route: 'api',
     sends_total: 1,
     note: input.note ?? null,
+    ...(input.waits_because === undefined ? {} : { waits_because: input.waits_because }),
   };
 }
 

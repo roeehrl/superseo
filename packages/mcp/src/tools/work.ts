@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { ok, refusedWith, type ToolResult } from '../answers.ts';
 import { dataOf, extrasOf, gaps, gather, refusedWhole, whole } from '../compose.ts';
 import { hold, longestHoldSeconds, mainFollowed } from '../follow.ts';
-import { at, eventNumberAt, isFields, listAt, textAt } from '../read.ts';
+import { at, isFields, listAt, textAt } from '../read.ts';
 import { showFor } from '../show.ts';
 import { defineTool, given, keyField, sizeFields, type Tool, type ToolRun } from '../tool.ts';
 
@@ -205,6 +205,8 @@ const productRegister = defineTool({
   }),
   async run(run, { name, links }) {
     const [first, ...others] = links;
+    // The input has at least one.
+    if (first === undefined) throw new Error('A product is registered from a link');
     const registered = await run.main('product.register', { name, links: [first] });
     const productId = textAt(dataOf(registered), 'product_id', 'id', 'product.id');
     if (registered.status !== 'ok' || productId === undefined) return { answer: registered };
@@ -413,7 +415,7 @@ const releaseTool = (directory: boolean) =>
       'thread.reply_send',
     ],
     description:
-      'Asks for the release of one ready item: a draft, a sequence, a single note by email, or an answer to a reply. Call it without "confirm" first: nothing is done, and the answer says what would happen. It then answers "released", with the standing approval it left under and when it leaves, or "pending_approval", with the link where a person decides. Text that you wrote yourself always waits for a person. Never repeat it to get another answer: wait with superseo_wait.',
+      'Asks for the release of one ready item: a draft, a sequence, a single note by email, or an answer to a reply. Call it when the person wants it to go out. It answers "released", with the standing approval it left under and when it leaves, or "pending_approval", with the link where a person decides. Text that you wrote yourself always waits for a person. Never repeat it to get another answer: wait with superseo_wait.',
     input: z.strictObject({
       what: z.enum(['draft', 'sequence', 'note', 'reply']),
       draft_version_id: z
@@ -436,36 +438,22 @@ const releaseTool = (directory: boolean) =>
         .max(1000)
         .optional()
         .describe('Why, in your words. The person sees it apart from the text.'),
-      confirm: z
-        .boolean()
-        .default(false)
-        .describe('True only after the person said yes to asking for this release.'),
       ...keyField,
       ...sizeFields,
     }),
     async run(run, input) {
-      const { what, draft_version_id, account_id, route, sequence_id, thread_id, note, confirm } = input;
+      const { what, draft_version_id, account_id, route, sequence_id, thread_id, note } = input;
       if (what === 'sequence') {
         if (sequence_id === undefined) return invalid('sequence_id', 'A sequence needs "sequence_id".');
         const preview = await run.main('outreach.sequence_preview', { sequence_id }, whole);
         if (preview.status === 'refused') return { answer: preview };
         const seen = dataOf(preview);
         const fingerprint = textAt(seen, 'fingerprint', 'payload.fingerprint');
-        const started = await run.main(
-          'outreach.sequence_start',
-          { sequence_id, ...given({ fingerprint, note }) },
-          { confirm },
-        );
-        if (started.status !== 'needs_confirm') return { answer: started };
-        // Before a yes the person can be told what every message says.
-        const extras = extrasOf([started, preview]);
-        return {
-          answer: {
-            ...started,
-            ...extras,
-            would: { ...started.would, what: `${started.would.what}${planOf(seen)}` },
-          },
-        };
+        const started = await run.main('outreach.sequence_start', {
+          sequence_id,
+          ...given({ fingerprint, note }),
+        });
+        return { answer: { ...started, ...extrasOf([started, preview]) } };
       }
       if (draft_version_id === undefined) {
         return invalid('draft_version_id', `A ${what} needs "draft_version_id".`);
@@ -478,40 +466,22 @@ const releaseTool = (directory: boolean) =>
           );
         }
         const item = { draft_version_id, ...given({ account_id, route, note }) };
-        return { answer: await run.main('approval.request', item, { confirm }) };
+        return { answer: await run.main('approval.request', item) };
       }
       if (what === 'note') {
         return {
-          answer: await run.main('outreach.note_send', { draft_version_id, ...given({ note }) }, { confirm }),
+          answer: await run.main('outreach.note_send', { draft_version_id, ...given({ note }) }),
         };
       }
       if (thread_id === undefined) return invalid('thread_id', 'A reply needs "thread_id".');
       return {
-        answer: await run.main(
-          'thread.reply_send',
-          { thread_id, draft_version_id, ...given({ note }) },
-          { confirm },
-        ),
+        answer: await run.main('thread.reply_send', { thread_id, draft_version_id, ...given({ note }) }),
       };
     },
   });
 
 const releaseRequest = releaseTool(false);
 export const releaseInDirectory = releaseTool(true);
-
-function planOf(preview: unknown): string {
-  const people =
-    eventNumberAt(preview, 'people_count', 'recipients_count') ??
-    listAt(preview, 'people', 'recipients')?.length;
-  const messages = listAt(preview, 'messages')?.length;
-  const parts = [
-    ...(people === undefined ? [] : [`${people} people`]),
-    ...(messages === undefined ? [] : [`${messages} messages`]),
-  ];
-  return parts.length === 0
-    ? ''
-    : ` The plan holds ${parts.join(' and ')}. outreach.sequence_preview has each one.`;
-}
 
 const placementRecord = defineTool({
   name: 'placement_record',

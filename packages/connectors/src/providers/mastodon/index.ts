@@ -14,6 +14,7 @@ import {
   at,
   authorize,
   connect,
+  mastodonApp,
   mayWrite,
   provider,
   quotaUsed,
@@ -59,6 +60,10 @@ async function check(context: ConnectorContext): Promise<CheckResult> {
 export default defineConnector({
   provider,
   app: 'mastodon',
+  platform_app: mastodonApp,
+  app_quotas: [
+    { name: 'Mastodon', unit: 'calls in 5 minutes, the busiest account', of: 'connection', limit: 300 },
+  ],
   hosts: (host) => [host],
   readHost,
   registerApp,

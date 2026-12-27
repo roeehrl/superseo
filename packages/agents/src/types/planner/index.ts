@@ -1,4 +1,6 @@
 /** Proposes plan items. Chapter 22 section 7. */
+import { standingKindSchema } from '@superseo/api-contract/manifest/standing-kinds';
+import { leftOutTacticSchema } from '@superseo/api-contract/ops/main/plan';
 import { idSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { defineAgentType, resultOf } from '../../define.ts';
@@ -26,6 +28,11 @@ const itemSchema = z.strictObject({
   venue_id: idSchema.nullable(),
   route: routeSchema.nullable(),
   text_tier: textTierSchema.nullable(),
+  /**
+   * What leaves: a post or a reply, a change of a listing or an answer to a review. Null where the route and the place
+   * leave one kind alone.
+   */
+  standing_kind: standingKindSchema.nullable(),
   reasoning: z.string().min(1),
   knowledge_item_ids: z.array(idSchema),
   lesson_ids: z.array(idSchema),
@@ -50,7 +57,7 @@ const planSchema = z.strictObject({
   items: z.array(itemSchema).max(15),
   withdrawn: z.array(z.strictObject({ item_id: idSchema, reason: z.string().min(1) })),
   /** Tactics that were considered and not proposed. An item that code turned down twice is added here. */
-  left_out: z.array(z.strictObject({ what: z.string(), why: z.string() })),
+  left_out: z.array(leftOutTacticSchema).max(100),
   /** What a Researcher should find out, where the knowledge was too thin. */
   research_needed: z.array(z.string()),
 });
@@ -63,6 +70,12 @@ interface Known {
 }
 
 const words = (text: string | null) => (text ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Where one route on one surface serves two kinds of text, the item says which: nothing else tells them apart. */
+const saysWhich: Readonly<Record<string, readonly string[]>> = {
+  communities: ['post_api', 'reply_api'],
+  stores: ['listing_change', 'review_reply'],
+};
 
 /** The rules of the rulebook and of the plan that need no judgement. */
 function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): string[] {
@@ -87,6 +100,9 @@ function problemsOf(item: Item, byHand: ReadonlySet<string>, known: Known): stri
   }
   if (item.route === 'by_hand' && !item.is_optional)
     problems.push('work by hand is optional, and it is not marked so');
+  const kinds = item.route === 'api' ? saysWhich[item.surface] : undefined;
+  if (kinds !== undefined && !kinds.includes(item.standing_kind ?? ''))
+    problems.push(`its standing_kind is ${kinds.join(' or ')}`);
   const waits = item.after.filter((title) => byHand.has(words(title)));
   if (waits.length > 0) problems.push(`it waits for work by hand: ${waits.join(', ')}`);
   const retired = item.knowledge_item_ids.filter((id) => known.retired.has(id));
@@ -124,6 +140,7 @@ export default defineAgentType({
       'Propose 5 to 15 items for a first plan. For a disputed item or a revision propose only what changes.',
       'Each item says what to do, for which audience, where, by which route and text tier, why, on which knowledge, what you turned down, how long it takes, what it costs, and how we will know that it worked.',
       'Take the route and the text tier from the rulebook. Never plan prose for a place that is brief_only.',
+      'For work in communities by the API say in standing_kind whether it is a post (post_api) or a reply (reply_api), and for work in stores by the API whether it is a change of the listing (listing_change) or an answer to a review (review_reply). Otherwise leave it null.',
       'Every gate counts: a list that asks for 30 days of age is no work for a project of 10 days. Give the date it opens and the lead time before it.',
       'Choose what fits the type of the product. A tactic for stores is nothing for a project without a listing.',
       'Work by hand is optional. Mark it so, and let no other item wait for it. The plan has to stand when none of it is done.',
@@ -230,10 +247,10 @@ export default defineAgentType({
             left_out: [
               ...planned.left_out,
               ...wrong.map(({ item, problems }) => ({
-                what: item.title,
-                why: `It did not pass the checks: ${problems.join('; ')}.`,
+                what: item.title.slice(0, 300),
+                why: `It did not pass the checks: ${problems.join('; ')}.`.slice(0, 1000),
               })),
-            ],
+            ].slice(0, 100),
           },
         };
       },
@@ -245,14 +262,19 @@ export default defineAgentType({
       schema: planSchema,
       // 15 items, each with its whole decision record.
       tokens: 16_000,
-      async record({ items, withdrawn }, { productId, runId }, kit) {
-        for (const { item_id, after, is_optional, open_question, ...item } of items) {
+      async record({ items, withdrawn, left_out }, { productId, runId }, kit) {
+        for (const [index, one] of items.entries()) {
+          const { item_id, after, is_optional, open_question, standing_kind, ...item } = one;
           const given = {
             ...item,
             run_id: runId,
             facts_needed: open_question === null ? [] : [{ question: open_question }],
             runs_how: is_optional ? 'by_hand' : null,
             after,
+            // Left out it is read from the route, the surface and the place.
+            ...(standing_kind === null ? {} : { standing_kind }),
+            // The list of the version, so it is said once.
+            ...(index === 0 ? { left_out } : {}),
           };
           if (item_id === null) await kit.call('plan.item_propose', { product_id: productId, ...given });
           else await kit.call('plan.item_revise', { item_id, ...given });

@@ -86,6 +86,7 @@ export default defineConnector({
     'ratings.read',
     ...changes,
   ],
+  resources: { arg: 'app_id', none: ['apps', 'asset_specs'] },
   // "user-hour-lim:3500", for each key.
   limits: [{ name: 'calls', scope: 'connection', amount: 3_500, per_ms: 3_600_000, burst: 300 }],
   connect: {

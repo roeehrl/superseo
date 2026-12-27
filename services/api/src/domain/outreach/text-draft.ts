@@ -10,7 +10,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import { type JsonObject, type JsonValue, json } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { type HeldCheck, readChecks, whyStopped } from '../release/checks.ts';
-import { deskOf, follow } from '../release/desk.ts';
+import { actOf, deskOf, follow } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { openStates, unsentStates } from './people.ts';
 import { coveringNow, standingKindFor } from './standing.ts';
@@ -18,7 +18,7 @@ import { coveringNow, standingKindFor } from './standing.ts';
 const strictest = ['person_agent', 'platform_agent', 'person'] as const;
 
 /** The place of the rulebook for mail to a kind of lead, or else the one for mail as such. */
-export async function mailPlace(ctx: ReadContext, leadKind: string): Promise<string | null> {
+export async function mailPlace(ctx: Pick<ReadContext, 'trx'>, leadKind: string): Promise<string | null> {
   const rows = await ctx.trx
     .selectFrom('venues')
     .select(['id', 'community'])
@@ -29,7 +29,11 @@ export async function mailPlace(ctx: ReadContext, leadKind: string): Promise<str
   return (rows.find(({ community }) => community !== null) ?? rows[0])?.id ?? null;
 }
 
-const readRow = (ctx: ReadContext, sequenceId: string) =>
+/** What it takes to keep a text: a handler has it, and so has a step of the platform's own. */
+export type Keeping = Pick<WriteContext, 'trx' | 'orgId' | 'ids' | 'emit' | 'guardrails' | 'port'>;
+type Reading = Pick<ReadContext, 'trx' | 'orgId'>;
+
+const readRow = (ctx: Reading, sequenceId: string) =>
   ctx.trx
     .selectFrom('sequences')
     .selectAll()
@@ -39,7 +43,7 @@ const readRow = (ctx: ReadContext, sequenceId: string) =>
 type Row = Awaited<ReturnType<typeof readRow>>;
 
 /** What stands to be sent, as one text. Null: there is nobody to read it, or nothing to read. */
-async function textOf(ctx: ReadContext, sequenceId: string) {
+async function textOf(ctx: Reading, sequenceId: string) {
   const rows = await ctx.trx
     .selectFrom('sequence_messages as m')
     .innerJoin('sequence_enrollments as e', (join) =>
@@ -90,7 +94,7 @@ async function textOf(ctx: ReadContext, sequenceId: string) {
 }
 type Text = NonNullable<Awaited<ReturnType<typeof textOf>>>;
 
-async function newestVersion(ctx: ReadContext, draftId: string | null) {
+async function newestVersion(ctx: Reading, draftId: string | null) {
   if (draftId === null) return undefined;
   return ctx.trx
     .selectFrom('drafts as d')
@@ -150,7 +154,7 @@ export async function keepText(ctx: WriteContext, sequenceId: string): Promise<v
  * After people went out of sequences: less needs no new yes, so a request that is open goes on without them, and
  * only a draft that nobody asked for yet has its text kept anew.
  */
-export async function keepTextsOfFewer(ctx: WriteContext, sequenceIds: readonly string[]): Promise<void> {
+export async function keepTextsOfFewer(ctx: Keeping, sequenceIds: readonly string[]): Promise<void> {
   if (sequenceIds.length === 0) return;
   const drafts = await ctx.trx
     .selectFrom('sequences as s')
@@ -176,7 +180,7 @@ export async function keepTextsOfFewer(ctx: WriteContext, sequenceIds: readonly 
   for (const { id } of drafts) await saveText(ctx, await readRow(ctx, id));
 }
 
-async function saveText(ctx: WriteContext, row: Row): Promise<void> {
+async function saveText(ctx: Keeping, row: Row): Promise<void> {
   const sequenceId = row.id;
   const text = await textOf(ctx, sequenceId);
   if (text === null || row.mailbox_id === null || standingKindFor(row.lead_kind) === null) return;
@@ -214,7 +218,7 @@ async function saveText(ctx: WriteContext, row: Row): Promise<void> {
       .where('id', '=', sequenceId)
       .execute();
   } else {
-    await follow(deskOf(ctx), 'drafts', draftId, {
+    await follow(actOf(ctx.port), 'drafts', draftId, {
       from: ['flagged', 'ready', 'sent_back', 'stale'],
       to: 'drafting',
     });

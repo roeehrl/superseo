@@ -32,6 +32,7 @@ export const connection = (values: Partial<ConnectionRow> = {}): ConnectionRow =
   label: 'Bluesky',
   owner_id: 'dana',
   state: 'healthy',
+  switched_off: false,
   ends_at: null,
   ...values,
 });

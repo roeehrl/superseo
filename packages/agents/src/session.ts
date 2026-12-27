@@ -30,7 +30,7 @@ import { z } from 'zod';
 import type { OwnServerPort } from './own-type.ts';
 import { type PausedBy, pausedBy } from './pauses.ts';
 import type { RouteCaller } from './route-caller.ts';
-import { queueRun, type RunDeps, type RunRequest, wakeParent } from './runs.ts';
+import { queueRun, type RunDeps, type RunRequest, replayChild, wakeParent } from './runs.ts';
 import { reachesOutward } from './safety.ts';
 import { type Contracts, renderAnswer } from './tools.ts';
 import {
@@ -561,14 +561,38 @@ export async function openSession(
 
   // ------------------------------------------------------------------------------------------------ tools
 
+  async function stepsBefore(): Promise<readonly Step[]> {
+    const { sourceRunId } = run;
+    if (sourceRunId === null) return [];
+    sourceSteps ??= (await job((call) => readTrace(call.trx, orgId, sourceRunId)))?.steps ?? [];
+    return sourceSteps;
+  }
+
+  /** The run that the same hand-off of the run before started. */
+  const childBefore = async (key: string): Promise<string | null> =>
+    (await stepsBefore()).findLast((step) => step.key === key && step.childRunId !== null)?.childRunId ??
+    null;
+
+  /**
+   * The subagent of a hand-off that a replay changed. A worker that died after it was made finds it by its
+   * parent, so there is only one.
+   */
+  async function changedChild(key: string, input: Readonly<Record<string, unknown>>): Promise<string | null> {
+    const first = await childBefore(key);
+    if (first === null) return null;
+    const made = await newChild(runId);
+    if (made !== null) return made;
+    const started = await job((call) =>
+      replayChild(call, deps, { orgId, runId: first, parentRunId: runId, input }),
+    );
+    return started.runId;
+  }
+
   /** What the run before answered to the same call. A replay reaches outward in no other way. */
   async function storedAnswer(name: string, input: unknown): Promise<Step | null> {
-    const { sourceRunId } = run;
-    if (sourceRunId === null) return null;
-    sourceSteps ??= (await job((call) => readTrace(call.trx, orgId, sourceRunId)))?.steps ?? [];
     const wanted = fingerprint(name, input);
     return (
-      sourceSteps.findLast(
+      (await stepsBefore()).findLast(
         (step) =>
           (step.operation ?? step.name) === name &&
           step.state === 'done' &&
@@ -655,8 +679,16 @@ export async function openSession(
       let answer: Answer<unknown>;
       let childRunId: string | null = null;
       try {
+        const isChanged = changed?.key === key && changed.input !== undefined;
+        const other =
+          refused === undefined && run.sourceKind === 'replay' && operation === 'run.start' && isChanged
+            ? await changedChild(key, input)
+            : null;
         if (refused !== undefined) answer = refusedHere('scope', refused);
-        else if (run.sourceKind === 'replay' && (reachesOutward(operation) || operation === 'run.start')) {
+        else if (other !== null) {
+          answer = { status: 'ok', data: { run_id: other } };
+          childRunId = other;
+        } else if (run.sourceKind === 'replay' && (reachesOutward(operation) || operation === 'run.start')) {
           answer =
             kept === null ? refusedHere('never', notInReplay) : (kept.output?.answer as Answer<unknown>);
           childRunId = kept?.childRunId ?? null;
@@ -1057,6 +1089,7 @@ export async function openSession(
     wait,
     noteWait,
     callOperation,
+    childBefore,
     callOther,
     act,
     askModel,

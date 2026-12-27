@@ -2,6 +2,7 @@
 import type { DefaultAction } from '@superseo/api-contract/manifest/machines/decision';
 import { type MainData, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { decisionSchema } from '@superseo/api-contract/ops/main/decision';
+import type { MainOperationName } from '@superseo/api-contract/registry';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { ReadContext } from '../../context.ts';
@@ -69,6 +70,34 @@ async function askedAt(ctx: ReadContext, refs: readonly DecisionRef[]): Promise<
   return found;
 }
 
+/**
+ * The operation by which a person decides now. A version of a prompt set is released by the yes for its request. One
+ * that has none, because its default closed it and was undone since, is asked for again first. Chapter 21 section 23.
+ */
+export async function decidersOf(
+  ctx: ReadContext,
+  refs: readonly Pick<DecisionRef, 'record_kind' | 'record_id'>[],
+): Promise<(ref: Pick<DecisionRef, 'record_kind' | 'record_id'>) => MainOperationName> {
+  const ids = idsIn(
+    refs.filter(({ record_kind }) => record_kind === 'prompt_set').map(({ record_id }) => record_id),
+  );
+  const { rows } =
+    ids.length === 0
+      ? { rows: [] }
+      : await sql<{ id: string }>`
+          select s.id from prompt_sets s
+          where s.org_id = ${ctx.orgId} and s.id = any(${ids}::uuid[]) and exists (
+            select from approvals a where a.org_id = s.org_id and a.state = 'pending'
+              and (a.id = s.approval_id or (a.record_kind = 'prompt_set' and a.record_id = s.id)))`.execute(
+          ctx.trx,
+        );
+  const asked = new Set(rows.map(({ id }) => id));
+  return ({ record_kind, record_id }) =>
+    record_kind === 'prompt_set' && !asked.has(record_id)
+      ? 'sample.set_release'
+      : decisionRecords[record_kind].decidedBy;
+}
+
 /** Both lists as a page shows them, in their order. */
 export async function showDecisions(
   ctx: ReadContext,
@@ -89,6 +118,7 @@ export async function showDecisions(
         ).map((product) => [product.id, product] as const),
   );
   const asked = await askedAt(ctx, all);
+  const deciderOf = await decidersOf(ctx, lists.waiting);
   const shared = (row: WaitingDecision | DefaultedDecision) => ({
     id: decisionId(row),
     record_kind: row.record_kind,
@@ -107,10 +137,10 @@ export async function showDecisions(
       state: 'waiting' as const,
       default_action: row.default_action,
       says: whatWaits(row),
-      decided_by: row.decided_by,
+      decided_by: deciderOf(row),
       defaulted_at: null,
       can_undo: false,
-      operation: row.decided_by,
+      operation: deciderOf(row),
     })),
     ...lists.defaulted.map((row) => ({
       ...shared(row),

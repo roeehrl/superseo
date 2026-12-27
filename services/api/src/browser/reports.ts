@@ -16,12 +16,14 @@ import {
 import { type JsonObject, json, type Trx } from '@superseo/db';
 import { type Challenge, mayFillFromVault, stepForChallenge } from '@superseo/guardrails/browser';
 import { browserRuleShape } from '@superseo/guardrails/shapes';
-import { actionLineSchema, readLog } from '../domain/browser/action-log.ts';
+import { readLog, readWholeLog, wholeLineSchema } from '../domain/browser/action-log.ts';
 import { type BrokerPlace, browserChannels } from '../domain/browser/brokers.ts';
+import { visitsApartMs } from '../domain/browser/keep-alive.ts';
 import type { SessionRow } from '../domain/browser/records.ts';
 import { keepUpdate } from '../domain/browser/runner-rows.ts';
 import {
   beginClosing,
+  endChallenged,
   endSession,
   failSession,
   lockSession,
@@ -150,7 +152,7 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
   async function writeLog(
     call: PortCall<Trx>,
     sessionId: string,
-    change: (log: ReturnType<typeof readLog>) => ReturnType<typeof readLog>,
+    change: (log: ReturnType<typeof readWholeLog>) => ReturnType<typeof readWholeLog>,
   ): Promise<void> {
     const row = await call.trx
       .selectFrom('recordings')
@@ -161,7 +163,7 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
       .executeTakeFirst();
     // A recording that was deleted keeps nothing, also not what comes late.
     if (row === undefined || row.state === 'deleted') return;
-    const { actions, gaps } = change(readLog(row));
+    const { actions, gaps } = change(readWholeLog(row));
     await call.trx
       .updateTable('recordings')
       .set({
@@ -173,13 +175,19 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
       .execute();
   }
 
-  const withLine = (line: SentActionLine) => (held: ReturnType<typeof readLog>) => ({
-    ...held,
-    actions: [
-      ...held.actions.filter(({ n }) => n !== line.n),
-      actionLineSchema.parse({ ...line, cost_micros: 0 }),
-    ].sort((a, b) => a.n - b.n),
-  });
+  const withLine = (line: SentActionLine) => (held: ReturnType<typeof readWholeLog>) => {
+    const before = held.actions.find(({ n }) => n === line.n);
+    // What a person said of a write stands, also when its line comes once more or comes late.
+    const isSettled = before !== undefined && before.settled !== null;
+    const { write = null, settled = null } = before ?? {};
+    const next = wholeLineSchema.parse({ ...line, cost_micros: 0, write, settled });
+    return {
+      ...held,
+      actions: [...held.actions.filter(({ n }) => n !== line.n), isSettled ? before : next].sort(
+        (a, b) => a.n - b.n,
+      ),
+    };
+  };
 
   /** The one fixed rule that reads a code from the account's connected mailbox. No model is near (D62). */
   async function mailedCode(orgId: string, session: SessionRow, origin: string, askedAt: string) {
@@ -240,6 +248,21 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
     }
     return undefined;
   }
+
+  /**
+   * A session that waits for its mail gets on as well as it can: the 3 minutes in which a browser has to come up
+   * do not run out over the 10 in which a mail may come (21 section 14).
+   */
+  const noteWaiting = (orgId: string, sessionId: string) =>
+    inOrg(parts, orgId, ({ trx }) =>
+      trx
+        .updateTable('browser_sessions')
+        .set({ last_progress_at: clock.now() })
+        .where('org_id', '=', orgId)
+        .where('id', '=', sessionId)
+        .where('state', 'in', ['starting', 'running'])
+        .execute(),
+    );
 
   /** The codes that were read for the session at the step it is on: since the page last took one. */
   async function handedOut(call: PortCall<Trx>, sessionId: string) {
@@ -432,16 +455,21 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
         const now = clock.now().getTime();
         const asked = Date.parse(asked_at);
         const began = session.starting_at?.getTime() ?? Number.POSITIVE_INFINITY;
-        if (asked < began - clocksDifferMs || asked > now + clocksDifferMs || now - asked >= mailComesWithinMs) return nobody;
+        if (
+          asked < began - clocksDifferMs ||
+          asked > now + clocksDifferMs ||
+          now - asked >= mailComesWithinMs
+        )
+          return nobody;
         // The mail that was read before is no answer to a page that did not take its code.
         const since = new Date(Math.max(Math.min(asked, now), began, handed.last?.getTime() ?? 0));
         const code = await mailedCode(orgId, session, origin, since.toISOString());
         if (code === null) return nobody;
         if (code === undefined) {
           const again = clock.now().getTime() + lookForMailEveryMs;
-          return again > asked + mailComesWithinMs
-            ? nobody
-            : { from: 'wait', again_at: new Date(again).toISOString() };
+          if (again > asked + mailComesWithinMs) return nobody;
+          await noteWaiting(orgId, session_id);
+          return { from: 'wait', again_at: new Date(again).toISOString() };
         }
         const what = { purpose: 'mailed_code', id: session_id } as const;
         return { from: 'mailbox', origin, sealed_code: sealBox(link.sealingKey, Buffer.from(code), what) };
@@ -488,8 +516,12 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
           if (profile === undefined) return {};
           const now = clock.now().getTime();
           const ends = sign_in_ends_at === null ? null : new Date(sign_in_ends_at);
-          // The visit that keeps it alive comes a day before the end, or half way through a shorter one.
-          const due = ends === null ? null : Math.max(ends.getTime() - day, (now + ends.getTime()) / 2);
+          // The visit that keeps it alive comes a day before the end, or half way through a shorter one, and
+          // never sooner than a day after this one: a site may give out a cookie for minutes again and again.
+          const due =
+            ends === null
+              ? null
+              : Math.max(ends.getTime() - day, (now + ends.getTime()) / 2, now + visitsApartMs);
           await call.trx
             .updateTable('browser_profiles')
             .set({
@@ -508,8 +540,10 @@ export function createReports(parts: BrowserParts, keeper: Keeper, link: LinkOf)
       inTurn(session_id, async () => {
         const orgId = await orgOf(session_id);
         await inOrg(parts, orgId, async (call) => {
-          mine(await readSession(call, session_id), live);
-          await beginClosing({ call, machines }, session_id, why, detail === '' ? null : detail);
+          const session = mine(await lockSession(call, session_id), live);
+          const words = detail === '' ? null : detail;
+          if (why === 'challenge') await endChallenged({ call, machines }, session, words);
+          else await beginClosing({ call, machines }, session_id, why, words);
         });
         await brokers.wake(orgId);
         return {};

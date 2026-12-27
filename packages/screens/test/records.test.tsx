@@ -23,8 +23,9 @@ import {
 } from '../src/records/index.ts';
 import { startOfDay, weeksOf } from '../src/records/moment.ts';
 import { useFrameWords } from '../src/shell/words.ts';
-import { expectNoViolation, ok } from '../src/testing/index.ts';
+import { expectNoViolation } from '../src/testing/index.ts';
 import { main, mainApp, mrfix, pad, pages } from './frames.tsx';
+import { undone } from './yes.ts';
 
 const at = '2027-01-12T08:00:00.000Z';
 const show = (what: ReactNode, answers: object = {}) => {
@@ -201,7 +202,7 @@ describe('the marks of a record', () => {
   it('undo what was decided by default, once', async () => {
     const id = fixedId('decision', 'one');
     const drawn = await show(<DecidedWithoutYou decision={{ id, at, can_undo: true }} />, {
-      'decision.undo': ok({} as never),
+      'decision.undo': undone,
     });
     await drawn.press('Undo');
     expect(drawn.api.callsOf('decision.undo' as never)).toMatchObject([{ input: { decision_id: id } }]);

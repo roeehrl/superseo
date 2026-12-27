@@ -343,7 +343,7 @@ export function Chart(props: ChartProps) {
           {form === 'table' ? null : (
             <View style={{ height: drawing.height, overflow: 'hidden' }}>
               <Drawing shapes={drawing.shapes} width={width} height={drawing.height} label={label} />
-              <Targets targets={drawing.targets} />
+              <Targets targets={drawing.targets} size={{ width, height: drawing.height }} />
               {/* The values under the pointer. The table holds them all, so nothing depends on this. */}
               <View
                 aria-hidden

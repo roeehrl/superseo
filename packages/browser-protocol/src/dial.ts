@@ -51,6 +51,16 @@ export const updateResultSchema = z.strictObject({
 });
 export type UpdateResult = z.output<typeof updateResultSchema>;
 
+/**
+ * How many sessions the place takes at once, and whether it takes any: one that is told to stop finishes those it
+ * has and begins none. The platform places by both, so that a session waits in its queue and not at the door.
+ */
+export const roomFields = {
+  /** Null: a machine that did not say. */
+  sessions_most: z.int().positive().nullable().default(null),
+  is_draining: z.boolean().default(false),
+};
+
 /** What runs on the machine, as its own check of the release found it. */
 export const aboutSchema = z.strictObject({
   image_kind: z.enum(['container', 'vm']),
@@ -61,6 +71,7 @@ export const aboutSchema = z.strictObject({
   installed_at: timestampSchema.nullable(),
   last_update: updateResultSchema.nullable().default(null),
   health: healthSchema.default({}),
+  ...roomFields,
 });
 export type MachineAbout = z.output<typeof aboutSchema>;
 

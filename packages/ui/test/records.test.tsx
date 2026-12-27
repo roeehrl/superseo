@@ -140,6 +140,9 @@ it('gives the title of a row the 44 points of a finger on a phone', () => {
   );
   for (const name of ['One', 'Dev.to', 'draft.write'])
     expect(getComputedStyle(screen.getByRole('button', { name })).minHeight).toBe('44px');
+  // What it reaches out by is its own padding, so a title of two lines does not lie over what is under it.
+  const { paddingTop, marginTop } = getComputedStyle(screen.getByRole('button', { name: 'Dev.to' }));
+  expect([paddingTop, marginTop]).toEqual(['10px', '-10px']);
 });
 
 it('has rows of its shape while it waits, and says when there is nothing', () => {

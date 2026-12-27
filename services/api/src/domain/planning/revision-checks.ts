@@ -29,9 +29,15 @@ interface About {
   readonly subject: string;
 }
 
-/** A page or a listing is one thing whatever the campaign. A setting is the campaign's own. */
-const isShared = (subject: string): boolean =>
-  /^(?:https?:\/\/|listing\b)/i.test(subject.trim()) || /^[\w.-]+\.[a-z]{2,}\//i.test(subject.trim());
+/** What the subject of a setting is called. These belong to a campaign, and each campaign has its own. */
+const setting =
+  /^(?:(?:the|its|campaign|campaign's) )*(?:(?:short )?name|brief|goal|language|kind|audience|places?|venues?|accounts?|budget|pace|pacing|schedule|cadence|tone|voice|tasks?)(?: of the campaign)?$/;
+
+/**
+ * A page or a listing is one thing whatever the campaign, however its subject writes it: an address, a path or "App
+ * Store listing, English". So a subject is taken for one unless it names a setting of the campaign.
+ */
+const isShared = (subject: string): boolean => !setting.test(sameWords(subject));
 
 /** Revisions that changed the same subject in the last 28 days, or are being applied to it. */
 export async function changedLately(ctx: ReadContext, about: About) {

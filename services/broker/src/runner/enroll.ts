@@ -15,6 +15,7 @@ import {
   type OpenSocket,
   type Welcome,
 } from '@superseo/browser-protocol';
+import type { Measured } from '../place/place.ts';
 import type { Identity, IdentityStore } from './identity.ts';
 
 /** For the person at the machine. */
@@ -47,7 +48,7 @@ export async function enroll(options: {
   readonly code: string;
   readonly origin: string;
   readonly socket: OpenSocket;
-  readonly about: Omit<MachineAbout, 'health' | 'last_update'>;
+  readonly about: Omit<MachineAbout, Measured | 'last_update'>;
   readonly clock: Clock;
   readonly newId: () => string;
 }): Promise<NonNullable<Welcome['runner']>> {
@@ -73,7 +74,7 @@ export async function enroll(options: {
       open: socket,
       identity: identity.identity,
       sealing_key: identity.sealing.public_key,
-      about: () => ({ ...about, last_update: null, health: {} }),
+      about: () => ({ ...about, last_update: null, health: {}, sessions_most: null, is_draining: false }),
       sessions: () => [],
       holds: () => ({ profile_ids: [], vault_entry_ids: [], recording_ids: [] }),
       enroll_code,

@@ -2317,6 +2317,7 @@ export interface PlanItems {
   disputed_at: Timestamp | null;
   disputed_by: string | null;
   disputed_via_login_id: string | null;
+  disputed_words: Generated<Json>;
   done_at: Timestamp | null;
   effort_minutes: Generated<number>;
   evidence: Generated<Json>;
@@ -2798,6 +2799,7 @@ export interface Revisions {
   reasoning: string;
   rejected_reason: string | null;
   replaces_id: string | null;
+  restores: Json | null;
   risk: Generated<string>;
   run_id: string | null;
   state: Generated<string>;

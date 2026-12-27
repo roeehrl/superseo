@@ -220,6 +220,7 @@ function threeOf(gone: readonly Gone[], monday: string) {
   return [...chosen, ...drawn];
 }
 
+/** An account belongs to the organization. A review of one product counts those that the product works with. */
 async function complaintsIn(ctx: ReadContext, week: Week, productId: string | null) {
   const { rows } = await sql<{ complaints: number; warnings: number }>`
     select (
@@ -238,6 +239,15 @@ async function complaintsIn(ctx: ReadContext, week: Week, productId: string | nu
       select count(*) from accounts a
       where a.org_id = ${ctx.orgId} and a.standing in ('limited', 'restricted')
         and a.standing_at >= ${week.from} and a.standing_at < ${week.until}
+        and (${productId}::uuid is null
+          or exists (select from tasks t
+            where t.org_id = a.org_id and t.account_id = a.id and t.product_id = ${productId})
+          or exists (select from drafts d
+            where d.org_id = a.org_id and d.account_id = a.id and d.product_id = ${productId})
+          or exists (select from placements p
+            where p.org_id = a.org_id and p.account_id = a.id and p.product_id = ${productId})
+          or exists (select from standing_approvals s
+            where s.org_id = a.org_id and s.account_id = a.id and s.product_id = ${productId}))
     )::integer as warnings`.execute(ctx.trx);
   return rows[0] ?? { complaints: 0, warnings: 0 };
 }

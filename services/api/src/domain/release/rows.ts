@@ -30,6 +30,8 @@ export interface Reading {
   readonly reason?: string;
   /** The words of the text that it rests on. */
   readonly words?: readonly string[];
+  /** The row of `model_calls`. */
+  readonly call_id?: string;
 }
 
 /** Why a request waits for a person. */
@@ -45,7 +47,7 @@ export interface Wait {
 
 type ReadingColumns = Pick<
   Insertable<Approvals>,
-  'second_reader' | 'second_reader_reason' | 'second_reader_words'
+  'second_reader' | 'second_reader_reason' | 'second_reader_words' | 'second_reader_call_id'
 >;
 
 export const readingColumns = (reading: Reading | undefined): ReadingColumns =>
@@ -58,6 +60,7 @@ export const readingColumns = (reading: Reading | undefined): ReadingColumns =>
             ? reading.reason?.trim() || 'It gave no reason'
             : (reading.reason ?? null),
         second_reader_words: [...(reading.words ?? [])],
+        second_reader_call_id: reading.call_id ?? null,
       };
 
 export const waitColumns = (wait: Wait) => ({
@@ -126,11 +129,16 @@ export function itemColumns(
   };
 }
 
-export type StoredItem = AboutItem & { readonly sends_total?: number; readonly note?: string | null };
+export type StoredItem = AboutItem & {
+  readonly sends_total?: number;
+  readonly note?: string | null;
+  readonly waits_because?: 'check';
+};
 export const storedItem = (item: ReleaseItem): StoredItem => ({
   ...aboutItem(item),
   sends_total: item.sends_total ?? 1,
   note: item.note ?? null,
+  ...(item.waits_because === undefined ? {} : { waits_because: item.waits_because }),
 });
 
 async function expiresAt(desk: Desk, payload: ReleasePayload): Promise<Date> {
@@ -217,6 +225,7 @@ export async function openRow(desk: Desk, hash: string): Promise<ApprovalRow | u
 
 /** The table of a record that a `person` line is about, where the record has a state for the wait. */
 const waiting: Readonly<Record<string, { table: MachineTable; before: string; while_waiting: string }>> = {
+  mail_thread: { table: 'mail_threads', before: 'needs_answer', while_waiting: 'answer_waiting' },
   sequence: { table: 'sequences', before: 'draft', while_waiting: 'waiting_for_approval' },
   prompt_set: { table: 'prompt_sets', before: 'draft', while_waiting: 'waiting_release' },
   store_experiment: { table: 'store_experiments', before: 'planned', while_waiting: 'waiting_release' },

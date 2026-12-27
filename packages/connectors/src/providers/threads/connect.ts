@@ -5,8 +5,15 @@
  * one is exchanged for one of 60 days, and a token renews itself while it still counts.
  */
 import { z } from 'zod';
-import type { ConnectorContext, ConsentConnect, Renewal } from '../../core/adapter.ts';
+import {
+  type ConnectorContext,
+  type ConsentConnect,
+  oauthClientParts,
+  type PlatformApp,
+  type Renewal,
+} from '../../core/adapter.ts';
 import { ConnectorError, isConnectorError } from '../../core/errors.ts';
+import { readThreadsError } from './errors.ts';
 
 export const graph = 'https://graph.threads.com';
 export const api = `${graph}/v1.0`;
@@ -149,3 +156,30 @@ export async function renewThreads(
     ends_at,
   };
 }
+
+/**
+ * The token of the app itself is its id and its secret, and Threads looks at it before it says what the other token
+ * is, which here is the same one. No member has a part in it.
+ */
+export const threadsApp: PlatformApp = {
+  key: 'threads',
+  hosts: ['graph.threads.com'],
+  credential: { text: null, parts: oauthClientParts },
+  readError: readThreadsError,
+  async check(context) {
+    const { client_id, client_secret } = appSchema.parse(context.app);
+    const token = `TH|${client_id}|${client_secret}`;
+    try {
+      await context.http.send({
+        url: `${api}/debug_token`,
+        query: { access_token: token, input_token: token },
+        authorize: false,
+        answer: z.object({ data: z.object({}) }),
+      });
+    } catch (error) {
+      if (!isConnectorError(error, 'credential_refused')) throw error;
+      throw new ConnectorError('app_refused', error.message, { provider: 'threads' });
+    }
+    return { quotas: [] };
+  },
+};

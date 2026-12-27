@@ -22,7 +22,7 @@ import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import type { HoldReason } from '../define/holds.ts';
 import { useStore } from '../define/store.ts';
-import { usePreferences } from '../session/use-session.ts';
+import { setsPreference, usePreferences } from '../session/use-session.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { useAgentPage, useAgentState } from './context.tsx';
 
@@ -71,17 +71,37 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
       : t(isAdmin ? 'shell.agent.administering' : 'shell.agent.showing', { what });
 
   const acts: AgentBarAct[] = [];
-  const add = (key: string, label: string, onPress: () => void, icon?: AgentBarAct['icon']) =>
-    acts.push({ key, label, onPress, anchor: `agent-${key}`, ...(icon === undefined ? {} : { icon }) });
+  const add = (
+    key: string,
+    label: string,
+    onPress: () => void,
+    icon: AgentBarAct['icon'],
+    /** Of one that changes something at the server. The others change only what is on the page. */
+    operation?: string,
+  ) =>
+    acts.push({
+      key,
+      label,
+      onPress,
+      icon,
+      anchor: `agent-${key}`,
+      ...(operation === undefined ? {} : { call: { operation, input: { view_id: agent.viewId() } } }),
+    });
   if (waiting !== null && !stopped) add('go', t('shell.agent.go_now'), agent.goNow, 'right');
-  if (stopped) add('resume', t('shell.agent.resume'), agent.resume, 'play');
-  else add('stop', t('shell.agent.stop'), agent.stop, 'pause');
+  if (stopped) add('resume', t('shell.agent.resume'), agent.resume, 'play', 'gui.showing_resume');
+  else add('stop', t('shell.agent.stop'), agent.stop, 'pause', 'gui.showing_stop');
   if (marks.length > 0) add('clear', t('shell.agent.clear'), agent.clear, 'x');
   add('list', t('shell.agent.list'), () => setOpen('list'), 'list');
   // Until the person's own choice was read there is no level to say.
   if (prefs.showing_level !== null)
     add('level', showingWord(locale, prefs.showing_level), () => setOpen('level'), 'eye');
-  add('disconnect', t('shell.agent.disconnect'), () => void agent.disconnect().catch(() => {}), 'stop');
+  add(
+    'disconnect',
+    t('shell.agent.disconnect'),
+    () => void agent.disconnect().catch(() => {}),
+    'stop',
+    'gui.link_remove',
+  );
 
   return (
     <View ref={bar}>
@@ -106,6 +126,7 @@ export function LinkedBar({ screen, product, onHeight }: LinkedBarProps) {
           label: showingWord(locale, level),
           detail: t(`shell.showing.${level}`),
           chosen: level === prefs.showing_level,
+          call: setsPreference({ showing_level: level }),
           onPress: () => {
             prefs.set({ showing_level: level });
             setOpen(null);

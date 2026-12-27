@@ -13,8 +13,10 @@ import { type RawBuilder, sql } from 'kysely';
 import { raiseTask } from '../machines/raise-task.ts';
 import { type Act, follow } from '../release/desk.ts';
 import { cancelRow } from '../release/rows.ts';
+import { vetoedReason } from '../tasks_drafts/hold-reasons.ts';
+import { letGo } from '../tasks_drafts/let-go.ts';
 
-export const vetoedReason = 'It rests on knowledge that was vetoed.';
+export { vetoedReason };
 
 /** Plan items that are worked on or may be. The others are ends, or are planned again already. */
 const openItems = sql`i.state in ('proposed', 'accepted', 'running')`;
@@ -132,10 +134,10 @@ export async function goOn(desk: Act, about: About): Promise<number> {
     select t.id from tasks t join plan_items i on i.org_id = t.org_id and i.id = t.plan_item_id
     where ${restsOn(desk, about)} and t.state = 'held' and t.held_reason = ${vetoedReason}
       and not ${isVetoed} order by t.id`.execute(desk.trx);
-  for (const { id } of rows)
-    await follow(desk, 'tasks', id, { from: ['held'], to: 'scheduled', event: 'task.released' });
+  let released = 0;
+  for (const { id } of rows) if (await letGo(desk, id)) released += 1;
   await endReviews(desk, about);
-  return rows.length;
+  return released;
 }
 
 /** A campaign in which nothing rests on vetoed or retired knowledge any more needs no look. */

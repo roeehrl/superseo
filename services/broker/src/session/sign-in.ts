@@ -5,9 +5,9 @@
  * a hand-off.
  */
 import { authenticatorCode, readAuthenticatorSecret } from '@superseo/api/secrets/broker';
-import { sessionLimits } from '@superseo/browser-protocol';
+import { readSignIn, type SignInSecret, sessionLimits } from '@superseo/browser-protocol';
 import { mayFillFromVault } from '@superseo/guardrails/browser';
-import { controlsOfPage, selectAllOf } from '../page/in-page.ts';
+import { controlsOfPage, selectAllOf, valueIn } from '../page/in-page.ts';
 import { type FieldOnPage, hostOf } from '../page/page.ts';
 import { codeFieldsOf, detailOfWall, type Wall } from '../page/wall.ts';
 import type { NodeRef } from '../page/world.ts';
@@ -54,31 +54,46 @@ async function typeSecret(desk: Desk, ref: NodeRef, secret: string): Promise<voi
   }
 }
 
-async function fillPassword(desk: Desk): Promise<HandOff | null> {
-  const { open, page, vault, link, tabs } = desk;
+const nameWords = /user|e-?mail|login|name|account|phone|benutzer|identifi/i;
+
+/** The field for the name of the account: that beside the password, or the one that a first step asks for. */
+function nameFieldOf(fields: readonly FieldOnPage[], password: FieldOnPage | undefined): FieldOnPage | null {
+  const texts = fields.filter(
+    ({ facts, ref }) =>
+      facts.how === 'text' &&
+      /^(?:text|email|tel)$/.test(facts.type) &&
+      !facts.is_closed &&
+      (password === undefined || ref.frame === password.ref.frame),
+  );
+  const named = texts.find(({ facts }) =>
+    nameWords.test(`${facts.name} ${facts.label} ${facts.autocomplete}`),
+  );
+  return named ?? (password === undefined && texts.length === 1 ? (texts[0] ?? null) : null);
+}
+
+/** One step of the sign-in: the name, the password, or both where the page has both. */
+async function fillSignIn(
+  desk: Desk,
+  hasTyped: { name: boolean; password: boolean },
+): Promise<HandOff | null> {
+  const { open, page, vault, link, tabs, hands } = desk;
   const { origin, host } = page;
   const byPerson = (why: string) => handOff('sign_in', `${host} asks for a sign-in. ${why}`, origin);
   if (!open.sign_in.by_platform) return byPerson('Signing in by the platform is turned off.');
   const fields = await page.fields();
   const passwords = fields.filter(({ facts }) => facts.type === 'password' && !facts.is_closed);
-  const field = passwords[0];
-  if (field === undefined) return byPerson('It asks for a name first, and the platform has none for it.');
+  const password = passwords[0];
+  const name = nameFieldOf(fields, password);
+  const field = password ?? name;
+  if (field === null || field === undefined) return byPerson('It has no field that the platform knows.');
+  // What was refused once is not typed again: some sites lock the account.
+  if (password === undefined ? hasTyped.name : hasTyped.password) {
+    return byPerson('It did not take the stored sign-in.');
+  }
   // Two or more: a new password is asked for, or the old one beside it.
   if (passwords.length > 1) return byPerson('It asks for more than one password.');
   const entry = vault.find((one) => one.kind === 'password' && one.origin === field.origin);
   if (entry === undefined) return byPerson('No password is stored for this site.');
-  const name = fields.find(
-    ({ facts, ref }) =>
-      ref.frame === field.ref.frame &&
-      facts.how === 'text' &&
-      /^(?:text|email|tel)$/.test(facts.type) &&
-      !facts.is_closed &&
-      facts.is_empty &&
-      /user|e-?mail|login|name|account|phone|benutzer|identifi/i.test(
-        `${facts.name} ${facts.label} ${facts.autocomplete}`,
-      ),
-  );
-  if (name !== undefined) return byPerson('It does not remember the name of the account.');
   for (const page_ of [page.url, field.origin]) {
     const may = mayFillFromVault({
       page: page_,
@@ -88,13 +103,17 @@ async function fillPassword(desk: Desk): Promise<HandOff | null> {
     });
     if (!may.ok) return byPerson(`${may.reason}.`);
   }
+  // The box in the form is a person's, and it comes first: nobody is attached while a secret stands in a field.
+  const check = await page.checkInTime(desk.signal());
+  if (check === 'asks' || check === 'open') return handOffOfWall(desk, 'captcha');
   const { session_id } = open;
   const said = await link.ask('secret_use', { session_id, vault_entry_id: entry.id, origin: entry.origin });
   if (!said.may) return byPerson('The platform may not use the stored password now.');
-  await desk.unseen('vault_fill', async () => {
-    let secret: string;
+  await desk.signingIn();
+  const hasName = await desk.unseen('vault_fill', async () => {
+    let secret: SignInSecret;
     try {
-      secret = await entry.open();
+      secret = readSignIn(await entry.open());
     } catch {
       // The reason may name the entry. The person needs to know only that it is of no use.
       throw new Error('The stored password does not open here');
@@ -102,12 +121,36 @@ async function fillPassword(desk: Desk): Promise<HandOff | null> {
     desk.gate();
     // The page may have gone elsewhere while the platform was asked.
     if (page.origin !== origin) throw new Error('The page changed before the password was typed');
-    await typeSecret(desk, field.ref, secret);
-    await desk.hands.press('Enter');
+    if (name !== null) {
+      if (secret.name !== null) await typeName(desk, name.ref, secret.name);
+      else if (password === undefined || name.facts.is_empty) return false;
+    }
+    if (password !== undefined) await typeSecret(desk, password.ref, secret.password);
+    await hands.press('Enter');
     await tabs.settle(15_000, desk.signal());
+    return true;
   });
+  if (!hasName) return byPerson('It asks for the name of the account, and none is stored with the password.');
+  if (password === undefined) hasTyped.name = true;
+  else hasTyped.password = true;
   desk.line({ what: 'vault_fill', by: 'broker', address: page.url });
   return null;
+}
+
+/** The name is no secret, and the page shows it afterwards. Still nothing says what it is. */
+async function typeName(desk: Desk, ref: NodeRef, name: string): Promise<void> {
+  const { hands, page } = desk;
+  try {
+    // The site may remember it, or another account of the same machine.
+    if ((await page.world.withNodes([ref], valueIn)) === name) return;
+    await hands.click(ref);
+    await page.world.withNodes([ref], selectAllOf);
+    await hands.press('Backspace');
+    await hands.type(name);
+  } catch (error) {
+    desk.gate();
+    throw new Error(`The name could not be typed: ${error instanceof Error ? error.name : 'failed'}`);
+  }
 }
 
 async function fillCode(desk: Desk): Promise<HandOff | null> {
@@ -122,10 +165,13 @@ async function fillCode(desk: Desk): Promise<HandOff | null> {
     const asks_for = await page.asksFor();
     let from = await link.ask('code_source', { session_id, origin, asks_for, asked_at, tries });
     while (from.from === 'wait') {
-      const waits = Math.max(1_000, Date.parse(from.again_at) - clock.now().getTime());
-      await clock.wait(waits, desk.signal());
-      desk.gate();
-      from = await link.ask('code_source', { session_id, origin, asks_for, asked_at, tries });
+      const { again_at } = from;
+      from = await desk.waiting(async () => {
+        const waits = Math.max(1_000, Date.parse(again_at) - clock.now().getTime());
+        await clock.wait(waits, desk.signal());
+        desk.gate();
+        return link.ask('code_source', { session_id, origin, asks_for, asked_at, tries });
+      });
     }
     if (from.from === 'nobody') return refused(from.reason);
     const source = from.from === 'authenticator' ? 'authenticator' : 'mailbox_rule';
@@ -197,17 +243,14 @@ async function codeField({ page }: Desk): Promise<FieldOnPage | null> {
  * person.
  */
 export async function passWalls(desk: Desk): Promise<HandOff | null> {
-  let hasTyped = false;
+  const hasTyped = { name: false, password: false };
   for (;;) {
     desk.gate();
     const wall = await desk.page.wall();
     if (wall === null || wall === 'consent') return null;
     if (wall === 'sign_in') {
-      // A password that was refused once is not tried again: some sites lock the account.
-      if (hasTyped) return handOffOfWall(desk, wall);
-      const stop = await fillPassword(desk);
+      const stop = await fillSignIn(desk, hasTyped);
       if (stop !== null) return stop;
-      hasTyped = true;
     } else if (wall === 'code') {
       const stop = await fillCode(desk);
       if (stop !== null) return stop;

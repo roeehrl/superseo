@@ -11,15 +11,16 @@ import {
 import { RefusedError, refuse, type Wire } from '@superseo/api-contract/ops';
 import type { standingApprovalSchema } from '@superseo/api-contract/ops/main/standing';
 import type { Trx } from '@superseo/db';
-import { type RawBuilder, sql } from 'kysely';
 import type { z } from 'zod';
 import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
-import { type Desk, describeStanding, pauseOn, type StandingRow, shownHash } from '../release/index.ts';
+import { type Desk, describeStanding, type StandingRow, shownHash } from '../release/index.ts';
 import type { Load } from '../release/payload.ts';
 import { releasedUnder, zoneOf } from '../release/slots.ts';
 import { addDays, localTime, weekdayOf, weekOf } from '../release/zone.ts';
+import { isTold } from './approvals.ts';
 import { callerMayApprove } from './approvers.ts';
+import { checkPossible, heldBy } from './held-by.ts';
 import { leftUntil } from './left-until.ts';
 import { namesOf } from './names.ts';
 import { onlyTextKind, shownScope } from './scope-words.ts';
@@ -77,13 +78,7 @@ export function usedOf(released: Awaited<ReturnType<typeof releasedUnder>>, now:
   return { today: on(today), this_week: week.reduce((sum, count) => sum + count, 0) };
 }
 
-/**
- * Of the requests that a standing approval covered, those that waited for a person. While a second reader is still
- * asked, nothing is held for a person yet.
- */
-export const wasHeld: RawBuilder<boolean> = sql<boolean>`(approvals.second_reader is distinct from 'not_run'
-  or approvals.second_reader_reason is not null)`;
-
+/** Of the requests that a standing approval covered, those that waited for a person. */
 async function heldCounts(ctx: ReadContext, ids: readonly string[]): Promise<ReadonlyMap<string, number>> {
   if (ids.length === 0) return new Map();
   const rows = await ctx.trx
@@ -91,7 +86,7 @@ async function heldCounts(ctx: ReadContext, ids: readonly string[]): Promise<Rea
     .select(({ fn }) => ['held_under_id', fn.countAll<string>().as('count')])
     .where('org_id', '=', ctx.orgId)
     .where('held_under_id', 'in', [...ids])
-    .where(wasHeld)
+    .where(isTold)
     .groupBy('held_under_id')
     .execute();
   return new Map(rows.map((row) => [row.held_under_id ?? '', Number(row.count)]));
@@ -101,6 +96,7 @@ async function heldCounts(ctx: ReadContext, ids: readonly string[]): Promise<Rea
 async function noLongerPossible(ctx: ReadContext, row: StandingRow): Promise<string | null> {
   if (row.state === 'ended' || row.state === 'declined') return null;
   try {
+    await checkPossible(ctx, row);
     await describeStanding(readingDesk(ctx), row);
     return null;
   } catch (error) {
@@ -221,7 +217,7 @@ export async function showStandings(
       went_out: { count: gone.length, last_at: gone.length === 0 ? null : new Date(Math.max(...gone)) },
       leaves_later: released.length - gone.length,
       held: held.get(row.id) ?? 0,
-      stopped_by: isActive ? await pauseOn(ctx.trx, ctx.orgId, ctx.hard, row) : null,
+      stopped_by: isActive ? await heldBy(ctx, row) : null,
       no_longer_possible: await noLongerPossible(ctx, row),
       left_until: left.get(row.id) ?? null,
       may_approve: ['proposed', 'active', 'paused'].includes(row.state) ? await mayApprove(row) : null,

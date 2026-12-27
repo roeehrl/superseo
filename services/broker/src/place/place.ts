@@ -51,6 +51,9 @@ export type OwnHandlers = Pick<
   | 'revoked'
 >;
 
+/** What the broker knows of itself, and no place has to say. */
+export type Measured = 'health' | 'sessions_most' | 'is_draining';
+
 export interface Place {
   readonly dialer: Dialer;
   /** The Ed25519 pair that it proves itself with, and the public half that secrets are sealed to. */
@@ -63,7 +66,7 @@ export interface Place {
   /** The one-time code of a machine that is not enrolled yet. */
   readonly enroll_code?: string;
   /** Read at each dial-in. The broker adds what it measures. */
-  about(): Omit<MachineAbout, 'health'>;
+  about(): Omit<MachineAbout, Measured>;
   /** More values for the health of the machine, at most ten. */
   health?(): MachineAbout['health'];
   /** What lies here and the platform may have removed meanwhile. */

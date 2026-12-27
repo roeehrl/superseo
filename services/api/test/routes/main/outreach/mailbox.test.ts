@@ -6,25 +6,13 @@ import { buildProduct } from '@superseo/testing/builders/product';
 import type { Insertable } from 'kysely';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import type { StoredChecks, StoredPause } from '../../../../src/domain/outreach/shapes.ts';
-import {
-  complete,
-  dayMs,
-  mailbox,
-  mailVenue,
-  missing,
-  org_id,
-  person,
-  sequence,
-  started,
-  withOptOutHost,
-} from './world.ts';
+import { complete, dayMs, mailbox, mailVenue, missing, org_id, person, sequence, started } from './world.ts';
 
 let app: TestApp;
 let pad: string;
 let other: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   await mailVenue(app);

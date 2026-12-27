@@ -10,6 +10,8 @@
  *   findLink, showLinks                           a tagged link
  *   accountWaits, holdTasks, releaseTasks         the tasks of an account that nobody may go on from
  */
+
+export { heldOverPace } from '../tasks_drafts/hold-reasons.ts';
 export {
   findAccount,
   mustBeKept,
@@ -32,7 +34,7 @@ export { exportPlacements } from './export.ts';
 export { showStats } from './link-stats.ts';
 export { findLink, type LinkView, listLinks, selectLinks, showLink, showLinks } from './links.ts';
 export { mintLink } from './mint.ts';
-export { heldOverPace, overPace } from './over-pace.ts';
+export { overPace } from './over-pace.ts';
 export { type AccountRow, pacesOf } from './pace.ts';
 export {
   filterPlacements,

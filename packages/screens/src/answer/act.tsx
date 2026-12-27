@@ -50,7 +50,13 @@ function ConfirmDialog({
       footer={
         <>
           <Button label={words('answer.cancel')} onPress={act.close} />
-          <Button label={label} kind="danger" anchor="confirm-yes" onPress={() => void act.confirm()} />
+          <Button
+            label={label}
+            kind="danger"
+            anchor="confirm-yes"
+            call={{ operation: act.operation, input: act.asked() ?? {} }}
+            onPress={() => void act.confirm()}
+          />
         </>
       }
     >
@@ -151,10 +157,20 @@ export interface ActAnswerProps {
   readonly standing?: ((id: string) => string | undefined) | undefined;
 }
 
-export function ActAnswer({ act, label, done, undo, standing }: ActAnswerProps): ReactNode {
+export function ActAnswer({
+  act,
+  label,
+  done,
+  undo,
+  standing,
+  about,
+}: ActAnswerProps & {
+  /** One row of the act. Without it, what the act did last. */
+  readonly about?: object | undefined;
+}): ReactNode {
   const engine = useEngine();
   const { words } = engine;
-  const now = act.now as ActState<unknown>;
+  const now = (about === undefined ? act.now : act.stateOf(about)) as ActState<unknown>;
   switch (now.state) {
     case 'idle':
     case 'busy':
@@ -187,7 +203,9 @@ export function ActAnswer({ act, label, done, undo, standing }: ActAnswerProps):
     case 'refused':
       return <RefusalNote refusal={now.refusal} />;
     case 'failed':
-      return <FaultNote fault={now.fault} about={words('fault.about')} onRetry={() => void act.retry()} />;
+      return (
+        <FaultNote fault={now.fault} about={words('fault.about')} onRetry={() => void act.retry(about)} />
+      );
     case 'no_lock':
       return <Note state="foul" title={words('phone.no_lock')} told anchor="no-lock" />;
   }
@@ -229,6 +247,8 @@ export function ActButton<Input>({
   const why = act.whyNot ?? reason;
   const isMine = form !== undefined || act.isAbout(input);
   const { now } = act;
+  // The act went on to another row, and this one never got its answer. Its retry is here, wherever the last is told.
+  const isLeft = form === undefined && !isMine && act.stateOf(input).state === 'failed';
   // The form says it at the field.
   const isAtField = form !== undefined && now.state === 'refused' && now.refusal.field !== undefined;
   return (
@@ -244,6 +264,7 @@ export function ActButton<Input>({
       {form === undefined || form.stray.length === 0 ? null : (
         <Note state="foul" title={form.stray.join('. ')} told anchor="form-error" />
       )}
+      {isLeft ? <ActAnswer act={act} about={input as object} label={button.label} /> : null}
       {elsewhere || !isMine || (isAtField && now.refusal.reason === 'invalid') ? null : (
         <ActAnswer act={act} label={button.label} done={done} undo={undo} standing={standing} />
       )}

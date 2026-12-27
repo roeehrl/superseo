@@ -1,28 +1,20 @@
-/** A place as it holds for one organization: the rulebook's entry, made stricter by the organization's own. */
-import { postPacing, type TextTier, textTier } from '@superseo/api-contract/manifest/guardrails';
-import type { Trx } from '@superseo/db';
-import { z } from 'zod';
-
-const count = z.int().positive();
-
 /**
- * What this module reads of `venues.pacing` and of `org_venue_overrides.pacing`. A number that is not there
- * is the default of `postPacing`. For the organization's own, the stricter of the two holds.
+ * A place as it holds for one organization: the rulebook's entry, with what the organization set for it and for
+ * the whole site that it is on. What stands before what is the rule of `domain/venues/override.ts`.
  */
-const pacingSchema = z.object({
-  account_per_day: count.optional().catch(undefined),
-  account_per_week: count.optional().catch(undefined),
-  minutes_between: count.optional().catch(undefined),
-  community: z.object({ posts: count, days: count }).optional().catch(undefined),
-});
+import { postPacing, type TextTier } from '@superseo/api-contract/manifest/guardrails';
+import type { Trx } from '@superseo/db';
+import type { CommunityCap } from '@superseo/guardrails/limits';
+import { type Entry, writtenPacingOf } from '../venues/entry.ts';
+import { type Held, placesOf, switchCovers } from '../venues/override.ts';
 
 export interface Pacing {
   readonly account_per_day: number;
   readonly account_per_week: number;
-  readonly minutes_between: number;
-  /** Null for a whole network, which has no community limit. */
-  readonly community: { readonly posts: number; readonly days: number } | null;
-  /** Whether the entry itself states a number, and not only the default. */
+  readonly minutes_after_last_post: number;
+  /** Null for a whole network that writes none. */
+  readonly community: CommunityCap | null;
+  /** Whether the entry or the organization states a number for posts, and it is not only the default. */
   readonly is_stated: boolean;
 }
 
@@ -32,84 +24,69 @@ export interface Place {
   readonly community: string | null;
   readonly name: string;
   readonly directory_kind: string | null;
+  readonly verify_state: string;
   readonly text_tier: TextTier;
   readonly post_route: string;
   readonly reply_route: string;
   readonly pacing: Pacing;
   readonly paused: boolean;
-  /** The accounts for which "Let the platform post here as me" is on. */
+  /** The accounts for which "Let the platform post here as me" is on. `postsAs` says what it covers. */
   readonly posts_as: ReadonlySet<string>;
 }
 
-const smaller = (a: number | undefined, b: number | undefined, otherwise: number): number => {
-  const given = [a, b].filter((value) => value !== undefined);
-  return given.length === 0 ? otherwise : Math.min(...given);
-};
+/** Whether the platform posts there as this account. On X that is for replies alone (13 section 5.13). */
+export const postsAs = (
+  place: Pick<Place, 'network' | 'posts_as'> | null | undefined,
+  accountId: string | null,
+  what: 'post' | 'reply',
+): boolean =>
+  place != null && accountId !== null && place.posts_as.has(accountId) && switchCovers(place, what);
 
-type Community = { posts: number; days: number };
-const rarer = (a: Community, b: Community): Community => (a.posts / a.days <= b.posts / b.days ? a : b);
-
-export function pacingOf(rulebook: unknown, own: unknown, isCommunity: boolean): Pacing {
-  const book = pacingSchema.catch({}).parse(rulebook ?? {});
-  const mine = pacingSchema.catch({}).parse(own ?? {});
-  const stated = [book.community, mine.community].filter((value) => value !== undefined);
-  const [first, second] = stated;
-  const community =
-    first === undefined
-      ? isCommunity
-        ? postPacing.community_default
-        : null
-      : second === undefined
-        ? first
-        : rarer(first, second);
+export function placeFrom(held: Held): Place {
+  const { entry, limits } = held;
+  const {
+    account_per_day,
+    account_per_week,
+    minutes_after_last_post,
+    community: stated,
+  } = { ...writtenPacingOf(entry.pacing), ...held.own_pacing };
   return {
-    account_per_day: smaller(
-      book.account_per_day,
-      mine.account_per_day,
-      postPacing.account_promotional_per_day,
-    ),
-    account_per_week: smaller(
-      book.account_per_week,
-      mine.account_per_week,
-      postPacing.account_promotional_per_week,
-    ),
-    minutes_between: Math.max(
-      book.minutes_between ?? postPacing.minutes_after_last_post,
-      mine.minutes_between ?? 0,
-    ),
-    community,
-    is_stated: Object.values({ ...book, ...mine }).some((value) => value !== undefined),
+    id: entry.id,
+    network: entry.network,
+    community: entry.community,
+    name: entry.name,
+    directory_kind: entry.directory_kind,
+    verify_state: entry.verify_state,
+    text_tier: held.text_tier,
+    post_route: held.routes.post_route,
+    reply_route: held.routes.reply_route,
+    pacing: {
+      // A place where no posts are paced, such as a store, has no numbers of its own for them.
+      account_per_day: limits.account_per_day ?? postPacing.account_promotional_per_day,
+      account_per_week: limits.account_per_week ?? postPacing.account_promotional_per_week,
+      minutes_after_last_post: limits.minutes_after_last_post ?? postPacing.minutes_after_last_post,
+      community: limits.community,
+      is_stated: [account_per_day, account_per_week, minutes_after_last_post, stated].some(
+        (value) => value !== undefined,
+      ),
+    },
+    paused: held.is_paused,
+    posts_as: held.posts_as,
   };
 }
 
-export function tierOf(entry: { text_tier: string; verify_state: string }, own: string | null): TextTier {
-  const written = textTier(entry.text_tier as TextTier);
-  const held = entry.verify_state === 'unverified' ? textTier(written.unverified_as) : written;
-  if (own === null) return held.key as TextTier;
-  const set = textTier(own as TextTier);
-  return (set.strictness > held.strictness ? set : held).key as TextTier;
+/** The places of these ids as they hold for the organization, by their id. One that is not there is left out. */
+export async function readPlaces(
+  trx: Trx,
+  orgId: string,
+  venueIds: readonly (string | null | undefined)[],
+): Promise<ReadonlyMap<string, Place>> {
+  const ids = [...new Set(venueIds.filter((id) => id != null))];
+  if (ids.length === 0) return new Map();
+  const entries: Entry[] = await trx.selectFrom('venues').selectAll().where('id', 'in', ids).execute();
+  const held = await placesOf({ trx, orgId }, entries);
+  return new Map(held.map((one) => [one.entry.id, placeFrom(one)]));
 }
 
-export async function readPlace(trx: Trx, orgId: string, venueId: string): Promise<Place | null> {
-  const venue = await trx.selectFrom('venues').selectAll().where('id', '=', venueId).executeTakeFirst();
-  if (venue === undefined) return null;
-  const own = await trx
-    .selectFrom('org_venue_overrides')
-    .select(['text_tier', 'pacing', 'paused_at', 'post_route', 'reply_route', 'autopost'])
-    .where('org_id', '=', orgId)
-    .where('venue_id', '=', venueId)
-    .executeTakeFirst();
-  return {
-    id: venue.id,
-    network: venue.network,
-    community: venue.community,
-    name: venue.name,
-    directory_kind: venue.directory_kind,
-    text_tier: tierOf(venue, own?.text_tier ?? null),
-    post_route: own?.post_route ?? venue.post_route,
-    reply_route: own?.reply_route ?? venue.reply_route,
-    pacing: pacingOf(venue.pacing, own?.pacing, venue.community !== null),
-    paused: own !== undefined && own.paused_at !== null,
-    posts_as: new Set(Object.keys((own?.autopost ?? {}) as Record<string, unknown>)),
-  };
-}
+export const readPlace = async (trx: Trx, orgId: string, venueId: string): Promise<Place | null> =>
+  (await readPlaces(trx, orgId, [venueId])).get(venueId) ?? null;

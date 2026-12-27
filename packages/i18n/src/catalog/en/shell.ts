@@ -158,6 +158,7 @@ export const shell = {
   /** A stop of the platform's configuration has no beginning. */
   'shell.pause.platform_always': 'The platform holds this: {what}',
   'shell.pause.open': 'Open Control',
+  'shell.pause.open_status': 'Open Status',
 
   // The bell
   'shell.bell.none': 'Notifications',
@@ -199,6 +200,7 @@ export const shell = {
   'shell.person.session_here': 'This one',
   'shell.person.session_end': 'Sign it out',
   'shell.person.sign_out': 'Sign out',
+  'shell.person.still_in': 'You may still be signed in here.',
   'shell.person.signed_out': 'You are signed out.',
 
   // The session ended while the page was open
@@ -284,6 +286,14 @@ export const shell = {
   'never_reason.page': 'It is the page’s own half of showing the work.',
 
   // The command box
+  // Working a list in order (18a section 4)
+  'walk.next': 'Next',
+  'walk.left': { one: '{count} left', other: '{count} left' },
+  'walk.left_more': 'More than {count} left',
+  'walk.end': 'This was the last one.',
+  'walk.back_queue': 'Back to Today',
+  'walk.back_approvals': 'Back to Approvals',
+
   'palette.title': 'Search, or run any operation',
   'palette.placeholder': 'Type a name, a place or an operation',
   'palette.found': { one: '{count} result in {place}', other: '{count} results in {place}' },
@@ -397,6 +407,8 @@ export const shell = {
   'call.record_note': 'One cell differs, and it is never hidden.',
   'call.record_read': 'A read by an agent is logged. A read by you is not.',
   'call.none': 'No operation. This changes only what you look at',
+  'call.unnamed':
+    'This control names no operation. What it changes stands only on this page, or it was not said what it calls.',
   'call.none_address': 'The address it opens',
   'call.none_show': 'The call that opens the same view',
   'call.one_route': 'Three callers, one route',

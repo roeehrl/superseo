@@ -22,6 +22,7 @@ import {
   buildProduct,
   buildProductProfile,
 } from '@superseo/testing/builders/product';
+import { buildSitePage } from '@superseo/testing/builders/search_answers';
 import { buildAsset, buildStoreReview } from '@superseo/testing/builders/stores_oss';
 import {
   buildAccount,
@@ -851,6 +852,12 @@ describe('draft.save, the first version', () => {
     const change_set = [{ path: 'docs/export.md', before: null, after: '# Export', url: '/docs/export' }];
     const saved = await supervisor().ok('draft.save', { task_id: task.id, title: 'Add a page', change_set });
     expect(saved).toMatchObject({ venue_id, route: 'pull_request', versions: [{ change_set, body: null }] });
+    await buildSitePage(app.build, { org_id, product_id: pad, repo_path: 'docs/kept.md', left_alone: true });
+    const kept = [{ path: 'docs/kept.md', before: 'a', after: 'b' }];
+    expect(await supervisor().refused('draft.save', { draft_id: saved.id, change_set: kept })).toMatchObject({
+      reason: 'state',
+      next: { operation: 'source.page_update' },
+    });
   });
 });
 

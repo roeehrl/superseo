@@ -6,6 +6,7 @@ import { sql } from 'kysely';
 import type { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
+import { appliesTo, traitsOf } from '../knowledge/search.ts';
 import { zoneOf } from '../release/slots.ts';
 import { addDays, localTime, momentOf, weekOf } from '../release/zone.ts';
 import { storedGates, unmetOf } from './gates.ts';
@@ -159,26 +160,19 @@ function readingsBetween(ctx: ReadContext, productId: string | null, from: strin
   return query.orderBy('due_on').orderBy('product_id').orderBy('block_start').execute();
 }
 
-/** Those for the types of the products that are looked at, and those for every type. Chapter 16 section 5.4. */
+/** Those that fit a product that is looked at, by its type and its traits. Chapter 16 section 5.4. */
 async function datedChanges(ctx: ReadContext, productId: string | null, from: string, to: string) {
-  const products = await ctx.trx
-    .selectFrom('products')
-    .select('type')
-    .distinct()
-    .where('org_id', '=', ctx.orgId)
-    .where('state', '!=', 'archived')
-    .where('type', 'is not', null)
-    .where((eb) => (productId === null ? eb.val(true) : eb('id', '=', productId)))
-    .execute();
-  const types = products.flatMap(({ type }) => (type === null ? [] : [type]));
+  // A product that was not read yet has no type, and is no reason to show what may not concern it.
+  const read = sql`from products p where p.org_id = ${ctx.orgId}::uuid and p.state <> 'archived'
+    and p.type is not null and (${productId}::uuid is null or p.id = ${productId}::uuid)`;
   return ctx.trx
-    .selectFrom('knowledge_items as item')
+    .selectFrom('knowledge_items as k')
     .select((eb) => [
-      'item.id',
-      'item.surface',
-      'item.title',
-      'item.summary',
-      'item.effective_on',
+      'k.id',
+      'k.surface',
+      'k.title',
+      'k.summary',
+      'k.effective_on',
       eb
         .exists(
           eb
@@ -188,19 +182,20 @@ async function datedChanges(ctx: ReadContext, productId: string | null, from: st
             .where((where) =>
               productId === null ? where.val(true) : where('plan_items.product_id', '=', productId),
             )
-            .where(sql<boolean>`item.id = any (plan_items.knowledge_item_ids)`),
+            .where(sql<boolean>`k.id = any (plan_items.knowledge_item_ids)`),
         )
         .$castTo<boolean>()
         .as('in_plans'),
     ])
-    .where('item.kind', '=', 'dated_change')
-    .where('item.state', 'in', ['live', 'due'])
-    .where('item.effective_on', '>=', from)
-    .where('item.effective_on', '<=', to)
+    .where('k.kind', '=', 'dated_change')
+    .where('k.state', 'in', ['live', 'due'])
+    .where('k.effective_on', '>=', from)
+    .where('k.effective_on', '<=', to)
     .where(
-      sql<boolean>`(item.product_types = '{}' or item.product_types && ${types}::text[] or item.also_for && ${types}::text[])`,
+      sql<boolean>`(exists (select ${read} and ${appliesTo(sql`p.type`, traitsOf)})
+        or (k.product_types = '{}' and k.needs = '{}' and not exists (select ${read})))`,
     )
-    .orderBy('item.effective_on')
-    .orderBy('item.title')
+    .orderBy('k.effective_on')
+    .orderBy('k.title')
     .execute();
 }

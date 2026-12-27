@@ -9,6 +9,7 @@ import {
   describeStanding,
   deskOf,
   endStanding,
+  markRuleRead,
   pauseStanding,
   renewStanding,
   resumeStanding,
@@ -16,6 +17,8 @@ import {
   tightenStanding,
 } from '../release/index.ts';
 import { budgetSpent } from '../release/standing-stop.ts';
+import { changesSince } from '../venues/entry.ts';
+import { checkPossible } from './held-by.ts';
 import { capsGiven } from './preview.ts';
 import { checkCaps, checkEnd, checkSource, dayOf, nameOf } from './standing-change.ts';
 import { capsOf, findStanding, readingDesk, type ShownStanding, showStanding } from './standings.ts';
@@ -74,11 +77,40 @@ export async function tighten(
   input: MainInput<'standing.tighten'>,
 ): Promise<ShownStanding> {
   const before = await findStanding(ctx, input.standing_approval_id);
+  const held = capsOf(before.caps);
+  for (const key of ['per_day', 'per_week'] as const) {
+    // A null asks for no cap at all, which is looser than any.
+    if (input.caps?.[key] === null && held[key] !== null) {
+      throw refuse.invalid(
+        `caps.${key}`,
+        'It can only become stricter, so a cap that holds is never taken out.',
+      );
+    }
+  }
   const caps = capsGiven(input.caps ?? {});
   const { budget_cents, ends_at, hold_minutes } = input;
   const asksForCaps = Object.keys(caps).length > 0;
   if (!asksForCaps && budget_cents === undefined && ends_at === undefined && hold_minutes === undefined) {
     throw refuse.invalid('caps', 'Give a lower cap, a lower budget, an earlier end or a longer hold.');
+  }
+  const terms = (one: StandingRow) => ({
+    caps: capsOf(one.caps),
+    budget_cents: Number(one.budget_cents),
+    ends_at: one.ends_at.toISOString(),
+    hold_minutes: one.hold_minutes,
+  });
+  const now = terms(before);
+  // Every value is the one that holds: nobody made it stricter, and the record does not say so.
+  const isSame =
+    (before.state === 'proposed' || before.state === 'active' || before.state === 'paused') &&
+    (caps.per_day ?? now.caps.per_day) === now.caps.per_day &&
+    (caps.per_week ?? now.caps.per_week) === now.caps.per_week &&
+    (budget_cents ?? now.budget_cents) === now.budget_cents &&
+    (ends_at === undefined || new Date(ends_at).getTime() === before.ends_at.getTime()) &&
+    (hold_minutes ?? now.hold_minutes) === now.hold_minutes;
+  if (isSame) {
+    ctx.unchanged();
+    return showStanding(ctx, before);
   }
   const row = await tightenStanding(deskOf(ctx), {
     id: before.id,
@@ -87,13 +119,7 @@ export async function tighten(
     ...(ends_at === undefined ? {} : { ends_at: new Date(ends_at) }),
     ...(hold_minutes === undefined ? {} : { hold_minutes }),
   });
-  const terms = (one: StandingRow) => ({
-    caps: capsOf(one.caps),
-    budget_cents: Number(one.budget_cents),
-    ends_at: one.ends_at.toISOString(),
-    hold_minutes: one.hold_minutes,
-  });
-  return done(ctx, row, { before: terms(before), after: terms(row) }, input.reason);
+  return done(ctx, row, { before: now, after: terms(row) }, input.reason);
 }
 
 export async function pause(ctx: WriteContext, input: MainInput<'standing.pause'>): Promise<ShownStanding> {
@@ -110,11 +136,49 @@ export async function end(ctx: WriteContext, input: MainInput<'standing.end'>): 
 
 const reasonOf = (reason: string | undefined) => (reason === undefined ? {} : { reason });
 
+/** The place whose rule was tightened. An entry of a whole network is also the rule of its communities. */
+const changedPlace = (row: StandingRow): string | null =>
+  row.trip_record_kind === 'venue' ? row.trip_record_id : row.venue_id;
+
+const said = (value: unknown): string =>
+  value === null || value === undefined
+    ? 'nothing'
+    : typeof value === 'string'
+      ? `"${value}"`
+      : JSON.stringify(value);
+
+/** The change that stopped it, field by field, so that who resumes it has read it. */
+async function whatChanged(ctx: ReadContext, row: StandingRow): Promise<string> {
+  const venueId = changedPlace(row);
+  const place =
+    venueId === null
+      ? undefined
+      : await ctx.trx
+          .selectFrom('venues')
+          .select(['id', 'name'])
+          .where('id', '=', venueId)
+          .executeTakeFirst();
+  if (place === undefined) return 'The place is no longer in the rulebook.';
+  const changes = await changesSince(ctx, [place.id], row.given_at ?? row.created_at);
+  const stricter = (changes.get(place.id) ?? []).filter(({ what }) => what === 'tightened');
+  const fields = stricter.flatMap(({ fields: changed }) =>
+    changed.map(
+      ({ field, before, after }) => `${field.replaceAll('_', ' ')} from ${said(before)} to ${said(after)}`,
+    ),
+  );
+  return fields.length === 0
+    ? `Read the entry of ${place.name} (${place.id}) as it is now.`
+    : `The entry of ${place.name} (${place.id}) changed: ${fields.join('; ')}.`;
+}
+
 /** Why it stopped, what caused it, and what a person did about it since. */
 async function whyStopped(ctx: ReadContext, row: StandingRow): Promise<string> {
   const on = row.paused_at === null ? '' : ` on ${await dayOf(ctx, row.paused_at)}`;
   if (row.trip === null) return `It was paused${on}: ${row.pause_reason ?? 'by hand'}.`;
   const { what } = standingTripRule(row.trip as StandingTripKey);
+  if (row.trip === 'rule_changed' && row.rule_read_at === null) {
+    return `It paused itself${on}: ${what}. ${await whatChanged(ctx, row)} By resuming it you say that you have read this.`;
+  }
   const cause =
     row.trip_record_kind === null ? '' : ` The cause: ${row.trip_record_kind} ${row.trip_record_id}.`;
   const since =
@@ -138,9 +202,7 @@ export async function wouldResume(ctx: ReadContext, input: MainInput<'standing.r
       screen: 'StandingApprovalDetail',
     });
   }
-  if (row.trip === 'rule_changed' && row.rule_read_at === null) {
-    throw refuse.state('paused', 'The rule of its place changed. Read the change first.', 'venue.get');
-  }
+  await checkPossible(ctx, row);
   await checkSource(ctx, row);
   const { sentence, cap_ceiling } = await describeStanding(desk, row);
   checkCaps(row, cap_ceiling);
@@ -152,6 +214,13 @@ export async function wouldResume(ctx: ReadContext, input: MainInput<'standing.r
 
 export async function resume(ctx: WriteContext, input: MainInput<'standing.resume'>): Promise<ShownStanding> {
   const before = await findStanding(ctx, input.standing_approval_id);
+  // The second step refuses what the first one does, in the same words.
+  await wouldResume(ctx, input);
+  const venueId = changedPlace(before);
+  if (before.trip === 'rule_changed' && before.rule_read_at === null && venueId !== null) {
+    // The first step showed the changed rule, so the yes of this person says that it was read.
+    await markRuleRead(deskOf(ctx), venueId);
+  }
   const row = await resumeStanding(deskOf(ctx), before.id);
   return done(ctx, row, { trip: before.trip, paused_at: before.paused_at?.toISOString() ?? null });
 }

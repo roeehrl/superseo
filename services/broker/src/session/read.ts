@@ -3,11 +3,12 @@
  * it stands, whatever the platform has checked before. A read presses nothing that sends anything, but in the
  * search fields that the rule of the place names.
  */
-import { type ArgsOf, type BrokerAsks, FaultError } from '@superseo/browser-protocol';
+import { type ArgsOf, type BrokerAsks, FaultError, isClosedAddress } from '@superseo/browser-protocol';
 import { type Answer, mayRead } from '@superseo/guardrails/browser';
 import { OutOfReachError } from '../page/hands.ts';
 import {
   chooseOption,
+  controlsOfPage,
   focusOn,
   opensMore,
   scrollPage,
@@ -18,7 +19,7 @@ import {
 import { BlockedError, type FieldOnPage, NotOpenedError } from '../page/page.ts';
 import type { NodeRef } from '../page/world.ts';
 import type { Desk } from './desk.ts';
-import { findFields } from './fields.ts';
+import { findFields, isSame } from './fields.ts';
 
 type Read = ArgsOf<BrokerAsks, 'read'>;
 export type Step = Read['step'];
@@ -62,15 +63,23 @@ export async function takeStep(desk: Desk, { step, rules }: Read): Promise<Stepp
     return field;
   }
 
+  /** A list of the place's own: addresses that change something when they are only opened. */
+  const mustBeOpen = (address: string): void => {
+    if (!isClosedAddress(address, rules.closed_addresses)) return;
+    throw new BlockedError('The rule of this place names this address as one that a read does not open');
+  };
+
   switch (step.kind) {
     case 'look':
       return { element: null };
     case 'open':
       must(mayRead(step, rules, rules));
+      mustBeOpen(step.address);
       await page.open(step.address);
       return { element: null };
     case 'follow_link': {
       must(mayRead(step, rules, rules));
+      mustBeOpen(step.address);
       const ref = elementOf(step.element);
       const link = await world.withNodes([ref], (kit, element) => {
         const one = element.closest('a');
@@ -146,6 +155,29 @@ export async function takeStep(desk: Desk, { step, rules }: Read): Promise<Stepp
       return { element: field.facts.label ?? field.facts.name };
     }
   }
+}
+
+/**
+ * Answers a question about cookies or privacy with the one control that the rule of the place names, and presses
+ * nothing else there. False: the rule names none that stands on the page, or its name stands there twice.
+ */
+export async function passConsent(desk: Desk, names: readonly string[]): Promise<boolean> {
+  const { page, hands, tabs } = desk;
+  if (names.length === 0) return false;
+  const all: { ref: NodeRef; label: string }[] = [];
+  for (const { url, ...frame } of await page.frames()) {
+    if (/^https?:/.test(url) && !page.may(url, 'frame').ok) continue;
+    for (const { ref, facts } of await page.world.find(frame, controlsOfPage)) {
+      if (!facts.is_closed) all.push({ ref, label: facts.label });
+    }
+  }
+  const fitting = names.map((name) => all.filter(({ label }) => isSame(label, name)));
+  const [control, ...more] = fitting.find((found) => found.length > 0) ?? [];
+  if (control === undefined || more.length > 0) return false;
+  await hands.click(control.ref);
+  await tabs.settle(15_000, desk.signal());
+  desk.line({ what: 'press', by: 'broker', address: page.url, element: control.label });
+  return true;
 }
 
 /** What went wrong, as the platform and the log are told. Text of the page is in none of it. */

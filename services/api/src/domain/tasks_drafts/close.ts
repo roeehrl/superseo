@@ -4,13 +4,14 @@ import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/task';
 import { type JsonObject, json } from '@superseo/db';
 import type { WriteContext } from '../../context.ts';
-import { actOf, follow } from '../release/desk.ts';
+import { actOf } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { zoneOf } from '../release/slots.ts';
 import { localTime } from '../release/zone.ts';
 import { moveFollowers, readAgain, settleGates } from './change.ts';
 import { assertBefore, assertCampaign, assertFree, assertItem } from './create.ts';
 import { storedGates, unmetOf } from './gates.ts';
+import { holdFollowers, releaseFollowers } from './let-go.ts';
 import { startExperiment } from './start-experiment.ts';
 import { gateDeskOf, movableStates, type TaskRow, type TaskView } from './tasks.ts';
 
@@ -40,34 +41,6 @@ const closedBy = (ctx: WriteContext) => ({
   completed_via_login_id: ctx.who.login_id,
 });
 
-const launchNotMade = 'the launch post was not made';
-
-/**
- * The later posts that speak of a launch do not go out behind one that was not made. Nothing else waits for
- * it. Chapter 21 section 4.
- */
-async function holdFollowers(ctx: WriteContext, task: TaskRow): Promise<number> {
-  if (task.kind !== 'communities.launch_post') return 0;
-  const followers = await ctx.trx
-    .selectFrom('tasks')
-    .select('id')
-    .where('org_id', '=', ctx.orgId)
-    .where('after_task_id', '=', task.id)
-    .where('state', 'in', ['scheduled', 'preparing'])
-    .orderBy('due_date')
-    .orderBy('id')
-    .execute();
-  for (const { id } of followers) {
-    await follow(actOf(ctx.port), 'tasks', id, {
-      from: ['scheduled', 'preparing'],
-      to: 'held',
-      set: { held_reason: launchNotMade },
-      event: 'task.held',
-    });
-  }
-  return followers.length;
-}
-
 export async function skipTask(ctx: WriteContext, task: TaskRow, reason: string): Promise<void> {
   assertWaits(task, 'can be skipped');
   recorded(ctx, task);
@@ -76,7 +49,7 @@ export async function skipTask(ctx: WriteContext, task: TaskRow, reason: string)
     { task_id: task.id },
     { reason: `Its task was skipped: ${reason}` },
   );
-  const held = await holdFollowers(ctx, task);
+  const held = await holdFollowers(actOf(ctx.port), [task.id]);
   await ctx.transition({
     table: 'tasks',
     id: task.id,
@@ -97,7 +70,7 @@ export async function cancelTask(ctx: WriteContext, task: TaskRow, reason: strin
     { task_id: task.id },
     { reason: `Its task was cancelled: ${reason}` },
   );
-  const held = await holdFollowers(ctx, task);
+  const held = await holdFollowers(actOf(ctx.port), [task.id]);
   await ctx.transition({
     table: 'tasks',
     id: task.id,
@@ -217,6 +190,7 @@ export async function completeTask(ctx: WriteContext, task: TaskView, input: Com
     to: 'done',
     set: proof === null ? {} : { proof: json(proof as unknown as JsonObject) },
   });
+  await releaseFollowers(actOf(ctx.port), [task.id]);
   ctx.audit({ details: { proof: proof === null ? null : Object.keys(proof)[0] } });
 }
 

@@ -28,4 +28,3 @@ export {
 } from './take-default.ts';
 export { createMachines } from './transition.ts';
 export { canUndo, type Undone, undoDecision } from './undo-decision.ts';
-export { withdrawLesson } from './withdraw-lesson.ts';

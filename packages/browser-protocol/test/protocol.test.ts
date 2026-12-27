@@ -10,14 +10,17 @@ import {
   createPeer,
   FaultError,
   type Handlers,
+  isClosedAddress,
   LinkLostError,
   type LinkState,
   NoAnswerError,
   newIdentityKey,
   newSealingKey,
   openBox,
+  packSignIn,
   protocolVersion,
   readDialIn,
+  readSignIn,
   runnerMessageSchema,
   type SocketEvents,
   sealBox,
@@ -106,11 +109,13 @@ test('no message carries a profile, runs a command, reads a file or opens a shel
   // The whole list, so that a new message is a decision and not an accident (24 section 11).
   expect(Object.keys(brokerAsks)).toEqual([
     'beat',
+    'session_room',
     'session_open',
     'read',
     'act',
     'frame',
     'session_hands',
+    'sign_in_look',
     'session_close',
     'live_start',
     'live_stop',
@@ -278,6 +283,8 @@ describe('dialling in', () => {
         installed_at: null,
         last_update: null,
         health: {},
+        sessions_most: 2,
+        is_draining: false,
       }),
       sessions: () => [],
       holds: () => ({ profile_ids: [], vault_entry_ids: [], recording_ids: [] }),
@@ -390,5 +397,39 @@ describe('dialling in', () => {
     expect(await report).toEqual({});
     link.stop();
     await over;
+  });
+});
+
+describe('what both sides read alike', () => {
+  test('an address that no read opens, however it is written', () => {
+    const closed = ['/logout*', '/*?action=delete*', 'https://forum.example/account/*'];
+    const at = (path: string) => isClosedAddress(`https://forum.example${path}`, closed);
+    expect(['/logout', '/logout/', '/LogOut?next=/', '/%6Cogout', '//logout'].every(at)).toBe(true);
+    expect(at('/post/7?action=delete&id=7')).toBe(true);
+    expect(at('/account/email')).toBe(true);
+    expect(isClosedAddress('https://other.example/account/email', closed)).toBe(false);
+    expect(['/', '/post/logout-is-broken', '/post/7?action=show'].some(at)).toBe(false);
+    // The signs of a pattern are letters like any other, but for the star.
+    expect(isClosedAddress('https://forum.example/axb', ['/a.b'])).toBe(false);
+  });
+
+  test('a sign-in has its name beside its password, and an entry of before has the password alone', () => {
+    const packed = packSignIn({ name: ' ravi@codonic.example ', password: 'a "b" ü' });
+    expect(readSignIn(packed)).toEqual({ name: 'ravi@codonic.example', password: 'a "b" ü' });
+    expect(readSignIn(packSignIn({ name: '', password: 'x' }))).toEqual({ name: null, password: 'x' });
+    expect(readSignIn('correct horse')).toEqual({ name: null, password: 'correct horse' });
+    expect(() => readSignIn('superseo-sign-in:{"password":"secret-one"}')).toThrow(/^(?!.*secret-one)/);
+  });
+
+  test('a machine says how many sessions it takes, and one that says nothing has said nothing', () => {
+    const beat = brokerAsks.beat.answer;
+    expect(beat.parse({ health: {}, sessions: [] })).toMatchObject({
+      sessions_most: null,
+      is_draining: false,
+    });
+    expect(beat.parse({ health: {}, sessions: [], sessions_most: 3, is_draining: true })).toMatchObject({
+      sessions_most: 3,
+      is_draining: true,
+    });
   });
 });

@@ -2,9 +2,10 @@
 import { refuse } from '@superseo/api-contract/ops';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { findProduct, mustBeInUse, some } from '../products/index.ts';
-import { actOf } from '../release/desk.ts';
+import { actOf, follow } from '../release/desk.ts';
 import { cancelAbout } from '../release/requests.ts';
 import { aboutCampaign, type CampaignRow, findCampaign } from './campaigns.ts';
+import { withdrawOpenItems } from './decide-item.ts';
 import { insightsActed, openRevisionStates } from './decide-revision.ts';
 import {
   campaignPaused,
@@ -12,9 +13,11 @@ import {
   holdTasks,
   openWork,
   pauseSequences,
+  releasedSequences,
   releaseTasks,
   resumeSequences,
   stopSequences,
+  waitingSequences,
 } from './held-work.ts';
 import { findRevision, type RevisionRow } from './revisions.ts';
 
@@ -29,7 +32,7 @@ const over = ({ state }: CampaignRow) => refuse.state(state, 'It is read only.',
 const unconfirmed = () =>
   refuse.state('proposed', 'It has not begun. Confirm it, or discard it.', 'campaign.confirm');
 
-/** Approvals that were given stay valid until their own time runs out, and are checked again as they leave. */
+/** Approvals that were given stay valid until their own time runs out. The release step lets none out meanwhile. */
 export async function pauseCampaign(ctx: WriteContext, id: string) {
   const campaign = await heldCampaign(ctx, id);
   if (isOver(campaign)) throw over(campaign);
@@ -56,9 +59,10 @@ export async function resumeCampaign(ctx: WriteContext, id: string) {
     ctx.unchanged();
     return { tasks: 0, sequences: 0, still_paused: [] };
   }
+  // The campaign goes first, because none of its sequences is resumed while it is paused.
+  await ctx.transition({ table: 'campaigns', id: campaign.id, from: ['paused'], to: 'active' });
   const { resumed, still_paused } = await resumeSequences(ctx, campaign.id);
   const tasks = await releaseTasks(ctx, { campaign_id: campaign.id }, campaignPaused);
-  await ctx.transition({ table: 'campaigns', id: campaign.id, from: ['paused'], to: 'active' });
   ctx.audit({
     details: {
       tasks_released: tasks,
@@ -97,19 +101,52 @@ async function everythingIsDone(ctx: ReadContext, campaign: CampaignRow): Promis
   }
 }
 
-/** The machine refuses it while a sequence runs. */
+/** What waits on a campaign that ends: its items leave the plan, and nobody is asked about its revisions any more. */
+async function endDecisions(ctx: WriteContext, campaign: CampaignRow, reason: string) {
+  const items = await withdrawOpenItems(ctx, campaign, reason);
+  const revisions = await ctx.trx
+    .selectFrom('revisions')
+    .select('id')
+    .where('org_id', '=', ctx.orgId)
+    .where('campaign_id', '=', campaign.id)
+    .where('state', 'in', [...openRevisionStates])
+    .orderBy('created_at')
+    .orderBy('id')
+    .execute();
+  for (const { id } of revisions) {
+    await follow(actOf(ctx.port), 'revisions', id, {
+      from: openRevisionStates,
+      to: 'expired',
+      set: { default_action: 'wait' },
+      event: 'revision.expired',
+      params: { reason },
+    });
+  }
+  return { items, revisions: revisions.length };
+}
+
+/** The machine refuses it while a sequence runs. One that is paused would go on for a campaign that is over. */
 export async function finishCampaign(ctx: WriteContext, id: string): Promise<void> {
   const campaign = await heldCampaign(ctx, id);
   if (isOver(campaign)) throw over(campaign);
   if (campaign.state === 'proposed') throw unconfirmed();
   if (ctx.caller.kind === 'platform_agent') await everythingIsDone(ctx, campaign);
   const reason = 'Its campaign was finished';
+  const sequences = await stopSequences(ctx, campaign.id, waitingSequences, reason);
   const ended = await endTasks(ctx, { campaign_id: campaign.id }, reason);
   const others = await cancelAbout(actOf(ctx.port), { campaign_id: campaign.id }, { reason });
+  const decisions = await endDecisions(ctx, campaign, reason);
   await ctx.transition({ table: 'campaigns', id: campaign.id, from: ['active', 'paused'], to: 'finished' });
   ctx.record(aboutCampaign(campaign));
+  ctx.show({ campaign: campaign.id });
   ctx.audit({
-    details: { tasks_cancelled: ended.tasks, requests_withdrawn: ended.requests + others.length },
+    details: {
+      tasks_cancelled: ended.tasks,
+      requests_withdrawn: ended.requests + others.length,
+      sequences_stopped: sequences,
+      items_withdrawn: decisions.items,
+      revisions_closed: decisions.revisions,
+    },
   });
 }
 
@@ -149,11 +186,14 @@ export async function discardWords(ctx: ReadContext, input: Discard): Promise<st
     input.revision_id === undefined
       ? null
       : await revisionThatDiscards(ctx, input.revision_id, campaign, false);
-  const { tasks, requests, sequences } = await openWork(ctx, campaign.id);
+  const open = await openWork(ctx, campaign.id, revision?.id ?? null);
+  const { tasks, requests, sequences, items, revisions } = open;
   const ends = [
     ...(tasks === 0 ? [] : [`${some(tasks, 'open task', 'open tasks')} cancelled`]),
     ...(requests === 0 ? [] : [`${some(requests, 'request', 'requests')} withdrawn`]),
     ...(sequences === 0 ? [] : [`${some(sequences, 'sequence', 'sequences')} stopped`]),
+    ...(items === 0 ? [] : [`${some(items, 'plan item', 'plan items')} withdrawn`]),
+    ...(revisions === 0 ? [] : [`${some(revisions, 'other revision', 'other revisions')} closed`]),
   ];
   return [
     `The campaign "${campaign.name}" is discarded for good.`,
@@ -172,7 +212,7 @@ export async function discardCampaign(ctx: WriteContext, input: Discard): Promis
       : await revisionThatDiscards(ctx, input.revision_id, campaign, true);
   const reason = 'Its campaign was discarded';
   // The sequences go first: one whose approval is withdrawn under it would only pause itself.
-  const sequences = await stopSequences(ctx, campaign.id, reason);
+  const sequences = await stopSequences(ctx, campaign.id, releasedSequences, reason);
   const ended = await endTasks(ctx, { campaign_id: campaign.id }, reason);
   const others = await cancelAbout(actOf(ctx.port), { campaign_id: campaign.id }, { reason });
   if (revision !== null) {
@@ -184,6 +224,7 @@ export async function discardCampaign(ctx: WriteContext, input: Discard): Promis
     });
     await insightsActed(ctx, revision);
   }
+  const decisions = await endDecisions(ctx, campaign, reason);
   await ctx.transition({
     table: 'campaigns',
     id: campaign.id,
@@ -197,6 +238,8 @@ export async function discardCampaign(ctx: WriteContext, input: Discard): Promis
       tasks_cancelled: ended.tasks,
       requests_withdrawn: ended.requests + others.length,
       sequences_stopped: sequences,
+      items_withdrawn: decisions.items,
+      revisions_closed: decisions.revisions,
       ...(revision === null ? {} : { revision_id: revision.id }),
     },
   });

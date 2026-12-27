@@ -1,0 +1,150 @@
+/** A post or an answer on a network, through its API. Chapter 13 sections 3 and 5.8, chapter 19 section 7. */
+import { seenRepository } from '@superseo/api/domain/sources/store';
+import type { ApprovalRow } from '@superseo/api/release';
+import { ConnectorError } from '@superseo/connectors';
+import type { WriteContext } from '../api.ts';
+import type { JobContext } from '../context.ts';
+import type { Carrier, Placed } from '../sending/index.ts';
+import { folded, networks, type Outgoing, wordsOf } from './networks.ts';
+import { cannot, networkName, type Picture, picturesOf, recordPost, type TextPayload } from './shared.ts';
+
+export interface Post {
+  readonly payload: TextPayload;
+  readonly connection_id: string | null;
+  /** Whose own sign-in at GitHub writes. Null where the connection is the account's itself. */
+  readonly membership_id: string | null;
+  readonly handle: string;
+  readonly pictures: readonly Picture[];
+  readonly is_assisted: boolean;
+  readonly answered: string | null;
+}
+
+export async function readPost(ctx: WriteContext, row: ApprovalRow): Promise<Post> {
+  const { trx, orgId } = ctx;
+  const payload = row.payload as unknown as TextPayload;
+  const account =
+    row.account_id === null
+      ? undefined
+      : await trx
+          .selectFrom('accounts')
+          .select(['connection_id', 'owner_id', 'handle', 'github_login'])
+          .where('org_id', '=', orgId)
+          .where('id', '=', row.account_id)
+          .executeTakeFirst();
+  const isGithub = payload.venue.network === 'github';
+  const seen =
+    isGithub && account?.connection_id == null && payload.venue.community !== null
+      ? await seenRepository(trx, orgId, payload.venue.community)
+      : null;
+  const written = await trx
+    .selectFrom('draft_versions as v')
+    .innerJoin('draft_versions as own', (join) =>
+      join.onRef('own.org_id', '=', 'v.org_id').onRef('own.draft_id', '=', 'v.draft_id'),
+    )
+    .innerJoin('drafts as d', (join) => join.onRef('d.org_id', '=', 'v.org_id').onRef('d.id', '=', 'v.draft_id'))
+    .leftJoin('tasks as t', (join) => join.onRef('t.org_id', '=', 'd.org_id').onRef('t.id', '=', 'd.task_id'))
+    .leftJoin('opportunities as o', (join) =>
+      join.onRef('o.org_id', '=', 't.org_id').onRef('o.id', '=', 't.opportunity_id'),
+    )
+    .select(['v.author_kind', 'o.extract', 'o.title'])
+    .where('v.org_id', '=', orgId)
+    .where('own.id', '=', payload.draft_version_id)
+    .execute();
+  return {
+    payload,
+    connection_id: account?.connection_id ?? seen?.connection_id ?? null,
+    membership_id: isGithub ? (account?.owner_id ?? null) : null,
+    handle: (isGithub ? account?.github_login : null) ?? account?.handle ?? '',
+    pictures: await picturesOf(
+      ctx,
+      payload.images.map(({ asset_id }) => asset_id),
+    ),
+    is_assisted: written.some(({ author_kind }) => author_kind !== 'person'),
+    answered: written[0]?.extract || written[0]?.title || null,
+  };
+}
+
+const connected = ({ payload, connection_id }: Post): string => {
+  const { network } = payload.venue;
+  if (connection_id !== null) return connection_id;
+  throw new ConnectorError('not_connected', `The account on ${networkName(network)} is not connected`, {
+    provider: network,
+  });
+};
+
+const outgoing = (
+  ctx: JobContext,
+  orgId: string,
+  post: Post,
+  write: (asked: { connection_id: string; method: string; args: unknown }) => Promise<unknown>,
+): Outgoing => {
+  const { payload, membership_id } = post;
+  const connection_id = connected(post);
+  const member = membership_id === null ? {} : { membership_id };
+  return {
+    ...post,
+    files: ctx.ports.files,
+    async read(method, args) {
+      const provider = payload.venue.network as Parameters<typeof ctx.ports.connectors.host.read>[1]['provider'];
+      const asked = { provider, connection_id, method, args, keep_raw: false };
+      return (await ctx.ports.connectors.host.read(orgId, asked)).answer;
+    },
+    write: (method, args) => write({ connection_id, method, args, ...member }),
+  };
+};
+
+export const postCarrier: Carrier<Post, Placed> = {
+  prepare: readPost,
+  async send({ ctx, row, write }, post) {
+    const { payload, pictures } = post;
+    const { network } = payload.venue;
+    const isReply = payload.answers_url !== null;
+    const how = networks[network];
+    const run = isReply ? how?.reply : how?.post;
+    if (how === undefined || run === undefined) {
+      const what = isReply ? 'answer' : 'post';
+      throw cannot(network, `${networkName(network)} takes no ${what} from an application. Make it by hand and record its address`);
+    }
+    if (how.takes_pictures !== true && (pictures.length > 0 || payload.images.length > 0)) {
+      throw cannot(network, `The platform puts no picture into a post on ${networkName(network)}. Post it by hand, or take the picture out`);
+    }
+    if (pictures.length < payload.images.length) throw cannot(network, 'A picture of the text is not there any more');
+    return run(outgoing(ctx, row.org_id, post, write));
+  },
+  record: async (ctx, row, placed) => void (await recordPost(ctx, row, placed)),
+};
+
+/** A pull request to a list or a repository of others is the person's own (12 sections 5.4 and 9). */
+export const pullRequestCarrier: Carrier<null, never> = {
+  prepare: async () => null,
+  async send() {
+    throw cannot(
+      'github',
+      'A pull request to this repository is opened by you, from your own account. Open it with the approved change and record its address',
+    );
+  },
+  record: async () => undefined,
+};
+
+/**
+ * Whether a post stands at its network, for an item that a restored database knows nothing of. `cannot_say`: the
+ * network does not show it.
+ */
+export async function findPost(
+  ctx: JobContext,
+  orgId: string,
+  post: Post,
+  since: Date,
+): Promise<Placed | null | 'cannot_say'> {
+  const { payload } = post;
+  const shown = networks[payload.venue.network]?.shown;
+  const words = folded(wordsOf(payload));
+  if (shown === undefined || words === '' || post.connection_id === null) return 'cannot_say';
+  const none = () => Promise.reject(new Error('Nothing is written while it is looked up'));
+  const posts = await shown(outgoing(ctx, orgId, post, none), since);
+  if (posts === null) return 'cannot_say';
+  const found = posts.find((one) => folded(one.words) === words);
+  if (found === undefined) return null;
+  const { words: _, ...placed } = found;
+  return placed;
+}

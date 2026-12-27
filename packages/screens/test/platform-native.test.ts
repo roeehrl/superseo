@@ -69,6 +69,14 @@ vi.mock('expo-file-system', () => {
     create() {
       phone.files.set(this.uri, '');
     }
+    delete() {
+      phone.files.delete(this.uri);
+    }
+    async move(to: File, { overwrite = false } = {}) {
+      if (to.exists && !overwrite) throw new Error('The file is there');
+      phone.files.set(to.uri, await this.text());
+      phone.files.delete(this.uri);
+    }
     write(text: string) {
       phone.files.set(this.uri, text);
     }
@@ -199,8 +207,23 @@ describe('what is kept', () => {
     expect([...phone.files.keys()].join()).toMatch(/^cache\/last-read\/[0-9a-f]{64}\.json$/);
     expect(await keptStore?.read('["main","org","lesson.list",{}]')).toBe('{"a":1}');
     expect(await keptStore?.read('other')).toBeNull();
+    await keptStore?.remove('other');
+    await keptStore?.write('other', '{}');
+    await keptStore?.remove('other');
+    expect(phone.files.size).toBe(1);
     await keptStore?.clear();
     expect(phone.files.size).toBe(0);
+  });
+  it('leaves the last reading whole when a write is cut short', async () => {
+    await keptStore?.write('a', '{"a":1}');
+    const { File } = await import('expo-file-system');
+    const cut = vi.spyOn(File.prototype, 'write').mockImplementation(function (this: { uri: string }) {
+      phone.files.set(this.uri, '{"a"');
+      throw new Error('The disk is full');
+    });
+    await expect(keptStore?.write('a', '{"a":2}')).rejects.toThrow('full');
+    cut.mockRestore();
+    expect(await keptStore?.read('a')).toBe('{"a":1}');
   });
   it('holds the rest in memory', () => {
     tabStore.set('a', '1');

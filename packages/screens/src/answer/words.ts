@@ -91,6 +91,8 @@ export const engineWords = {
   'page.unbuilt_about': '{screen} is part of the design and has no page in this build.',
   'page.home': 'Go to the start',
   'page.switched': 'You are now in {organization}',
+  'page.signed_out_here':
+    'Signed out on this phone. SuperSEO could not be reached, so end the session under You on another device too.',
 
   // A phone
   'phone.unlock': 'Unlock to approve this',

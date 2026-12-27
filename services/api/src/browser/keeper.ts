@@ -7,10 +7,16 @@
  * that came or went, and the clock every few seconds. So a message that is lost costs seconds and no session.
  * Every API process does it, and the locks on the rows make each change happen once.
  */
-import { FaultError, type Hands, timing } from '@superseo/browser-protocol';
+import { FaultError, type Hands, NoAnswerError, timing } from '@superseo/browser-protocol';
 import type { Redis } from 'ioredis';
-import { type BrokerEntry, type BrokerPlace, browserChannels, placeOf } from '../domain/browser/brokers.ts';
-import { type ToOpen, tryStart } from '../domain/browser/placing.ts';
+import {
+  type BrokerEntry,
+  type BrokerPlace,
+  browserChannels,
+  NoBrokerError,
+  placeOf,
+} from '../domain/browser/brokers.ts';
+import { type Placing, placeFor, type ToOpen, tryStart, waitForRoom } from '../domain/browser/placing.ts';
 import { goOffline } from '../domain/browser/runner-rows.ts';
 import {
   beginClosing,
@@ -25,7 +31,7 @@ import { readSwitches } from '../pipeline/switches.ts';
 import { type BrowserParts, inOrg } from './parts.ts';
 
 const everyMs = 5_000;
-/** A browser that has not come up by then never will. */
+/** A browser that has not come up by then never will. While it waits for a code it says so, and that counts anew. */
 const startsWithinMs = 3 * 60_000;
 /** The write-back of a profile and the upload of a film. After that the lock is released all the same. */
 const closesWithinMs = 10 * 60_000;
@@ -63,7 +69,16 @@ export function createKeeper(parts: BrowserParts) {
     return inOrg(parts, orgId, async ({ trx }) => {
       const sessions = await trx
         .selectFrom('browser_sessions')
-        .select(['id', 'kind', 'state', 'runner_id', 'starting_at', 'closing_at', 'account_id'])
+        .select([
+          'id',
+          'kind',
+          'state',
+          'runner_id',
+          'starting_at',
+          'last_progress_at',
+          'closing_at',
+          'account_id',
+        ])
         .where('org_id', '=', orgId)
         .where('state', 'in', ['queued', 'starting', 'running', 'handoff', 'closing'])
         .orderBy('queued_at')
@@ -242,8 +257,9 @@ export function createKeeper(parts: BrowserParts) {
         continue;
       }
       switch (session.state) {
-        case 'starting':
-          if (now - (session.starting_at?.getTime() ?? now) < startsWithinMs) break;
+        case 'starting': {
+          const began = session.starting_at?.getTime() ?? now;
+          if (now - Math.max(began, session.last_progress_at?.getTime() ?? 0) < startsWithinMs) break;
           close(orgId, session, place);
           await act(
             fail(orgId, id, {
@@ -253,6 +269,7 @@ export function createKeeper(parts: BrowserParts) {
             }),
           );
           break;
+        }
         case 'closing':
           if (now - (session.closing_at?.getTime() ?? now) >= closesWithinMs) {
             await act(ending((call) => endSession({ call, machines }, id)));
@@ -294,26 +311,46 @@ export function createKeeper(parts: BrowserParts) {
     return found;
   }
 
+  /**
+   * The broker keeps the room for this session for a minute. It is asked while no transaction is open, and before
+   * the session is started: one that has started cannot go back to its queue (21 section 14).
+   */
+  async function hasRoom(place: BrokerPlace, session_id: string): Promise<boolean> {
+    try {
+      return (await brokers.ask(place, 'session_room', { session_id }, { grace_ms: 0 })).has_room;
+    } catch (error) {
+      if (error instanceof NoBrokerError || error instanceof NoAnswerError) return false;
+      // A machine with an older program does not know the question. It answers the opening itself.
+      if (error instanceof FaultError) return error.fault.code !== 'limit';
+      throw error;
+    }
+  }
+
   async function placeQueued(orgId: string, state: Snapshot, queue: Queue): Promise<void> {
     const waiting = state.sessions.filter(
       (session) => session.state === 'queued' && (session.account_id === null) === (queue === 'open_web'),
     );
     if (waiting.length === 0) return;
     const connected = await connectedFor(orgId, state.runners);
-    for (const { id } of waiting) {
-      const opened = await inOrg(parts, orgId, async (call) =>
-        tryStart(
-          {
-            call,
-            machines: ports.machines,
-            secrets: ports.secrets,
-            switches: await readSwitches(call.trx, orgId),
-            platform_hosts: platformHosts,
-            connected,
-          },
-          id,
-        ),
+    const placing = <Result>(work: (given: Placing) => Promise<Result>) =>
+      inOrg(parts, orgId, async (call) =>
+        work({
+          call,
+          machines: ports.machines,
+          secrets: ports.secrets,
+          switches: await readSwitches(call.trx, orgId),
+          platform_hosts: platformHosts,
+          connected,
+        }),
       );
+    for (const { id } of waiting) {
+      const place = await placing((given) => placeFor(given, id));
+      if (place === null) continue;
+      if (!(await hasRoom(place, id))) {
+        await placing((given) => waitForRoom(given, id, place));
+        continue;
+      }
+      const opened = await placing((given) => tryStart(given, id, place));
       if (opened !== null) start(orgId, opened);
     }
   }

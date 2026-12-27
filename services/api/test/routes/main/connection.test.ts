@@ -18,7 +18,7 @@ import { buildProduct, buildProductSource } from '@superseo/testing/builders/pro
 import { buildAccount, buildVenue } from '@superseo/testing/builders/venue';
 import { sessionOf } from '@superseo/testing/world';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { connectionWaits, type ReturnAddress } from '../../../src/domain/connections/index.ts';
+import { connectionWaits } from '../../../src/domain/connections/index.ts';
 import returns from '../../../src/domain/connections/plugin.ts';
 import { sessionCookie } from '../../../src/server/security.ts';
 import { conforms } from '../../conforms.ts';
@@ -40,9 +40,7 @@ let pad: string;
 let other: string;
 
 /** Where the provider sends the person back to: `connection_return` of the other routes. */
-const returnAddress: ReturnAddress['returnAddress'] = (provider) =>
-  `https://api.superseo.example/connect/${provider}/return`;
-let addressOfThePort: string | undefined;
+const returnAddress = (provider: string) => `https://api.superseo.example/connect/${provider}/return`;
 
 const setApp = async (provider: string, set: { is_enabled?: boolean; has_key?: boolean }) => {
   const pool = app.database.pool('superseo_owner');
@@ -102,10 +100,6 @@ const isAccount = (id: string) => next.set('/me', { status: 200, json: { id } })
 
 beforeAll(async () => {
   app = await createTestApp({ outside, plugins: [returns] });
-  const port: object & Partial<ReturnAddress> = app.main.api.ports.connectors as object;
-  addressOfThePort = port.returnAddress?.('linkedin');
-  // One test says whether the port has it. The others are about what comes after.
-  if (addressOfThePort === undefined) Object.assign(port, { returnAddress });
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   await setApp('linkedin', { has_key: true });
@@ -625,10 +619,6 @@ describe('connection.connect', () => {
     expect(
       app.fakes.jobs.of('connection.health_check').map(({ payload }) => payload.connection_id),
     ).not.toContain(first.data.connection.id);
-  });
-
-  test('takes the address to come back to from the connectors port', () => {
-    expect(addressOfThePort).toBe(returnAddress('linkedin'));
   });
 
   test('refuses the same account again while its first check has not run', async () => {

@@ -11,7 +11,9 @@ import {
 import type { OverlayProps } from '../web/Overlay.tsx';
 
 let open = 0;
+let asking = 0;
 export const overlaysOpen = (): number => open;
+export const isAsking = (): boolean => asking > 0;
 
 /** The system's layer holds everything by itself. An agent's bar is over the web app alone (18b section 4.6). */
 export function useStaysFree(_box: RefObject<HostInstance | null>): void {}
@@ -20,11 +22,14 @@ export function useStaysFree(_box: RefObject<HostInstance | null>): void {}
 export function Overlay({ open: shown, onClose, role, label, scrim, loose, children }: OverlayProps) {
   useEffect(() => {
     if (!shown) return;
+    const asks = role === 'alertdialog' ? 1 : 0;
     open += 1;
+    asking += asks;
     return () => {
       open -= 1;
+      asking -= asks;
     };
-  }, [shown]);
+  }, [shown, role]);
   return (
     <Modal visible={shown} transparent statusBarTranslucent animationType="none" onRequestClose={onClose}>
       <KeyboardAvoidingView

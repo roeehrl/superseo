@@ -157,6 +157,33 @@ describe('campaign.list', () => {
 });
 
 describe('campaign.get', () => {
+  test('lists the standing approval for directories at those of its kind, and nowhere else', async () => {
+    const at = async (directory_kind: string | null) => (await place({ directory_kind })).venue.id;
+    const [saas, tools, forum] = [await at('saas'), await at('ai_tools'), await at(null)];
+    const row = await campaign({
+      state: 'active',
+      venues: json([saas, tools, forum].map((venue_id) => ({ venue_id, account_id: null }))) as never,
+    });
+    const standing = await buildStandingApproval(app.build, {
+      org_id,
+      product_id: row.product_id,
+      venue_id: null,
+      kind: 'directory_form',
+      state: 'active',
+      given_at: app.build.at(),
+      starts_at: app.build.at(),
+      given_by: people.dana.membershipId,
+      examples: json(['a', 'b', 'c']) as never,
+      scope: { directory_kind: 'saas', listing_text: missing } as never,
+    });
+    const { venues } = await app.as.viewer.ok('campaign.get', { campaign_id: row.id });
+    expect(venues.map(({ standing_approvals }) => standing_approvals.map(({ id }) => id))).toEqual([
+      [standing.id],
+      [],
+      [],
+    ]);
+  });
+
   test('shows each place as it holds for the campaign, its items, its revisions and what it cost', async () => {
     const { id: product_id } = await product();
     const { venue, account } = await place({
@@ -474,6 +501,173 @@ describe('campaign.save', () => {
     ).toMatchObject({ field: 'revision_id' });
   });
 
+  test('its items go to its new audience with it, and can be changed there', async () => {
+    const row = await campaign();
+    const { product_id } = row;
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const { id: item_id } = await buildPlanItem(app.build, {
+      org_id,
+      product_id,
+      plan_id: plan.id,
+      campaign_id: row.id,
+      audience_id: row.audience_id,
+    });
+    const other = await audienceOf(product_id);
+    await app.as.member.ok('campaign.save', { campaign_id: row.id, audience_id: other.id });
+    expect(await app.as.member.ok('plan.item_revise', { item_id, title: 'For the others' })).toMatchObject({
+      audience: { id: other.id },
+    });
+  });
+
+  test('the supervisor adds an item that was agreed to a campaign that has begun, and nothing else', async () => {
+    const row = await campaign({ state: 'active', brief: 'Notes' });
+    const { product_id, id: campaign_id } = row;
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const item = (more: Record<string, unknown> = {}) =>
+      buildPlanItem(app.build, { org_id, product_id, plan_id: plan.id, state: 'accepted', ...more });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    const agreed = await item();
+    const plan_item_ids = [agreed.id];
+    expect(await agent.refused('campaign.save', { campaign_id, plan_item_ids, brief: 'Mine' })).toMatchObject(
+      refusedAs('active', 'revision.propose'),
+    );
+    expect(await agent.ok('campaign.save', { campaign_id, plan_item_ids })).toMatchObject({
+      brief: 'Notes',
+      plan_items: [{ id: agreed.id }],
+    });
+    expect(await eventsOf(campaign_id)).toEqual(['campaign.revised']);
+    const open = await item({ state: 'proposed' });
+    expect(await agent.refused('campaign.save', { campaign_id, plan_item_ids: [open.id] })).toMatchObject(
+      refusedAs('proposed', 'plan.item_get'),
+    );
+    // What joins a campaign that is paused waits with it.
+    const late = await item();
+    const task = await buildTask(app.build, { org_id, product_id, plan_item_id: late.id });
+    await app.as.member.ok('campaign.pause', { campaign_id });
+    await agent.ok('campaign.save', { campaign_id, plan_item_ids: [late.id] });
+    expect(await app.find('tasks', task.id)).toMatchObject({
+      campaign_id,
+      state: 'held',
+      held_reason: 'the campaign is paused',
+    });
+    await app.as.member.ok('campaign.resume', { campaign_id });
+    expect(await app.find('tasks', task.id)).toMatchObject({ state: 'scheduled' });
+  });
+
+  test('a revision that was undone is taken back, and what changed after it stays', async () => {
+    const used = await place({ post_route: 'by_hand' });
+    const more = await place({ post_route: 'by_hand' });
+    const at = (one: { venue: { id: string } }) => ({ venue_id: one.venue.id, account_id: null });
+    const row = await campaign({
+      state: 'active',
+      brief: 'Notes',
+      goal: 'A demo',
+      name: 'Studios',
+      venues: json([at(used)]) as never,
+    });
+    const { product_id, id: campaign_id } = row;
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const of = { org_id, product_id, plan_id: plan.id, state: 'accepted' };
+    const item = await buildPlanItem(app.build, of);
+    const task = await buildTask(app.build, { org_id, product_id, plan_item_id: item.id });
+    const insight = await buildInsight(app.build, { org_id, product_id });
+    const revision = await buildRevision(app.build, {
+      org_id,
+      product_id,
+      campaign_id,
+      insight_ids: [insight.id],
+      diff: noDiff,
+    });
+    await app.clock.advance(25 * 3_600_000);
+    await app.job('decision.default').ok('revision.accept', { id: revision.id });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    const apply = { campaign_id, revision_id: revision.id };
+    await agent.ok('campaign.save', {
+      ...apply,
+      brief: 'Prices',
+      goal: null,
+      name: 'For studios',
+      venues: [at(used), at(more)],
+      plan_item_ids: [item.id],
+    });
+    await app.as.member.ok('campaign.save', { campaign_id, name: 'What Lin calls it' });
+    await app.as.member.ok('decision.undo', { record_kind: 'revision', record_id: revision.id });
+    // No new wording goes with it: what the campaign said is known.
+    expect(await agent.refused('campaign.save', { ...apply, brief: 'Something new' })).toMatchObject({
+      reason: 'invalid',
+      field: 'brief',
+    });
+    const back = await agent.ok('campaign.save', apply);
+    expect(back).toMatchObject({
+      brief: 'Notes',
+      goal: 'A demo',
+      name: 'What Lin calls it',
+      venues: [{ venue: { id: used.venue.id } }],
+      plan_items: [],
+    });
+    expect(await app.find('tasks', task.id)).toMatchObject({ campaign_id: null, state: 'scheduled' });
+    expect(await app.find('plan_items', item.id)).toMatchObject({ campaign_id: null, audience_id: null });
+    expect(await app.find('revisions', revision.id)).toMatchObject({
+      state: 'proposed',
+      default_action: 'wait',
+      applied_at: null,
+      restores: null,
+    });
+    expect((await eventsOf(campaign_id)).filter((name) => name === 'campaign.revised')).toHaveLength(3);
+    // A second time there is nothing to take back.
+    await agent.ok('campaign.save', apply);
+    expect((await eventsOf(campaign_id)).filter((name) => name === 'campaign.revised')).toHaveLength(3);
+    // The person takes it after all, and it is applied anew.
+    await app.as.member.ok('revision.accept', { revision_id: revision.id });
+    expect(await agent.ok('campaign.save', { ...apply, brief: 'Prices' })).toMatchObject({ brief: 'Prices' });
+    expect(await app.find('revisions', revision.id)).toMatchObject({ state: 'applied' });
+  });
+
+  test('a revision that cannot be applied stays accepted with the reason, and a person is asked once', async () => {
+    const row = await campaign({ state: 'active' });
+    const { product_id, id: campaign_id } = row;
+    const insight = await buildInsight(app.build, { org_id, product_id });
+    const { id: revision_id } = await buildRevision(app.build, {
+      org_id,
+      product_id,
+      campaign_id,
+      insight_ids: [insight.id],
+      diff: noDiff,
+      state: 'accepted',
+    });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    const not_applied_reason = 'The account was removed';
+    expect(await agent.refused('campaign.save', { campaign_id, not_applied_reason })).toMatchObject({
+      reason: 'invalid',
+      field: 'revision_id',
+    });
+    const made = () =>
+      put((trx) =>
+        trx.selectFrom('tasks').selectAll().where('record_id', '=', revision_id).execute(),
+      ) as Promise<{ id: string }[]>;
+    const told = { campaign_id, revision_id, not_applied_reason };
+    expect(await agent.refused('campaign.save', { ...told, brief: 'Not this' })).toMatchObject({
+      reason: 'invalid',
+      field: 'brief',
+    });
+    await agent.ok('campaign.save', told);
+    await agent.ok('campaign.save', told);
+    expect(await app.find('revisions', revision_id)).toMatchObject({ state: 'accepted', not_applied_reason });
+    expect((await app.as.viewer.ok('campaign.get', { campaign_id })).brief).toBe(row.brief);
+    const tasks = await made();
+    expect(tasks).toMatchObject([
+      { state: 'needs_person', queue_group: 'unblock', reason: not_applied_reason, campaign_id },
+    ]);
+    expect(await eventsOf(tasks[0]?.id ?? '')).toEqual(['task.created']);
+    expect(await eventsOf(campaign_id)).toEqual([]);
+    await agent.ok('campaign.save', { campaign_id, revision_id, brief: 'As it says' });
+    expect(await app.find('revisions', revision_id)).toMatchObject({
+      state: 'applied',
+      not_applied_reason: null,
+    });
+    expect(await made()).toMatchObject([{ state: 'cancelled', cancel_reason: 'The revision was applied' }]);
+  });
+
   test('a run proposes one, and is named as its author', async () => {
     const { id: product_id } = await product();
     await audienceOf(product_id);
@@ -546,6 +740,41 @@ describe('campaign.confirm', () => {
     expect(
       await app.as.member.refused('campaign.confirm', { id: row.id, campaign_id: row.id }),
     ).toMatchObject({ reason: 'invalid' });
+  });
+});
+
+describe('what campaign.confirm leaves', () => {
+  test('an undo returns the audience that the default confirmed with it', async () => {
+    const row = await campaign({}, 'proposed');
+    await app.clock.advance(25 * 3_600_000);
+    await app.job('decision.default').ok('campaign.confirm', { id: row.id });
+    expect(await app.find('audiences', row.audience_id)).toMatchObject({
+      state: 'confirmed',
+      confirmed_by: null,
+      defaulted_at: app.clock.now(),
+    });
+    await app.as.member.ok('decision.undo', { record_kind: 'campaign', record_id: row.id });
+    expect(await app.find('campaigns', row.id)).toMatchObject({ state: 'proposed', default_action: 'wait' });
+    expect(await app.find('audiences', row.audience_id)).toMatchObject({
+      state: 'proposed',
+      default_action: 'wait',
+      confirmed_at: null,
+    });
+  });
+
+  test('nothing, where one of its places is refused', async () => {
+    const { venue, account } = await place();
+    const row = await campaign(
+      { venues: json([{ venue_id: venue.id, account_id: account.id }]) as never },
+      'proposed',
+    );
+    await put((trx) =>
+      trx.updateTable('accounts').set({ removed_at: app.clock.now() }).where('id', '=', account.id).execute(),
+    );
+    const refusal = await app.as.member.refused('campaign.confirm', { campaign_id: row.id });
+    expect(['not_found', 'state']).toContain(refusal.reason);
+    expect(await app.find('campaigns', row.id)).toMatchObject({ state: 'proposed' });
+    expect(await app.find('audiences', row.audience_id)).toMatchObject({ state: 'proposed' });
   });
 });
 
@@ -698,6 +927,45 @@ describe('campaign.finish', () => {
     expect(await eventsOf(campaign_id)).toEqual(['campaign.finished']);
   });
 
+  test('ends for good what was paused, its items and its open revisions', async () => {
+    const row = await campaign({ state: 'active' });
+    const { id: campaign_id, product_id } = row;
+    const paused = await letters(row, { state: 'paused', state_reason: 'Holidays' });
+    const itself = await letters(row, { state: 'paused_itself', state_reason: 'Bounces' });
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const of = { org_id, product_id, campaign_id };
+    const item = await buildPlanItem(app.build, { ...of, plan_id: plan.id, state: 'running' });
+    const done = await buildPlanItem(app.build, { ...of, plan_id: plan.id, state: 'done' });
+    const insight = await buildInsight(app.build, { org_id, product_id });
+    const revision = await buildRevision(app.build, { ...of, insight_ids: [insight.id], diff: noDiff });
+    await app.as.member.ok('campaign.finish', { campaign_id });
+    for (const { id } of [paused, itself]) {
+      expect(await app.find('sequences', id)).toMatchObject({
+        state: 'stopped',
+        state_reason: 'Its campaign was finished',
+      });
+    }
+    expect(await app.find('plan_items', item.id)).toMatchObject({
+      state: 'withdrawn',
+      withdrawn_reason: 'Its campaign was finished',
+    });
+    expect(await eventsOf(item.id)).toEqual(['plan_item.withdrawn']);
+    expect(await app.find('plan_items', done.id)).toMatchObject({ state: 'done' });
+    expect((await app.as.viewer.ok('plan.get', { product_id })).plan).toMatchObject({
+      changes: [{ item_id: item.id, change: 'withdrawn' }],
+    });
+    expect(await app.find('revisions', revision.id)).toMatchObject({
+      state: 'expired',
+      default_action: 'wait',
+    });
+    expect(await eventsOf(revision.id)).toEqual(['revision.expired']);
+    expect((await app.audit('campaign.finish')).at(-1)?.details).toMatchObject({
+      sequences_stopped: 2,
+      items_withdrawn: 1,
+      revisions_closed: 1,
+    });
+  });
+
   test('the supervisor ends one only when every item of it is done', async () => {
     const row = await campaign({ state: 'active' });
     const { id: campaign_id, product_id } = row;
@@ -729,9 +997,13 @@ describe('campaign.discard', () => {
     const { venue } = await place();
     const placement = await buildPlacement(app.build, { ...of, venue_id: venue.id });
     const running = await letters(row, { state: 'running' });
+    const plan = await buildPlan(app.build, { org_id, product_id });
+    const item = await buildPlanItem(app.build, { ...of, plan_id: plan.id });
     const asked = await app.as.member.call('campaign.discard', { campaign_id }, { confirm: false });
     expect(asked).toMatchObject({ status: 'needs_confirm' });
-    expect(JSON.stringify(asked)).toContain('1 open task cancelled, 1 request withdrawn, 1 sequence stopped');
+    expect(JSON.stringify(asked)).toContain(
+      '1 open task cancelled, 1 request withdrawn, 1 sequence stopped, 1 plan item withdrawn',
+    );
     expect(await app.find('campaigns', campaign_id)).toMatchObject({ state: 'active' });
 
     expect(await app.as.member.ok('campaign.discard', { campaign_id })).toMatchObject({
@@ -752,6 +1024,7 @@ describe('campaign.discard', () => {
     );
     expect(people).toEqual([{ state: 'stopped' }]);
     expect(await app.find('placements', placement.id)).toBeDefined();
+    expect(await app.find('plan_items', item.id)).toMatchObject({ state: 'withdrawn' });
     expect(await eventsOf(campaign_id)).toEqual(['campaign.discarded']);
     expect(await app.as.member.refused('campaign.discard', { campaign_id })).toMatchObject(
       refusedAs('discarded'),
@@ -786,8 +1059,12 @@ describe('campaign.discard', () => {
       { campaign_id, revision_id },
       { confirm: false },
     );
-    expect(JSON.stringify(asked)).toContain('Nothing of it is open.');
+    expect(JSON.stringify(asked)).toContain('With it: 1 other revision closed.');
     await app.as.member.ok('campaign.discard', { campaign_id, revision_id });
+    expect(await app.find('revisions', changes.id)).toMatchObject({
+      state: 'expired',
+      default_action: 'wait',
+    });
     expect(await app.find('revisions', revision_id)).toMatchObject({
       state: 'accepted',
       decided_by: people.lin.membershipId,

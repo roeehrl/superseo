@@ -16,9 +16,11 @@ import { View } from 'react-native';
 import { FaultNote } from '../answer/refusal.tsx';
 import { useReadOperation } from '../data/read.ts';
 import { roleReaches } from '../data/use-act.ts';
+import { ownerOf } from '../session/session.ts';
 import { readParams } from './address.ts';
 import { type AppDefinition, type ScreenInfo, screenOf } from './app.ts';
 import type { ScreenDefinition } from './define-screen.ts';
+import { useRecordElsewhere } from './elsewhere.ts';
 import { useEngine } from './engine.ts';
 import { PageContext } from './page-context.ts';
 import { usePlace } from './place.tsx';
@@ -180,6 +182,7 @@ function Open({ screen, definition }: { screen: ScreenInfo; definition: ScreenDe
   const now = useStore(session);
   const role = now.state === 'signed_in' ? now.person.role : null;
   const isOpen = screen.role === 'anyone' || roleReaches(engine.app.server, role, screen.role);
+  useRecordElsewhere(screen, raw);
 
   useEffect(() => {
     engine.title.set(title);
@@ -216,6 +219,9 @@ export function Page({ name }: { name: string }) {
   const found = useDefinition(name);
   const Guard = useContext(GuardContext);
   const path = pageOf(place.address);
+
+  /** Nothing that a person typed or opened as somebody stays for somebody else, or in another organization. */
+  const whose = now.state === 'signed_in' && screen.role !== 'anyone' ? ownerOf(now.person) : '';
 
   const isForAnyone = screen.role === 'anyone';
   const person = now.state === 'signed_in' ? now.person : null;
@@ -259,8 +265,8 @@ export function Page({ name }: { name: string }) {
   return (
     <PageContext value={value}>
       {Guard === null ? null : <Guard />}
-      <Boundary page={`${name} ${path}`} fallback={(again) => <BrokenPage retry={again} />}>
-        <Open key={name} screen={screen} definition={found.definition} />
+      <Boundary page={`${name} ${path} ${whose}`} fallback={(again) => <BrokenPage retry={again} />}>
+        <Open key={`${name} ${whose}`} screen={screen} definition={found.definition} />
       </Boundary>
     </PageContext>
   );

@@ -77,6 +77,8 @@ export interface SecondReading {
   readonly reason: string;
   readonly words: readonly string[];
   readonly cost_micros: number;
+  /** The call of the model it rests on: `approvals.second_reader_call_id`. */
+  readonly call_id?: string;
 }
 
 export async function readAgain(
@@ -108,7 +110,7 @@ export async function readAgain(
     ...referenceBlocks(input),
   ];
   let cost = 0;
-  let agreed: Pick<SecondReading, 'reason' | 'words'> = { reason: 'The text is empty', words: [] };
+  let agreed: Pick<SecondReading, 'reason' | 'words' | 'call_id'> = { reason: 'The text is empty', words: [] };
   const parts = textBlocks(input);
   for (const [at, part] of parts.entries()) {
     let answer: ModelAnswer<z.infer<typeof secondAnswer>>;
@@ -138,11 +140,12 @@ export async function readAgain(
       const because = error.kind === 'budget' ? { because: error.kind } : {};
       return { said: 'not_run', ...because, reason: reasonOf(error), words: [], cost_micros: cost };
     }
+    const { call_id } = answer;
     const { answer: said, reason, words } = answer.output;
     if (answer.provider === notProvider) throw new Error('The second reader ran on the provider it may not');
     cost += answer.cost_micros;
-    if (said !== 'agree') return { said: 'disagreed', reason, words, cost_micros: cost };
-    agreed = { reason, words };
+    if (said !== 'agree') return { said: 'disagreed', reason, words, call_id, cost_micros: cost };
+    agreed = { reason, words, call_id };
   }
   // Every part was agreed to.
   return { said: 'agreed', ...agreed, cost_micros: cost };

@@ -1,4 +1,5 @@
 /** The panel over the page that prints the call behind a control. It runs nothing. Chapter 18b section 4.7. */
+import { isBuiltContract } from '@superseo/api-contract/ops/contract';
 import { effectWord, type Locale, levelWord, neverReasonWord, releaseWord, screenName } from '@superseo/i18n';
 import {
   Button,
@@ -16,11 +17,11 @@ import {
   Tag,
   Text,
 } from '@superseo/ui';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Reading } from '../answer/read.tsx';
 import { useReadOperation } from '../data/read.ts';
 import { matchAddress } from '../define/address.ts';
-import { screenOf } from '../define/app.ts';
+import { contractOf, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { CopyButton } from '../records/copy.tsx';
 import { usePerson } from '../session/use-session.ts';
@@ -31,6 +32,7 @@ import {
   callOf,
   type OperationDetail,
   type PrintedCall,
+  releaseNowOf,
   showCallOf,
   textOfCall,
   toolPrefix,
@@ -102,7 +104,7 @@ function NoOperation({ address }: { address: string | null }) {
         );
   return (
     <Stack>
-      <Note title={t('call.none')} />
+      <Note title={t(address === null ? 'call.unnamed' : 'call.none')} />
       {address === null ? null : (
         <Part title={t('call.none_address')}>
           <Mono>{address}</Mono>
@@ -118,12 +120,37 @@ function NoOperation({ address }: { address: string | null }) {
 }
 
 function OperationCall({ operation, input, data }: Extract<Shown, { kind: 'operation' }>) {
-  const read = useReadOperation('mcp.operation_get', { name: operation }, { events: [] });
+  const { app } = useEngine();
+  // A line that goes by the state of its record is asked about with the input: which release holds, and why.
+  const goesByState = app.operations[operation]?.[1] === 'by_state';
+  const takesInput = useTakesInput(goesByState);
+  const read = useReadOperation(
+    'mcp.operation_get',
+    takesInput === null ? null : { name: operation, ...(takesInput ? { input: input ?? {} } : {}) },
+    { events: [] },
+  );
   return (
     <Reading read={read}>
       {(line) => <CallOf line={line as OperationDetail} input={input} data={data} />}
     </Reading>
   );
+}
+
+/** Whether the server can be asked about one input. Null until the contract was read. */
+function useTakesInput(isWanted: boolean): boolean | null {
+  const { app } = useEngine();
+  const [takes, setTakes] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!isWanted) return;
+    let isHere = true;
+    void contractOf(app, 'mcp.operation_get').then((contract) => {
+      if (isHere) setTakes(isBuiltContract(contract) && 'input' in contract.input.shape);
+    });
+    return () => {
+      isHere = false;
+    };
+  }, [app, isWanted]);
+  return isWanted ? takes : false;
 }
 
 const outcomes = { READ: 'ok', WRITE: 'ok', DANGER: 'needs_confirm' } as const;
@@ -134,8 +161,9 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
   const person = usePerson();
   const { effect, release, never } = line;
   const call = callOf({ server: app.server, line, input, secret: t('call.secret') });
-  const answers = answersOf({ line, inRole: line.in_role, data });
-  const { asks, waitsForPerson } = stateOfRelease(release);
+  const now = release === 'by_state' ? releaseNowOf(line) : null;
+  const answers = answersOf({ line, inRole: line.in_role, data, now });
+  const { asks, waitsForPerson } = stateOfRelease(now?.release ?? release);
   const others = line.workflow_tools.filter((tool) => tool !== call?.tool);
   const role = words.role(line.role);
   const outcome = !line.in_role
@@ -193,7 +221,14 @@ function CallOf({ line, input, data }: { line: OperationDetail; input: unknown; 
       )}
 
       <Part title={t('call.answer')}>
-        {release === 'by_state' ? <Text>{t('call.by_record')}</Text> : null}
+        {release !== 'by_state' ? null : now === null ? (
+          <Text>{t('call.by_record')}</Text>
+        ) : (
+          <>
+            <Text weight={600}>{t('call.by_state', { release: releaseWord(locale, now.release) })}</Text>
+            <Text>{now.why}</Text>
+          </>
+        )}
         {answers.map(({ key, body }) => {
           const said =
             key === 'first'

@@ -24,6 +24,8 @@ import { createCredentialStore, type SecretAt, type TakenSecret } from './creden
 import { ConnectorError, type ConnectorErrorKind, isConnectorError } from './errors.ts';
 import { createHealth, type HealthParts, isAboutConnection, type Look } from './health.ts';
 import { RecordingError } from './recording.ts';
+import { createUse, type Use } from './use.ts';
+
 export interface PlatformAppRow {
   readonly is_enabled: boolean;
   readonly credential: string | null;
@@ -72,6 +74,8 @@ export interface Loaded {
   readonly at: SecretAt | null;
   readonly app: PlatformAppRow | null;
 }
+
+type Aimed = { target?(args: unknown): string | null };
 
 export function createEngine(options: HostOptions) {
   const { secrets, inOrg, clock } = options;
@@ -290,16 +294,47 @@ export function createEngine(options: HostOptions) {
     }
   }
 
+  /** What the work with this connection takes of the quotas of the platform's app. */
+  const useBy = ({ connector, facts }: Loaded): Use =>
+    createUse(connector, connector.registerApp === undefined ? '' : (facts?.host ?? ''), () => clock.now());
+  const keepUse = async (orgId: string, use: Use): Promise<void> => {
+    if (!use.isEmpty) await inOrg(orgId, (call) => use.write(call));
+  };
+
   async function look(orgId: string, loaded: Loaded): Promise<Look> {
+    const use = useBy(loaded);
+    let found: Look;
     try {
-      const result = await withCredential(orgId, loaded, {}, ({ context }) =>
+      const result = await withCredential(orgId, loaded, { sent: use.sent }, ({ context }) =>
         loaded.connector.check(context),
       );
-      return { ok: true, result };
+      found = { ok: true, result };
     } catch (error) {
-      if (error instanceof ConnectorError) return { ok: false, error };
-      throw error;
+      if (!(error instanceof ConnectorError)) throw error;
+      found = { ok: false, error };
     }
+    await keepUse(orgId, use);
+    return found;
+  }
+
+  /** Refuses what is about a resource that no person chose for this connection. Chapter 04 section 1. */
+  function mayReach({ connector, facts }: Loaded, method: string, op: Aimed, args: unknown): void {
+    const { resources } = connector;
+    const chosen = facts?.selected_resources ?? [];
+    if (resources === undefined || chosen.length === 0 || resources.none.includes(method)) return;
+    const named = op.target?.(args) ?? (args as Readonly<Record<string, unknown>>)[resources.arg];
+    const same = (ref: string) => typeof named === 'string' && ref.toLowerCase() === named.toLowerCase();
+    if (chosen.some(same)) return;
+    const name = nameOf(connector);
+    if (typeof named !== 'string') {
+      throw wrong(connector, 'not_selected', `Say in ${resources.arg} which one of ${name} this is about`);
+    }
+    if (resources.are_public && !facts?.granted_resources.some(({ ref }) => same(ref))) return;
+    throw wrong(
+      connector,
+      'not_selected',
+      `${named} is not among what was chosen for this connection to ${name}`,
+    );
   }
 
   /** Loads a connection for a piece of work, and checks it first when its last call failed. */
@@ -339,6 +374,11 @@ export function createEngine(options: HostOptions) {
 
   return {
     parts,
+    readApp,
+    safely,
+    useBy,
+    keepUse,
+    mayReach,
     store,
     health,
     connectorOf,

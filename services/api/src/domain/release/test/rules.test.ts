@@ -1,8 +1,10 @@
 /** The parts of the release rule that need no database. */
 import { standingKinds } from '@superseo/api-contract/manifest/standing-kinds';
 import { describe, expect, it } from 'vitest';
+import type { Entry } from '../../venues/entry.ts';
+import { heldOf, type OverrideRow } from '../../venues/override.ts';
 import { inputHash, loadOf, payloadHash, shownHash, storedAs, useBy } from '../payload.ts';
-import { pacingOf, tierOf } from '../place.ts';
+import { placeFrom } from '../place.ts';
 import { readScope, scopeFingerprint, scopeSentence, standingScopes } from '../scope.ts';
 import { type Caps, capSlot, firstFree } from '../slots.ts';
 import { capCeiling, type TermsHeld, type Tighter, tightened } from '../standing.ts';
@@ -120,6 +122,33 @@ describe('the caps', () => {
   });
 });
 
+/** A place of the rulebook, with what the organization set for it and for the site that it is on. */
+function placeOf(
+  entry: Partial<Entry> = {},
+  own: Partial<OverrideRow> | null = null,
+  network: Partial<OverrideRow> | null = null,
+) {
+  const row = (values: Partial<OverrideRow> | null) =>
+    values === null
+      ? null
+      : ({ pacing: {}, autopost: {}, autopost_off: {}, paused_at: null, ...values } as OverrideRow);
+  const written = {
+    id,
+    network: 'reddit',
+    community: 'r/selfhosted',
+    is_network: false,
+    name: 'r/selfhosted',
+    verify_state: 'verified',
+    text_tier: 'draft_ok',
+    listen_route: 'browser',
+    post_route: 'browser',
+    reply_route: 'browser',
+    pacing: {},
+    ...entry,
+  } as Entry;
+  return placeFrom(heldOf(written, row(own), row(network), null));
+}
+
 describe('the pace', () => {
   it('finds the first moment that no window forbids, looking back and ahead', () => {
     const at = now.getTime();
@@ -129,29 +158,49 @@ describe('the pace', () => {
   });
 
   it('takes the stricter of the rulebook and the organization', () => {
-    expect(pacingOf({}, {}, true)).toMatchObject({
+    expect(placeOf().pacing).toMatchObject({
       account_per_day: 1,
       account_per_week: 3,
-      minutes_between: 30,
+      minutes_after_last_post: 30,
       community: { posts: 1, days: 14 },
       is_stated: false,
     });
-    const pacing = pacingOf(
-      { account_per_week: 5, community: { posts: 1, days: 30 } },
-      { account_per_week: 2, minutes_between: 60, community: { posts: 1, days: 7 } },
-      true,
+    const own = { account_per_week: 2, minutes_after_last_post: 60, community: { posts: 1, days: 7 } };
+    const { pacing } = placeOf(
+      { pacing: { account_per_week: 5, community: { posts: 1, days: 30 } } },
+      { pacing: own },
     );
     expect(pacing).toMatchObject({
       account_per_week: 2,
-      minutes_between: 60,
+      minutes_after_last_post: 60,
       community: { posts: 1, days: 30 },
       is_stated: true,
     });
-    expect(tierOf({ text_tier: 'draft_ok', verify_state: 'verified' }, 'brief_only')).toBe('brief_only');
-    expect(tierOf({ text_tier: 'assisted_draft', verify_state: 'verified' }, 'draft_ok')).toBe(
+    expect(placeOf({}, { text_tier: 'brief_only' }).text_tier).toBe('brief_only');
+    expect(placeOf({ text_tier: 'assisted_draft' }, { text_tier: 'draft_ok' }).text_tier).toBe(
       'assisted_draft',
     );
-    expect(tierOf({ text_tier: 'draft_ok', verify_state: 'unverified' }, null)).toBe('assisted_draft');
+    expect(placeOf({ verify_state: 'unverified' })).toMatchObject({
+      text_tier: 'assisted_draft',
+      post_route: 'by_hand',
+    });
+  });
+
+  it('takes what was set for the whole site where the community has nothing of its own', () => {
+    const site = { text_tier: 'brief_only', pacing: { account_per_week: 2 }, paused_at: now } as const;
+    expect(placeOf({}, null, site)).toMatchObject({
+      text_tier: 'brief_only',
+      paused: true,
+      pacing: { account_per_week: 2, is_stated: true },
+    });
+  });
+
+  it('gives a whole site no cap for its communities unless its entry writes one', () => {
+    const site = { community: null, is_network: true };
+    expect(placeOf(site).pacing).toMatchObject({ community: null, is_stated: false });
+    expect(placeOf({ ...site, pacing: { community: { posts: 1, days: 7 } } }).pacing.community).toMatchObject(
+      { posts: 1, days: 7 },
+    );
   });
 });
 
@@ -280,14 +329,14 @@ describe('tightening', () => {
 });
 
 describe('the ceiling of a cap', () => {
-  const place = { pacing: pacingOf({}, {}, true) };
+  const place = placeOf();
   it('is the pace of the place, the cap of the mailbox, or half the pace for a post as a person', () => {
     expect(capCeiling('post_api', place, null)).toEqual({ per_day: 1, per_week: 3 });
     expect(capCeiling('browser_post', place, null)).toEqual({ per_day: 1, per_week: 1 });
     expect(capCeiling('email_first', place, 12)).toEqual({ per_day: 12, per_week: 60 });
     expect(capCeiling('email_answer', place, 12)).toBeNull();
     expect(capCeiling('reply_api', place, null)).toBeNull();
-    expect(capCeiling('reply_api', { pacing: pacingOf({ account_per_day: 4 }, {}, true) }, null)).toEqual({
+    expect(capCeiling('reply_api', placeOf({ pacing: { account_per_day: 4 } }), null)).toEqual({
       per_day: 4,
       per_week: 3,
     });

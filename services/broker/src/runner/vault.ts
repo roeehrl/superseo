@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { openBox, readAuthenticatorSecret, readSealingKey } from '@superseo/api/secrets/broker';
-import { brokerAsks, FaultError } from '@superseo/browser-protocol';
+import { brokerAsks, FaultError, readSignIn } from '@superseo/browser-protocol';
 import type { z } from 'zod';
 import type { VaultEntry } from '../place/place.ts';
 import { idsIn, writeWhole } from './files.ts';
@@ -40,6 +40,7 @@ export function createVault(options: {
     let value: string;
     try {
       value = await open(entry);
+      if (entry.entry_kind === 'password') readSignIn(value);
     } catch {
       throw new FaultError('invalid', 'The secret does not open on this machine. Enter it again.');
     }

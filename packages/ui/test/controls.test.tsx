@@ -72,9 +72,10 @@ describe('a button', () => {
     expect(screen.getByRole('button', { name: 'Manage LinkedIn' }).textContent).toBe('Manage');
   });
 
-  it('is as high as a finger on a phone', () => {
+  it('is as high and as wide as a finger on a phone', () => {
     draw(<Button label="Yes" size="small" />, { width: 'phone' });
     expect(screen.getByRole('button').style.minHeight).toBe('44px');
+    expect(screen.getByRole('button').style.minWidth).toBe('44px');
   });
 });
 

@@ -14,16 +14,23 @@
 
 import { createECDH } from 'node:crypto';
 import { type Log, silentLog } from '@superseo/api';
+import type { FetchedPage, PageFetcher } from '@superseo/api/domain/browser/fetcher';
 import type { TestApp } from '@superseo/api/testing';
 import { isJobKind, type JobKind } from '@superseo/api-contract/manifest/jobs';
+import type { ProviderKey } from '@superseo/api-contract/manifest/providers';
+import { RefusedError, refuse } from '@superseo/api-contract/ops';
 import type { Ports } from '@superseo/api-contract/ports';
-import type { Trx } from '@superseo/db';
+import type { Credential, Exchange } from '@superseo/connectors';
+import { type Replay, replay } from '@superseo/connectors/recording';
+import type { Connections, Trx } from '@superseo/db';
+import { buildConnection } from '@superseo/testing/builders/connections_browser';
 import { createFakeFiles, type FakeFiles } from '@superseo/testing/fakes/files';
 import { createFakeHeartbeatChecker } from '@superseo/testing/fakes/heartbeat-checker';
 import { createFakeWebhookAddress } from '@superseo/testing/fakes/webhook-address';
 import { runOnce } from 'graphile-worker';
+import type { Insertable } from 'kysely';
 import type pg from 'pg';
-import { createJobs } from './api.ts';
+import { createJobs, jobCall } from './api.ts';
 import { assembleWorker, type Worker } from './compose.ts';
 import { readWorkerConfig } from './config.ts';
 import type { WorkerParts } from './context.ts';
@@ -250,6 +257,207 @@ export async function createTestWorker(app: TestApp, options: TestWorkerOptions 
     makeDue,
     async close() {
       await pool.end();
+    },
+  };
+}
+
+/** The outside that the real adapters reach, played from recordings (`packages/connectors/test/*.recordings.ts`). */
+export interface TestOutside {
+  /** Give it to `createTestApp({ outside: outside.fetch })`. */
+  readonly fetch: typeof fetch;
+  /** What the provider answers from now on, each exchange once. */
+  play(...exchanges: readonly Exchange[]): Replay;
+  /** What was asked since the last `play`. */
+  readonly asked: Replay['asked'];
+  /** What nobody asked for. */
+  left(): readonly Exchange[];
+}
+
+export function createTestOutside(): TestOutside {
+  let now = replay({ name: 'nothing', exchanges: [] });
+  return {
+    fetch: (...asked) => now.fetch(...asked),
+    play(...exchanges) {
+      now = replay({ name: 'the outside of a test', exchanges: [...exchanges] });
+      return now;
+    },
+    get asked() {
+      return now.asked;
+    },
+    left: () => now.left(),
+  };
+}
+
+/** A healthy connection whose credential the real host opens. Answers its id. */
+export async function connectProvider(
+  app: TestApp,
+  made: {
+    readonly org_id: string;
+    readonly provider: ProviderKey;
+    readonly credential: Credential;
+    /** The platform's own application there, where the provider has one. */
+    readonly app?: Credential;
+    readonly values?: Partial<Omit<Insertable<Connections>, 'org_id' | 'provider'>>;
+  },
+): Promise<string> {
+  const { org_id, provider, credential } = made;
+  const { api } = app.main;
+  if (made.app !== undefined) {
+    const row = await app.owner.transaction({ kind: 'job', app: 'app' }, (trx) =>
+      trx
+        .selectFrom('provider_apps')
+        .select('id')
+        .where('provider', '=', provider)
+        .where('host', '=', '')
+        .executeTakeFirstOrThrow(),
+    );
+    await app.staff.owner.ok('connector.key_set', {
+      connector_id: row.id,
+      credential: made.app as Record<string, string>,
+    });
+  }
+  const { id } = await buildConnection(app.build, {
+    org_id,
+    provider,
+    state: 'healthy',
+    can_write: true,
+    ...made.values,
+  });
+  await api.database.transaction({ kind: 'job', app: 'app', orgId: org_id }, (trx) =>
+    app.main.api.ports.connectors.host.putCredential(
+      jobCall({
+        trx,
+        jobKind: 'connection.health_check',
+        orgId: org_id,
+        clock: app.clock,
+        ids: api.ids,
+        jobs: api.ports.jobs,
+      }),
+      { connection_id: id, slot: 'read' },
+      { credential, expires_at: null, ends_at: null },
+    ),
+  );
+  return id;
+}
+
+/** What a page of the scripted browser shows. */
+export interface ScriptedPage {
+  readonly url?: string;
+  readonly title?: string;
+  /** As the broker writes it: `services/broker/src/page/tree.ts`. */
+  readonly tree?: string;
+  readonly is_cut?: boolean;
+  readonly wall?: 'consent' | 'sign_in' | 'captcha' | 'code' | 'device_approval' | 'passkey' | null;
+}
+/** A page as the fetcher gives it. */
+export function webPage(url: string, text: string, more: Partial<FetchedPage> = {}): FetchedPage {
+  const bytes = Buffer.byteLength(text);
+  return { url, status: 200, content_type: 'text/html', bytes, redirects: 0, text, ...more };
+}
+type AskedOfBrowser = TestApp['fakes']['browser']['asked'][number];
+
+/**
+ * The browser of the sessions of a job, and the broker that brings them up. No broker runs in a test, so `turn` does
+ * what it did meanwhile: what is queued runs, and what is closing is over.
+ *
+ *   const browser = scriptBrowser(app, (asked) => ({ tree: 'document "Example"' }));
+ *   await worker.add('sample.web_search', payload);
+ *   const ends = await browser.workThrough(worker);
+ *   expect(browser.opened).toEqual(['https://example.com/']);
+ */
+export function scriptBrowser(app: TestApp, answers: (asked: AskedOfBrowser) => ScriptedPage) {
+  const opened: string[] = [];
+  const typed: Readonly<Record<string, unknown>>[] = [];
+  let show = answers;
+  let step = 0;
+  let url = 'about:blank';
+  // The port has more than its one command: the fetcher, and the platform's own hosts, which nothing opens.
+  const pages = new Map<string, FetchedPage | RefusedError>();
+  const fetched: string[] = [];
+  Object.assign(app.fakes.ports.browser, {
+    platform_hosts: ['api.example.com'],
+    async fetch(asks: Parameters<PageFetcher>[0]): Promise<FetchedPage> {
+      fetched.push(asks.url);
+      const page = pages.get(asks.url);
+      if (page === undefined && asks.url.endsWith('/robots.txt'))
+        return webPage(asks.url, '', { status: 404 });
+      if (page === undefined) throw refuse.state('out of reach', 'The site did not answer.');
+      if (page instanceof RefusedError) throw page;
+      return page;
+    },
+  });
+  app.fakes.browser.answer((asked) => {
+    const { command, args } = asked;
+    if (command === 'frame') {
+      const at = app.clock.now().toISOString();
+      return { url, at, width: 1, height: 1, content_type: 'image/png', base64: 'iVBORw0KGgo=' };
+    }
+    step += 1;
+    const asks = args.step as { kind: string; address?: string } | undefined;
+    if (asks?.address !== undefined) {
+      url = asks.address;
+      opened.push(url);
+    }
+    const page = show(asked);
+    url = page.url ?? url;
+    if (command === 'act') {
+      typed.push(args);
+      return { outcome: 'done', url, step };
+    }
+    const { title = 'A page', tree = '', is_cut = false, wall = null } = page;
+    return { url, title, tree, element_count: 1, is_cut, tabs: 1, wall, step };
+  });
+  const turn = () =>
+    app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
+      const now = app.clock.now();
+      await trx
+        .updateTable('browser_sessions')
+        .set({
+          state: 'running',
+          place: 'cloud',
+          waits_for: null,
+          starting_at: now,
+          running_at: now,
+          deadline_at: new Date(now.getTime() + 15 * 60_000),
+        })
+        .where('state', '=', 'queued')
+        .execute();
+      await trx
+        .updateTable('browser_sessions')
+        .set((eb) => ({ state: eb.ref('ends_as').$notNull(), ended_at: now }))
+        .where('state', '=', 'closing')
+        .execute();
+    });
+  return {
+    /** The addresses that a step opened, in their order. */
+    opened: opened as readonly string[],
+    /** The arguments of each write. */
+    typed: typed as readonly Readonly<Record<string, unknown>>[],
+    answer(next: typeof answers): void {
+      show = next;
+    },
+    /** What the fetcher finds at an address, or how it is refused. A robots.txt that is not given is not there. */
+    serve(address: string, page: string | FetchedPage | RefusedError): void {
+      pages.set(address, typeof page === 'string' ? webPage(address, page) : page);
+    },
+    /** The addresses that were fetched, robots.txt among them. */
+    fetched: fetched as readonly string[],
+    turn,
+    /** Works the queue until nothing comes back within `mostMs`: the broker has its turn before each look. */
+    async workThrough(worker: TestWorker, mostMs = 15 * 60_000): Promise<JobEnd[]> {
+      const ends: JobEnd[] = [];
+      for (let round = 0; round < 40; round += 1) {
+        const now = await worker.work();
+        ends.push(...now);
+        const waits = now.flatMap(({ outcome, next }) =>
+          outcome === 'waits' && next !== null ? [next] : [],
+        );
+        const next = Math.min(...waits.map((at) => at.getTime() - app.clock.now().getTime()));
+        await turn();
+        if (next > mostMs) return ends;
+        app.clock.advance(Math.max(next, 0));
+      }
+      throw new Error('The jobs come back without an end');
     },
   };
 }

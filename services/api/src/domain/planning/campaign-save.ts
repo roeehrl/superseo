@@ -1,6 +1,7 @@
 /**
  * Makes and changes a campaign, and confirms it. Chapter 21 section 5. An active campaign is changed by a person, or
- * by the supervisor as an accepted revision says (21 section 19).
+ * by the supervisor as an accepted revision says (21 section 19). The supervisor also adds items of the plan that were
+ * agreed (22 section 3).
  */
 import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/campaign';
@@ -8,9 +9,19 @@ import { json } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { waits } from '../machines/index.ts';
 import { findAudience, findProduct, keyOfName, mustBeInUse } from '../products/index.ts';
+import { dataOf } from '../sources/index.ts';
 import { isSame } from '../venues/entry.ts';
 import { findEntry, findTie } from '../venues/index.ts';
+import {
+  beforeOf,
+  isUndone,
+  markApplied,
+  reportNotApplied,
+  returnCampaign,
+  revisionToApply,
+} from './apply-revision.ts';
 import { aboutCampaign, type CampaignRow, findCampaign, type UsedVenue, venuesOf } from './campaigns.ts';
+import { campaignPaused, holdTasks } from './held-work.ts';
 import { present } from './names.ts';
 import { runOf } from './run.ts';
 import { wasUndone } from './waiting.ts';
@@ -25,6 +36,7 @@ async function freeAudiences(ctx: ReadContext, productId: string) {
     .select(['a.id', 'a.name'])
     .where('a.org_id', '=', ctx.orgId)
     .where('a.product_id', '=', productId)
+    .where('a.state', '!=', 'removed')
     .where((eb) =>
       eb.not(
         eb.exists(
@@ -140,14 +152,21 @@ async function checkVenues(ctx: ReadContext, venues: readonly UsedVenue[], held:
   }
 }
 
-/** Items of the plan join the campaign, and work for its audience from then on. */
+interface Joined {
+  readonly id: string;
+  /** The one it had before. */
+  readonly audience_id: string | null;
+}
+
+/** Items of the plan join the campaign, and work for its audience from then on. Answers those that are new to it. */
 async function linkItems(
   ctx: WriteContext,
   campaign: CampaignRow,
   asked: readonly string[],
-): Promise<number> {
+  mustBeAgreed = false,
+): Promise<Joined[]> {
   const ids = present(asked);
-  if (ids.length === 0) return 0;
+  if (ids.length === 0) return [];
   const items = await ctx.trx
     .selectFrom('plan_items')
     .select(['id', 'title', 'state', 'campaign_id', 'audience_id'])
@@ -161,6 +180,13 @@ async function linkItems(
     if (state === 'withdrawn' || state === 'done') {
       throw refuse.state(state, `"${title}" is closed, and joins no campaign.`);
     }
+    if (mustBeAgreed && state !== 'accepted' && state !== 'running') {
+      throw refuse.state(
+        state,
+        `Nobody agreed to "${title}" yet, and only what was agreed joins a campaign that has begun.`,
+        'plan.item_get',
+      );
+    }
     if (campaign_id !== null && campaign_id !== campaign.id) {
       throw refuse.invalid('plan_item_ids', `"${title}" belongs to another campaign.`);
     }
@@ -168,8 +194,9 @@ async function linkItems(
       throw refuse.invalid('plan_item_ids', `"${title}" is for another audience.`);
     }
   }
-  const joined = items.filter(({ campaign_id }) => campaign_id !== campaign.id).map(({ id }) => id);
-  if (joined.length === 0) return 0;
+  const added = items.filter(({ campaign_id }) => campaign_id !== campaign.id);
+  if (added.length === 0) return [];
+  const joined = added.map(({ id }) => id);
   await ctx.trx
     .updateTable('plan_items')
     .set({ campaign_id: campaign.id, audience_id: campaign.audience_id })
@@ -184,32 +211,22 @@ async function linkItems(
     .where('plan_item_id', 'in', joined)
     .where('campaign_id', 'is', null)
     .execute();
-  return joined.length;
+  // What joins a campaign that is paused waits with it.
+  if (campaign.state === 'paused') await holdTasks(ctx, { campaign_id: campaign.id }, campaignPaused);
+  return added.map(({ id, audience_id }) => ({ id, audience_id }));
 }
 
-/** The accepted revision that a change applies. */
-async function revisionFor(ctx: WriteContext, id: string, campaignId: string) {
-  const revision = await ctx.trx
-    .selectFrom('revisions')
-    .select(['id', 'campaign_id', 'state', 'discards_campaign'])
-    .where('org_id', '=', ctx.orgId)
-    .where('id', '=', id)
-    .forUpdate()
-    .executeTakeFirst();
-  if (revision === undefined || revision.campaign_id !== campaignId) throw refuse.notFound('revision');
-  if (revision.state !== 'accepted') {
-    throw refuse.state(
-      revision.state,
-      revision.state === 'applied'
-        ? 'The revision was applied already.'
-        : 'Only a revision that was accepted is applied.',
-      revision.state === 'proposed' || revision.state === 'in_discussion' ? 'revision.accept' : undefined,
-    );
-  }
-  if (revision.discards_campaign) {
-    throw refuse.state('accepted', 'This revision ends the campaign.', 'campaign.discard');
-  }
-  return revision;
+const namesOnly: readonly string[] = [
+  'campaign_id',
+  'product_id',
+  'revision_id',
+  'run_id',
+  'not_applied_reason',
+];
+
+function mustSayNothingElse(input: SaveInput, why: string): void {
+  const extra = Object.entries(input).find(([key, value]) => value !== undefined && !namesOnly.includes(key));
+  if (extra !== undefined) throw refuse.invalid(extra[0], why);
 }
 
 async function makeCampaign(ctx: WriteContext, input: SaveInput): Promise<string> {
@@ -250,7 +267,7 @@ async function makeCampaign(ctx: WriteContext, input: SaveInput): Promise<string
   await ctx.created({ table: 'campaigns', id: campaign.id, state: 'proposed', product_id: product.id });
   ctx.record(aboutCampaign(campaign));
   ctx.show({ campaign: campaign.id });
-  ctx.audit({ details: { plan_items: items } });
+  ctx.audit({ details: { plan_items: items.length } });
   return campaign.id;
 }
 
@@ -268,15 +285,18 @@ export async function saveCampaign(ctx: WriteContext, input: SaveInput): Promise
   }
   const isProposed = held.state === 'proposed';
   const runId = await runOf(ctx, input.run_id, product.id);
-  if (!isProposed && ctx.caller.kind === 'platform_agent' && input.revision_id === undefined) {
-    throw refuse.state(
-      held.state,
-      'An agent changes a campaign that was confirmed only as an accepted revision says. Name it with revision_id, or propose one.',
-      'revision.propose',
-    );
-  }
   const revision =
-    input.revision_id === undefined ? null : await revisionFor(ctx, input.revision_id, held.id);
+    input.revision_id === undefined ? null : await revisionToApply(ctx, input.revision_id, held.id);
+  if (revision !== null && input.not_applied_reason !== undefined) {
+    mustSayNothingElse(input, 'The campaign stays as it is where the revision cannot be applied.');
+    await reportNotApplied(ctx, revision, input.not_applied_reason);
+    return held.id;
+  }
+  if (revision !== null && isUndone(revision)) {
+    mustSayNothingElse(input, 'The campaign says again what it said before. Name the undone revision alone.');
+    await returnCampaign(ctx, held, revision);
+    return held.id;
+  }
   if (revision !== null && held.state !== 'active') {
     throw refuse.state(held.state, 'A revision is applied while the campaign is active.', 'campaign.resume');
   }
@@ -311,9 +331,33 @@ export async function saveCampaign(ctx: WriteContext, input: SaveInput): Promise
   const changed = (Object.keys(wanted) as (keyof typeof wanted)[]).filter(
     (field) => !isSame(field === 'venues' ? heldVenues : held[field], wanted[field]),
   );
-  const items = await linkItems(ctx, { ...held, audience_id }, input.plan_item_ids ?? []);
+  // An item that was agreed joins the campaign of its audience (22 section 3). It changes nothing that the campaign says.
+  const isExtension = changed.length === 0 && (input.plan_item_ids ?? []).length > 0;
+  const isAgents = ctx.caller.kind === 'platform_agent';
+  if (isAgents && !isProposed && revision === null && !isExtension) {
+    throw refuse.state(
+      held.state,
+      'An agent changes a campaign that was confirmed only as an accepted revision says. Name it with revision_id, or propose one.',
+      'revision.propose',
+    );
+  }
+  if (isNewAudience) {
+    // Its items work for the audience of their campaign, whichever that is.
+    await ctx.trx
+      .updateTable('plan_items')
+      .set({ audience_id })
+      .where('org_id', '=', ctx.orgId)
+      .where('campaign_id', '=', held.id)
+      .execute();
+  }
+  const items = await linkItems(
+    ctx,
+    { ...held, audience_id },
+    input.plan_item_ids ?? [],
+    isAgents && !isProposed,
+  );
   ctx.record(aboutCampaign({ ...held, name }));
-  if (changed.length === 0 && items === 0 && revision === null) {
+  if (changed.length === 0 && items.length === 0 && revision === null) {
     ctx.unchanged();
     return held.id;
   }
@@ -343,16 +387,8 @@ export async function saveCampaign(ctx: WriteContext, input: SaveInput): Promise
       params: revision === null ? {} : { revision_id: revision.id },
     });
   }
-  if (revision !== null) {
-    await ctx.transition({
-      table: 'revisions',
-      id: revision.id,
-      from: ['accepted'],
-      to: 'applied',
-      set: { applied_at: ctx.now, not_applied_reason: null },
-    });
-  }
-  ctx.audit({ details: { changed, plan_items: items } });
+  if (revision !== null) await markApplied(ctx, revision, beforeOf(held, wanted, items));
+  ctx.audit({ details: { changed, plan_items: items.length } });
   return held.id;
 }
 
@@ -361,25 +397,34 @@ export async function saveCampaign(ctx: WriteContext, input: SaveInput): Promise
  * places become places that the product uses.
  */
 export async function confirmCampaign(ctx: WriteContext, id: string): Promise<void> {
-  const campaign = await findCampaign(ctx, id, true);
-  const product = await findProduct(ctx, campaign.product_id);
+  // The product is locked first, as whoever changes its audiences does: in the other order two would wait for each other.
+  const { product_id } = await findCampaign(ctx, id);
+  const product = await findProduct(ctx, product_id, true);
   mustBeInUse(product);
+  const campaign = await findCampaign(ctx, id, true);
   if (campaign.state !== 'proposed') {
     throw refuse.state(campaign.state, 'Only a campaign that is proposed is confirmed.');
   }
   const audience = await findAudience(ctx, campaign.audience_id, true);
-  if (audience.state !== 'confirmed') await ctx.call('audience.confirm', { audience_id: audience.id });
+  // By default the machine confirms both at one moment, by which an undo finds the audience again (21 section 26).
+  const isDefault = ctx.caller.kind === 'job' && ctx.caller.jobKind === 'decision.default';
+  if (audience.state !== 'confirmed' && !isDefault) {
+    dataOf(await ctx.call('audience.confirm', { audience_id: audience.id }));
+  }
   await ctx.transition({ table: 'campaigns', id: campaign.id, from: ['proposed'], to: 'active' });
   for (const { venue_id, account_id } of venuesOf(campaign)) {
     const tie = await findTie(ctx, product.id, venue_id);
     // One that a person paused or closed for the product stays so.
     if (tie !== undefined && tie.state !== 'watching') continue;
-    await ctx.call('venue.product_set', {
-      product_id: product.id,
-      venue_id,
-      state: 'active',
-      ...(account_id === null ? {} : { account_id }),
-    });
+    // A place that is refused refuses the campaign: it would begin with a place it cannot use.
+    dataOf(
+      await ctx.call('venue.product_set', {
+        product_id: product.id,
+        venue_id,
+        state: 'active',
+        ...(account_id === null ? {} : { account_id }),
+      }),
+    );
   }
   ctx.record(aboutCampaign(campaign));
 }

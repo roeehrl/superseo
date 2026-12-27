@@ -37,6 +37,7 @@ export default defineConnector({
     'listing.write',
     'reviews.reply',
   ],
+  resources: { arg: 'package_name', none: ['apps'] },
   // Google allows 3,000 a minute in the customer's own project, which other programs of theirs use too.
   // https://developers.google.com/android-publisher/quotas
   // Those of the reviews are counted for each app and not for a connection: see ./reviews.ts.

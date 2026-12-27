@@ -4,8 +4,10 @@ import type { Trx } from '@superseo/db';
 import { sql } from 'kysely';
 import { z } from 'zod';
 import type { HardSwitches } from '../../pipeline/switches.ts';
+import { adapters } from '../connections/adapters.ts';
+import { platformApps } from '../connections/apps.ts';
 import { pauseOn } from '../release/pauses.ts';
-import { tierOf } from '../release/place.ts';
+import { readPlaces } from '../release/place.ts';
 import type { AccountRow, EnrollmentRow, Rows, SequenceRow, TaskRow } from './types.ts';
 
 const microsPerCent = 10_000;
@@ -47,9 +49,10 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
     .execute();
   const connections = await trx
     .selectFrom('connections')
-    .select(['id', 'provider', 'label', 'owner_id', 'state', 'access_ends_at', 'renews_itself'])
+    .select(['id', 'provider', 'host', 'label', 'owner_id', 'state', 'access_ends_at', 'renews_itself'])
     .where('org_id', '=', orgId)
     .execute();
+  const apps = await platformApps({ trx }, await adapters());
   const standing = await trx
     .selectFrom('standing_approvals')
     .selectAll()
@@ -105,14 +108,15 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
     browser_stopped: browser !== null && paused === null,
     products,
     places: byId(
-      await readPlaces(trx, orgId, [
+      await readPlaceRows(trx, orgId, [
         ...standing.map((row) => row.venue_id),
         ...tasks.map((row) => row.venue_id),
       ]),
     ),
     connections: byId(
-      connections.map(({ access_ends_at, renews_itself, ...row }) => ({
+      connections.map(({ access_ends_at, renews_itself, host, ...row }) => ({
         ...row,
+        switched_off: apps.isOff(row.provider, host),
         ends_at: renews_itself ? null : access_ends_at,
       })),
     ),
@@ -144,34 +148,16 @@ export async function readRows(trx: Trx, { orgId, now, hard }: At): Promise<Rows
   };
 }
 
-async function readPlaces(trx: Trx, orgId: string, ids: readonly (string | null)[]) {
-  const wanted = [...new Set(ids.filter((id) => id !== null))];
-  if (wanted.length === 0) return [];
-  const rows = await trx
-    .selectFrom('venues as venue')
-    .leftJoin('org_venue_overrides as own', (join) =>
-      join.onRef('own.venue_id', '=', 'venue.id').on('own.org_id', '=', orgId),
-    )
-    .select([
-      'venue.id',
-      'venue.name',
-      'venue.text_tier',
-      'venue.verify_state',
-      'venue.directory_kind',
-      'own.text_tier as own_tier',
-      'own.paused_at',
-      'own.autopost',
-    ])
-    .where('venue.id', 'in', wanted)
-    .execute();
-  return rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    text_tier: tierOf(row, row.own_tier),
-    verified: row.verify_state !== 'unverified',
-    directory_kind: row.directory_kind,
-    paused: row.paused_at !== null,
-    posts_as: new Set(Object.keys((row.autopost ?? {}) as Record<string, unknown>)),
+async function readPlaceRows(trx: Trx, orgId: string, ids: readonly (string | null)[]) {
+  const places = await readPlaces(trx, orgId, ids);
+  return [...places.values()].map((place) => ({
+    id: place.id,
+    name: place.name,
+    text_tier: place.text_tier,
+    verified: place.verify_state !== 'unverified',
+    directory_kind: place.directory_kind,
+    paused: place.paused,
+    posts_as: place.posts_as,
   }));
 }
 

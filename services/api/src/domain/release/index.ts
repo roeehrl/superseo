@@ -7,8 +7,8 @@ export { approverRule, mayNotApprove, type NeedsYes, standsBehind } from './appr
 export { type Desk, deskFor, deskOf } from './desk.ts';
 export { type LeavesFrom, pauseOn } from './pauses.ts';
 export { holdsMessage, inputHash, payloadHash, shownHash } from './payload.ts';
-export { type Pacing, type Place, readPlace } from './place.ts';
-export { approvePlatform, expirePlatform, rejectPlatform } from './platform.ts';
+export { type Pacing, type Place, postsAs, readPlace, readPlaces } from './place.ts';
+export { approvePlatform, expirePlatform, platformOwner, rejectPlatform } from './platform.ts';
 export { approvedAsWritten } from './proposals.ts';
 export {
   type AboutRequest,

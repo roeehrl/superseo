@@ -7,6 +7,7 @@ import { BarePress, type PressProps, type PressState } from '../press/Press.tsx'
 import { BareText, Text } from '../text/Text.tsx';
 import { useTheme } from '../theme/ThemeProvider.tsx';
 import type { Theme } from '../theme/theme.ts';
+import { touchTarget } from '../tokens/space.ts';
 
 /**
  * `primary` is magenta, the one thing on a screen that only a person may do. `ink` is black, for a main act that
@@ -83,6 +84,8 @@ function box(theme: Theme, props: Shared, off: boolean, state: PressState): View
     justifyContent: 'center',
     gap: 6,
     minHeight: theme.control[props.size ?? 'medium'],
+    // A short word on a phone is still as wide as a finger.
+    ...(theme.width === 'phone' ? { minWidth: touchTarget } : {}),
     borderRadius: theme.radius.control,
     borderWidth: 1,
     borderColor: border,

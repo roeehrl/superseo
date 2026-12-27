@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { mainRoutes } from '../../declare.ts';
+import { checkTimeZone } from '../../domain/org_data/organization.ts';
 import { runwayJob } from '../../domain/runway/consumer.ts';
 
 const autonomySchema = z.partialRecord(z.string(), autonomySettingSchema);
@@ -321,10 +322,9 @@ export default mainRoutes(contracts, {
   'settings.update': {
     async run(ctx, input) {
       const before = await readSettings(ctx, true);
-      const { time_zone, default_language, other_languages, reminder_times, level_own_overrides } = input;
-      if (time_zone !== undefined && !isTimeZone(time_zone)) {
-        throw refuse.invalid('time_zone', 'The name of a time zone, such as "Europe/Berlin".');
-      }
+      const { default_language, other_languages, reminder_times, level_own_overrides } = input;
+      const time_zone =
+        input.time_zone === undefined ? undefined : await checkTimeZone(ctx.trx, input.time_zone);
       const rank = (value: ObservabilityLevel) => observabilityLevel(value).rank;
       const own = levels(before);
       if (input.level_own && rank(input.level_own) > rank(own.level_ceiling)) {
@@ -515,6 +515,7 @@ export default mainRoutes(contracts, {
       ctx.audit({
         details: { venue_id: venue.id, listen: input.listen, post: input.post, reply: input.reply },
       });
+      await routesChanged(ctx, venue.id);
       const [set] = await overrides(ctx, venue.id);
       if (set === undefined) throw new Error('The override was not kept');
       return set;
@@ -540,7 +541,10 @@ export default mainRoutes(contracts, {
         .returning('id')
         .executeTakeFirst();
       if (cleared === undefined) ctx.unchanged();
-      else ctx.record({ kind: 'org_venue_override', id: cleared.id, name: venue.name });
+      else {
+        ctx.record({ kind: 'org_venue_override', id: cleared.id, name: venue.name });
+        await routesChanged(ctx, venue.id);
+      }
       return {
         venue_id: venue.id,
         routes: {
@@ -645,11 +649,9 @@ export default mainRoutes(contracts, {
   },
 });
 
-function isTimeZone(name: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: name });
-    return true;
-  } catch {
-    return false;
-  }
-}
+/** The route is on the fact sheet, so the open drafts of the place are checked again. */
+const routesChanged = (ctx: WriteContext, venueId: string) =>
+  ctx.guardrails.sheetChanged(ctx.port, {
+    record: { kind: 'org_venue_override', id: venueId },
+    product_id: null,
+  });

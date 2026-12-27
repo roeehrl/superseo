@@ -4,6 +4,7 @@
  */
 import { postPacing, storeListingRules } from '@superseo/api-contract/manifest/guardrails';
 import type { Venue, venuePacingSchema } from '@superseo/api-contract/ops/main/venue';
+import { communityCapOf, halved, stricter, type Cap as Window } from '@superseo/guardrails/limits';
 import { type Pacing, recentActivityShape } from '@superseo/guardrails/shapes';
 import { sql } from 'kysely';
 import type { z } from 'zod';
@@ -13,13 +14,7 @@ import type { Held } from './override.ts';
 
 export type Limits = z.infer<typeof venuePacingSchema>;
 type PaceLeft = NonNullable<Venue['pace_left']>;
-type Cap = PaceLeft['community'];
-
-/** Promotional posts over a window that slides. */
-export interface Window {
-  readonly posts: number;
-  readonly days: number;
-}
+type Cap = NonNullable<PaceLeft['community']>;
 
 const stores = new Set<string>(storeListingRules.map(({ key }) => key));
 
@@ -30,8 +25,6 @@ export function pacedOf({ network }: Pick<Entry, 'network'>): 'post' | 'mail' | 
   return network === 'own_site' ? 'site' : 'post';
 }
 
-export const stricter = <Of extends Window>(a: Of, b: Of): Of =>
-  a.posts / a.days <= b.posts / b.days ? a : b;
 const least = (...given: (number | undefined)[]): number =>
   Math.min(...given.filter((value) => value !== undefined));
 
@@ -53,19 +46,21 @@ const nothing: Limits = {
   is_stated: false,
 };
 
-function postLimits(book: Pacing, own: Pacing, isUnverified: boolean): Limits {
+function postLimits(book: Pacing, own: Pacing, isUnverified: boolean, isCommunity: boolean): Limits {
   // An entry that nobody verified gives no room: the defaults stand, and only a stricter value of it counts.
   const may = (written: number | undefined, standard: number) =>
     written === undefined ? standard : isUnverified ? Math.min(written, standard) : written;
-  const standard = postPacing.community_default;
-  const entryCommunity =
-    book.community === undefined
-      ? standard
-      : isUnverified
-        ? stricter(book.community, standard)
-        : book.community;
+  const entryCommunity = communityCapOf({
+    pacing: book,
+    is_community: isCommunity,
+    is_unverified: isUnverified,
+  });
+  const ownCommunity =
+    own.community === undefined ? null : { ...own.community, links: own.community.links ?? null };
   const community =
-    own.community === undefined ? entryCommunity : stricter<Window>(entryCommunity, own.community);
+    entryCommunity === null || ownCommunity === null
+      ? (entryCommunity ?? ownCommunity)
+      : stricter(entryCommunity, ownCommunity);
   const gap = book.minutes_after_last_post ?? postPacing.minutes_after_last_post;
   const share = (most: number) => {
     const line = book.share_percent_under ?? book.share_percent_most ?? most;
@@ -87,11 +82,7 @@ function postLimits(book: Pacing, own: Pacing, isUnverified: boolean): Limits {
       isUnverified ? Math.max(gap, postPacing.minutes_after_last_post) : gap,
       own.minutes_after_last_post ?? 0,
     ),
-    community: {
-      posts: community.posts,
-      days: community.days,
-      links: community === book.community ? (book.community.links ?? null) : null,
-    },
+    community,
     promotional_share: {
       percent,
       is_under: book.share_percent_under !== undefined && percent === book.share_percent_under,
@@ -103,12 +94,15 @@ function postLimits(book: Pacing, own: Pacing, isUnverified: boolean): Limits {
 
 /** `own` is what the organization wrote, and empty for the entry alone. */
 export function limitsOf(
-  entry: Pick<Entry, 'network' | 'pacing' | 'verify_state'>,
+  entry: Pick<Entry, 'network' | 'community' | 'pacing' | 'verify_state'>,
   own: Pacing = {},
 ): Limits {
   const book = writtenPacingOf(entry.pacing);
   const paced = pacedOf(entry);
-  const limits = paced === 'post' ? postLimits(book, own, entry.verify_state === 'unverified') : nothing;
+  const limits =
+    paced === 'post'
+      ? postLimits(book, own, entry.verify_state === 'unverified', entry.community !== null)
+      : nothing;
   const change = book.listing_change ?? listingChange;
   const ownChange = own.listing_change;
   return {
@@ -129,13 +123,6 @@ export function limitsOf(
   };
 }
 
-/** Half the pace, for an account that the platform posts as. One in 14 days becomes one in 28 (13 section 5.13). */
-export function halved({ posts, days }: Window): Window {
-  const { pace_factor } = postPacing.posts_as_you;
-  const half = Math.floor(posts * pace_factor);
-  return half >= 1 ? { posts: half, days } : { posts: Math.min(posts, 1), days: days / pace_factor };
-}
-
 /**
  * The pace of "Let the platform post here as me": half of what the entry allows. The organization's own caps
  * stand beside it as they are written, as the Pacing check reads them.
@@ -148,9 +135,12 @@ export function autopostPace({
     posts: limits.account_per_week ?? postPacing.account_promotional_per_week,
     days: 7,
   });
-  const community = halved(limits.community ?? postPacing.community_default);
-  const { posts, days } =
-    own.community === undefined ? community : stricter<Window>(community, own.community);
+  const windows: Window[] = [
+    ...(limits.community === null ? [] : [halved(limits.community)]),
+    ...(own.community === undefined ? [] : [own.community]),
+  ];
+  const [first, second] = windows;
+  const community = first === undefined || second === undefined ? first : stricter(first, second);
   return {
     account_per_day: least(
       limits.account_per_day ?? postPacing.account_promotional_per_day,
@@ -159,7 +149,7 @@ export function autopostPace({
     ),
     account_per_week:
       own.account_per_week === undefined ? week : stricter(week, { posts: own.account_per_week, days: 7 }),
-    community: { posts, days },
+    community: community === undefined ? null : { posts: community.posts, days: community.days },
   };
 }
 
@@ -215,6 +205,7 @@ function communityCaps(placed: readonly Posted[], windows: readonly CommunityWin
         return { ...cap, left: 0, free_at: other > (cap.free_at ?? '') ? other : cap.free_at };
       }),
     );
+  if (windows.length === 0) return { community: null, community_links: null };
   return {
     community: left(false),
     community_links: windows.some(({ links }) => links !== null) ? left(true) : null,
@@ -328,12 +319,15 @@ export async function paceLeft(
   const { entry, limits, entry_limits, own_pacing: own, posts_as } = held;
   const { promotional_share: share } = limits;
   const { community } = entry_limits;
-  if (pacedOf(entry) !== 'post' || community === null || share === null) return null;
+  if (pacedOf(entry) !== 'post' || share === null) return null;
   const beside: CommunityWindow[] =
     own.community === undefined ? [] : [{ ...own.community, links: own.community.links ?? null }];
-  const places: CommunityWindow[] = [community, ...beside];
+  const places: CommunityWindow[] = [...(community === null ? [] : [community]), ...beside];
   // Half the count, or twice the time. How many links make up for one mention stays as the place has it.
-  const placesPostedAs: CommunityWindow[] = [{ ...halved(community), links: community.links }, ...beside];
+  const placesPostedAs: CommunityWindow[] = [
+    ...(community === null ? [] : [{ ...halved(community), links: community.links }]),
+    ...beside,
+  ];
   const longest = Math.max(14, share.days, ...[...places, ...placesPostedAs].map(({ days }) => days));
   const now = ctx.now;
   const posted: Posted[] = await ctx.trx

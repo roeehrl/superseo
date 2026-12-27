@@ -19,7 +19,7 @@ import {
   buildProductProfile,
 } from '@superseo/testing/builders/product';
 import { buildAudit, buildAuditFinding } from '@superseo/testing/builders/search_answers';
-import { buildVenue } from '@superseo/testing/builders/venue';
+import { buildOrgVenueOverride, buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
 
@@ -109,7 +109,7 @@ conforms('main', 'plan', () => app, {
 // First, because the login of an agent ends after a day, and the tests below let days pass.
 describe('plan.replan by an agent', () => {
   test('waits where the run would cost more than an agent may start alone', async () => {
-    const { product_id } = await planned();
+    const { product_id, item } = await planned();
     const settings = (values: Record<string, unknown>) =>
       sql((trx) =>
         trx
@@ -133,6 +133,10 @@ describe('plan.replan by an agent', () => {
     });
     // It is at work, so another call would spend nothing.
     expect(await ask()).toMatchObject({ status: 'ok', data: { was_running: true } });
+    // The run is on the whole plan, so a call about one item is refused, and no person is asked about its cost.
+    expect(
+      await app.agent.operate.call('plan.replan', { product_id, item_id: (await item()).id }),
+    ).toMatchObject({ status: 'refused', refusal: { reason: 'state', next: { operation: 'run.get' } } });
     await settings({ breakpoints: json({}), agents_paused: true, agents_paused_at: app.clock.now() });
     expect(
       await app.as.member.refused('plan.replan', { product_id: (await planned()).product_id }),
@@ -357,7 +361,7 @@ describe('plan.item_get', () => {
 
   test('says how it runs: alone only while a standing approval of its place and campaign holds', async () => {
     const { product_id, item } = await planned();
-    const venue = await buildVenue(app.build, {});
+    const venue = await buildVenue(app.build, { text_tier: 'draft_ok', verify_state: 'verified' });
     const row = await item({
       surface: 'communities',
       route: 'api',
@@ -395,6 +399,118 @@ describe('plan.item_get', () => {
     });
     const quiet = await item({ route: null });
     expect((await app.as.viewer.ok('plan.item_get', { item_id: quiet.id })).runs.how).toBe('nothing');
+    // The same standing approval lets out no text of another tier.
+    const brief = await item({
+      surface: 'communities',
+      route: 'api',
+      text_tier: 'brief_only',
+      runs_how: 'alone',
+      standing_kind: 'post_api',
+      venue_id: venue.id,
+    });
+    expect((await app.as.viewer.ok('plan.item_get', { item_id: brief.id })).runs.how).toBe('yes_each');
+    await buildOrgVenueOverride(app.build, { org_id, venue_id: venue.id, text_tier: 'brief_only' });
+    expect(await runs()).toMatchObject({ how: 'yes_each', standing_approval_id: null });
+  });
+
+  test('is covered by a standing approval for directories in those of its kind alone', async () => {
+    const { product_id, item } = await planned();
+    const standing = await buildStandingApproval(app.build, {
+      org_id,
+      product_id,
+      venue_id: null,
+      kind: 'directory_form',
+      ...given(),
+      scope: { directory_kind: 'saas', listing_text: randomUUID() } as never,
+    });
+    const runs = async (directory_kind: string) => {
+      const venue = await buildVenue(app.build, { directory_kind });
+      const { id } = await item({
+        surface: 'communities',
+        route: 'browser',
+        runs_how: 'alone',
+        standing_kind: 'directory_form',
+        venue_id: venue.id,
+      });
+      return (await app.as.viewer.ok('plan.item_get', { item_id: id })).runs;
+    };
+    expect(await runs('saas')).toMatchObject({ how: 'alone', standing_approval_id: standing.id });
+    expect(await runs('ai_tools')).toMatchObject({ how: 'yes_each', standing_approval_id: null });
+  });
+
+  test('a pull request goes alone, unless somebody asked for a yes', async () => {
+    const { product_id } = await planned();
+    const propose = (more: Record<string, unknown> = {}) =>
+      app.as.member.ok('plan.item_propose', {
+        product_id,
+        ...words({ surface: 'oss' as const, route: 'pull_request' as const, ...more }),
+      } as never);
+    const { id: item_id, runs } = await propose();
+    expect(runs).toEqual({
+      how: 'alone',
+      standing_kind: null,
+      standing_approval_id: null,
+      standing_ends_at: null,
+    });
+    const strict = await propose({ runs_how: 'yes_each' });
+    expect(strict.runs.how).toBe('yes_each');
+    const again = await app.as.member.ok('plan.item_revise', { item_id: strict.id, title: 'Other words' });
+    expect(again.runs.how).toBe('yes_each');
+    const settings = (values: Record<string, unknown>) =>
+      sql((trx) => trx.updateTable('org_settings').set(values).where('org_id', '=', org_id).execute());
+    const by = { set_by: null, set_at: app.clock.now().toISOString() };
+    for (const [column, key] of [
+      ['breakpoints', 'pull_request'],
+      ['autonomy', 'own_pull_request'],
+    ] as const) {
+      await settings({ [column]: json({ [key]: by }) });
+      expect((await app.as.viewer.ok('plan.item_get', { item_id })).runs.how, column).toBe('yes_each');
+      await settings({ [column]: json({}) });
+    }
+  });
+
+  test('reads its gates each time, as those of a task', async () => {
+    const { product_id } = await planned();
+    const fact = await buildFact(app.build, { org_id, product_id, state: 'proposed' });
+    const { id: item_id, ...made } = await app.as.member.ok('plan.item_propose', {
+      product_id,
+      ...words(),
+      gates: [{ key: 'fact_confirmed', says: 'The price is known', record: { kind: 'fact', id: fact.id } }],
+    });
+    expect(made).toMatchObject({
+      gate_state: 'blocked_on',
+      blocked_on: 'The fact is confirmed.',
+      gates: [{ key: 'fact_confirmed', state: 'blocked_on' }],
+    });
+    await app.as.member.ok('fact.confirm', { fact_id: fact.id });
+    expect(await app.as.viewer.ok('plan.item_get', { item_id })).toMatchObject({
+      gate_state: 'open',
+      blocked_on: null,
+      gates: [{ key: 'fact_confirmed', state: 'open', needs: null }],
+    });
+    const again = { product_id, ...words() };
+    const open = await app.as.member.ok('plan.item_propose', {
+      ...again,
+      gates: [{ key: 'fact_confirmed', says: 'The price is known', record: { kind: 'fact', id: fact.id } }],
+    });
+    expect(open).toMatchObject({ gate_state: 'open' });
+    expect(await app.find('plan_items', open.id)).toMatchObject({ gate_state: 'open', blocked_on: null });
+    // Nobody can read the age of an account that the item does not name.
+    expect(
+      await app.as.member.ok('plan.item_propose', {
+        product_id,
+        ...words(),
+        gates: [{ key: 'account_age', says: 'The account is a week old', value: '7' }],
+      }),
+    ).toMatchObject({ gate_state: 'unknown', gates: [{ needs: 'The task names no account.' }] });
+    const theirs = await buildFact(app.build, { org_id, product_id: (await product()).id });
+    expect(
+      await app.as.member.refused('plan.item_propose', {
+        product_id,
+        ...words(),
+        gates: [{ key: 'fact_confirmed', says: 'Theirs', record: { kind: 'fact', id: theirs.id } }],
+      }),
+    ).toMatchObject({ reason: 'not_found' });
   });
 
   test('says why it waits, and who took it back', async () => {
@@ -479,6 +595,7 @@ describe('plan.item_propose', () => {
       venue_id: venue.id,
       route: 'api',
       text_tier: 'draft_ok',
+      standing_kind: 'post_api',
       knowledge_item_ids: [knowledge.id, knowledge.id],
       gates: [{ gate: 'The page is up', opens: '2027-02-01' }],
       after: ['Write the page'],
@@ -541,18 +658,42 @@ describe('plan.item_propose', () => {
     ).toMatchObject({ gate_state: 'blocked_until', blocked_until: '2027-03-01' });
     const directory = await buildVenue(app.build, { directory_kind: 'saas' });
     const kinds = [
-      [{ surface: 'stores', route: 'api' }, 'listing_change'],
+      [{ surface: 'stores', route: 'browser' }, 'listing_change'],
+      // A listing and an answer to a review leave by one route, and so do a post and a reply.
+      [{ surface: 'stores', route: 'api' }, null],
+      [{ surface: 'communities', route: 'api', text_tier: 'draft_ok' }, null],
+      [
+        { surface: 'communities', route: 'api', text_tier: 'draft_ok', standing_kind: 'reply_api' },
+        'reply_api',
+      ],
+      [{ surface: 'stores', route: 'api', standing_kind: 'review_reply' }, 'review_reply'],
       [{ surface: 'communities', route: 'browser', text_tier: 'draft_ok' }, 'browser_post'],
       [{ surface: 'communities', route: 'browser', venue_id: directory.id }, 'directory_form'],
       [{ surface: 'outreach', route: 'api', text_tier: 'draft_ok' }, 'email_first'],
       [{ surface: 'communities', route: 'api', text_tier: 'assisted_draft' }, null],
-      [{ surface: 'oss', route: 'pull_request' }, null],
     ] as const;
     for (const [more, kind] of kinds) {
       expect((await propose(more)).runs, JSON.stringify(more)).toMatchObject({
         how: 'yes_each',
         standing_kind: kind,
       });
+    }
+    for (const more of [
+      { surface: 'communities', route: 'api', text_tier: 'assisted_draft', standing_kind: 'post_api' },
+      { surface: 'communities', route: 'browser', text_tier: 'draft_ok', standing_kind: 'post_api' },
+      { surface: 'stores', route: 'api', text_tier: 'draft_ok', standing_kind: 'post_api' },
+      { surface: 'communities', route: 'api', standing_kind: 'review_reply' },
+      {
+        surface: 'communities',
+        route: 'browser',
+        standing_kind: 'directory_form',
+        venue_id: (await buildVenue(app.build)).id,
+      },
+    ]) {
+      expect(
+        await app.as.member.refused('plan.item_propose', { product_id, ...words(more as never) }),
+        JSON.stringify(more),
+      ).toMatchObject({ reason: 'invalid', field: 'standing_kind' });
     }
     expect((await propose({ surface: 'stores', route: 'api', runs_how: 'by_hand' })).runs.how).toBe(
       'by_hand',
@@ -614,12 +755,14 @@ describe('plan.item_propose', () => {
     expect((await app.as.member.ok('plan.item_propose', { ...ads, detail: 'In May.' })).id).not.toBe(
       disputed.id,
     );
+    const calls = { title: 'Cold calls', detail: 'Now.' };
+    const nowhere = { venue_id: null, audience_id: null, campaign_id: null, route: null };
     await item({
-      title: 'Cold calls',
-      detail: 'Now.',
+      ...calls,
       state: 'withdrawn',
       disputed_at: app.build.at(),
       dispute_reason: 'Never',
+      disputed_words: json([{ ...calls, ...nowhere }]),
     });
     expect(
       await app.as.member.refused('plan.item_propose', {
@@ -634,6 +777,57 @@ describe('plan.item_propose', () => {
         ...words({ title: 'Old one', detail: 'Now.' }),
       }),
     ).toMatchObject({ state: 'proposed' });
+  });
+
+  test('what a person disputed is not proposed again after the item was changed', async () => {
+    const { id: item_id, product_id, title, detail } = await supervised({ detail: 'Buy ads now.' });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    await app.as.member.ok('plan.item_dispute', { item_id, reason: 'No ads' });
+    await agent.ok('plan.item_revise', { item_id, title: 'Write for them', detail: 'A guide.' });
+    const old = { product_id, ...words({ title, detail }) };
+    const refusal = { reason: 'state', next: { text: expect.stringContaining('No ads') } };
+    expect(await agent.refused('plan.item_propose', old)).toMatchObject(refusal);
+    expect(await agent.refused('plan.item_revise', { item_id, title, detail })).toMatchObject({
+      ...refusal,
+      next: { ...refusal.next, operation: 'plan.item_withdraw' },
+    });
+    // Another place is another item.
+    const venue = await buildVenue(app.build);
+    expect((await agent.ok('plan.item_propose', { ...old, venue_id: venue.id })).id).not.toBe(item_id);
+
+    // One that is taken after all as it stands is no longer refused.
+    const taken = await supervised({ detail: 'Now.' });
+    await app.as.member.ok('plan.item_dispute', { item_id: taken.id, reason: 'Hm' });
+    await app.as.member.ok('plan.item_accept', { item_id: taken.id });
+    await app.as.member.ok('plan.item_withdraw', { item_id: taken.id, reason: 'Not this year' });
+    await app.as.member.ok('plan.item_propose', {
+      product_id: taken.product_id,
+      ...words({ title: taken.title, detail: 'Now.' }),
+    });
+  });
+
+  test('the same words for another place are another item, and what the run left out is kept', async () => {
+    const { id: product_id } = await product({ state: 'planning' });
+    const [here, there] = [await buildVenue(app.build), await buildVenue(app.build)];
+    const run = await buildRun(app.build, { org_id, product_id, agent_type: 'planner', state: 'running' });
+    const planner = app.platformAgent('supervisor', { productId: product_id });
+    const note = words({ title: 'A weekly note' });
+    const first = await app.as.member.ok('plan.item_propose', { product_id, ...note, venue_id: here.id });
+    const second = await app.as.member.ok('plan.item_propose', { product_id, ...note, venue_id: there.id });
+    expect(second.id).not.toBe(first.id);
+    const left_out = [{ what: 'A video', why: 'Nobody here makes one' }];
+    const same = await planner.ok('plan.item_propose', {
+      product_id,
+      ...note,
+      venue_id: here.id,
+      run_id: run.id,
+      left_out,
+    });
+    expect(same.id).toBe(first.id);
+    expect(await app.as.viewer.ok('plan.get', { product_id })).toMatchObject({
+      product_state: 'plan_proposed',
+      left_out,
+    });
   });
 
   test('takes a proposed tactic off the list of those left out', async () => {
@@ -725,7 +919,8 @@ describe('plan.item_revise', () => {
       state: 'proposed',
       detail: 'In February.',
       title: 'Post the news',
-      default_action: 'accept',
+      default_action: 'wait',
+      waits_because: ['answered'],
       dispute_reason: 'Not in January',
       accepted: null,
     });
@@ -756,6 +951,22 @@ describe('plan.item_revise', () => {
       default_action: 'wait',
       waits_because: ['answered'],
     });
+  });
+
+  test('one that was undone and then disputed is not decided without the person after a change', async () => {
+    const { id: item_id, product_id } = await supervised();
+    await app.clock.advance(25 * hour);
+    await app.job('decision.default').ok('plan.item_accept', { id: item_id });
+    await app.as.member.ok('decision.undo', { record_kind: 'plan_item', record_id: item_id });
+    await app.as.member.ok('plan.item_dispute', { item_id, reason: 'Not there' });
+    const agent = app.platformAgent('supervisor', { productId: product_id });
+    for (const title of ['Another one', 'And another']) {
+      expect(await agent.ok('plan.item_revise', { item_id, title })).toMatchObject({
+        state: 'proposed',
+        default_action: 'wait',
+        waits_because: ['answered'],
+      });
+    }
   });
 
   test('changes what follows from a field with the field, and empties what is given as null', async () => {
@@ -915,6 +1126,39 @@ describe('plan.item_accept', () => {
       'plan_item.accepted',
       'plan_item.started',
     ]);
+  });
+
+  test('is the yes of the person where the default was disputed, and has no undo', async () => {
+    const { id: item_id } = await supervised();
+    await app.clock.advance(25 * hour);
+    await app.job('decision.default').ok('plan.item_accept', { id: item_id });
+    expect((await app.as.viewer.ok('plan.item_get', { item_id })).can_undo).toBe(true);
+    await app.as.member.ok('plan.item_dispute', { item_id, reason: 'Not there' });
+    expect(await app.as.member.ok('plan.item_accept', { item_id })).toMatchObject({
+      defaulted_at: null,
+      can_undo: false,
+      accepted: { by: { name: 'Lin Wei' } },
+    });
+    expect(
+      await app.as.member.refused('decision.undo', { record_kind: 'plan_item', record_id: item_id }),
+    ).toMatchObject({ reason: 'state' });
+  });
+
+  test('is refused for an item whose campaign ended', async () => {
+    const { product_id, item } = await planned();
+    const audience = await buildAudience(app.build, { org_id, product_id });
+    const campaign = await buildCampaign(app.build, {
+      org_id,
+      product_id,
+      audience_id: audience.id,
+      state: 'discarded',
+    });
+    const { id: item_id } = await item({ campaign_id: campaign.id, audience_id: audience.id });
+    expect(await app.as.member.refused('plan.item_accept', { item_id })).toMatchObject(
+      refusedAs('proposed', 'plan.item_revise'),
+    );
+    await app.as.member.ok('plan.item_revise', { item_id, campaign_id: null });
+    await app.as.member.ok('plan.item_accept', { item_id });
   });
 
   test('leaves a task held while its campaign or its product is paused', async () => {
@@ -1164,7 +1408,7 @@ describe('plan.replan', () => {
   };
 
   test('starts the Planner once on the whole plan', async () => {
-    const { product_id } = await planned();
+    const { product_id, item } = await planned();
     const audit = await buildAudit(app.build, { org_id, product_id });
     await buildAuditFinding(app.build, {
       org_id,
@@ -1188,6 +1432,11 @@ describe('plan.replan', () => {
     expect((await app.as.viewer.ok('plan.get', { product_id })).planner_run).toMatchObject({
       id: first.run_id,
     });
+    // A run on the whole plan was given no reason for one item, so it is no answer to a call about it.
+    const { id: item_id } = await item({ state: 'disputed', dispute_reason: 'Not there' });
+    expect(await app.as.member.refused('plan.replan', { product_id, item_id })).toMatchObject(
+      refusedAs('planning', 'run.get'),
+    );
   });
 
   test('plans one item again: a disputed one with its reason', async () => {

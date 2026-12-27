@@ -6,6 +6,7 @@ import { useEngine } from '../define/engine.ts';
 import { useFrameWords } from '../shell/words.ts';
 import {
   beginningOf,
+  begunWith,
   changed,
   dayAndTimeOf,
   type FieldPlan,
@@ -25,6 +26,8 @@ interface Around {
   readonly errors: Readonly<Record<string, string>>;
   /** What may be chosen in place of an id, by the name of the field: the products. */
   readonly known: Readonly<Record<string, readonly Known[]>>;
+  /** What the page knows of the fields: the product, the record that is open. */
+  readonly page?: Readonly<Record<string, string>> | undefined;
   /** On Enter. It runs nothing that needs a confirmation. */
   readonly onSubmit: () => void;
 }
@@ -290,7 +293,7 @@ function OneOf({
           onChange={(place) => {
             setChosen(Number(place));
             const next = plan.options[Number(place)];
-            onChange(next === undefined ? undefined : beginningOf(next.plan));
+            onChange(next === undefined ? undefined : begunWith(next.plan, around.page ?? {}));
           }}
           empty={t('palette.choose')}
           closeLabel={words('answer.close')}

@@ -126,7 +126,7 @@ export function tierHeld(entry: Entry): TextTier {
   return (entry.verify_state === 'unverified' ? written.unverified_as : written.key) as TextTier;
 }
 
-function heldOf(
+export function heldOf(
   entry: Entry,
   own: OverrideRow | null,
   network: OverrideRow | null,
@@ -175,7 +175,10 @@ function heldOf(
 }
 
 /** The entries as they hold for the organization of the call, in the order they were given. */
-export async function placesOf(ctx: ReadContext, entries: readonly Entry[]): Promise<Held[]> {
+export async function placesOf(
+  ctx: Pick<ReadContext, 'trx' | 'orgId'>,
+  entries: readonly Entry[],
+): Promise<Held[]> {
   if (entries.length === 0) return [];
   const networks = [...new Set(entries.filter(({ is_network }) => !is_network).map((one) => one.network))];
   const rows = await ctx.trx

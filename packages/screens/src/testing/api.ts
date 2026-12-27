@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { type AppDefinition, contractOf } from '../define/app.ts';
 import type { Server } from '../define/types.ts';
 import type { LiveEvent } from '../live/reader.ts';
-import type { Person } from '../session/session.ts';
+import { organizationHeader, type Person } from '../session/session.ts';
 import { type Answers, type CallMade, ok, type Reply, refused, type Script } from './answers.ts';
 
 export const apiOrigin = 'https://api.superseo.test';
@@ -50,6 +50,8 @@ export interface FakeApi<Of extends Server> {
   answer(answers: Answers<Of>): void;
   /** Who is signed in from now on, as the server knows it. */
   setPerson(person: Person | null): void;
+  /** What a request with these headers is told of its session instead, on every address. Null: as always. */
+  setSession(answers: (headers: Headers) => Reply<unknown> | null): void;
   /** Whether a call is on its way. */
   readonly isBusy: boolean;
   /** Nothing gets through while it is true. */
@@ -71,6 +73,12 @@ const expired: Refusal = {
   next: { text: 'Sign in to continue.', screen: 'SignIn' },
 };
 
+const elsewhere: Refusal = {
+  reason: 'state',
+  needs: 'organization',
+  next: { text: 'You are in another organization now. Nothing was changed.' },
+};
+
 export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): FakeApi<Of> {
   const { app } = options;
   let person = options.person;
@@ -81,6 +89,7 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
   const calls: CallMade[] = [];
   const authCalls: { path: string; body: unknown }[] = [];
   const problems: string[] = [];
+  let ofSession: (headers: Headers) => Reply<unknown> | null = () => null;
   let onTheirWay = 0;
   const turns = new Map<string, number>();
   /** The calls that got `stuck`, until the test gives another answer. */
@@ -140,6 +149,13 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
     return scripted(name, input, call, signal);
   }
 
+  /** What the server refuses, where it compares the two: a page that believes it is in another organization. */
+  function isElsewhere(init: RequestInit): boolean {
+    if (person?.checks_organization !== true) return false;
+    const said = new Headers(init.headers).get(organizationHeader);
+    return said !== null && said !== person.org_id;
+  }
+
   async function operate(url: URL, init: RequestInit): Promise<Response> {
     const found = byName.get(url.pathname);
     if (found === undefined) return wrong(`There is no operation at ${url.pathname}`);
@@ -148,6 +164,7 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
     if (isRead !== (effect === 'READ'))
       return wrong(`${name} is ${effect}, and was called with ${init.method}`);
     if (person === null) return json({ status: 'refused', refusal: expired }, 401);
+    if (isElsewhere(init)) return json({ status: 'refused', refusal: elsewhere });
 
     const contract = await contractOf(app, name);
     const body = isRead
@@ -271,11 +288,16 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
 
   function openStream(url: URL, init: RequestInit): Response {
     if (person === null) return json({ status: 'refused', refusal: expired }, 401);
+    if (isElsewhere(init)) return json({ status: 'refused', refusal: elsewhere }, 409);
     openings.push(url.searchParams);
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         open = controller;
-        controller.enqueue(encoder.encode(`event: start\ndata: {}\n\n`));
+        // As the server begins: the number that a tab goes on from if this drops at once.
+        const cursor = url.searchParams.get('after') ?? String(number);
+        controller.enqueue(
+          encoder.encode(`id: ${cursor}\nevent: start\ndata: ${JSON.stringify({ cursor })}\n\n`),
+        );
       },
       cancel() {
         open = null;
@@ -308,11 +330,16 @@ export function createFakeApi<Of extends Server>(options: FakeApiOptions<Of>): F
     setPerson(now) {
       person = now;
     },
+    setSession(answers) {
+      ofSession = answers;
+    },
     fetch: async (target, init = {}) => {
       const url = new URL(String(target));
       init.signal?.throwIfAborted();
       if (api.isAway) throw new TypeError('Failed to fetch');
       if (url.origin !== apiOrigin) return wrong(`The page called ${url.origin}`);
+      const other = url.pathname === '/auth/sign-out' ? null : ofSession(new Headers(init.headers));
+      if (other !== null) return plain(other) ?? json(other, 401);
       if (url.pathname === '/v1/stream') {
         if (stream.refuses) throw new TypeError('Failed to fetch');
         return openStream(url, init);

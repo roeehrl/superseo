@@ -1,5 +1,6 @@
 import { codonic, createTestApp, type TestApp } from '@superseo/api/testing';
 import { json } from '@superseo/db';
+import { createTestIds } from '@superseo/testing';
 import { buildPlacement } from '@superseo/testing/builders/draft';
 import { buildOrgLesson } from '@superseo/testing/builders/knowledge_agents';
 import { buildInsight, buildRevision } from '@superseo/testing/builders/measurement';
@@ -7,8 +8,10 @@ import { buildCampaign, buildPlan, buildPlanItem, buildTask } from '@superseo/te
 import { buildAudience, buildProduct, buildProductProfile } from '@superseo/testing/builders/product';
 import { buildVenue } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { createDefaults } from '../../../src/domain/machines/index.ts';
 import { decisionId, readDecisionId } from '../../../src/domain/releases/index.ts';
 import { conforms } from '../../conforms.ts';
+import { closedRound, dayMs, released } from './sample/world.ts';
 
 let app: TestApp;
 const org_id = codonic.id;
@@ -258,19 +261,30 @@ describe('decision.undo', () => {
   test('takes a lesson out, and names the runs that used it', async () => {
     const { product_id } = await start();
     const layer = await app.build.row('instructions', { org_id, layer: 'product', product_id });
-    const version = await app.build.row('instruction_versions', {
-      org_id,
-      instruction_id: layer.id,
-      version: 1,
-      state: 'current',
-      items: json([{ id: 'one', text: 'Name one other option.' }]) as never,
-      author_kind: 'lesson',
-      made_current_at: app.build.at(-day),
-    });
+    const rule = (id: string, text: string) => ({ id, text });
+    const kept = rule('kept', 'Answer first.');
+    const learned = rule('learned', 'Name one other option.');
+    const later = rule('later', 'Write short.');
+    const made = (version: number, state: string, items: object[], diff: object) =>
+      app.build.row('instruction_versions', {
+        org_id,
+        instruction_id: layer.id,
+        version,
+        state: state as 'current',
+        items: json(items) as never,
+        diff: json(diff) as never,
+        author_kind: 'lesson',
+        made_current_at: app.build.at(-day),
+      });
+    // One that a person saved between the two and never put in force is not what the lesson started from.
+    await made(1, 'superseded', [kept], {});
+    await made(2, 'draft', [kept, later], { from_version: 1 });
+    const version = await made(3, 'superseded', [kept, learned], { from_version: 1 });
+    const current = await made(4, 'current', [kept, learned, later], { from_version: 3 });
     await app.owner.transaction({ kind: 'job', app: 'app' }, async (trx) => {
       await trx
         .updateTable('instructions')
-        .set({ current_version_id: version.id })
+        .set({ current_version_id: current.id })
         .where('id', '=', layer.id)
         .execute();
     });
@@ -302,7 +316,16 @@ describe('decision.undo', () => {
       decided_by: 'lesson.accept',
       used_by: { count: 1, runs: [{ id: run.id, agent_type: 'drafter' }] },
     });
-    expect((await app.find('instruction_versions', version.id))?.state).toBe('superseded');
+    expect((await app.find('instruction_versions', current.id))?.state).toBe('superseded');
+    const { current_version_id } = (await app.find('instructions', layer.id)) ?? {};
+    expect(await app.find('instruction_versions', current_version_id as string)).toMatchObject({
+      version: 5,
+      state: 'current',
+      items: [kept, later],
+      lesson_id: lesson.id,
+      note: `Without the lesson: ${lesson.statement}`,
+      diff: { from_version: 4 },
+    });
   });
 
   test('refuses what can no longer be undone, and says what is left', async () => {
@@ -326,7 +349,7 @@ describe('decision.undo', () => {
     });
   });
 
-  test('refuses half a decision, two at once, and one of another product', async () => {
+  test('refuses half a decision, two at once, and one of another organization', async () => {
     const { item } = await start();
     const { id } = await item(taken());
     const undo = (input: object) => app.as.member.refused('decision.undo', input);
@@ -344,7 +367,105 @@ describe('decision.undo', () => {
   });
 });
 
+describe('the scope of decision.undo', () => {
+  test('keeps a caller that is bound to one product from the decisions of another', async () => {
+    const mine = await start();
+    const other = await start();
+    const run = await app.build.row('runs', {
+      org_id,
+      product_id: mine.product_id,
+      agent_type: 'supervisor',
+      trigger: 'event',
+      state: 'running',
+      budget_micros: 1_000_000,
+      max_steps: 40,
+    });
+    // No type of agent holds the line today. The scope is asked by the operation itself, and not only by that list.
+    const undo = (record_id: string) =>
+      app.main.api.pipeline.call({
+        operation: 'decision.undo',
+        input: { decision_id: `audience:${record_id}` },
+        idempotencyKey: `undo-${record_id}`,
+        caller: {
+          kind: 'platform_agent',
+          server: 'main',
+          channel: null,
+          orgId: org_id,
+          agentType: 'supervisor',
+          runId: run.id,
+          productId: mine.product_id,
+          operations: new Set(['decision.undo']),
+        },
+      });
+    const audience = async (product_id: string) =>
+      (
+        await buildAudience(app.build, {
+          org_id,
+          product_id,
+          state: 'confirmed',
+          confirmed_at: app.build.at(-day),
+          defaulted_at: app.build.at(-day),
+        })
+      ).id;
+    const theirs = await audience(other.product_id);
+    const own = await audience(mine.product_id);
+    expect(await undo(theirs)).toMatchObject({ status: 'refused', refusal: { reason: 'scope' } });
+    expect(await app.find('audiences', theirs)).toMatchObject({
+      state: 'confirmed',
+      defaulted_at: app.build.at(-day),
+    });
+    expect(await undo(own)).toMatchObject({ status: 'ok' });
+  });
+});
+
 conforms('main', 'decision', () => app, {
   'decision.list': () => ({}),
   'decision.undo': async () => ({ decision_id: `plan_item:${(await (await start()).item(taken())).id}` }),
+});
+
+// Last, because it moves the clock past the end of the logins of the coding agents.
+describe('a prompt set that was released by default', () => {
+  test('names the operation that asks for it again, until a request waits', async () => {
+    const { product, set } = await released(app);
+    const product_id = product.id;
+    await closedRound(app, set, 5);
+    const list = async () => (await app.as.member.ok('decision.list', { product_id })).items;
+    await app.as.member.ok('sample.prompt_add', {
+      product_id,
+      text: 'a later question',
+      need: 'Check a plan set',
+      kind: 'best_of',
+    });
+    expect((await app.as.member.call('sample.set_release', { product_id })).status).toBe('pending_approval');
+    const [asked] = await list();
+    expect(asked).toMatchObject({ record_kind: 'prompt_set', decided_by: 'approval.give' });
+    const decision_id = String(asked?.id);
+    const record_id = String(asked?.record_id);
+    const { api } = app.main;
+    app.clock.advance(2 * dayMs);
+    const defaults = createDefaults({
+      database: api.database,
+      clock: app.clock,
+      ids: createTestIds(7_002),
+      jobs: api.ports.jobs,
+      machines: api.ports.machines,
+      pipeline: api.pipeline,
+      hard: api.config.hard,
+    });
+    expect(await defaults.take({ org_id, record_kind: 'prompt_set', record_id })).toBe('taken');
+    expect(await app.as.member.ok('decision.undo', { decision_id })).toMatchObject({
+      record_state: 'waiting_release',
+      decided_by: 'sample.set_release',
+    });
+    expect((await list()).find(({ id }) => id === decision_id)).toMatchObject({
+      decided_by: 'sample.set_release',
+      operation: 'sample.set_release',
+    });
+    expect((await app.as.member.call('sample.set_release', { product_id })).status).toBe('pending_approval');
+    expect((await list()).find(({ id }) => id === decision_id)).toMatchObject({
+      state: 'waiting',
+      decided_by: 'approval.give',
+      operation: 'approval.give',
+    });
+  });
 });

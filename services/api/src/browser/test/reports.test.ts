@@ -159,6 +159,34 @@ it('reads a code by the fixed rule, seals it to the broker, and logs that it was
   await change(live.app, 'org_settings', org_id, { signin_from_vault: true });
 });
 
+it('does not end a browser that comes up while its mail is waited for', async () => {
+  await switchOn(live.app, 'cloud_signed_in');
+  const cloud = await cloudOf(live);
+  cloud.settings.comes_up = false;
+  const { task, account, venue } = await buildSignedIn(live.app);
+  await signedInAt(live, account.id, null);
+  await inVault(account.id);
+  await codesByMail(account.id, venue.id);
+  await buildConnection(live.app.build, { org_id, provider: 'gmail', state: 'healthy' });
+  mailbox.answer = { found: false, code: null };
+  const { id } = await live.app.as.member.ok('browser.session_open', {
+    task_id: task.id,
+    account_id: account.id,
+  });
+  await live.port.wake(org_id);
+  await live.until(() => cloud.sessions.has(id));
+  const asked_at = live.app.clock.now().toISOString();
+  const asked = { session_id: id, origin, asks_for: 'mail_code' as const, asked_at, tries: 0 };
+  for (let after = 0; after < 9; after += 1) {
+    expect(await cloud.report('code_source', asked), `${after} minutes`).toMatchObject({ from: 'wait' });
+    await live.pass(60_000);
+    expect(await session(id), `${after + 1} minutes`).toMatchObject({ state: 'starting' });
+  }
+  // The mail came at last, and nothing gets on after it: the 3 minutes of a browser that comes up are over.
+  await live.passUntil(async () => (await session(id))?.state === 'failed', 4 * 60_000);
+  expect(await session(id)).toMatchObject({ end_reason: 'browser_not_started' });
+});
+
 it('gives a mailed code to the site of the vault entry alone, whichever page asks for one', async () => {
   const { cloud, id, account, venue } = await signedInCloud();
   await codesByMail(account.id, venue.id);
@@ -239,6 +267,8 @@ it('sends an authenticator secret only where the account makes its codes from it
   expect(await opened('mailbox_rule')).toEqual(['password']);
   expect(await opened('none')).toEqual(['password']);
   await endAll(live);
+  // The rows are over, and its places are free when it has let go of them itself.
+  cloud.sessions.clear();
   expect(await opened('authenticator')).toEqual(['password', 'totp_seed']);
   expect(await opened('both')).toEqual(['password', 'totp_seed']);
 });
@@ -369,11 +399,12 @@ it('puts a release that nobody signed on the security list, once, however it hea
 it('goes on after Redis lost everything: the next beat says who is there', async () => {
   const { id, cloud } = await signedInCloud();
   const { redis } = live.app.main.api;
-  await redis.del('browser:brokers', 'browser:orgs');
+  await redis.del('browser:brokers', 'browser:orgs', `browser:org_of:${id}`);
   await live.passUntil(async () => (await live.port.brokers.find('cloud'))?.link_id, 25_000);
   // The switch that stops everything finds the organization again too.
   expect(await live.port.brokers.busy()).toContain(org_id);
   expect((await live.port.brokers.find('cloud'))?.dropped_at).toBeNull();
   expect(cloud.isUp).toBe(true);
+  expect(await live.port.brokers.orgOfSession(id)).toBe(org_id);
   expect(await session(id)).toMatchObject({ state: 'running' });
 });

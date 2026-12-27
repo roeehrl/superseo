@@ -139,7 +139,10 @@ export function streamsOf(rows: Rows): Stream[] {
     const row = rows.connections.get(id);
     if (row === undefined) return { ends: [], held: null };
     const name = row.label === '' ? providerName(row.provider) : row.label;
-    const again = moves.reconnect(id, name);
+    // One that was taken away is not mended: another is made.
+    const again = row.state === 'removed' ? moves.connect(name) : moves.reconnect(id, name);
+    if (row.switched_off)
+      return { ends: [], held: held('connection_paused', moves.askSupport(), row.owner_id) };
     if (row.state === 'paused') {
       return { ends: [], held: held('connection_paused', moves.resumeConnection(id, name), row.owner_id) };
     }
@@ -209,7 +212,11 @@ export function streamsOf(rows: Rows): Stream[] {
       }
       if (state === 'checks_failing')
         return held('mailbox_paused', moves.checkMailbox(id, address), owner_id);
-      const again = connection_id === null ? moves.connect(address) : moves.reconnect(connection_id, address);
+      const access = connection_id === null ? undefined : rows.connections.get(connection_id);
+      const again =
+        access === undefined || access.state === 'removed'
+          ? moves.connect(address)
+          : moves.reconnect(access.id, address);
       if (!['ramping', 'sending'].includes(state) || (consent_ends_at !== null && consent_ends_at <= now)) {
         return held('connection_lost', again, owner_id);
       }

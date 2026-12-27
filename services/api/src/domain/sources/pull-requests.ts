@@ -16,6 +16,7 @@ import { refuse } from '@superseo/api-contract/ops';
 import type { PullRequest, PullRequestState } from '@superseo/api-contract/ops/main/source';
 import type { MachinePort } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
+import { json } from '@superseo/db';
 import { type ChangedFile, changedFileShape, pacingShape } from '@superseo/guardrails/shapes';
 import { type RawBuilder, sql } from 'kysely';
 import { z } from 'zod';
@@ -23,6 +24,7 @@ import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
 import { isAfter, type Place } from '../../page.ts';
 import { actOf, follow } from '../release/desk.ts';
+import { storedPlaces } from '../stores/assets.ts';
 import {
   type At,
   askedDraft,
@@ -94,12 +96,13 @@ const onRepository = (column: string, repository: string): RawBuilder<boolean> =
 
 const plain = (url: string): string => url.replace(/\/+$/, '');
 
-/** A person marked these pages to be left alone, so no pull request changes them. Chapter 09 section 3. */
-async function checkLeftAlone(
+/** A person marked these pages to be left alone, so nothing the platform makes changes them. Chapter 09 section 3. */
+export async function checkLeftAlone(
   { trx, orgId }: At,
   productId: string,
-  files: readonly ChangedFile[],
+  files: readonly Pick<ChangedFile, 'path' | 'url'>[],
 ): Promise<void> {
+  if (files.length === 0) return;
   const urls = files.flatMap(({ url }) => (url == null ? [] : [plain(url)]));
   const page = await trx
     .selectFrom('site_pages')
@@ -542,6 +545,54 @@ export async function recordPullRequest(
     .execute();
   await waitForCustomer(call, machines, draft.task_id);
   return id;
+}
+
+const isReadme = ({ path }: ChangedFile): boolean => /^readme(\.|$)/i.test(path.split('/').at(-1) ?? '');
+
+/**
+ * A person merged it. What it changes is on the default branch, so a demo recording that its change of a README
+ * shows is linked there: the gate of a launch asks for that (chapter 12 section 6).
+ */
+export async function recordMerged(call: JobAt, placementId: string): Promise<boolean> {
+  const { trx, orgId } = call;
+  const merged = await trx
+    .updateTable('placements')
+    .set({ pr_state: 'merged', pr_close_at: null })
+    .where('org_id', '=', orgId)
+    .where('id', '=', placementId)
+    .where('pr_state', '=', 'open')
+    .returning(['draft_version_id', 'venue_id'])
+    .executeTakeFirst();
+  if (merged === undefined) return false;
+  if (merged.draft_version_id === null) return true;
+  const version = await trx
+    .selectFrom('draft_versions')
+    .select(['change_set', 'asset_ids'])
+    .where('org_id', '=', orgId)
+    .where('id', '=', merged.draft_version_id)
+    .executeTakeFirst();
+  const readme = changesOf(version).find((file) => isReadme(file) && file.after !== null);
+  if (version === undefined || readme === undefined || version.asset_ids.length === 0) return true;
+  const place = { kind: 'readme', name: readme.path } as const;
+  const recordings = await trx
+    .selectFrom('assets')
+    .select(['id', 'where_used'])
+    .where('org_id', '=', orgId)
+    .where('id', 'in', version.asset_ids)
+    .where('kind', '=', 'demo_recording')
+    .forUpdate()
+    .execute();
+  for (const { id, where_used } of recordings) {
+    const places = storedPlaces.parse(where_used);
+    if (places.some((one) => one.kind === place.kind && one.name === place.name)) continue;
+    await trx
+      .updateTable('assets')
+      .set({ where_used: json([...places, place]) })
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .execute();
+  }
+  return true;
 }
 
 /** GitHub closed the older one of the same task or draft. */

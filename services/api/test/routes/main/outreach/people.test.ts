@@ -19,7 +19,6 @@ import {
   sequence,
   started,
   studio,
-  withOptOutHost,
 } from './world.ts';
 
 let app: TestApp;
@@ -28,7 +27,6 @@ let other: string;
 let email: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;

@@ -20,10 +20,12 @@ const reads = {
 /** What to do with an event that no rule settled. Those of the table of chapter 22 section 3 come first. */
 const asked: Readonly<Record<string, string>> = {
   'plan_item.accepted':
-    'make or extend its campaign and make its tasks, on days that its gates and lead times allow',
+    'make its campaign, or add it to one that is there with campaign.save and nothing but campaign_id and plan_item_ids. Then make its tasks, on days that its gates and lead times allow',
   'campaign.confirmed': 'make its tasks, on days that the gates and lead times allow',
-  'revision.accepted': 'change the campaign and its tasks as the diff says, and nothing beyond it',
-  'decision.undone': 'return the campaign to what it was before the revision',
+  'revision.accepted':
+    'change its tasks as the diff says, and then the campaign with campaign.save and the revision_id, and nothing beyond it. Where it cannot be done, call campaign.save with campaign_id, revision_id and not_applied_reason, which asks a person',
+  'decision.undone':
+    'return the campaign to what it was before the revision: campaign.save with campaign_id and revision_id and nothing else. Then set its tasks back',
   'standing.paused':
     'each item now waits for a yes of its own. Plan the unattended work in the scopes that still run',
   'standing.ended':

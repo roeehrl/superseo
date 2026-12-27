@@ -20,6 +20,10 @@ alter table plan_items
   add column proposed_run_id uuid,
   -- Titles of items of the same plan that have to be done first. A run names items that it proposes later.
   add column after_titles text[] not null default '{}',
+  -- What the item said each time a person disputed it: its words, its place, its audience, its campaign and its
+  -- route. It is not proposed again unchanged, also after it was revised (08 section 2).
+  add column disputed_words jsonb not null default '[]'
+    constraint plan_items_disputed_words_check check (jsonb_typeof(disputed_words) = 'array'),
   add constraint plan_items_proposed_run_fkey foreign key (org_id, proposed_run_id)
     references runs (org_id, id) on delete set null (proposed_run_id);
 create index plan_items_proposed_run_idx on plan_items (org_id, proposed_run_id);
@@ -29,3 +33,9 @@ alter table campaigns
   add constraint campaigns_proposed_run_fkey foreign key (org_id, proposed_run_id)
     references runs (org_id, id) on delete set null (proposed_run_id);
 create index campaigns_proposed_run_idx on campaigns (org_id, proposed_run_id);
+
+alter table revisions
+  -- What the campaign said before the revision was applied, and which items of the plan joined it with it. An undo
+  -- returns the campaign to that (19 section 17). Empty: the revision was not applied, or was taken back.
+  add column restores jsonb
+    constraint revisions_restores_check check (jsonb_typeof(restores) = 'object');

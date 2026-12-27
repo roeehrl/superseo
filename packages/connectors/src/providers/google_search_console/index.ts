@@ -13,6 +13,7 @@ import { z } from 'zod';
 import { type ConnectorContext, defineConnector, type GrantedResource, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import {
   accountHost,
   createGoogle,
@@ -514,6 +515,19 @@ const recentDay = (now: Date) => new Date(now.getTime() - 3 * 86_400_000).toISOS
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [
+    // https://developers.google.com/webmaster-tools/limits
+    googleDay('Search Console, search numbers', {
+      limit: 30_000_000,
+      weigh: ({ url }) => (url.pathname.endsWith('/searchAnalytics/query') ? 1 : 0),
+    }),
+    googleDay('Search Console, inspections', {
+      limit: 10_000_000,
+      weigh: ({ url }) => (url.pathname.includes('/urlInspection/') ? 1 : 0),
+    }),
+  ],
+  resources: { arg: 'site_url', none: ['sites'] },
   hosts: ['searchconsole.googleapis.com', accountHost, tokenHost],
   capabilities: ['search.read', 'inspection.read', 'sitemaps.read'],
   // One pace for all methods. Google allows 1,200 a minute for search analytics, 600 for inspections of a

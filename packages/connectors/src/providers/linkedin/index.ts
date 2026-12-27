@@ -6,7 +6,8 @@
  */
 import { z } from 'zod';
 import { type CapabilityState, type CheckResult, defineConnector } from '../../core/adapter.ts';
-import { commentScope, linkedInConnect, oauth, readMember, writeScope } from './connect.ts';
+import { nextUtcMidnight } from '../../core/use.ts';
+import { commentScope, linkedInApp, linkedInConnect, oauth, readMember, writeScope } from './connect.ts';
 import { readLinkedInError } from './errors.ts';
 import { post, reply } from './write.ts';
 
@@ -15,6 +16,8 @@ const day = 24 * 3_600_000;
 export default defineConnector({
   provider: 'linkedin',
   app: 'linkedin',
+  platform_app: linkedInApp,
+  app_quotas: [{ name: 'LinkedIn', unit: 'calls today', of: 'app', limit: 100_000, ends: nextUtcMidnight }],
   hosts: ['api.linkedin.com', 'www.linkedin.com'],
   connect: linkedInConnect,
   // Two, because LinkedIn can refuse the comments of an application whose posts it takes.

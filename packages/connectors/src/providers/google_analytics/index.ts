@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { type ConnectorContext, defineConnector, type GrantedResource, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import {
   accountHost,
   createGoogle,
@@ -551,6 +552,9 @@ const yesterday = (now: Date) => new Date(now.getTime() - 86_400_000).toISOStrin
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('Analytics')],
+  resources: { arg: 'property', none: ['properties'] },
   hosts: ['analyticsdata.googleapis.com', 'analyticsadmin.googleapis.com', accountHost, tokenHost],
   capabilities: ['reports.read', 'properties.read'],
   // Google counts what a report costs, and says so in every answer. Of the number of calls it says only that

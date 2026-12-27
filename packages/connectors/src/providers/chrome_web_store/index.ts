@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import {
   createGoogle,
   type Opened,
@@ -421,6 +422,9 @@ const aboutItem = z.strictObject({ item_id: itemId });
 export default defineConnector({
   provider,
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('Chrome Web Store')],
+  resources: { arg: 'item_id', none: [] },
   hosts: ['chromewebstore.googleapis.com', tokenHost],
   readHost: readDashboardAddress,
   capabilities: ['status.read', 'metrics.read', 'reviews.read'],

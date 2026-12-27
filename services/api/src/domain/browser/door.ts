@@ -4,6 +4,7 @@
  * because it alone sees the configuration and the outside.
  */
 import type { PortCall } from '@superseo/api-contract/ports';
+import type { AnswerOf, BrokerAsks } from '@superseo/browser-protocol';
 import type { Trx } from '@superseo/db';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { UnbuiltPartError } from '../../wiring/unbuilt.ts';
@@ -23,6 +24,19 @@ export function doorOf(ctx: ReadContext): BrowserDoor {
     throw new UnbuiltPartError('The fetcher of the port browser (domain/browser)');
   }
   return { fetch, platform_hosts };
+}
+
+export type SignInLook = AnswerOf<BrokerAsks, 'sign_in_look'>;
+/** What the end of a sign-in needs of the port. */
+export interface SignInDoor {
+  /** What the page of a session shows of its sign-in now. The person has the keyboard still, so it only looks. */
+  lookAtSignIn(call: PortCall<Trx>, sessionId: string): Promise<SignInLook>;
+}
+
+/** Null: this port reaches no page, such as one of a test that has no broker. */
+export async function lookAtSignIn(ctx: WriteContext, sessionId: string): Promise<SignInLook | null> {
+  const port = ctx.browser as ReadContext['browser'] & Partial<SignInDoor>;
+  return (await port.lookAtSignIn?.(ctx.port, sessionId)) ?? null;
 }
 
 /** What the vault and the removals need of the port. */

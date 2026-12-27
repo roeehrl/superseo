@@ -11,6 +11,9 @@ export {
   type WholePorts,
 } from '@superseo/api';
 export { createJobs, createRates } from '@superseo/api/adapters';
+export type { ReadContext, WriteContext } from '@superseo/api/context';
+export { scanPairsOf } from '@superseo/api/domain/knowledge/research';
+export { addDays, localTime } from '@superseo/api/domain/release/zone';
 export {
   createDeliveries,
   createDispatcher,
@@ -34,13 +37,30 @@ export {
   type Swept,
 } from '@superseo/api/machines';
 export {
+  type ConnectionFacts,
+  connectionsOf,
+  isUsable,
+  needsConnection,
+  nextRun,
+  type SourceRecord,
+  scheduleOf,
+  timeZoneOf,
+} from '@superseo/api/metrics';
+export {
+  beginSending,
   type Desk,
   deskFor,
   expireStanding,
   finishReading,
   giveUpReading,
+  type Leave,
   type LeavesFrom,
+  markRefused,
+  markSent,
+  mayLeave,
+  messageMayLeave,
   pauseOn,
+  payloadHash,
   readStanding,
   recheckWaiting,
   spend,

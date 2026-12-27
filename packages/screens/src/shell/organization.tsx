@@ -1,11 +1,12 @@
 /** The organization that the person works in, and the way to another of theirs. */
 
+import { ApiFault } from '@superseo/api-client';
 import type { Refusal } from '@superseo/api-contract/primitives';
 import { Avatar, Button, IconButton, Menu, Row, Text } from '@superseo/ui';
 import { useRef, useState } from 'react';
 import { type HostInstance, View } from 'react-native';
 import { useAgentPage, useAgentState } from '../agent/context.tsx';
-import { RefusalNote } from '../answer/refusal.tsx';
+import { FaultNote, RefusalNote } from '../answer/refusal.tsx';
 import { useEngine } from '../define/engine.ts';
 import { useSession, useSwitchOrganization } from '../session/use-session.ts';
 import { useFrameWords } from './words.ts';
@@ -19,6 +20,7 @@ export function OrganizationSwitch({ narrow }: { narrow: boolean }) {
   const change = useSwitchOrganization();
   const [isOpen, setOpen] = useState(false);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [failed, setFailed] = useState<{ readonly fault: ApiFault; readonly to: string } | null>(null);
   const button = useRef<HostInstance>(null);
   if (session.state !== 'signed_in') return null;
   const { org_id, organizations, view_as } = session.person;
@@ -28,10 +30,15 @@ export function OrganizationSwitch({ narrow }: { narrow: boolean }) {
   async function to(id: string): Promise<void> {
     setOpen(false);
     setRefusal(null);
-    // A login belongs to one organization and never follows (D41), so its link is taken back first.
-    await agent?.disconnect().catch(() => {});
-    const answer = await change(id);
-    if (answer.status === 'refused') setRefusal(answer.refusal);
+    setFailed(null);
+    try {
+      // A login belongs to one organization and never follows (D41), so its link is taken back first.
+      const answer = await change(id, async () => void (await agent?.disconnect().catch(() => {})));
+      if (answer?.status === 'refused') setRefusal(answer.refusal);
+    } catch (error) {
+      if (!(error instanceof ApiFault)) throw error;
+      setFailed({ fault: error, to: id });
+    }
   }
   // Support reads one customer as that customer sees it, and goes nowhere else from there.
   const canChange = organizations.length > 1 && view_as === null;
@@ -91,6 +98,7 @@ export function OrganizationSwitch({ narrow }: { narrow: boolean }) {
         }))}
       />
       {refusal === null ? null : <RefusalNote refusal={refusal} />}
+      {failed === null ? null : <FaultNote fault={failed.fault} onRetry={() => void to(failed.to)} />}
     </View>
   );
 }

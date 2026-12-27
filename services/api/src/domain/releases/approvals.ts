@@ -34,12 +34,13 @@ export type ShownApproval = Wire<z.output<typeof approvalSchema>>;
 const startLength = 280;
 
 /**
- * Leaves out a request that no person was told of, because a second reader is still asked. The same rule as
- * `isSilent` of the release rule, for a query on `approvals`.
+ * Leaves out a request that no person was told of, because it only waited for a second reader. When the reader
+ * agrees that row is closed and another one is released, so it stays left out: it never waited for a person. The
+ * same rule as `isSilent` of the release rule, for a query on `approvals` and for a row in any state.
  */
-export const isTold: RawBuilder<boolean> = sql<boolean>`not (approvals.state = 'pending'
-  and approvals.waits_because = 'second_reader' and approvals.second_reader = 'not_run'
-  and approvals.second_reader_reason is null)`;
+export const isTold: RawBuilder<boolean> = sql<boolean>`not (approvals.waits_because is not distinct from 'second_reader'
+  and approvals.second_reader is not distinct from 'not_run' and approvals.second_reader_reason is null
+  and approvals.decided_at is null)`;
 
 export const selectApprovals = (trx: Trx, orgId: string) =>
   trx.selectFrom('approvals').selectAll('approvals').where('approvals.org_id', '=', orgId);
@@ -193,7 +194,7 @@ function titleOf(
 export function whyItWaits(
   row: Pick<
     ApprovalRow,
-    'waits_because' | 'waits_check' | 'breakpoint' | 'second_reader' | 'second_reader_reason'
+    'state' | 'waits_because' | 'waits_check' | 'breakpoint' | 'second_reader' | 'second_reader_reason'
   >,
 ): string {
   const because = approvalWaitsBecause.find(({ key }) => key === row.waits_because);
@@ -204,8 +205,14 @@ export function whyItWaits(
         ? meaning
         : `${meaning}: ${guardrailCheck(row.waits_check as GuardrailCheckKey).name}`;
     case 'second_reader':
+      // Without a reason nothing failed: the reader was asked, and has not answered yet.
+      if (row.second_reader === 'not_run' && row.second_reader_reason === null) {
+        return row.state === 'pending'
+          ? 'A second reader is reading it now. It leaves by itself if the reader agrees, and waits for a person if not'
+          : 'It waited for a second reader, and for no person';
+      }
       if (row.second_reader === 'not_run') {
-        return `The second reader could not run: ${row.second_reader_reason ?? 'it is tried again'}`;
+        return `The second reader could not run: ${row.second_reader_reason}`;
       }
       return row.second_reader_reason === null ? meaning : `${meaning}: ${row.second_reader_reason}`;
     case 'breakpoint': {

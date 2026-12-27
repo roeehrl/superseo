@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+"""What only the server itself can see, as numbers for the metrics store (chapter 25 sections 9 and 10).
+
+A timer of the server starts it every minute, as root. It reads
+
+- the logs of the containers since the last minute: each alarm that a program raised, and whatever is shaped like a
+  secret. The text of a line goes nowhere;
+- Docker: which container is healthy, its memory, its restarts, and what was killed for memory;
+- the certificate that each of the five names answers with, once an hour;
+- the numbers of the broker, which is on no network with the metrics store.
+
+It writes one file into the folder that the service `host` of compose.metrics.yml reads, and keeps what it has to
+remember in another one. It needs Python 3.9 and openssl, which are in Debian and Ubuntu, and nothing else.
+
+    superseo-watch [--env /opt/superseo/infra/.env] [--shapes .../infra/logs/shapes.json] [--out <folder>]
+                   [--state <file>] [--project superseo]
+"""
+
+import argparse
+import datetime
+import json
+import os
+import re
+import socket
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+from urllib.parse import urlsplit
+
+HERE = Path(__file__).resolve().parent
+KEPT = 8 * 86400
+HOUR = 3600
+# A name of ours in a label: ids, kinds and words, and never a sentence.
+PLAIN = re.compile(r"[^A-Za-z0-9_.:-]")
+
+
+def run(*command, timeout=50):
+    done = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=timeout, check=False)
+    if done.returncode != 0:
+        raise RuntimeError(f"{command[0]} {command[1]}: {done.stderr.strip()[:300]}")
+    return done.stdout
+
+
+def plain(value):
+    return PLAIN.sub("_", str(value))[:80] if value not in (None, "") else ""
+
+
+class Page:
+    """The text that the metrics store reads."""
+
+    def __init__(self):
+        self.lines = {}
+
+    def add(self, name, kind, text, labels, value):
+        named = ",".join(f'{key}={json.dumps(str(said), ensure_ascii=False)}' for key, said in labels.items())
+        self.lines.setdefault((name, kind, text), []).append(f"{name}{{{named}}} {value}" if named else f"{name} {value}")
+
+    def text(self):
+        out = []
+        for (name, kind, text), values in self.lines.items():
+            out += [f"# HELP {name} {text}", f"# TYPE {name} {kind}", *values]
+        return "\n".join(out) + "\n"
+
+
+# ------------------------------------------------------------------------------------------------- the logs
+
+
+def read_journal(state, project):
+    """The new lines of the containers of the stack, as (service, message)."""
+    command = ["journalctl", "--output=json", "--all", "--no-pager", "--quiet", "_SYSTEMD_UNIT=docker.service"]
+    # At the first start it looks back over the last hour, and later from where it stopped.
+    command.append(f"--after-cursor={state['cursor']}" if state.get("cursor") else "--since=-1h")
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    parts = {}
+    for line in process.stdout:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        state["cursor"] = entry.get("__CURSOR", state.get("cursor"))
+        service = service_of(entry.get("CONTAINER_NAME") or "", project)
+        message = entry.get("MESSAGE")
+        if service is None or message is None:
+            continue
+        # A line with a byte that is no text comes as a list of numbers.
+        if isinstance(message, list):
+            message = bytes(message).decode("utf-8", "replace")
+        # Docker cuts a line at 16 KB. A credential on the seam would be missed in the pieces.
+        held = parts.pop(service, "")
+        if entry.get("CONTAINER_PARTIAL_MESSAGE") == "true" and len(held) < 1_000_000:
+            parts[service] = held + message
+            continue
+        yield service, held + message
+    yield from parts.items()
+    if process.wait() != 0:
+        problem = process.stderr.read().strip()[:300]
+        # The entry it stopped at has gone with the oldest ones.
+        state.pop("cursor", None)
+        raise RuntimeError(f"journalctl: {problem}")
+
+
+def service_of(container, project):
+    """superseo-api-1 is api, and superseo-ops-run-1f2e is ops."""
+    if not container.startswith(f"{project}-"):
+        return None
+    return re.sub(r"-(?:\d+|run-[0-9a-f]+)$", "", container[len(project) + 1:])
+
+
+def read_logs(state, project, shapes, now):
+    alerts, secrets, lines = state["alerts"], state["secrets"], state["lines"]
+    for service, message in read_journal(state, project):
+        for shape, pattern in shapes.items():
+            if pattern.search(message):
+                secrets[f"{service}|{shape}"] = now
+        try:
+            said = json.loads(message)
+        except ValueError:
+            said = None
+        said = said if isinstance(said, dict) else {}
+        level = plain(said.get("level")) or "none"
+        key = f"{service}|{level}"
+        lines[key] = lines.get(key, 0) + 1
+        if said.get("alert"):
+            of = "page" if said.get("level_of_alert") == "page" else "warn"
+            about = (service, plain(said["alert"]), of, plain(said.get("org_id")), plain(said.get("event")))
+            alerts["|".join(about)] = now
+
+
+def logs_page(page, state):
+    for key, at in sorted(state["alerts"].items()):
+        service, alert, level, organization, event = key.split("|")
+        labels = {"service": service, "alert": alert, "level": level, "organization": organization, "event": event}
+        page.add("superseo_log_alert_last_seconds", "gauge", "When a program last raised an alarm in its log.",
+                 {name: value for name, value in labels.items() if value}, at)
+    for key, at in sorted(state["secrets"].items()):
+        service, shape = key.split("|")
+        page.add("superseo_log_secret_last_seconds", "gauge", "When something shaped like a secret was in a log.",
+                 {"service": service, "shape": shape}, at)
+    for key, count in sorted(state["lines"].items()):
+        service, level = key.split("|")
+        page.add("superseo_log_lines_total", "counter", "Lines of the log.", {"service": service, "level": level}, count)
+
+
+# --------------------------------------------------------------------------------------------------- Docker
+
+UNITS = {"B": 1, "KIB": 2**10, "MIB": 2**20, "GIB": 2**30, "TIB": 2**40, "KB": 10**3, "MB": 10**6, "GB": 10**9}
+
+
+def size(text):
+    found = re.fullmatch(r"\s*([\d.]+)\s*([A-Za-z]+)\s*", text)
+    return int(float(found[1]) * UNITS[found[2].upper()]) if found else 0
+
+
+def read_docker(page, state, project, now):
+    ids = run("docker", "ps", "--all", "--quiet", "--no-trunc", f"--filter=label=com.docker.compose.project={project}").split()
+    containers = json.loads(run("docker", "inspect", *ids)) if ids else []
+    staying = {}
+    for one in containers:
+        # What runs once and exits, such as the backup, is not expected to be there.
+        if one["HostConfig"]["RestartPolicy"]["Name"] in ("", "no"):
+            continue
+        staying[one["Id"]] = (one["Config"]["Labels"]["com.docker.compose.service"], one)
+
+    restarts, killed, seen = state["restarts"], state["killed"], state["seen"]
+    for container, (service, one) in staying.items():
+        state_of = one["State"]
+        healthy = state_of["Running"] and state_of.get("Health", {}).get("Status", "healthy") == "healthy"
+        page.add("superseo_container_healthy", "gauge", "Whether a container runs and passes its check.",
+                 {"service": service}, int(healthy))
+        # Docker counts from the start of the container, and a release makes a new one.
+        before = seen.get(container, 0 if service in restarts else one["RestartCount"])
+        restarts[service] = restarts.get(service, 0) + max(0, one["RestartCount"] - before)
+        killed.setdefault(service, 0)
+    state["seen"] = {container: one["RestartCount"] for container, (_, one) in staying.items()}
+
+    since = state.get("events_until", now - 60)
+    events = run("docker", "events", f"--since={since}", f"--until={now}", "--filter=type=container", "--filter=event=oom",
+                 f"--filter=label=com.docker.compose.project={project}", "--format={{json .}}")
+    for line in events.splitlines():
+        service = json.loads(line)["Actor"]["Attributes"].get("com.docker.compose.service", "unknown")
+        killed[service] = killed.get(service, 0) + 1
+    state["events_until"] = now
+
+    for service, count in sorted(restarts.items()):
+        page.add("superseo_container_restarts_total", "counter", "Restarts that Docker made by itself.",
+                 {"service": service}, count)
+    for service, count in sorted(killed.items()):
+        page.add("superseo_container_out_of_memory_total", "counter", "Times something in it was killed for memory.",
+                 {"service": service}, count)
+
+    going = [container for container, (_, one) in staying.items() if one["State"]["Running"]]
+    if going:
+        for line in run("docker", "stats", "--no-stream", "--no-trunc", "--format={{json .}}", *going).splitlines():
+            stats = json.loads(line)
+            service = staying[stats["ID"]][0]
+            used, most = stats["MemUsage"].split("/")
+            page.add("superseo_container_memory_bytes", "gauge", "Memory that a container uses.", {"service": service}, size(used))
+            page.add("superseo_container_memory_limit_bytes", "gauge", "Its limit.", {"service": service}, size(most))
+    return [one for service, one in staying.values() if service == "broker" and one["State"]["Running"]]
+
+
+BROKER_LINE = re.compile(r'superseo_broker_[a-z_]+(?:\{[a-z_]+="[^"\\\n]{0,80}"\})? -?[0-9.e+]{1,24}')
+
+
+def read_broker(brokers):
+    """The broker opens pages that anyone wrote, so only what looks like its own numbers is taken from it."""
+    for one in brokers:
+        # Its network `browse` has no way out, and the server itself reaches the address of the container.
+        networks = one["NetworkSettings"]["Networks"]
+        address = next((net["IPAddress"] for name, net in networks.items() if name.endswith("_browse")), None)
+        if not address:
+            raise RuntimeError("the broker has no address in the network browse")
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://{address}:8080/metrics", timeout=5) as answer:
+            text = answer.read(65536).decode("utf-8", "replace")
+        good = {}
+        for line in text.splitlines():
+            if BROKER_LINE.fullmatch(line):
+                good.setdefault(re.split(r"[ {]", line, maxsplit=1)[0], line)
+        out = []
+        for name, line in good.items():
+            out += [f"# TYPE {name} {'counter' if name.endswith('_total') else 'gauge'}", line]
+        return "\n".join(out) + "\n"
+    return ""
+
+
+# --------------------------------------------------------------------------------------------- certificates
+
+SIDES = {
+    "APP_ORIGIN": "PUBLIC_ADDRESS",
+    "API_ORIGIN": "PUBLIC_ADDRESS",
+    "RUNNER_ORIGIN": "PUBLIC_ADDRESS",
+    "ADMIN_ORIGIN": "PRIVATE_ADDRESS",
+    "ADMIN_API_ORIGIN": "PRIVATE_ADDRESS",
+}
+
+
+def read_env(path):
+    found = {}
+    for line in Path(path).read_text().splitlines():
+        name, sign, value = line.partition("=")
+        if sign and re.fullmatch(r"[A-Z][A-Z0-9_]*", name):
+            found[name] = value.strip().strip("\"'")
+    return found
+
+
+def certificate_end(address, port, host):
+    """When the certificate ends that a name answers with. Whether it is trusted is the outside checker's to say."""
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE
+    with socket.create_connection((address, port), timeout=5) as line:
+        with context.wrap_socket(line, server_hostname=host) as secured:
+            der = secured.getpeercert(binary_form=True)
+    done = subprocess.run(["openssl", "x509", "-inform", "der", "-noout", "-enddate"], input=der, capture_output=True,
+                          timeout=10, check=True)
+    end = done.stdout.decode().strip().removeprefix("notAfter=")
+    at = datetime.datetime.strptime(end, "%b %d %H:%M:%S %Y GMT").replace(tzinfo=datetime.timezone.utc)
+    return int(at.timestamp())
+
+
+def read_certificates(state, env, now, problems):
+    held = state["certificates"]
+    for name, side in SIDES.items():
+        origin = urlsplit(env[name])
+        host = origin.hostname
+        known = held.get(host)
+        # Those of the server's own authority live 12 hours, and one that is near its end is looked at each time.
+        if known and now - known["read_at"] < HOUR and known["ends"] - now > 3 * HOUR:
+            continue
+        own = env.get("PUBLIC_CERTIFICATES" if side == "PUBLIC_ADDRESS" else "ADMIN_CERTIFICATES")
+        by = "server" if (own or ("acme" if side == "PUBLIC_ADDRESS" else "internal")) == "internal" else "outside"
+        try:
+            ends = certificate_end(env[side], origin.port or 443, host)
+            held[host] = {"ends": ends, "read_at": now, "by": by}
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            problems.append(f"the certificate of {host}: {error}")
+
+
+# ------------------------------------------------------------------------------------------------ altogether
+
+
+def keep(path, text, mode):
+    """Whole or not at all: the exporter may read it at any moment."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=".new-")
+    with os.fdopen(handle, "w") as file:
+        file.write(text)
+    os.chmod(name, mode)
+    os.replace(name, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="What only the server can see, for the metrics store.")
+    parser.add_argument("--env", default=HERE.parent.parent / ".env")
+    parser.add_argument("--shapes", default=HERE.parent.parent / "logs" / "shapes.json")
+    parser.add_argument("--out", default="/var/lib/superseo/metrics")
+    parser.add_argument("--state", default="/var/lib/superseo/watch.json")
+    parser.add_argument("--project", default="superseo")
+    asked = parser.parse_args()
+    now = int(time.time())
+
+    try:
+        state = json.loads(Path(asked.state).read_text())
+    except (OSError, ValueError):
+        state = {}
+    for part in ("alerts", "secrets", "lines", "restarts", "killed", "seen", "certificates"):
+        state.setdefault(part, {})
+    shapes = {name: re.compile(text) for name, text in json.loads(Path(asked.shapes).read_text())["shapes"].items()}
+
+    page, problems, brokers = Page(), [], []
+
+    def attempt(what, work, *given):
+        """One part that fails leaves the others standing, and its numbers are missing, which is a warning."""
+        try:
+            return work(*given)
+        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            problems.append(f"{what}: {error}")
+            return None
+
+    logs_read = attempt("the logs", lambda: read_logs(state, asked.project, shapes, now) or True)
+    brokers = attempt("docker", read_docker, page, state, asked.project, now) or []
+    broker = attempt("the broker", read_broker, brokers) or ""
+    attempt("the certificates", lambda: read_certificates(state, read_env(asked.env), now, problems))
+
+    for part in ("alerts", "secrets"):
+        state[part] = {key: at for key, at in state[part].items() if now - at < KEPT}
+    logs_page(page, state)
+    for host, known in sorted(state["certificates"].items()):
+        page.add("superseo_certificate_ends_seconds", "gauge", "When a certificate ends.",
+                 {"host": host, "by": known["by"]}, known["ends"])
+    # Only a look at the logs that went through counts: they carry pages.
+    if logs_read:
+        state["finished"] = now
+    if state.get("finished"):
+        page.add("superseo_host_watch_last_seconds", "gauge", "When superseo-watch last read the logs.", {}, state["finished"])
+
+    keep(asked.state, json.dumps(state), 0o600)
+    keep(Path(asked.out) / "watch.prom", page.text() + broker, 0o644)
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

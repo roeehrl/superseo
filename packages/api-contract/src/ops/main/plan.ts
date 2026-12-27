@@ -31,7 +31,8 @@ const count = z.int().nonnegative();
  *   not_ours            a person or their coding agent proposed the revision, so it is no recommendation of the platform
  *   insight_disputed    a person disputes an insight behind it
  *   in_discussion       a person opened a thread on it
- *   answered            a person answered before: they undid the default
+ *   answered            a person answered before: they undid the default, disputed the item, or discussed or rejected
+ *                       a revision on the same subject
  */
 export const waitsBecauseSchema = z.enum([
   'over_budget',
@@ -79,7 +80,10 @@ const shownGateSchema = z.strictObject({
   says: z.string(),
   /** What a task of the item will check. `person`: only a person can see whether it holds. */
   key: gateKeySchema,
-  /** `unknown`: nobody said when or by what it opens. */
+  /**
+   * As it stands when it is read: a fact, a connection, a release and the like are looked up each time. `unknown`: nobody
+   * said when or by what it opens, or it cannot be read yet, and `needs` says why.
+   */
   state: planGateStateSchema,
   opens_on: dateSchema.nullable(),
   /** What opens it, where no day does. */
@@ -88,7 +92,8 @@ const shownGateSchema = z.strictObject({
 
 /**
  * How it leaves (18a section 7.5): `alone` under the standing approval that is named, with a yes for each thing that
- * leaves, by a person's own hand and then optional, or it sends nothing out.
+ * leaves, by a person's own hand and then optional, or it sends nothing out. A pull request on the customer's own
+ * repository goes alone with none, because it needs none.
  */
 export const itemRunsSchema = z.strictObject({
   how: z.enum(['alone', 'yes_each', 'by_hand', 'nothing']),
@@ -284,7 +289,10 @@ const optionalItemInput = {
    * approved.
    */
   runs_how: z.enum(['yes_each', 'by_hand']).nullable().optional(),
-  /** Left out: read from the route, the surface and the place. */
+  /**
+   * Left out: read from the route, the surface, the tier and the place, where they leave one kind alone. Say it for a post
+   * or a reply by the API, and for a change of a listing or an answer to a review: nothing else tells them apart.
+   */
   standing_kind: standingKindSchema.nullable().optional(),
   cost_cents: count.nullable().optional(),
   needs_new_connection: z.boolean().optional(),
@@ -380,7 +388,10 @@ export default mainContracts('plan', {
     output: planItemFullSchema,
   }),
 
-  /** An item that is in the plan already, word for word and still open, is answered as it is. */
+  /**
+   * An item that is in the plan already, word for word, for the same place, audience, campaign and route, and still open,
+   * is answered as it is. One that a person disputed is refused, also after the item was changed.
+   */
   'plan.item_propose': operation({
     input: z.strictObject({ product_id: idSchema, ...itemInput, ...optionalItemInput }),
     output: planItemFullSchema,

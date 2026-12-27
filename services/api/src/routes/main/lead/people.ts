@@ -93,7 +93,7 @@ export const people = mainPart(contracts, {
       }
       const { person, lead } = await findPerson(ctx, person_id);
       checkKnown(ctx, given.known_contact, 'known_contact');
-      checkZone(given.timezone, 'timezone');
+      await checkZone(ctx, given.timezone, 'timezone');
       const set: Updateable<LeadPeople> = {};
       if (given.name !== undefined && given.name !== person.name) set.name = given.name;
       if (given.role !== undefined && given.role !== person.role) set.role = given.role;

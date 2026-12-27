@@ -1,9 +1,11 @@
 /** Audits and their findings. Chapter 09 section 5.1, chapter 21 section 25. */
+import { startRun } from '@superseo/agents/runs';
 import { agentType } from '@superseo/api-contract/manifest/agents';
 import { refuse } from '@superseo/api-contract/ops';
 import contracts, { type AuditEngine } from '@superseo/api-contract/ops/main/source';
 import type { ReadContext } from '../../../context.ts';
 import { mainPart } from '../../../declare.ts';
+import { budgetItWouldGet, startedBy } from '../../../domain/runs/engine.ts';
 import {
   dataOf,
   enginesOf,
@@ -87,7 +89,27 @@ export default mainPart(contracts, {
   'source.audit_start': {
     async acts_on(ctx, input) {
       const source = await findSource(ctx, input.source_id);
-      return { product_id: source.product_id, record: { kind: 'product_source', id: source.id } };
+      const engine = input.engine ?? enginesOf[source.kind]?.[0];
+      return {
+        product_id: source.product_id,
+        record: { kind: 'product_source', id: source.id },
+        cost_micros: await budgetItWouldGet(ctx, (port, deps) =>
+          startRun(port, deps, {
+            orgId: ctx.orgId,
+            agent: { type: 'auditor' },
+            productId: source.product_id,
+            campaignId: null,
+            parentRunId: null,
+            trigger: ctx.caller.kind === 'platform_agent' ? 'parent' : 'person',
+            brief: { source_id: source.id, engine },
+            mode: null,
+            becomes: null,
+            venueId: null,
+            budgetMicros: null,
+            startedBy: startedBy(ctx),
+          }),
+        ),
+      };
     },
     async run(ctx, input) {
       // The lock makes the second of two that come at once see the audit of the first.
@@ -114,13 +136,15 @@ export default mainPart(contracts, {
           ? refuse.state('running', `The run ${running.run_id} audits this now.`, 'run.get')
           : refuse.state('running', `The audit ${running.audit_id} looks at this now.`, 'source.audit_get');
       }
-      const run = dataOf(
-        await ctx.call('run.start', {
-          agent_type: 'auditor',
-          product_id: source.product_id,
-          brief: { source_id: source.id, engine },
-        }),
-      );
+      const started = await ctx.call('run.start', {
+        agent_type: 'auditor',
+        product_id: source.product_id,
+        brief: { source_id: source.id, engine },
+      });
+      // What makes a start wait makes this wait too, before it runs. So this is the trial of the pipeline before it
+      // asks a person: nothing refused, all is undone, and nobody reads the answer.
+      if (started.status === 'pending_approval') return { audit_id: '', run_id: '', engine };
+      const run = dataOf(started);
       const audit = await ctx.trx
         .insertInto('audits')
         .values({

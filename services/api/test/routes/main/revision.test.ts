@@ -394,6 +394,45 @@ describe('revision.propose', () => {
     );
   });
 
+  test('waits for a person who undid, discussed or rejected one on the same subject', async () => {
+    const subject = 'The brief';
+    const answers: Record<string, (one: Awaited<ReturnType<typeof world>>) => Promise<unknown>> = {
+      async undone({ revision }) {
+        const { id } = await revision({ subject });
+        await app.clock.advance(25 * 3_600_000);
+        await app.job('decision.default').ok('revision.accept', { id });
+        await app.as.member.ok('decision.undo', { record_kind: 'revision', record_id: id });
+      },
+      async discussed({ product_id, revision }) {
+        await buildAgent(app.build, { org_id, product_id });
+        await app.as.member.ok('revision.discuss', { revision_id: (await revision({ subject })).id });
+      },
+      async rejected({ revision }) {
+        await app.as.member.ok('revision.reject', {
+          revision_id: (await revision({ subject })).id,
+          reason: 'No',
+        });
+      },
+    };
+    for (const [answer, give] of Object.entries(answers)) {
+      const one = await world();
+      await give(one);
+      const agent = app.platformAgent('supervisor', { productId: one.product_id });
+      // Also the one after the next: a newer proposal is no answer of the person.
+      for (const _again of [1, 2]) {
+        await app.clock.advance(1000);
+        expect(await agent.ok('revision.propose', one.input()), answer).toMatchObject({
+          origin: 'platform',
+          default_action: 'wait',
+          waits_because: ['answered'],
+        });
+      }
+      expect(await agent.ok('revision.propose', one.input({ subject: 'Another' })), answer).toMatchObject({
+        default_action: 'accept',
+      });
+    }
+  });
+
   test('changes one thing once in 28 days, and a page once whatever the campaign', async () => {
     const { input, revision, make } = await world();
     const other = await make();
@@ -404,6 +443,12 @@ describe('revision.propose', () => {
     expect(
       await app.as.member.refused('revision.propose', input({ subject: 'https://pad.example/pricing' })),
     ).toMatchObject(applied);
+    for (const subject of ['App Store listing, English', '/pricing', 'The README']) {
+      await revision({ subject, state: 'applied', campaign_id: other.id });
+      expect(await app.as.member.refused('revision.propose', input({ subject })), subject).toMatchObject(
+        applied,
+      );
+    }
     // A setting is the campaign's own.
     await app.as.member.ok('revision.propose', input({ campaign_id: (await make()).id }));
     await revision({ subject: 'The goal', state: 'accepted', decided_at: app.build.at(-28 * day) });
@@ -559,6 +604,21 @@ describe('revision.discuss', () => {
     const others = await app.as.owner.ok('revision.discuss', { revision_id });
     expect(others.thread_id).not.toBe(first.thread_id);
     expect(others.thread_id).not.toBeNull();
+    // A newer one that somebody shared is not the caller's.
+    await app.clock.advance(1000);
+    const shared = await buildChatThread(app.build, {
+      org_id,
+      product_id,
+      owner_identity_id: people.dana.identityId,
+      anchor_kind: 'revision',
+      anchor_id: revision_id,
+      is_shared: true,
+    });
+    // The page of the revision shows it, being the newest, and the answer to the caller does not.
+    expect((await app.as.member.ok('revision.get', { revision_id })).thread_id).toBe(shared.id);
+    expect(await app.as.member.ok('revision.discuss', { revision_id })).toMatchObject({
+      thread_id: first.thread_id,
+    });
     expect(await eventsOf(revision_id)).toContain('revision.discussed');
     await app.as.member.ok('revision.accept', { revision_id });
     expect(await app.as.member.refused('revision.discuss', { revision_id })).toMatchObject(

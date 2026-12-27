@@ -173,7 +173,8 @@ export async function renewX(
   };
 }
 
-export async function revokeX(context: ConnectorContext): Promise<void> {
+/** True: neither token opens anything any more. The app at X is the customer's own, and stays theirs. */
+export async function revokeX(context: ConnectorContext): Promise<boolean> {
   const held = credentialSchema.parse(context.credential);
   for (const token of [held.refresh_token, held.access_token]) {
     await context.http.send({
@@ -186,4 +187,5 @@ export async function revokeX(context: ConnectorContext): Promise<void> {
       answer: 'nothing',
     });
   }
+  return true;
 }

@@ -4,7 +4,7 @@ import type { ScreenInfo } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { usePlace } from '../define/place.tsx';
 import { createStore, useStore } from '../define/store.ts';
-import { isWriting, onWindow } from '../shell/window.ts';
+import { isWriting, onLeaving, onWindow } from '../shell/window.ts';
 import { useFrameWords } from '../shell/words.ts';
 import { type AgentPage, type AgentState, createAgentPage } from './page.ts';
 
@@ -59,15 +59,18 @@ export function AgentProvider({ screen, children }: { screen: ScreenInfo | null;
   const { width } = useTheme();
   const { t } = useFrameWords();
   const nowhere = t('shell.agent.nowhere');
-  // No phone takes part, whether the app or a window as narrow as one (D36).
-  const takesPart = platform.signInWay.kind === 'browser' && width !== 'phone';
+  // No phone takes part, whether the app or a window as narrow as one (D36). The window may be wide again.
+  const isBrowser = platform.signInWay.kind === 'browser';
+  const isNarrow = width === 'phone';
   const [page] = useState(() =>
     anchors === null ? null : createAgentPage({ engine, anchors, overlaysOpen, nowhere }),
   );
   useTypingHold();
   useEffect(() => page?.start(), [page]);
-  useEffect(() => page?.show(takesPart ? screen : null, place), [page, takesPart, screen, place]);
+  useEffect(() => page?.setNarrow(isNarrow), [page, isNarrow]);
+  useEffect(() => page?.show(isBrowser ? screen : null, place), [page, isBrowser, screen, place]);
   useEffect(() => (page === null ? undefined : onWindow('visibilitychange', page.report)), [page]);
+  useEffect(() => (page === null ? undefined : onLeaving(page.setLeaving)), [page]);
   useEffect(
     () =>
       page === null
@@ -78,5 +81,5 @@ export function AgentProvider({ screen, children }: { screen: ScreenInfo | null;
           }),
     [page],
   );
-  return <Context value={takesPart ? page : null}>{children}</Context>;
+  return <Context value={isBrowser && !isNarrow ? page : null}>{children}</Context>;
 }

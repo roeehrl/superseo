@@ -9,6 +9,7 @@ import type { Clock } from '@superseo/api-contract/primitives';
 import type { LinkState, MachineAbout } from '@superseo/browser-protocol';
 import { type Broker, type BrokerParts, createBroker } from '../broker.ts';
 import { newCounts, readMemory, type Vitals } from '../health.ts';
+import type { Measured } from '../place/place.ts';
 import { empty } from './files.ts';
 import type { EnrolledAs, IdentityStore } from './identity.ts';
 import { createRunnerPlace } from './place.ts';
@@ -24,7 +25,7 @@ export interface RunnerParts
     'origin' | 'socket' | 'programs' | 'reach' | 'fetch' | 'log' | 'sessions_most' | 'work' | 'random'
   > {
   readonly store: IdentityStore;
-  readonly about: Omit<MachineAbout, 'health' | 'last_update'>;
+  readonly about: Omit<MachineAbout, Measured | 'last_update'>;
   readonly keys: ReleaseKeys;
   readonly folders: { readonly data: string; readonly config: string; offers: string; results: string };
   /** The machine's own time. The platform's is made of it. */

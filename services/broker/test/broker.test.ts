@@ -251,6 +251,12 @@ describe('the API, the broker and a page', () => {
     // The start page, its link, and the field that has the focus on the page behind it.
     say({ t: 'input', events: [...press('Tab'), ...press('Enter')] });
     await until(() => site.askedFor('/login').length > 0, 'The page for signing in');
+    // The picture of that page comes when the one before it was shown, and then its field has the focus.
+    await until(() => {
+      const frames = heard.filter((one) => one.t === 'frame');
+      say({ t: 'shown', n: frames.at(-1)?.n });
+      return frames.some(({ url }) => url.endsWith('/login'));
+    }, 'No picture of the page for signing in');
     await systemClock.wait(500);
     say({ t: 'input', events: [{ kind: 'text', text: 'hunter2-hunter2' }, ...press('Enter')] });
     await until(() => site.askedFor('/login').some(({ method }) => method === 'POST'), 'Signed in');
@@ -305,7 +311,16 @@ describe('what goes wrong', () => {
     await until(() => logged.length > 0);
     await live.pass(3_000);
     expect(broker.sessionCount).toBe(1);
-    expect((await session(second.id))?.state).not.toBe('running');
+    // It waits for its turn, and did not fail on a machine that was full.
+    expect(await session(second.id)).toMatchObject({
+      state: 'queued',
+      waits_for: 'cloud_slot',
+      starting_at: null,
+      end_reason: null,
+    });
+    await live.app.as.member.ok('browser.session_close', { session_id: id });
+    await live.port.wake(org_id);
+    await inState(second.id, 'running');
   });
 
   it('takes no key for passes from the line alone', async () => {

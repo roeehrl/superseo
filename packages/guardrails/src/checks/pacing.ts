@@ -1,6 +1,7 @@
 /** Check 6. Pacing is code, and it is not a choice the approver makes. 23 section 8, 13 section 5.5. */
 import { emailPacing, type GuardrailFlagKey, postPacing } from '@superseo/api-contract/manifest/guardrails';
 import { type CheckInput, linksIn, type PlacementInput } from '../input.ts';
+import { type Cap, type CommunityCap, communityCapOf, halved, stricter } from '../limits.ts';
 import { type Flag, finding, flag } from '../result.ts';
 import type { Pacing } from '../shapes.ts';
 import { isPromotional } from './promotional.ts';
@@ -9,33 +10,17 @@ import { daysSince } from './rulebook.ts';
 const minute = 60_000;
 const day = 86_400_000;
 
-/** A cap over a sliding window. */
-interface Cap {
-  posts: number;
-  days: number;
-}
-
 export interface PostLimits {
   account_day: Cap;
   account_week: Cap;
   gap_minutes: number;
-  community: Cap;
-  /** Where the place counts them apart: "one mention or three links in 60 days". */
-  community_links: number | null;
+  /** Null for a whole network whose entry writes none. */
+  community: CommunityCap | null;
   share: { percent: number; inclusive: boolean; days: number };
   age_days: number;
   /** The pace of "Posts as you": everything of the account in the place, replies too. */
   posts_as_you: Cap | null;
 }
-
-const halved = ({ posts, days }: Cap): Cap => {
-  const half = Math.floor(posts * postPacing.posts_as_you.pace_factor);
-  // One in 14 days becomes one in 28: a pace that cannot be halved in posts is halved in time.
-  return half >= 1
-    ? { posts: half, days }
-    : { posts: Math.min(posts, 1), days: days / postPacing.posts_as_you.pace_factor };
-};
-const stricter = (a: Cap, b: Cap): Cap => (a.posts / a.days <= b.posts / b.days ? a : b);
 
 /** The limits of the place's entry. What the entry leaves out has the default of the platform. */
 export function limitsOfEntry(input: CheckInput): PostLimits {
@@ -45,9 +30,6 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
   // An entry nobody verified gives no room: the defaults stand, and only a stricter value of it counts.
   const may = (own: number | undefined, standard: number) =>
     own === undefined ? standard : isUnverified || shareIsUnknown(input) ? Math.min(own, standard) : own;
-  const written = pacing.community;
-  const standard: Cap = postPacing.community_default;
-  const community = written === undefined ? standard : isUnverified ? stricter(written, standard) : written;
   const standardShare = brand
     ? postPacing.brand_account_share_percent_most
     : postPacing.promotional_share_percent_most;
@@ -60,9 +42,11 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
     gap_minutes: isUnverified
       ? Math.max(pacing.minutes_after_last_post ?? 0, postPacing.minutes_after_last_post)
       : (pacing.minutes_after_last_post ?? postPacing.minutes_after_last_post),
-    community,
-    // The count of links belongs to the entry's own cap. Where the default stands, a link is a post.
-    community_links: community === written ? (written.links ?? null) : null,
+    community: communityCapOf({
+      pacing,
+      is_community: input.venue.community !== null,
+      is_unverified: isUnverified,
+    }),
     share:
       under !== undefined && !(isUnverified && under > standardShare)
         ? { ...share, percent: under, inclusive: false }
@@ -76,7 +60,7 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
     posts_as_you: null,
   };
   if (!input.override.autopost) return limits;
-  const { account_day, account_week } = limits;
+  const { account_day, account_week, community } = limits;
   return {
     ...limits,
     // Never more than one a day, so the day's cap is not spread over two days as well.
@@ -85,7 +69,8 @@ export function limitsOfEntry(input: CheckInput): PostLimits {
       days: 1,
     },
     account_week: halved(account_week),
-    community: halved(community),
+    // How many links make up for one mention stays as the place has it.
+    community: community === null ? null : { ...halved(community), links: community.links },
     posts_as_you: { posts: postPacing.posts_as_you.per_account_per_place_per_day_most, days: 1 },
   };
 }
@@ -317,12 +302,13 @@ function postPace(input: CheckInput): Slots {
     placed: byPlace,
     now,
   };
-  communityCap(slots, 'community_cap', {
-    ...place,
-    cap: limits.community,
-    links: limits.community_links,
-    what: `posts in ${venue.name}`,
-  });
+  if (limits.community !== null)
+    communityCap(slots, 'community_cap', {
+      ...place,
+      cap: limits.community,
+      links: limits.community.links,
+      what: `posts in ${venue.name}`,
+    });
   const ownWhat = "posts of your own organization's cap";
   for (const { cap, of, links } of ownCaps(override.pacing ?? {})) {
     if (of === 'community')

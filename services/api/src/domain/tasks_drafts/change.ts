@@ -10,6 +10,7 @@ import { addDays, localTime } from '../release/zone.ts';
 import { runwayJob } from '../runway/index.ts';
 import { assertFollows } from './create.ts';
 import { gateReason, isHeldForGate, readGates, storedGates, takesTag, unmetOf } from './gates.ts';
+import { letGo } from './let-go.ts';
 import { assertDay, assertOwner, gateDeskOf, movableStates, openStates, type TaskRow } from './tasks.ts';
 
 type Operations = (typeof contracts)['operations'];
@@ -221,7 +222,7 @@ export async function settleGates(
   if (task.state === 'held') {
     if (!isHeldForGate(task.held_reason)) return;
     if (unmet.length === 0) {
-      await follow(act, 'tasks', task.id, { from: ['held'], to: 'scheduled', event: 'task.released' });
+      if (!(await letGo(act, task.id))) return;
       // It was made for a group of the queue and a gate kept it from there: it goes on to the person now.
       if (task.queue_group !== null && task.needs_person_at === null) {
         await follow(act, 'tasks', task.id, { from: ['scheduled'], to: 'preparing' });

@@ -4,7 +4,7 @@
  */
 import { randomBytes } from 'node:crypto';
 import type { WebSocket } from '@fastify/websocket';
-import type { RateLimit } from '@superseo/api-contract/ports';
+import type { PortCall, RateLimit } from '@superseo/api-contract/ports';
 import {
   apiAsks,
   type BrokerAskName,
@@ -15,6 +15,7 @@ import {
   type Dialer,
   type DialRefused,
   FaultError,
+  type HeldSession,
   LinkLostError,
   type OfferedPassKey,
   protocolVersion,
@@ -225,6 +226,42 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
     });
   }
 
+  /** The session, when the platform has it in this place. */
+  async function rowHere(call: PortCall<Trx>, place: BrokerPlace, sessionId: string) {
+    const session = await call.trx
+      .selectFrom('browser_sessions')
+      .select(['state', 'runner_id', 'place'])
+      .where('org_id', '=', call.orgId ?? '')
+      .where('id', '=', sessionId)
+      .executeTakeFirst();
+    const isHere = session !== undefined && session.place !== null && placeOf(session.runner_id) === place;
+    return isHere ? session : null;
+  }
+
+  /**
+   * The sessions that a machine still has, though the platform has their end: an order to close that was lost, or
+   * one that the platform gave up on its own. Each beat is compared, so that no browser outlives its row for longer.
+   */
+  async function givenUp(
+    place: BrokerPlace,
+    runner: Known['runner'],
+    sessions: readonly HeldSession[],
+  ): Promise<string[]> {
+    const over: string[] = [];
+    for (const { session_id, org_id, state } of sessions) {
+      if (state !== 'live') continue;
+      const row =
+        runner !== null && org_id !== runner.org_id
+          ? null
+          : await inOrg(parts, org_id, (call) => rowHere(call, place, session_id));
+      // One that is closing is asked for by the keeper, which also knows when it waited long enough.
+      if (row === null || !['starting', 'running', 'handoff', 'closing'].includes(row.state)) {
+        over.push(session_id);
+      }
+    }
+    return over;
+  }
+
   /**
    * What the machine has of its sessions against what the platform has. One that crashed while nobody listened
    * is failed now. One that the platform gave up is closed there, with its profile written back.
@@ -238,16 +275,8 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
         continue;
       }
       const row = await inOrg(parts, org_id, async (call) => {
-        const session = await call.trx
-          .selectFrom('browser_sessions')
-          .select(['state', 'runner_id', 'place'])
-          .where('org_id', '=', org_id)
-          .where('id', '=', session_id)
-          .executeTakeFirst();
-        if (session === undefined || session.place === null || placeOf(session.runner_id) !== place) {
-          return null;
-        }
-        if (state === 'crashed') {
+        const session = await rowHere(call, place, session_id);
+        if (session !== null && state === 'crashed') {
           await failSession({ call, machines: ports.machines }, session_id, {
             reason: 'crashed',
             detail: 'The browser crashed while the machine was not connected',
@@ -360,6 +389,7 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
       sealingKey: Uint8Array;
       over: AbortController;
       close: (code: number, why: string) => void;
+      room: Pick<BrokerEntry, 'sessions_most' | 'is_draining'>;
     },
     onText: (listener: (text: string) => void) => void,
   ): Promise<void> {
@@ -367,10 +397,11 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
     const { runner } = known;
     const place = placeOf(runner?.id ?? null);
     const link_id = ids.next();
-    const entry: Omit<BrokerEntry, 'seen_at' | 'dropped_at'> = {
+    let entry: Omit<BrokerEntry, 'seen_at' | 'dropped_at'> = {
       link_id,
       org_id: runner?.org_id ?? null,
       sealing_key: Buffer.from(sealingKey).toString('base64'),
+      ...given.room,
     };
     const reports = createReports(parts, keeper, {
       place,
@@ -419,6 +450,15 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
       }
       await brokers.answer(id, reply);
     }
+
+    /** The platform has the end of this session already, or knows none such. Its browser may not stay. */
+    const closeThere = (session_id: string): void => {
+      peer.ask('session_close', { session_id, why: 'over' }).catch((error: unknown) => {
+        // The next beat names it again.
+        const isGone = error instanceof FaultError && error.fault.code === 'no_session';
+        if (!isGone && !over.signal.aborted) log.warn({ error, place }, 'A broker did not close a session');
+      });
+    };
 
     let leaving: Promise<void> | null = null;
     /**
@@ -479,11 +519,18 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
       while (!over.signal.aborted) {
         const sent = clock.now();
         try {
-          const { health, sessions } = await peer.ask('beat', { at: sent.toISOString() });
+          const { health, sessions, sessions_most, is_draining } = await peer.ask('beat', {
+            at: sent.toISOString(),
+          });
+          entry = { ...entry, sessions_most, is_draining };
           if (!(await brokers.seen(place, entry))) return await replaced();
           // Redis may have lost whose sessions run: a switch has to find each of them.
           const busy = new Set(runner === null ? sessions.map(({ org_id }) => org_id) : [runner.org_id]);
           for (const orgId of busy) await brokers.markBusy(orgId);
+          if (runner === null) {
+            for (const { session_id, org_id } of sessions) await brokers.noteOrg(session_id, org_id);
+          }
+          for (const session_id of await givenUp(place, runner, sessions)) closeThere(session_id);
           if (runner !== null) {
             const now = clock.now();
             const round_trip_ms = now.getTime() - sent.getTime();
@@ -579,7 +626,9 @@ export function createLinks(parts: BrowserParts, keeper: Keeper) {
           const known =
             body.kind === 'enroll' ? await enroll(body, address) : await hello(dialer, body, address);
           const sealingKey = Buffer.from(body.sealing_key, 'base64');
-          await serve(given, { known, sealingKey, over, close }, (listener) => {
+          const { sessions_most, is_draining } = body.about;
+          const room = { sessions_most, is_draining };
+          await serve(given, { known, sealingKey, over, close, room }, (listener) => {
             hears = listener;
           });
         } catch (error) {

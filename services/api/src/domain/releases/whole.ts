@@ -6,7 +6,7 @@ import { sql } from 'kysely';
 import { actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
 import { readFacts } from '../release/facts.ts';
-import { type ApprovalRow, capCeiling, pauseOn, readPlace, type StandingRow } from '../release/index.ts';
+import { type ApprovalRow, capCeiling, readPlace, type StandingRow } from '../release/index.ts';
 import { storedAs, timesOf } from '../release/payload.ts';
 import { aboutRow } from '../release/rows.ts';
 import { paceSlot } from '../release/slots.ts';
@@ -15,6 +15,7 @@ import { findApproval, isTold, selectApprovals, showApprovals } from './approval
 import { approversOf } from './approvers.ts';
 import { asBefore, couldCover, wouldCover } from './covering.ts';
 import { examplesOf } from './examples.ts';
+import { heldBy } from './held-by.ts';
 import { scopeAnswer } from './preview.ts';
 import { findStanding, historyOf, showStanding, tripsOf } from './standings.ts';
 
@@ -46,7 +47,7 @@ export async function afterYes(ctx: ReadContext, row: ApprovalRow): Promise<Whol
   const facts = await readFacts(ctx.trx, ctx.orgId, item);
   const from = new Date(Math.max(ctx.now.getTime(), timesOf(payload).send_at?.getTime() ?? 0));
   const leaves_at = await paceSlot(ctx.trx, ctx.orgId, { ...item, approval_id: row.id }, facts, from);
-  const paused = await pauseOn(ctx.trx, ctx.orgId, ctx.hard, row);
+  const paused = await heldBy(ctx, row);
   const when = leaves_at <= ctx.now ? 'at once' : `at ${leaves_at.toISOString()}`;
   return {
     leaves_at,

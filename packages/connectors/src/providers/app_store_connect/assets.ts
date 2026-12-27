@@ -15,6 +15,7 @@ import {
   fileKey,
   isRefusedAddress,
   linked,
+  ofApp,
   pick,
   recordId,
   ref,
@@ -114,6 +115,7 @@ const placeArgs = z
     /** What the pictures belong to, and the id of its language there. */
     place: z.enum(placeKeys),
     localization_id: recordId,
+    ...ofApp(),
     kind: z.enum(kindKeys).default('image'),
     type: z.enum(placementTypes),
     /**
@@ -451,6 +453,7 @@ const uploadAssetPart = write({
   capability: 'listing.write',
   args: z.strictObject({
     asset_id: recordId,
+    ...ofApp(),
     kind: z.enum(kindKeys),
     /** Of `parts`, and the bytes of just that part, as base64. */
     offset: z.int().min(0),
@@ -477,7 +480,7 @@ const uploadAssetPart = write({
 
 const finishAsset = write({
   capability: 'listing.write',
-  args: z.strictObject({ asset_id: recordId, kind: z.enum(kindKeys) }),
+  args: z.strictObject({ ...ofApp(), asset_id: recordId, kind: z.enum(kindKeys) }),
   answer: z.object({ asset_id: z.string() }),
   repeat: 'find',
   async find(context, { asset_id, kind }) {
@@ -492,7 +495,7 @@ const finishAsset = write({
 
 const asset = read({
   capability: 'assets.read',
-  args: z.strictObject({ asset_id: recordId, kind: z.enum(kindKeys) }),
+  args: z.strictObject({ ...ofApp(), asset_id: recordId, kind: z.enum(kindKeys) }),
   async run(context, { asset_id, kind }) {
     const data = await assetOf(apiOf(context, fileKey(context)), kind, asset_id);
     const { state, stateDetails } = data.attributes;

@@ -5,6 +5,7 @@ import type { LeadPeople } from '@superseo/db';
 import type { Insertable } from 'kysely';
 import type { z } from 'zod';
 import type { ReadContext, WriteContext } from '../../context.ts';
+import { knownTimeZone } from '../org_data/organization.ts';
 import { entriesFor, plainValue, releasedStates } from '../outreach/index.ts';
 import type { PersonRow } from './shared.ts';
 
@@ -54,11 +55,8 @@ export function checkKnown(ctx: ReadContext, known: boolean | undefined, field: 
   }
 }
 
-export function checkZone(zone: string | null | undefined, field: string): void {
-  if (zone == null) return;
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: zone });
-  } catch {
+export async function checkZone(ctx: ReadContext, zone: string | null | undefined, field: string) {
+  if (zone != null && (await knownTimeZone(ctx.trx, zone)) === null) {
     throw refuse.invalid(field, 'Give the name of a time zone, such as Europe/Oslo.');
   }
 }
@@ -76,7 +74,7 @@ export async function readPerson(
 ): Promise<ReadyPerson> {
   const field = (name: string) => `${at.field}${name}`;
   checkKnown(ctx, given.known_contact, field('known_contact'));
-  checkZone(given.timezone, field('timezone'));
+  await checkZone(ctx, given.timezone, field('timezone'));
   const page = given.email_source_url ?? null;
   const email = given.email == null ? null : await checkAddress(ctx, given.email, field('email'));
   if (email === null && page !== null) {

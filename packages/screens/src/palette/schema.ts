@@ -207,17 +207,30 @@ export function changed(value: unknown, name: string, next: unknown): Readonly<R
   return rest;
 }
 
-/** The fields that the page can fill in itself: `product_id`, and the record of the page that is open. */
+const isText = (plan: FieldPlan): boolean =>
+  plan.kind === 'or_none' ? isText(plan.plan) : plan.kind === 'text';
+
+/**
+ * What a part of a form begins with on this page: also `product_id` and the record that is open, where it has a field
+ * for them. Which of several shapes is meant the person says first, and the one they choose is then filled in.
+ */
+export function begunWith(plan: FieldPlan, known: Readonly<Record<string, string>>): unknown {
+  const begun = beginningOf(plan);
+  if (plan.kind !== 'group') return begun;
+  const found = plan.fields.flatMap(({ name, plan: of }) => {
+    const value = known[name];
+    return value === undefined || !isText(of) ? [] : [[name, value] as const];
+  });
+  return { ...(isObject(begun) ? begun : {}), ...Object.fromEntries(found) };
+}
+
+/** The input that the form of an operation begins with. */
 export function filledIn(
   schema: JsonSchema,
   known: Readonly<Record<string, string>>,
 ): Readonly<Record<string, unknown>> {
-  const begun = beginningOf(planOf(schema));
-  const found = Object.keys(schema.properties ?? {}).flatMap((name) => {
-    const value = known[name];
-    return value === undefined ? [] : [[name, value] as const];
-  });
-  return { ...(isObject(begun) ? begun : {}), ...Object.fromEntries(found) };
+  const begun = begunWith(planOf(schema), known);
+  return isObject(begun) ? begun : {};
 }
 
 /* A moment is written as a day and a time where the person is, and sent in UTC. */

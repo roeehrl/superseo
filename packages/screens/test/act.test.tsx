@@ -12,6 +12,7 @@ import {
   waits,
 } from '../src/testing/index.ts';
 import { factOf, factsPage, product, renderScreen } from './sample.tsx';
+import { cancelled, fingerprint, given, undone } from './yes.ts';
 
 const one = 'Pad runs offline';
 const button = `Confirm ${one}`;
@@ -68,7 +69,7 @@ describe('an act', () => {
   });
 
   it('undoes a decision', async () => {
-    const { api, press } = await draw({ 'fact.confirm': done, 'decision.undo': ok({}) });
+    const { api, press } = await draw({ 'fact.confirm': done, 'decision.undo': undone });
     await press(button);
     await press('Undo');
     expect(api.callsOf('decision.undo')).toMatchObject([{ input: { decision_id: expect.any(String) } }]);
@@ -85,7 +86,7 @@ describe('an act', () => {
   });
 
   it('says that it goes out by itself, and stops it', async () => {
-    const { api, press } = await draw({ 'fact.confirm': released(), 'approval.cancel': ok({}) });
+    const { api, press } = await draw({ 'fact.confirm': released(), 'approval.cancel': ok(cancelled) });
     await press(button);
     expect(text()).toContain('10:00');
     await press('Stop it');
@@ -182,18 +183,87 @@ describe('a sensitive act', () => {
 
   it('waits for the lock of a phone before a yes', async () => {
     const { createAct } = await import('../src/data/act.ts');
-    const { engine, platform, api } = await draw({ 'approval.give': ok({}) }, { onPhone: true });
+    const { engine, platform, api } = await draw({ 'approval.give': given }, { onPhone: true });
     const give = createAct(engine, 'approval.give', () => ({}));
     platform.setUnlock('no');
-    await give.act({ approval_id: product });
+    await give.act({ approval_id: product, fingerprint });
     expect(give.store.get().state).toBe('idle');
     platform.setUnlock('none');
-    await give.act({ approval_id: product });
+    await give.act({ approval_id: product, fingerprint });
     expect(give.store.get().state).toBe('no_lock');
     expect(api.callsOf('approval.give')).toEqual([]);
     platform.setUnlock('yes');
-    await give.act({ approval_id: product });
+    await give.act({ approval_id: product, fingerprint });
     expect(give.store.get().state).toBe('ok');
     expect(platform.seen.asked_to_unlock).toHaveLength(3);
+  });
+
+  it('sends the yes at once, because the lock is the confirm step, and asks for the lock again at Retry', async () => {
+    const { createAct } = await import('../src/data/act.ts');
+    const { engine, platform, api } = await draw({ 'approval.give': [away, given] }, { onPhone: true });
+    const give = createAct(engine, 'approval.give', () => ({ forgets: true }));
+    const input = { approval_id: product, fingerprint };
+    platform.setUnlock('yes');
+    await give.act(input);
+    expect(give.store.get().state).toBe('failed');
+    // Somebody else holds the phone now.
+    platform.setUnlock('no');
+    await give.retry();
+    await give.act(input);
+    expect(give.store.get().state).toBe('failed');
+    expect(api.callsOf('approval.give')).toHaveLength(1);
+    platform.setUnlock('yes');
+    await give.act(input);
+    expect(give.store.get().state).toBe('ok');
+    const calls = api.callsOf('approval.give');
+    expect(calls.map(({ confirm }) => confirm)).toEqual([true, true]);
+    // The first try may have arrived, so it is the same act.
+    expect(calls[1]?.key).toBe(calls[0]?.key);
+    expect(platform.seen.asked_to_unlock).toHaveLength(4);
+  });
+});
+
+describe('one act for every row of a list', () => {
+  const two = 'Pad has a trial';
+  it('keeps the key and the failure of each row that got no answer', async () => {
+    const answers = new Map<string, unknown[]>([
+      [factOf(one).id, [away, done]],
+      [factOf(two).id, [done]],
+    ]);
+    const { api, press } = await draw({
+      'fact.list': factsPage([one, two]),
+      'fact.confirm': ({ fact_id }: { fact_id: string }) => answers.get(fact_id)?.shift(),
+    });
+    await press(button);
+    expect(text()).toContain('Trying again does it once at most.');
+    await press(`Confirm ${two}`);
+    expect(text()).toContain('Confirmed');
+    // The first is still not known, and says so in its own row.
+    const row = (name: string) => page.getByTestId(`fact-${factOf(name).id}`);
+    expect(row(one).textContent).toContain('Trying again does it once at most.');
+    expect(row(two).textContent).not.toContain('Trying again');
+    await press('Retry');
+    const calls = api.callsOf('fact.confirm').filter(({ input }) => 'fact_id' in (input as object));
+    expect(calls).toHaveLength(3);
+    expect(calls[2]?.input).toEqual(calls[0]?.input);
+    expect(calls[2]?.key).toBe(calls[0]?.key);
+    expect(text()).not.toContain('Trying again');
+  });
+
+  it('keeps the key when the person closes the question of a second try', async () => {
+    const { createAct } = await import('../src/data/act.ts');
+    const { engine, api } = await draw({
+      'fact.confirm': [needsConfirm('Three.'), away, needsConfirm('Three.')],
+    });
+    const core = createAct(engine, 'fact.confirm', () => ({}));
+    const input = { fact_id: product };
+    await core.act(input);
+    await core.confirm();
+    expect(core.store.get().state).toBe('failed');
+    await core.act(input);
+    expect(core.store.get().state).toBe('asks');
+    core.close();
+    await core.act(input);
+    expect(new Set(api.callsOf('fact.confirm').map(({ key }) => key)).size).toBe(1);
   });
 });

@@ -3,7 +3,11 @@ import type { MainInput } from '@superseo/api-contract/ops';
 import { json } from '@superseo/db';
 import { buildApproval, buildPlacement, buildStandingApproval } from '@superseo/testing/builders/draft';
 import { buildProduct } from '@superseo/testing/builders/product';
+import { buildVenueVerification } from '@superseo/testing/builders/venue';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { asJob } from '../../../src/domain/machines/call.ts';
+import { deskFor } from '../../../src/domain/release/index.ts';
+import { fillOpenProposals } from '../../../src/domain/releases/index.ts';
 import { conforms } from '../../conforms.ts';
 import { createPlaces, type Places } from './approval/world.ts';
 
@@ -103,6 +107,99 @@ describe('standing.propose', () => {
     expect(await events(first.standing_approval.id)).toEqual(['standing.proposed']);
   });
 
+  test('takes up the drafts that were made since, and can then be given', async () => {
+    const own = await createPlaces(app);
+    const first = await app.as.member.ok('standing.propose', own.proposal);
+    expect(first).toMatchObject({ examples_missing: 3, examples_started: 0 });
+    const { id, fingerprint } = first.standing_approval;
+    const input = { standing_approval_id: id, fingerprint };
+    expect(await app.as.owner.refused('standing.give', input)).toMatchObject({
+      reason: 'state',
+      next: { operation: 'standing.propose' },
+    });
+    const made = [];
+    for (let index = 0; index < 3; index += 1) made.push((await own.text()).version.id);
+    // The page shows what the proposal holds, and not what it could hold.
+    const seen = await app.as.member.ok('standing.preview', { standing_approval_id: id });
+    expect(seen).toMatchObject({ examples: [], examples_missing: 3 });
+    const again = await app.as.member.ok('standing.propose', own.proposal);
+    expect(again).toMatchObject({ is_new: false, examples_missing: 0, standing_approval: { id } });
+    expect((await examplesOf(id)).sort()).toEqual(made.sort());
+    expect((await app.audit('standing.propose')).at(-1)).toMatchObject({
+      details: { examples_missing: 0 },
+    });
+    // The change is told by the name of its operation, and it is no second proposal.
+    expect(await events(id)).toEqual(['standing.proposed', 'standing.propose']);
+    expect((await app.as.owner.ok('standing.give', input)).state).toBe('active');
+  });
+
+  test('puts the drafts that are named first, and takes out one that no longer passes', async () => {
+    const own = await createPlaces(app);
+    const { id, fingerprint } = await own.propose();
+    const [failing = '', ...kept] = await examplesOf(id);
+    await own.recheck(failing, 'rulebook', 'fail');
+    const { version } = await own.text();
+    const again = await app.as.member.ok('standing.propose', { ...own.proposal, examples: [version.id] });
+    expect(again).toMatchObject({ is_new: false, examples_missing: 0 });
+    expect(await examplesOf(id)).toEqual([version.id, ...kept]);
+    const input = { standing_approval_id: id, fingerprint };
+    expect((await app.as.owner.ok('standing.give', input)).state).toBe('active');
+    const other = await createPlaces(app);
+    await other.propose();
+    expect(
+      await app.as.member.refused('standing.propose', { ...other.proposal, examples: [missing] }),
+    ).toMatchObject({ reason: 'not_found' });
+    expect(
+      await app.as.member.refused('standing.propose', { ...other.proposal, examples: [version.id] }),
+    ).toMatchObject({ reason: 'invalid', field: 'examples' });
+  });
+
+  test('starts a Drafter for the next planned tasks inside the scope, once for each', async () => {
+    const own = await createPlaces(app);
+    await own.text();
+    const plan = (due_date: string, values: object = {}) =>
+      own.task({
+        kind: 'communities.community_post',
+        account_id: own.account.id,
+        route: 'api',
+        due_date,
+        ...values,
+      });
+    const near = await plan('2027-01-14');
+    const far = await plan('2027-01-16');
+    const last = await plan('2027-01-20');
+    const elsewhere = await plan('2027-01-13', { venue_id: (await own.placeWith()).id });
+    const first = await app.as.member.ok('standing.propose', own.proposal);
+    expect(first).toMatchObject({ is_new: true, examples_missing: 2, examples_started: 2 });
+    const states = async () =>
+      Promise.all([near, far, last, elsewhere].map(async ({ id }) => (await app.find('tasks', id))?.state));
+    expect(await states()).toEqual(['preparing', 'preparing', 'scheduled', 'scheduled']);
+    const { items } = await app.as.member.ok('run.list', { product_id: own.product.id });
+    expect(items.map(({ agent_type }) => agent_type)).toEqual(['drafter', 'drafter']);
+    const details = await Promise.all(items.map(({ id }) => app.as.member.ok('run.get', { run_id: id })));
+    for (const { id } of [near, far]) expect(JSON.stringify(details)).toContain(id);
+    for (const { id } of [last, elsewhere]) expect(JSON.stringify(details)).not.toContain(id);
+    // They are being written: proposing it again starts no second one.
+    const again = await app.as.member.ok('standing.propose', own.proposal);
+    expect(again).toMatchObject({ is_new: false, examples_missing: 2, examples_started: 0 });
+  });
+
+  test('is filled by a draft that passes its checks, for whoever settles them', async () => {
+    const own = await createPlaces(app);
+    const { standing_approval } = await app.as.member.ok('standing.propose', own.proposal);
+    const { version } = await own.text();
+    const { api } = app.main;
+    const fill = () =>
+      asJob(
+        { database: api.database, clock: app.clock, ids: api.ids, jobs: api.ports.jobs },
+        { server: 'main', orgId: org_id, jobKind: 'draft.run_checks' },
+        (call) => fillOpenProposals(deskFor(call, api.ports.machines, api.config.hard), version.id),
+      );
+    expect(await fill()).toEqual([standing_approval.id]);
+    expect(await examplesOf(standing_approval.id)).toEqual([version.id]);
+    expect(await fill()).toEqual([]);
+  });
+
   test('refuses what no scope may be', async () => {
     const propose = (more: object) =>
       app.as.member.refused('standing.propose', { ...world.proposal, ...more });
@@ -112,6 +209,10 @@ describe('standing.propose', () => {
     expect(await propose({ ends_at: at(-1) })).toMatchObject({ field: 'ends_at' });
     expect(await propose({ scope: { lead_kind: 'journalist' } })).toMatchObject({ reason: 'invalid' });
     expect(await propose({ examples: [missing] })).toMatchObject({ reason: 'not_found' });
+    // No hold is longer than a standing approval may last.
+    expect(await propose({ hold_minutes: 90 * 24 * 60 + 1 })).toMatchObject({ field: 'hold_minutes' });
+    const byHand = await world.placeWith({ post_route: 'by_hand' });
+    expect(await propose({ venue_id: byHand.id })).toMatchObject({ reason: 'state' });
     const assisted = await world.placeWith({ text_tier: 'assisted_draft' });
     expect((await propose({ venue_id: assisted.id })).reason).not.toBe('invalid');
     expect(await propose({ product_id: missing })).toMatchObject({ reason: 'not_found' });
@@ -189,6 +290,50 @@ describe('standing.give', () => {
     expect(
       await both({ standing_approval_id: standing_approval.id, fingerprint: standing_approval.fingerprint }),
     ).toMatchObject({ reason: 'state' });
+  });
+
+  test('names what changed where the scope is no longer possible, and is refused', async () => {
+    const says = async (own: Places, id: string, fingerprint: string, words: string) => {
+      const input = { standing_approval_id: id, fingerprint };
+      expect((await get(id)).no_longer_possible).toContain(words);
+      const { items } = await app.as.member.ok('standing.list', { product_id: own.product.id });
+      expect(items.find((item) => item.id === id)?.no_longer_possible).toContain(words);
+      for (const confirm of [false, true]) {
+        const answer = await app.as.owner.call('standing.give', input, { confirm });
+        expect(answer, words).toMatchObject({ status: 'refused', refusal: { reason: 'state' } });
+      }
+      expect((await app.find('standing_approvals', id))?.state).toBe('proposed');
+    };
+    const route = await createPlaces(app);
+    const byRoute = await route.propose();
+    await route.change('venues', route.place.id, { post_route: 'by_hand' });
+    await says(route, byRoute.id, byRoute.fingerprint, `The route of ${route.place.name} changed`);
+
+    const tier = await createPlaces(app);
+    const byTier = await tier.propose();
+    await tier.change('venues', tier.place.id, { text_tier: 'assisted_draft' });
+    await says(tier, byTier.id, byTier.fingerprint, 'always needs a person now');
+
+    const gone = await createPlaces(app);
+    const byAccount = await gone.propose();
+    await gone.change('accounts', gone.account.id, { removed_at: app.build.at() });
+    await says(gone, byAccount.id, byAccount.fingerprint, 'was removed');
+
+    const post = await createPlaces(app);
+    const { mailbox, campaign } = await post.mail();
+    const { standing_approval: mail } = await app.as.member.ok('standing.propose', {
+      product_id: post.product.id,
+      kind: 'email_answer',
+      venue_id: post.place.id,
+      mailbox_id: mailbox.id,
+      scope: { campaign_id: campaign.id, reply_details: ['later'] },
+      caps: { per_day: 1 },
+      budget_cents: 100,
+      reason: 'These answers are alike',
+    });
+    expect(mail).toMatchObject({ no_longer_possible: null, stopped_by: null });
+    await post.change('mailboxes', mailbox.id, { state: 'reconnect_needed' });
+    await says(post, mail.id, mail.fingerprint, 'is no longer connected');
   });
 
   test('is for the one whom the rule names', async () => {
@@ -310,6 +455,10 @@ describe('standing.list and standing.get', () => {
     const stopped = await get(ending.id);
     await own.change('org_settings', org_id, { outbound_paused: false, outbound_paused_at: null });
     expect(stopped.stopped_by).toBe('All outbound work of the organization is paused.');
+    await own.change('accounts', own.account.id, { paused_at: app.build.at() });
+    expect((await get(ending.id)).stopped_by).toBe(`The account ${own.account.handle} is paused.`);
+    await own.change('accounts', own.account.id, { paused_at: null });
+    expect((await get(ending.id)).stopped_by).toBeNull();
     await own.change('accounts', own.account.id, { removed_at: app.build.at() });
     expect((await get(ending.id)).no_longer_possible).toBeTruthy();
   });
@@ -603,6 +752,44 @@ describe('standing.preview', () => {
     });
   });
 
+  test('has what it released already on the day it leaves, once, and counts it in its caps', async () => {
+    const own = await createPlaces(app);
+    const { id } = await own.give();
+    const plan = (due_date: string) =>
+      own.task({
+        kind: 'communities.community_post',
+        state: 'preparing',
+        account_id: own.account.id,
+        route: 'api',
+        due_date,
+      });
+    const task = await plan('2027-01-14');
+    const next = async () => (await app.as.member.ok('standing.preview', { standing_approval_id: id })).next;
+    expect((await next()).items).toMatchObject([
+      { task_id: task.id, approval_id: null, leaves_on: '2027-01-14' },
+    ]);
+    const { version } = await own.ask({}, { task_id: task.id });
+    const [approval_id = ''] = (await own.readAgain(version.id, id, 'agreed', 'It fits')).released;
+    const row = await app.find('approvals', approval_id);
+    expect(row?.leaves_at?.toISOString().slice(0, 10)).toBe('2027-01-14');
+    const second = await plan('2027-01-14');
+    const answer = await next();
+    // One a day: the other of the same day leaves on the day after.
+    expect(answer).toMatchObject({
+      would_leave: 2,
+      items: [
+        { task_id: task.id, approval_id, due_date: '2027-01-14', leaves_on: '2027-01-14' },
+        { task_id: second.id, approval_id: null, leaves_on: '2027-01-15' },
+      ],
+    });
+    expect(answer.days.filter(({ leave }) => leave > 0)).toEqual([
+      { date: '2027-01-14', leave: 1 },
+      { date: '2027-01-15', leave: 1 },
+    ]);
+    await own.change('approvals', approval_id, { state: 'used', used_at: app.build.at(), sends_done: 1 });
+    expect((await next()).items.map((item) => item.approval_id)).not.toContain(approval_id);
+  });
+
   test('takes the scope as the Supervisor gives it, with a null for what it does not name', async () => {
     const own = await createPlaces(app);
     const agent = app.platformAgent('supervisor', { productId: own.product.id });
@@ -739,13 +926,41 @@ describe('standing.tighten', () => {
     const refused = (values: object) =>
       app.as.owner.refused('standing.tighten', { standing_approval_id: id, ...values });
     expect(await refused({})).toMatchObject({ field: 'caps' });
-    expect(await refused({ caps: { per_day: null } })).toMatchObject({ field: 'caps' });
+    // No cap at all is looser than any, alone and beside a stricter value.
+    expect(await refused({ caps: { per_day: null } })).toMatchObject({ field: 'caps.per_day' });
+    expect(await refused({ caps: { per_day: null }, budget_cents: 400 })).toMatchObject({
+      reason: 'invalid',
+      field: 'caps.per_day',
+    });
+    expect(await refused({ caps: { per_week: null } })).toMatchObject({ field: 'caps' });
+    expect(await refused({ hold_minutes: 3_000_000_000 })).toMatchObject({
+      reason: 'invalid',
+      field: 'hold_minutes',
+    });
     expect(await refused({ caps: { per_day: 2 } })).toMatchObject({ field: 'caps.per_day' });
     expect(await refused({ budget_cents: 501 })).toMatchObject({ field: 'budget_cents' });
     expect(await refused({ ends_at: at(29 * day) })).toMatchObject({ field: 'ends_at' });
     // One looser value refuses the stricter ones beside it.
     expect(await refused({ budget_cents: 1, ends_at: at(29 * day) })).toMatchObject({ field: 'ends_at' });
     expect(await app.find('standing_approvals', id)).toMatchObject({ tightened_at: null, hold_minutes: 0 });
+  });
+
+  test('writes nothing where every value is the one that holds', async () => {
+    const own = await createPlaces(app);
+    const { id } = await own.give();
+    const input = { standing_approval_id: id, budget_cents: 400 };
+    await app.as.member.ok('standing.tighten', input);
+    const tightened = async () => (await events(id)).filter((name) => name === 'standing.tightened').length;
+    expect(await tightened()).toBe(1);
+    const { tightened_at } = await get(id);
+    app.clock.advance(60_000);
+    const same = await app.as.member.ok('standing.tighten', {
+      ...input,
+      caps: { per_day: 1 },
+      hold_minutes: 0,
+    });
+    expect(same).toMatchObject({ budget_cents: 400, tightened_at });
+    expect(await tightened()).toBe(1);
   });
 
   test('stops it when its budget is below what it spent', async () => {
@@ -798,20 +1013,26 @@ describe('standing.pause, standing.resume and standing.end', () => {
       trip_record_id: own.place.id,
     });
     const input = { standing_approval_id: id };
-    expect(await both('standing.resume', input)).toMatchObject({
-      reason: 'state',
-      next: { operation: 'venue.get' },
-    });
-    await own.change('standing_approvals', id, {
-      rule_read_at: app.build.at(),
-      rule_read_by: people.dana.membershipId,
+    await buildVenueVerification(app.build, {
+      venue_id: own.place.id,
+      result: 'tightened',
+      applied_at: app.build.at(),
+      diff: json({ before: { links_max: 2 }, after: { links_max: 0 } }) as never,
     });
     const said = await app.as.owner.call('standing.resume', input, { confirm: false });
     if (said.status !== 'needs_confirm') throw new Error(JSON.stringify(said));
     expect(said.would.what).toContain('It paused itself on 2027-01-12');
     expect(said.would.what).toContain(own.place.id);
-    expect(said.would.what).toContain('The change was read on 2027-01-12.');
+    // Who resumes it has read the change: the first step shows it, and the yes keeps who read it and when.
+    expect(said.would.what).toContain('links max from 2 to 0');
+    expect(said.would.what).toContain('you say that you have read this');
+    expect(await app.find('standing_approvals', id)).toMatchObject({ state: 'paused', rule_read_at: null });
     expect((await app.as.owner.ok('standing.resume', input)).state).toBe('active');
+    expect(await app.find('standing_approvals', id)).toMatchObject({
+      rule_read_at: app.clock.now(),
+      rule_read_by: people.dana.membershipId,
+    });
+    expect((await get(id)).history.map(({ what }) => what)).toContain('rule_read');
   });
 
   test('is not resumed while what stopped it still holds', async () => {

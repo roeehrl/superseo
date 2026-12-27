@@ -73,6 +73,7 @@ const setOf: Record<string, Record<string, Record<string, unknown>>> = {
     closing: { ends_as: 'finished', end_reason: 'goal_met' },
     failed: { end_reason: 'crashed' },
     starting: { place: 'cloud' },
+    stopped: { ends_as: 'stopped', end_reason: 'person_stopped' },
   },
   browser_profiles: { ready: { file_key: 'a', wrapped_key: Buffer.from('a') } },
   sample_rounds: {
@@ -80,7 +81,10 @@ const setOf: Record<string, Record<string, Record<string, unknown>>> = {
     stopped: { state_reason: 'The budget ran out' },
   },
   samples: { failed: { failed_reason: 'timeout' } },
-  insights: { disputed: { objection: 'The number is wrong' } },
+  insights: {
+    disputed: { objection: 'The number is wrong' },
+    superseded: { superseded_by: idOf('newer insight') },
+  },
   revisions: { rejected: { rejected_reason: 'Not now' } },
   learning_proposals: { rejected: { decision_reason: 'No source' } },
   facts: { rejected: { reject_reason: 'Not true' } },
@@ -210,6 +214,9 @@ async function arrange(table: string, id: string, { row, from, to }: Step): Prom
         confirmed_at: yesterday,
       });
     }
+  }
+  if (table === 'insights' && to === 'superseded') {
+    await world.insert('insights', { id: idOf('newer insight') });
   }
   if (table === 'store_experiments' && to === 'read') {
     await world.query('update store_experiments set read_after = $2 where id = $1', [id, '2027-01-12']);

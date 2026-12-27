@@ -625,6 +625,7 @@ const post = read({
     url: z.string().regex(postAddress, 'The address of an issue, a pull request, a discussion or a comment'),
     since: moment.optional(),
   }),
+  target: ({ url }) => postAddress.exec(url)?.[1] ?? null,
   capability: 'public.read',
   async run(context, { url, since }): Promise<PostNow> {
     await signIn(context);

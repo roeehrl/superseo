@@ -18,6 +18,7 @@ import { SurveyMark, type SurveyMarkProps, surveyText } from '../charts/SurveyMa
 import type { Shapes } from '../charts/shapes.ts';
 import { Text } from '../text/Text.tsx';
 import { useDirection, useTheme } from '../theme/index.ts';
+import { web } from '../web.ts';
 
 export interface StageWords {
   nearer: string;
@@ -131,7 +132,7 @@ export function Stage({
             <Sideways label={label} room={room} content={width * zoom}>
               <View style={{ width: width * zoom, height: height * zoom }}>
                 <Drawing shapes={shapes} width={width} height={height} zoom={zoom} label={label} />
-                <Targets targets={targets} zoom={zoom} />
+                <Targets targets={targets} size={{ width, height }} zoom={zoom} />
               </View>
             </Sideways>
           </View>
@@ -185,6 +186,8 @@ function Sideways({
         onScroll={({ nativeEvent }) => setFrom(awayFromStart(nativeEvent.contentOffset.x))}
         // What scrolls has to be reached by the keys also where nothing inside it can be chosen.
         {...(cut ? { tabIndex: 0, role: 'group', 'aria-label': label } : {})}
+        // By which the check of the gallery finds every one, whatever its anchor is.
+        {...web({ dataSet: { stage: '' } })}
         contentContainerStyle={{ minWidth: '100%', justifyContent: 'center' }}
       >
         {children}

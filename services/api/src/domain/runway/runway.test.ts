@@ -145,6 +145,32 @@ describe('what moves a date, from the rows', () => {
     expect(pad.first_stop).toMatchObject({ why: 'sign_in_lapses', operation: 'connection.reconnect' });
   });
 
+  it('stops with a provider that is switched off, and with a connection that was taken away', async () => {
+    const play = idOf('connection play');
+    const [{ provider } = { provider: '' }] = await world.query<{ provider: string }>(
+      'select provider from connections where id = $1',
+      [play],
+    );
+    const app = await world.insert('provider_apps', { provider, name: 'The app', is_enabled: false });
+    const stopped = async () =>
+      product(await compute(), products.pad).streams.find(({ why }) => why?.startsWith('connection'));
+    expect(await stopped()).toMatchObject({
+      stopped: true,
+      why: 'connection_paused',
+      move: { operation: null },
+    });
+    await set('provider_apps', app, 'is_enabled', true);
+    expect(await stopped()).toBeUndefined();
+    await world.query("update connections set state = 'removed', removed_at = $2 where id = $1", [
+      play,
+      world.at(0),
+    ]);
+    expect(await stopped()).toMatchObject({
+      why: 'connection_lost',
+      move: { operation: 'connection.connect' },
+    });
+  });
+
   it('counts a consent of the mailbox, and stops with the mailbox', async () => {
     await set('mailboxes', mailboxId, 'consent_expires_at', world.at(day));
     expect(product(await compute(), products.mrfix).first_stop?.why).toBe('sign_in_lapses');
@@ -183,7 +209,7 @@ describe('what moves a date, from the rows', () => {
     expect(product(await compute(), products.pad).streams[0]).toMatchObject({ stopped: true });
     await world.insert('org_venue_overrides', {
       venue_id: venues.x,
-      autopost: JSON.stringify({ [account]: {} }),
+      autopost: JSON.stringify({ [account]: { by: idOf('membership'), at: world.at(0) } }),
       paused_at: null,
       text_tier: null,
     });

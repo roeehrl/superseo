@@ -1,0 +1,253 @@
+/** What the routes of an approved item share. Chapter 19 sections 7 and 8, chapter 21 sections 4, 8 and 9. */
+import { launchesNotMade, releaseFollowers } from '@superseo/api/domain/tasks_drafts/let-go';
+import { actOf, follow } from '@superseo/api/domain/release/desk';
+import { replyDays } from '@superseo/api/placements';
+import { raiseTask } from '@superseo/api/machines';
+import type { ApprovalRow } from '@superseo/api/release';
+import type { TextPayload } from '@superseo/api/releases';
+import type { FileStore } from '@superseo/api-contract/ports';
+import { ConnectorError } from '@superseo/connectors';
+import { sql } from 'kysely';
+import { deskFor, markRefused, type WriteContext } from '../api.ts';
+import type { JobContext } from '../context.ts';
+import { type Placed, recordSent } from '../sending/index.ts';
+
+export type { TextPayload };
+
+const day = 86_400_000;
+
+/** What no provider takes, or what no longer may go out. The sender hands the task to a person with these words. */
+export const cannot = (provider: string, words: string): ConnectorError =>
+  new ConnectorError('invalid', words, { provider });
+
+/** The names of the networks as a sentence has them. */
+const names: Readonly<Record<string, string>> = {
+  bluesky: 'Bluesky',
+  mastodon: 'Mastodon',
+  threads: 'Threads',
+  x: 'X',
+  linkedin: 'LinkedIn',
+  dev_to: 'dev.to',
+  youtube: 'YouTube',
+  github: 'GitHub',
+  app_store: 'the App Store',
+  google_play: 'Google Play',
+  chrome_web_store: 'the Chrome Web Store',
+};
+export const networkName = (network: string): string => names[network] ?? network.replaceAll('_', ' ');
+
+export interface Picture {
+  readonly asset_id: string;
+  readonly kind: string;
+  readonly store_size: string | null;
+  readonly name: string;
+  readonly is_ai_made: boolean;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly video_url: string | null;
+  readonly file: {
+    readonly key: string;
+    readonly name: string;
+    readonly content_type: string;
+    readonly size_bytes: number;
+  } | null;
+}
+
+/** The assets of a payload in its order, with where their bytes are. */
+export async function picturesOf(ctx: WriteContext, ids: readonly string[]): Promise<Picture[]> {
+  if (ids.length === 0) return [];
+  const rows = await ctx.trx
+    .selectFrom('assets as a')
+    .leftJoin('files as f', (join) => join.onRef('f.org_id', '=', 'a.org_id').onRef('f.id', '=', 'a.file_id'))
+    .select([
+      'a.id',
+      'a.kind',
+      'a.store_size',
+      'a.name',
+      'a.ai_made_or_edited',
+      'a.width_px',
+      'a.height_px',
+      'a.video_url',
+      'f.r2_key',
+      'f.name as file_name',
+      'f.content_type',
+      'f.size_bytes',
+      'f.state',
+    ])
+    .where('a.org_id', '=', ctx.orgId)
+    .where('a.id', 'in', [...ids])
+    .execute();
+  return ids.flatMap((id) => {
+    const row = rows.find((one) => one.id === id);
+    if (row === undefined) return [];
+    const { r2_key: key, file_name, content_type, size_bytes } = row;
+    const isThere = row.state === 'ready' && key !== null && file_name !== null && content_type !== null;
+    return {
+      asset_id: id,
+      kind: row.kind,
+      store_size: row.store_size,
+      name: row.name,
+      is_ai_made: row.ai_made_or_edited,
+      width: row.width_px,
+      height: row.height_px,
+      video_url: row.video_url,
+      file: isThere ? { key, name: file_name, content_type, size_bytes: Number(size_bytes) } : null,
+    };
+  });
+}
+
+export async function openFile(files: FileStore, { file, name }: Picture, provider: string) {
+  const found = file === null ? null : await files.get(file.key);
+  if (file === null || found === null) throw cannot(provider, `The file of ${name || 'a picture'} is not there`);
+  return { ...file, body: found.body };
+}
+
+export async function bytesOf(files: FileStore, picture: Picture, provider: string): Promise<Buffer> {
+  const pieces: Uint8Array[] = [];
+  for await (const piece of (await openFile(files, picture, provider)).body) pieces.push(piece);
+  return Buffer.concat(pieces);
+}
+
+/** The product's row in a directory, a registry or a list, by the kind of the task (12 section 5.4). */
+const listingKinds: Readonly<Record<string, string>> = {
+  'oss.list_submission': 'curated_list',
+  'oss.registry_listing': 'registry',
+  'answers.agent_directory_submission': 'assistant_directory',
+  'communities.directory_submission': 'directory',
+};
+
+/**
+ * The placement of an item, and what follows from it as from a post that a person records: the conversation is
+ * answered, the thread under it is read for 14 days, and what waited for a launch goes on.
+ */
+export async function recordPost(
+  ctx: WriteContext,
+  row: ApprovalRow,
+  placed: Omit<Placed, 'parent_placement_id'>,
+): Promise<string> {
+  const { trx, orgId, now } = ctx;
+  const desk = actOf(ctx.port);
+  const task =
+    row.task_id === null
+      ? undefined
+      : await trx
+          .selectFrom('tasks as t')
+          .leftJoin('opportunities as o', (join) =>
+            join.onRef('o.org_id', '=', 't.org_id').onRef('o.id', '=', 't.opportunity_id'),
+          )
+          .select(['t.kind', 't.opportunity_id', 'o.origin', 'o.placement_id'])
+          .where('t.org_id', '=', orgId)
+          .where('t.id', '=', row.task_id)
+          .executeTakeFirst();
+  const id = await recordSent(ctx, row, {
+    ...placed,
+    parent_placement_id: task?.origin === 'reply' ? task.placement_id : null,
+  });
+  if (placed.is_shared_url !== true) {
+    await trx
+      .updateTable('placements')
+      .set({ replies_until: new Date(now.getTime() + replyDays * day) })
+      .where('org_id', '=', orgId)
+      .where('id', '=', id)
+      .where('replies_until', 'is', null)
+      .execute();
+  }
+  const { product_id, venue_id } = row;
+  if (product_id === null || venue_id === null) return id;
+  const kind = listingKinds[task?.kind ?? ''];
+  if (kind !== undefined) {
+    await trx
+      .insertInto('venue_listings')
+      .values({ org_id: orgId, product_id, venue_id, kind })
+      .onConflict((oc) => oc.columns(['org_id', 'product_id', 'venue_id']).doNothing())
+      .execute();
+    const listing = await trx
+      .selectFrom('venue_listings')
+      .select('id')
+      .where('org_id', '=', orgId)
+      .where('product_id', '=', product_id)
+      .where('venue_id', '=', venue_id)
+      .executeTakeFirstOrThrow();
+    await follow(desk, 'venue_listings', listing.id, { from: ['absent', 'rejected'], to: 'submitted' });
+  }
+  if (task?.opportunity_id != null) {
+    await follow(desk, 'opportunities', task.opportunity_id, {
+      from: ['queued'],
+      to: 'answered',
+      event: 'opportunity.answered',
+    });
+  }
+  await releaseFollowers(
+    desk,
+    row.task_id === null ? await launchesNotMade(desk, { product_id, venue_id }) : [row.task_id],
+  );
+  await trx
+    .updateTable('product_venues')
+    .set({ last_activity_at: sql<Date>`greatest(last_activity_at, ${now}::timestamptz)` })
+    .where('org_id', '=', orgId)
+    .where('product_id', '=', product_id)
+    .where('venue_id', '=', venue_id)
+    .execute();
+  return id;
+}
+
+/**
+ * Hands an item that did not leave to a person, under "Would move faster with you". It may be sent again until its
+ * `use_by`. `keepsMark`: it may be at the provider, so it stays marked as sending and is never sent blindly.
+ */
+export async function handBack(
+  ctx: JobContext,
+  row: Pick<ApprovalRow, 'id' | 'org_id'>,
+  reason: string,
+  { keepsMark = false }: { readonly keepsMark?: boolean } = {},
+): Promise<void> {
+  const { ports, hard } = ctx;
+  await ctx.inOrg(row.org_id, async (call) => {
+    const desk = deskFor(call, ports.machines, hard);
+    const now = await desk.trx
+      .selectFrom('approvals')
+      .selectAll()
+      .where('org_id', '=', row.org_id)
+      .where('id', '=', row.id)
+      .forUpdate()
+      .executeTakeFirst();
+    if (now?.state !== 'approved') return;
+    if (!keepsMark) await markRefused(desk, row.id, reason);
+    const task =
+      now.task_id === null
+        ? undefined
+        : await desk.trx
+            .selectFrom('tasks')
+            .select('state')
+            .where('org_id', '=', row.org_id)
+            .where('id', '=', now.task_id)
+            .forUpdate()
+            .executeTakeFirst();
+    if (now.task_id !== null) {
+      if (task?.state !== 'sending') return;
+      await desk.transition({
+        table: 'tasks',
+        id: now.task_id,
+        from: ['sending'],
+        to: 'needs_person',
+        event: 'task.send_refused',
+        set: { queue_group: 'unblock' },
+      });
+      return;
+    }
+    if (now.product_id === null) return;
+    await raiseTask(call, {
+      product_id: now.product_id,
+      campaign_id: now.campaign_id,
+      kind:
+        now.mailbox_id !== null
+          ? 'outreach.unsorted'
+          : now.record_kind === 'store_experiment'
+            ? 'stores.listing_experiment'
+            : 'communities.venue_review',
+      title: 'Something you approved did not leave',
+      reason,
+      record: { kind: 'approval', id: now.id },
+    });
+  });
+}

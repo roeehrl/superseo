@@ -77,8 +77,8 @@ export default mainRoutes(contracts, {
 
   'revision.discuss': {
     async run(ctx, { revision_id }) {
-      await discussRevision(ctx, revision_id);
-      return showRevisionFull(ctx, revision_id);
+      const thread_id = await discussRevision(ctx, revision_id);
+      return { ...(await showRevisionFull(ctx, revision_id)), thread_id };
     },
   },
 });

@@ -13,6 +13,7 @@ import { cancelRow } from '../release/rows.ts';
 import { endItself } from '../release/standing-stop.ts';
 import { runwayJob } from '../runway/index.ts';
 import { listVaultEntries, removeVaultEntry } from '../secrets/vault.ts';
+import { holdFollowers } from '../tasks_drafts/let-go.ts';
 import { findAccount, mustBeKept } from './accounts.ts';
 import { asideOf } from './aside.ts';
 import { recorded } from './change-account.ts';
@@ -113,27 +114,6 @@ export async function wouldRemove(ctx: ReadContext, id: string): Promise<{ what:
   };
 }
 
-/** The posts that speak of a launch do not go out behind one that is not made (21 section 4). */
-async function holdFollowers(ctx: WriteContext, launches: readonly string[]): Promise<void> {
-  if (launches.length === 0) return;
-  const desk = asideOf(ctx);
-  const followers = await ctx.trx
-    .selectFrom('tasks')
-    .select('id')
-    .where('org_id', '=', ctx.orgId)
-    .where('after_task_id', 'in', launches)
-    .where('state', 'in', ['scheduled', 'preparing'])
-    .orderBy('id')
-    .execute();
-  for (const { id } of followers)
-    await follow(desk, 'tasks', id, {
-      from: ['scheduled', 'preparing'],
-      to: 'held',
-      set: { held_reason: 'the launch post was not made' },
-      event: 'task.held',
-    });
-}
-
 export async function removeAccount(ctx: WriteContext, id: string): Promise<Removed> {
   const { trx, orgId, now } = ctx;
   const account = await mayRemove(ctx, id, true);
@@ -157,8 +137,8 @@ export async function removeAccount(ctx: WriteContext, id: string): Promise<Remo
       params: { reason },
     });
   await holdFollowers(
-    ctx,
-    tasks.flatMap((task) => (task.kind === 'communities.launch_post' ? [task.id] : [])),
+    desk,
+    tasks.map((task) => task.id),
   );
 
   const queued = await trx

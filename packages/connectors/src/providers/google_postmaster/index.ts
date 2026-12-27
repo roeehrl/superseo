@@ -18,6 +18,7 @@ import { type ConnectorContext, type ConsentConnect, defineConnector, read } fro
 import { ConnectorError } from '../../core/errors.ts';
 import { createOAuth } from '../../core/oauth.ts';
 import { readPages } from '../../core/pages.ts';
+import { googleApp, googleDay } from '../google/app.ts';
 import { readGoogleError, tried, withToken } from '../google_search_console/google.ts';
 
 const provider = 'google_postmaster';
@@ -152,6 +153,9 @@ export default defineConnector({
   provider,
   hosts: ['gmailpostmastertools.googleapis.com', 'openidconnect.googleapis.com', 'oauth2.googleapis.com'],
   app: 'google',
+  platform_app: googleApp,
+  app_quotas: [googleDay('Postmaster Tools')],
+  resources: { arg: 'domain', none: [] },
   connect,
   authorize(context, { headers }) {
     const { access_token } = z.object({ access_token: z.string().min(1) }).parse(context.credential);

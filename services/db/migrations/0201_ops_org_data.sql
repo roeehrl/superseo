@@ -189,11 +189,31 @@ select app.expose('app.delete_data(uuid, text, timestamptz)', 'superseo_system')
 
 -- Deletes an organization with every row it holds, as one. Its own audit log goes with it, so the platform keeps
 -- the one line that says so. False: it is gone already.
+--
+-- Every table is emptied by one statement. Left to the cascade, or done table by table, a row would be looked at
+-- while what it needs is gone and it is still there: a released sequence without its approval, for one.
 create function app.delete_organization(of_org uuid, asked_with text, asked_as uuid) returns boolean
 language plpgsql security definer set search_path = pg_catalog, public, app, pg_temp as $$
+declare
+  its_rows text;
+  gone bigint;
 begin
-  delete from organizations o where o.id = of_org;
-  if not found then
+  -- What the platform learned from it stays, and no longer names where it came from.
+  update knowledge_versions v set proposal_id = null
+    from learning_proposals p where p.id = v.proposal_id and p.org_id = of_org;
+  update instruction_versions v set proposal_id = null
+    from learning_proposals p where p.id = v.proposal_id and p.org_id = of_org and v.org_id is null;
+  update playbook_versions v set instruction_version_id = null
+    from instruction_versions i where i.id = v.instruction_version_id and i.org_id = of_org;
+
+  select string_agg(format('d%s as (delete from %s where org_id = $1)', c.conrelid, c.conrelid::regclass), ', ')
+    into its_rows
+    from pg_constraint c
+    where c.contype = 'f' and c.confrelid = 'public.organizations'::regclass and c.confdeltype = 'c'
+      and c.conparentid = 0;
+  execute format('with %s delete from organizations where id = $1', its_rows) using of_org;
+  get diagnostics gone = row_count;
+  if gone = 0 then
     return false;
   end if;
   insert into audit_log (org_id, about_org_id, operation, effect, record_kind, record_id, caller_kind, job_kind,

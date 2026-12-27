@@ -23,7 +23,8 @@ const heldSchema = z.discriminatedUnion('state', [
 ]);
 
 export interface WriteAt {
-  readonly connection_id: string;
+  /** The id of the connection, or the provider that is written to with none. */
+  readonly owner: string;
   readonly method: string;
   readonly key: string;
   /** What is written. The same key with something else is a mistake of the caller. */
@@ -51,7 +52,7 @@ const canonical = (value: unknown): string =>
       : item,
   ) ?? 'null';
 
-const callerOf = ({ connection_id }: Pick<WriteAt, 'connection_id'>) => `connector:${connection_id}`;
+const callerOf = ({ owner }: Pick<WriteAt, 'owner'>) => `connector:${owner}`;
 
 /** In a transaction of its own, which commits before the provider is called. */
 export async function beginWrite(call: PortCall<Trx>, at: WriteAt): Promise<Begun> {
@@ -98,7 +99,7 @@ export async function beginWrite(call: PortCall<Trx>, at: WriteAt): Promise<Begu
   return { state: 'open', since: new Date(held.started_at) };
 }
 
-const rowOf = (call: PortCall<Trx>, at: Pick<WriteAt, 'connection_id' | 'key'>) =>
+const rowOf = (call: PortCall<Trx>, at: Pick<WriteAt, 'owner' | 'key'>) =>
   call.trx
     .selectFrom('idempotency_keys')
     .where('org_id', '=', call.orgId)
@@ -109,7 +110,7 @@ const rowOf = (call: PortCall<Trx>, at: Pick<WriteAt, 'connection_id' | 'key'>) 
 /** The provider did it. */
 export async function finishWrite(
   call: PortCall<Trx>,
-  at: Pick<WriteAt, 'connection_id' | 'key'>,
+  at: Pick<WriteAt, 'owner' | 'key'>,
   answer: unknown,
 ): Promise<void> {
   await call.trx
@@ -123,10 +124,7 @@ export async function finishWrite(
 }
 
 /** It surely did not happen: the key is free, and the same write may be asked for again. */
-export async function forgetWrite(
-  call: PortCall<Trx>,
-  at: Pick<WriteAt, 'connection_id' | 'key'>,
-): Promise<void> {
+export async function forgetWrite(call: PortCall<Trx>, at: Pick<WriteAt, 'owner' | 'key'>): Promise<void> {
   await call.trx
     .deleteFrom('idempotency_keys')
     .where('org_id', '=', call.orgId)
@@ -138,10 +136,7 @@ export async function forgetWrite(
 }
 
 /** Nobody knows. The next call need not wait for the lease of this one. */
-export async function leaveWriteOpen(
-  call: PortCall<Trx>,
-  at: Pick<WriteAt, 'connection_id' | 'key'>,
-): Promise<void> {
+export async function leaveWriteOpen(call: PortCall<Trx>, at: Pick<WriteAt, 'owner' | 'key'>): Promise<void> {
   const row = await rowOf(call, at).select(['id', 'answer']).forUpdate().executeTakeFirst();
   if (row === undefined) return;
   const held = heldSchema.parse(row.answer);

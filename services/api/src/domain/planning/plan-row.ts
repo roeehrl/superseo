@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { ActorRef } from '../../actors.ts';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { some } from '../products/index.ts';
+import { isSame } from '../venues/entry.ts';
 
 export type PlanRow = Selectable<Plans>;
 
@@ -76,6 +77,22 @@ export async function openPlan(ctx: WriteContext, productId: string, runId: stri
     })
     .returningAll()
     .executeTakeFirstOrThrow();
+}
+
+/** Writes what a run left out, where it is another list than before. Answers whether it was. */
+export async function keepLeftOut(
+  ctx: WriteContext,
+  plan: PlanRow,
+  leftOut: readonly { what: string; why: string }[],
+): Promise<boolean> {
+  if (isSame(leftOutOf(plan), leftOut)) return false;
+  await ctx.trx
+    .updateTable('plans')
+    .set({ left_out: json([...leftOut]) })
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', plan.id)
+    .execute();
+  return true;
 }
 
 /** For so long the changes of one person are one version of the plan. */

@@ -15,12 +15,32 @@ export interface TabStore {
   remove(name: string): void;
 }
 
+/**
+ * Text that a browser keeps for its next tab too, until the person signs out. Only what the design keeps "on the
+ * device" goes here, and never the content of a record. Null on a phone, where nothing of the kind exists.
+ */
+export interface DeviceStore extends TabStore {
+  /** Everything in it, at sign-out. */
+  clear(): void;
+}
+
 /** What a phone keeps for the next opening with no connection. Null in a browser: nothing is left on a computer. */
 export interface KeptStore {
   read(name: string): Promise<string | null>;
+  /** Whole or not at all: a write that is cut short leaves what was there. */
   write(name: string, value: string): Promise<void>;
+  remove(name: string): Promise<void>;
   /** Everything at once, at sign-out and at a switch of organization. */
   clear(): Promise<void>;
+}
+
+/**
+ * The other tabs of this browser share its session, and so the organization that it is in. Told that something about
+ * it changed, each asks the server where it is now. A phone has no other tab.
+ */
+export interface Tabs {
+  tell(): void;
+  onTold(work: () => void): () => void;
 }
 
 export type SecretName = 'session' | 'link_key';

@@ -1,3 +1,4 @@
+import { day } from '@superseo/ui/tokens';
 import { Link } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -13,6 +14,6 @@ export default function NotFound() {
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f1f4f0' },
-  name: { color: '#0c1a1d', fontSize: 20, fontWeight: '600', padding: 16 },
+  page: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: day.paper },
+  name: { color: day.ink, fontSize: 20, fontWeight: '600', padding: 16 },
 });

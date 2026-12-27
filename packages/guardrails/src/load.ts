@@ -3,6 +3,7 @@
  * check never looks anything up by itself. A record that does not have its shape is not guessed at: the
  * checks that need it are named in `unreadable`, and could not run (23 section 21).
  */
+import { createHash } from 'node:crypto';
 import {
   checkThresholds,
   type GuardrailCheckKey,
@@ -233,7 +234,13 @@ async function readVenue(
 /** The organization's own settings: those for the community first, then those for its network. */
 async function readOverride(
   trx: Trx,
-  given: { venue_id: string; network_id: string | null; account_id: string | null; is_reply: boolean },
+  given: {
+    venue_id: string;
+    network: string;
+    network_id: string | null;
+    account_id: string | null;
+    is_reply: boolean;
+  },
   notes: Notes,
 ): Promise<OverrideInput> {
   const ids = [given.venue_id, ...(given.network_id === null ? [] : [given.network_id])];
@@ -249,14 +256,22 @@ async function readOverride(
       null,
     );
   const [ownPacing, networkPacing] = [pacingOf(own?.pacing), pacingOf(network?.pacing)];
-  // The switch is for one place and one account, so that of a network never opens a community.
-  const autopost = notes.read(
-    autopostShape,
-    own?.autopost ?? {},
-    'The switch "Let the platform post here as me"',
-    ['text_tier', 'rulebook', 'pacing'],
-    {},
-  );
+  const switchOf = (value: unknown) =>
+    notes.read(
+      autopostShape,
+      value ?? {},
+      'The switch "Let the platform post here as me"',
+      ['text_tier', 'rulebook', 'pacing'],
+      {},
+    );
+  const [ownOn, ownOff, networkOn] = [own?.autopost, own?.autopost_off, network?.autopost].map(switchOf);
+  const { account_id } = given;
+  const names = (value: object | undefined) =>
+    account_id !== null && value !== undefined && Object.hasOwn(value, account_id);
+  // The switch of a whole site holds in each community of it that has none of its own for the account, and on X
+  // it is for replies alone (13 section 5.13).
+  const isOn = names(ownOn) || (names(networkOn) && !names(ownOff));
+  const autopost = isOn && (given.is_reply || given.network !== 'x');
   const route = given.is_reply
     ? (own?.reply_route ?? network?.reply_route ?? null)
     : (own?.post_route ?? network?.post_route ?? null);
@@ -264,7 +279,7 @@ async function readOverride(
     text_tier: (own?.text_tier ?? network?.text_tier ?? null) as TextTier | null,
     route: route as PostingRoute | null,
     pacing: ownPacing === null && networkPacing === null ? null : { ...networkPacing, ...ownPacing },
-    autopost: given.account_id !== null && Object.hasOwn(autopost, given.account_id),
+    autopost,
   };
 }
 
@@ -845,6 +860,31 @@ async function readMailbox(trx: Trx, id: string, orgId: string, now: Date) {
   };
 }
 
+/** The opt-out link in each of the texts that has one: an address whose token is stored, and no other that looks so. */
+async function optOutLinks(trx: Trx, bodies: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const found = bodies.flatMap((body) =>
+    [...body.matchAll(/https?:\/\/[^\s/]+\/u\/([\w-]+)/g)].map(([link, token = '']) => ({
+      body,
+      link,
+      hash: createHash('sha256').update(token).digest(),
+    })),
+  );
+  if (found.length === 0) return new Map();
+  const known = await trx
+    .selectFrom('opt_out_tokens')
+    .select('token_hash')
+    .where(
+      'token_hash',
+      'in',
+      found.map(({ hash }) => hash),
+    )
+    .execute();
+  const held = new Set(known.map(({ token_hash }) => token_hash.toString('hex')));
+  return new Map(
+    found.filter(({ hash }) => held.has(hash.toString('hex'))).map(({ body, link }) => [body, link]),
+  );
+}
+
 async function readMail(trx: Trx, subject: Subject, orgId: string, now: Date): Promise<MailInput> {
   const thread =
     subject.mail_thread_id === null
@@ -904,6 +944,7 @@ async function readMail(trx: Trx, subject: Subject, orgId: string, now: Date): P
     others_at_lead: people.others,
     // A note's line is part of its text and stands in no record.
     opt_out_line: null,
+    opt_out_link: (await optOutLinks(trx, [subject.body ?? ''])).get(subject.body ?? '') ?? null,
     attachments: subject.asset_ids.length,
     mailbox: from?.mailbox ?? null,
     variable_lines: [],
@@ -1029,7 +1070,13 @@ export async function loadInput(
   });
   const override = await readOverride(
     trx,
-    { venue_id: venue.id, network_id, account_id: subject.account_id, is_reply: isReply },
+    {
+      venue_id: venue.id,
+      network: venue.network,
+      network_id,
+      account_id: subject.account_id,
+      is_reply: isReply,
+    },
     notes,
   );
   const account = await readAccount(trx, subject.account_id, venue.id, notes);
@@ -1363,6 +1410,10 @@ export async function loadSequence(
     },
     options,
   );
+  const links = await optOutLinks(
+    trx,
+    rows.map(({ body }) => body),
+  );
   const leads = new Map<string, Awaited<ReturnType<typeof readPeople>>>();
   const messages: SequenceTexts['messages'][number][] = [];
   const leadFacts =
@@ -1439,6 +1490,7 @@ export async function loadSequence(
           person: people.person,
           others_at_lead: people.others,
           opt_out_line: sequence.opt_out_line,
+          opt_out_link: links.get(row.body) ?? null,
           attachments: 0,
           // The plan lays the messages on the days that have room, so today's cap says nothing here.
           mailbox: null,

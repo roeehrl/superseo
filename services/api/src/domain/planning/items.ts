@@ -4,7 +4,8 @@ import type { CampaignState } from '@superseo/api-contract/manifest/machines/cam
 import type { FactState } from '@superseo/api-contract/manifest/machines/fact';
 import type { LessonState } from '@superseo/api-contract/manifest/machines/lesson';
 import type { PlanItemState } from '@superseo/api-contract/manifest/machines/plan_item';
-import type { StandingKind } from '@superseo/api-contract/manifest/standing-kinds';
+import { type StandingKind, standingKind } from '@superseo/api-contract/manifest/standing-kinds';
+import type { TaskRoute } from '@superseo/api-contract/manifest/task-kinds';
 import { refuse, type Wire } from '@superseo/api-contract/ops';
 import type { AudienceState } from '@superseo/api-contract/ops/main/audience';
 import type { KnowledgeSurface } from '@superseo/api-contract/ops/main/knowledge';
@@ -23,11 +24,16 @@ import { type ActorRef, actorsOf } from '../../actors.ts';
 import type { ReadContext } from '../../context.ts';
 import { decisionConditions } from '../machines/conditions.ts';
 import { isAnswered, newestProfiles, questionsOf } from '../products/index.ts';
+import { readTightened, rowWaits } from '../release/breakpoints.ts';
+import { readPlace } from '../release/place.ts';
+import { covers } from '../runway/covers.ts';
+import { readRows } from '../runway/index.ts';
+import type { StandingRow } from '../runway/types.ts';
 import { howTasksLeave } from '../tasks_drafts/leaves.ts';
-import { openStates, ownersOf, selectTasks, showTask } from '../tasks_drafts/tasks.ts';
+import { gateDeskOf, openStates, ownersOf, selectTasks, showTask } from '../tasks_drafts/tasks.ts';
 import { refOf } from '../venues/index.ts';
-import { gatesOf, showGate } from './gates.ts';
-import { byIds, threadsOf, todayOf } from './names.ts';
+import { gateStateOf, gatesOf, showGates } from './gates.ts';
+import { byIds, threadsOf } from './names.ts';
 import { proposerOf } from './run.ts';
 import { sameWords, showWaiting } from './waiting.ts';
 
@@ -77,50 +83,85 @@ async function whyItemWaits(ctx: ReadContext, row: ItemRow): Promise<WaitsBecaus
   ];
 }
 
-/** The active standing approvals of these products, the one that ends last first. */
-async function standingOf(ctx: ReadContext, productIds: readonly string[]) {
-  return ctx.trx
-    .selectFrom('standing_approvals')
-    .select([
-      'id',
-      'product_id',
-      'kind',
-      'venue_id',
-      'ends_at',
-      sql<boolean>`jsonb_exists(scope, 'campaign')`.as('is_scoped'),
-      sql<string | null>`scope ->> 'campaign'`.as('campaign_id'),
-    ])
-    .where('org_id', '=', ctx.orgId)
-    .where('product_id', 'in', [...productIds])
-    .where('state', '=', 'active')
-    .where('ends_at', '>', ctx.now)
-    .orderBy('ends_at', 'desc')
-    .orderBy('id')
-    .execute();
+type Runs = ShownItem['runs'];
+
+/** Whether an active standing approval covers what the item would let out, as far as the item says it. */
+async function coversOf(ctx: ReadContext, rows: readonly ItemRow[]) {
+  const alone = rows.filter((row) => row.runs_how === 'alone' && row.standing_kind !== null);
+  if (alone.length === 0) return () => undefined;
+  const held = await readRows(ctx.trx, { orgId: ctx.orgId, now: ctx.now, hard: ctx.hard });
+  // A standing approval for directories names no place, so that of the item is read beside the others.
+  const places = new Map(held.places);
+  for (const { venue_id } of alone) {
+    if (venue_id === null || places.has(venue_id)) continue;
+    const place = await readPlace(ctx.trx, ctx.orgId, venue_id);
+    if (place !== null) places.set(venue_id, { ...place, verified: true });
+  }
+  const active = held.standing
+    .filter(
+      ({ state, starts_at, ends_at }) =>
+        state === 'active' && ends_at > ctx.now && (starts_at === null || starts_at <= ctx.now),
+    )
+    .toReversed();
+  return (row: ItemRow) => {
+    if (row.runs_how !== 'alone' || row.standing_kind === null) return undefined;
+    const kind = standingKind(row.standing_kind as StandingKind);
+    if (kind.place_tier !== null && row.text_tier !== null && row.text_tier !== kind.place_tier) {
+      return undefined;
+    }
+    // What the item does not say yet, such as the account and the kind of text, does not speak against it.
+    const task = {
+      id: row.id,
+      product_id: row.product_id,
+      campaign_id: row.campaign_id,
+      plan_item_id: row.id,
+      venue_id: row.venue_id,
+      account_id: null,
+      mailbox_id: null,
+      kind: kind.task_kinds[0] ?? '',
+      route: row.route as TaskRoute | null,
+      due_date: '',
+      due_minutes: null,
+      state: 'scheduled',
+      queue_group: null,
+      owner_id: null,
+      sequence_id: null,
+      text_kind: null,
+      fields: [],
+      written_by_agent: false,
+      review: null,
+      approval: null,
+      after: null,
+    };
+    return active.find(
+      (one) => one.kind === row.standing_kind && covers(one, task, { places, accounts: held.accounts }),
+    );
+  };
 }
-type Standing = Awaited<ReturnType<typeof standingOf>>[number];
+
+/** Whether the organization asked for a yes before a pull request is opened. Chapter 23 section 15. */
+async function pullRequestsWait(ctx: ReadContext, rows: readonly ItemRow[]): Promise<boolean> {
+  if (!rows.some(({ route }) => route === 'pull_request')) return false;
+  const { autonomy, breakpoints } = await readTightened(ctx.trx, ctx.orgId);
+  return Object.hasOwn(breakpoints, 'pull_request') || rowWaits('own_pull_request', autonomy, {});
+}
 
 /**
- * It runs alone while a standing approval of its kind covers its place and its campaign. The release step decides
- * for each thing that leaves, with its text in hand.
+ * It runs alone while a standing approval of its kind covers its place and its campaign, by the rules of a planned
+ * task. The release step decides for each thing that leaves, with its text in hand. A pull request on the customer's
+ * own repository needs none (08 section 3).
  */
-function howItRuns(row: ItemRow, standing: readonly Standing[]): ShownItem['runs'] {
+function howItRuns(row: ItemRow, covering: StandingRow | undefined, pullsWait: boolean): Runs {
   const none = { standing_approval_id: null, standing_ends_at: null };
   if (row.route === 'by_hand' || row.runs_how === 'by_hand') {
     return { how: 'by_hand', standing_kind: null, ...none };
   }
   if (row.route === null) return { how: 'nothing', standing_kind: null, ...none };
   const standing_kind = row.standing_kind as StandingKind | null;
-  const covering =
-    row.runs_how === 'alone' && standing_kind !== null
-      ? standing.find(
-          (one) =>
-            one.product_id === row.product_id &&
-            one.kind === standing_kind &&
-            (one.venue_id === null || one.venue_id === row.venue_id) &&
-            (!one.is_scoped || one.campaign_id === row.campaign_id),
-        )
-      : undefined;
+  if (row.route === 'pull_request') {
+    const waits = pullsWait || row.runs_how === 'yes_each';
+    return { how: waits ? 'yes_each' : 'alone', standing_kind: null, ...none };
+  }
   if (covering === undefined) return { how: 'yes_each', standing_kind, ...none };
   return {
     how: 'alone',
@@ -154,7 +195,7 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
   if (rows.length === 0) return [];
   const ids = rows.map(({ id }) => id);
   const productIds = [...new Set(rows.map(({ product_id }) => product_id))];
-  const today = await todayOf(ctx);
+  const desk = await gateDeskOf(ctx);
   const campaigns = await byIds(
     rows.map((row) => row.campaign_id),
     (wanted) =>
@@ -219,7 +260,8 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
     .orderBy('created_at')
     .execute();
   const titled = new Map(siblings.map(({ id, plan_id, title }) => [`${plan_id} ${sameWords(title)}`, id]));
-  const standing = await standingOf(ctx, productIds);
+  const covering = await coversOf(ctx, rows);
+  const pullsWait = await pullRequestsWait(ctx, rows);
   const counts = await taskCounts(ctx, ids);
   const threads = await threadsOf(ctx, 'plan_item', ids);
   const named = await actorsOf(
@@ -232,7 +274,17 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
     const campaign = campaigns.get(row.campaign_id ?? '');
     const audience = audiences.get(row.audience_id ?? '');
     const venue = venues.get(row.venue_id ?? '');
-    const dayCame = row.gate_state === 'blocked_until' && (row.blocked_until ?? '') <= today;
+    const gates = await showGates(desk, row, gatesOf(row.gates));
+    const dayCame = row.gate_state === 'blocked_until' && (row.blocked_until ?? '') <= desk.today;
+    // What is stored says how it stood when the item was last changed. Its gates say how it stands now.
+    const stands =
+      gates.length > 0
+        ? gateStateOf(gates)
+        : {
+            gate_state: dayCame ? ('open' as const) : (row.gate_state as PlanGateState),
+            blocked_until: dayCame ? null : row.blocked_until,
+            blocked_on: row.blocked_on,
+          };
     const act = (ref: ActorRef, at: Date | null) =>
       at === null ? null : { by: named(ref), at: at.toISOString() };
     shown.push({
@@ -255,11 +307,9 @@ export async function showItems(ctx: ReadContext, rows: readonly ItemRow[]): Pro
       venue: venue === undefined ? null : refOf(venue),
       route: row.route as PostingRoute | null,
       text_tier: row.text_tier as TextTier | null,
-      runs: howItRuns(row, standing),
-      gate_state: dayCame ? 'open' : (row.gate_state as PlanGateState),
-      blocked_until: dayCame ? null : row.blocked_until,
-      blocked_on: row.blocked_on,
-      gates: gatesOf(row.gates).map((gate) => showGate(gate, today)),
+      runs: howItRuns(row, covering(row), pullsWait),
+      ...stands,
+      gates,
       lead_time_days: row.lead_time_days,
       effort_minutes: row.effort_minutes,
       is_weekly: row.is_weekly,

@@ -53,7 +53,15 @@ const each = built.map((line) => [`${line.server} ${line.entry.name}`, line] as 
 /** The groups whose answers can hold the platform's own material: chapter 20 section 1. */
 const withMaterial = new Set(['instruction', 'knowledge', 'lesson', 'run', 'agent', 'chat']);
 /** The operations that show a new secret one time: chapter 24 sections 5, 9 and 10. */
-const showsOnce = new Set(['mcp.token_create', 'runner.enroll_start', 'event.webhook_save']);
+const showsOnce = new Set([
+  'mcp.token_create',
+  'runner.enroll_start',
+  'event.webhook_save',
+  // Whoever has the address is on the customer's page at the payment provider.
+  'billing.portal_open',
+  // What a page shows is kept nowhere: chapter 02 section 4.
+  'gui.intent_send',
+]);
 
 describe('the files of the contracts', () => {
   it.each(serverNames)('the index of %s matches the registry', (server) => {

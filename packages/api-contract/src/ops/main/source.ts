@@ -379,6 +379,8 @@ export const testedSystemSchema = z.strictObject({
   result: z.enum(['passed', 'failed']),
   /** What the test printed where it failed. */
   output: z.string().nullable().default(null),
+  /** The release that it ran on. Null: none was named, and it proves nothing about one. */
+  tag: z.string().nullable().default(null),
 });
 
 export const installPathSchema = z.strictObject({

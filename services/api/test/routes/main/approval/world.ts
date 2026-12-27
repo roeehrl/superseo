@@ -18,10 +18,12 @@ export type Table =
   | 'drafts'
   | 'draft_versions'
   | 'guardrail_checks'
+  | 'mailboxes'
   | 'org_settings'
   | 'standing_approvals'
   | 'tasks'
-  | 'feature_switches';
+  | 'feature_switches'
+  | 'venues';
 
 /** What the row of a request holds after a yes that a person gave at this moment. */
 export const yes = (app: TestApp) => ({

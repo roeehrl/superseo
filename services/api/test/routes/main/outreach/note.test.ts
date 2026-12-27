@@ -3,16 +3,7 @@ import { createTestApp, type TestApp } from '@superseo/api/testing';
 import { buildMailMessage, buildMailThread, buildSuppression } from '@superseo/testing/builders/outreach';
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import {
-  dayMs,
-  mailVenue,
-  missing,
-  noteDraft,
-  noteVersion,
-  org_id,
-  sequence,
-  withOptOutHost,
-} from './world.ts';
+import { dayMs, mailVenue, missing, noteDraft, noteVersion, org_id, sequence } from './world.ts';
 
 let app: TestApp;
 let pad: string;
@@ -20,7 +11,6 @@ let other: string;
 let email: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;

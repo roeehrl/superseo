@@ -124,6 +124,22 @@ export const showCallOf = (
 export const textOfCall = ({ tool, input }: PrintedCall): string =>
   `${tool}(${JSON.stringify(input, null, 2)})`;
 
+/** Which of its two releases a `by_state` line has for the input in hand, and why. The server knows it. */
+export interface ReleaseNow {
+  readonly release: 'confirm' | 'person';
+  readonly why: string;
+}
+
+/** What `mcp.operation_get` says of it when it was given an input. Null where it says nothing. */
+export function releaseNowOf(line: object): ReleaseNow | null {
+  const held: unknown = Reflect.get(line, 'release_now');
+  return isRecord(held) &&
+    (held.release === 'confirm' || held.release === 'person') &&
+    typeof held.why === 'string'
+    ? { release: held.release, why: held.why }
+    : null;
+}
+
 export interface PrintedAnswer {
   readonly key: 'answer' | 'first' | 'confirmed' | 'waits' | 'released' | 'role' | 'never';
   readonly body: Readonly<Record<string, unknown>>;
@@ -151,8 +167,10 @@ export function answersOf(options: {
   readonly inRole: boolean;
   /** What the page read with this very call, where it did. */
   readonly data?: unknown;
+  /** The release that holds for the record now. Only its answers are printed then. */
+  readonly now?: ReleaseNow | null | undefined;
 }): readonly PrintedAnswer[] {
-  const { line, inRole, data } = options;
+  const { line, inRole, data, now } = options;
   const { effect, release, role, screen, never } = line;
   if (never !== null)
     return [
@@ -194,7 +212,7 @@ export function answersOf(options: {
     },
     event: some,
   };
-  const { asks, waitsForPerson } = stateOfRelease(release);
+  const { asks, waitsForPerson } = stateOfRelease(now?.release ?? release);
   return [
     ...(asks ? [{ key: 'first', body: first } as const, { key: 'confirmed', body: done } as const] : []),
     ...(waitsForPerson

@@ -114,6 +114,7 @@
                                       "web_push",
                                       "files",
                                       "coding_agents",
+                                      "nimerpay",
                                       "outside_checker"
                                     ]
                                   },
@@ -380,6 +381,7 @@
                 "web_push",
                 "files",
                 "coding_agents",
+                "nimerpay",
                 "outside_checker"
               ]
             }
@@ -1523,6 +1525,7 @@
                           "web_push",
                           "files",
                           "coding_agents",
+                          "nimerpay",
                           "outside_checker"
                         ]
                       },

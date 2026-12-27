@@ -1,7 +1,7 @@
 /** A screen at its address, over the kit that the screens of both apps are tested with. */
 
 import { fixedId } from '@superseo/testing/ids';
-import { screen as page } from '@testing-library/react';
+import { act, screen as page } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { DataOf } from '../src/define/types.ts';
 import { away, broken, ok, personOf, refused, tidewater } from '../src/testing/index.ts';
@@ -225,8 +225,13 @@ describe('a reading on the page', () => {
 
 describe('another organization', () => {
   it('forgets what was read of the first', async () => {
-    const { api, engine, settle } = await renderScreen('ProductProfile', { params: { product }, answers });
-    await engine.session.switchOrganization(tidewater);
+    const drawn = await renderScreen('ProductProfile', { params: { product }, answers });
+    const { api, engine, settle, address } = drawn;
+    await act(async () => void (await engine.session.switchOrganization(tidewater)));
+    await settle();
+    expect(address()).toBe('/today');
+    expect(text()).not.toContain('Pad runs offline');
+    await act(async () => engine.router.replace(`/p/${product}/profile`));
     await settle();
     expect(api.authCalls).toEqual([{ path: 'organization', body: { org_id: tidewater } }]);
     expect(api.callsOf('fact.list')).toHaveLength(2);

@@ -1,0 +1,405 @@
+# The stack on the server (25 sections 1 to 5). Every value in ${...} is in the file .env beside this one, which
+# .env.example explains. Every secret is a file of ${SECRETS_DIR}, and each container gets those it needs.
+#
+#   docker compose run --rm migrate        the release step: the schema, the seed, and who may sign in to the database
+#   docker compose up --detach --wait      all of it
+#   docker compose run --rm ops read staff.list
+#
+# compose.metrics.yml adds the two services that watch it, and compose.local.yml starts it on a developer's machine.
+name: superseo
+
+# What holds for every container (section 3). `restart` is for those that stay.
+x-every: &every
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  init: true
+  pids_limit: 500
+  restart: unless-stopped
+  # Into the journal of the server (section 10).
+  logging:
+    driver: ${LOG_DRIVER:-journald}
+    options: { tag: '{{.Name}}' }
+
+x-app: &app
+  <<: *every
+  image: ${REGISTRY:?}/app@${APP_DIGEST:?}
+
+# A container that runs once and exits.
+x-once: &once
+  <<: *app
+  restart: 'no'
+  profiles: [once]
+  mem_limit: 512m
+  memswap_limit: 512m
+
+x-healthy: &healthy
+  test: [CMD, node, /app/infra/images/app/health.ts, /readyz]
+  interval: 15s
+  timeout: 10s
+  retries: 4
+  start_period: 120s
+  start_interval: 3s
+
+# What the API, the admin API and the worker have in common. A program refuses a variable it does not know, so each
+# is given its own and no other. RELEASE is in the image.
+x-shared: &shared
+  APP_ORIGIN: ${APP_ORIGIN:?}
+  API_ORIGIN: ${API_ORIGIN:?}
+  ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
+  ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
+  RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+  REDIS_URL_FILE: /run/secrets/redis_url
+  R2_ACCOUNT: ${R2_ACCOUNT:?}
+  R2_BUCKET_FILES: ${R2_BUCKET_FILES:?}
+  R2_KEY_FILE: /run/secrets/r2_key
+  MASTER_KEY_FILE: /run/secrets/master_key
+  PASS_SIGNING_KEY_FILE: /run/secrets/pass_signing_key
+  SESSION_SECRET_FILE: /run/secrets/session_secret
+  SIGNIN_GOOGLE_CLIENT: ${SIGNIN_GOOGLE_CLIENT:?}
+  SIGNIN_GOOGLE_SECRET_FILE: /run/secrets/signin_google_secret
+  MAIL_FROM: ${MAIL_FROM:?}
+  MAIL_KEY_FILE: /run/secrets/mail_key
+  MCP: ${MCP:-on}
+  OUTBOUND: ${OUTBOUND:-on}
+  AGENTS: ${AGENTS:-on}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+# What the main server has beside that. The worker runs its operations in its own process.
+x-main: &main
+  MAIL_REPORT_SECRET_FILE: /run/secrets/mail_report_secret
+  WEBPUSH_PUBLIC_KEY: ${WEBPUSH_PUBLIC_KEY:?}
+  BROKER_PUBLIC_KEYS: ${BROKER_PUBLIC_KEYS:?}
+
+x-admin: &admin
+  <<: *shared
+  DATABASE_URL_FILE: /run/secrets/database_url_admin
+
+services:
+  # The edge: HTTPS, and the web builds of both apps. The public names and the admin names have a port of their own in
+  # here, so that an admin name is served on the address of the private network and on no other (section 4).
+  caddy:
+    <<: *every
+    image: ${REGISTRY:?}/web@${WEB_DIGEST:?}
+    networks: [edge]
+    ports:
+      - '${PUBLIC_ADDRESS:?}:80:8080'
+      - '${PUBLIC_ADDRESS:?}:443:8443'
+      - '${PRIVATE_ADDRESS:?}:80:9080'
+      - '${PRIVATE_ADDRESS:?}:443:9443'
+      - '${PRIVATE_ADDRESS:?}:3000:9300'
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:?}
+      API_ORIGIN: ${API_ORIGIN:?}
+      RUNNER_ORIGIN: ${RUNNER_ORIGIN:?}
+      ADMIN_ORIGIN: ${ADMIN_ORIGIN:?}
+      ADMIN_API_ORIGIN: ${ADMIN_API_ORIGIN:?}
+      R2_ACCOUNT: ${R2_ACCOUNT:?}
+      PRIVATE_NETWORK: ${PRIVATE_NETWORK:?}
+      PUBLIC_CERTIFICATES: ${PUBLIC_CERTIFICATES:-acme}
+      ADMIN_CERTIFICATES: ${ADMIN_CERTIFICATES:-internal}
+    secrets: [dns_token]
+    volumes: ['certificates:/data']
+    tmpfs: ['/config:mode=0700,uid=10001,gid=10001,size=8m', '/tmp:mode=1777,size=16m']
+    mem_limit: 128m
+    memswap_limit: 128m
+    stop_grace_period: 20s
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+  api:
+    <<: *app
+    command: [api]
+    tmpfs: ['/tmp:mode=1777,size=64m']
+    networks: [edge, data, browse]
+    environment:
+      <<: [*shared, *main]
+      DATABASE_URL_FILE: /run/secrets/database_url_api
+    secrets:
+      - database_url_api
+      - redis_url
+      - r2_key
+      - master_key
+      - pass_signing_key
+      - session_secret
+      - signin_google_secret
+      - mail_key
+      - mail_report_secret
+    depends_on: &stores
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    mem_limit: 640m
+    memswap_limit: 640m
+    stop_grace_period: 30s
+    healthcheck: *healthy
+
+  admin-api:
+    <<: *app
+    command: [admin]
+    tmpfs: ['/tmp:mode=1777,size=64m']
+    networks: [edge, data]
+    environment: *admin
+    secrets: &admin_secrets
+      - database_url_admin
+      - redis_url
+      - r2_key
+      - master_key
+      - pass_signing_key
+      - session_secret
+      - signin_google_secret
+      - mail_key
+    depends_on: *stores
+    mem_limit: 256m
+    memswap_limit: 256m
+    stop_grace_period: 30s
+    healthcheck: *healthy
+
+  worker:
+    <<: *app
+    command: [worker]
+    networks: [data, out]
+    environment:
+      <<: [*shared, *main]
+      DATABASE_URL_FILE: /run/secrets/database_url_worker
+      R2_BUCKET_BACKUPS: ${R2_BUCKET_BACKUPS:?}
+      WORKER_JOBS: ${WORKER_JOBS:-6}
+      HEARTBEAT_URL_FILE: /run/secrets/heartbeat_url
+      PUSH_TOKEN_FILE: /run/secrets/push_token
+      WEBPUSH_PRIVATE_KEY_FILE: /run/secrets/webpush_private_key
+    secrets:
+      - database_url_worker
+      - redis_url
+      - r2_key
+      - master_key
+      - pass_signing_key
+      - session_secret
+      - signin_google_secret
+      - mail_key
+      - mail_report_secret
+      - heartbeat_url
+      - push_token
+      - webpush_private_key
+    depends_on: *stores
+    # A demo video is written here to be looked at. It is too large for memory, so it lies on the disk of the server
+    # until the check is over. A start empties the folder.
+    volumes: ['scratch:/tmp']
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    # Jobs that run have 60 seconds to finish (section 6).
+    stop_grace_period: 90s
+    healthcheck: *healthy
+
+  # A browser session gets a jail of namespaces, which a container may not make by itself. The three options let it, and
+  # give no privilege: they are those of runner/compose.yml, where each is explained.
+  broker:
+    <<: *every
+    image: ${REGISTRY:?}/broker@${BROKER_DIGEST:?}
+    networks: [browse, out]
+    environment:
+      # Inside the network `browse`, as a runner would over the internet.
+      RUNNER_ORIGIN: http://api:8080
+      BROKER_IDENTITY_KEY_FILE: /run/secrets/broker_identity_key
+      BROKER_SEALING_KEY_FILE: /run/secrets/broker_sealing_key
+      BROKER_PASS_KEYS: ${BROKER_PASS_KEYS:?}
+      BROKER_MAX_SESSIONS: ${BROKER_MAX_SESSIONS:-2}
+      BROKER_FILES_HOST: ${R2_ACCOUNT:?}.r2.cloudflarestorage.com
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets: [broker_identity_key, broker_sealing_key]
+    security_opt:
+      - no-new-privileges:true
+      - seccomp=./runner/seccomp.json
+      - systempaths=unconfined
+      - apparmor=unconfined
+    volumes: ['profiles:/profiles']
+    # Cookies in clear are in /work alone, and that is memory.
+    tmpfs: ['/tmp:mode=1777,size=128m', '/work:mode=0700,uid=10001,gid=10001,size=1024m']
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 2000
+    # Sessions have five minutes to end by themselves, and then their profile is written back.
+    stop_grace_period: 6m
+
+  postgres:
+    <<: *every
+    image: pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
+    user: '999:999'
+    networks: [data]
+    command:
+      - postgres
+      - -cshared_buffers=384MB
+      - -ceffective_cache_size=900MB
+      - -cwork_mem=8MB
+      - -cmaintenance_work_mem=128MB
+      - -cmax_connections=100
+      - -cmax_wal_size=2GB
+      - -crandom_page_cost=1.1
+      - -cpassword_encryption=scram-sha-256
+      - -ctimezone=UTC
+      - -clog_timezone=UTC
+      - -clog_lock_waits=on
+      - -cidle_in_transaction_session_timeout=5min
+      # The detail of an error quotes the row, and a row can hold an address or a text of a customer (section 10).
+      - -clog_error_verbosity=terse
+      - -clog_parameter_max_length=0
+      - -clog_parameter_max_length_on_error=0
+    environment:
+      POSTGRES_DB: superseo
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8 --data-checksums --auth-host=scram-sha-256
+      PGDATA: /var/lib/postgresql/data/pgdata
+    secrets: [postgres_password]
+    volumes: ['pgdata:/var/lib/postgresql/data']
+    tmpfs: ['/var/run/postgresql:mode=0775,uid=999,gid=999,size=1m', '/tmp:mode=1777,size=64m']
+    shm_size: 256m
+    mem_limit: 1536m
+    memswap_limit: 1536m
+    stop_grace_period: 2m
+    healthcheck:
+      # Over the network of the container: while the first start prepares the files, only the socket answers.
+      test: [CMD, pg_isready, --quiet, --host=127.0.0.1, --username=postgres, --dbname=superseo]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+      start_interval: 2s
+
+  # Nothing lives only here, so it writes no file. When it is full, what was used least goes first.
+  redis:
+    <<: *every
+    image: valkey/valkey:8.1.13-alpine@sha256:082126f460d612af52b7266ca1b20e870a2f03487c680fabd1d6c053f6d2d6b1
+    user: '999:1000'
+    networks: [data]
+    # The file of the secret holds one line, `requirepass <password>`, so that no list of programs shows it.
+    command:
+      - valkey-server
+      - /run/secrets/redis_conf
+      - --save
+      - ''
+      - --appendonly
+      - 'no'
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+    secrets: [redis_conf]
+    tmpfs: ['/data:mode=0700,uid=999,gid=1000,size=1m']
+    mem_limit: 192m
+    memswap_limit: 192m
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - REDISCLI_AUTH="$$(sed -n 's/^requirepass //p' /run/secrets/redis_conf)" valkey-cli ping | grep -q PONG
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  # ------------------------------------------------------------------------------------------ run once, and exit
+
+  # Section 7. It signs in as the superuser, because the first migration makes the roles and the extensions. Every other
+  # one runs as superseo_owner. Then each program's user gets the password of its own file.
+  migrate:
+    <<: *once
+    command: [migrate]
+    tmpfs: ['/tmp:mode=1777,size=64m']
+    networks: [data]
+    environment: &databases
+      DATABASE_URL_FILE: /run/secrets/database_url_migrate
+      DATABASE_URL_API_FILE: /run/secrets/database_url_api
+      DATABASE_URL_ADMIN_FILE: /run/secrets/database_url_admin
+      DATABASE_URL_WORKER_FILE: /run/secrets/database_url_worker
+      DATABASE_URL_BACKUP_FILE: /run/secrets/database_url_backup
+    secrets:
+      - database_url_migrate
+      - database_url_api
+      - database_url_admin
+      - database_url_worker
+      - database_url_backup
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Section 8, at 03:15 UTC by a timer of the server. It reads as superseo_backup, and what it writes can be opened only
+  # with the private half of BACKUP_PUBLIC_KEY, which is not on the server.
+  backup:
+    <<: *once
+    command: [backup]
+    networks: [data, out]
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url_backup
+      BACKUP_PUBLIC_KEY: ${BACKUP_PUBLIC_KEY:?}
+      R2_ACCOUNT: ${R2_ACCOUNT:?}
+      R2_BUCKET_BACKUPS: ${R2_BUCKET_BACKUPS:?}
+      R2_KEY_FILE: /run/secrets/r2_key
+      HEARTBEAT_URL_FILE: /run/secrets/heartbeat_url
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    secrets: [database_url_backup, r2_key, heartbeat_url]
+    # The dump lies here, encrypted, until it is sent.
+    volumes: ['/tmp']
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Section 5: an operation of the admin registry, as the platform owner. A file for --file lies beside this one.
+  ops:
+    <<: *once
+    entrypoint: [/app/infra/images/app/entry.sh, ops]
+    tmpfs: ['/tmp:mode=1777,size=64m']
+    networks: [edge, data]
+    environment: *admin
+    secrets: *admin_secrets
+    volumes: ['.:/here:ro']
+    working_dir: /here
+    depends_on: *stores
+
+networks:
+  # The only path in from outside.
+  edge: {}
+  # No route to the internet. The database and Redis are on no other.
+  data: { internal: true }
+  # The broker dials the API here, and reaches no database.
+  browse: { internal: true }
+  # The way to the internet.
+  out: {}
+
+volumes:
+  # On the volume that is attached to the server, so that the server can be rebuilt without moving the data.
+  pgdata:
+    driver: local
+    driver_opts: { type: none, o: bind, device: '${VOLUME_DIR:?}/pgdata' }
+  # The encrypted cloud profiles. No other container mounts it, and no backup has it.
+  profiles:
+    driver: local
+    driver_opts: { type: none, o: bind, device: '${VOLUME_DIR:?}/profiles' }
+  scratch:
+  # Certificates, and the platform's own authority for the admin names.
+  certificates:
+
+secrets:
+  database_url_migrate: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/database_url_migrate' }
+  database_url_api: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/database_url_api' }
+  database_url_admin: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/database_url_admin' }
+  database_url_worker: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/database_url_worker' }
+  database_url_backup: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/database_url_backup' }
+  postgres_password: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/postgres_password' }
+  redis_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/redis_url' }
+  redis_conf: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/redis_conf' }
+  r2_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/r2_key' }
+  master_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/master_key' }
+  pass_signing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/pass_signing_key' }
+  session_secret: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/session_secret' }
+  signin_google_secret: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/signin_google_secret' }
+  mail_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/mail_key' }
+  mail_report_secret: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/mail_report_secret' }
+  push_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/push_token' }
+  webpush_private_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/webpush_private_key' }
+  heartbeat_url: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/heartbeat_url' }
+  broker_identity_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_identity_key' }
+  broker_sealing_key: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/broker_sealing_key' }
+  dns_token: { file: '${SECRETS_DIR:-/etc/superseo/secrets}/dns_token' }

@@ -3,6 +3,7 @@ import { type InputOf, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/revision';
 import type { RevisionDiff } from '@superseo/api-contract/ops/main/revision';
 import { json } from '@superseo/db';
+import { sql } from 'kysely';
 import type { ReadContext, WriteContext } from '../../context.ts';
 import { waits } from '../machines/index.ts';
 import { findProduct, mustBeInUse } from '../products/index.ts';
@@ -73,6 +74,33 @@ async function checkDiff(ctx: ReadContext, diff: RevisionDiff, campaign: { id: s
 const originOf = (ctx: WriteContext): 'platform' | 'person' | 'coding_agent' =>
   ctx.who.membership_id === null ? 'platform' : ctx.who.login_id === null ? 'person' : 'coding_agent';
 
+/**
+ * Whether a person answered on this subject since something about it was last agreed: they undid a default, opened a
+ * discussion or said no. A new proposal may come, and it waits for them (21 section 26, 22 section 3).
+ */
+async function wasAnswered(ctx: ReadContext, campaignId: string, subject: string): Promise<boolean> {
+  const rows = await ctx.trx
+    .selectFrom('revisions as r')
+    .select([
+      'r.subject',
+      'r.state',
+      'r.undone_at',
+      sql<boolean>`exists (select from events e where e.org_id = r.org_id and e.record_kind = 'revision'
+        and e.record_id = r.id and e.name = 'revision.discussed')`.as('was_discussed'),
+    ])
+    .where('r.org_id', '=', ctx.orgId)
+    .where('r.campaign_id', '=', campaignId)
+    .orderBy('r.created_at', 'desc')
+    .orderBy('r.id', 'desc')
+    .execute();
+  for (const { subject: held, state, undone_at, was_discussed } of rows) {
+    if (sameWords(held) !== sameWords(subject)) continue;
+    if (state === 'accepted' || state === 'applied') return false;
+    if (state === 'rejected' || state === 'in_discussion' || undone_at !== null || was_discussed) return true;
+  }
+  return false;
+}
+
 /** Answers the id of the revision. */
 export async function proposeRevision(ctx: WriteContext, input: ProposeInput): Promise<string> {
   const { subject, diff, discards_campaign, reasoning, expected_effect, risk } = input;
@@ -141,6 +169,7 @@ export async function proposeRevision(ctx: WriteContext, input: ProposeInput): P
       throw refuse.limit(`One reading proposes ${mostOfOneReading} revisions of a campaign at the most.`);
     }
   }
+  const isAnswered = await wasAnswered(ctx, campaign.id, subject);
   // One is open for each subject, so the older one goes before the newer one is there.
   if (replaced !== undefined) {
     await ctx.transition({
@@ -173,6 +202,7 @@ export async function proposeRevision(ctx: WriteContext, input: ProposeInput): P
       run_id: runId,
       replaces_id: replaced?.id ?? null,
       ...(await waits.revision(ctx.port, { discards_campaign, origin, insight_ids })),
+      ...(isAnswered ? { default_action: 'wait' } : {}),
     })
     .execute();
   await ctx.trx

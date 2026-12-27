@@ -1,27 +1,43 @@
 /** A reading on the page: loading, refused, not reached, older than it should be, or there. 18a section 5. */
-import { Announce, Button, Note, Stack, Waiting } from '@superseo/ui';
+import { Announce, Button, Note, Stack, Text, Waiting } from '@superseo/ui';
 import type { ReactNode } from 'react';
+import { NotNow } from '../data/cache.ts';
 import type { Read, ReadPages } from '../data/read.ts';
 import { useEngine } from '../define/engine.ts';
-import { FaultNote, RefusalNote } from './refusal.tsx';
+import { FaultNote, NoReading, RefusalNote, whenRead } from './refusal.tsx';
 
 type About = Pick<
   Read<unknown>,
-  'state' | 'readAt' | 'refusal' | 'fault' | 'notRefreshed' | 'part' | 'retry'
+  'state' | 'readAt' | 'isKept' | 'refusal' | 'fault' | 'notRefreshed' | 'part' | 'retry'
 >;
 
-/** "Could not refresh. This is from 09:41.", with Retry. The last data stays under it. */
-export function NotRefreshed({ read }: { read: Pick<About, 'readAt' | 'notRefreshed' | 'retry'> }) {
-  const { words } = useEngine();
-  if (read.notRefreshed === null || read.readAt === null) return null;
+/** "Could not refresh. This is from 09:41.", with Retry. The last data stays under it, also what a phone kept. */
+export function NotRefreshed({
+  read,
+}: {
+  read: Pick<About, 'readAt' | 'notRefreshed' | 'retry'> & { readonly isKept?: boolean };
+}) {
+  const engine = useEngine();
+  const { words } = engine;
+  if ((read.notRefreshed === null && read.isKept !== true) || read.readAt === null) return null;
+  const refusal = read.notRefreshed instanceof NotNow ? read.notRefreshed.refusal : null;
   return (
     <Note
       state="watch"
-      title={words('fault.read', { at: words.format.time(read.readAt) })}
+      title={words('fault.read', { at: whenRead(engine, read.readAt) })}
       told
       anchor="not-refreshed"
       actions={<Button label={words('fault.retry')} size="small" onPress={read.retry} />}
-    />
+    >
+      {refusal?.next === undefined ? null : (
+        <Stack gap={4}>
+          <Text>{refusal.next.text}</Text>
+          {refusal.next.retry_at === undefined ? null : (
+            <Text>{words('refused.try_at', { at: words.format.dateTime(refusal.next.retry_at) })}</Text>
+          )}
+        </Stack>
+      )}
+    </Note>
   );
 }
 
@@ -105,7 +121,8 @@ export function ListReading<Data>({
         )}
       </Announce>
       {read.items.length === 0 && read.waiting === 0 ? empty : children(read.items)}
-      {read.hasMore ? (
+      {read.moreFault === null ? null : <NoReading fault={read.moreFault} onRetry={read.more} />}
+      {read.hasMore && read.moreFault === null ? (
         <Button
           label={words('list.more')}
           kind="ghost"

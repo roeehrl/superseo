@@ -8,6 +8,7 @@ import { canBeReleased, isMainOperation, mainOperation } from '@superseo/api-con
 import type { Trx } from '@superseo/db';
 import type { AboutItem, ItemFacts, Person } from './facts.ts';
 import { timesOf } from './payload.ts';
+import { postsAs } from './place.ts';
 import { type KindAndScope, readScope, type StandingScope, sameWords } from './scope.ts';
 
 const day = 86_400_000;
@@ -172,7 +173,7 @@ async function textInside(
         read.scope.text_kinds.includes(item.text_kind) &&
         item.campaign_id === read.scope.campaign &&
         (read.kind !== 'browser_post' ||
-          (item.account_id !== null && facts.place?.posts_as.has(item.account_id) === true))
+          postsAs(facts.place, item.account_id, facts.version?.answers_url == null ? 'post' : 'reply'))
       );
     case 'review_reply': {
       const { review } = facts;

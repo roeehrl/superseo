@@ -10,15 +10,7 @@ import {
 import { buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { conforms } from '../../conforms.ts';
-import {
-  complete,
-  mailbox,
-  mailVenue,
-  noteDraft,
-  person,
-  sequence,
-  withOptOutHost,
-} from './outreach/world.ts';
+import { complete, mailbox, mailVenue, noteDraft, person, sequence } from './outreach/world.ts';
 
 let app: TestApp;
 let pad: string;
@@ -26,7 +18,6 @@ let other: string;
 const org_id = codonic.id;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
 });

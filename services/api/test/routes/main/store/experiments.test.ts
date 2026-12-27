@@ -533,7 +533,7 @@ describe('store.experiment_start', () => {
   test.skipIf(sendBack.length > 0)('sent back is a plan again', async () => {
     const made = await world.planned(await world.listed());
     const approval_id = await world.ask('store.experiment_start', made.id);
-    await app.as.owner.ok('approval.send_back', { approval_id, reason: 'Not now' } as never);
+    await app.as.owner.ok('approval.send_back', { approval_id, note: 'Not now' } as never);
     expect(await app.find('store_experiments', made.id)).toMatchObject({ state: 'planned' });
     expect(await app.as.viewer.ok('store.experiment_get', { experiment_id: made.id })).toMatchObject({
       start_request: { approval_id, state: 'sent_back' },

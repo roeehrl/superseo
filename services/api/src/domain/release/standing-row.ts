@@ -5,7 +5,14 @@
 import type { Desk } from './desk.ts';
 import { mayBeReleased } from './inside.ts';
 import { useBy } from './payload.ts';
-import { type ApprovalRow, itemColumns, recordsLeave, type StoredItem } from './rows.ts';
+import {
+  type ApprovalRow,
+  itemColumns,
+  type Reading,
+  readingColumns,
+  recordsLeave,
+  type StoredItem,
+} from './rows.ts';
 import type { StandingRow } from './standing-stop.ts';
 
 export async function bornReleased(
@@ -16,7 +23,7 @@ export async function bornReleased(
     readonly operation: string;
     readonly standing: StandingRow;
     readonly leaves_at: Date;
-    readonly reason: string | null;
+    readonly reading: Reading | null;
   },
 ): Promise<ApprovalRow> {
   const { item, hash, operation, standing, leaves_at } = released;
@@ -28,8 +35,7 @@ export async function bornReleased(
       kind: 'standing',
       standing_approval_id: standing.id,
       state: 'approved',
-      second_reader: 'agreed',
-      second_reader_reason: released.reason,
+      ...readingColumns({ ...released.reading, said: 'agreed' }),
       leaves_at,
       use_by: useBy(item.payload, leaves_at),
     })

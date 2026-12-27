@@ -27,6 +27,7 @@ const item = (more = {}) => ({
   venue_id: network.id,
   route: 'api',
   text_tier: 'draft_ok',
+  standing_kind: 'post_api',
   reasoning: 'People there follow such notes.',
   knowledge_item_ids: [knowledge],
   lesson_ids: [],
@@ -48,6 +49,7 @@ const byHand = item({
   venue_id: forum.id,
   route: 'by_hand',
   text_tier: 'brief_only',
+  standing_kind: null,
   is_optional: true,
 });
 const plan = (...items: unknown[]) => ({
@@ -59,19 +61,30 @@ const given = () =>
 describe('the Planner', () => {
   it('proposes each item with its whole decision record', async () => {
     given();
-    types.world.script('planner.plan', plan(item(), byHand));
+    const { output } = plan(item(), byHand);
+    types.world.script('planner.plan', {
+      output: { ...output, left_out: [{ what: 'Paid links', why: 'Never bought.' }] },
+    });
     await types.run('planner', {
       findings: [{ what: 'No sitemap', source: 'https://a.example', weight: 'serious' }],
     });
     expect(types.world.asked('planner.plan')).toHaveLength(1);
     expect(types.shown('planner.plan')).toContain('No sitemap');
     expect(types.inputs('plan.item_propose')).toMatchObject([
-      { title: 'Post a weekly note', how_we_will_know: 'Its link was used.', runs_how: null },
+      {
+        title: 'Post a weekly note',
+        how_we_will_know: 'Its link was used.',
+        runs_how: null,
+        standing_kind: 'post_api',
+        left_out: [{ what: 'Paid links', why: 'Never bought.' }],
+      },
       { title: 'Launch post', runs_how: 'by_hand' },
     ]);
+    expect(types.inputs('plan.item_propose')[1]).not.toHaveProperty('left_out');
   });
 
   it.each([
+    ['a text by the API that is no post and no reply', item({ standing_kind: null })],
     [
       'prose for a place that is brief_only',
       item({ venue_id: forum.id, route: 'by_hand', is_optional: true }),

@@ -15,7 +15,7 @@
  * https://dataforseo.com/pricing/app-data/app-store
  */
 import { z } from 'zod';
-import { type ConnectorContext, defineConnector, read } from '../../core/adapter.ts';
+import { type ConnectorContext, defineConnector, type PlatformApp, read } from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
 import { readPages } from '../../core/pages.ts';
 import { ask, basicOf, provider, readFailure, resultOf, unexpected } from './client.ts';
@@ -246,15 +246,47 @@ async function reading(
 async function account(context: ConnectorContext, basic?: string) {
   const [user] = resultOf(
     await ask(context, 'appendix/user_data', basic === undefined ? {} : { basic }),
-    z.object({ login: z.string().min(1), money: z.object({ balance: z.number() }) }),
+    z.object({
+      login: z.string().min(1),
+      money: z.object({ total: z.number().optional(), balance: z.number() }),
+    }),
   );
   if (user === undefined) throw unexpected('tasks.0.result.0 (missing)');
   return user;
 }
 
+const rankVendorApp: PlatformApp = {
+  key: provider,
+  hosts: ['api.dataforseo.com'],
+  credential: {
+    text: { says: '`login:password`', fits: /^[^:]+:.+$/s },
+    parts: [
+      { name: 'login', required: true },
+      { name: 'password', required: true },
+    ],
+  },
+  authorize: (context, { headers }) => headers.set('authorization', basicOf(context.app)),
+  readError: readFailure,
+  async check(context) {
+    const { money } = await account(context);
+    if (money.balance * 1_000_000 < pageMicros) {
+      throw new ConnectorError('app_refused', 'The account has no money left for another reading', {
+        provider,
+      });
+    }
+    const { total = 0, balance } = money;
+    if (total <= 0) return { quotas: [] };
+    const used = Math.max(0, Math.round((total - balance) * 100) / 100);
+    return {
+      quotas: [{ name: 'Money', unit: 'dollars of what was paid in', used, limit: total, resets_at: null }],
+    };
+  },
+};
+
 export default defineConnector({
   provider,
   app: provider,
+  platform_app: rankVendorApp,
   hosts: ['api.dataforseo.com'],
   capabilities: [capability],
   // The vendor takes 10,000 calls a minute, and 10 of the list behind `find_reading`, which it tells itself.

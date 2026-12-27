@@ -7,7 +7,7 @@ export { enrollPeople, givenPeople, removePerson } from './enroll.ts';
 export * from './lift.ts';
 export * from './list.ts';
 export * from './mailbox.ts';
-export { type OptOutHost, writeMessages } from './messages.ts';
+export { writeMessages } from './messages.ts';
 export { askNote, noteActsOn, sendNote } from './note.ts';
 export * from './people.ts';
 export * from './plan.ts';

@@ -284,7 +284,7 @@ describe('lesson.accept', () => {
       const take = (record_id: string) => defaults.take({ org_id, record_kind: 'org_lesson', record_id });
       const lesson = (id: string) => app.find('org_lessons', id);
       for (const { id } of [good, bad]) {
-        expect(await take(id)).toBe('paused');
+        expect(await take(id)).toBe('cannot_check');
         expect(await lesson(id)).toMatchObject({ state: 'proposed', default_action: 'apply' });
         await review('auto');
         expect(await job('lesson.grade').refused('lesson.accept', { id })).toMatchObject({

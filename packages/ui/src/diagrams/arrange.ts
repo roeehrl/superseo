@@ -42,7 +42,7 @@ export interface ArrangeOptions {
   /** Between two nodes of a column. */
   between?: number;
   /** Between two columns, at least. */
-  gap?: number;
+  apart?: number;
   /** Over the first row, for the names of columns. */
   top?: number;
   /** Extra room in the gap after a column, such as for a label on a line. */
@@ -95,7 +95,7 @@ export function arrange(
   given: readonly DiagramLink[],
   options: ArrangeOptions = {},
 ): Arranged {
-  const { between = 16, gap = 64, top = 0, extra = () => 0 } = options;
+  const { between = 16, apart = 64, top = 0, extra = () => 0 } = options;
   const known = new Set(boxes.map(({ id }) => id));
   const links = given.filter(({ from, to }) => from !== to && known.has(from) && known.has(to));
   const column = columnsOf(boxes, links);
@@ -212,7 +212,7 @@ export function arrange(
       0,
       ...links.filter((link) => chains.has(link.id) && at(link.from) === index).map(extra),
     );
-    return { size: gap + Math.max(0, bent.length - 1) * track + words, bent: bent.length, words };
+    return { size: apart + Math.max(0, bent.length - 1) * track + words, bent: bent.length, words };
   });
   const columns: { x: number; w: number }[] = [];
   let x = 0;
@@ -244,7 +244,7 @@ export function arrange(
       if (leg === undefined) return;
       const hole = wide[leg.gap];
       const next = columns[leg.gap + 1]?.x ?? 0;
-      const first = next - gap / 2 - Math.max(0, (hole?.bent ?? 1) - 1) * track;
+      const first = next - apart / 2 - Math.max(0, (hole?.bent ?? 1) - 1) * track;
       const turn = Math.round(first + (tracks.get(leg) ?? 0) * track);
       const start: Point = [end(leg.from, leg.gap), leg.y0];
       if (index === 0) {

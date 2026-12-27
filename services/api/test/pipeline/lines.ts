@@ -9,6 +9,9 @@ import type { GroupLoaders } from '../../src/pipeline/routes.ts';
 /** What the handlers did, in order. */
 export const did: string[] = [];
 
+/** The input of a line of this file: its contract is the one below, and not that of the real line. */
+export const own = (input: object): never => input as never;
+
 const saved = z.strictObject({ id: z.string() });
 const reply = z.strictObject({ thread_id: z.uuid(), body: z.string().min(1) });
 const payload = z.object({ thread_id: z.string(), final_text: z.string() });
@@ -185,9 +188,9 @@ export async function linesOf(
   server: 'main' | 'admin',
   more: readonly RouteGroup[] = [],
 ): Promise<GroupLoaders> {
-  const own = [...Object.values(groups), ...more].filter((entry) => entry.server === server);
+  const ours = [...Object.values(groups), ...more].filter((entry) => entry.server === server);
   return {
     ...(await groupLoaders(server)),
-    ...Object.fromEntries(own.map((entry) => [entry.group, async () => ({ default: entry })])),
+    ...Object.fromEntries(ours.map((entry) => [entry.group, async () => ({ default: entry })])),
   };
 }

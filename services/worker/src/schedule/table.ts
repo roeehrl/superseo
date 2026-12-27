@@ -10,8 +10,11 @@ import { type JobKind, jobs } from '@superseo/api-contract/manifest/jobs';
 import {
   accounts,
   auditSurfaces,
+  connectors,
+  type FindPlatformTargets,
   type FindTargets,
   mailboxes,
+  openExperiments,
   openPullRequests,
   organization,
   ownPosts,
@@ -22,7 +25,6 @@ import {
   sites,
   storeListings,
   storeTerms,
-  type Target,
   webQueries,
 } from './targets.ts';
 
@@ -33,7 +35,7 @@ export interface Schedule {
   /** The records of each organization that it is queued for. */
   readonly each?: FindTargets;
   /** For a job of the platform with more than one run: what each of them is for. */
-  readonly platform?: (now: Date) => Target[];
+  readonly platform?: FindPlatformTargets;
 }
 
 /** The job that the queue's own clock starts. Everything else on a schedule hangs on it. */
@@ -48,10 +50,13 @@ export const schedules: readonly Schedule[] = [
   { kind: 'metric.ops_snapshot', cron: '55 23 * * *', each: organization },
   { kind: 'collect.search_status', cron: '15 4 * * *' },
 
+  { kind: 'connector.health_check', cron: '*/10 * * * *', platform: connectors },
+  { kind: 'playbook.watch', cron: '30 5 * * *' },
+
   // Agents.
   { kind: 'run.analyst_daily', cron: '30 4 * * *', each: products },
   { kind: 'run.audit', cron: '0 3 * * *', each: auditSurfaces },
-  { kind: 'research.scan', cron: '45 1 * * *', platform: scanPairs },
+  { kind: 'research.scan', cron: '45 1 * * *', platform: async (_trx, now) => scanPairs(now) },
   { kind: 'trial.run', cron: '0 2 1 * *', each: products },
 
   // Collectors with no stored time.
@@ -61,6 +66,7 @@ export const schedules: readonly Schedule[] = [
   { kind: 'collect.store_reviews', cron: '10 */4 * * *', each: storeListings },
   { kind: 'collect.store_listing', cron: '50 4 * * *', each: storeListings },
   { kind: 'collect.store_ratings', cron: '55 4 * * *', each: storeListings },
+  { kind: 'store.experiment_follow', cron: '0 5 * * *', each: openExperiments },
   { kind: 'collect.github_activity', cron: '20 5 * * *', each: repositories },
   { kind: 'collect.community_profile', cron: '30 5 * * 1', each: repositories },
   { kind: 'collect.security_scorecard', cron: '35 5 * * 1', each: repositories },
@@ -68,7 +74,7 @@ export const schedules: readonly Schedule[] = [
   { kind: 'collect.account_activity', cron: '45 5 * * *', each: accounts },
   { kind: 'collect.post_numbers', cron: '50 5 * * *', each: ownPosts },
   { kind: 'placement.read_replies', cron: '*/5 * * * *', each: repliesDue },
-  { kind: 'sample.web_search', cron: '15 6 * * 1', each: webQueries },
+  { kind: 'sample.web_search', cron: '15 6 * * *', each: webQueries },
   { kind: 'sample.store_search', cron: '15 6 * * 2,5', each: storeTerms },
 ];
 

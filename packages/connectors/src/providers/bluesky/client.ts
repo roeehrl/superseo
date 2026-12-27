@@ -241,5 +241,7 @@ export function authorize({ credential }: ConnectorContext, { url, headers }: Ou
 }
 
 /** The app password itself stays at Bluesky until the person removes it there: no call can do that. */
-export const revoke = (context: ConnectorContext): Promise<void> =>
-  end(context, credentialSchema.parse(context.credential).refresh_token);
+export async function revoke(context: ConnectorContext): Promise<boolean> {
+  await end(context, credentialSchema.parse(context.credential).refresh_token);
+  return false;
+}

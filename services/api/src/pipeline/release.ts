@@ -12,14 +12,15 @@ import { mintGrant } from './grant.ts';
 type ReleasePort = Ports<Trx>['release'];
 
 /**
- * What is stored is not what was asked for, or not what was approved. The refusal undoes the transaction, so
- * the pipeline then closes the approval and writes its security event in one of its own (24 section 13).
+ * What is stored is not what was asked for, not what was approved, or not what the page of the person showed. The
+ * refusal undoes the transaction, so the pipeline then closes what can never run and writes the security event in
+ * one of its own (24 section 13).
  */
 export class ChangedApprovalError extends RefusedError {
   readonly approvalId: string;
 
-  constructor(approvalId: string, text: string) {
-    super(refuse.state('changed', text).refusal);
+  constructor(approvalId: string, text: string, next?: string) {
+    super(refuse.state('changed', text, next).refusal);
     this.name = 'ChangedApprovalError';
     this.approvalId = approvalId;
   }

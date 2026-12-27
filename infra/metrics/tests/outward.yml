@@ -1,0 +1,87 @@
+# The rules of prometheus/rules/outward.yml over invented series: each is quiet up to its line and its wait, and fires past
+# them, with its level and its sentence. bash infra/metrics/test.sh runs them. A test counts what fires.
+rule_files:
+  - /etc/prometheus/rules/outward.yml
+evaluation_interval: 30s
+
+tests:
+  - name: MailboxComplaint
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_mailbox_complaints_day{organization="o1"}', values: '0x5 1x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MailboxComplaint", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MailboxComplaint", alertstate="firing", level="warn", says="Someone marked a mail of a mailbox of the organization o1 as spam"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: MailboxReconnect
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_mailboxes{organization="o1", state="reconnect_needed"}', values: '0x5 1x20' }
+      - { series: 'superseo_worker_mailboxes{organization="o1", state="sending"}', values: '3x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MailboxReconnect", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MailboxReconnect", alertstate="firing", level="warn", says="A mailbox of the organization o1 has a token that needs reconnecting"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: MailboxPausedItself
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_mailboxes{organization="o1", state="paused_itself"}', values: '0x5 1x20' }
+      - { series: 'superseo_worker_mailboxes{organization="o1", state="paused"}', values: '3x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="MailboxPausedItself", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="MailboxPausedItself", alertstate="firing", level="page", says="A mailbox of the organization o1 paused itself: bounces, complaints or a policy block"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ConnectionLost
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_connections{organization="o1", provider="github", state="lost"}', values: '0x5 1x20' }
+      - { series: 'superseo_worker_connections{organization="o1", provider="github", state="degraded"}', values: '3x30' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ConnectionLost", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ConnectionLost", alertstate="firing", level="warn", says="A connection of the organization o1 to github lost its health"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ForgettingSourceLate
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_forgetting_source_age_seconds{organization="o1", source="github_traffic"}', values: '172800x5 172801x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ForgettingSourceLate", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ForgettingSourceLate", alertstate="firing", level="warn", says="github_traffic of the organization o1 was not collected for 2 days, and that source forgets"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: ForgettingSourceNearlyLost
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_forgetting_source_age_seconds{organization="o1", source="github_traffic"}', values: '432000x5 432001x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="ForgettingSourceNearlyLost", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="ForgettingSourceNearlyLost", alertstate="firing", level="page", says="github_traffic of the organization o1 was not collected for 5 days, and that source forgets"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: QuotaNearlyUsed
+    interval: 30s
+    input_series:
+      - { series: 'superseo_worker_provider_quota_used_ratio{provider="x"}', values: '0.8x5 0.81x20' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="QuotaNearlyUsed", alertstate="firing"})', eval_time: 2m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="QuotaNearlyUsed", alertstate="firing", level="warn", says="Over 80% of the quota or the paid credit at x is used"})', eval_time: 3m, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: FileStoreErrors
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_file_store_requests_total{job="api", outcome="ok"}', values: '0+50x100' }
+      - { series: 'superseo_worker_file_store_requests_total{job="worker", outcome="ok"}', values: '0+50x100' }
+      - { series: 'superseo_api_file_store_requests_total{job="api", outcome="failed"}', values: '0+1x100' }
+      - { series: 'superseo_worker_file_store_requests_total{job="worker", outcome="failed"}', values: '0+1x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="FileStoreErrors", alertstate="firing"})', eval_time: 10m, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="FileStoreErrors", alertstate="firing", level="warn", says="Over 1% of the requests to R2 have failed for 10 minutes"})', eval_time: 10m30s, exp_samples: [{ labels: '{}', value: 1 }] }
+
+  - name: FileStoreErrors
+    interval: 30s
+    input_series:
+      - { series: 'superseo_api_file_store_requests_total{job="api", outcome="ok"}', values: '0+50x100' }
+      - { series: 'superseo_worker_file_store_requests_total{job="worker", outcome="ok"}', values: '0+50x100' }
+      - { series: 'superseo_api_file_store_requests_total{job="api", outcome="failed"}', values: '0+1x100' }
+      - { series: 'superseo_worker_file_store_requests_total{job="worker", outcome="failed"}', values: '0x100' }
+    promql_expr_test:
+      - { expr: 'count(ALERTS{alertname="FileStoreErrors", alertstate="firing"})', eval_time: 10m30s, exp_samples: [] }
+      - { expr: 'count(ALERTS{alertname="FileStoreErrors", alertstate="firing"})', eval_time: 40m, exp_samples: [] }

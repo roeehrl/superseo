@@ -22,9 +22,10 @@ Finding and calling:
 - superseo_operations finds any operation and returns its exact input schema. ${
   directory
     ? `superseo_read and superseo_write run it by name. The other tools do the common work in one call. An operation marked DANGER is not run here: the person does it in the app, and the answer gives the link.
-- superseo_release_request does nothing without "confirm": true. Call it without it first, tell the person what would happen, and confirm only after their yes. What goes out through a browser session is asked for in the app.`
+- superseo_release_request asks for a release at once. A person decides in the app, or the item is inside a standing approval that a person gave and leaves under it. What goes out through a browser session is asked for in the app.`
     : `superseo_read, superseo_write and superseo_act run it by name. The other tools do the common work in one call.
-- superseo_act and superseo_release_request do nothing without "confirm": true. Call them without it first, tell the person what would happen and what it costs, and confirm only after their yes.`
+- An operation with the release "confirm" does nothing in superseo_act without "confirm": true. Call it without it first, tell the person what would happen and what it costs, and confirm only after their yes.
+- An operation with the release "person", and superseo_release_request, ask for the release at once. A person decides in the app, or the item is inside a standing approval that a person gave and leaves under it.`
 }
 - Send your own "idempotency_key" with a change, and the same one when you repeat it. It then acts once.
 - A refusal says why, which level, role or field is wrong, and what to do next. Do not repeat a refused call unchanged. When something is done by the platform's own team, tell the person to ask SuperSEO support.

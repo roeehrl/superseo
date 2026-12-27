@@ -25,7 +25,7 @@ export function versionOf(draft: Row | null | undefined, version?: number): Row 
   const versions = rowsOf(draft, 'versions').toSorted((a, b) => Number(a.version) - Number(b.version));
   const found =
     version === undefined ? versions.at(-1) : versions.find((one) => Number(one.version) === version);
-  return found ?? rowOf(draft, 'current_version');
+  return found ?? null;
 }
 
 export default defineAgentType({

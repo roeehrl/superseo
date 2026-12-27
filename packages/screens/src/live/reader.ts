@@ -6,6 +6,7 @@
 import type { Clock, Refusal } from '@superseo/api-contract/primitives';
 import { createStore, type Store } from '../define/store.ts';
 import type { TabStore } from '../platform/types.ts';
+import { isAboutOrganization } from '../session/session.ts';
 import { createStreamParser, type StreamMessage } from './sse.ts';
 
 /** What the hub sends of an event: ids and states, and never what a record says. */
@@ -24,6 +25,10 @@ export interface LiveEvent {
 }
 
 export interface LiveHandlers {
+  /** The server listens from now on. `isResumed`: from the number that was given, so that nothing is missing. */
+  started(isResumed: boolean): void;
+  /** A try did not get through, or a connection was lost. The next one follows. */
+  away(): void;
   event(event: LiveEvent): void;
   /** Work went on for this record, which is not worth an event. */
   progress(record: { readonly kind: string; readonly id: string }): void;
@@ -32,7 +37,7 @@ export interface LiveHandlers {
   /** An intent of a linked agent, and a change of this tab's view. `src/agent` reads them. */
   intent(intent: unknown): void;
   view(view: unknown): void;
-  /** The session is over, or the person may no longer be here. No stream follows. */
+  /** The session is over or elsewhere, or the person may no longer be here. The reader is off by then. */
   ended(refusal: Refusal | null): void;
   /** The server no longer knows the view that the stream was opened with: it is to be registered again. */
   viewGone(): void;
@@ -45,7 +50,8 @@ export type LiveState =
   | { readonly state: 'connecting'; readonly since: string; readonly is_late: boolean };
 
 export interface LiveReader extends Store<LiveState> {
-  start(): void;
+  /** `wait`: how long before the first try, in milliseconds. */
+  start(wait?: number): void;
   stop(): void;
   /** Tries at once: the connection or the person is back. A stream that has long said nothing is opened again. */
   wake(): void;
@@ -79,7 +85,7 @@ type End =
   | { readonly kind: 'lost' }
   /** The server said when to come back. */
   | { readonly kind: 'wait'; readonly until: number }
-  | { readonly kind: 'over' };
+  | { readonly kind: 'over'; readonly refusal: Refusal | null };
 
 export function createLiveReader(options: LiveReaderOptions): LiveReader {
   const { clock, tab, handlers } = options;
@@ -104,7 +110,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     );
   }
 
-  function take({ id, name, data }: StreamMessage): End | null {
+  function take({ id, name, data }: StreamMessage, isResumed: boolean): End | null {
     let body: unknown = null;
     if (data !== '') {
       try {
@@ -116,6 +122,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     switch (name) {
       case 'start':
         store.set({ state: 'live' });
+        handlers.started(isResumed);
         break;
       case 'event':
         handlers.event(body as LiveEvent);
@@ -133,8 +140,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
         handlers.view(body);
         break;
       case 'ended':
-        handlers.ended(body as Refusal | null);
-        return { kind: 'over' };
+        return { kind: 'over', refusal: body as Refusal | null };
     }
     // After the work, so that what a fault cut short is sent again.
     if (id !== null && id !== '') tab.set(cursorName, id);
@@ -144,10 +150,8 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
   async function refusedBy(response: Response): Promise<End> {
     const body = (await response.json().catch(() => null)) as { refusal?: Refusal } | null;
     const refusal = body?.refusal ?? null;
-    if (response.status === 401) {
-      handlers.ended(refusal);
-      return { kind: 'over' };
-    }
+    if (response.status === 401 || (refusal !== null && isAboutOrganization(refusal)))
+      return { kind: 'over', refusal };
     if (response.status === 404 && view !== null) {
       view = null;
       handlers.viewGone();
@@ -155,10 +159,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     }
     const at = refusal?.next?.retry_at;
     if (at !== undefined) return { kind: 'wait', until: new Date(at).getTime() };
-    if (response.status === 403) {
-      handlers.ended(refusal);
-      return { kind: 'over' };
-    }
+    if (response.status === 403) return { kind: 'over', refusal };
     return { kind: 'lost' };
   }
 
@@ -186,7 +187,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
 
     let end: End | null = null;
     const parser = createStreamParser((message) => {
-      end ??= take(message);
+      end ??= take(message, after !== null);
     });
     const text = new TextDecoder();
     const reader = response.body.getReader();
@@ -213,8 +214,23 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     }
   }
 
-  async function run(stop: AbortSignal): Promise<void> {
+  /** False when somebody woke it. */
+  async function sleep(ms: number, stop: AbortSignal): Promise<boolean> {
+    const waiting = new AbortController();
+    current = waiting;
+    const passOn = () => waiting.abort();
+    stop.addEventListener('abort', passOn, { once: true });
+    const slept = await clock.wait(ms, waiting.signal).then(
+      () => true,
+      () => false,
+    );
+    stop.removeEventListener('abort', passOn);
+    return slept;
+  }
+
+  async function run(stop: AbortSignal, first: number): Promise<void> {
     let wait = shortestWait;
+    if (first > 0) await sleep(first, stop);
     while (!stop.aborted) {
       current = new AbortController();
       const { signal } = current;
@@ -231,10 +247,12 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
       if (end.kind === 'over') {
         running = null;
         store.set({ state: 'off' });
+        handlers.ended(end.refusal);
         return;
       }
       if (store.get().state === 'live') wait = shortestWait;
       notLive(stop);
+      handlers.away();
       // Somebody woke it, so there is nothing to wait for.
       if (signal.aborted) {
         wait = shortestWait;
@@ -242,13 +260,7 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
       }
       const least = end.kind === 'wait' ? Math.max(0, end.until - clock.now().getTime()) : wait / 2;
       const spread = end.kind === 'wait' && least === 0 ? 0 : (wait / 2) * random();
-      current = new AbortController();
-      const waiting = current;
-      stop.addEventListener('abort', () => waiting.abort(), { once: true });
-      const slept = await clock.wait(least + spread, waiting.signal).then(
-        () => true,
-        () => false,
-      );
+      const slept = await sleep(least + spread, stop);
       wait = slept ? Math.min(wait * 2, longestWait) : shortestWait;
     }
   }
@@ -259,11 +271,11 @@ export function createLiveReader(options: LiveReaderOptions): LiveReader {
     get heardAt() {
       return heardAt;
     },
-    start() {
+    start(wait = 0) {
       if (running !== null) return;
       running = new AbortController();
       notLive(running.signal);
-      void run(running.signal);
+      void run(running.signal, wait);
     },
     stop() {
       running?.abort();

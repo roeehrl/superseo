@@ -1,4 +1,4 @@
-import { AnchorProvider, type AnchorRegistry, useTheme } from '@superseo/ui';
+import { AnchorProvider, type AnchorRegistry, isAsking, useTheme } from '@superseo/ui';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import type { ScreenInfo } from '../define/app.ts';
 import { isCommand, onWindow } from '../shell/window.ts';
@@ -26,7 +26,8 @@ export function PaletteProvider({ screen, isOn, chrome, children }: PaletteProvi
       if (event.key.toLowerCase() !== 'k' || !isCommand(event) || event.altKey || event.shiftKey) return;
       // The browser has a box of its own on this key.
       event.preventDefault();
-      setOpen(true);
+      // A question of ours is answered first: it must not be left standing under the box.
+      if (!isAsking()) setOpen(true);
     });
   }, [has]);
   return (

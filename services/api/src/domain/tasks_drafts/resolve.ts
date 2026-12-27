@@ -4,7 +4,7 @@ import { type TaskKind, type TaskRoute, taskKind } from '@superseo/api-contract/
 import type { RecordRef } from '@superseo/api-contract/ports';
 import type { Trx } from '@superseo/db';
 import { unblocking } from '../machines/raise-task.ts';
-import type { Place } from '../release/place.ts';
+import { type Place, postsAs } from '../release/place.ts';
 
 /**
  * The kind of a task that has none of its own. A run that could not finish and a draft take that of the task
@@ -64,7 +64,7 @@ export function routeOf(of: {
     isRoute(route) && (routes.length === 0 || routes.includes(route));
   const { place } = of;
   // "Let the platform post here as me" is on for this account. Chapter 28 section 3.
-  const asThem = place !== null && of.account_id !== null && place.posts_as.has(of.account_id);
+  const asThem = postsAs(place, of.account_id, of.answers ? 'reply' : 'post');
   const there = place === null ? null : of.answers ? place.reply_route : place.post_route;
   const candidates = [
     of.given,
@@ -82,11 +82,12 @@ export function tierFor(of: {
   readonly given: string | undefined;
   readonly planned: string | null;
   readonly place: Place | null;
+  readonly answers: boolean;
   readonly account_id: string | null;
 }): TextTier | null {
   const { text_tiers, tier_from } = taskKind(of.kind);
   const { place } = of;
-  const switched = place !== null && of.account_id !== null && place.posts_as.has(of.account_id);
+  const switched = postsAs(place, of.account_id, of.answers ? 'reply' : 'post');
   const there =
     place === null || (text_tiers.length === 0 && tier_from === null)
       ? null

@@ -2,7 +2,7 @@
 import { type InputOf, RefusedError, refuse } from '@superseo/api-contract/ops';
 import type contracts from '@superseo/api-contract/ops/main/suppression';
 import type { ReadContext, WriteContext } from '../../context.ts';
-import { byWhom, deskOf } from '../release/desk.ts';
+import { type Act, byWhom, deskOf } from '../release/desk.ts';
 import {
   byRecipient,
   type EntryKind,
@@ -84,10 +84,17 @@ export async function findToLift(ctx: ReadContext, id: string, lock = false): Pr
 
 /** `suppression.remove`. Nobody who was stopped starts again: a new sequence is a new decision. */
 export async function liftEntry(ctx: WriteContext, id: string, reason: string) {
-  const { trx, orgId, now } = ctx;
-  const desk = deskOf(ctx);
-  const { by, via } = byWhom(desk);
   const entry = await findToLift(ctx, id, true);
+  const { leads, still } = await takeOff(deskOf(ctx), entry, reason, 'person');
+  ctx.record({ kind: 'suppression', id: entry.id, name: entryName(entry) });
+  ctx.audit({ reason, details: { source: entry.source, leads: leads.length } });
+  return { entry, lifted_at: ctx.now, leads, still };
+}
+
+/** The entry holds nobody any more. Who may do that is for the caller to say. */
+export async function takeOff(desk: Act, entry: EntryRow, reason: string, actor: 'person' | 'recipient') {
+  const { trx, orgId, now } = desk;
+  const { by, via } = byWhom(desk);
   const under = await leadsUnder(trx, orgId, { kind: entry.kind as EntryKind, value: entry.value });
   await trx
     .updateTable('suppression')
@@ -100,7 +107,7 @@ export async function liftEntry(ctx: WriteContext, id: string, reason: string) {
   // An address of a domain that was lifted may have an entry of its own, so each lead is asked for itself.
   const leads: typeof under = [];
   for (const lead of under) {
-    if (await isHeld(ctx, lead.id)) continue;
+    if (await isHeld(desk, lead.id)) continue;
     leads.push(lead);
     await trx
       .insertInto('lead_events')
@@ -109,26 +116,24 @@ export async function liftEntry(ctx: WriteContext, id: string, reason: string) {
         lead_id: lead.id,
         kind: 'unsuppressed',
         happened_at: now,
-        actor_kind: 'person',
+        actor_kind: actor,
         done_by: by,
         done_via_login_id: via,
         details: JSON.stringify({ suppression_id: entry.id, kind: entry.kind, source: entry.source }),
       })
       .execute();
-    await ctx.emit({
+    await desk.call.emit({
       name: 'lead.unsuppressed',
       record: { kind: 'lead', id: lead.id },
       product_id: lead.product_id,
       params: { suppression_id: entry.id },
     });
   }
-  ctx.record({ kind: 'suppression', id: entry.id, name: entryName(entry) });
-  ctx.audit({ reason, details: { source: entry.source, leads: leads.length } });
-  return { entry, lifted_at: now, leads, still };
+  return { leads, still };
 }
 
 /** Whether every address of a lead, or the domain of one without an address, is on the list still. */
-async function isHeld(ctx: ReadContext, leadId: string): Promise<boolean> {
+async function isHeld(ctx: Pick<ReadContext, 'trx' | 'orgId'>, leadId: string): Promise<boolean> {
   const lead = await ctx.trx
     .selectFrom('leads')
     .select('domain')

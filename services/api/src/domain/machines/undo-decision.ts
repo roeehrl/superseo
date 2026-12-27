@@ -12,7 +12,6 @@ import type { Trx } from '@superseo/db';
 import { type DecisionKind, decisionRecords, isDecisionKind } from './decision-records.ts';
 import { undoIsOpen } from './guards.ts';
 import { tasksOfCampaign, tasksOfPlanItem, tasksOfRevision } from './went-out.ts';
-import { withdrawLesson } from './withdraw-lesson.ts';
 
 export interface Undone {
   readonly record_kind: DecisionKind;
@@ -202,14 +201,8 @@ export async function undoDecision(
       return undone(change.event, await cancelTasks(call, machines, await tasksOfRevision(call.trx, id)));
     }
     case 'org_lesson': {
-      const lesson = await call.trx
-        .selectFrom('org_lessons')
-        .select(['id', 'instruction_version_id'])
-        .where('id', '=', id)
-        .forUpdate()
-        .executeTakeFirst();
+      // Whoever undoes it takes its rule out of the instructions: domain/instructions/apply-lesson.ts.
       const change = await again(call, machines, 'org_lessons', id, 'proposed');
-      if (lesson !== undefined) await withdrawLesson(call, machines, lesson);
       return undone(change.event);
     }
     case 'prompt_set': {

@@ -3,7 +3,7 @@ import { buildLead, buildSuppression } from '@superseo/testing/builders/outreach
 import { buildCampaign } from '@superseo/testing/builders/plans';
 import { buildAudience, buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { mailVenue, missing, noteDraft, person, started, withOptOutHost } from '../outreach/world.ts';
+import { mailVenue, missing, noteDraft, person, started } from '../outreach/world.ts';
 import { answerDraft, asking, running } from '../thread/world.ts';
 import { eventsOf, linesOf } from './world.ts';
 
@@ -15,7 +15,6 @@ let world: Awaited<ReturnType<typeof running>>;
 const org_id = codonic.id;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
   email = (await mailVenue(app)).id;

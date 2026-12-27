@@ -27,15 +27,19 @@ import {
   type OperationLine,
 } from '../call/print.ts';
 import { stateOfRelease } from '../call/release.ts';
+import type { ActState } from '../data/act.ts';
 import { useReadOperation } from '../data/read.ts';
 import { useActOperation } from '../data/use-act.ts';
-import { contractOf, screenOf } from '../define/app.ts';
+import { addressOf } from '../define/address.ts';
+import { type AppDefinition, contractOf, screenOf } from '../define/app.ts';
 import { useEngine } from '../define/engine.ts';
 import { problemsOf } from '../form/problems.ts';
+import { CopyButton } from '../records/copy.tsx';
 import { useFrameWords } from '../shell/words.ts';
 import { EffectTag } from './effect.tsx';
 import { type Known, SchemaForm } from './form.tsx';
-import { filledIn, hasUnread, planOf } from './schema.ts';
+import { type MadeResult, madeResult } from './made.ts';
+import { filledIn, hasUnread, labelOf, planOf } from './schema.ts';
 import { addressWith } from './search.ts';
 
 /** What the keys of the box do to the operation that is chosen. */
@@ -184,6 +188,7 @@ function Runnable({
 
   // A request is opened where a person decides on it. What a standing approval let go is said here, with its link.
   const { now } = act;
+  const made = now.state === 'ok' ? (addressOfResult(app, now.show) ?? address) : null;
   const link = now.state === 'waits' ? now.approval.link : null;
   useEffect(() => {
     if (link === null) return;
@@ -214,6 +219,7 @@ function Runnable({
         }}
         errors={errors}
         known={choices}
+        page={known}
         onSubmit={() => void run()}
       />
       {stray.map(([path, text]) => (
@@ -230,6 +236,7 @@ function Runnable({
           busy={act.isBusy}
           disabled={off !== null}
           {...(off === null ? {} : { reason: off })}
+          call={{ operation: name, input: hasUnread(input) ? {} : input }}
           onPress={() => void run()}
         />
         <Kbd>{'↵'}</Kbd>
@@ -237,7 +244,10 @@ function Runnable({
       {now.state === 'ok' ? (
         <Announce>
           <Note title={t('palette.ran', { operation: name })} state="fair">
-            {address === null ? null : <Link onPress={() => onGo(address)}>{t('palette.ran_see')}</Link>}
+            <Stack gap={12}>
+              <Made operation={name} data={now.data} />
+              {made === null ? null : <Link onPress={() => onGo(made)}>{t('palette.ran_see')}</Link>}
+            </Stack>
           </Note>
         </Announce>
       ) : now.state === 'waits' ? null : (
@@ -252,6 +262,50 @@ function Runnable({
           <PrintedCallCode call={call} label={t('palette.agents_call')} />
         </Col>
       )}
+    </Stack>
+  );
+}
+
+/** The screen that the answer names, with the ids of what was just made. */
+function addressOfResult(app: AppDefinition, show: Shown | undefined): string | null {
+  const screen = show?.result === undefined ? undefined : screenOf(app, show.result.screen);
+  if (screen === undefined) return null;
+  try {
+    return addressOf(screen, show?.result?.params ?? {});
+  } catch {
+    return null;
+  }
+}
+type Shown = Extract<ActState<unknown>, { state: 'ok' }>['show'];
+
+/** The result of a change. What the contract shows one time stands for itself: no page and no list has it again. */
+function Made({ operation, data }: { operation: string; data: unknown }) {
+  const { app } = useEngine();
+  const { t } = useFrameWords();
+  const [result, setResult] = useState<MadeResult | null>(null);
+  useEffect(() => {
+    let isHere = true;
+    void contractOf(app, operation).then((contract) => {
+      if (isHere && isBuiltContract(contract)) setResult(madeResult(contract.output, data));
+    });
+    return () => {
+      isHere = false;
+    };
+  }, [app, operation, data]);
+  if (result === null) return null;
+  return (
+    <Stack gap={12}>
+      {result.once.length === 0 ? null : <Text weight={600}>{t('form.shown_once')}</Text>}
+      {result.once.map(({ name, text }) => (
+        <Code key={name} label={labelOf(name)} secret action={<CopyButton text={text} />}>
+          {text}
+        </Code>
+      ))}
+      {result.hasMore ? (
+        <Code label={t('palette.answer')} maxHeight={200}>
+          {jsonParts(result.rest)}
+        </Code>
+      ) : null}
     </Stack>
   );
 }

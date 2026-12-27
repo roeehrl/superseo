@@ -69,7 +69,10 @@ export function createScheduler(parts: SchedulerParts): Scheduler {
         queue: target.queue ?? null,
       });
     if (each === undefined) {
-      const targets = platform?.(now) ?? [{ id: 'platform', payload: {} }];
+      const targets: readonly Target[] =
+        platform === undefined
+          ? [{ id: 'platform', payload: {} }]
+          : await admin.transaction({ kind: 'job', app: 'admin' }, (trx) => platform(trx, now));
       await app.transaction({ kind: 'job', app: 'app' }, async (trx) => {
         for (const target of targets) await add(trx, null, target);
       });

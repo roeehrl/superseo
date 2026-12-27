@@ -89,35 +89,42 @@ export function useSignIn(): SignInActs {
 }
 
 /**
- * To another organization of the person. It opens the start page there, and says where they are now (18a sections 1
- * and 4). What was read of the first is gone, also from a phone, and so is every agent's link to this tab.
+ * To another organization of the person. The engine opens the start page there, and says where they are now (18a
+ * sections 1 and 4). What was read of the first is gone, also from a phone, and so is every agent's link to this tab.
+ * Unsaved edits are asked about first, before anything is ended or sent: null when the person stays. `before` runs once
+ * they said yes. Throws the fault when no answer came and they are still where they were.
  */
-export function useSwitchOrganization(): (orgId: string) => Promise<AuthAnswer<null>> {
+export function useSwitchOrganization(): (
+  orgId: string,
+  before?: () => Promise<void>,
+) => Promise<AuthAnswer<null> | null> {
   const engine = useEngine();
   return useCallback(
-    async (orgId) => {
-      const { session, said, words, app } = engine;
-      const answer = await session.switchOrganization(orgId);
-      if (answer.status === 'refused') return answer;
-      engine.go(app.home, { replace: true });
-      const now = session.get();
-      const name =
-        now.state === 'signed_in'
-          ? now.person.organizations.find(({ org_id }) => org_id === now.person.org_id)?.org_name
-          : undefined;
-      if (name !== undefined) said.set(words('page.switched', { organization: name }));
-      return answer;
+    async (orgId, before) => {
+      if (!(await engine.mayLeave())) return null;
+      await before?.();
+      return engine.session.switchOrganization(orgId);
     },
     [engine],
   );
 }
 
-export function useSignOut(): (options?: { readonly everywhere?: boolean }) => Promise<AuthAnswer<null>> {
+/**
+ * Null when the person stays with their unsaved edits. In a browser it throws the fault when no answer came: the
+ * session is still open then, and nobody is shown as signed out. A phone forgets its session all the same, and says
+ * that the server has not heard of it.
+ */
+export function useSignOut(): (options?: {
+  readonly everywhere?: boolean;
+}) => Promise<AuthAnswer<unknown> | null> {
   const engine = useEngine();
   return useCallback(
     async ({ everywhere = false } = {}) => {
+      if (!(await engine.mayLeave())) return null;
       const answer = await engine.session.signOut(everywhere);
-      if (answer.status === 'ok') engine.router.replace('/sign-in');
+      if (answer.status === 'refused') return answer;
+      engine.router.replace('/sign-in');
+      if (!answer.data.is_reached) engine.said.set(engine.words('page.signed_out_here'));
       return answer;
     },
     [engine],
@@ -126,6 +133,12 @@ export function useSignOut(): (options?: { readonly everywhere?: boolean }) => P
 
 type Preferences = DataOf<'main', 'gui.prefs_get'>;
 
+/** What a control that changes a setting of the person calls, for "show the call". */
+export const setsPreference = (change: Partial<Preferences>) => ({
+  operation: 'gui.prefs_set',
+  input: change,
+});
+
 /** The person's own settings in this app: mode, theme and how much an agent shows. They are never in an address. */
 export function usePreferences() {
   const engine = useEngine();
@@ -133,6 +146,8 @@ export function usePreferences() {
   const read = useReadOperation('gui.prefs_get', session.state === 'signed_in' ? {} : null, { events: [] });
   const act = useActOperation('gui.prefs_set', {
     refresh: ['gui.prefs_get'],
+    // Two settings in one go are both meant.
+    queues: true,
     shows: (change: Partial<Preferences>) => [
       { operation: 'gui.prefs_get', change: (now: Preferences) => ({ ...now, ...change }) },
     ],

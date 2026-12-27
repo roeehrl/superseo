@@ -15,6 +15,7 @@ import {
   flag,
   linked,
   locale,
+  ofApp,
   pick,
   platform,
   recordId,
@@ -221,7 +222,7 @@ const createCustomPage = write({
 
 const showCustomPage = write({
   capability: 'pages.write',
-  args: z.strictObject({ page_id: recordId, is_visible: z.boolean() }),
+  args: z.strictObject({ ...ofApp(), page_id: recordId, is_visible: z.boolean() }),
   answer: z.object({ page_id: z.string(), is_visible: z.boolean() }),
   repeat: 'find',
   async find(context, { page_id, is_visible }) {

@@ -10,14 +10,13 @@ import {
 import { buildCampaign } from '@superseo/testing/builders/plans';
 import { buildAudience, buildFact, buildProduct } from '@superseo/testing/builders/product';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { dayMs, mailbox, missing, org_id, person, sequence, type World, withOptOutHost } from './world.ts';
+import { dayMs, mailbox, missing, org_id, person, sequence, type World } from './world.ts';
 
 let app: TestApp;
 let pad: string;
 let other: string;
 beforeAll(async () => {
   app = await createTestApp();
-  withOptOutHost(app);
   pad = (await buildProduct(app.build, { org_id, key: 'pad' })).id;
   other = (await buildProduct(app.build, { org_id, key: 'other' })).id;
 });

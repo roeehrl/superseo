@@ -4,30 +4,18 @@
  */
 import { refuse } from '@superseo/api-contract/ops';
 import type { Trx } from '@superseo/db';
+import { entriesFor } from '../outreach/list.ts';
+import { vetoedReason } from '../tasks_drafts/hold-reasons.ts';
 import { type HeldCheck, readChecks, stopping, whyStopped } from './checks.ts';
 import type { AboutItem, ItemFacts } from './facts.ts';
 import { recipientsOf, timesOf } from './payload.ts';
 
-const domainOf = (address: string): string => address.slice(address.lastIndexOf('@') + 1);
-
-/** The addresses among these that are on the do-not-contact list, themselves or by their domain. */
+/** The addresses among these that are on the do-not-contact list, themselves or by a domain over them. */
 export async function suppressed(trx: Trx, orgId: string, addresses: readonly string[]): Promise<string[]> {
-  const given = [...new Set(addresses.map((address) => address.trim().toLowerCase()))];
-  if (given.length === 0) return [];
-  const rows = await trx
-    .selectFrom('suppression')
-    .select(['kind', 'value'])
-    .where('org_id', '=', orgId)
-    .where('lifted_at', 'is', null)
-    .where((eb) =>
-      eb.or([
-        eb.and([eb('kind', '=', 'address'), eb('value', 'in', given)]),
-        eb.and([eb('kind', '=', 'domain'), eb('value', 'in', given.map(domainOf))]),
-      ]),
-    )
-    .execute();
-  const held = new Set(rows.map((row) => `${row.kind}:${row.value.toLowerCase()}`));
-  return given.filter((address) => held.has(`address:${address}`) || held.has(`domain:${domainOf(address)}`));
+  const held: string[] = [];
+  for (const address of new Set(addresses.map((one) => one.trim().toLowerCase())))
+    if ((await entriesFor(trx, orgId, { kind: 'address', value: address })).length > 0) held.push(address);
+  return held;
 }
 
 /** Every address that an item is written to: the ones its payload states, and the people of its records. */
@@ -58,6 +46,27 @@ async function sentToThisPlace(trx: Trx, orgId: string, item: AboutItem): Promis
 
 export const sendingStates: readonly string[] = ['ramping', 'sending'];
 
+export interface Leniency {
+  /** A person is to read what failed, so a check that failed does not refuse the request. */
+  readonly reads?: boolean;
+  /** For the yes: what only makes a send wait, a pause of the account or of the mailbox, does not refuse it. */
+  readonly holds?: boolean;
+}
+
+async function assertNotVetoed(trx: Trx, orgId: string, taskId: string | null): Promise<void> {
+  if (taskId === null) return;
+  const task = await trx
+    .selectFrom('tasks')
+    .select('id')
+    .where('org_id', '=', orgId)
+    .where('id', '=', taskId)
+    .where('state', '=', 'held')
+    .where('held_reason', '=', vetoedReason)
+    .executeTakeFirst();
+  if (task !== undefined)
+    throw refuse.state('held', 'Its plan rests on knowledge that your organization vetoed.', 'task.get');
+}
+
 /** Refuses an item that may not be asked for. Answers its checks, which the release step reads next. */
 export async function checkFit(
   trx: Trx,
@@ -65,6 +74,7 @@ export async function checkFit(
   item: AboutItem,
   facts: ItemFacts,
   now: Date,
+  { reads = false, holds = false }: Leniency = {},
 ): Promise<readonly HeldCheck[]> {
   if (item.draft_version_id !== null && facts.version === null) throw refuse.notFound('draft version');
   if (item.account_id !== null && facts.account === null) throw refuse.notFound('account');
@@ -86,18 +96,19 @@ export async function checkFit(
       throw refuse.state('stale', 'What it rests on changed. Run its checks again.', 'draft.recheck');
     }
   }
+  await assertNotVetoed(trx, orgId, item.task_id);
   const checks = version === null ? [] : await readChecks(trx, orgId, version.id);
   const stopped = stopping(checks);
-  if (stopped !== undefined) {
+  if (stopped !== undefined && !(reads && stopped.stands === 'fail')) {
     throw refuse.guardrail(stopped.check, whyStopped(stopped), { operation: 'draft.save', screen: 'Draft' });
   }
   if (account !== null) {
     if (account.removed) throw refuse.state('removed', 'Connect the account again.');
-    if (account.paused) {
+    if (account.paused && !holds) {
       throw refuse.paused('The account is paused.', { operation: 'account.resume', screen: 'Accounts' });
     }
   }
-  if (mailbox !== null && !sendingStates.includes(mailbox.state)) {
+  if (mailbox !== null && !sendingStates.includes(mailbox.state) && !(holds && mailbox.state !== 'removed')) {
     throw refuse.state(
       mailbox.state.replaceAll('_', ' '),
       'The mailbox is not sending. Look at its checks on Mailboxes.',

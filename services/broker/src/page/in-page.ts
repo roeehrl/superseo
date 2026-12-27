@@ -184,6 +184,11 @@ export interface FrameFacts {
   readonly path: string;
   /** Frames that stand on the page large enough to be seen, by their address. */
   readonly frames: readonly string[];
+  /**
+   * The hidden fields in which a check that a person is there leaves its answer, one for each check that can be
+   * seen. Some checks draw themselves where a script of the page cannot see their frame.
+   */
+  readonly answers: readonly { readonly is_filled: boolean }[];
   /** The text of something that lies over most of the page, and how much stands outside it. */
   readonly over: { readonly text: string; readonly behind: number } | null;
 }
@@ -203,6 +208,16 @@ export function factsOfFrame(kit: Kit): FrameFacts {
     over = { text: own.slice(0, 2000), behind: Math.max(0, kit.clean(text).length - own.length) };
     break;
   }
+  const answers = kit
+    .all('[name=g-recaptcha-response], [name=h-captcha-response], [name=cf-turnstile-response]')
+    .filter((one) => {
+      // The box that the check is drawn in. An invisible check has none, or one of no height.
+      const box = one.closest('.g-recaptcha, .h-captcha, .cf-turnstile') ?? one.parentElement;
+      const { width, height } = box?.getBoundingClientRect() ?? { width: 0, height: 0 };
+      const isInvisible = box?.getAttribute('data-size') === 'invisible' || one.closest('.grecaptcha-badge');
+      return !isInvisible && width >= 60 && height >= 40;
+    })
+    .map((one) => ({ is_filled: (one as HTMLInputElement).value !== '' }));
   return {
     title: document.title,
     text: text.slice(0, 6000),
@@ -216,6 +231,7 @@ export function factsOfFrame(kit: Kit): FrameFacts {
         return kit.isShown(one) && width >= 60 && height >= 40;
       })
       .map((one) => (one as HTMLIFrameElement).src),
+    answers,
     over,
   };
 }
@@ -294,16 +310,34 @@ export function wrongInForm(kit: Kit, ...fields: HTMLElement[]): string | null {
   return null;
 }
 
-/** What a page says when it did not take what was sent, from the places where forms say so. */
-export function complaintOf(kit: Kit): string | null {
-  const said = kit
-    .all(
-      '[role=alert], [aria-invalid=true] ~ *, .error, .errors, .error-message, .field-error, .form-error, .alert-error, .alert-danger, .invalid-feedback, .errorlist',
-    )
-    .filter(kit.isShown)
-    .map(kit.textOf)
-    .find((text) => text !== '');
-  return said === undefined ? null : said.slice(0, 300);
+/** What a page says of what was sent to it, in the places where forms say so. */
+export interface Said {
+  /** Marked as an error by the page itself. */
+  readonly errors: readonly string[];
+  /** Announced, and no more than that: `role=alert` says "sent" as often as it says "refused". */
+  readonly notices: readonly string[];
+  /** Fields that the page calls wrong. */
+  readonly invalid: number;
+}
+export function saidOf(kit: Kit): Said {
+  const errorSigns =
+    '[aria-invalid=true] ~ *, .error, .errors, .error-message, .field-error, .form-error, .alert-error, .alert-danger, .invalid-feedback, .errorlist';
+  const textsOf = (nodes: readonly HTMLElement[]) => [
+    ...new Set(nodes.map((one) => kit.textOf(one).slice(0, 300)).filter((text) => text !== '')),
+  ];
+  const errors = kit.all(errorSigns).filter(kit.isShown);
+  const notices = kit
+    .all('[role=alert]')
+    .filter(
+      (one) =>
+        kit.isShown(one) &&
+        !errors.some((error) => error === one || error.contains(one) || one.contains(error)),
+    );
+  return {
+    errors: textsOf(errors),
+    notices: textsOf(notices),
+    invalid: kit.all('[aria-invalid=true]').filter(kit.isReachable).length,
+  };
 }
 
 /** Whether it opens something on the page and sends nothing: that, and only that, a read may press. */

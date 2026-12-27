@@ -308,12 +308,18 @@ pnpm --filter @superseo/<app or admin> test <Name>
 pnpm --filter @superseo/<app or admin> typecheck
 bash scripts/screen-shot.sh <Name>            the mockup and the page side by side, in apps/app/dist/shots
 bash scripts/with-lock.sh pnpm --filter @superseo/<app or admin> exec playwright test <words>
+bash scripts/with-lock.sh pnpm --filter @superseo/ui gallery:check [folder]    after a change of packages/ui
 ```
 
 Look at the picture and set right each difference that is not a settled change or sample data. The web build, the
 browser and a whole package of tests run one at a time, through `scripts/with-lock.sh`, which `screen-shot.sh` takes
 itself. An end-to-end test ends with `endsWell`: the audit rows, the events, and no secret in any log.
 `E2E_BUILD=keep` takes the build that is there, for when only the test changed.
+
+**Drawings and products.** A `Chart`, a diagram, `Lanes` and `Rose` take `form`: `words` where the screen is not drawn
+for a phone, `table` for the values. A `Chart` needs `none`, what it says while no value is there. A table that sorts
+is given `sort`, which is also the field over its cards on a phone. A product has the colour of its place among all
+products by their creation, the archived ones counted: `useProducts` gives it as `place`, for `productColor(place)`.
 
 **What not to do.** No new ui piece, colour or size in a screen folder: what is missing is asked of the owner of
 `packages/ui`. No change of `screens.ts`, of `packages/screens` or of another screen. No invented field, and no number
@@ -351,6 +357,26 @@ expect(await worker.work()).toMatchObject([{ outcome: 'done' }]);
 
 `worker.work()` runs what is due and what that queues for now. `worker.tick()` is the queue's own clock of a minute.
 Then `pnpm --filter @superseo/worker generate`, typecheck and test.
+
+**The frame.** A kind that does one of these things is written on it, and holds only what is its own. Each `index.ts`
+names its functions, and each file says at its top how it is used.
+
+| Folder of `services/worker/src` | A kind that | Model | Test |
+|---|---|---|---|
+| `collecting` | reads numbers of a source: `collectNumbers({ kind, read, points, also })` keeps the days, the rows, the raw files, the gaps and the state of the source | `collect.github_traffic` | `frame-collecting` |
+| `reading` | reads a page (`readPage`), works a browser session by itself (`withSession`), or has an Operator read it (`readWithOperator`) | `sample.web_search` | `frame-reading` |
+| `sampling` | asks an answer engine, or reads the place of a tracked query (`keepReading`) | `sample.web_search` | `frame-sampling` |
+| `sending` | lets an approved item leave: `leave(ctx, item, carrier)`, `mailCarrier`, and `writeOnce` for a write that no approval holds | `send.pull_request` | `frame-sending` |
+| `agent_runs` | starts an agent: `startOnce` for one, `eachOrganization` and `fanOut` for all | `run.analyst_daily` | `frame-agents` |
+
+- What does the same as an operation calls it with `ctx.routes.asSystem`, or a function of its domain through
+  `src/api.ts` with `contextFor(call, ctx)` as its context. Never copy it.
+- A helper answers a `Later` where the job has to come back: `if (isLater(answer)) return answer`. The job begins again
+  from its start then, and finds its session, its run or its write by the key it gave.
+- An answer engine is `src/sampling/engines/<key>.ts` with `browserEngine({...})`, or `<key>.api.ts` with
+  `apiEngine({...})`. `loadEngines()` finds the file, and `describeEngine` of `src/sampling/suite.ts` is its test.
+- `src/testing.ts` has what the outside answers: `createTestOutside()` and `connectProvider(...)` for a provider, and
+  `scriptBrowser(app, answers)` for pages and sessions, whose `workThrough(worker)` works the queue while they wait.
 
 ## Implementing an agent type
 

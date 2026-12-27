@@ -10,7 +10,7 @@ import { browserReadStepSchema } from '@superseo/api-contract/ops/main/browser';
 import { idSchema, timestampSchema } from '@superseo/api-contract/primitives';
 import { z } from 'zod';
 import { recordingPieceBytes } from './constants.ts';
-import { healthSchema, heldSessionSchema, releaseOfferSchema } from './dial.ts';
+import { healthSchema, heldSessionSchema, releaseOfferSchema, roomFields } from './dial.ts';
 import { liveInputSchema } from './live.ts';
 import {
   type Asks,
@@ -101,6 +101,13 @@ export const commands = {
         hosts: z.array(z.string()),
         platform_hosts: z.array(z.string()),
         search_fields: z.array(z.string()),
+        /**
+         * The names of the controls that the rule of the place lets a read press on a page that asks about cookies
+         * or privacy. The first that stands there is pressed, and nothing else of that page is.
+         */
+        consent_controls: z.array(z.string().min(1).max(200)).max(20).default([]),
+        /** Addresses that no read opens, such as `/logout*` (`isClosedAddress`). */
+        closed_addresses: z.array(z.string().min(1).max(500)).max(100).default([]),
         /** The broker answers the fault `limit` when the place has no room for a read yet. */
         reads_per_hour_most: z.int().positive().nullable(),
       }),
@@ -125,6 +132,11 @@ export const commands = {
   act: {
     args: z.strictObject({
       once: z.string(),
+      /**
+       * A person looked and said that the write under this key was not sent. What the broker remembers of it is
+       * set aside, and it is done once more.
+       */
+      again: z.boolean().default(false),
       address: z.string(),
       fields: z.array(z.strictObject({ name: z.string(), value: z.string() })),
       control: z.string().nullable(),
@@ -139,6 +151,12 @@ export const commands = {
               .int()
               .positive()
               .max(100 * 1024 * 1024),
+            /** Of the released file, in hex. Null: the file store has none. */
+            sha256: z
+              .string()
+              .regex(/^[0-9a-f]{64}$/)
+              .nullable()
+              .default(null),
             link: z.url(),
           }),
         )
@@ -157,9 +175,11 @@ export const commands = {
         url: z.string().nullable(),
         step: stepNumber,
       }),
-      /** Nothing was pressed: the page asks for something that a person has to do or to decide. */
+      /** The page asks for something that a person has to do or to decide. */
       z.object({
         outcome: z.literal('hand_off'),
+        /** True: the control was pressed, and only the person can say whether it was sent. */
+        was_pressed: z.boolean().default(false),
         reason: handOffReasonSchema,
         detail: z.string(),
         origin: z.string().nullable(),
@@ -186,8 +206,17 @@ export const brokerAsks = {
   /** A sign of life, with what the machine holds. The time it takes is the runner's round trip. */
   beat: {
     args: z.strictObject({ at: timestampSchema }),
-    answer: z.strictObject({ health: healthSchema, sessions: z.array(heldSessionSchema) }),
+    answer: z.strictObject({ health: healthSchema, sessions: z.array(heldSessionSchema), ...roomFields }),
     waits_ms: 20_000,
+  },
+  /**
+   * Keeps a place for a session that is about to be sent, for a minute. It is asked before the session leaves its
+   * queue, because a session that has left it is never put back (21 section 14.1). Asked again, it says the same.
+   */
+  session_room: {
+    args: z.strictObject(ofSession),
+    answer: z.strictObject({ has_room: z.boolean(), ...roomFields }),
+    waits_ms: 10_000,
   },
   /**
    * Checks the pass, makes the copy of the profile and starts the browser. The answer comes as soon as the pass
@@ -202,6 +231,24 @@ export const brokerAsks = {
   frame: { ...commands.frame, args: commands.frame.args.extend(ofSession) },
   /** The input gate. It holds when it is answered: a step that was under way has ended. */
   session_hands: { args: z.strictObject({ ...ofSession, hands: handsSchema }), answer: nothing },
+  /**
+   * What the page shows of the sign-in, while the person who was asked for it still has the keyboard. It is asked
+   * before a hand-back counts, so that a sign-in that was not finished is never taken for one.
+   */
+  sign_in_look: {
+    args: z.strictObject(ofSession),
+    answer: z.strictObject({
+      /**
+       * `signed_in`: nothing on the page asks for a sign-in. `unsure`: the page opens, and still offers one.
+       * `asks`: what stands there is the sign-in, or another step of it.
+       */
+      shows: z.enum(['signed_in', 'unsure', 'asks']),
+      wall: z.enum(['sign_in', 'captcha', 'code', 'device_approval', 'passkey']).nullable(),
+      /** The same page was looked at before. Handing it back a second time is how a person says "it is done". */
+      is_same_page: z.boolean(),
+    }),
+    waits_ms: 20_000,
+  },
   /**
    * Ends the session: the profile is written back (`profile_save`), the recording is stored, and `closed` says
    * so. Answered at once, and asked again as long as the session is `closing`.

@@ -20,16 +20,32 @@ const meet = (a: Sides, b: Sides) =>
 /** Where two things part that lie one after the other: in the middle of the gap between them. */
 const parting = (end: number, start: number) => (end + start) / 2;
 
+/** How far a box that grew by `more` on each side moves to stand inside. The thing itself stays under it. */
+function inwards(from: number, to: number, more: number, size: number | undefined): number {
+  if (size === undefined) return 0;
+  const wanted = to > size ? size - to : Math.max(0, -from);
+  return Math.max(-more, Math.min(more, wanted));
+}
+
 /**
  * Each box grown around its middle to the least size. Where two of them would lie over one another, each gives way
  * up to the middle between the two things, so that a press always reaches the nearer one. None becomes smaller
- * than the thing itself.
+ * than the thing itself. With the size of the drawing, what grows at its edge grows inwards: past the edge it would
+ * make a drawing scroll that fits its window.
  */
-export function grown(boxes: readonly Placed[], least: number): Placed[] {
+export function grown(
+  boxes: readonly Placed[],
+  least: number,
+  inside?: { readonly w: number; readonly h: number },
+): Placed[] {
   const own = boxes.map(({ x, y, w, h }): Sides => ({ left: x, right: x + w, top: y, bottom: y + h }));
   const wide = own.map(({ left, right, top, bottom }): Sides => {
     const [x, y] = [Math.max(0, least - (right - left)) / 2, Math.max(0, least - (bottom - top)) / 2];
-    return { left: left - x, right: right + x, top: top - y, bottom: bottom + y };
+    const [toX, toY] = [
+      inwards(left - x, right + x, x, inside?.w),
+      inwards(top - y, bottom + y, y, inside?.h),
+    ];
+    return { left: left - x + toX, right: right + x + toX, top: top - y + toY, bottom: bottom + y + toY };
   });
   const fair = wide.map((sides) => ({ ...sides }));
   for (const [i, a] of own.entries()) {

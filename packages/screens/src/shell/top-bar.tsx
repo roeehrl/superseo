@@ -1,8 +1,10 @@
 /** The bar over every page. Chapter 18a section 3, chapter 18b section 5.0 for the admin app. */
 import { modeWord, screenName } from '@superseo/i18n';
 import { Button, Chip, Crumbs, Dot, IconButton, Kbd, Row, Segments, useTheme } from '@superseo/ui';
+import type { InfiniteData } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { useCanShowCalls, useShowCall } from '../call/context.tsx';
+import type { Reading as HeldAnswer } from '../data/cache.ts';
 import { useReadOperation } from '../data/read.ts';
 import { addressOf } from '../define/address.ts';
 import { type ScreenInfo, screenOf } from '../define/app.ts';
@@ -13,7 +15,7 @@ import type { DataOf } from '../define/types.ts';
 import { useNotLive } from '../live/index.ts';
 import { useOpenPalette } from '../palette/context.tsx';
 import type { ManifestEntry } from '../palette/search.ts';
-import { usePreferences, useSession } from '../session/use-session.ts';
+import { setsPreference, usePreferences, useSession } from '../session/use-session.ts';
 import { Bell } from './bell.tsx';
 import { familyOf } from './menu.ts';
 import { type CrumbPart, usePageCrumbs } from './page-frame.tsx';
@@ -131,7 +133,11 @@ function ModeSwitch() {
   return (
     <Segments
       label={t('shell.top.mode')}
-      options={modes.map((value) => ({ value, label: modeWord(locale, value) }))}
+      options={modes.map((value) => ({
+        value,
+        label: modeWord(locale, value),
+        call: setsPreference({ mode: value }),
+      }))}
       value={mode}
       onChange={(next) => set({ mode: next })}
       anchor="mode"
@@ -200,6 +206,13 @@ function Working({ isShort }: { isShort: boolean }) {
   );
 }
 
+/** What a question of the page was answered. Of a list that is read in pages, its first. */
+function dataOf(held: unknown): unknown {
+  const first =
+    (held as InfiniteData<HeldAnswer> | undefined)?.pages?.[0] ?? (held as HeldAnswer | undefined);
+  return first?.answer.status === 'ok' ? first.answer.data : undefined;
+}
+
 /** The call that this page reads with what it reads it with now. A part of Power mode (18b section 4.7). */
 function ShowPageCall({ screen }: { screen: ScreenInfo | null }) {
   const engine = useEngine();
@@ -235,6 +248,7 @@ function ShowPageCall({ screen }: { screen: ScreenInfo | null }) {
       control: null,
       operation: String(main.operation),
       input: main.input as Readonly<Record<string, unknown>>,
+      data: dataOf(main.data),
     });
   }
   return width === 'wide' ? (

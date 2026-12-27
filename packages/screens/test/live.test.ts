@@ -53,6 +53,8 @@ function world() {
     missed: vi.fn<LiveHandlers['missed']>(),
     intent: vi.fn<LiveHandlers['intent']>(),
     view: vi.fn<LiveHandlers['view']>(),
+    started: vi.fn<LiveHandlers['started']>(),
+    away: vi.fn(),
     ended: vi.fn<LiveHandlers['ended']>(),
     viewGone: vi.fn<LiveHandlers['viewGone']>(),
   };

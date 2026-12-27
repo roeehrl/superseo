@@ -19,6 +19,7 @@ import { Bell } from './bell.tsx';
 import type { MenuCounts } from './counts.ts';
 import { familyOf } from './menu.ts';
 import { usePageHeadWords } from './page-frame.tsx';
+import { PauseLine } from './pause-line.tsx';
 import { PersonMenu } from './person-menu.tsx';
 import { useFrameWords } from './words.ts';
 
@@ -42,10 +43,12 @@ export interface PhoneShellProps {
   /** The address that is open, as its pattern. */
   pattern: string;
   counts: MenuCounts;
+  /** The product that is open. */
+  product: { readonly id: string; readonly name: string } | null;
   children: ReactNode;
 }
 
-export function PhoneShell({ screen, pattern, counts, children }: PhoneShellProps) {
+export function PhoneShell({ screen, pattern, counts, product, children }: PhoneShellProps) {
   const engine = useEngine();
   const { app } = engine;
   const { colors } = useTheme();
@@ -82,6 +85,7 @@ export function PhoneShell({ screen, pattern, counts, children }: PhoneShellProp
       ) : (
         <PlainHead title={given?.title ?? named} back={back} trail={trail} />
       )}
+      {app.server === 'main' ? <PauseLine product={product} /> : null}
       <View role="main" style={{ flex: 1, minHeight: 0 }}>
         {isOfPhone ? (
           children

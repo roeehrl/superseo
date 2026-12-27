@@ -82,6 +82,7 @@ export default defineConnector({
   readError,
   renew,
   revoke,
+  revoke_ends: 'less',
   check,
   reads,
   writes,

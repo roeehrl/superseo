@@ -2,13 +2,15 @@
  * What a program finds that has broken out of the browser's own sandbox: nothing of this machine but the way to
  * its session's own proxy. Chapter 24 section 10, "Sessions kept apart".
  */
+
+import { spawn } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { type AddressInfo, createServer } from 'node:net';
 import { networkInterfaces } from 'node:os';
 import { join } from 'node:path';
 import { systemClock } from '@superseo/api-contract/primitives';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { launchBrowser } from '../src/chrome/launch.ts';
+import { launchBrowser, openDisplay } from '../src/chrome/launch.ts';
 import { createProxy } from '../src/chrome/proxy.ts';
 import { relayPort } from '../src/chrome/relay.ts';
 import { createSite, type Site } from './site.ts';
@@ -40,7 +42,6 @@ const reach = (to) => new Promise((resolve) => {
   const end = (how) => { socket.destroy(); resolve(how); };
   socket.once('connect', () => end('reached'));
   socket.once('error', (error) => end(error.code));
-  setTimeout(() => end('nothing'), 3000).unref();
 });
 const through = (host) => new Promise((resolve) => {
   const asked = http.request({ host: '127.0.0.1', port: relay, method: 'CONNECT', path: host + ':443' });
@@ -60,6 +61,30 @@ const through = (host) => new Promise((resolve) => {
   process.exit(0);
 })();
 `;
+
+it('has a display that no other session has, also when several start in the same moment', async () => {
+  const { xvfb } = programsOf(site);
+  const opened = await Promise.all([1, 2, 3, 4].map(() => openDisplay(xvfb)));
+  const numbers = opened.map(({ number }) => number);
+  expect(new Set(numbers).size, numbers.join(', ')).toBe(4);
+  const [first, ...others] = opened;
+  const isOver = new Promise((resolve) => first?.process.once('exit', resolve));
+  first?.process.kill('SIGKILL');
+  await isOver;
+  expect(others.map(({ process }) => process.exitCode ?? process.signalCode)).toEqual([null, null, null]);
+  // A display of another program is left alone, and a number that is free again is taken again.
+  const foreign = spawn(xvfb, [`:${first?.number}`, '-displayfd', '3', '-nolisten', 'tcp'], {
+    stdio: ['ignore', 'ignore', 'ignore', 'pipe'],
+  });
+  await new Promise((resolve) => foreign.stdio[3]?.once('data', resolve));
+  const next = await openDisplay(xvfb);
+  expect([...numbers, String(first?.number)]).not.toContain(next.number);
+  expect(foreign.exitCode).toBeNull();
+  for (const { kill } of [foreign, next.process, ...others.map(({ process }) => process)].map((one) => ({
+    kill: () => one.kill('SIGKILL'),
+  })))
+    kill();
+});
 
 it('reaches neither this machine nor its network nor the proxy of another session', async () => {
   const { reach } = site;

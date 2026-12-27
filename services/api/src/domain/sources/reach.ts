@@ -171,12 +171,23 @@ const isText = (type: string): boolean =>
 async function readUpload(ctx: ReadContext, fileId: string): Promise<ReadText> {
   const file = await ctx.trx
     .selectFrom('files')
-    .select(['name', 'r2_key', 'content_type', 'state'])
+    .select(['name', 'r2_key', 'content_type', 'size_bytes', 'state'])
     .where('org_id', '=', ctx.orgId)
     .where('id', '=', fileId)
     .executeTakeFirst();
-  const stored = file?.state === 'ready' ? await ctx.files.get(file.r2_key) : null;
-  if (file === undefined || stored === null) throw refuse.notFound('file');
+  const stored =
+    file === undefined || !['ready', 'preparing'].includes(file.state)
+      ? null
+      : await ctx.files.get(file.r2_key);
+  if (file === undefined || (stored === null && file.state !== 'preparing')) throw refuse.notFound('file');
+  // The bytes may be there before a job has looked for them, and what was announced is what may be read.
+  const isWhole =
+    stored !== null &&
+    (file.state === 'ready' ||
+      (stored.size_bytes === Number(file.size_bytes) && stored.content_type === file.content_type));
+  if (!isWhole) {
+    throw refuse.state('not there yet', 'The file is still on its way. Read it again when it arrived.');
+  }
   if (!isText(file.content_type)) {
     throw refuse.state('no text', 'Open the file itself to read it.', 'file.get');
   }

@@ -11,6 +11,7 @@ import { queueOf } from '@superseo/agents/runs';
 import { collectors } from '@superseo/api-contract/manifest/collectors';
 import { emailPacing } from '@superseo/api-contract/manifest/guardrails';
 import { isJobKind, type JobKind, job as jobEntry } from '@superseo/api-contract/manifest/jobs';
+import type { ProviderKey } from '@superseo/api-contract/manifest/providers';
 import { type TimerKey, timer } from '@superseo/api-contract/manifest/timers';
 import {
   type JobToQueue,
@@ -22,8 +23,13 @@ import {
 import { json, type Trx } from '@superseo/db';
 import { type RawBuilder, sql } from 'kysely';
 import { deliveryKey } from '../../hub/webhooks/schedule.ts';
-import { actOf } from '../release/desk.ts';
+import { firstRunnerPolicy, runnerPolicyKey } from '../fleet/policy.ts';
+import { releaseWithRoom } from '../placements/over-pace.ts';
+import { actOf, follow } from '../release/desk.ts';
+import { type ApprovalRow, recordsReturn } from '../release/rows.ts';
 import { giveUpReading, readingKey } from '../release/step.ts';
+import { holdFollowers } from '../tasks_drafts/let-go.ts';
+import { routeInForce } from '../venues/override.ts';
 import { type decisionKinds, decisionRecords } from './decision-records.ts';
 import { coversSends } from './guards.ts';
 import { raiseTask, unblocking } from './raise-task.ts';
@@ -96,6 +102,16 @@ export function lengthOf(key: TimerKey, part: 'lasts' | 'every' = 'lasts'): numb
 const later = (key: TimerKey, part?: 'lasts' | 'every') =>
   sql`make_interval(secs => ${lengthOf(key, part) / 1000}::double precision)`;
 
+/** What matches the words of a keyword on Reddit where the organization has one (04, 13 section 4). */
+const redditAlerts: ProviderKey = 'reddit_alert_service';
+
+/** A mailbox whose consent nobody finished goes with its connection. */
+const mailboxGoes = {
+  from: ['connecting', 'reconnect_needed'],
+  to: 'removed',
+  event: 'mailbox.removed',
+} as const;
+
 const text = (value: unknown): string => String(value ?? '');
 const ref = (row: Found, table: string) => ({ kind: kindOf(table), id: row.id });
 const product = (row: Found) => (row.product_id as string | null) ?? null;
@@ -127,55 +143,36 @@ const write = (trx: Trx, table: string, id: string, values: Record<string, unkno
 const idsOf = async (trx: Trx, query: RawBuilder<{ id: string }>): Promise<string[]> =>
   (await query.execute(trx)).rows.map((row) => row.id);
 
-/** The product is not paused and no pause holds the organization's agents. */
+/** How long a runner may be off before its work waits for a place in the cloud: `readRunnerPolicy` in SQL. */
+const cloudAfter = sql`make_interval(mins => coalesce((select (s.value ->> 'cloud_after_minutes')::integer
+  from platform_settings s where s.key = ${runnerPolicyKey}), ${firstRunnerPolicy.cloud_after_minutes}))`;
+
+/** The product is neither paused nor archived, and no pause holds the organization's agents. */
 const agentsRun = (productId: RawBuilder<unknown>) => sql`
-  not exists (select from products pp where pp.id = ${productId} and pp.paused)
+  not exists (select from products pp where pp.id = ${productId} and (pp.paused or pp.state = 'archived'))
   and not exists (select from org_settings os where os.agents_paused)`;
 
 // --------------------------------------------------------------------------- a request that ended unanswered
 
-/** The records that waited for an approval go back, each by its own machine. */
-async function releaseWaiting(
-  { call, machines }: Acting,
-  approval: Found,
-  wasApproved: boolean,
-): Promise<void> {
-  const { trx } = call;
-  const drafts = await idsOf(
-    trx,
-    sql`select d.id from drafts d join draft_versions v on v.org_id = d.org_id and v.draft_id = d.id
-      where v.id = ${approval.draft_version_id} and d.state = ${wasApproved ? 'approved' : 'waiting_approval'}
-        and not exists (select from approvals a join draft_versions o on o.id = a.draft_version_id
-          where o.draft_id = d.id and a.id <> ${approval.id} and a.state in ('pending', 'approved'))`,
-  );
-  for (const id of drafts) await machines.transition(call, { table: 'drafts', id, to: 'ready' });
-  if (wasApproved) return;
+/** What waited for an approval goes back. A task whose request was not answered in time is not posted. */
+async function releaseWaiting(acting: Acting, approval: Found, wasApproved: boolean): Promise<void> {
+  const act = actOf(acting.call);
+  const { rows } = await sql<ApprovalRow>`select * from approvals where id = ${approval.id}`.execute(act.trx);
+  const [row] = rows;
+  if (row === undefined) return;
+  await recordsReturn(act, row, 'expired');
+  if (wasApproved || row.task_id === null) return;
   const tasks = await idsOf(
-    trx,
-    sql`select id from tasks where id = ${approval.task_id} and state = 'needs_person' and queue_group = 'approve'`,
+    act.trx,
+    sql`select id from tasks where id = ${row.task_id} and state = 'needs_person' and queue_group = 'approve'`,
   );
-  for (const id of tasks) {
-    await machines.transition(call, {
-      table: 'tasks',
-      id,
-      to: 'not_posted',
-      set: { not_posted_reason: 'The approval was not answered in time' },
-    });
-  }
-  const asked = (table: string, state: string) =>
-    idsOf(
-      trx,
-      sql`select id from ${sql.table(table)} where state = ${state}
-        and ((${approval.record_kind} = ${kindOf(table)} and id = ${approval.record_id})
-          or ${sql.ref(table === 'store_experiments' ? 'start_approval_id' : 'approval_id')} = ${approval.id})`,
-    );
-  for (const [table, state, back] of [
-    ['sequences', 'waiting_for_approval', 'draft'],
-    ['prompt_sets', 'waiting_release', 'draft'],
-    ['store_experiments', 'waiting_release', 'planned'],
-  ] as const) {
-    for (const id of await asked(table, state)) await machines.transition(call, { table, id, to: back });
-  }
+  for (const id of tasks) await leaveUnposted(acting, id, 'The approval was not answered in time');
+}
+
+/** The posts that speak of a launch wait when it is not made (13 section 5.9). */
+async function leaveUnposted({ call, machines }: Acting, id: string, not_posted_reason: string) {
+  await machines.transition(call, { table: 'tasks', id, to: 'not_posted', set: { not_posted_reason } });
+  await holdFollowers(actOf(call), [id]);
 }
 
 // ------------------------------------------------------------------------------------------ browser sessions
@@ -410,6 +407,7 @@ export const finders: readonly Finder[] = [
       await write(call.trx, 'agents', row.id, { next_turn_at });
       if (!supervisor) return [once('run.orchestrator_turn', {}, when.orgId)];
       const product_id = text(row.product_id);
+      await releaseWithRoom(actOf(call), product_id);
       return [once('run.supervisor_turn', { product_id }, product_id, `supervisor:${product_id}`)];
     },
   },
@@ -447,9 +445,10 @@ export const finders: readonly Finder[] = [
         t.needs_person_at + make_interval(hours => coalesce(v.stale_after_hours, 48))) end as due_at
       from tasks t left join venues v on v.id = t.venue_id
       where t.state = 'held' or (t.state = 'needs_person' and t.queue_group = 'post_by_hand')`,
-    change: to('tasks', 'not_posted', () => ({
-      not_posted_reason: 'Nobody posted it before the conversation went stale',
-    })),
+    async change(row, acting) {
+      await leaveUnposted(acting, row.id, 'Nobody posted it before the conversation went stale');
+      return undefined;
+    },
   },
 
   // Check result
@@ -669,10 +668,10 @@ export const finders: readonly Finder[] = [
     timer: 'placement_live_check',
     table: 'placements',
     query: () =>
-      sql`select p.id, p.posted_at, p.next_check_at as due_at from placements p where p.next_check_at is not null`,
+      sql`select p.id, p.created_at, p.next_check_at as due_at from placements p where p.next_check_at is not null`,
     async change(row, { call, when }) {
       await write(call.trx, 'placements', row.id, {
-        next_check_at: nextPlacementCheck(row.posted_at as Date, when.now),
+        next_check_at: nextPlacementCheck(row.created_at as Date, when.now),
       });
       return [once('placement.check_live', { placement_id: row.id }, row.id)];
     },
@@ -803,7 +802,7 @@ export const finders: readonly Finder[] = [
     timer: 'runner_offline',
     table: 'browser_sessions',
     // The broker chooses the place when the session starts. From here it waits for a place in the cloud.
-    query: () => sql`select s.id, r.offline_since, r.offline_since + ${later('runner_offline')} as due_at
+    query: () => sql`select s.id, r.offline_since, r.offline_since + ${cloudAfter} as due_at
       from browser_sessions s join accounts a on a.org_id = s.org_id and a.id = s.account_id
         join browser_profiles p on p.org_id = a.org_id and p.account_id = a.id and p.place = 'runner'
         join runners r on r.org_id = p.org_id and r.id = p.runner_id
@@ -894,6 +893,11 @@ export const finders: readonly Finder[] = [
     async change(row, { call, machines }) {
       await machines.transition(call, { table: 'connections', id: row.id, to: 'removed' });
       await call.trx.deleteFrom('connection_secrets').where('connection_id', '=', row.id).execute();
+      const mailboxes = await idsOf(
+        call.trx,
+        sql`select id from mailboxes where connection_id = ${row.id} and state <> 'removed'`,
+      );
+      for (const id of mailboxes) await follow(actOf(call), 'mailboxes', id, mailboxGoes);
       return undefined;
     },
   },
@@ -941,6 +945,7 @@ export const finders: readonly Finder[] = [
         mod(7 + extract(isodow from ${now}::timestamptz at time zone 'UTC')::integer
           - array_position(${days}, p.sample_day), 7))) at time zone 'UTC' as due_at) d
       where s.state = 'released' and p.state <> 'archived' and s.released_at <= d.due_at
+        and (p.sample_day_set_at is null or d.due_at >= p.sample_day_set_at)
         and (s.ends_on is null or s.ends_on > (${now}::timestamptz at time zone 'UTC')::date)
         and not exists (select from prompt_sets n where n.product_id = s.product_id and n.setting = s.setting
           and n.state = 'released' and n.version > s.version and n.released_at <= d.due_at)
@@ -1118,17 +1123,40 @@ export const finders: readonly Finder[] = [
   {
     timer: 'listening_next_poll',
     table: 'listening_queries',
-    query: () => sql`select q.id, q.network, q.next_poll_at as due_at, a.id as account_id
+    // Reddit is read in a member's own session, and an alert service adds to it where one is connected. Every
+    // other place, and Reddit by its API, is searched. One that nobody reads for us is not polled (13 section 4).
+    query: () => sql`select q.id, q.network = 'reddit' and r.route = 'browser' as in_session,
+        q.next_poll_at as due_at, a.id as account_id,
+        exists (select from connections c where c.org_id = q.org_id and c.provider = ${redditAlerts}
+          and c.state in ('healthy', 'degraded')) as has_alerts
       from listening_queries q join products p on p.org_id = q.org_id and p.id = q.product_id
+        left join venues venue on venue.id = q.venue_id
+        left join org_venue_overrides own on own.org_id = q.org_id and own.venue_id = venue.id
+        left join venues site on site.network = venue.network and site.is_network and not venue.is_network
+        left join org_venue_overrides net on net.org_id = q.org_id and net.venue_id = site.id
+        cross join lateral (select coalesce(${routeInForce('listen_route')}, 'api') as route) r
         left join lateral (select a.id from accounts a join venues v on v.id = a.venue_id
           where v.network = q.network and a.org_id = q.org_id and a.removed_at is null and a.paused_at is null
           order by a.created_at limit 1) a on true
-      where q.state = 'active' and q.next_poll_at is not null and not p.paused and p.state <> 'archived'`,
-    job(row) {
-      if (row.network !== 'reddit') return once('listen.search', { listening_query_id: row.id }, row.id);
-      if (row.account_id === null) return null;
-      const payload = { listening_query_id: row.id, account_id: row.account_id };
-      return once('listen.keyword_monitor', payload, row.id, `account:${text(row.account_id)}`);
+      where q.state = 'active' and q.next_poll_at is not null and not p.paused and p.state <> 'archived'
+        and r.route in ('api', 'browser')
+        and (q.network <> 'reddit' or r.route = 'api' or a.id is not null or exists (select from connections c
+          where c.org_id = q.org_id and c.provider = ${redditAlerts} and c.state in ('healthy', 'degraded')))`,
+    async change(row) {
+      const search = once('listen.search', { listening_query_id: row.id }, row.id);
+      if (row.in_session !== true) return [search];
+      const monitor =
+        row.account_id === null
+          ? []
+          : [
+              once(
+                'listen.keyword_monitor',
+                { listening_query_id: row.id, account_id: row.account_id },
+                row.id,
+                `account:${text(row.account_id)}`,
+              ),
+            ];
+      return row.has_alerts === true ? [...monitor, search] : monitor;
     },
   },
   {
@@ -1147,6 +1175,7 @@ export const finders: readonly Finder[] = [
           r2_key: orgFileKey(when.orgId, 'export', id),
           name: text(row.name),
           holds: json(row.holds) as never,
+          product_id: (row.holds as { readonly product_id?: string | null }).product_id ?? null,
           content_type: exportTypes[text(row.format)] ?? 'application/octet-stream',
           export_schedule_id: row.id,
         })

@@ -1,26 +1,21 @@
 /** Which limits a post that is out already went over. Chapter 23 section 8, the row "By hand". */
 import { postPacing } from '@superseo/api-contract/manifest/guardrails';
 import type { MainData } from '@superseo/api-contract/ops';
+import { communityCapOf, halved, type CommunityCap as PlaceCap } from '@superseo/guardrails/limits';
 import { sql } from 'kysely';
-import type { WriteContext } from '../../context.ts';
+import type { ReadContext } from '../../context.ts';
+import type { Act } from '../release/desk.ts';
+import { isPromotional } from '../tasks_drafts/create.ts';
+import { heldOverPace } from '../tasks_drafts/hold-reasons.ts';
+import { letGo } from '../tasks_drafts/let-go.ts';
 import { findAccount } from './accounts.ts';
-import { type Entry, entriesOf, halved, isOverShare, limitsFor, type Posted, shareOf } from './pace.ts';
+import { type Entry, entriesOf, isOverShare, limitsFor, type Posted, shareOf } from './pace.ts';
 
 export type OverPace = MainData<'placement.record'>['over_pace'][number];
-
-/** Why the other tasks of the account in that place wait. Whoever lets them go looks for these words. */
-export const heldOverPace = 'Its account went over the pace of this place with a post by hand.';
 
 const minute = 60_000;
 const day = 86_400_000;
 const windowWords = (days: number) => (days === 1 ? '24 hours' : `${days} days`);
-
-/** A cap of the place for the whole organization. `links`: how many of them, where it counts those apart. */
-interface PlaceCap {
-  readonly posts: number;
-  readonly days: number;
-  readonly links: number | null;
-}
 
 /**
  * The caps of a place as the Pacing check has them (`communityCap` in `packages/guardrails/src/checks/pacing.ts`):
@@ -31,20 +26,9 @@ function placeCaps(
   isCommunity: boolean,
   isHalved: boolean,
 ): PlaceCap[] {
-  const standard = postPacing.community_default;
-  const written = pacing.community;
-  const caps: PlaceCap[] = [];
-  const isStandard =
-    written === undefined ||
-    // An entry that nobody verified gives no more room than the platform does.
-    (isUnverified && written.posts / written.days > standard.posts / standard.days);
-  if (written !== undefined || isCommunity) {
-    const { posts, days } = isStandard ? standard : written;
-    caps.push({
-      ...(isHalved ? halved(posts, days) : { posts, days }),
-      links: isStandard ? null : (written.links ?? null),
-    });
-  }
+  const written = communityCapOf({ pacing, is_community: isCommunity, is_unverified: isUnverified });
+  const caps: PlaceCap[] =
+    written === null ? [] : [{ ...(isHalved ? halved(written) : written), links: written.links }];
   if (own.community !== undefined) caps.push({ ...own.community, links: own.community.links ?? null });
   return caps;
 }
@@ -56,7 +40,7 @@ interface Placed extends Pick<Posted, 'posted_at' | 'is_promotional' | 'in_own_t
 }
 
 export async function overPace(
-  ctx: WriteContext,
+  ctx: Pick<ReadContext, 'trx' | 'orgId' | 'now'>,
   post: {
     readonly id: string;
     readonly account_id: string | null;
@@ -143,4 +127,39 @@ export async function overPace(
     else cap('community', 1 + same, hasLink ? links : posts, days, hasLink ? 'links' : 'mentions');
   }
   return over;
+}
+
+/** Never the id of a post: the one that is only thought of has none. */
+const notYet = '00000000-0000-0000-0000-000000000000';
+
+/**
+ * What was held because a person posted over the pace goes on once a post there would be inside it again. Looked
+ * at with the queue of the day, so a task waits a day at the most longer than it has to.
+ */
+export async function releaseWithRoom(act: Act, productId: string): Promise<number> {
+  const held = await act.trx
+    .selectFrom('tasks')
+    .select(['id', 'account_id', 'venue_id', 'kind'])
+    .where('org_id', '=', act.orgId)
+    .where('product_id', '=', productId)
+    .where('state', '=', 'held')
+    .where('held_reason', '=', heldOverPace)
+    .orderBy('due_date')
+    .orderBy('id')
+    .execute();
+  let released = 0;
+  for (const { id, account_id, venue_id, kind } of held) {
+    const over =
+      venue_id === null
+        ? []
+        : await overPace(act, {
+            id: notYet,
+            account_id,
+            venue_id,
+            posted_at: act.now,
+            is_promotional: isPromotional(kind),
+          });
+    if (over.length === 0 && (await letGo(act, id, [heldOverPace]))) released += 1;
+  }
+  return released;
 }

@@ -22,6 +22,7 @@ import {
   readGates,
   unmetOf,
 } from './gates.ts';
+import { campaignPaused } from './hold-reasons.ts';
 import { assertRecord } from './records.ts';
 import { engineOf, kindAbout, routeOf, tierFor } from './resolve.ts';
 import { assertDay, assertOwner, gateDeskOf, openStates } from './tasks.ts';
@@ -139,7 +140,8 @@ export async function assertAccount(
     );
 }
 
-export async function assertCampaign(ctx: ReadContext, id: string, productId: string): Promise<void> {
+/** Answers its state: a paused campaign takes new work, which is held until it goes on (21 section 5). */
+export async function assertCampaign(ctx: ReadContext, id: string, productId: string): Promise<string> {
   const campaign = await ctx.trx
     .selectFrom('campaigns')
     .select('state')
@@ -150,6 +152,7 @@ export async function assertCampaign(ctx: ReadContext, id: string, productId: st
   if (campaign === undefined) throw refuse.notFound('campaign');
   if (campaign.state === 'finished' || campaign.state === 'discarded')
     throw refuse.state(campaign.state, 'It takes no new work.');
+  return campaign.state;
 }
 
 /** Answers the day of the task that is followed, while it is still to be done. Null: it is done. */
@@ -204,6 +207,19 @@ async function sameAsked(ctx: ReadContext, input: CreateInput, kind: string): Pr
   return open?.id ?? null;
 }
 
+/** A page that a person marked to be left alone gets no work that would change it. Chapter 09 section 3. */
+async function assertMayChange(ctx: ReadContext, id: string): Promise<void> {
+  const page = await ctx.trx
+    .selectFrom('site_pages')
+    .select('url')
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', id)
+    .where('left_alone', '=', true)
+    .executeTakeFirst();
+  if (page !== undefined)
+    throw refuse.state('to be left alone', `${page.url} is marked so.`, 'source.page_update');
+}
+
 /** Answers the id of the task. */
 export async function createTask(ctx: WriteContext, input: CreateInput): Promise<string> {
   const product = await ctx.trx
@@ -241,7 +257,8 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
     });
   if (input.record !== undefined) await assertRecord(ctx, input.record, input.product_id);
   const campaign_id = input.campaign_id ?? item?.campaign_id ?? null;
-  if (input.campaign_id !== undefined) await assertCampaign(ctx, input.campaign_id, input.product_id);
+  const isPaused =
+    campaign_id !== null && (await assertCampaign(ctx, campaign_id, input.product_id)) === 'paused';
   const before =
     input.after_task_id === undefined ? null : await assertBefore(ctx, input.after_task_id, input.product_id);
   if (input.owner_id !== undefined) await assertOwner(ctx, input.owner_id);
@@ -268,6 +285,9 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
   });
   if (route === null && opportunity !== null)
     throw refuse.state('closed to answers', `${place?.name} takes no answer from the platform or by hand.`);
+
+  if (route === 'pull_request' && input.record?.kind === 'site_page')
+    await assertMayChange(ctx, input.record.id);
 
   const gates: TaskGate[] = [];
   for (const [index, gate] of input.gates.entries()) {
@@ -313,8 +333,9 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
   );
   const unmet = unmetOf(checked);
   // Nobody is asked for work that cannot go on yet: with a gate that is not met it is held, whatever group it
-  // was to wait in (13 section 5.11).
-  const group = unmet.length === 0 ? input.group : undefined;
+  // was to wait in (13 section 5.11). The same holds for the work of a paused campaign.
+  const held_reason = isPaused ? campaignPaused : unmet.length > 0 ? gateReason(unmet) : null;
+  const group = held_reason === null ? input.group : undefined;
   const { id } = await ctx.trx
     .insertInto('tasks')
     .values({
@@ -340,6 +361,7 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
         given: input.text_tier,
         planned: item?.text_tier ?? null,
         place,
+        answers,
         account_id,
       }),
       minutes: input.minutes ?? (item?.effort_minutes || (minutes?.max ?? 0)),
@@ -362,11 +384,11 @@ export async function createTask(ctx: WriteContext, input: CreateInput): Promise
 
   if (group === undefined) {
     await ctx.created({ table: 'tasks', id, state: 'scheduled', product_id: input.product_id });
-    if (unmet.length > 0) {
+    if (held_reason !== null) {
       await follow(actOf(ctx.port), 'tasks', id, {
         from: ['scheduled'],
         to: 'held',
-        set: { held_reason: gateReason(unmet) },
+        set: { held_reason },
         event: 'task.held',
       });
     }

@@ -1,0 +1,19 @@
+# The nightly backup (chapter 25 section 8). infra/deploy.sh puts this file and its timer into /etc/systemd/system.
+[Unit]
+Description=The nightly backup of the platform's database
+Wants=network-online.target
+After=docker.service network-online.target
+StartLimitBurst=3
+StartLimitIntervalSec=16h
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/superseo/infra
+# Not while a deploy works. Its log goes to the journal, and its silence pages by the outside checker.
+ExecStart=/usr/bin/flock --timeout 3600 /opt/superseo/lock /usr/bin/docker compose run --rm -T backup
+# For the alert "no good backup for 26 hours" (section 9).
+ExecStartPost=/usr/local/bin/superseo-say backup
+TimeoutStartSec=4h
+# A second and a third try, for an hour in which the bucket does not answer.
+Restart=on-failure
+RestartSec=10min

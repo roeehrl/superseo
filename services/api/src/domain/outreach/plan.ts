@@ -337,6 +337,33 @@ export async function checksOfPlan(ctx: ReadContext, sequenceId: string): Promis
 }
 
 /** One thing that keeps a sequence from being released, with how the refusal is told. */
+/** Its product is archived, or the campaign it belongs to does not run. Null: it may go out. */
+export async function stoppedAbove(
+  ctx: ReadContext,
+  row: Pick<SequenceRow, 'product_id' | 'campaign_id'>,
+): Promise<Problem | null> {
+  const product = await ctx.trx
+    .selectFrom('products')
+    .select('state')
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', row.product_id)
+    .executeTakeFirst();
+  if (product?.state === 'archived') return { text: 'Its product is archived.', state: 'archived' };
+  if (row.campaign_id === null) return null;
+  const campaign = await ctx.trx
+    .selectFrom('campaigns')
+    .select(['name', 'state'])
+    .where('org_id', '=', ctx.orgId)
+    .where('id', '=', row.campaign_id)
+    .executeTakeFirst();
+  if (campaign === undefined || !['paused', 'finished', 'discarded'].includes(campaign.state)) return null;
+  return {
+    text: `Its campaign "${campaign.name}" is ${campaign.state}.`,
+    state: `in a ${campaign.state} campaign`,
+    ...(campaign.state === 'paused' ? { operation: 'campaign.resume' } : {}),
+  };
+}
+
 export interface Problem {
   readonly text: string;
   readonly check?: string;
@@ -381,7 +408,7 @@ export async function peopleProblems(ctx: ReadContext, { row, messages }: Loaded
 }
 
 /** Every fact that the sequence rests on: there, as its page says it, and read in the last 90 days. */
-function factProblems(ctx: ReadContext, { messages, qualified_by }: Loaded): Problem[] {
+export function factProblems(ctx: ReadContext, { messages, qualified_by }: Loaded): Problem[] {
   const found: Problem[] = [];
   const check = 'fact_sheet';
   const told = new Set<string>();
@@ -457,6 +484,8 @@ export async function problemsOf(ctx: ReadContext, plan: Plan, checks: Checked |
   const { mailbox, steps, messages } = loaded;
   const found: Problem[] = [];
   const say = (text: string, more: Omit<Problem, 'text'> = {}) => found.push({ text, ...more });
+  const above = await stoppedAbove(ctx, loaded.row);
+  if (above !== null) found.push(above);
   if (mailbox === null) {
     say('Choose the mailbox that it is sent from.', {
       state: 'without a mailbox',

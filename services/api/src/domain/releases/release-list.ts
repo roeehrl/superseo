@@ -9,11 +9,11 @@ import type { ReadContext } from '../../context.ts';
 import { isAfter, readCursor, toPage } from '../../page.ts';
 import type { ApprovalRow } from '../release/index.ts';
 import { recipientsOf } from '../release/payload.ts';
-import { selectApprovals, showApprovals } from './approvals.ts';
+import { isTold, selectApprovals, showApprovals } from './approvals.ts';
 import { showExamples } from './examples.ts';
 import { idsIn } from './names.ts';
 import { refsOfRows } from './standing-refs.ts';
-import { findStanding, wasHeld } from './standings.ts';
+import { findStanding } from './standings.ts';
 
 type Answer = Wire<MainData<'standing.release_list'>>;
 type Filter = InputOf<(typeof standingContracts)['operations']['standing.release_list']>;
@@ -22,7 +22,7 @@ const states = ['left', 'leaves_later', 'cancelled', 'held'] as const satisfies 
 
 /** In which of the four a row of a standing approval is. Null: a second reader is still asked about it. */
 const stateOf = (id: string): RawBuilder<State | null> => sql<State | null>`case
-  when approvals.standing_approval_id is distinct from ${id}::uuid then case when ${wasHeld} then 'held' end
+  when approvals.standing_approval_id is distinct from ${id}::uuid then case when ${isTold} then 'held' end
   when approvals.state = 'used' or approvals.sends_done > 0 or approvals.sending_since is not null then 'left'
   when approvals.state = 'approved' and approvals.refused_at is null then 'leaves_later'
   else 'cancelled' end`;

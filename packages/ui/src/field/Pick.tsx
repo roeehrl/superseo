@@ -21,6 +21,8 @@ export interface Segment<Value extends string> {
   readonly lead?: ReactNode;
   readonly disabled?: boolean;
   readonly anchor?: string;
+  /** What choosing it calls, for "show the call". */
+  readonly call?: PressProps['call'];
 }
 
 export interface SegmentsProps<Value extends string> extends Named {
@@ -65,6 +67,7 @@ export function Segments<Value extends string>({ options, value, onChange, ...na
             label={option.label}
             says
             anchor={option.anchor}
+            {...(option.call === undefined ? {} : { call: option.call })}
             disabled={off}
             onPress={() => onChange(option.value)}
             more={{ 'aria-pressed': on }}

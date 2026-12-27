@@ -19,7 +19,7 @@ import { databaseCaller } from '../../pipeline/who.ts';
 import { cookieOf, sessionCookie } from '../../server/security.ts';
 import { type Api, definePlugin } from '../../wiring/define.ts';
 import { nameOf } from './change.ts';
-import { refusalOfConnecting, returnAddressOf, storeConnection } from './connect.ts';
+import { refusalOfConnecting, storeConnection } from './connect.ts';
 import { providerName } from './record.ts';
 
 const limit = { name: 'returns from a provider', amount: 30, per_ms: 60_000 };
@@ -60,7 +60,7 @@ async function finish(
     .finish(orgId, {
       state,
       params,
-      redirect_uri: returnAddressOf(connectors, provider),
+      redirect_uri: connectors.returnAddress(provider),
       membership_id: caller.membershipId,
     })
     .catch((error: unknown) => {

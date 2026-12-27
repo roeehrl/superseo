@@ -1,13 +1,25 @@
 /** A form over the contract of its operation. Chapter 18a section 6, chapter 05 section 3. */
 
 import { fixedId } from '@superseo/testing/ids';
-import { screen as page } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, screen as page, renderHook } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createWords } from '../src/answer/words.ts';
+import { contractOf } from '../src/define/app.ts';
+import { EngineContext } from '../src/define/engine.ts';
 import { problemsOf } from '../src/form/problems.ts';
-import { broken, ok, refused } from '../src/testing/index.ts';
-import { product, renderScreen } from './sample.tsx';
+import { type FormOptions, useFormOperation } from '../src/form/use-form.ts';
+import {
+  away,
+  broken,
+  ok,
+  personOf,
+  refused,
+  released,
+  signedInJustNow,
+  waits,
+} from '../src/testing/index.ts';
+import { app, product, renderScreen } from './sample.tsx';
 
 const entry = (value: string) => ({
   id: fixedId('entry', 'one'),
@@ -129,6 +141,142 @@ describe('a record that changes under a form', () => {
     await press('Take theirs');
     expect(field.value).toBe('best by far');
     expect(text()).toContain('as saved');
+  });
+});
+
+type Options = FormOptions<Readonly<Record<string, unknown>>, unknown>;
+/** A form of any operation, over the real contract. */
+async function formOf(operation: string, initial: Options, answers: object) {
+  const drawn = await renderScreen('Onboard3Profile', {
+    params: { product },
+    person: personOf('main', 'owner', signedInJustNow),
+    answers: { 'fact.never_say_list': list(), ...answers } as never,
+  });
+  // The first test to need a contract reads its file, which takes longer than a turn.
+  await contractOf(app, operation).catch(() => null);
+  const { result, rerender } = renderHook((options: Options) => useFormOperation(operation, options), {
+    initialProps: initial,
+    wrapper: ({ children }) => <EngineContext value={drawn.engine}>{children}</EngineContext>,
+  });
+  await drawn.settle();
+  return {
+    ...drawn,
+    form: () => result.current,
+    async give(options: Options) {
+      rerender(options);
+      await drawn.settle();
+    },
+    async set(change: Readonly<Record<string, unknown>>) {
+      act(() => result.current.set(change));
+      await drawn.settle();
+    },
+    async submit() {
+      act(() => result.current.submit());
+      await drawn.settle();
+    },
+  };
+}
+
+describe('a secret in a form', () => {
+  const secret = { url: 'https://traces.example', header: 'x-key: very-secret' };
+  it('is found inside what may be left out, is not shown, and goes once it was sent', async () => {
+    const { form, set, submit } = await formOf(
+      'run.trace_destination_set',
+      { initial: { url: null } },
+      { 'run.trace_destination_set': waits() },
+    );
+    await set(secret);
+    expect(JSON.stringify(form().shown)).not.toContain('very-secret');
+    await submit();
+    expect(form().act.now.state).toBe('waits');
+    expect(JSON.stringify(form().values)).not.toContain('very-secret');
+    expect(form().values.url).toBe(secret.url);
+  });
+
+  it('is treated as one while nobody can say which field it is', async () => {
+    const read = vi.spyOn(app.contracts, 'run' as never).mockRejectedValue(new Error('No network') as never);
+    const { form, set } = await formOf('run.trace_destination_set', { initial: { url: null } }, {});
+    await set(secret);
+    read.mockRestore();
+    expect(form().shown).toEqual({});
+  });
+});
+
+describe('what the server took', () => {
+  it.each([
+    ['waits for a yes', () => waits()],
+    ['goes out by itself', () => released()],
+  ])('is no unsaved edit when it %s', async (_, answer) => {
+    const { form, set, submit } = await formOf(
+      'product.update',
+      { initial: { product_id: product, name: 'Pad' }, source: { name: 'Pad' } },
+      { 'product.update': answer() },
+    );
+    await set({ name: 'Pad 2' });
+    expect(form().isDirty).toBe(true);
+    await submit();
+    expect(form().isDirty).toBe(false);
+    expect(form().values.name).toBe('Pad 2');
+    // Typed after it: an edit again, and the record as it still is, is nobody's change.
+    await set({ name: 'Pad 3' });
+    expect(form().isDirty).toBe(true);
+    expect(form().changed).toBeNull();
+  });
+});
+
+describe('the record of a form', () => {
+  const other = fixedId('product', 'other');
+  it('takes their fields, and leaves an edit of another one unsaved', async () => {
+    const start = { name: 'Pad', weekly_minutes: 10 };
+    const { form, set, give } = await formOf(
+      'product.update',
+      { initial: { product_id: product, ...start }, source: start },
+      {},
+    );
+    await set({ weekly_minutes: 60 });
+    await give({
+      initial: { product_id: product, ...start },
+      source: { name: 'Pad two', weekly_minutes: 10 },
+    });
+    act(() => form().changed?.takeTheirs());
+    expect(form().values).toMatchObject({ name: 'Pad two', weekly_minutes: 60 });
+    expect(form().isDirty).toBe(true);
+    expect(form().changed).toBeNull();
+  });
+
+  it('is another one when its id changes, and nothing typed goes to it', async () => {
+    const { form, set, give, submit, api } = await formOf(
+      'product.update',
+      { initial: { product_id: product, name: 'Pad' }, source: { name: 'Pad' } },
+      { 'product.update': refused('state', 'It is archived.') },
+    );
+    await set({ name: 'An edit of Pad' });
+    await submit();
+    await give({ initial: { product_id: other, name: 'Other' }, source: { name: 'Other' } });
+    expect(form().values).toEqual({ product_id: other, name: 'Other' });
+    expect(form().isDirty).toBe(false);
+    expect(form().act.now.state).toBe('idle');
+    await submit();
+    expect(api.callsOf('product.update').at(-1)?.input).toEqual({ product_id: other, name: 'Other' });
+  });
+
+  it('sends a field that was emptied, and says where it cannot be', async () => {
+    const { form, set, submit, api } = await formOf(
+      'member.profile_update',
+      { initial: { name: 'Dana', locale: 'en', time_zone: 'UTC' } },
+      { 'member.profile_update': away },
+    );
+    await set({ locale: '', time_zone: '' });
+    await submit();
+    expect(api.callsOf('member.profile_update').at(-1)?.input).toEqual({
+      name: 'Dana',
+      locale: null,
+      time_zone: '',
+    });
+    await set({ name: '' });
+    await submit();
+    expect(api.callsOf('member.profile_update')).toHaveLength(1);
+    expect(form().errors.name).toBe('Fill this in');
   });
 });
 

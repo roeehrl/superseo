@@ -17,7 +17,11 @@ const mostBeside = 20;
 const mostHistory = 100;
 
 /** The account by its id, held for the change when `lock` is set. One that was removed is found too. */
-export async function findAccount(ctx: ReadContext, id: string, lock = false): Promise<AccountRow> {
+export async function findAccount(
+  ctx: Pick<ReadContext, 'trx' | 'orgId'>,
+  id: string,
+  lock = false,
+): Promise<AccountRow> {
   const query = ctx.trx
     .selectFrom('accounts')
     .selectAll()

@@ -74,6 +74,11 @@ const capsInputSchema = z.strictObject({
   per_day: z.int().min(1).nullable().optional(),
   per_week: z.int().min(1).nullable().optional(),
 });
+/** No hold is longer than the longest period of a standing approval. */
+const holdSchema = z
+  .int()
+  .min(0)
+  .max(standingLimits.max_days * 24 * 60);
 const capsSchema = z.strictObject({ per_day: z.int().nullable(), per_week: z.int().nullable() });
 
 const standingFieldsShown = {
@@ -340,7 +345,7 @@ export default mainContracts('standing', {
           }),
         ),
       }),
-      /** The next 14 days, from the tasks that are planned in them. */
+      /** The next 14 days, from the tasks that are planned in them and from what it released already. */
       next: z.strictObject({
         from: dateSchema,
         to: dateSchema,
@@ -348,9 +353,12 @@ export default mainContracts('standing', {
         days: z.array(z.strictObject({ date: dateSchema, leave: count })),
         items: z.array(
           z.strictObject({
-            task_id: idSchema,
+            /** Null: what was released already belongs to no task. */
+            task_id: idSchema.nullable(),
+            /** Its approval, where this standing approval released it already. Null: it is only planned. */
+            approval_id: idSchema.nullable(),
             title: z.string(),
-            due_date: dateSchema,
+            due_date: dateSchema.nullable(),
             leaves_on: dateSchema,
           }),
         ),
@@ -375,7 +383,7 @@ export default mainContracts('standing', {
       budget_cents: count,
       /** Left out: 28 days ahead. 90 at most. */
       ends_at: timestampSchema.optional(),
-      hold_minutes: count.optional(),
+      hold_minutes: holdSchema.optional(),
       /** Draft versions made under the scope. Left out: the newest that pass their checks. */
       examples: z.array(idSchema).max(standingLimits.examples).optional(),
       /** Why, for the person who decides. */
@@ -385,7 +393,10 @@ export default mainContracts('standing', {
       standing_approval: standingApprovalSchema,
       /** False: the same scope was proposed already and waits. */
       is_new: z.boolean(),
+      /** Proposing the same scope again takes up the drafts that were made since. It can be given at 0. */
       examples_missing: count,
+      /** How many Drafters were started now to make them, from the planned tasks inside the scope. */
+      examples_started: count,
     }),
     show: {
       result: {
@@ -426,7 +437,7 @@ export default mainContracts('standing', {
       caps: capsInputSchema.optional(),
       budget_cents: count.optional(),
       ends_at: timestampSchema.optional(),
-      hold_minutes: count.optional(),
+      hold_minutes: holdSchema.optional(),
       reason: typedReasonSchema.optional(),
     }),
     output: standingApprovalSchema,

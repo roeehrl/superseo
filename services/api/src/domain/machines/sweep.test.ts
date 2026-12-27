@@ -4,6 +4,7 @@ import { type TimerKey, timers } from '@superseo/api-contract/manifest/timers';
 import type { QueuedJob } from '@superseo/api-contract/ports';
 import { SAMPLE_NOW } from '@superseo/api-contract/primitives';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { heldOverPace, launchNotMade } from '../tasks_drafts/hold-reasons.ts';
 import { finders, type StoredTime } from './finders.ts';
 import { platformFinders } from './platform-finders.ts';
 import { createSweep, type Sweep, type SweepParts, whenOf } from './sweep.ts';
@@ -115,6 +116,12 @@ const standing = {
   given_at: ago(2 * day),
   given_by: idOf('membership'),
   starts_at: ago(2 * day),
+};
+const connected = {
+  state: 'healthy',
+  consent_expires_at: null,
+  connected_at: start,
+  next_check_at: at(9 * day),
 };
 const nextDecision = (
   table: string,
@@ -543,7 +550,11 @@ const cases: readonly Case[] = [
   {
     timer: 'placement_live_check',
     table: 'placements',
-    make: record('placements', { posted_at: ago(2 * hour), next_check_at: due }),
+    make: record('placements', {
+      posted_at: ago(9 * day),
+      created_at: ago(2 * hour),
+      next_check_at: due,
+    }),
     expected: (id) => ({
       jobs: [['placement.check_live', { placement_id: id }]],
       row: { next_check_at: new Date(due.getTime() + 22 * hour) },
@@ -946,15 +957,43 @@ const cases: readonly Case[] = [
     name: 'the monitor of a signed-in account',
     table: 'listening_queries',
     async make(one) {
-      await one.insert('venues', { id: venue, network: 'reddit' });
+      await one.insert('venues', { id: venue, network: 'reddit', listen_route: 'browser' });
       await one.insert('accounts', { id: account, venue_id: venue });
-      return one.insert('listening_queries', { network: 'reddit', next_poll_at: due });
+      return one.insert('listening_queries', { venue_id: venue, network: 'reddit', next_poll_at: due });
     },
     expected: (id) => ({
       jobs: [
         ['listen.keyword_monitor', { listening_query_id: id, account_id: account }, `account:${account}`],
       ],
     }),
+  },
+  {
+    timer: 'listening_next_poll',
+    name: 'the monitor and the alert service that is connected beside it',
+    table: 'listening_queries',
+    async make(one) {
+      await one.insert('venues', { id: venue, network: 'reddit', listen_route: 'browser' });
+      await one.insert('accounts', { id: account, venue_id: venue });
+      await one.insert('connections', { ...connected, provider: 'reddit_alert_service' });
+      return one.insert('listening_queries', { venue_id: venue, network: 'reddit', next_poll_at: due });
+    },
+    expected: (id) => ({
+      jobs: [
+        ['listen.keyword_monitor', { listening_query_id: id, account_id: account }, `account:${account}`],
+        ['listen.search', { listening_query_id: id }],
+      ],
+    }),
+  },
+  {
+    timer: 'listening_next_poll',
+    name: 'a community of Reddit that the organization reads by its API',
+    table: 'listening_queries',
+    async make(one) {
+      await one.insert('venues', { id: venue, network: 'reddit', listen_route: 'browser' });
+      await one.insert('org_venue_overrides', { venue_id: venue, listen_route: 'api' });
+      return one.insert('listening_queries', { venue_id: venue, network: 'reddit', next_poll_at: due });
+    },
+    expected: (id) => ({ jobs: [['listen.search', { listening_query_id: id }]] }),
   },
   {
     timer: 'export_next_run',
@@ -1242,6 +1281,72 @@ describe('the sweep', () => {
     expect(await decisions()).toBe(0);
     await world.query('update org_settings set agents_paused = false, agents_paused_at = null');
     expect(await decisions()).toBe(1);
+  });
+
+  it('does not decide for a person about a product that was archived', async () => {
+    const id = await world.insert('plan_items', { answer_by: due });
+    const decisions = async () => (await sweepAt(due)).filter((found) => found.record.id === id).length;
+    const { state } = await world.row('products', idOf('product'));
+    await world.query("update products set state = 'archived' where id = $1", [idOf('product')]);
+    expect(await decisions()).toBe(0);
+    await world.query('update products set state = $2 where id = $1', [idOf('product'), state]);
+    expect(await decisions()).toBe(1);
+  });
+
+  it('removes a mailbox with the connection whose consent nobody finished', async () => {
+    const connection_id = await world.insert('connections', { consent_expires_at: due });
+    const id = await world.insert('mailboxes', { connection_id });
+    await sweepAt(due);
+    expect((await world.row('mailboxes', id)).state).toBe('removed');
+    expect((await world.events(id)).map(({ name }) => name)).toEqual(['mailbox.removed']);
+  });
+
+  it('gives a conversation back when nobody answered the request about its answer', async () => {
+    const record_id = await world.insert('mail_threads', { state: 'answer_waiting' });
+    await world.insert('approvals', { record_kind: 'mail_thread', record_id, expires_at: due });
+    await sweepAt(due);
+    expect((await world.row('mail_threads', record_id)).state).toBe('needs_answer');
+  });
+
+  it.each([
+    ['nobody posted it', { ...by_hand, needs_person_at: ago(2 * day) }],
+    ['its request ran out', { state: 'needs_person', queue_group: 'approve', needs_person_at: start }],
+  ])('holds what follows a launch when %s', async (_why, values) => {
+    const launch = await world.insert('tasks', {
+      ...values,
+      engine: 'communities',
+      kind: 'communities.launch_post',
+    });
+    if (values.queue_group === 'approve') {
+      await world.insert('approvals', { task_id: launch, expires_at: due });
+    }
+    const id = await world.insert('tasks', { state: 'scheduled', after_task_id: launch });
+    await sweepAt(due);
+    expect((await world.row('tasks', launch)).state).toBe('not_posted');
+    expect(await world.row('tasks', id)).toMatchObject({ state: 'held', held_reason: launchNotMade });
+  });
+
+  it('lets go what was held over the pace of a place on the day that has room again', async () => {
+    await world.insert('venues', { id: venue, network: 'reddit', community: 'r/selfhosted' });
+    await world.insert('accounts', { id: account, venue_id: venue });
+    const post = { venue_id: venue, account_id: account, is_promotional: true };
+    await world.insert('placements', { ...post, posted_at: start, created_at: start });
+    const id = await world.insert('tasks', {
+      engine: 'communities',
+      kind: 'communities.community_post',
+      state: 'held',
+      held_reason: heldOverPace,
+      venue_id: venue,
+      account_id: account,
+    });
+    const turn = { kind: 'supervisor', agent_type: 'supervisor', product_id: idOf('product') };
+    const agent = await world.insert('agents', { ...turn, next_turn_at: at(day) });
+    await sweepAt(at(day));
+    expect((await world.row('tasks', id)).state).toBe('held');
+    // One post in 14 days is the pace of a community whose entry names none (23 section 8).
+    await world.query('update agents set next_turn_at = $2 where id = $1', [agent, at(14 * day)]);
+    await sweepAt(at(14 * day));
+    expect(await world.row('tasks', id)).toMatchObject({ state: 'scheduled', held_reason: null });
   });
 
   it('never queues a default for a decision that is told to wait', async () => {

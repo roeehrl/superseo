@@ -156,7 +156,7 @@ export const rulebook = mainPart(contracts, {
         });
         // The checks of a text read the override, so what waits for this place is read again.
         if (text_tier !== undefined || asked.pacing !== undefined) {
-          const record = { kind: 'venue', id: entry.id };
+          const record = { kind: 'org_venue_override', id: entry.id };
           ({ drafts } = await ctx.guardrails.sheetChanged(ctx.port, { record, product_id: null }));
         }
         await ctx.enqueue(runwayJob(ctx.orgId));

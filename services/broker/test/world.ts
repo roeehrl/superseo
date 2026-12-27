@@ -10,6 +10,7 @@ import {
   type ApiAsks,
   type ArgsTo,
   apiAsks,
+  type BrokerAsks,
   brokerAsks,
   newIdentityKey,
   newSealingKey,
@@ -139,6 +140,8 @@ export async function createSessionWorld(
   const place: Place = createCloudPlace({ ...keys, pass_keys: [], profiles: volume, release: '1.2.3', log });
   const cookies: boolean[] = [];
   let isOver = false;
+  /** What the platform had heard when the room was free again. */
+  let toldBeforeRoom: string[] | null = null;
   const open = brokerAsks.session_open.args.parse({
     session_id: ids.session,
     org_id: ids.org,
@@ -167,6 +170,9 @@ export async function createSessionWorld(
     slot: 0,
     reads: given.reads ?? new Map(),
     onCookies: (changed) => void cookies.push(changed),
+    onRoom: () => {
+      toldBeforeRoom = platform.told.map(({ name }) => name);
+    },
     onOver: () => {
       isOver = true;
     },
@@ -178,8 +184,9 @@ export async function createSessionWorld(
     search_fields: ['Search'],
     reads_per_hour_most: null as number | null,
   };
-  type Read = Parameters<typeof session.read>[0];
-  type Act = Parameters<typeof session.act>[0];
+  // As a message brings them: what is left out has its default.
+  type Read = ArgsTo<BrokerAsks, 'read'>;
+  type Act = ArgsTo<BrokerAsks, 'act'>;
   return {
     session,
     clock,
@@ -194,19 +201,26 @@ export async function createSessionWorld(
     get isOver() {
       return isOver;
     },
+    get toldBeforeRoom() {
+      return toldBeforeRoom;
+    },
     isUp: () => until(() => platform.of('session_running').length > 0, 'session_running'),
     read: (step: Read['step'], more: Partial<Read['rules']> = {}) =>
-      session.read({ session_id: open.session_id, step, rules: { ...rules, ...more } }),
+      session.read(
+        brokerAsks.read.args.parse({ session_id: open.session_id, step, rules: { ...rules, ...more } }),
+      ),
     act: (act: Partial<Act> & Pick<Act, 'address'>) =>
-      session.act({
-        session_id: open.session_id,
-        once: crypto.randomUUID(),
-        fields: [],
-        files: [],
-        control: null,
-        ...act,
-        rules: { hosts: rules.hosts, platform_hosts: rules.platform_hosts, may_write: true, ...act.rules },
-      }),
+      session.act(
+        brokerAsks.act.args.parse({
+          session_id: open.session_id,
+          once: crypto.randomUUID(),
+          fields: [],
+          files: [],
+          control: null,
+          ...act,
+          rules: { hosts: rules.hosts, platform_hosts: rules.platform_hosts, may_write: true, ...act.rules },
+        }),
+      ),
     async end(): Promise<void> {
       await session.close();
       await session.destroy();

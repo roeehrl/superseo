@@ -6,10 +6,19 @@
  * https://api.stackexchange.com/docs : authentication, wrapper, throttle, error-handling, paging
  */
 import { z } from 'zod';
-import { type ConnectorContext, type Credential, defineConnector, read } from '../../core/adapter.ts';
+import {
+  type AppQuota,
+  type ConnectorContext,
+  type Credential,
+  defineConnector,
+  oneKey,
+  type PlatformApp,
+  read,
+} from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
-import type { FailedAnswer, ReadError } from '../../core/http.ts';
+import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import { readPages } from '../../core/pages.ts';
+import { nextUtcMidnight } from '../../core/use.ts';
 import {
   type Conversation,
   decodeEntities,
@@ -441,9 +450,37 @@ const later = (since: string | undefined, posted: string) =>
 const infoSchema = z.object({ total_questions: z.number() });
 const info = { site: 'stackoverflow' };
 
+const authorize = (context: ConnectorContext, { headers }: OutgoingRequest) =>
+  headers.set('authorization', bearer(keyOf(context.app)).authorization);
+
+const calls: AppQuota = {
+  name: 'Stack Exchange',
+  unit: 'calls today',
+  of: 'app',
+  limit: 10_000,
+  ends: nextUtcMidnight,
+};
+const stackExchangeApp: PlatformApp = {
+  key: provider,
+  hosts: ['api.stackexchange.com'],
+  credential: { text: oneKey, parts: [{ name: 'api_key', required: true }] },
+  authorize,
+  readError: failureOf,
+  async check(context) {
+    const { quota_max, quota_remaining } = await openSession(context).ask('/info', '', info, infoSchema);
+    if (quota_max <= 0) return { quotas: [] };
+    const { name, unit } = calls;
+    const used = Math.max(0, quota_max - quota_remaining);
+    // The answer does not say when the day of the quota ends.
+    return { quotas: [{ name, unit, used, limit: quota_max, resets_at: null }] };
+  },
+};
+
 export default defineConnector({
   provider,
   app: provider,
+  platform_app: stackExchangeApp,
+  app_quotas: [calls],
   hosts: ['api.stackexchange.com'],
   capabilities,
   // 10,000 calls a day with a key, for the address that calls, and never 30 in a second.
@@ -483,9 +520,7 @@ export default defineConnector({
       };
     },
   },
-  authorize(context, { headers }) {
-    headers.set('authorization', bearer(keyOf(context.app)).authorization);
-  },
+  authorize,
   readError: failureOf,
   async check(context) {
     const { quota_max, quota_remaining } = await openSession(context).ask('/info', '', info, infoSchema);

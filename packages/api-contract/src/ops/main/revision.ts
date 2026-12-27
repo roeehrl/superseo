@@ -81,7 +81,7 @@ export type Revision = z.infer<typeof revisionSchema>;
  * What was looked at before a person decides, read again each time the revision is read:
  *
  *   rulebook     the places it names take what it would do there
- *   one_change   nothing else changes the same page or listing in the same 28 days
+ *   one_change   nothing else changes the same page, listing or setting in the same 28 days
  *   budget       the budgets of the campaign, the product and the organization still have money
  *   fact_sheet   the facts it needs are confirmed
  */

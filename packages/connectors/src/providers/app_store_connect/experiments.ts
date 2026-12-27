@@ -15,6 +15,7 @@ import {
   flag,
   locale,
   maybeMoment,
+  ofApp,
   pick,
   platform,
   recordId,
@@ -260,7 +261,7 @@ const turn = (started: boolean) => {
     (await api.get(`/v2/${type}/${id}`, {}, experimentSchema)).data;
   return write({
     capability: 'experiments.write',
-    args: z.strictObject({ experiment_id: recordId }),
+    args: z.strictObject({ ...ofApp(), experiment_id: recordId }),
     answer: startedAnswer,
     repeat: 'find',
     async find(context, { experiment_id: id }) {

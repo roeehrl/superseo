@@ -379,13 +379,19 @@ export function createConnecting(options: HostOptions, engine: Engine) {
 
     complete,
 
-    /** Ends the access at the provider, as well as it can. A failure does not stop the disconnect. */
+    /**
+     * Ends the access at the provider, as well as it can. A failure does not stop the disconnect. True only when
+     * the provider has ended it: false says that a person has to end it there.
+     */
     async revoke(orgId: string, connectionId: string): Promise<boolean> {
       try {
         const loaded = await load(orgId, connectionId, 'read', null);
-        if (loaded.connector.revoke === undefined) return false;
-        await withCredential(orgId, loaded, {}, async ({ context }) => loaded.connector.revoke?.(context));
-        return true;
+        const { connector } = loaded;
+        if (connector.revoke === undefined) return false;
+        const answer = await withCredential(orgId, loaded, {}, async ({ context }) =>
+          connector.revoke?.(context),
+        );
+        return answer !== false && connector.revoke_ends !== 'less';
       } catch (error) {
         if (error instanceof ConnectorError) return false;
         throw error;

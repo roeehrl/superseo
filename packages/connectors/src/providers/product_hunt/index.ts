@@ -10,9 +10,17 @@
  * https://api.producthunt.com/v2/docs and https://api.producthunt.com/v2/docs/rate_limits/headers
  */
 import { z } from 'zod';
-import { type ConnectorContext, type Credential, defineConnector, read } from '../../core/adapter.ts';
+import {
+  type AppQuota,
+  type ConnectorContext,
+  type Credential,
+  defineConnector,
+  oneKey,
+  type PlatformApp,
+  read,
+} from '../../core/adapter.ts';
 import { ConnectorError } from '../../core/errors.ts';
-import type { FailedAnswer, ReadError } from '../../core/http.ts';
+import type { FailedAnswer, OutgoingRequest, ReadError } from '../../core/http.ts';
 import {
   type Conversation,
   gone,
@@ -131,6 +139,11 @@ function readError({ status, headers, body }: FailedAnswer): ReadError | null {
   return { ...read, kind: 'rate_limited', ...resetOf(headers) };
 }
 
+const pointsOf = (headers: Headers) => ({
+  limit: Number(headers.get('x-rate-limit-limit') ?? Number.NaN),
+  left: Number(headers.get('x-rate-limit-remaining') ?? Number.NaN),
+});
+
 /** A question of GraphQL answers 200 also when it failed, and says so in `errors`. */
 async function ask<Data extends z.ZodType>(
   context: ConnectorContext,
@@ -138,7 +151,7 @@ async function ask<Data extends z.ZodType>(
   variables: Record<string, unknown>,
   data: Data,
   token?: string,
-): Promise<{ data: z.infer<Data>; quota_used: number | null; may_go_on: boolean }> {
+): Promise<{ data: z.infer<Data>; quota_used: number | null; may_go_on: boolean; headers: Headers }> {
   const { body, headers, status } = await context.http.send({
     method: 'POST',
     url: api,
@@ -165,11 +178,10 @@ async function ask<Data extends z.ZodType>(
       { provider, status },
     );
   }
-  const limit = Number(headers.get('x-rate-limit-limit') ?? Number.NaN);
-  const left = Number(headers.get('x-rate-limit-remaining') ?? Number.NaN);
+  const { limit, left } = pointsOf(headers);
   const used = limit > 0 && Number.isFinite(left) ? Math.min(1, Math.max(0, 1 - left / limit)) : null;
   // The points that are left have to pay for the same question once more.
-  return { data: parsed.data, quota_used: used, may_go_on: !(left < costOf(query)) };
+  return { data: parsed.data, quota_used: used, may_go_on: !(left < costOf(query)), headers };
 }
 
 /**
@@ -379,14 +391,52 @@ const account = read({
   },
 });
 
+const limits = [{ name: 'questions', scope: 'app', amount: 8, per_ms: quota.per_ms, burst: 4 }] as const;
+const authorize = (context: ConnectorContext, { headers }: OutgoingRequest) =>
+  headers.set('authorization', `Bearer ${tokenOf(context.app)}`);
+
+/** The smallest question there is. */
+const askLeast = (context: ConnectorContext) =>
+  ask(context, queries.topics, {}, z.object({ topics: z.object({ edges: z.array(z.unknown()) }) }));
+
+const questionSchema = z.object({ query: z.string() });
+/** The points are Product Hunt's own count for the token, and the host adds up which organization asked for them. */
+const points: AppQuota = {
+  name: 'Product Hunt',
+  unit: 'points in 15 minutes',
+  of: 'app',
+  limit: quota.points,
+  ends: (now) => new Date((Math.floor(now.getTime() / quota.per_ms) + 1) * quota.per_ms),
+  weigh: ({ json }) => costOf(questionSchema.parse(json).query),
+};
+
+const productHuntApp: PlatformApp = {
+  key: provider,
+  hosts: ['api.producthunt.com'],
+  limits,
+  credential: { text: oneKey, parts: [{ name: 'developer_token', required: true }] },
+  authorize,
+  readError,
+  async check(context) {
+    const { headers } = await askLeast(context);
+    const { limit, left } = pointsOf(headers);
+    if (!(limit > 0) || Number.isNaN(left)) return { quotas: [] };
+    const { name, unit } = points;
+    const used = Math.min(limit, Math.max(0, limit - left));
+    return { quotas: [{ name, unit, used, limit, resets_at: resetOf(headers).retry_at ?? null }] };
+  },
+};
+
 export default defineConnector({
   provider,
   app: provider,
+  platform_app: productHuntApp,
+  app_quotas: [points],
   hosts: ['api.producthunt.com'],
   capabilities: ['posts.search', 'posts.read'],
   // 6,250 points in 15 minutes for the one token. Not even 12 of the dearest question use them up, and 12 is
   // the most that a burst of 4 and the 8 that follow can be in that time.
-  limits: [{ name: 'questions', scope: 'app', amount: 8, per_ms: quota.per_ms, burst: 4 }],
+  limits,
   credential_place: 'provider_apps',
   connect: {
     kind: 'key',
@@ -419,17 +469,10 @@ export default defineConnector({
       };
     },
   },
-  authorize(context, { headers }) {
-    headers.set('authorization', `Bearer ${tokenOf(context.app)}`);
-  },
+  authorize,
   readError,
   async check(context) {
-    const { quota_used } = await ask(
-      context,
-      queries.topics,
-      {},
-      z.object({ topics: z.object({ edges: z.array(z.unknown()) }) }),
-    );
+    const { quota_used } = await askLeast(context);
     return {
       capabilities: { 'posts.search': { state: 'works' }, 'posts.read': { state: 'works' } },
       quota_used,
