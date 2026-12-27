@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Product overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.sx{
+  --paper:#F1F4F0; --chart:#F8FAF7; --card:#FFFFFF; --wash:#E8EDE7; --wash-2:#DCE3DB;
+  --line:#D3DAD2; --line-2:#B4BEB5;
+  --ink:#0C1A1D; --ink-2:#38494B; --ink-3:#586869;
+  --brand:#A51F78; --brand-ink:#7A1458; --brand-wash:#F5E1EE; --on-brand:#FFFFFF;
+  --sea:#1F47C7; --sea-ink:#18379B; --sea-wash:#E2E8FB;
+  --ok:#14734A; --ok-wash:#DBF0E5;
+  --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
+  --danger:#B0221A; --danger-wash:#FAE3E0;
+  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --r1:3px; --r2:6px; --r3:10px;
+  --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-family:var(--ft); font-size:14px; line-height:20px; color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.sx.theme-night{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --brand-ink:#F6A6D8; --brand-wash:#3A1630; --on-brand:#22061A;
+  --sea:#86A6FF; --sea-ink:#AFC4FF; --sea-wash:#16234A;
+  --ok:#55CF92; --ok-wash:#0F2E20;
+  --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
+  --danger:#FF8073; --danger-wash:#3B1512;
+  --buff:#2B2713; --shallow:#132833;
+}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
+.sx ul,.sx ol{list-style:none}
+.sx a{color:inherit;text-decoration:none}
+.sx button,.sx input,.sx select,.sx textarea{font:inherit;color:inherit}
+.sx table{font:inherit}
+.sx .display{font-family:var(--fd);font-weight:600;letter-spacing:-0.015em}
+.sx h1{font-family:var(--fd);font-weight:600;font-size:30px;line-height:36px;letter-spacing:-0.02em}
+.sx h2{font-family:var(--fd);font-weight:600;font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.sx h3{font-size:14px;line-height:20px;font-weight:600}
+.sx h4{font-size:13px;line-height:18px;font-weight:600}
+.sx .eyebrow{font-family:var(--fm);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.sx .small{font-size:12px;line-height:17px}
+.sx .xs{font-size:11px;line-height:16px}
+.sx .lg{font-size:16px;line-height:24px}
+.sx .dim{color:var(--ink-2)}
+.sx .faint{color:var(--ink-3)}
+.sx .strong{font-weight:600}
+.sx .ital{font-style:italic}
+.sx .right{text-align:right}
+.sx .center{text-align:center}
+.sx .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sx .pretty{text-wrap:pretty}
+.sx .c-brand{color:var(--brand-ink)} .sx .c-sea{color:var(--sea-ink)} .sx .c-ok{color:var(--ok)}
+.sx .c-wait{color:var(--wait)} .sx .c-danger{color:var(--danger)}
+.sx .link{color:var(--sea-ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.sx .row{display:flex;align-items:center;gap:8px}
+.sx .row.top{align-items:flex-start} .sx .row.base{align-items:baseline} .sx .row.stretch{align-items:stretch}
+.sx .col{display:flex;flex-direction:column;gap:8px}
+.sx .wrap{flex-wrap:wrap}
+.sx .spread{justify-content:space-between}
+.sx .end{justify-content:flex-end}
+.sx .grow{flex:1 1 0;min-width:0}
+.sx .noshrink{flex-shrink:0}
+.sx .g0{gap:0}.sx .g2{gap:2px}.sx .g4{gap:4px}.sx .g6{gap:6px}.sx .g8{gap:8px}.sx .g12{gap:12px}.sx .g16{gap:16px}.sx .g20{gap:20px}.sx .g24{gap:24px}.sx .g32{gap:32px}
+.sx .mt4{margin-top:4px}.sx .mt8{margin-top:8px}.sx .mt12{margin-top:12px}.sx .mt16{margin-top:16px}.sx .mt24{margin-top:24px}.sx .mt32{margin-top:32px}
+.sx .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.sx .cols.c160{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.sx .cols.c200{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sx .cols.c240{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sx .cols.c340{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.sx .cols.c420{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.sx .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sx .split>.primary{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside.wide{flex-basis:400px}
+.sx .split>.aside.narrow{flex-basis:264px}
+.sx .stack{display:flex;flex-direction:column;gap:16px}
+.sx .hr{height:1px;background:var(--line);border:0;margin:0}
+.sx .scrollx{overflow-x:auto}
+.sx .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx .ic.s12{width:12px;height:12px}.sx .ic.s14{width:14px;height:14px}.sx .ic.s20{width:20px;height:20px}.sx .ic.s24{width:24px;height:24px}.sx .ic.s32{width:32px;height:32px;stroke-width:1.3}
+.sx.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh}
+.sx .side{flex:1 0 244px;background:var(--chart);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;padding:0 0 12px}
+.sx .brandbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sx .logo{width:26px;height:26px;flex:none}
+.sx .wordmark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-0.02em}
+.sx .wordmark b{font-weight:700;color:var(--brand)}
+.sx .orgsw{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.sx .orgsw .orgmark{width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:12px}
+.sx .navgroup{display:flex;flex-direction:column;gap:1px;padding:8px 8px 0}
+.sx .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px;font-family:var(--fm);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sx .nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r2);color:var(--ink-2);font-size:13.5px;position:relative}
+.sx .nav .ic{color:var(--ink-3)}
+.sx .nav.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sx .nav.on .ic{color:var(--ink)}
+.sx .nav.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+.sx .nav .count{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .nav .count.hot{color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 6px;line-height:16px;font-weight:500}
+.sx .pdot{width:8px;height:8px;border-radius:2px;flex:none;margin:0 4px}
+.sx .pdot.mrfix{background:#C7641A}.sx .pdot.pad{background:#1F47C7}.sx .pdot.hopsesh{background:#14734A}
+.sx .sidefoot{margin-top:auto;padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.sx .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.sx .topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .crumbs{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);min-width:0}
+.sx .crumbs b{color:var(--ink);font-weight:500}
+.sx .crumbs .sep{color:var(--line-2)}
+.sx .omni{display:flex;align-items:center;gap:8px;height:32px;min-width:0;flex:0 1 320px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink-3);font-size:13px}
+.sx .kbd{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;color:var(--ink-2);background:var(--card)}
+.sx .ruler{height:9px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 8px) 24px 100%/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 80px) 24px 100%/100% 7px no-repeat,
+  var(--chart)}
+.sx .content{padding:24px 24px 48px;display:flex;flex-direction:column;gap:20px;flex:1}
+.sx .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.sx .pagehead .sub{color:var(--ink-2);margin-top:6px;max-width:72ch}
+.sx .pagehead .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
+.sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
+.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .tabs.flat{padding:0;background:transparent}
+.sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.sx .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.sx .tab .count{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);min-width:0}
+.sx .card.flat{background:transparent}
+.sx .card.chart{background:var(--chart)}
+.sx .card-h{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.sx .card-h h3{flex:1 1 auto;min-width:0}
+.sx .card-b{padding:16px}
+.sx .card-b.tight{padding:12px 16px}
+.sx .card-b.flush{padding:0}
+.sx .card-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.sx .panel{background:var(--wash);border-radius:var(--r2);padding:12px 14px}
+.sx .well{background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.sx .contours{background-color:var(--card);background-image:linear-gradient(100deg,var(--card) 42%,transparent 92%),repeating-radial-gradient(circle at 96% -40%,transparent 0 31px,var(--line) 31px 32px)}
+.sx .sechead{display:flex;align-items:baseline;gap:10px}
+.sx .sechead .idx{font-family:var(--fm);font-size:11px;color:var(--brand-ink);letter-spacing:.06em}
+.sx .sechead .rule{flex:1;height:1px;background:var(--line);align-self:center}
+.sx .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r2);border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.sx .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sx .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.sx .btn.danger{color:var(--danger);border-color:var(--danger)}
+.sx .btn.sea{background:var(--sea);border-color:var(--sea);color:#fff}
+.sx.theme-night .btn.sea{color:#08122E}
+.sx .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.sx .btn.lg{height:40px;padding:0 16px;font-size:14px}
+.sx .btn.icon{width:32px;padding:0}.sx .btn.icon.sm{width:26px}
+.sx .btn.block{width:100%}
+.sx .field{display:flex;flex-direction:column;gap:6px}
+.sx .field>label,.sx .label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.sx .field .hint{font-size:12px;color:var(--ink-3)}
+.sx .input,.sx .select,.sx .textarea{width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--card);font-size:13px}
+.sx .textarea{min-height:88px;line-height:20px}
+.sx .input.mono{font-family:var(--fm);font-size:12.5px}
+.sx .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;background:var(--card)}
+.sx .seg>*{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);border:0;background:transparent;border-right:1px solid var(--line)}
+.sx .seg>*:last-child{border-right:0}
+.sx .seg>.on{background:var(--ink);color:var(--paper);font-weight:500}
+.sx .switch{width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;flex:none;border:0;padding:0}
+.sx .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sx .switch.on{background:var(--ok)}
+.sx .switch.on::after{left:16px}
+.sx .check{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;background:var(--card);padding:0}
+.sx .check.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .radio{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:50%;flex:none;background:var(--card);padding:0}
+.sx .radio.on{border:5px solid var(--brand)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;background:var(--wash);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sx .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.sx .chip.plain::before{display:none}
+.sx .chip.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .chip.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .chip.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .chip.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .chip.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .chip.line{background:transparent;border:1px solid var(--line-2)}
+.sx .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.sx .tag.buff{background:var(--buff);border-color:transparent;color:var(--ink)}
+.sx .tag.shallow{background:var(--shallow);border-color:transparent;color:var(--ink)}
+.sx .tag.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .route{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px 0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;color:var(--ink);white-space:nowrap;background:var(--card)}
+.sx .route::before{content:"";width:16px;height:0;border-top:2px solid var(--ink)}
+.sx .route.browser::before{border-top-style:dashed}
+.sx .route.hand::before{border-top-style:dotted;border-top-color:var(--brand)}
+.sx .route.pr::before{border-top-style:double;border-top-width:4px}
+.sx .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.sx .dot.ok{background:var(--ok)}.sx .dot.wait{background:var(--wait-fill)}.sx .dot.danger{background:var(--danger)}.sx .dot.sea{background:var(--sea)}.sx .dot.brand{background:var(--brand)}
+.sx .dot.ring{background:transparent;border:2px solid var(--ink-3)}
+.sx .badge{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--wash-2);color:var(--ink-2)}
+.sx .src{display:flex;align-items:flex-start;gap:6px;font-family:var(--fm);font-size:10.5px;line-height:16px;color:var(--ink-3);min-width:0}
+.sx .src::before{content:"";width:5px;height:5px;flex:none;margin-top:5px;border:1px solid var(--ink-3);transform:rotate(45deg)}
+.sx .delta{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.sx .delta.up{color:var(--ok)}.sx .delta.down{color:var(--danger)}.sx .delta.flat{color:var(--ink-3)}
+.sx .av{width:24px;height:24px;border-radius:50%;background:var(--wash-2);color:var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.sx .av.lg{width:36px;height:36px;font-size:13px}
+.sx .ag{width:24px;height:24px;border-radius:6px;background:var(--sea-wash);color:var(--sea-ink);display:grid;place-items:center;flex:none;font-family:var(--fm);font-size:10.5px;font-weight:600}
+.sx .ag.lg{width:36px;height:36px;font-size:13px;border-radius:9px}
+.sx .ag.live{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--sea)}
+.sx .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.sx .t th{font-family:var(--fm);font-size:10.5px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--chart)}
+.sx .t td,.sx .t tbody th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.sx .t tbody th{font-family:var(--ft);font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:transparent;white-space:normal}
+.sx .t tbody tr:last-child td,.sx .t tbody tr:last-child th{border-bottom:0}
+.sx .t tfoot td{padding:10px 12px;border-top:1px solid var(--line-2);font-weight:600}
+.sx .t .num{font-family:var(--fm);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sx .t.dense td,.sx .t.dense tbody th{padding:7px 12px}
+.sx .t tr.sel td,.sx .t tr.sel th{background:var(--brand-wash)}
+.sx .cell{display:flex;align-items:center;gap:8px;min-width:0}
+.sx .cell2{display:flex;flex-direction:column;min-width:0}
+.sx .kpi{display:flex;flex-direction:column;gap:6px;padding:14px 16px;min-width:0}
+.sx .kpi .v{font-family:var(--fd);font-weight:600;font-size:32px;line-height:36px;letter-spacing:-0.02em}
+.sx .kpi .v small{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+.sx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r2)}
+.sx .kpis>.kpi{border-right:1px solid var(--line)}
+.sx .kpis>.kpi:last-child{border-right:0}
+.sx .snd{display:flex;align-items:center;gap:10px;min-width:0}
+.sx .snd-track{position:relative;flex:1 1 80px;min-width:60px;height:14px;background:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 50%/100% 6px no-repeat}
+.sx .snd-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.sx .snd-range{position:absolute;top:4px;height:6px;background:var(--brand-wash);border-left:1.5px solid var(--brand);border-right:1.5px solid var(--brand)}
+.sx .snd-dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--card)}
+.sx .snd.sea .snd-range{background:var(--sea-wash);border-color:var(--sea)} .sx .snd.sea .snd-dot{background:var(--sea)}
+.sx .snd.mute .snd-range{background:var(--wash-2);border-color:var(--ink-3)} .sx .snd.mute .snd-dot{background:var(--ink-3)}
+.sx .snd-v{font-family:var(--fm);font-size:12.5px;white-space:nowrap;min-width:74px;text-align:right}
+.sx .snd-v small{color:var(--ink-3);font-size:11px}
+.sx .hbar{display:grid;grid-template-columns:minmax(90px,180px) 1fr auto;align-items:center;gap:10px;padding:5px 0}
+.sx .hbar .track{height:8px;background:var(--wash);border-radius:2px;overflow:hidden}
+.sx .hbar .fill{height:100%;background:var(--ink)}
+.sx .hbar .fill.brand{background:var(--brand)}.sx .hbar .fill.sea{background:var(--sea)}.sx .hbar .fill.ok{background:var(--ok)}.sx .hbar .fill.mute{background:var(--line-2)}
+.sx .prog{height:6px;border-radius:3px;background:var(--wash-2);overflow:hidden}
+.sx .prog>i{display:block;height:100%;background:var(--ink)}
+.sx .prog.ok>i{background:var(--ok)}.sx .prog.brand>i{background:var(--brand)}.sx .prog.sea>i{background:var(--sea)}.sx .prog.wait>i{background:var(--wait-fill)}
+.sx .plot{display:block;width:100%;height:auto;overflow:visible}
+.sx .plot .grid{stroke:var(--line);stroke-width:1;fill:none}
+.sx .plot .axis{stroke:var(--line-2);stroke-width:1;fill:none}
+.sx .plot .ln{stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sx .plot .ln.brand{stroke:var(--brand)}.sx .plot .ln.sea{stroke:var(--sea)}.sx .plot .ln.ok{stroke:var(--ok)}.sx .plot .ln.mute{stroke:var(--line-2)}
+.sx .plot .ln.dash{stroke-dasharray:4 4}
+.sx .plot .area{fill:var(--shallow);stroke:none}
+.sx .plot .area.brand{fill:var(--brand-wash)}.sx .plot .area.buff{fill:var(--buff)}
+.sx .plot .pt{fill:var(--card);stroke:var(--ink);stroke-width:1.75}
+.sx .plot .pt.brand{stroke:var(--brand)}.sx .plot .pt.fill{fill:var(--brand)}
+.sx .plot .bar{fill:var(--ink)}.sx .plot .bar.mute{fill:var(--line-2)}.sx .plot .bar.brand{fill:var(--brand)}.sx .plot .bar.sea{fill:var(--sea)}
+.sx .plot text{font-family:var(--fm);font-size:10px;fill:var(--ink-3)}
+.sx .spark{width:72px;height:22px;flex:none;overflow:visible}
+.sx .spark path{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sx .spark circle{fill:var(--brand)}
+.sx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.sx .legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.sx .legend i.brand{border-color:var(--brand)}.sx .legend i.sea{border-color:var(--sea)}.sx .legend i.dash{border-top-style:dashed}.sx .legend i.mute{border-color:var(--line-2)}
+.sx .list{display:flex;flex-direction:column}
+.sx .li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.sx .li:last-child{border-bottom:0}
+.sx .li.top{align-items:flex-start}
+.sx .li.sel{background:var(--brand-wash)}
+.sx .li .body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx .li .title{font-weight:600}
+.sx .li .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink-2);font-size:12.5px}
+.sx .dl{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:6px 16px;font-size:13px}
+.sx .dl dt{color:var(--ink-3)} .sx .dl dd{margin:0;min-width:0}
+.sx .way{display:flex;gap:0;align-items:flex-start}
+.sx .way>li{flex:1 1 0;min-width:0;position:relative;padding-top:20px;font-size:12px;color:var(--ink-2)}
+.sx .way>li::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line-2)}
+.sx .way>li::after{content:"";position:absolute;left:0;top:1px;width:11px;height:11px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}
+.sx .way>li.done::after{background:var(--ink);border-color:var(--ink)}
+.sx .way>li.done::before{background:var(--ink)}
+.sx .way>li.now::after{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.sx .way>li b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.sx .way>li:last-child::before{display:none}
+.sx .tl{display:flex;flex-direction:column}
+.sx .tl>li{position:relative;padding:0 0 16px 22px}
+.sx .tl>li::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;width:1px;background:var(--line-2)}
+.sx .tl>li:last-child::before{display:none}
+.sx .tl>li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
+.sx .tl>li.sea::after{border-color:var(--sea);background:var(--sea)}
+.sx .tl>li.brand::after{border-color:var(--brand);background:var(--brand)}
+.sx .tl>li.ok::after{border-color:var(--ok);background:var(--ok)}
+.sx .tl>li.wait::after{border-color:var(--wait-fill);background:var(--wait-fill)}
+.sx .tl>li.danger::after{border-color:var(--danger);background:var(--danger)}
+.sx .tl .when{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .tree{display:flex;flex-direction:column;font-size:13px}
+.sx .tree .n{display:flex;align-items:center;gap:8px;height:32px;padding-right:12px;border-bottom:1px solid var(--line);min-width:0}
+.sx .tree .n.sel{background:var(--sea-wash)}
+.sx .tree .n .lead{font-family:var(--fm);color:var(--line-2);white-space:pre;flex:none}
+.sx .tree .n .dur{margin-left:auto;font-family:var(--fm);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sx .tree .n .gantt{flex:0 0 28%;height:6px;background:var(--wash);border-radius:2px;position:relative;overflow:hidden}
+.sx .tree .n .gantt i{position:absolute;top:0;bottom:0;background:var(--sea);border-radius:2px}
+.sx .tree .n .gantt i.brand{background:var(--brand)}.sx .tree .n .gantt i.ink{background:var(--ink)}.sx .tree .n .gantt i.wait{background:var(--wait-fill)}
+.sx .code{font-family:var(--fm);font-size:12px;line-height:19px;background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.sx .code.dark{background:#0C1A1D;border-color:#0C1A1D;color:#DDE7E5}
+.sx .code .k{color:var(--brand-ink)} .sx .code .s{color:var(--ok)} .sx .code .c{color:var(--ink-3)} .sx .code .a{color:var(--sea-ink)}
+.sx .code.dark .k{color:#F6A6D8} .sx .code.dark .s{color:#7EE0AE} .sx .code.dark .c{color:#8A9DA2} .sx .code.dark .a{color:#AFC4FF} .sx .code.dark .w{color:#F0C150}
+.sx .prose{font-size:15px;line-height:25px;color:var(--ink);text-wrap:pretty}
+.sx .prose p+p{margin-top:12px}
+.sx mark.ins,.sx .ins{background:var(--ok-wash);color:inherit;text-decoration:none;border-radius:2px;padding:0 1px}
+.sx .del{background:var(--danger-wash);text-decoration:line-through;text-decoration-color:var(--danger);border-radius:2px;padding:0 1px}
+.sx .flagged{background:var(--wait-wash);box-shadow:inset 0 -2px 0 var(--wait-fill);border-radius:2px;padding:0 1px}
+.sx .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:13px}
+.sx .note .ic{margin-top:2px}
+.sx .note.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .note.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .note.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .note.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .note.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .note b{color:inherit}
+.sx .untrusted{border:1px dashed var(--line-2);border-radius:var(--r2);background:var(--chart);padding:10px 12px}
+.sx .untrusted>.cap{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sx .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;color:var(--ink-3);text-align:center}
+.sx .placeholder{border:1px dashed var(--line-2);border-radius:var(--r2);background:repeating-linear-gradient(135deg,var(--chart) 0 8px,var(--wash) 8px 9px);display:grid;place-items:center;color:var(--ink-3);font-family:var(--fm);font-size:11px;min-height:64px;text-align:center;padding:8px}
+.sx .org,.sx .org ul{display:flex;flex-direction:column;gap:8px}
+.sx .org ul{margin-left:17px;padding-left:20px;border-left:1px solid var(--line-2);margin-top:8px}
+.sx .org li{position:relative}
+.sx .org ul>li::before{content:"";position:absolute;left:-20px;top:22px;width:16px;height:1px;background:var(--line-2)}
+.sx .agentcard{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);min-width:0}
+.sx .agentcard.live{border-color:var(--sea)}
+.sx .agentcard.needs{border-color:var(--brand)}
+.sx .agentbar{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:36px;padding:6px 16px;background:var(--sea);color:#fff;font-size:13px}
+.sx.theme-night .agentbar{color:#08122E}
+.sx .agentbar .btn{height:24px;font-size:12px;background:transparent;border-color:currentColor;color:inherit}
+.sx .agentbar .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.sx .mark-outline{outline:2px solid var(--sea);outline-offset:3px;border-radius:var(--r2);position:relative}
+.sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
+.sx.theme-night .mark-note{color:#08122E}
+.sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
+.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
+.sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
+.sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}
+.sx.bare{min-height:100vh;display:flex;flex-direction:column}
+.sx .barehead{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--chart)}
+.sx .barebody{flex:1;display:flex;flex-direction:column;align-items:center;padding:48px 24px 64px;gap:24px}
+.sx .narrow{width:100%;max-width:560px}
+.sx .medium{width:100%;max-width:880px}
+.sx.phone{width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+.sx.phone .ph-head{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx.phone .ph-body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sx.phone .ph-tabs{display:flex;border-top:1px solid var(--line);background:var(--chart)}
+.sx.phone .ph-tabs>a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.sx.phone .ph-tabs>a.on{color:var(--ink);font-weight:600}
+.sx.phone .ph-tabs>a.on .ic{color:var(--brand)}
+.sx.phone .btn{height:44px;font-size:15px;padding:0 16px}
+.sx.phone .btn.sm{height:44px;font-size:13px;padding:0 12px}
+.sx.phone h1{font-size:24px;line-height:30px}
+.sx.phone .li{padding:12px 14px}
+@media (max-width:820px){
+  .sx .side .navgroup,.sx .side .orgsw,.sx .side .sidefoot{display:none}
+  .sx .side{padding:0;border-right:0}
+  .sx .topbar{padding:0 16px;height:auto;min-height:56px;flex-wrap:wrap}
+  .sx .content{padding:16px 16px 32px}
+  .sx .omni{display:none}
+  .sx .prodhead{padding:16px 16px 0}
+  .sx .kpis>.kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .sx h1{font-size:24px;line-height:30px}
+}
+.sx{--fv:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.sx .voice{font-family:var(--fv);font-style:italic;font-size:16px;line-height:24px;color:var(--ink);text-wrap:pretty}
+.sx .voice.sm{font-size:14.5px;line-height:21px}
+.sx .voice.lg{font-size:19px;line-height:28px}
+.sx .voice b,.sx .voice strong{font-weight:500;font-style:italic;background:var(--brand-wash);border-radius:2px;padding:0 2px}
+.sx .voice .them{background:var(--wash-2);border-radius:2px;padding:0 2px}
+.sx.sheet{padding:56px;display:flex;flex-direction:column;gap:32px}
+.sx .swatch{height:72px;border-radius:var(--r2);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--fm);font-size:11px}
+.sx.admin .brandbar .tag{margin-left:auto}
+.sx .sample{font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .logo-box{display:inline-flex;flex:none}
+.sx .logo-box>.logo{width:100%;height:100%}
+</style>
+</helmet>
+<div class="sx app"><nav class="side" aria-label="Main"><a class="brandbar" href="Main.dc.html"><svg class="logo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" style="fill: var(--brand)"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg><span class="wordmark">Super<b>SEO</b></span></a><button type="button" class="orgsw"><span class="orgmark">C</span><span class="col g0 grow" style="text-align:left"><span class="strong small trunc">Codonic</span><span class="xs faint">3 products</span></span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="navgroup"><div class="navlabel">Work</div><a class="nav" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="trunc">Today</span></a><a class="nav" href="Approvals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span class="trunc">Approvals</span><span class="count hot">4</span></a><a class="nav" href="Inbox.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.5l1.5 3h6l1.5-3H21"></path><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"></path></svg><span class="trunc">Inbox</span><span class="count">7</span></a><a class="nav" href="Calendar.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg><span class="trunc">Calendar</span></a><a class="nav" href="Chats.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg><span class="trunc">Chats</span></a><a class="nav" href="WeeklyReview.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span class="trunc">Weekly review</span></a></div><div class="navgroup"><div class="navlabel">Products</div><a class="nav on" href="ProductOverview.dc.html" aria-current="page"><span class="pdot mrfix"></span><span class="trunc">MrFix</span></a><a class="nav" href="ProductStores.dc.html"><span class="pdot pad"></span><span class="trunc">Pad</span></a><a class="nav" href="ProductOpenSource.dc.html"><span class="pdot hopsesh"></span><span class="trunc">hopsesh</span></a><a class="nav" href="Products.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5z"></path><path d="m3 8 9 5 9-5M12 13v8"></path></svg><span class="trunc">All products</span></a></div><div class="navgroup"><div class="navlabel">Reach</div><a class="nav" href="Opportunities.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg><span class="trunc">Opportunities</span><span class="count">12</span></a><a class="nav" href="Placements.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.2a7 7 0 1 0-14 0C5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.5"></circle></svg><span class="trunc">Placements</span></a><a class="nav" href="Leads.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><circle cx="8.5" cy="11" r="2"></circle><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"></path></svg><span class="trunc">Leads</span></a><a class="nav" href="Sequences.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-6.5 18-4.5-7-7-4.5z"></path></svg><span class="trunc">Sequences</span></a><a class="nav" href="Rulebook.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M5 17a3 3 0 0 1 3-3h11"></path></svg><span class="trunc">Rulebook</span></a></div><div class="navgroup"><div class="navlabel">Measure</div><a class="nav" href="Numbers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"></path><path d="M8 16v-4M12 16V8M16 16v-6"></path></svg><span class="trunc">Numbers</span></a><a class="nav" href="Insights.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span class="trunc">Insights</span><span class="count">3</span></a></div><div class="navgroup"><div class="navlabel">Setup</div><a class="nav" href="Connections.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"></path></svg><span class="trunc">Connections</span></a><a class="nav" href="Accounts.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.5"></rect><path d="M8 21h8M12 17v4"></path></svg><span class="trunc">Accounts and browser</span></a><a class="nav" href="Settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg><span class="trunc">Settings</span></a></div><div class="sidefoot"><div class="row g8"><span class="av">DR</span><span class="col g0 grow"><span class="small strong trunc">Dana Reyes</span><span class="xs faint">Owner</span></span></div><span class="sample">Sample data for design review</span></div></nav><div class="main"><header class="topbar"><div class="crumbs"><span>Codonic</span><span class="sep">/</span><b>MrFix</b></div><div class="grow"></div><button type="button" class="omni"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="grow trunc" style="text-align:left">Search, or run any operation</span><span class="kbd">⌘K</span></button><div class="seg" role="group" aria-label="Mode"><button type="button" class="on">Simple</button><button type="button" class="">Power</button></div><a class="btn" href="Agents.dc.html"><span class="dot sea"></span>3 agents working</a><button type="button" class="btn icon ghost" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button><span class="av" title="Signed in">DR</span></header><div class="ruler"></div><div class="prodhead"><div class="prodmark mrfix">M</div><div class="col g2 grow"><div class="row g8 wrap"><h1 style="font-size: 22px; line-height: 28px">MrFix</h1><span class="tag buff">Business platform</span><span class="chip ok">Plan running</span></div><div class="small dim">Plan reviews for architecture and engineering studios</div></div><div class="row g8 wrap"><a class="btn" href="Chats.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg>Ask the supervisor</a><button type="button" class="btn ink"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New campaign</button></div></div><nav class="tabs" aria-label="Product sections"><a class="tab on" href="ProductOverview.dc.html">Overview</a><a class="tab" href="ProductProfile.dc.html">Profile and facts</a><a class="tab" href="ProductPlan.dc.html">Plan</a><a class="tab" href="Campaign.dc.html">Campaigns</a><a class="tab" href="ProductSearch.dc.html">Search</a><a class="tab" href="ProductAIAnswers.dc.html">AI answers</a><a class="tab" href="ProductCommunities.dc.html">Communities</a><a class="tab" href="ProductAssets.dc.html">Assets</a><a class="tab" href="ProductNumbers.dc.html">Numbers</a></nav><div class="content">
+  <div class="row wrap spread g12">
+    <div class="seg" role="group" aria-label="Window">
+      <button type="button" class="on">28 days to 11 Jan</button><button type="button">The window before</button><button type="button">Six windows</button>
+    </div>
+    <div class="row g8 wrap">
+      <span class="small faint">Next reading Mon 18 Jan · AI answers sampled weekly on 4 engines</span>
+      <a class="btn" href="NumberLineage.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg>Where each figure comes from</a>
+      <a class="btn" href="Runs.dc.html"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"></path></svg>Show work</a>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="card-b row g16 wrap" style="padding: 12px 16px">
+      <span class="row" style="width: 36px; height: 36px; border-radius: 50%; background: var(--sea-wash); color: var(--sea-ink); justify-content: center; flex: none"><svg class="ic s20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></span>
+      <div class="col g2 grow" style="flex-basis: 420px; min-width: 0">
+        <span class="strong" style="font-size: 15px">Runs alone until Thu 14 Jan</span>
+        <span class="small dim pretty"><b>First stop:</b> email outreach. Wave one’s last emails go on Thursday, and no approval covers the studios after them. Search, AI answers and the directory form go on either way.</span>
+      </div>
+      <div class="row g8 wrap"><a class="btn sm" href="ApprovalDetail.dc.html">Approve wave two</a><a class="btn sm" href="StandingApprovalDetail.dc.html">or give a standing approval until Mon 8 Feb</a></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-b" style="padding: 24px">
+      <div class="split" style="gap: 24px; align-items: stretch">
+        <div class="aside" style="flex-basis: 290px; justify-content: space-between; gap: 24px">
+          <div class="col g12">
+            <span class="eyebrow">Exposure rose · 28 days to 11 Jan</span>
+            <h1>MrFix is found mostly through search. AI answers are catching up.</h1>
+            <div class="row base g12 wrap mt4">
+              <span class="display" style="font-size: 40px; line-height: 40px">1,479</span>
+              <div class="col g0"><span class="small dim">first visits found MrFix</span><span class="delta up">+212 on the window before</span></div>
+            </div>
+            <p class="dim pretty">Each point of the rose is one way people found MrFix. Its length is the number of first visits that came that way.</p>
+          </div>
+          <div class="col g12">
+            <div class="dl" style="gap: 8px 14px">
+              <dt class="small">Strongest</dt><dd class="small"><span class="mono c-brand">000°</span> <span class="strong">Search</span>, 64% of visits</dd>
+              <dt class="small">Rising fastest</dt><dd class="small"><span class="mono c-brand">060°</span> <span class="strong">AI answers</span>, 61 → 118</dd>
+              <dt class="small">New</dt><dd class="small"><span class="mono c-brand">180°</span> <span class="strong">Email outreach</span>, 0 → 34</dd>
+              <dt class="small">Holding</dt><dd class="small"><span class="mono c-brand">300°</span> <span class="strong">Its own site</span>, 271 → 264</dd>
+            </div>
+            <div class="hr"></div>
+            <div class="col g6 small dim">
+              <div class="row g8"><svg viewBox="0 0 30 12" style="width: 30px; height: 12px; flex: none" aria-hidden="true"><path d="M1 6 7 2 29 6Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1"></path><path d="M1 6 7 10 29 6Z" style="fill: var(--brand-wash); stroke: var(--brand); stroke-width: 1"></path><circle cx="27" cy="6" r="2.6" style="fill: var(--brand); stroke: var(--card); stroke-width: 1"></circle></svg><span>This window</span></div>
+              <div class="row g8"><svg viewBox="0 0 30 12" style="width: 30px; height: 12px; flex: none" aria-hidden="true"><path d="M1 6 7 2 26 6 7 10Z" style="fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2.5"></path><circle cx="26.5" cy="6" r="2.4" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle></svg><span>The window before, 17 Nov to 14 Dec</span></div>
+              <div class="row g8 top"><svg viewBox="0 0 30 12" style="width: 30px; height: 12px; flex: none; margin-top: 3px" aria-hidden="true"><path d="M1 11.5A14 14 0 0 1 29 11.5M6 11.5A9 9 0 0 1 24 11.5M11 11.5A4 4 0 0 1 19 11.5" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></path></svg><span>Rings at 10, 30, 100, 300 and 1,000 visits. Each is about three times the one inside it, so the same growth moves every point the same distance.</span></div>
+            </div>
+            <span class="src">A visit with no referrer is counted under Its own site. Some of those came from an AI answer or a private message</span>
+          </div>
+        </div>
+        <div class="primary" style="justify-content: center">
+<svg class="plot" viewBox="0 0 780 556" role="img" aria-label="Exposure rose for MrFix, 28 days to 11 January 2027. Six bearings show first visits by the way people found MrFix, on a logarithmic scale: search 940, its own site 264, AI answers 118, communities 96, email outreach 34, directories and reviews 27. A dashed outline shows the window before: 862, 271, 61, 54, none and 19.">
+<circle cx="390" cy="278" r="181" style="fill: var(--chart); stroke: none"></circle>
+<circle cx="390" cy="278" r="20" style="fill: none; stroke: var(--line-2); stroke-width: 1"></circle>
+<circle cx="390" cy="278" r="51" style="fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 1 3"></circle>
+<circle cx="390" cy="278" r="85" style="fill: none; stroke: var(--line); stroke-width: 1"></circle>
+<circle cx="390" cy="278" r="116" style="fill: none; stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 1 3"></circle>
+<circle cx="390" cy="278" r="150" style="fill: none; stroke: var(--line-2); stroke-width: 1"></circle>
+<path d="M390 258L390 112M407.3 268L533.8 195M407.3 288L533.8 361M390 298L390 444M372.7 288L246.2 361M372.7 268L246.2 195" style="fill: none; stroke: var(--line-2); stroke-width: 1"></path>
+<path d="M465 148.1L473 134.2M540 278L556 278M465 407.9L473 421.8M315 407.9L307 421.8M240 278L224 278M315 148.1L307 134.2" style="fill: none; stroke: var(--line-2); stroke-width: 1"></path>
+<path d="M388 238.4L392 238.4M388 227L392 227M388 218.9L392 218.9M388 207.4L392 207.4M388 203.1L392 203.1M388 199.3L392 199.3M388 196L392 196M388 173.4L392 173.4M388 162L392 162M388 153.9L392 153.9M388 142.4L392 142.4M388 138.1L392 138.1M388 134.3L392 134.3M388 131L392 131M423.3 256.5L425.3 259.9M433.2 250.8L435.2 254.2M440.2 246.7L442.2 250.2M450.1 241L452.1 244.4M453.9 238.8L455.9 242.3M457.2 236.9L459.2 240.4M460 235.3L462 238.7M479.6 224L481.6 227.4M489.5 218.3L491.5 221.7M496.5 214.2L498.5 217.7M506.4 208.5L508.4 211.9M510.2 206.3L512.2 209.8M513.4 204.4L515.4 207.9M516.3 202.8L518.3 206.2M425.3 296.1L423.3 299.5M435.2 301.8L433.2 305.2M442.2 305.8L440.2 309.3M452.1 311.6L450.1 315M455.9 313.7L453.9 317.2M459.2 315.6L457.2 319.1M462 317.3L460 320.7M481.6 328.6L479.6 332M491.5 334.3L489.5 337.7M498.5 338.3L496.5 341.8M508.4 344.1L506.4 347.5M512.2 346.2L510.2 349.7M515.4 348.1L513.4 351.6M518.3 349.8L516.3 353.2M392 317.6L388 317.6M392 329L388 329M392 337.1L388 337.1M392 348.6L388 348.6M392 352.9L388 352.9M392 356.7L388 356.7M392 360L388 360M392 382.6L388 382.6M392 394L388 394M392 402.1L388 402.1M392 413.6L388 413.6M392 417.9L388 417.9M392 421.7L388 421.7M392 425L388 425M356.7 299.5L354.7 296.1M346.8 305.2L344.8 301.8M339.8 309.3L337.8 305.8M329.9 315L327.9 311.6M326.1 317.2L324.1 313.7M322.8 319.1L320.8 315.6M320 320.7L318 317.3M300.4 332L298.4 328.6M290.5 337.7L288.5 334.3M283.5 341.8L281.5 338.3M273.6 347.5L271.6 344.1M269.8 349.7L267.8 346.2M266.6 351.6L264.6 348.1M263.7 353.2L261.7 349.8M354.7 259.9L356.7 256.5M344.8 254.2L346.8 250.8M337.8 250.2L339.8 246.7M327.9 244.4L329.9 241M324.1 242.3L326.1 238.8M320.8 240.4L322.8 236.9M318 238.7L320 235.3M298.4 227.4L300.4 224M288.5 221.7L290.5 218.3M281.5 217.7L283.5 214.2M271.6 211.9L273.6 208.5M267.8 209.8L269.8 206.3M264.6 207.9L266.6 204.4M261.7 206.2L263.7 202.8" style="fill: none; stroke: var(--line-2); stroke-width: 1"></path>
+<path d="M386.5 212.6L393.5 212.6M386.5 147.6L393.5 147.6M444.9 242.3L448.4 248.3M501.2 209.8L504.7 215.8M448.4 307.7L444.9 313.7M504.7 340.2L501.2 346.2M393.5 343.4L386.5 343.4M393.5 408.4L386.5 408.4M335.1 313.7L331.6 307.7M278.8 346.2L275.3 340.2M331.6 248.3L335.1 242.3M275.3 215.8L278.8 209.8" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></path>
+<circle cx="390" cy="278" r="166" style="fill: none; stroke: var(--line-2); stroke-width: 1"></circle>
+<circle cx="390" cy="278" r="181" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></circle>
+<path d="M396.2 101.6L396.3 97.1M402.3 101.9L402.6 97.4M408.4 102.5L408.9 98M414.6 103.2L415.2 98.8M426.7 105.4L427.6 101M432.7 106.7L433.8 102.4M438.6 108.3L439.9 104M444.5 110.1L445.9 105.9M456.1 114.4L457.8 110.2M461.8 116.8L463.6 112.6M467.4 119.4L469.3 115.3M472.9 122.2L475 118.2M483.5 128.3L485.9 124.5M488.7 131.7L491.2 127.9M493.7 135.2L496.4 131.6M498.7 138.9L501.4 135.4M508.1 146.8L511.1 143.5M512.6 151L515.7 147.8M517 155.4L520.2 152.3M521.2 159.9L524.5 156.9M529.1 169.3L532.6 166.6M532.8 174.3L536.4 171.6M536.3 179.3L540.1 176.8M539.7 184.5L543.5 182.1M545.8 195.1L549.8 193M548.6 200.6L552.7 198.7M551.2 206.2L555.4 204.4M553.6 211.9L557.8 210.2M557.9 223.5L562.1 222.1M559.7 229.4L564 228.1M561.3 235.3L565.6 234.2M562.6 241.3L567 240.4M564.8 253.4L569.2 252.8M565.5 259.6L570 259.1M566.1 265.7L570.6 265.4M566.4 271.8L570.9 271.7M566.4 284.2L570.9 284.3M566.1 290.3L570.6 290.6M565.5 296.4L570 296.9M564.8 302.6L569.2 303.2M562.6 314.7L567 315.6M561.3 320.7L565.6 321.8M559.7 326.6L564 327.9M557.9 332.5L562.1 333.9M553.6 344.1L557.8 345.8M551.2 349.8L555.4 351.6M548.6 355.4L552.7 357.3M545.8 360.9L549.8 363M539.7 371.5L543.5 373.9M536.3 376.7L540.1 379.2M532.8 381.7L536.4 384.4M529.1 386.7L532.6 389.4M521.2 396.1L524.5 399.1M517 400.6L520.2 403.7M512.6 405L515.7 408.2M508.1 409.2L511.1 412.5M498.7 417.1L501.4 420.6M493.7 420.8L496.4 424.4M488.7 424.3L491.2 428.1M483.5 427.7L485.9 431.5M472.9 433.8L475 437.8M467.4 436.6L469.3 440.7M461.8 439.2L463.6 443.4M456.1 441.6L457.8 445.8M444.5 445.9L445.9 450.1M438.6 447.7L439.9 452M432.7 449.3L433.8 453.6M426.7 450.6L427.6 455M414.6 452.8L415.2 457.2M408.4 453.5L408.9 458M402.3 454.1L402.6 458.6M396.2 454.4L396.3 458.9M383.8 454.4L383.7 458.9M377.7 454.1L377.4 458.6M371.6 453.5L371.1 458M365.4 452.8L364.8 457.2M353.3 450.6L352.4 455M347.3 449.3L346.2 453.6M341.4 447.7L340.1 452M335.5 445.9L334.1 450.1M323.9 441.6L322.2 445.8M318.2 439.2L316.4 443.4M312.6 436.6L310.7 440.7M307.1 433.8L305 437.8M296.5 427.7L294.1 431.5M291.3 424.3L288.8 428.1M286.3 420.8L283.6 424.4M281.3 417.1L278.6 420.6M271.9 409.2L268.9 412.5M267.4 405L264.3 408.2M263 400.6L259.8 403.7M258.8 396.1L255.5 399.1M250.9 386.7L247.4 389.4M247.2 381.7L243.6 384.4M243.7 376.7L239.9 379.2M240.3 371.5L236.5 373.9M234.2 360.9L230.2 363M231.4 355.4L227.3 357.3M228.8 349.8L224.6 351.6M226.4 344.1L222.2 345.8M222.1 332.5L217.9 333.9M220.3 326.6L216 327.9M218.7 320.7L214.4 321.8M217.4 314.7L213 315.6M215.2 302.6L210.8 303.2M214.5 296.4L210 296.9M213.9 290.3L209.4 290.6M213.6 284.2L209.1 284.3M213.6 271.8L209.1 271.7M213.9 265.7L209.4 265.4M214.5 259.6L210 259.1M215.2 253.4L210.8 252.8M217.4 241.3L213 240.4M218.7 235.3L214.4 234.2M220.3 229.4L216 228.1M222.1 223.5L217.9 222.1M226.4 211.9L222.2 210.2M228.8 206.2L224.6 204.4M231.4 200.6L227.3 198.7M234.2 195.1L230.2 193M240.3 184.5L236.5 182.1M243.7 179.3L239.9 176.8M247.2 174.3L243.6 171.6M250.9 169.3L247.4 166.6M258.8 159.9L255.5 156.9M263 155.4L259.8 152.3M267.4 151L264.3 147.8M271.9 146.8L268.9 143.5M281.3 138.9L278.6 135.4M286.3 135.2L283.6 131.6M291.3 131.7L288.8 127.9M296.5 128.3L294.1 124.5M307.1 122.2L305 118.2M312.6 119.4L310.7 115.3M318.2 116.8L316.4 112.6M323.9 114.4L322.2 110.2M335.5 110.1L334.1 105.9M341.4 108.3L340.1 104M347.3 106.7L346.2 102.4M353.3 105.4L352.4 101M365.4 103.2L364.8 98.8M371.6 102.5L371.1 98M377.7 101.9L377.4 97.4M383.8 101.6L383.7 97.1" style="fill: none; stroke: var(--line-2); stroke-width: 1"></path>
+<path d="M419.9 108.6L421.4 99.7M448.8 116.4L451.9 107.9M500.6 146.2L506.3 139.3M521.8 167.4L528.7 161.7M551.6 219.2L560.1 216.1M559.4 248.1L568.3 246.6M559.4 307.9L568.3 309.4M551.6 336.8L560.1 339.9M521.8 388.6L528.7 394.3M500.6 409.8L506.3 416.7M448.8 439.6L451.9 448.1M419.9 447.4L421.4 456.3M360.1 447.4L358.6 456.3M331.2 439.6L328.1 448.1M279.4 409.8L273.7 416.7M258.2 388.6L251.3 394.3M228.4 336.8L219.9 339.9M220.6 307.9L211.7 309.4M220.6 248.1L211.7 246.6M228.4 219.2L219.9 216.1M258.2 167.4L251.3 161.7M279.4 146.2L273.7 139.3M331.2 116.4L328.1 107.9M360.1 108.6L358.6 99.7" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></path>
+<path d="M390 112L390 97M473 134.2L480.5 121.2M533.8 195L546.8 187.5M556 278L571 278M533.8 361L546.8 368.5M473 421.8L480.5 434.8M390 444L390 459M307 421.8L299.5 434.8M246.2 361L233.2 368.5M224 278L209 278M246.2 195L233.2 187.5M307 134.2L299.5 121.2" style="fill: none; stroke: var(--ink); stroke-width: 1.25"></path>
+<text x="486.5" y="114.1" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">030</text>
+<text x="583" y="281.2" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">090</text>
+<text x="486.5" y="448.3" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">150</text>
+<text x="293.5" y="448.3" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">210</text>
+<text x="197" y="281.2" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">270</text>
+<text x="293.5" y="114.1" text-anchor="middle" style="font-size: 9px; letter-spacing: .04em">330</text>
+<path d="M381.2 97.2L398.8 97.2L390 110.5Z" style="fill: var(--ink)"></path>
+<path id="rose-arc-a" d="M261.2 191.1A155.4 155.4 0 0 1 379.2 123" style="fill: none; stroke: none"></path>
+<text style="font-size: 7.5px; letter-spacing: .13em"><textPath href="#rose-arc-a" startOffset="50%" text-anchor="middle">FIRST VISITS BY BEARING</textPath></text>
+<path id="rose-arc-b" d="M400.8 123A155.4 155.4 0 0 1 518.8 191.1" style="fill: none; stroke: none"></path>
+<text style="font-size: 7.5px; letter-spacing: .13em"><textPath href="#rose-arc-b" startOffset="50%" text-anchor="middle">28 DAYS TO 11 JAN 2027</textPath></text>
+<text x="438" y="274.5" text-anchor="end" style="font-size: 8.5px">30</text>
+<text x="472" y="274.5" text-anchor="end" style="font-size: 8.5px">100</text>
+<text x="503" y="274.5" text-anchor="end" style="font-size: 8.5px">300</text>
+<text x="537" y="274.5" text-anchor="end" style="font-size: 8.5px">1,000</text>
+<path d="M390 278L390 129.7L399 262.4ZM390 278L467.7 233.2L408 278ZM390 278L462.6 319.9L399 293.6ZM390 278L390 332.5L381 293.6ZM390 278L348.4 302L372 278ZM390 278L292.7 221.8L381 262.4Z" style="fill: var(--brand-wash); stroke: var(--brand); stroke-width: 1; stroke-linejoin: round"></path>
+<path d="M390 278L381 262.4L390 129.7ZM390 278L399 262.4L467.7 233.2ZM390 278L408 278L462.6 319.9ZM390 278L399 293.6L390 332.5ZM390 278L381 293.6L348.4 302ZM390 278L372 278L292.7 221.8Z" style="fill: var(--brand); stroke: var(--brand); stroke-width: 1; stroke-linejoin: round"></path>
+<path d="M381 262.4L390 132.2L399 262.4M399 262.4L451.5 242.5L408 278M408 278L448.5 311.8L399 293.6M381 293.6L357 297.1L372 278M372 278L292 221.4L381 262.4" style="fill: none; stroke: var(--card); stroke-width: 3; stroke-linejoin: round; opacity: .9"></path>
+<path d="M381 262.4L390 132.2L399 262.4M399 262.4L451.5 242.5L408 278M408 278L448.5 311.8L399 293.6M381 293.6L357 297.1L372 278M372 278L292 221.4L381 262.4" style="fill: none; stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 2.5; stroke-linejoin: round"></path>
+<circle cx="390" cy="132.2" r="2.6" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle>
+<circle cx="451.5" cy="242.5" r="2.6" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle>
+<circle cx="448.5" cy="311.8" r="2.6" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle>
+<circle cx="357" cy="297.1" r="2.6" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle>
+<circle cx="292" cy="221.4" r="2.6" style="fill: var(--card); stroke: var(--ink); stroke-width: 1"></circle>
+<circle cx="390" cy="129.7" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="467.7" cy="233.2" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="462.6" cy="319.9" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="390" cy="332.5" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="348.4" cy="302" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="292.7" cy="221.8" r="3.4" style="fill: var(--brand); stroke: var(--card); stroke-width: 1.5"></circle>
+<circle cx="390" cy="278" r="5" style="fill: var(--card); stroke: var(--ink); stroke-width: 1.25"></circle>
+<circle cx="390" cy="278" r="1.4" style="fill: var(--ink)"></circle>
+<path d="M390 97L390 85" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="390" cy="97" r="2.2" style="fill: var(--ink)"></circle>
+<text x="390" y="21" text-anchor="middle" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">000°</tspan><tspan dx="7">SEARCH</tspan></text>
+<text x="390" y="48" text-anchor="middle" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">940<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">clicks</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--ok)">+9%</tspan></text>
+<text x="390" y="65" text-anchor="middle" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">31,200 impressions · 3.0% clicked</text>
+<rect x="313.8" y="73" width="5" height="5" transform="rotate(45 316.2 75.5)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="396" y="79" text-anchor="middle" style="font-size: 9.5px">Search Console · to 9 Jan</text>
+<path d="M546.8 187.5L557.1 181.5L571.1 181.5" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="546.8" cy="187.5" r="2.2" style="fill: var(--ink)"></circle>
+<text x="578.1" y="158.5" text-anchor="start" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">060°</tspan><tspan dx="7">AI ANSWERS</tspan></text>
+<text x="578.1" y="185.5" text-anchor="start" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">118<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">visits</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--ok)">+57</tspan></text>
+<text x="578.1" y="202.5" text-anchor="start" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">Named in 22% of answers · 15–30</text>
+<rect x="579.1" y="210.5" width="5" height="5" transform="rotate(45 581.6 213)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="590.1" y="216.5" text-anchor="start" style="font-size: 9.5px">Analytics · sample of 9 Jan</text>
+<path d="M546.8 368.5L557.1 374.5L571.1 374.5" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="546.8" cy="368.5" r="2.2" style="fill: var(--ink)"></circle>
+<text x="578.1" y="351.5" text-anchor="start" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">120°</tspan><tspan dx="7">COMMUNITIES</tspan></text>
+<text x="578.1" y="378.5" text-anchor="start" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">96<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">visits</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--ok)">+42</tspan></text>
+<text x="578.1" y="395.5" text-anchor="start" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">5 placements live in 3 places</text>
+<rect x="579.1" y="403.5" width="5" height="5" transform="rotate(45 581.6 406)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="590.1" y="409.5" text-anchor="start" style="font-size: 9.5px">Tagged links · to 11 Jan</text>
+<path d="M390 459L390 471" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="390" cy="459" r="2.2" style="fill: var(--ink)"></circle>
+<text x="390" y="488" text-anchor="middle" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">180°</tspan><tspan dx="7">EMAIL OUTREACH</tspan></text>
+<text x="390" y="515" text-anchor="middle" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">34<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">visits</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--sea-ink)">new</tspan></text>
+<text x="390" y="532" text-anchor="middle" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">38 studios · 9 replies · 3 demos booked</text>
+<rect x="293.8" y="540" width="5" height="5" transform="rotate(45 296.3 542.5)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="396" y="546" text-anchor="middle" style="font-size: 9.5px">Gmail · tagged links · to 11 Jan</text>
+<path d="M233.2 368.5L222.9 374.5L208.9 374.5" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="233.2" cy="368.5" r="2.2" style="fill: var(--ink)"></circle>
+<text x="201.9" y="351.5" text-anchor="end" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">240°</tspan><tspan dx="7">DIRECTORIES AND REVIEWS</tspan></text>
+<text x="201.9" y="378.5" text-anchor="end" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">27<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">visits</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--ok)">+8</tspan></text>
+<text x="201.9" y="395.5" text-anchor="end" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">2 of 5 listings live</text>
+<rect x="19.9" y="403.5" width="5" height="5" transform="rotate(45 22.4 406)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="201.9" y="409.5" text-anchor="end" style="font-size: 9.5px">Analytics referrals · to 9 Jan</text>
+<path d="M233.2 187.5L222.9 181.5L208.9 181.5" style="fill: none; stroke: var(--ink); stroke-width: 1"></path>
+<circle cx="233.2" cy="187.5" r="2.2" style="fill: var(--ink)"></circle>
+<text x="201.9" y="158.5" text-anchor="end" style="font-size: 10.5px; letter-spacing: .08em; fill: var(--ink-2)"><tspan style="fill: var(--brand-ink); font-weight: 500">300°</tspan><tspan dx="7">ITS OWN SITE</tspan></text>
+<text x="201.9" y="185.5" text-anchor="end" style="font-family: var(--fd); font-size: 25px; font-weight: 600; letter-spacing: -0.02em; fill: var(--ink)">264<tspan dx="5" style="font-family: var(--ft); font-size: 12px; font-weight: 400; letter-spacing: 0; fill: var(--ink-2)">visits</tspan><tspan dx="8" style="font-family: var(--fm); font-size: 11.5px; font-weight: 400; letter-spacing: 0; fill: var(--ink-3)">−7</tspan></text>
+<text x="201.9" y="202.5" text-anchor="end" style="font-family: var(--ft); font-size: 12px; fill: var(--ink-2)">Typed, bookmarked or no referrer</text>
+<rect x="76.9" y="210.5" width="5" height="5" transform="rotate(45 79.4 213)" style="fill: none; stroke: var(--ink-3); stroke-width: 1"></rect>
+<text x="201.9" y="216.5" text-anchor="end" style="font-size: 9.5px">Analytics · to 9 Jan</text>
+</svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><h3>From an impression to a customer</h3><span class="small faint">The funnel for a business platform · 28 days to 11 Jan</span><a class="btn sm ghost" href="Numbers.dc.html">Numbers<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+    <div class="kpis" style="border: 0; border-radius: 0">
+      <div class="kpi">
+        <span class="eyebrow">1 · Impressions</span>
+        <span class="v">31,200</span>
+        <div class="row g8"><svg class="spark" viewBox="0 0 72 22" aria-hidden="true"><path d="M1 15 9 16 17 13 25 14 33 12 41 13 49 10 57 11 65 8 71 9"></path><circle cx="71" cy="9" r="2.2"></circle></svg><span class="delta up">+6%</span></div>
+        <span class="small dim">Times a page of MrFix was shown in Google results. Other surfaces do not report impressions.</span>
+        <span class="src">Search Console · to 9 Jan · search only</span>
+      </div>
+      <div class="kpi">
+        <span class="eyebrow">2 · Visits</span>
+        <span class="v">1,479</span>
+        <div class="row g8"><svg class="spark" viewBox="0 0 72 22" aria-hidden="true"><path d="M1 17 9 15 17 16 25 13 33 12 41 13 49 9 57 10 65 6 71 5"></path><circle cx="71" cy="5" r="2.2"></circle></svg><span class="delta up">+17%</span></div>
+        <span class="small dim">All six bearings. 940 came from search, which is 3.0% of impressions.</span>
+        <span class="src">Analytics · Search Console · to 9 Jan</span>
+      </div>
+      <div class="kpi">
+        <span class="eyebrow">3 · Demo requests</span>
+        <span class="v">14</span>
+        <div class="row g8"><span class="mono small">0.9% of visits</span><span class="delta up">+5</span></div>
+        <span class="small dim">11 from the form on the site, 3 booked in replies to the Nordic sequence. A planning rate is 1 to 2%.</span>
+        <span class="src">Site form · Gmail · CRM · to 11 Jan</span>
+      </div>
+      <div class="kpi">
+        <span class="eyebrow">4 · Customers</span>
+        <span class="v">2</span>
+        <div class="row g8"><span class="mono small">from 9 demos held</span></div>
+        <span class="small dim">Both studios asked for a demo in November. Two is a count, too few to call a rate.</span>
+        <span class="src">CRM, stage Won · to 11 Jan</span>
+      </div>
+    </div>
+    <div class="card-b" style="border-top: 1px solid var(--line); background: var(--chart)">
+      <div class="row spread g12 wrap" style="margin-bottom: 10px"><span class="eyebrow">Pipeline · 126 leads in the CRM</span><a class="link small" href="Leads.dc.html">Open leads</a></div>
+      <ol class="way">
+        <li class="done"><b>7</b>Found</li>
+        <li class="done"><b>57</b>Qualified</li>
+        <li class="done"><b>33</b>In sequence</li>
+        <li class="done"><b>4</b>Replied</li>
+        <li class="now"><b>5</b>In conversation</li>
+        <li><b>2</b>Won</li>
+        <li><b>18</b>Closed</li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card">
+        <div class="card-h"><h3>What changed in this window</h3><span class="small faint">Against 17 Nov to 14 Dec</span><a class="btn sm ghost" href="Insights.dc.html">Insights<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="list">
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">060°</span>
+            <div class="body"><span class="title">AI answers name MrFix in 22% of answers, up from 15%</span><span class="small dim">The plan set QA guide is now cited by 3 of 4 engines. Visits from AI assistants went from 61 to 118.</span><span class="src mt4">1,792 answers sampled · range 15 to 30 · 9 Jan</span></div>
+            <span class="delta up">+7 pts</span>
+            <a class="btn sm" href="ProductAIAnswers.dc.html">Open</a>
+          </div>
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">000°</span>
+            <div class="body"><span class="title">Search brought 78 more clicks</span><span class="small dim">Most of the gain is one page: the QA checklist for a 40-sheet set, merged on 8 Dec, now shown for 14 queries.</span><span class="src mt4">Search Console · to 9 Jan · the last 3 days may be revised</span></div>
+            <span class="delta up">+9%</span>
+            <a class="btn sm" href="ProductSearch.dc.html">Open</a>
+          </div>
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">180°</span>
+            <div class="body"><span class="title">Email outreach started and 9 studios replied</span><span class="small dim">38 Nordic studios, 3 steps, at most 12 new people a day. 5 interested, 2 not now, 1 out of office, 1 unsubscribe. 3 demos are booked.</span><span class="src mt4">Gmail · sorted by the Sorter, checked by you · to 11 Jan</span></div>
+            <span class="chip sea">New</span>
+            <a class="btn sm" href="SequenceDetail.dc.html">Open</a>
+          </div>
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">120°</span>
+            <div class="body"><span class="title">Two answers posted by hand started 3 conversations</span><span class="small dim">One in an architecture community forum, one in an architecture subreddit. Both say you make MrFix.</span><span class="src mt4">Tagged links · replies seen by the Listener · to 11 Jan</span></div>
+            <span class="delta up">+42</span>
+            <a class="btn sm" href="ProductCommunities.dc.html">Open</a>
+          </div>
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">240°</span>
+            <div class="body"><span class="title">A second directory listing went live. The one engines cite is still missing</span><span class="small dim">A software review directory is cited in 38% of AI answers and does not list MrFix. The form is on this week’s tasks.</span><span class="src mt4">Analytics referrals · sampled answers · to 9 Jan</span></div>
+            <span class="delta up">+8</span>
+            <a class="btn sm" href="AnswerSources.dc.html">Open</a>
+          </div>
+          <div class="li top">
+            <span class="tag" style="margin-top: 1px">300°</span>
+            <div class="body"><span class="title">Direct visits held steady</span><span class="small dim">271 to 264. Inside the noise of a 28-day window, so nothing is concluded from it.</span><span class="src mt4">Analytics · to 9 Jan</span></div>
+            <span class="delta flat">−7</span>
+            <a class="btn sm" href="ProductNumbers.dc.html">Open</a>
+          </div>
+        </div>
+      </section>
+
+      <div class="cols c340">
+        <section class="card">
+          <div class="card-h"><h3>Small studios: QA before submission</h3><span class="chip ok">Running</span></div>
+          <div class="card-b col g12">
+            <div class="row g6 wrap"><span class="tag">Search</span><span class="tag">AI answers</span><span class="tag">Communities</span><span class="grow"></span><span class="small faint">Week 7 of 10</span></div>
+            <div class="col g4">
+              <div class="row spread small"><span class="dim">Tasks</span><span class="mono">11 of 18 done</span></div>
+              <div class="prog"><i style="width: 61%"></i></div>
+            </div>
+            <div class="row g16 top">
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">7</span><span class="xs faint">placements live</span></div>
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">214</span><span class="xs faint">clicks</span></div>
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">6</span><span class="xs faint">conversations</span></div>
+            </div>
+            <span class="src">Tagged links · Search Console · since 30 Nov</span>
+            <div class="note brand"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span><b>2 revisions are proposed.</b> The Analyst would move effort from one venue to another. With no answer by 17:30 UTC today they are accepted, and can be undone.</span></div>
+          </div>
+          <div class="card-f"><span>Next: Wed 13 Jan, answer in a community thread</span><span class="grow"></span><a class="btn sm ink" href="Campaign.dc.html">Open</a></div>
+        </section>
+        <section class="card">
+          <div class="card-h"><h3>Nordic studios, first touch</h3><span class="chip ok">Running</span></div>
+          <div class="card-b col g12">
+            <div class="row g6 wrap"><span class="tag">Email outreach</span><span class="route">Gmail API</span><span class="grow"></span><span class="small faint">Last emails by Thu 14 Jan</span></div>
+            <div class="col g4">
+              <div class="row spread small"><span class="dim">Steps sent</span><span class="mono">2 of 3</span></div>
+              <div class="prog"><i style="width: 66%"></i></div>
+            </div>
+            <div class="row g16 top">
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">38</span><span class="xs faint">studios</span></div>
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">9</span><span class="xs faint">replies</span></div>
+              <div class="col g0"><span class="display" style="font-size: 24px; line-height: 28px">3</span><span class="xs faint">demos booked</span></div>
+            </div>
+            <span class="src">Gmail · CRM · since 4 Jan</span>
+            <div class="note"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"></path><path d="m9 12 2 2 4-4"></path></svg><span>Released once by you on 4 Jan: never more than 12 new people a day. 1 bounce, 0 complaints.</span></div>
+          </div>
+          <div class="card-f"><span>Next: the last step, leaving by Thu 14 Jan</span><span class="grow"></span><a class="btn sm ink" href="SequenceDetail.dc.html">Open</a></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-h"><h3>This week’s tasks</h3><span class="small faint">Tue 12 to Mon 18 Jan</span><a class="btn sm ghost" href="Calendar.dc.html">Calendar<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="scrollx">
+          <table class="t" style="min-width: 640px">
+            <thead><tr>
+              <th scope="col" style="width: 42%">Task</th><th scope="col" style="width: 11%">Due</th><th scope="col" style="width: 17%">Route</th><th scope="col" style="width: 12%">Who</th><th scope="col" style="width: 18%">State</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row"><a class="strong" href="Draft.dc.html">LinkedIn post: how a plan review catches clashes before the site does</a></th><td class="mono small">Tue 12</td><td><span class="route">LinkedIn API</span></td><td><div class="cell"><span class="av">DR</span><span class="small">You</span></div></td><td><span class="chip brand">Approve</span></td></tr>
+              <tr><th scope="row"><a class="strong" href="Inbox.dc.html">Replies to 2 studios that answered the Nordic sequence</a></th><td class="mono small">Tue 12</td><td><span class="route">Gmail API</span></td><td><div class="cell"><span class="ag live">Ou</span><span class="small">Outreach</span></div></td><td><span class="chip sea">Drafting</span></td></tr>
+              <tr><th scope="row"><a class="strong" href="Opportunities.dc.html">Answer 2 open questions in an architecture community thread</a></th><td class="mono small">Wed 13</td><td><span class="route hand">By hand</span></td><td><div class="cell"><span class="av">DR</span><span class="small">You</span></div></td><td><div class="cell2" style="align-items: flex-start; gap: 2px"><span class="chip wait">Brief ready</span><span class="xs faint">optional</span></div></td></tr>
+              <tr><th scope="row"><a class="strong" href="BrowserSession.dc.html">Send the listing form to a software review directory</a></th><td class="mono small">Thu 14</td><td><span class="route browser">Browser</span></td><td><div class="cell"><span class="ag">Op</span><span class="small">Operator</span></div></td><td><span class="chip">Scheduled</span></td></tr>
+              <tr><th scope="row"><a class="strong" href="Draft.dc.html">Use-case page: QA before submission for a studio of five</a></th><td class="mono small">Fri 15</td><td><span class="route pr">Pull request</span></td><td><div class="cell"><span class="av">DR</span><span class="small">You</span></div></td><td><span class="chip ok">Checks passed</span></td></tr>
+              <tr><th scope="row"><a class="strong" href="Insights.dc.html">Read the 28-day window and its four rounds of AI answers</a></th><td class="mono small">Mon 18</td><td><span class="small faint">No post</span></td><td><div class="cell"><span class="ag">An</span><span class="small">Analyst</span></div></td><td><span class="chip">Scheduled</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card-f"><span>2 of 6 wait for your yes. 1 is by hand, and optional. About 30 minutes in all</span><span class="grow"></span><a class="link" href="Main.dc.html">Open today’s queue</a></div>
+      </section>
+    </div>
+
+    <div class="aside">
+      <section class="card">
+        <div class="card-h"><h3>The plan</h3><a class="btn sm ghost" href="ProductPlan.dc.html">Open<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="card-b col g12">
+          <div class="row base g8"><span class="display" style="font-size: 32px; line-height: 36px">8</span><span class="dim">of 23 items done, 6 running</span></div>
+          <div class="row g2" style="height: 8px" role="img" aria-label="Plan items by state: 8 done, 6 running, 5 accepted, 3 proposed, 1 disputed">
+            <i style="flex: 8; height: 100%; background: var(--ink); border-radius: 2px 0 0 2px"></i><i style="flex: 6; height: 100%; background: var(--sea)"></i><i style="flex: 5; height: 100%; background: var(--line-2)"></i><i style="flex: 3; height: 100%; background: var(--brand)"></i><i style="flex: 1; height: 100%; background: var(--wait-fill); border-radius: 0 2px 2px 0"></i>
+          </div>
+          <div class="row wrap small dim" style="gap: 4px 12px">
+            <span class="row g6"><span class="dot" style="background: var(--ink)"></span>8 done</span><span class="row g6"><span class="dot sea"></span>6 running</span><span class="row g6"><span class="dot" style="background: var(--line-2)"></span>5 accepted</span><span class="row g6"><span class="dot brand"></span>3 proposed</span><span class="row g6"><span class="dot wait"></span>1 disputed</span>
+          </div>
+          <div class="hr"></div>
+          <div class="col g6">
+            <div class="row g8 small"><span class="grow">Its own site</span><span class="mono faint">3 of 4</span><div class="prog" style="flex: 0 0 34%"><i style="width: 75%"></i></div></div>
+            <div class="row g8 small"><span class="grow">Search</span><span class="mono faint">0 of 4</span><div class="prog" style="flex: 0 0 34%"><i style="width: 0%"></i></div></div>
+            <div class="row g8 small"><span class="grow">AI answers</span><span class="mono faint">2 of 4</span><div class="prog" style="flex: 0 0 34%"><i style="width: 50%"></i></div></div>
+            <div class="row g8 small"><span class="grow">Communities</span><span class="mono faint">0 of 4</span><div class="prog" style="flex: 0 0 34%"><i style="width: 0%"></i></div></div>
+            <div class="row g8 small"><span class="grow">Directories and reviews</span><span class="mono faint">2 of 4</span><div class="prog" style="flex: 0 0 34%"><i style="width: 50%"></i></div></div>
+            <div class="row g8 small"><span class="grow">Email outreach</span><span class="mono faint">1 of 3</span><div class="prog" style="flex: 0 0 34%"><i style="width: 33%"></i></div></div>
+          </div>
+        </div>
+        <div class="card-f"><span class="dot brand"></span><span>3 proposed items. Accepted on Wed 13 Jan at 06:10 UTC if nobody answers</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The supervisor</h3><a class="btn sm ghost" href="Runs.dc.html">Show work<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="card-b col g12">
+          <div class="row g12 top">
+            <span class="ag lg live" style="background: #F6E3D3; color: #8A4311">Mf</span>
+            <div class="col g2 grow"><span class="strong">MrFix supervisor</span><span class="small dim">Has the Outreach agent writing replies to 2 studios that answered. The replies will wait for your yes. Everything else goes on.</span></div>
+          </div>
+          <ul class="org">
+            <li><div class="agentcard live"><span class="ag live">Ou</span><div class="col g0 grow"><span class="small strong">Outreach</span><span class="xs faint">Replies to 2 studios</span></div><span class="mono xs faint">04:12 · $0.06</span></div></li>
+            <li><div class="agentcard"><span class="ag">Li</span><div class="col g0 grow"><span class="small strong">Listener</span><span class="xs faint">Read 14 threads, reported 2 · 06:40</span></div><span class="mono xs faint">$0.11</span></div></li>
+            <li><div class="agentcard"><span class="ag">Rv</span><div class="col g0 grow"><span class="small strong">Reviewer</span><span class="xs faint">LinkedIn post v2, 8 of 8 checks · 05:09</span></div><span class="mono xs faint">$0.03</span></div></li>
+            <li><div class="agentcard"><span class="ag">An</span><div class="col g0 grow"><span class="small strong">Analyst</span><span class="xs faint">Starts Mon 18 Jan, 28-day reading</span></div><span class="mono xs faint">–</span></div></li>
+          </ul>
+        </div>
+        <div class="card-b tight col g6" style="border-top: 1px solid var(--line)">
+          <div class="row spread small"><span class="dim">Spent today</span><span class="mono">$0.92 of $2.40</span></div>
+          <div class="prog sea"><i style="width: 38%"></i></div>
+          <div class="row spread small mt4"><span class="dim">This window</span><span class="mono">$31.60 · 118 runs</span></div>
+          <div class="row spread small"><span class="dim">For each approved text</span><span class="mono">$0.42</span></div>
+          <span class="src mt4">Cost ledger · model calls only · 12 Jan 09:20 UTC</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Open questions</h3><span class="badge">3</span></div>
+        <div class="list">
+          <div class="li top">
+            <span class="ag" style="background: #F6E3D3; color: #8A4311">Mf</span>
+            <div class="body"><span class="small strong">Is the price per seat public?</span><span class="small dim">The fact sheet has no price, so 2 drafts went on without one. Your answer lets later drafts say it.</span></div>
+            <a class="btn sm primary" href="Chats.dc.html">Answer</a>
+          </div>
+          <div class="li top">
+            <span class="ag">Le</span>
+            <div class="body"><span class="small strong">Does MrFix find clashes between structural and MEP sheets today?</span><span class="small dim">The 6 Jan changelog says so. 1 fact and 1 plan item wait on it.</span></div>
+            <a class="btn sm" href="ProductProfile.dc.html">Answer</a>
+          </div>
+          <div class="li top">
+            <span class="ag">Ou</span>
+            <div class="body"><span class="small strong">May we name a studio that uses MrFix?</span><span class="small dim">No customer is named without written permission. None is on file.</span></div>
+            <a class="btn sm" href="Chats.dc.html">Answer</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-b row g12">
+          <span class="dot ok"></span>
+          <div class="col g2 grow"><span class="small strong">Running since 14 Oct 2026</span><span class="xs faint">Pausing stops new work for MrFix. What is already out stays out.</span></div>
+          <a class="btn sm" href="Control.dc.html"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg>Pause</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2952}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

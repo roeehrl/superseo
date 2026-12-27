@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400;1,6..72,500&amp;display=swap">
+<style>
+body{margin:0}
+.sx{
+  --paper:#F1F4F0; --chart:#F8FAF7; --card:#FFFFFF; --wash:#E8EDE7; --wash-2:#DCE3DB;
+  --line:#D3DAD2; --line-2:#B4BEB5;
+  --ink:#0C1A1D; --ink-2:#38494B; --ink-3:#586869;
+  --brand:#A51F78; --brand-ink:#7A1458; --brand-wash:#F5E1EE; --on-brand:#FFFFFF;
+  --sea:#1F47C7; --sea-ink:#18379B; --sea-wash:#E2E8FB;
+  --ok:#14734A; --ok-wash:#DBF0E5;
+  --wait:#855600; --wait-fill:#EDB93B; --wait-wash:#FAEFD0;
+  --danger:#B0221A; --danger-wash:#FAE3E0;
+  --buff:#F2E8C6; --shallow:#D9E9F2;
+  --r1:3px; --r2:6px; --r3:10px;
+  --fd:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --ft:"IBM Plex Sans","Helvetica Neue","Segoe UI",system-ui,sans-serif;
+  --fm:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  font-family:var(--ft); font-size:14px; line-height:20px; color:var(--ink); background:var(--paper);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+}
+.sx.theme-night{
+  --paper:#091114; --chart:#0D171B; --card:#111D22; --wash:#17262C; --wash-2:#1F3138;
+  --line:#22343B; --line-2:#3A5058;
+  --ink:#E5EDEB; --ink-2:#B1C0BF; --ink-3:#8A9DA2;
+  --brand:#EE74BF; --brand-ink:#F6A6D8; --brand-wash:#3A1630; --on-brand:#22061A;
+  --sea:#86A6FF; --sea-ink:#AFC4FF; --sea-wash:#16234A;
+  --ok:#55CF92; --ok-wash:#0F2E20;
+  --wait:#F0C150; --wait-fill:#F0C150; --wait-wash:#33280B;
+  --danger:#FF8073; --danger-wash:#3B1512;
+  --buff:#2B2713; --shallow:#132833;
+}
+.sx *,.sx *::before,.sx *::after{box-sizing:border-box}
+.sx h1,.sx h2,.sx h3,.sx h4,.sx p,.sx ul,.sx ol,.sx figure{margin:0;padding:0}
+.sx ul,.sx ol{list-style:none}
+.sx a{color:inherit;text-decoration:none}
+.sx button,.sx input,.sx select,.sx textarea{font:inherit;color:inherit}
+.sx table{font:inherit}
+.sx .display{font-family:var(--fd);font-weight:600;letter-spacing:-0.015em}
+.sx h1{font-family:var(--fd);font-weight:600;font-size:30px;line-height:36px;letter-spacing:-0.02em}
+.sx h2{font-family:var(--fd);font-weight:600;font-size:20px;line-height:26px;letter-spacing:-0.01em}
+.sx h3{font-size:14px;line-height:20px;font-weight:600}
+.sx h4{font-size:13px;line-height:18px;font-weight:600}
+.sx .eyebrow{font-family:var(--fm);font-size:11px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .mono{font-family:var(--fm);font-variant-numeric:tabular-nums}
+.sx .small{font-size:12px;line-height:17px}
+.sx .xs{font-size:11px;line-height:16px}
+.sx .lg{font-size:16px;line-height:24px}
+.sx .dim{color:var(--ink-2)}
+.sx .faint{color:var(--ink-3)}
+.sx .strong{font-weight:600}
+.sx .ital{font-style:italic}
+.sx .right{text-align:right}
+.sx .center{text-align:center}
+.sx .trunc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sx .pretty{text-wrap:pretty}
+.sx .c-brand{color:var(--brand-ink)} .sx .c-sea{color:var(--sea-ink)} .sx .c-ok{color:var(--ok)}
+.sx .c-wait{color:var(--wait)} .sx .c-danger{color:var(--danger)}
+.sx .link{color:var(--sea-ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.sx .row{display:flex;align-items:center;gap:8px}
+.sx .row.top{align-items:flex-start} .sx .row.base{align-items:baseline} .sx .row.stretch{align-items:stretch}
+.sx .col{display:flex;flex-direction:column;gap:8px}
+.sx .wrap{flex-wrap:wrap}
+.sx .spread{justify-content:space-between}
+.sx .end{justify-content:flex-end}
+.sx .grow{flex:1 1 0;min-width:0}
+.sx .noshrink{flex-shrink:0}
+.sx .g0{gap:0}.sx .g2{gap:2px}.sx .g4{gap:4px}.sx .g6{gap:6px}.sx .g8{gap:8px}.sx .g12{gap:12px}.sx .g16{gap:16px}.sx .g20{gap:20px}.sx .g24{gap:24px}.sx .g32{gap:32px}
+.sx .mt4{margin-top:4px}.sx .mt8{margin-top:8px}.sx .mt12{margin-top:12px}.sx .mt16{margin-top:16px}.sx .mt24{margin-top:24px}.sx .mt32{margin-top:32px}
+.sx .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.sx .cols.c160{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
+.sx .cols.c200{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+.sx .cols.c240{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+.sx .cols.c340{grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr))}
+.sx .cols.c420{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
+.sx .split{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
+.sx .split>.primary{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.sx .split>.aside.wide{flex-basis:400px}
+.sx .split>.aside.narrow{flex-basis:264px}
+.sx .stack{display:flex;flex-direction:column;gap:16px}
+.sx .hr{height:1px;background:var(--line);border:0;margin:0}
+.sx .scrollx{overflow-x:auto}
+.sx .ic{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.sx .ic.s12{width:12px;height:12px}.sx .ic.s14{width:14px;height:14px}.sx .ic.s20{width:20px;height:20px}.sx .ic.s24{width:24px;height:24px}.sx .ic.s32{width:32px;height:32px;stroke-width:1.3}
+.sx.app{display:flex;flex-wrap:wrap;align-items:stretch;min-height:100vh}
+.sx .side{flex:1 0 244px;background:var(--chart);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:0;padding:0 0 12px}
+.sx .brandbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 16px;border-bottom:1px solid var(--line)}
+.sx .logo{width:26px;height:26px;flex:none}
+.sx .wordmark{font-family:var(--fd);font-weight:700;font-size:17px;letter-spacing:-0.02em}
+.sx .wordmark b{font-weight:700;color:var(--brand)}
+.sx .orgsw{display:flex;align-items:center;gap:8px;margin:12px 12px 4px;padding:6px 8px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.sx .orgsw .orgmark{width:22px;height:22px;border-radius:4px;background:var(--ink);color:var(--paper);display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:12px}
+.sx .navgroup{display:flex;flex-direction:column;gap:1px;padding:8px 8px 0}
+.sx .navlabel{display:flex;align-items:center;justify-content:space-between;padding:8px 8px 4px;font-family:var(--fm);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
+.sx .nav{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:var(--r2);color:var(--ink-2);font-size:13.5px;position:relative}
+.sx .nav .ic{color:var(--ink-3)}
+.sx .nav.on{background:var(--wash);color:var(--ink);font-weight:600}
+.sx .nav.on .ic{color:var(--ink)}
+.sx .nav.on::before{content:"";position:absolute;left:-8px;top:7px;bottom:7px;width:3px;background:var(--brand);border-radius:0 2px 2px 0}
+.sx .nav .count{margin-left:auto;font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .nav .count.hot{color:var(--on-brand);background:var(--brand);border-radius:999px;padding:0 6px;line-height:16px;font-weight:500}
+.sx .pdot{width:8px;height:8px;border-radius:2px;flex:none;margin:0 4px}
+.sx .pdot.mrfix{background:#C7641A}.sx .pdot.pad{background:#1F47C7}.sx .pdot.hopsesh{background:#14734A}
+.sx .sidefoot{margin-top:auto;padding:12px 12px 0;display:flex;flex-direction:column;gap:8px}
+.sx .main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.sx .topbar{display:flex;align-items:center;gap:12px;height:56px;padding:0 24px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .crumbs{display:flex;align-items:center;gap:8px;font-family:var(--fm);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);min-width:0}
+.sx .crumbs b{color:var(--ink);font-weight:500}
+.sx .crumbs .sep{color:var(--line-2)}
+.sx .omni{display:flex;align-items:center;gap:8px;height:32px;min-width:0;flex:0 1 320px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);color:var(--ink-3);font-size:13px}
+.sx .kbd{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;color:var(--ink-2);background:var(--card)}
+.sx .ruler{height:9px;border-bottom:1px solid var(--line);background:
+  repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 8px) 24px 100%/100% 3px no-repeat,
+  repeating-linear-gradient(90deg,var(--ink-3) 0 1px,transparent 1px 80px) 24px 100%/100% 7px no-repeat,
+  var(--chart)}
+.sx .content{padding:24px 24px 48px;display:flex;flex-direction:column;gap:20px;flex:1}
+.sx .pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.sx .pagehead .sub{color:var(--ink-2);margin-top:6px;max-width:72ch}
+.sx .pagehead .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.sx .prodhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 24px 0;background:var(--chart)}
+.sx .prodmark{width:40px;height:40px;border-radius:9px;display:grid;place-items:center;font-family:var(--fd);font-weight:700;font-size:18px;color:#fff;flex:none}
+.sx .prodmark.mrfix{background:#C7641A}.sx .prodmark.pad{background:#1F47C7}.sx .prodmark.hopsesh{background:#14734A}
+.sx .tabs{display:flex;flex-wrap:wrap;gap:2px;padding:12px 16px 0;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx .tabs.flat{padding:0;background:transparent}
+.sx .tab{display:flex;align-items:center;gap:6px;height:36px;padding:0 10px;color:var(--ink-2);font-size:13.5px;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.sx .tab.on{color:var(--ink);font-weight:600;border-bottom-color:var(--brand)}
+.sx .tab .count{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);min-width:0}
+.sx .card.flat{background:transparent}
+.sx .card.chart{background:var(--chart)}
+.sx .card-h{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.sx .card-h h3{flex:1 1 auto;min-width:0}
+.sx .card-b{padding:16px}
+.sx .card-b.tight{padding:12px 16px}
+.sx .card-b.flush{padding:0}
+.sx .card-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line);color:var(--ink-2);font-size:12.5px}
+.sx .panel{background:var(--wash);border-radius:var(--r2);padding:12px 14px}
+.sx .well{background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px}
+.sx .contours{background-color:var(--card);background-image:linear-gradient(100deg,var(--card) 42%,transparent 92%),repeating-radial-gradient(circle at 96% -40%,transparent 0 31px,var(--line) 31px 32px)}
+.sx .sechead{display:flex;align-items:baseline;gap:10px}
+.sx .sechead .idx{font-family:var(--fm);font-size:11px;color:var(--brand-ink);letter-spacing:.06em}
+.sx .sechead .rule{flex:1;height:1px;background:var(--line);align-self:center}
+.sx .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:32px;padding:0 12px;border-radius:var(--r2);border:1px solid var(--line-2);background:var(--card);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
+.sx .btn.primary{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.sx .btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.sx .btn.danger{color:var(--danger);border-color:var(--danger)}
+.sx .btn.sea{background:var(--sea);border-color:var(--sea);color:#fff}
+.sx.theme-night .btn.sea{color:#08122E}
+.sx .btn.sm{height:26px;padding:0 8px;font-size:12px}
+.sx .btn.lg{height:40px;padding:0 16px;font-size:14px}
+.sx .btn.icon{width:32px;padding:0}.sx .btn.icon.sm{width:26px}
+.sx .btn.block{width:100%}
+.sx .field{display:flex;flex-direction:column;gap:6px}
+.sx .field>label,.sx .label{font-size:12px;font-weight:600;color:var(--ink-2)}
+.sx .field .hint{font-size:12px;color:var(--ink-3)}
+.sx .input,.sx .select,.sx .textarea{width:100%;min-height:32px;padding:5px 10px;border:1px solid var(--line-2);border-radius:var(--r2);background:var(--card);font-size:13px}
+.sx .textarea{min-height:88px;line-height:20px}
+.sx .input.mono{font-family:var(--fm);font-size:12.5px}
+.sx .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r2);overflow:hidden;background:var(--card)}
+.sx .seg>*{height:30px;padding:0 10px;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);border:0;background:transparent;border-right:1px solid var(--line)}
+.sx .seg>*:last-child{border-right:0}
+.sx .seg>.on{background:var(--ink);color:var(--paper);font-weight:500}
+.sx .switch{width:32px;height:18px;border-radius:999px;background:var(--line-2);position:relative;flex:none;border:0;padding:0}
+.sx .switch::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--card)}
+.sx .switch.on{background:var(--ok)}
+.sx .switch.on::after{left:16px}
+.sx .check{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:4px;flex:none;display:grid;place-items:center;background:var(--card);padding:0}
+.sx .check.on{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .radio{width:16px;height:16px;border:1.5px solid var(--line-2);border-radius:50%;flex:none;background:var(--card);padding:0}
+.sx .radio.on{border:5px solid var(--brand)}
+.sx .chip{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;background:var(--wash);color:var(--ink-2);font-size:12px;font-weight:500;white-space:nowrap}
+.sx .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.sx .chip.plain::before{display:none}
+.sx .chip.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .chip.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .chip.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .chip.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .chip.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .chip.line{background:transparent;border:1px solid var(--line-2)}
+.sx .tag{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;letter-spacing:.02em;color:var(--ink-2);white-space:nowrap;background:var(--card)}
+.sx .tag.buff{background:var(--buff);border-color:transparent;color:var(--ink)}
+.sx .tag.shallow{background:var(--shallow);border-color:transparent;color:var(--ink)}
+.sx .tag.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sx .route{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px 0 6px;border-radius:var(--r1);border:1px solid var(--line-2);font-family:var(--fm);font-size:11px;color:var(--ink);white-space:nowrap;background:var(--card)}
+.sx .route::before{content:"";width:16px;height:0;border-top:2px solid var(--ink)}
+.sx .route.browser::before{border-top-style:dashed}
+.sx .route.hand::before{border-top-style:dotted;border-top-color:var(--brand)}
+.sx .route.pr::before{border-top-style:double;border-top-width:4px}
+.sx .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-3);flex:none}
+.sx .dot.ok{background:var(--ok)}.sx .dot.wait{background:var(--wait-fill)}.sx .dot.danger{background:var(--danger)}.sx .dot.sea{background:var(--sea)}.sx .dot.brand{background:var(--brand)}
+.sx .dot.ring{background:transparent;border:2px solid var(--ink-3)}
+.sx .badge{font-family:var(--fm);font-size:11px;line-height:16px;padding:0 6px;border-radius:999px;background:var(--wash-2);color:var(--ink-2)}
+.sx .src{display:flex;align-items:flex-start;gap:6px;font-family:var(--fm);font-size:10.5px;line-height:16px;color:var(--ink-3);min-width:0}
+.sx .src::before{content:"";width:5px;height:5px;flex:none;margin-top:5px;border:1px solid var(--ink-3);transform:rotate(45deg)}
+.sx .delta{font-family:var(--fm);font-size:12px;white-space:nowrap}
+.sx .delta.up{color:var(--ok)}.sx .delta.down{color:var(--danger)}.sx .delta.flat{color:var(--ink-3)}
+.sx .av{width:24px;height:24px;border-radius:50%;background:var(--wash-2);color:var(--ink);display:grid;place-items:center;font-size:10.5px;font-weight:600;flex:none}
+.sx .av.lg{width:36px;height:36px;font-size:13px}
+.sx .ag{width:24px;height:24px;border-radius:6px;background:var(--sea-wash);color:var(--sea-ink);display:grid;place-items:center;flex:none;font-family:var(--fm);font-size:10.5px;font-weight:600}
+.sx .ag.lg{width:36px;height:36px;font-size:13px;border-radius:9px}
+.sx .ag.live{box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--sea)}
+.sx .t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.sx .t th{font-family:var(--fm);font-size:10.5px;line-height:16px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--chart)}
+.sx .t td,.sx .t tbody th{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:left;font-weight:400}
+.sx .t tbody th{font-family:var(--ft);font-size:inherit;line-height:inherit;letter-spacing:0;text-transform:none;color:var(--ink);background:transparent;white-space:normal}
+.sx .t tbody tr:last-child td,.sx .t tbody tr:last-child th{border-bottom:0}
+.sx .t tfoot td{padding:10px 12px;border-top:1px solid var(--line-2);font-weight:600}
+.sx .t .num{font-family:var(--fm);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.sx .t.dense td,.sx .t.dense tbody th{padding:7px 12px}
+.sx .t tr.sel td,.sx .t tr.sel th{background:var(--brand-wash)}
+.sx .cell{display:flex;align-items:center;gap:8px;min-width:0}
+.sx .cell2{display:flex;flex-direction:column;min-width:0}
+.sx .kpi{display:flex;flex-direction:column;gap:6px;padding:14px 16px;min-width:0}
+.sx .kpi .v{font-family:var(--fd);font-weight:600;font-size:32px;line-height:36px;letter-spacing:-0.02em}
+.sx .kpi .v small{font-size:15px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:2px}
+.sx .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));background:var(--card);border:1px solid var(--line);border-radius:var(--r2)}
+.sx .kpis>.kpi{border-right:1px solid var(--line)}
+.sx .kpis>.kpi:last-child{border-right:0}
+.sx .snd{display:flex;align-items:center;gap:10px;min-width:0}
+.sx .snd-track{position:relative;flex:1 1 80px;min-width:60px;height:14px;background:repeating-linear-gradient(90deg,var(--line-2) 0 1px,transparent 1px 10%) 0 50%/100% 6px no-repeat}
+.sx .snd-track::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line-2)}
+.sx .snd-range{position:absolute;top:4px;height:6px;background:var(--brand-wash);border-left:1.5px solid var(--brand);border-right:1.5px solid var(--brand)}
+.sx .snd-dot{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--brand);box-shadow:0 0 0 2px var(--card)}
+.sx .snd.sea .snd-range{background:var(--sea-wash);border-color:var(--sea)} .sx .snd.sea .snd-dot{background:var(--sea)}
+.sx .snd.mute .snd-range{background:var(--wash-2);border-color:var(--ink-3)} .sx .snd.mute .snd-dot{background:var(--ink-3)}
+.sx .snd-v{font-family:var(--fm);font-size:12.5px;white-space:nowrap;min-width:74px;text-align:right}
+.sx .snd-v small{color:var(--ink-3);font-size:11px}
+.sx .hbar{display:grid;grid-template-columns:minmax(90px,180px) 1fr auto;align-items:center;gap:10px;padding:5px 0}
+.sx .hbar .track{height:8px;background:var(--wash);border-radius:2px;overflow:hidden}
+.sx .hbar .fill{height:100%;background:var(--ink)}
+.sx .hbar .fill.brand{background:var(--brand)}.sx .hbar .fill.sea{background:var(--sea)}.sx .hbar .fill.ok{background:var(--ok)}.sx .hbar .fill.mute{background:var(--line-2)}
+.sx .prog{height:6px;border-radius:3px;background:var(--wash-2);overflow:hidden}
+.sx .prog>i{display:block;height:100%;background:var(--ink)}
+.sx .prog.ok>i{background:var(--ok)}.sx .prog.brand>i{background:var(--brand)}.sx .prog.sea>i{background:var(--sea)}.sx .prog.wait>i{background:var(--wait-fill)}
+.sx .plot{display:block;width:100%;height:auto;overflow:visible}
+.sx .plot .grid{stroke:var(--line);stroke-width:1;fill:none}
+.sx .plot .axis{stroke:var(--line-2);stroke-width:1;fill:none}
+.sx .plot .ln{stroke:var(--ink);stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round}
+.sx .plot .ln.brand{stroke:var(--brand)}.sx .plot .ln.sea{stroke:var(--sea)}.sx .plot .ln.ok{stroke:var(--ok)}.sx .plot .ln.mute{stroke:var(--line-2)}
+.sx .plot .ln.dash{stroke-dasharray:4 4}
+.sx .plot .area{fill:var(--shallow);stroke:none}
+.sx .plot .area.brand{fill:var(--brand-wash)}.sx .plot .area.buff{fill:var(--buff)}
+.sx .plot .pt{fill:var(--card);stroke:var(--ink);stroke-width:1.75}
+.sx .plot .pt.brand{stroke:var(--brand)}.sx .plot .pt.fill{fill:var(--brand)}
+.sx .plot .bar{fill:var(--ink)}.sx .plot .bar.mute{fill:var(--line-2)}.sx .plot .bar.brand{fill:var(--brand)}.sx .plot .bar.sea{fill:var(--sea)}
+.sx .plot text{font-family:var(--fm);font-size:10px;fill:var(--ink-3)}
+.sx .spark{width:72px;height:22px;flex:none;overflow:visible}
+.sx .spark path{fill:none;stroke:var(--ink-2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+.sx .spark circle{fill:var(--brand)}
+.sx .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-2)}
+.sx .legend i{display:inline-block;width:14px;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:6px}
+.sx .legend i.brand{border-color:var(--brand)}.sx .legend i.sea{border-color:var(--sea)}.sx .legend i.dash{border-top-style:dashed}.sx .legend i.mute{border-color:var(--line-2)}
+.sx .list{display:flex;flex-direction:column}
+.sx .li{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);min-width:0}
+.sx .li:last-child{border-bottom:0}
+.sx .li.top{align-items:flex-start}
+.sx .li.sel{background:var(--brand-wash)}
+.sx .li .body{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sx .li .title{font-weight:600}
+.sx .li .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:var(--ink-2);font-size:12.5px}
+.sx .dl{display:grid;grid-template-columns:minmax(96px,max-content) 1fr;gap:6px 16px;font-size:13px}
+.sx .dl dt{color:var(--ink-3)} .sx .dl dd{margin:0;min-width:0}
+.sx .way{display:flex;gap:0;align-items:flex-start}
+.sx .way>li{flex:1 1 0;min-width:0;position:relative;padding-top:20px;font-size:12px;color:var(--ink-2)}
+.sx .way>li::before{content:"";position:absolute;left:0;right:0;top:6px;height:1px;background:var(--line-2)}
+.sx .way>li::after{content:"";position:absolute;left:0;top:1px;width:11px;height:11px;border-radius:50%;background:var(--card);border:1.5px solid var(--line-2)}
+.sx .way>li.done::after{background:var(--ink);border-color:var(--ink)}
+.sx .way>li.done::before{background:var(--ink)}
+.sx .way>li.now::after{background:var(--brand);border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.sx .way>li b{display:block;color:var(--ink);font-weight:600;font-size:12.5px}
+.sx .way>li:last-child::before{display:none}
+.sx .tl{display:flex;flex-direction:column}
+.sx .tl>li{position:relative;padding:0 0 16px 22px}
+.sx .tl>li::before{content:"";position:absolute;left:5px;top:14px;bottom:-4px;width:1px;background:var(--line-2)}
+.sx .tl>li:last-child::before{display:none}
+.sx .tl>li::after{content:"";position:absolute;left:1px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--card);border:1.5px solid var(--ink-3)}
+.sx .tl>li.sea::after{border-color:var(--sea);background:var(--sea)}
+.sx .tl>li.brand::after{border-color:var(--brand);background:var(--brand)}
+.sx .tl>li.ok::after{border-color:var(--ok);background:var(--ok)}
+.sx .tl>li.wait::after{border-color:var(--wait-fill);background:var(--wait-fill)}
+.sx .tl>li.danger::after{border-color:var(--danger);background:var(--danger)}
+.sx .tl .when{font-family:var(--fm);font-size:11px;color:var(--ink-3)}
+.sx .tree{display:flex;flex-direction:column;font-size:13px}
+.sx .tree .n{display:flex;align-items:center;gap:8px;height:32px;padding-right:12px;border-bottom:1px solid var(--line);min-width:0}
+.sx .tree .n.sel{background:var(--sea-wash)}
+.sx .tree .n .lead{font-family:var(--fm);color:var(--line-2);white-space:pre;flex:none}
+.sx .tree .n .dur{margin-left:auto;font-family:var(--fm);font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.sx .tree .n .gantt{flex:0 0 28%;height:6px;background:var(--wash);border-radius:2px;position:relative;overflow:hidden}
+.sx .tree .n .gantt i{position:absolute;top:0;bottom:0;background:var(--sea);border-radius:2px}
+.sx .tree .n .gantt i.brand{background:var(--brand)}.sx .tree .n .gantt i.ink{background:var(--ink)}.sx .tree .n .gantt i.wait{background:var(--wait-fill)}
+.sx .code{font-family:var(--fm);font-size:12px;line-height:19px;background:var(--chart);border:1px solid var(--line);border-radius:var(--r2);padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.sx .code.dark{background:#0C1A1D;border-color:#0C1A1D;color:#DDE7E5}
+.sx .code .k{color:var(--brand-ink)} .sx .code .s{color:var(--ok)} .sx .code .c{color:var(--ink-3)} .sx .code .a{color:var(--sea-ink)}
+.sx .code.dark .k{color:#F6A6D8} .sx .code.dark .s{color:#7EE0AE} .sx .code.dark .c{color:#8A9DA2} .sx .code.dark .a{color:#AFC4FF} .sx .code.dark .w{color:#F0C150}
+.sx .prose{font-size:15px;line-height:25px;color:var(--ink);text-wrap:pretty}
+.sx .prose p+p{margin-top:12px}
+.sx mark.ins,.sx .ins{background:var(--ok-wash);color:inherit;text-decoration:none;border-radius:2px;padding:0 1px}
+.sx .del{background:var(--danger-wash);text-decoration:line-through;text-decoration-color:var(--danger);border-radius:2px;padding:0 1px}
+.sx .flagged{background:var(--wait-wash);box-shadow:inset 0 -2px 0 var(--wait-fill);border-radius:2px;padding:0 1px}
+.sx .note{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:var(--r2);background:var(--wash);color:var(--ink-2);font-size:13px}
+.sx .note .ic{margin-top:2px}
+.sx .note.sea{background:var(--sea-wash);color:var(--sea-ink)}
+.sx .note.wait{background:var(--wait-wash);color:var(--wait)}
+.sx .note.danger{background:var(--danger-wash);color:var(--danger)}
+.sx .note.ok{background:var(--ok-wash);color:var(--ok)}
+.sx .note.brand{background:var(--brand-wash);color:var(--brand-ink)}
+.sx .note b{color:inherit}
+.sx .untrusted{border:1px dashed var(--line-2);border-radius:var(--r2);background:var(--chart);padding:10px 12px}
+.sx .untrusted>.cap{display:flex;align-items:center;gap:6px;font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin-bottom:6px}
+.sx .empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:32px 16px;color:var(--ink-3);text-align:center}
+.sx .placeholder{border:1px dashed var(--line-2);border-radius:var(--r2);background:repeating-linear-gradient(135deg,var(--chart) 0 8px,var(--wash) 8px 9px);display:grid;place-items:center;color:var(--ink-3);font-family:var(--fm);font-size:11px;min-height:64px;text-align:center;padding:8px}
+.sx .org,.sx .org ul{display:flex;flex-direction:column;gap:8px}
+.sx .org ul{margin-left:17px;padding-left:20px;border-left:1px solid var(--line-2);margin-top:8px}
+.sx .org li{position:relative}
+.sx .org ul>li::before{content:"";position:absolute;left:-20px;top:22px;width:16px;height:1px;background:var(--line-2)}
+.sx .agentcard{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card);min-width:0}
+.sx .agentcard.live{border-color:var(--sea)}
+.sx .agentcard.needs{border-color:var(--brand)}
+.sx .agentbar{flex:0 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;min-height:36px;padding:6px 16px;background:var(--sea);color:#fff;font-size:13px}
+.sx.theme-night .agentbar{color:#08122E}
+.sx .agentbar .btn{height:24px;font-size:12px;background:transparent;border-color:currentColor;color:inherit}
+.sx .agentbar .pulse{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(255,255,255,.28)}
+.sx .mark-outline{outline:2px solid var(--sea);outline-offset:3px;border-radius:var(--r2);position:relative}
+.sx .mark-note{position:absolute;z-index:5;max-width:260px;padding:6px 10px;background:var(--sea);color:#fff;border-radius:var(--r2);font-size:12.5px;line-height:17px;box-shadow:0 6px 18px rgba(12,26,29,.18)}
+.sx.theme-night .mark-note{color:#08122E}
+.sx .mark-step{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--sea);color:#fff;font-family:var(--fm);font-size:11px;font-weight:600;flex:none}
+.sx .scrim{position:absolute;inset:0;background:rgba(12,26,29,.42);display:flex;align-items:flex-start;justify-content:center;padding:96px 24px 24px;z-index:10}
+.sx .modal{width:100%;max-width:640px;background:var(--card);border:1px solid var(--line-2);border-radius:var(--r3);box-shadow:0 24px 64px rgba(12,26,29,.28);overflow:hidden}
+.sx .pop{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r2);box-shadow:0 12px 32px rgba(12,26,29,.16)}
+.sx .drawer{background:var(--card);border-left:1px solid var(--line-2);box-shadow:-12px 0 32px rgba(12,26,29,.08)}
+.sx.bare{min-height:100vh;display:flex;flex-direction:column}
+.sx .barehead{display:flex;align-items:center;gap:10px;height:56px;padding:0 24px;border-bottom:1px solid var(--line);background:var(--chart)}
+.sx .barebody{flex:1;display:flex;flex-direction:column;align-items:center;padding:48px 24px 64px;gap:24px}
+.sx .narrow{width:100%;max-width:560px}
+.sx .medium{width:100%;max-width:880px}
+.sx.phone{width:390px;height:844px;overflow:hidden;display:flex;flex-direction:column;background:var(--paper)}
+.sx.phone .ph-head{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;background:var(--chart);border-bottom:1px solid var(--line)}
+.sx.phone .ph-body{flex:1;overflow:hidden;padding:16px;display:flex;flex-direction:column;gap:12px}
+.sx.phone .ph-tabs{display:flex;border-top:1px solid var(--line);background:var(--chart)}
+.sx.phone .ph-tabs>a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink-3)}
+.sx.phone .ph-tabs>a.on{color:var(--ink);font-weight:600}
+.sx.phone .ph-tabs>a.on .ic{color:var(--brand)}
+.sx.phone .btn{height:44px;font-size:15px;padding:0 16px}
+.sx.phone .btn.sm{height:44px;font-size:13px;padding:0 12px}
+.sx.phone h1{font-size:24px;line-height:30px}
+.sx.phone .li{padding:12px 14px}
+@media (max-width:820px){
+  .sx .side .navgroup,.sx .side .orgsw,.sx .side .sidefoot{display:none}
+  .sx .side{padding:0;border-right:0}
+  .sx .topbar{padding:0 16px;height:auto;min-height:56px;flex-wrap:wrap}
+  .sx .content{padding:16px 16px 32px}
+  .sx .omni{display:none}
+  .sx .prodhead{padding:16px 16px 0}
+  .sx .kpis>.kpi{border-right:0;border-bottom:1px solid var(--line)}
+  .sx h1{font-size:24px;line-height:30px}
+}
+.sx{--fv:"Newsreader","Iowan Old Style","Palatino Linotype",Georgia,serif}
+.sx .voice{font-family:var(--fv);font-style:italic;font-size:16px;line-height:24px;color:var(--ink);text-wrap:pretty}
+.sx .voice.sm{font-size:14.5px;line-height:21px}
+.sx .voice.lg{font-size:19px;line-height:28px}
+.sx .voice b,.sx .voice strong{font-weight:500;font-style:italic;background:var(--brand-wash);border-radius:2px;padding:0 2px}
+.sx .voice .them{background:var(--wash-2);border-radius:2px;padding:0 2px}
+.sx.sheet{padding:56px;display:flex;flex-direction:column;gap:32px}
+.sx .swatch{height:72px;border-radius:var(--r2);border:1px solid var(--line);display:flex;align-items:flex-end;padding:8px 10px;font-family:var(--fm);font-size:11px}
+.sx.admin .brandbar .tag{margin-left:auto}
+.sx .sample{font-family:var(--fm);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+.sx .logo-box{display:inline-flex;flex:none}
+.sx .logo-box>.logo{width:100%;height:100%}
+</style>
+</helmet>
+<div class="sx app"><nav class="side" aria-label="Main"><a class="brandbar" href="Main.dc.html"><svg class="logo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.25" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M13 1.75v3.5M13 20.75v3.5M1.75 13h3.5M20.75 13h3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><path d="M13 13 18.6 7.4" fill="none" style="stroke: var(--brand)" stroke-width="2" stroke-linecap="round"></path><circle cx="18.6" cy="7.4" r="2.8" style="fill: var(--brand)"></circle><circle cx="13" cy="13" r="1.6" fill="currentColor"></circle></svg><span class="wordmark">Super<b>SEO</b></span></a><button type="button" class="orgsw"><span class="orgmark">C</span><span class="col g0 grow" style="text-align:left"><span class="strong small trunc">Codonic</span><span class="xs faint">3 products</span></span><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></button><div class="navgroup"><div class="navlabel">Work</div><a class="nav" href="Main.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg><span class="trunc">Today</span></a><a class="nav" href="Approvals.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg><span class="trunc">Approvals</span><span class="count hot">4</span></a><a class="nav" href="Inbox.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h4.5l1.5 3h6l1.5-3H21"></path><path d="M5.5 5h13L21 13v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5z"></path></svg><span class="trunc">Inbox</span><span class="count">7</span></a><a class="nav on" href="Calendar.dc.html" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg><span class="trunc">Calendar</span></a><a class="nav" href="Chats.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"></path></svg><span class="trunc">Chats</span></a><a class="nav" href="WeeklyReview.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span class="trunc">Weekly review</span></a></div><div class="navgroup"><div class="navlabel">Products</div><a class="nav" href="ProductOverview.dc.html"><span class="pdot mrfix"></span><span class="trunc">MrFix</span></a><a class="nav" href="ProductStores.dc.html"><span class="pdot pad"></span><span class="trunc">Pad</span></a><a class="nav" href="ProductOpenSource.dc.html"><span class="pdot hopsesh"></span><span class="trunc">hopsesh</span></a><a class="nav" href="Products.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5v8l-9 5-9-5z"></path><path d="m3 8 9 5 9-5M12 13v8"></path></svg><span class="trunc">All products</span></a></div><div class="navgroup"><div class="navlabel">Reach</div><a class="nav" href="Opportunities.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="5"></circle><path d="M12 12 18.4 5.6"></path><circle cx="12" cy="12" r="1"></circle></svg><span class="trunc">Opportunities</span><span class="count">12</span></a><a class="nav" href="Placements.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.3 7-11.2a7 7 0 1 0-14 0C5 14.7 12 21 12 21z"></path><circle cx="12" cy="9.8" r="2.5"></circle></svg><span class="trunc">Placements</span></a><a class="nav" href="Leads.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5"></rect><circle cx="8.5" cy="11" r="2"></circle><path d="M5.5 16a3 3 0 0 1 6 0M14 10h4M14 14h4"></path></svg><span class="trunc">Leads</span></a><a class="nav" href="Sequences.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-6.5 18-4.5-7-7-4.5z"></path></svg><span class="trunc">Sequences</span></a><a class="nav" href="Rulebook.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"></path><path d="M5 17a3 3 0 0 1 3-3h11"></path></svg><span class="trunc">Rulebook</span></a></div><div class="navgroup"><div class="navlabel">Measure</div><a class="nav" href="Numbers.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16"></path><path d="M8 16v-4M12 16V8M16 16v-6"></path></svg><span class="trunc">Numbers</span></a><a class="nav" href="Insights.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 18h5M10.5 21h3"></path><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1.2 1.6 1.2 2.5h5.6c0-.9.4-1.7 1.2-2.5A6 6 0 0 0 12 3z"></path></svg><span class="trunc">Insights</span><span class="count">3</span></a></div><div class="navgroup"><div class="navlabel">Setup</div><a class="nav" href="Connections.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"></path></svg><span class="trunc">Connections</span></a><a class="nav" href="Accounts.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="1.5"></rect><path d="M8 21h8M12 17v4"></path></svg><span class="trunc">Accounts and browser</span></a><a class="nav" href="Settings.dc.html"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.5"></circle><circle cx="8" cy="17" r="2.5"></circle></svg><span class="trunc">Settings</span></a></div><div class="sidefoot"><div class="row g8"><span class="av">DR</span><span class="col g0 grow"><span class="small strong trunc">Dana Reyes</span><span class="xs faint">Owner</span></span></div><span class="sample">Sample data for design review</span></div></nav><div class="main"><header class="topbar"><div class="crumbs"><span>Codonic</span><span class="sep">/</span><b>Calendar</b></div><div class="grow"></div><button type="button" class="omni"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg><span class="grow trunc" style="text-align:left">Search, or run any operation</span><span class="kbd">⌘K</span></button><div class="seg" role="group" aria-label="Mode"><button type="button" class="on">Simple</button><button type="button" class="">Power</button></div><a class="btn" href="Agents.dc.html"><span class="dot sea"></span>3 agents working</a><button type="button" class="btn icon ghost" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></button><span class="av" title="Signed in">DR</span></header><div class="ruler"></div><div class="content">
+  <div class="pagehead">
+    <div>
+      <div class="eyebrow">January 2027 · weeks 1 to 5 · today is Tuesday 12</div>
+      <h1 class="mt4">Thursday carries the week: hopsesh 0.9, then Show HN.</h1>
+      <p class="sub">Every dated thing across the three products. A gate or a lead time is drawn as a span, so you can see what has to be true before a date holds. Blue goes by itself. Magenta needs you.</p>
+    </div>
+    <div class="actions">
+      <div class="seg" role="group" aria-label="View"><button type="button" class="on">Month</button><button type="button">Week</button><button type="button">List</button></div>
+      <button type="button" class="btn icon" aria-label="Previous month"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"></path></svg></button>
+      <button type="button" class="btn">Today</button>
+      <button type="button" class="btn icon" aria-label="Next month"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></button>
+    </div>
+  </div>
+
+  <div class="split">
+    <div class="primary">
+      <section class="card" style="overflow: hidden">
+        <div class="card-h">
+          <h3>January 2027</h3>
+          <div class="seg" role="group" aria-label="Products shown">
+            <button type="button" class="on">All</button><button type="button"><span class="pdot mrfix"></span>MrFix</button><button type="button"><span class="pdot pad"></span>Pad</button><button type="button"><span class="pdot hopsesh"></span>hopsesh</button>
+          </div>
+        </div>
+        <div class="row wrap" style="gap: 6px 16px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--chart); font-size: 11.500px; color: var(--ink-2)">
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; background: var(--wash-2); border: 1px solid var(--line-2)"></span>runs over days</span>
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; border: 1px dashed var(--ink-2); background: var(--card)"></span>a gate: must be met by its end</span>
+          <span class="row g6"><span style="width: 22px; height: 10px; border-radius: 2px; border: 1px solid var(--line-2); background: repeating-linear-gradient(135deg, var(--wash-2) 0 4px, var(--card) 4px 7px)"></span>a lead time or a hold</span>
+          <span class="grow"></span>
+          <span class="row g6"><span style="width: 22px; height: 0; border-top: 3px solid var(--sea)"></span>runs by itself, under standing approvals</span>
+          <span class="row g6"><span style="width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--sea); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card))"></span>goes by itself</span>
+          <span class="row g6"><span style="width: 14px; height: 10px; border-radius: 2px; border: 1px solid var(--brand); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card))"></span>needs you</span>
+          <span class="row g6"><span style="width: 14px; height: 10px; border-radius: 2px; border: 1px dotted var(--brand); background: var(--card)"></span>yours by hand, optional</span>
+          <span class="row g6"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>went out</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+          <span class="eyebrow" style="padding: 7px 8px">Mon</span><span class="eyebrow" style="padding: 7px 8px">Tue</span><span class="eyebrow" style="padding: 7px 8px">Wed</span><span class="eyebrow" style="padding: 7px 8px">Thu</span><span class="eyebrow" style="padding: 7px 8px">Fri</span><span class="eyebrow" style="padding: 7px 8px">Sat</span><span class="eyebrow" style="padding: 7px 8px">Sun</span>
+        </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 7; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 7; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">4</span><span class="grow"></span><span class="mono xs faint">week 1</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">5</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">6</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">7</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">8</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">9</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">10</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 3px 5px; height: 21px; padding: 0 7px; border-bottom: 3px solid var(--sea); font-size: 11.500px; line-height: 14px; min-width: 0; color: var(--sea-ink)"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><span class="trunc"><span class="strong">Goes by itself</span> since Mon 4 · replies to Play reviews · Bluesky · Mastodon until Sat 9 · X from Thu 7 · 16 went out</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg><span class="trunc">Listing experiment A · 50% of visitors</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 4; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="trunc">Wave one · 38 studios · steps 1 and 2</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Wave one approved</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="dot" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">3 standing approvals</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Promo text: expired</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">X post: sent back</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Directory form</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Pad on X: standing</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Mastodon post</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Mastodon paused itself</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 7; background: color-mix(in srgb, var(--brand-wash) 60%, var(--card)); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 7; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 7; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small faint" style="display: inline-grid; place-items: center; height: 22px">11</span><span class="grow"></span><span class="mono xs faint">week 2</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small strong" style="display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); color: var(--on-brand)">12</span><span class="xs strong c-brand">today</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">13</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">14</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">15</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">16</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">17</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 3px 0px; height: 21px; padding: 0 7px; border-bottom: 3px solid var(--sea); font-size: 11.500px; line-height: 14px; min-width: 0; color: var(--sea-ink)"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><span class="trunc"><span class="strong">Goes by itself</span> · replies to Play reviews · Bluesky replies and notes · X posts · 4 went out on Mon 11</span></div>
+          <div class="row g6" style="grid-column: 1 / 6; grid-row: 3; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg><span class="trunc">Listing experiment A · ends Fri, 14 days</span></div>
+          <div class="row g6" style="grid-column: 1 / 3; grid-row: 4; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="trunc">Wave one · ends Thu 14</span></div>
+          <div class="row g6" style="grid-column: 3 / 8; grid-row: 4; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="trunc">Wave two · 38 more studios · 12 a day at most</span></div>
+          <div class="row g6" style="grid-column: 1 / 4; grid-row: 5; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: var(--card); border: 1px dashed #14734A; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot hopsesh" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="1.5"></rect><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg><span class="trunc">Gate · install line on 3 systems</span></div>
+          <div class="row g6" style="grid-column: 4 / 7; grid-row: 5; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: repeating-linear-gradient(135deg, color-mix(in srgb, #14734A 16%, var(--card)) 0 5px, var(--card) 5px 9px); border: 1px solid color-mix(in srgb, #14734A 50%, var(--card)); font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot hopsesh" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="trunc">Stay and answer · 48 hours</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Bluesky thread</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Guide merged</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--card); color: var(--ink-3); font-size: 11.500px; line-height: 15px"><span class="dot" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Weekly review</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="Main.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Yours today: 9</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a><a href="Approvals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">4 approvals wait</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg></a></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="Draft.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post 08:30</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></a><a href="ApprovalDetail.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Wave two, with your yes</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg></a></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Release 0.9</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5"></path></svg></div><a href="Approvals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Bluesky, Mastodon</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></a><a href="Brief.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px dotted var(--brand); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Show HN 15:00</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-6a1.5 1.5 0 0 1 3 0V11M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.3 13.5a1.5 1.5 0 0 1 2.5-1.7L8 13.5"></path></svg></a><a href="ApprovalDetail.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">First stop: email</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg></a></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">A ends, and is read</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">48-hour reading</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg></div></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 7; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 7; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">18</span><span class="grow"></span><span class="mono xs faint">week 3</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">19</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">20</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">21</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">22</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">23</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">24</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 3px 0px; height: 21px; padding: 0 7px; border-bottom: 3px solid var(--sea); font-size: 11.500px; line-height: 14px; min-width: 0; color: var(--sea-ink)"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><span class="trunc"><span class="strong">Goes by itself</span> · replies to Play reviews · Bluesky replies and notes · X posts</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 0px 0px 3px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg><span class="trunc">Listing experiment B · 14 days · waits for your yes</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 4; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="trunc">Wave two · step 2 from Mon 18</span></div>
+          <div class="row g6" style="grid-column: 2 / 5; grid-row: 5; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: repeating-linear-gradient(135deg, color-mix(in srgb, #1F47C7 16%, var(--card)) 0 5px, var(--card) 5px 9px); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="trunc">Lead time · App Store review</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="WeeklyReview.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Weekly review</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></a><a href="ProductAIAnswers.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg></a><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">B starts, with your yes</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">dev.to article</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">To App Store review</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">Bluesky note: recap</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Screenshots live</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"></path><path d="M9 8V6.5a3 3 0 0 1 6 0V8"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">X post</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 7; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 7; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">25</span><span class="grow"></span><span class="mono xs faint">week 4</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">26</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">27</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">28</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">29</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">30</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">31</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 2; position: relative; margin: 2px 0px 3px 0px; height: 21px; padding: 0 7px; border-bottom: 3px solid var(--sea); font-size: 11.500px; line-height: 14px; min-width: 0; color: var(--sea-ink)"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><span class="trunc"><span class="strong">Goes by itself</span> · replies to Play reviews · Bluesky replies and notes · X posts · three end on Mon 1 Feb</span></div>
+          <div class="row g6" style="grid-column: 1 / 8; grid-row: 3; position: relative; margin: 2px 0px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 0px 0px 0px; background: color-mix(in srgb, #1F47C7 13%, var(--card)); border: 1px solid color-mix(in srgb, #1F47C7 50%, var(--card)); border-left: 0; border-right: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot pad" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9.5A1.5 1.5 0 0 0 6.4 21h11.2a1.5 1.5 0 0 0 1.4-2.5L14 9V3M7.5 15h9"></path></svg><span class="trunc">Listing experiment B · read on Mon 1 Feb</span></div>
+          <div class="row g6" style="grid-column: 1 / 5; grid-row: 4; position: relative; margin: 2px 5px 2px 0px; height: 22px; padding: 0 7px; border-radius: 0px 3px 3px 0px; background: color-mix(in srgb, #C7641A 13%, var(--card)); border: 1px solid color-mix(in srgb, #C7641A 50%, var(--card)); border-left: 0; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg><span class="trunc">Wave two · step 3 · ends Thu 28</span></div>
+          <div class="row g6" style="grid-column: 1 / 4; grid-row: 5; position: relative; margin: 2px 5px 2px 5px; height: 22px; padding: 0 7px; border-radius: 3px 3px 3px 3px; background: var(--card); border: 1px dashed #C7641A; font-size: 11.500px; line-height: 14px; min-width: 0"><span class="pdot mrfix" style="margin: 0"></span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="1.5"></rect><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg><span class="trunc">Gate · 3 facts to confirm</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="WeeklyReview.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Weekly review</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></a><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">28-day reading</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg></div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot hopsesh" style="margin: 3.500px 1px 0 0"></span><span class="grow">2 curated lists</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">LinkedIn post</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4z"></path><path d="M18 9a4 4 0 0 1 0 6M7 14v4"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Comparison page</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M18 16V9a3 3 0 0 0-3-3h-3M14 4l-2 2 2 2"></path></svg></div><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot mrfix" style="margin: 3.500px 1px 0 0"></span><span class="grow">Last email leaves</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="1.5"></rect><path d="m3 7 9 6 9-6"></path></svg></div></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px dotted var(--brand); border-radius: var(--r1); background: var(--card); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">r/ipad weekly thread</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10.5v-6a1.5 1.5 0 0 1 3 0V11M14 6.5a1.5 1.5 0 0 1 3 0V12M17 9a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5-2.7L4.3 13.5a1.5 1.5 0 0 1 2.5-1.7L8 13.5"></path></svg></div><a href="StandingApprovals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Notice: 3 end on Mon</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg></a></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto auto auto auto auto 1fr; border-top: 1px solid var(--line)">
+          <div style="grid-column: 1; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 2; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 3; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 4; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 5; grid-row: 1 / 7; border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 6; grid-row: 1 / 7; background: var(--chart); border-right: 1px solid var(--line); "></div>
+          <div style="grid-column: 7; grid-row: 1 / 7; background: var(--chart); "></div>
+          <div class="row g6" style="grid-column: 1; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">1 Feb</span><span class="grow"></span><span class="mono xs faint">week 5</span></div>
+          <div class="row g6" style="grid-column: 2; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">2</span></div>
+          <div class="row g6" style="grid-column: 3; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">3</span></div>
+          <div class="row g6" style="grid-column: 4; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">4</span></div>
+          <div class="row g6" style="grid-column: 5; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">5</span></div>
+          <div class="row g6" style="grid-column: 6; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">6</span></div>
+          <div class="row g6" style="grid-column: 7; grid-row: 1; position: relative; padding: 6px 8px 2px"><span class="mono small " style="display: inline-grid; place-items: center; height: 22px">7</span></div>
+          <div class="row g6" style="grid-column: 1 / 5; grid-row: 2; position: relative; margin: 2px 5px 3px 0px; height: 21px; padding: 0 7px; border-bottom: 3px solid var(--sea); font-size: 11.500px; line-height: 14px; min-width: 0; color: var(--sea-ink)"><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="6" r="2"></circle><path d="M8 18h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"></path></svg><span class="trunc"><span class="strong">Goes by itself</span> · Pad on X, until Thu 4 Feb</span></div>
+          <div class="col g4" style="grid-column: 1; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="WeeklyReview.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">Weekly review</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg></a><a href="StandingApprovals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="dot brand" style="width: 7px; height: 7px; margin: 4px 1px 0 0"></span><span class="grow">3 standing approvals end</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg></a><div class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--sea); border-radius: var(--r1); background: color-mix(in srgb, var(--sea-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">B and wave one are read</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg></div></div>
+          <div class="col g4" style="grid-column: 2; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 3; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 4; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"><a href="StandingApprovals.dc.html" class="row g4" style="align-items: flex-start; padding: 3px 6px; border: 1px solid var(--brand); border-radius: var(--r1); background: color-mix(in srgb, var(--brand-wash) 55%, var(--card)); color: var(--ink); font-size: 11.500px; line-height: 15px"><span class="pdot pad" style="margin: 3.500px 1px 0 0"></span><span class="grow">Pad on X ends</span><svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m8.5 12.5 2.5 2.5 4.5-5"></path></svg></a></div>
+          <div class="col g4" style="grid-column: 5; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 6; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          <div class="col g4" style="grid-column: 7; grid-row: 6; position: relative; padding: 4px 5px 12px; min-height: 76px"></div>
+          </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5z"></path></svg><span><span class="strong">The planner moved one date this week.</span> The LinkedIn post went from Thursday to Wednesday, so nothing of yours competes with the two hours of Show HN.</span><span class="grow"></span><a class="link" href="ProductPlan.dc.html">Why</a></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The rest of this week, by the hour</h3><span class="small faint">UTC</span><span class="chip brand">About 2 h 40 min of your time</span></div>
+        <div class="card-b" style="padding-bottom: 18px">
+          <ol class="way">
+            <li style="padding-right: 10px"><span class="mono xs">Wed 08:00</span><b><span class="pdot mrfix" style="display: inline-block; margin: 0 5px 0 0"></span>Wave two starts</b>09:00 in Oslo<span class="c-brand" style="display: block">With your yes</span></li>
+            <li style="padding-right: 10px"><span class="mono xs">Wed 08:30</span><b><span class="pdot mrfix" style="display: inline-block; margin: 0 5px 0 0"></span>LinkedIn post</b>Through the API<span class="c-brand" style="display: block">With your yes</span></li>
+            <li style="padding-right: 10px"><span class="mono xs">Thu 09:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>0.9 is tagged</b>By your team, on GitHub</li>
+            <li style="padding-right: 10px"><span class="mono xs">Thu 09:30</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>Bluesky, Mastodon</b>20 minutes apart<span class="c-brand" style="display: block">With your yes</span></li>
+            <li class="now" style="padding-right: 10px"><span class="mono xs c-brand strong">Thu 15:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>Show HN</b><span class="c-brand">You stay until 17:00</span><span class="c-brand" style="display: block">By hand, optional</span></li>
+            <li style="padding-right: 10px"><span class="mono xs">Fri 23:59</span><b><span class="pdot pad" style="display: inline-block; margin: 0 5px 0 0"></span>Experiment A ends</b>Read the same day<span class="c-sea" style="display: block">By itself</span></li>
+            <li><span class="mono xs">Sat 15:00</span><b><span class="pdot hopsesh" style="display: inline-block; margin: 0 5px 0 0"></span>48-hour reading</b>Stars, cloners, installs<span class="c-sea" style="display: block">By itself</span></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>The 28-day readings</h3><span class="small faint">One for each product, never read early</span></div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr))">
+          <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><div class="row g8"><span class="pdot mrfix" style="margin: 0"></span><span class="strong">MrFix</span><span class="grow"></span><span class="mono small">Mon 18 Jan</span></div><p class="small dim pretty">Four weekly rounds of AI answers on 4 engines: 56 prompts, 8 runs each. Search clicks to 15 Jan.</p></div>
+          <div class="col g4" style="padding: 14px 16px; border-right: 1px solid var(--line)"><div class="row g8"><span class="pdot pad" style="margin: 0"></span><span class="strong">Pad</span><span class="grow"></span><span class="mono small">Fri 22 Jan</span></div><p class="small dim pretty">Installs and page views from both stores. Experiment A is read apart, on Fri 15.</p></div>
+          <div class="col g4" style="padding: 14px 16px"><div class="row g8"><span class="pdot hopsesh" style="margin: 0"></span><span class="strong">hopsesh</span><span class="grow"></span><span class="mono small">Mon 25 Jan</span></div><p class="small dim pretty">Stars, cloners and Homebrew installs. GitHub keeps traffic for 14 days, so it is collected daily.</p></div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path><circle cx="12" cy="12" r="1"></circle></svg><span>A reading compares two windows of 28 days. One change to a page or a listing at a time, so the reading can say what caused what.</span></div>
+      </section>
+    </div>
+
+    <div class="aside narrow">
+      <section class="card">
+        <div class="card-h"><h3>Goes by itself, until</h3><a class="btn sm ghost" href="StandingApprovals.dc.html">All<svg class="ic s12" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a></div>
+        <div class="list">
+          <div class="li top" style="padding: 10px 14px"><span class="pdot pad" style="margin: 6px 0 0"></span><div class="body"><span class="small strong">Pad on Google Play</span><span class="xs faint">Replies to reviews of 4 and 5 stars</span></div><span class="mono xs" style="white-space: nowrap">Mon 1 Feb</span></div>
+          <div class="li top" style="padding: 10px 14px"><span class="pdot hopsesh" style="margin: 6px 0 0"></span><div class="body"><span class="small strong">hopsesh on Bluesky</span><span class="xs faint">Replies and weekly notes</span></div><span class="mono xs" style="white-space: nowrap">Mon 1 Feb</span></div>
+          <div class="li top" style="padding: 10px 14px"><span class="pdot pad" style="margin: 6px 0 0"></span><div class="body"><span class="small strong">Pad on X</span><span class="xs faint">Posts from @codonic</span></div><span class="mono xs" style="white-space: nowrap">Thu 4 Feb</span></div>
+          <div class="li top" style="padding: 10px 14px"><span class="pdot hopsesh" style="margin: 6px 0 0"></span><div class="body"><span class="small strong">hopsesh on Mastodon</span><span class="xs c-wait">Paused itself on Sat 9 Jan. Left until Thu 14 Jan</span></div><span class="mono xs" style="white-space: nowrap">Mon 1 Feb</span></div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2.5h-15z"></path><path d="M10 20.5a2 2 0 0 0 4 0"></path></svg><span>You are told 3 days before one ends. Renewing is yours, in a weekly review.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Gates not yet met</h3><span class="badge">4</span></div>
+        <div class="list">
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Install line tested on three systems</span>
+              <div class="prog wait"><i style="width: 66%"></i></div>
+              <span class="xs faint">2 of 3. Windows with Scoop is not run. Lin Wei has it for Wed 13.</span>
+              <span class="xs"><span class="faint">Holds</span> <a class="link" href="Brief.dc.html">Show HN, Thu 14</a></span>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Release 0.9 tagged</span>
+              <span class="xs faint">The newest tag is v0.8.2. Planned for Thu 14, 09:00 UTC. Read from GitHub.</span>
+              <span class="xs"><span class="faint">Holds</span> Show HN and 3 posts</span>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot mrfix" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">Three facts to confirm</span>
+              <span class="xs faint">The comparison with Sheetwise needs them on the fact sheet. Only you can confirm a fact.</span>
+              <span class="xs"><span class="faint">Holds</span> Comparison page, Thu 28</span>
+              <a class="btn sm" href="ProductProfile.dc.html" style="align-self: flex-start; margin-top: 2px">Confirm them</a>
+            </div>
+          </div>
+          <div class="li top" style="padding: 12px 14px">
+            <span class="pdot hopsesh" style="margin: 6px 0 0"></span>
+            <div class="body" style="gap: 4px">
+              <span class="small strong">The project is 30 days old</span>
+              <span class="xs faint">Curated lists ask for it. It is met by itself on Tue 26 Jan.</span>
+              <span class="xs"><span class="faint">Holds</span> Pull requests to 2 lists</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-f"><svg class="ic s14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="11" width="13" height="9" rx="1.5"></rect><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"></path></svg><span>A task behind a gate is not queued for you.</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Dated changes the planner tracks</h3></div>
+        <div class="card-b" style="padding: 14px">
+          <ul class="tl">
+            <li class="wait"><div class="when">March 2027 · in about 7 weeks</div><div class="small strong">Reddit’s public API closes</div><div class="xs faint">Listening moves to Reddit’s own keyword monitor, read through the browser. Pad’s 3 communities are switched in February.</div></li>
+            <li><div class="when">30 March 2027 · in 77 days</div><div class="small strong">The next MCP revision</div><div class="xs faint">The connector your coding agent uses is tested against it before the date.</div></li>
+            <li style="padding-bottom: 0"><div class="when">30 June 2027 · in 169 days</div><div class="small strong">Chrome Web Store API v1 ends</div><div class="xs faint">None of your 3 products is there. Kept on the list in case one is added.</div></li>
+          </ul>
+        </div>
+        <div class="card-f"><span class="src">Rulebook and learning ledger · checked 11 Jan</span></div>
+      </section>
+
+      <section class="card">
+        <div class="card-h"><h3>Room left this week</h3></div>
+        <div class="card-b col g12" style="padding: 14px">
+          <div class="col g4"><div class="row spread small"><span>Outreach mailbox, a day</span><span class="mono">12 of 14</span></div><div class="prog wait"><i style="width: 86%"></i></div><span class="xs faint">From Wed 13, if you approve wave two. Wave one’s last emails go first</span></div>
+          <div class="col g4"><div class="row spread small"><span>LinkedIn, your profile</span><span class="mono">1 of 2</span></div><div class="prog"><i style="width: 50%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>r/ipad</span><span class="mono">1 of 2</span></div><div class="prog"><i style="width: 50%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>Bluesky, hopsesh</span><span class="mono">3 of 4</span></div><div class="prog"><i style="width: 75%"></i></div></div>
+          <div class="col g4"><div class="row spread small"><span>Hacker News, Show HN</span><span class="mono">1 of 1</span></div><div class="prog brand"><i style="width: 100%"></i></div><span class="xs faint">One for a release of this size. No repost for months</span></div>
+        </div>
+        <div class="card-f"><span class="src">Rulebook pacing · counted with what is planned</span></div>
+      </section>
+    </div>
+  </div>
+</div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2160}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

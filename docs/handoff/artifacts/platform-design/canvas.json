@@ -1,0 +1,1393 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-25T16:14:04Z"
+ },
+ "title": "SuperSEO platform design",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "daily",
+   "name": "Daily work"
+  },
+  {
+   "id": "product",
+   "name": "Product"
+  },
+  {
+   "id": "surfaces",
+   "name": "Discovery surfaces"
+  },
+  {
+   "id": "reach",
+   "name": "Reach and outreach"
+  },
+  {
+   "id": "measure",
+   "name": "Numbers and learning"
+  },
+  {
+   "id": "agents",
+   "name": "Agents and control"
+  },
+  {
+   "id": "setup",
+   "name": "Setup and access"
+  },
+  {
+   "id": "admin",
+   "name": "Admin app"
+  },
+  {
+   "id": "phone",
+   "name": "Phone"
+  },
+  {
+   "id": "flows",
+   "name": "Workflows"
+  },
+  {
+   "id": "language",
+   "name": "Design language"
+  }
+ ],
+ "boards": {
+  "EmailStop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1080,
+   "h": 1412,
+   "title": "Email: something stopped",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "EmailNeedsYou.dc.html": {
+   "x": 1160,
+   "y": 0,
+   "w": 1080,
+   "h": 1724,
+   "title": "Email: your yes is asked",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "EmailDigest.dc.html": {
+   "x": 2320,
+   "y": 0,
+   "w": 1080,
+   "h": 1576,
+   "title": "Email: the daily digest",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 2164,
+   "w": 1440,
+   "h": 2332,
+   "title": "Today",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Approvals.dc.html": {
+   "x": 1520,
+   "y": 2164,
+   "w": 1440,
+   "h": 2964,
+   "title": "Approvals",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ApprovalDetail.dc.html": {
+   "x": 3040,
+   "y": 2164,
+   "w": 1440,
+   "h": 3492,
+   "title": "Approval: the exact payload",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Draft.dc.html": {
+   "x": 4560,
+   "y": 2164,
+   "w": 1440,
+   "h": 2032,
+   "title": "Draft editor",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Brief.dc.html": {
+   "x": 6080,
+   "y": 2164,
+   "w": 1440,
+   "h": 2264,
+   "title": "Brief for a place that wants your own words",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Inbox.dc.html": {
+   "x": 7600,
+   "y": 2164,
+   "w": 1440,
+   "h": 2016,
+   "title": "Inbox",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Calendar.dc.html": {
+   "x": 9120,
+   "y": 2164,
+   "w": 1440,
+   "h": 2160,
+   "title": "Calendar",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Chats.dc.html": {
+   "x": 10640,
+   "y": 2164,
+   "w": 1440,
+   "h": 2124,
+   "title": "Chats",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "WeeklyReview.dc.html": {
+   "x": 0,
+   "y": 6096,
+   "w": 1440,
+   "h": 4864,
+   "title": "Weekly review",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StandingApprovals.dc.html": {
+   "x": 1520,
+   "y": 6096,
+   "w": 1440,
+   "h": 3384,
+   "title": "Standing approvals",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "StandingApprovalDetail.dc.html": {
+   "x": 3040,
+   "y": 6096,
+   "w": 1440,
+   "h": 3704,
+   "title": "Giving a standing approval",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SignIn.dc.html": {
+   "x": 0,
+   "y": 11400,
+   "w": 1440,
+   "h": 816,
+   "title": "Sign in",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboard1Register.dc.html": {
+   "x": 1520,
+   "y": 11400,
+   "w": 1440,
+   "h": 1732,
+   "title": "Register a product",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboard2Learning.dc.html": {
+   "x": 3040,
+   "y": 11400,
+   "w": 1440,
+   "h": 1900,
+   "title": "The Learner reads the product",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboard3Profile.dc.html": {
+   "x": 4560,
+   "y": 11400,
+   "w": 1440,
+   "h": 2620,
+   "title": "Confirm the profile",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboard4Plan.dc.html": {
+   "x": 6080,
+   "y": 11400,
+   "w": 1440,
+   "h": 2836,
+   "title": "The first plan",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Onboard5Connect.dc.html": {
+   "x": 7600,
+   "y": 11400,
+   "w": 1440,
+   "h": 2344,
+   "title": "Connect what the plan needs",
+   "page": "daily",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Products.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1952,
+   "title": "All products",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductOverview.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2952,
+   "title": "Product overview",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductProfile.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 3644,
+   "title": "Profile and facts",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductPlan.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 3416,
+   "title": "Plan",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Campaign.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 3200,
+   "title": "Campaign",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductAssets.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 2352,
+   "title": "Assets",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductNumbers.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 2192,
+   "title": "Product numbers",
+   "page": "product",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductSearch.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3852,
+   "title": "Search",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductAIAnswers.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1780,
+   "title": "AI answers",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AnswerPrompt.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2256,
+   "title": "AI answers: one prompt",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AnswerSources.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2768,
+   "title": "AI answers: sources",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AgentReadiness.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 3452,
+   "title": "Agent readiness",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductStores.dc.html": {
+   "x": 0,
+   "y": 4292,
+   "w": 1440,
+   "h": 3764,
+   "title": "Stores",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductOpenSource.dc.html": {
+   "x": 1520,
+   "y": 4292,
+   "w": 1440,
+   "h": 2992,
+   "title": "Open source",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductCommunities.dc.html": {
+   "x": 3040,
+   "y": 4292,
+   "w": 1440,
+   "h": 2348,
+   "title": "Communities",
+   "page": "surfaces",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Opportunities.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2896,
+   "title": "Opportunities",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Placements.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3032,
+   "title": "Placements",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Leads.dc.html": {
+   "x": 0,
+   "y": 3472,
+   "w": 1440,
+   "h": 2156,
+   "title": "Leads",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "LeadDetail.dc.html": {
+   "x": 1520,
+   "y": 3472,
+   "w": 1440,
+   "h": 2184,
+   "title": "One lead",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Sequences.dc.html": {
+   "x": 3040,
+   "y": 3472,
+   "w": 1440,
+   "h": 2224,
+   "title": "Sequences",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SequenceDetail.dc.html": {
+   "x": 4560,
+   "y": 3472,
+   "w": 1440,
+   "h": 2960,
+   "title": "One sequence",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Mailboxes.dc.html": {
+   "x": 6080,
+   "y": 3472,
+   "w": 1440,
+   "h": 3080,
+   "title": "Mailboxes and the do-not-contact list",
+   "page": "reach",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Numbers.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2672,
+   "title": "Numbers",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "NumberLineage.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 3084,
+   "title": "Where a number comes from",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Insights.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2800,
+   "title": "Insights",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Revision.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2452,
+   "title": "A proposed revision",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Knowledge.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 2356,
+   "title": "Knowledge",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Lessons.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 2376,
+   "title": "The learning ledger",
+   "page": "measure",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Agents.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2236,
+   "title": "Agents: the live map",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Runs.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2464,
+   "title": "Runs",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "RunDetail.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2684,
+   "title": "One run, step by step",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Instructions.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 3772,
+   "title": "Instructions",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Control.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 4200,
+   "title": "Control",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Diagrams.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 2124,
+   "title": "Diagrams",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Rulebook.dc.html": {
+   "x": 0,
+   "y": 4640,
+   "w": 1440,
+   "h": 2756,
+   "title": "Rulebook",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "VenueDetail.dc.html": {
+   "x": 1520,
+   "y": 4640,
+   "w": 1440,
+   "h": 3064,
+   "title": "One place and its rules",
+   "page": "agents",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Connections.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 3008,
+   "title": "Connections",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Accounts.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2764,
+   "title": "Accounts and browser",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "BrowserSession.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2284,
+   "title": "A browser session, handed to you",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2500,
+   "title": "Settings",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Data.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 3172,
+   "title": "Data",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Notifications.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 2912,
+   "title": "Notifications",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AgentLogins.dc.html": {
+   "x": 0,
+   "y": 3612,
+   "w": 1440,
+   "h": 2844,
+   "title": "Agent logins",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "OAuthApprove.dc.html": {
+   "x": 1520,
+   "y": 3612,
+   "w": 1440,
+   "h": 1428,
+   "title": "A coding agent asks to connect",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Operations.dc.html": {
+   "x": 3040,
+   "y": 3612,
+   "w": 1440,
+   "h": 3112,
+   "title": "The operation catalog",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AccessLog.dc.html": {
+   "x": 4560,
+   "y": 3612,
+   "w": 1440,
+   "h": 2860,
+   "title": "Access log",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "CommandPalette.dc.html": {
+   "x": 6080,
+   "y": 3612,
+   "w": 1440,
+   "h": 2300,
+   "title": "Command palette",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AgentShowing.dc.html": {
+   "x": 7600,
+   "y": 3612,
+   "w": 1440,
+   "h": 2364,
+   "title": "An agent shows its work in the page",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ShowTheCall.dc.html": {
+   "x": 9120,
+   "y": 3612,
+   "w": 1440,
+   "h": 2544,
+   "title": "Every button can show its call",
+   "page": "setup",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminOperations.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2688,
+   "title": "Operations",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminCustomers.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 2480,
+   "title": "Customers",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminAbuse.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 2468,
+   "title": "Abuse",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminSupport.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 2136,
+   "title": "Support: view as",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminRecords.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 2484,
+   "title": "Records",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminRunners.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 1908,
+   "title": "Runners",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminConnectors.dc.html": {
+   "x": 9120,
+   "y": 0,
+   "w": 1440,
+   "h": 2056,
+   "title": "Connectors",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminAI.dc.html": {
+   "x": 0,
+   "y": 3128,
+   "w": 1440,
+   "h": 2736,
+   "title": "AI: providers and models",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminRoutes.dc.html": {
+   "x": 1520,
+   "y": 3128,
+   "w": 1440,
+   "h": 3588,
+   "title": "AI: tasks and routes",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminEvaluations.dc.html": {
+   "x": 3040,
+   "y": 3128,
+   "w": 1440,
+   "h": 2172,
+   "title": "AI: evaluations and shadow runs",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminInstructions.dc.html": {
+   "x": 4560,
+   "y": 3128,
+   "w": 1440,
+   "h": 2140,
+   "title": "Instructions and playbooks",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminKnowledge.dc.html": {
+   "x": 6080,
+   "y": 3128,
+   "w": 1440,
+   "h": 2408,
+   "title": "Knowledge review",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AdminRulebook.dc.html": {
+   "x": 7600,
+   "y": 3128,
+   "w": 1440,
+   "h": 2960,
+   "title": "Rulebook",
+   "page": "admin",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "PhoneToday.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: today",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneApproval.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: one approval",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneHandoff.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: a hand-off",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhonePostByHand.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: post by hand",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneInbox.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: inbox",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneReply.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: reply to a lead",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneStatus.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: status",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "PhoneNotifications.dc.html": {
+   "x": 3290,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone: notifications",
+   "page": "phone",
+   "is_interactive": true
+  },
+  "FlowLoop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2296,
+   "h": 884,
+   "title": "The loop: from a product to its results and back",
+   "page": "flows"
+  },
+  "FlowOnboarding.dc.html": {
+   "x": 2376,
+   "y": 0,
+   "w": 1952,
+   "h": 860,
+   "title": "Registering a product",
+   "page": "flows"
+  },
+  "FlowDraftToPlacement.dc.html": {
+   "x": 4408,
+   "y": 0,
+   "w": 2144,
+   "h": 1608,
+   "title": "From a task to a live placement",
+   "page": "flows"
+  },
+  "FlowRelease.dc.html": {
+   "x": 6632,
+   "y": 0,
+   "w": 2112,
+   "h": 1368,
+   "title": "How a release happens",
+   "page": "flows"
+  },
+  "FlowRunsAlone.dc.html": {
+   "x": 8824,
+   "y": 0,
+   "w": 2600,
+   "h": 1120,
+   "title": "Running alone: a standing approval, and how it stops",
+   "page": "flows"
+  },
+  "FlowNotice.dc.html": {
+   "x": 11504,
+   "y": 0,
+   "w": 2672,
+   "h": 1020,
+   "title": "Reaching the person: notices and nudges",
+   "page": "flows"
+  },
+  "FlowOutreach.dc.html": {
+   "x": 14256,
+   "y": 0,
+   "w": 2192,
+   "h": 1344,
+   "title": "Email outreach",
+   "page": "flows"
+  },
+  "FlowBrowser.dc.html": {
+   "x": 0,
+   "y": 2048,
+   "w": 2120,
+   "h": 1006,
+   "title": "A browser session and its hand-off",
+   "page": "flows"
+  },
+  "FlowAgentSignIn.dc.html": {
+   "x": 2200,
+   "y": 2048,
+   "w": 2288,
+   "h": 816,
+   "title": "A coding agent connects and shows its work",
+   "page": "flows"
+  },
+  "FlowSampling.dc.html": {
+   "x": 4568,
+   "y": 2048,
+   "w": 2352,
+   "h": 816,
+   "title": "Sampling AI answers",
+   "page": "flows"
+  },
+  "FlowLearning.dc.html": {
+   "x": 7000,
+   "y": 2048,
+   "w": 2104,
+   "h": 908,
+   "title": "How the platform learns",
+   "page": "flows"
+  },
+  "FlowArchitecture.dc.html": {
+   "x": 9184,
+   "y": 2048,
+   "w": 2048,
+   "h": 1072,
+   "title": "The system",
+   "page": "flows"
+  },
+  "LangColour.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2036,
+   "title": "Colour and type",
+   "page": "language"
+  },
+  "LangSignature.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1680,
+   "title": "The signature devices",
+   "page": "language"
+  },
+  "LangComponents.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1332,
+   "title": "Components",
+   "page": "language"
+  },
+  "MainNight.dc.html": {
+   "x": 0,
+   "y": 2476,
+   "w": 1440,
+   "h": 2332,
+   "title": "Today, night",
+   "page": "language",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "ProductAIAnswersNight.dc.html": {
+   "x": 1520,
+   "y": 2476,
+   "w": 1440,
+   "h": 1780,
+   "title": "AI answers, night",
+   "page": "language",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "DraftNight.dc.html": {
+   "x": 3040,
+   "y": 2476,
+   "w": 1440,
+   "h": 2032,
+   "title": "Draft editor, night",
+   "page": "language",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "AgentsNight.dc.html": {
+   "x": 4560,
+   "y": 2476,
+   "w": 1440,
+   "h": 2236,
+   "title": "Agents: the live map, night",
+   "page": "language",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "EmailStop.dc.html",
+  "EmailNeedsYou.dc.html",
+  "EmailDigest.dc.html",
+  "Approvals.dc.html",
+  "ApprovalDetail.dc.html",
+  "Draft.dc.html",
+  "Brief.dc.html",
+  "Inbox.dc.html",
+  "Calendar.dc.html",
+  "Chats.dc.html",
+  "WeeklyReview.dc.html",
+  "StandingApprovals.dc.html",
+  "StandingApprovalDetail.dc.html",
+  "SignIn.dc.html",
+  "Onboard1Register.dc.html",
+  "Onboard2Learning.dc.html",
+  "Onboard3Profile.dc.html",
+  "Onboard4Plan.dc.html",
+  "Onboard5Connect.dc.html",
+  "Products.dc.html",
+  "ProductOverview.dc.html",
+  "ProductProfile.dc.html",
+  "ProductPlan.dc.html",
+  "Campaign.dc.html",
+  "ProductAssets.dc.html",
+  "ProductNumbers.dc.html",
+  "ProductSearch.dc.html",
+  "ProductAIAnswers.dc.html",
+  "AnswerPrompt.dc.html",
+  "AnswerSources.dc.html",
+  "AgentReadiness.dc.html",
+  "ProductStores.dc.html",
+  "ProductOpenSource.dc.html",
+  "ProductCommunities.dc.html",
+  "Opportunities.dc.html",
+  "Placements.dc.html",
+  "Leads.dc.html",
+  "LeadDetail.dc.html",
+  "Sequences.dc.html",
+  "SequenceDetail.dc.html",
+  "Mailboxes.dc.html",
+  "Numbers.dc.html",
+  "NumberLineage.dc.html",
+  "Insights.dc.html",
+  "Revision.dc.html",
+  "Knowledge.dc.html",
+  "Lessons.dc.html",
+  "Agents.dc.html",
+  "Runs.dc.html",
+  "RunDetail.dc.html",
+  "Instructions.dc.html",
+  "Control.dc.html",
+  "Diagrams.dc.html",
+  "Rulebook.dc.html",
+  "VenueDetail.dc.html",
+  "Connections.dc.html",
+  "Accounts.dc.html",
+  "BrowserSession.dc.html",
+  "Settings.dc.html",
+  "Data.dc.html",
+  "Notifications.dc.html",
+  "AgentLogins.dc.html",
+  "OAuthApprove.dc.html",
+  "Operations.dc.html",
+  "AccessLog.dc.html",
+  "CommandPalette.dc.html",
+  "AgentShowing.dc.html",
+  "ShowTheCall.dc.html",
+  "AdminOperations.dc.html",
+  "AdminCustomers.dc.html",
+  "AdminAbuse.dc.html",
+  "AdminSupport.dc.html",
+  "AdminRecords.dc.html",
+  "AdminRunners.dc.html",
+  "AdminConnectors.dc.html",
+  "AdminAI.dc.html",
+  "AdminRoutes.dc.html",
+  "AdminEvaluations.dc.html",
+  "AdminInstructions.dc.html",
+  "AdminKnowledge.dc.html",
+  "AdminRulebook.dc.html",
+  "PhoneToday.dc.html",
+  "PhoneApproval.dc.html",
+  "PhoneHandoff.dc.html",
+  "PhonePostByHand.dc.html",
+  "PhoneInbox.dc.html",
+  "PhoneReply.dc.html",
+  "PhoneStatus.dc.html",
+  "PhoneNotifications.dc.html",
+  "FlowLoop.dc.html",
+  "FlowOnboarding.dc.html",
+  "FlowDraftToPlacement.dc.html",
+  "FlowRelease.dc.html",
+  "FlowRunsAlone.dc.html",
+  "FlowNotice.dc.html",
+  "FlowOutreach.dc.html",
+  "FlowBrowser.dc.html",
+  "FlowAgentSignIn.dc.html",
+  "FlowSampling.dc.html",
+  "FlowLearning.dc.html",
+  "FlowArchitecture.dc.html",
+  "LangColour.dc.html",
+  "LangSignature.dc.html",
+  "LangComponents.dc.html",
+  "MainNight.dc.html",
+  "ProductAIAnswersNight.dc.html",
+  "DraftNight.dc.html",
+  "AgentsNight.dc.html"
+ ],
+ "notes": {
+  "t-daily-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Reaching the person",
+   "kind": "title1",
+   "maxW": 3400,
+   "page": "daily"
+  },
+  "t-daily-1": {
+   "x": 0,
+   "y": 1864,
+   "text": "The daily loop",
+   "kind": "title1",
+   "maxW": 12080,
+   "page": "daily"
+  },
+  "t-daily-2": {
+   "x": 0,
+   "y": 5796,
+   "text": "Running alone",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "daily"
+  },
+  "t-daily-3": {
+   "x": 0,
+   "y": 11100,
+   "text": "Getting started",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "daily"
+  },
+  "t-product-0": {
+   "x": 0,
+   "y": -300,
+   "text": "One product, end to end",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "product"
+  },
+  "t-surfaces-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Where people find the product",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "surfaces"
+  },
+  "t-surfaces-1": {
+   "x": 0,
+   "y": 3992,
+   "text": "Stores, open source and communities",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "surfaces"
+  },
+  "t-reach-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Conversations and placements",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "reach"
+  },
+  "t-reach-1": {
+   "x": 0,
+   "y": 3172,
+   "text": "Email outreach",
+   "kind": "title1",
+   "maxW": 7520,
+   "page": "reach"
+  },
+  "t-measure-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Numbers and what they taught",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "measure"
+  },
+  "t-agents-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Power mode: agents and control",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "agents"
+  },
+  "t-agents-1": {
+   "x": 0,
+   "y": 4340,
+   "text": "The rulebook",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "agents"
+  },
+  "t-setup-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Connections and accounts",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "setup"
+  },
+  "t-setup-1": {
+   "x": 0,
+   "y": 3312,
+   "text": "Agent native",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "setup"
+  },
+  "t-admin-0": {
+   "x": 0,
+   "y": -300,
+   "text": "Running the platform",
+   "kind": "title1",
+   "maxW": 10560,
+   "page": "admin"
+  },
+  "t-admin-1": {
+   "x": 0,
+   "y": 2828,
+   "text": "The intelligence",
+   "kind": "title1",
+   "maxW": 9040,
+   "page": "admin"
+  },
+  "t-phone-0": {
+   "x": 0,
+   "y": -300,
+   "text": "The phone app",
+   "kind": "title1",
+   "maxW": 3680,
+   "page": "phone"
+  },
+  "t-flows-0": {
+   "x": 0,
+   "y": -300,
+   "text": "How the work moves",
+   "kind": "title1",
+   "maxW": 16448,
+   "page": "flows"
+  },
+  "t-flows-1": {
+   "x": 0,
+   "y": 1748,
+   "text": "How the system does it",
+   "kind": "title1",
+   "maxW": 11232,
+   "page": "flows"
+  },
+  "t-language-0": {
+   "x": 0,
+   "y": -300,
+   "text": "The design language",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "language"
+  },
+  "t-language-1": {
+   "x": 0,
+   "y": 2176,
+   "text": "The night theme",
+   "kind": "title1",
+   "maxW": 6000,
+   "page": "language"
+  }
+ },
+ "designSystems": []
+}
